@@ -5,15 +5,27 @@ from math import isfinite
 
 from . import consumer
 from ..answer import Answer, AnswerAssumption
+from ..composition_evidence import evidence_complete
 from ..evaluate import evaluate
 from ..model import BatchEvidence, EarningRate, Rate, ServiceScope, VerbalRelation
-from ..numeric_evidence import audit_numeric_mentions
 from ..rate_calculation import apply_rate, convert_duration
-from ..source_coverage import uncovered_document_units
 from ..reference_identity import constrains
 
 
-@consumer("cyclic-saving-average")
+@consumer(
+    "cyclic-saving-average",
+    batch_kinds=(
+        "expense-purpose",
+        "active-period",
+        "inactive-saving-plan",
+        "expense-active-period",
+    ),
+    allowed_fact_kinds=(BatchEvidence, Rate, EarningRate, ServiceScope, VerbalRelation),
+    require_clean_store=True,
+    contract_decline_reason=(
+        "one recurring cost, active period, complementary saving plan and uniform task price are required"
+    ),
+)
 def consume(ctx):
     def decline(reason):
         return Answer("decline", None, reason)
@@ -23,9 +35,7 @@ def consume(ctx):
     scopes = [r for r in rows if r.kind == "expense-active-period"]
     if (len(scopes) > 1 or len(rows) != 3 + len(scopes)
             or any(sum(r.kind == k for r in rows) != 1 for k in kinds)
-            or len(costs) != 1 or len(tariffs) != 1 or not tasks
-            or any(not isinstance(f, (BatchEvidence, Rate, EarningRate, ServiceScope, VerbalRelation)) for f in ctx.store.facts)
-            or ctx.store.collisions or ctx.store.quarantined):
+            or len(costs) != 1 or len(tariffs) != 1 or not tasks):
         return decline("one recurring cost, active period, complementary saving plan and uniform task price are required")
     purpose, active, plan = (next(r for r in rows if r.kind == k) for k in kinds)
     cost, tariff = costs[0], tariffs[0]
@@ -104,9 +114,7 @@ def consume(ctx):
     expected[cost.provenance.sentence][cost.value] += 1
     expected[active.provenance.sentence][active.value] += 1
     expected[tariff.provenance.sentence][tariff.value] += 1
-    if (uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed)
-            or audit_numeric_mentions((*ctx.premises, ctx.question), expected, missing="missing", duplicate="duplicate",
-                                      additional_kinds=("attributive_count",))):
+    if not evidence_complete(ctx, expected, additional_kinds=("attributive_count",)):
         return decline("every cost, activity and saving condition must be represented")
     total = apply_rate(cost, charged_periods, ctx.log, source="active-period-cost")
     task_count = apply_rate(tariff, total, ctx.log, source="required-task-count", inverse=True)

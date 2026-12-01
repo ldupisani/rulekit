@@ -920,12 +920,15 @@ domain relationships belong here, not in consumer word lists.
 `enabled`. Adding an unknown setting cannot implement a guard. Disabling
 a safety check to make one example answer is not a grammar fix.
 
-These schema surfaces are reserved or incomplete:
+These schema surfaces are reserved and rejected at compile time if used:
 
-- Pack `activation`: eager loading, no dynamic activation.
-- `requirements.shapes`: compiled, no provider loop.
-- `phase: post-saturation`: accepted, not scheduled.
-- Multi-sentence pattern sequences: accepted, not executed.
+- Pack `activation`: only the default eager `{"always": true}` compiles; custom
+  activation expressions fail with `CompileError`.
+- `requirements.shapes`: non-empty `rulekit/requirements@1` shape lists fail
+  with `CompileError` until a provider loop exists.
+- `phase: post-saturation`: fails with `CompileError` when compiled.
+- Multi-sentence `sentences` pattern sequences: fail with `CompileError` when
+  compiled.
 - A declared `overrides` field is not an author-controlled rule-priority
   mechanism; use ordinary structural specificity and collision inspection.
 

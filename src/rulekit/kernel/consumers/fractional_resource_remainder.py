@@ -3,12 +3,11 @@ from collections import Counter, defaultdict
 from math import isfinite
 
 from ..answer import Answer
+from ..composition_evidence import evidence_complete
 from ..dimensions import conversion_factor
 from ..evaluate import evaluate
 from ..model import BatchEvidence, RegionEvidence
-from ..numeric_evidence import audit_numeric_mentions
 from ..resource_equations import FractionBasis, FractionalAllocation
-from ..source_coverage import uncovered_document_units
 
 
 def consume(ctx):
@@ -73,8 +72,7 @@ def consume(ctx):
                 or any(p.head != ctx.query['product'] for p in purposes)):
             return decline('the stated number of production varieties must match the distinct uses')
         evaluate('count', {'count': count}, ctx.log, source='verified-production-variety-count')
-    if (uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed)
-            or audit_numeric_mentions((*ctx.premises, ctx.question), expected, missing='missing', duplicate='duplicate')):
+    if not evidence_complete(ctx, expected):
         return decline('every stock measurement, allocation and condition must be read')
     unit = ctx.query.get('unit') or opening.unit
     factor = conversion_factor(ctx.reg, opening.unit, unit)

@@ -31,6 +31,7 @@ KINDS = {
 @consumer(
     "unit-plan",
     applicable=lambda s: any(r.kind in KINDS for r in s.by_kind(BatchEvidence)),
+    batch_kinds=tuple(sorted(KINDS)),
 )
 def consume(ctx):
     def fail(reason):
@@ -296,6 +297,13 @@ def consume(ctx):
 @consumer(
     "per-item-requirement",
     applicable=lambda s: any(r.kind == "unit-plan-item-exception" for r in s.by_kind(BatchEvidence)),
+    batch_kinds=(
+        "unit-plan-item-exception",
+        "unit-plan-dispatch-context",
+        "unit-plan-dispatch-recipients",
+        "unit-plan-dispatch-document",
+        "unit-plan-dispatch-relation",
+    ),
 )
 def per_item_requirement(ctx):
     def decline(reason):

@@ -4,15 +4,18 @@ from dataclasses import replace
 from math import isfinite
 from . import consumer
 from ..answer import Answer
+from ..composition_evidence import evidence_complete
 from ..model import BatchEvidence,Rate
 from ..evaluate import evaluate
 from ..rate_calculation import apply_rate
-from ..source_coverage import uncovered_document_units
-from ..numeric_evidence import audit_numeric_mentions
 from ..predicate_compatibility import predicates_compatible
 
 
-@consumer('located-yield-difference',applicable=lambda s:any(r.kind=='located-yield' for r in s.by_kind(BatchEvidence)))
+@consumer(
+    'located-yield-difference',
+    applicable=lambda s:any(r.kind=='located-yield' for r in s.by_kind(BatchEvidence)),
+    batch_kinds=('located-yield', 'site-population', 'located-context'),
+)
 def consume(ctx):
     def decline(reason):return Answer('decline',None,reason)
     rows=list(ctx.store.by_kind(BatchEvidence))
@@ -65,8 +68,7 @@ def consume(ctx):
     a=ctx.query['entity'];other=ctx.query.get('other')
     if a not in values or other and (other not in values or other==a):return decline('the named comparison must refer to the two established collectors')
     b=next(p for p in values if p!=a)
-    if (uncovered_document_units(ctx.premises,ctx.question,ctx.match.consumed)
-            or audit_numeric_mentions((*ctx.premises,ctx.question),expected,missing='missing',duplicate='duplicate')):
+    if not evidence_complete(ctx, expected):
         return decline('every location, event and count must belong to the compared yields')
     direction=-1 if ctx.reg.word_in_category(ctx.query['direction'],'less_dir') else 1
     value=evaluate('direction * (a - b)',{'direction':direction,'a':values[a],'b':values[b]},ctx.log,source='located-yield-difference')

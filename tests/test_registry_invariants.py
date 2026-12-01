@@ -202,3 +202,65 @@ def test_reloading_a_temporary_pack_reads_its_updated_vocabulary(tmp_path):
 
     assert set(first.lexicon) == {"zindle"}
     assert set(second.lexicon) == {"venlo"}
+
+
+def test_unimplemented_pack_activation_fails_compile(tmp_path):
+    root = tmp_path / "t"
+    root.mkdir()
+    (root / "pack.yaml").write_text(
+        "format: rulekit/pack@1\nname: t\nactivation: {always: false}\n"
+    )
+    with pytest.raises(CompileError, match="custom activation"):
+        compile_registry([load_pack(root)])
+
+
+def test_unimplemented_requirement_shapes_fail_compile(tmp_path):
+    root = _pack(
+        tmp_path,
+        reqs=(
+            "format: rulekit/requirements@1\n"
+            "shapes:\n"
+            "  - id: req/demo\n"
+            "    match:\n"
+            "      sentence: [{lit: hello}]\n"
+            "    needs:\n"
+            "      - {kind: quantity}\n"
+        ),
+    )
+    with pytest.raises(CompileError, match="requirement shapes"):
+        compile_registry([load_pack(root)])
+
+
+def test_unimplemented_post_saturation_rule_fails_compile(tmp_path):
+    root = _pack(
+        tmp_path,
+        lex="format: rulekit/lexicon@1\nentries:\n  apple: {senses: [noun]}\n",
+        rules=(
+            "format: rulekit/rules@1\n"
+            "rules:\n"
+            "  - id: t/post\n"
+            "    phase: post-saturation\n"
+            "    match:\n"
+            "      sentence: [{slot: x, type: noun}]\n"
+        ),
+    )
+    with pytest.raises(CompileError, match="post-saturation"):
+        compile_registry([load_pack(root)])
+
+
+def test_unimplemented_multi_sentence_pattern_fails_compile(tmp_path):
+    root = _pack(
+        tmp_path,
+        lex="format: rulekit/lexicon@1\nentries:\n  apple: {senses: [noun]}\n",
+        rules=(
+            "format: rulekit/rules@1\n"
+            "rules:\n"
+            "  - id: t/multi\n"
+            "    match:\n"
+            "      sentences:\n"
+            "        - [{slot: x, type: noun}]\n"
+            "        - [{slot: y, type: noun}]\n"
+        ),
+    )
+    with pytest.raises(CompileError, match="multi-sentence"):
+        compile_registry([load_pack(root)])

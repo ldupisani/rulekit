@@ -26,6 +26,14 @@ def _member(reference, reg):
         row.kind in {"ordinal-material-anchor", "ordinal-event-anchor"}
         for row in store.by_kind(BatchEvidence)
     ),
+    batch_kinds=(
+        "ordinal-material-context",
+        "ordinal-material-anchor",
+        "ordinal-material-relation",
+        "ordinal-event-context",
+        "ordinal-event-anchor",
+        "ordinal-event-relation",
+    ),
 )
 def ordered_measurement(ctx):
     def decline(reason):

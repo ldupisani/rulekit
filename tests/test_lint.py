@@ -555,3 +555,119 @@ members:
               RULE_TMPL.format(rid="r/first", gate="cat: animal, counted: true, qualified: true, qualifier_cat: hue"),
               RULE_TMPL.format(rid="r/second", gate=f"cat: animal, counted: true, qualified: true, qualifier_cat: {other}"))
     assert bool(lint_overlaps(reg)) == overlaps
+
+
+def test_entity_slot_and_conjunction_literal_do_not_overlap(tmp_path):
+    lex = """format: rulekit/lexicon@1
+entries:
+  paid: {senses: [verb]}
+  and: {senses: [conjunction]}
+  dollar: {senses: [noun], plural: dollars}
+"""
+    r1 = """format: rulekit/rules@1
+rules:
+  - id: r/named-pay
+    match:
+      sentence:
+        - {slot: who, type: entity}
+        - {slot: v, type: verb, finite_form: true}
+        - {slot: amt, type: counted}
+    emits: [{fact: quantity, entity: "{who}", measure: "{amt}", value: amt, verb: "{v}"}]
+"""
+    r2 = """format: rulekit/rules@1
+rules:
+  - id: r/coord-pay
+    match:
+      sentence:
+        - {lit: and}
+        - {slot: v, type: verb, finite_form: true}
+        - {slot: amt, type: counted}
+    emits: [{fact: quantity, entity: "", measure: "{amt}", value: amt, verb: "{v}"}]
+"""
+    reg = _mk(tmp_path, lex, r1, r2)
+    assert lint_overlaps(reg) == []
+
+
+def test_present_participle_and_finite_verb_do_not_overlap(tmp_path):
+    lex = """format: rulekit/lexicon@1
+entries:
+  mow: {senses: [verb]}
+  mows: {senses: [verb]}
+  mowing: {senses: [verb]}
+  lawn: {senses: [noun], plural: lawns}
+"""
+    cats = """format: rulekit/categories@1
+categories:
+  act: {parent: verb}
+members:
+  act: [mow, mows, mowing]
+"""
+    r1 = """format: rulekit/rules@1
+rules:
+  - id: r/finite
+    match:
+      sentence:
+        - {slot: v, cat: act, finite_form: true}
+        - {slot: item, type: noun}
+    emits: [{fact: quantity, entity: "", measure: "{item}", value: 1, verb: "{v}"}]
+"""
+    r2 = """format: rulekit/rules@1
+rules:
+  - id: r/participle
+    match:
+      sentence:
+        - {slot: v, cat: act, present_participle: true}
+        - {slot: item, type: noun}
+    emits: [{fact: quantity, entity: "", measure: "{item}", value: 1, verb: "{v}"}]
+"""
+    reg = _mk(tmp_path, lex, cats, r1, r2)
+    assert lint_overlaps(reg) == []
+
+
+def test_lint_checks_unknown_and_internal_consumers_and_unknown_batch_kind(tmp_path):
+    from rulekit.lint.checks import lint_checks
+
+    lex = """format: rulekit/lexicon@1
+entries:
+  how: {senses: [interrogative]}
+  many: {senses: [quantifier]}
+  apple: {senses: [noun], plural: apples}
+  has: {senses: [verb]}
+"""
+    rules = """format: rulekit/rules@1
+rules:
+  - id: r/bad-batch
+    match:
+      sentence:
+        - {slot: who, type: name}
+        - {slot: v, type: verb}
+        - {slot: amt, type: counted}
+    emits:
+      - fact: batch_evidence
+        kind: completely-unheard-of-subkind-xyz
+        entity: "{who}"
+        measure: "{amt}"
+        value: amt
+        position: 0
+asks:
+  - id: ask/bad-consumer
+    match:
+      question:
+        - {lit: how}
+        - {lit: many}
+        - {slot: item, type: plural}
+    resolves: {consumer: nonexistent-consumer-xyz, measure: "{item}"}
+  - id: ask/internal-consumer
+    match:
+      question:
+        - {lit: how}
+        - {slot: item, type: noun}
+    resolves: {consumer: recipient-stock-reconstruction, measure: "{item}"}
+"""
+    reg = _mk(tmp_path, lex, rules)
+    findings = lint_checks(reg)
+    codes = {(f.level, f.code) for f in findings}
+    assert ("error", "unknown-consumer") in codes
+    assert ("error", "internal-consumer-ask") in codes
+    assert ("error", "batch-evidence-unknown-kind") in codes
+    assert ("info", "consumer-fan-in") in codes

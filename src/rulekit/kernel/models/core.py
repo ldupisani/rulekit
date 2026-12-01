@@ -1,0 +1,438 @@
+"""Core data model: Word, Unit, Obligation, Decision, Reading, Fact.
+
+Invariants this module enforces:
+- A Word's surface is immutable; findings accumulate as Unit features.
+- Every mutation of a Unit goes through Reading.record() and is stored as a
+  reversible before/after diff carrying provenance (rule id or stage name).
+- Facts are frozen and hashable; the store dedupes by equality.
+- All iteration surfaces are deterministic (insertion/sorted order only).
+"""
+
+from __future__ import annotations
+
+import copy
+from dataclasses import dataclass, field
+from typing import Any, Iterator
+from ..reference_identity import ReferenceIdentity, flat_reference
+
+# Sentinel target: an obligation discharged by a pattern rule rather than by
+# binding to another unit (difg's _PATTERN_UNIT).
+PATTERN: object = type("PatternSentinel", (), {"__repr__": lambda s: "<PATTERN>"})()
+
+
+@dataclass(frozen=True)
+class Word:
+    """Immutable atom of input text."""
+
+    surface: str
+    index: int  # token position in the sentence
+    # Optional spelling provenance. Grammar continues to use `surface` and
+    # token indexes; literal-text projections can retain discarded separators
+    # and the original spelling of expanded contractions through any merge.
+    source: str | None = field(default=None, compare=False, repr=False)
+    before: str = field(default=" ", compare=False, repr=False)
+    after: str = field(default="", compare=False, repr=False)
+
+
+@dataclass
+class Obligation:
+    """A demand a word's role places on the rest of the sentence.
+
+    `target` is None while unmet; a Unit once bound; PATTERN when a pattern
+    rule consumed the unit. Replaced (never mutated in place) on binding so
+    Decision diffs stay clean snapshots.
+    """
+
+    role: str  # the sense/role that imposed it, e.g. "quantifier"
+    need: str  # what it must find, e.g. "collection"
+    target: Any = None
+    optional: bool = False
+
+    @property
+    def met(self) -> bool:
+        return self.target is not None
+
+
+@dataclass(frozen=True)
+class ReaderDeficiency:
+    """One inspectable reader gap; its display text has a single definition."""
+
+    unit_uid: int
+    surface: str
+    role: str | None = None
+    need: str | None = None
+
+    @property
+    def message(self) -> str:
+        if self.need is None:
+            return f"I have no information about the word '{self.surface}'."
+        return (
+            f"'{self.surface}' ({self.role}) needs a {self.need} and none was found."
+        )
+
+
+class Unit:
+    """A unit of meaning: one or more words plus accumulated findings.
+
+    Direct feature assignment is forbidden outside Reading.record; use
+    reading.record(...) so the change is logged and reversible.
+    """
+
+    __slots__ = ("uid", "words", "features")
+
+    def __init__(self, uid: int, words: tuple[Word, ...], features: dict[str, Any] | None = None):
+        self.uid = uid
+        self.words = words
+        self.features: dict[str, Any] = features if features is not None else {}
+
+    @property
+    def surface(self) -> str:
+        return " ".join(w.surface for w in self.words)
+
+    @property
+    def written(self) -> str:
+        """Source spelling, separate from the historical token-space surface.
+
+        An unparsed trailing separator belongs to the source view too; otherwise
+        malformed terminal punctuation could disappear from literal evidence.
+        """
+        return "".join(
+            (word.before if index else "")
+            + (word.source if word.source is not None else word.surface)
+            for index, word in enumerate(self.words)
+        ) + (self.words[-1].after if self.words else "")
+
+    @property
+    def span(self) -> tuple[int, int]:
+        return (self.words[0].index, self.words[-1].index)
+
+    def obligations(self) -> list[Obligation]:
+        return self.features.get("obligations", [])
+
+    def unmet(self) -> list[Obligation]:
+        return [o for o in self.obligations() if not o.met and not o.optional]
+
+    def senses(self) -> list[str]:
+        return self.features.get("senses", [])
+
+    def sense(self) -> str | None:
+        """The committed sense, once disambiguation has run."""
+        s = self.senses()
+        return s[0] if len(s) == 1 else self.features.get("sense")
+
+    def __repr__(self) -> str:  # pragma: no cover - debugging aid
+        return f"Unit({self.uid}:{self.surface!r})"
+
+
+@dataclass
+class Decision:
+    """One reversible change: a feature diff on a target unit.
+
+    `before`/`after` are deep-copied snapshots of the changed feature keys, so
+    restoring `before` undoes the decision exactly. `target_surface` is the
+    unit's surface AT RECORD TIME — merges retire uids, so the trace keeps
+    its own name for the target.
+    """
+
+    seq: int
+    kind: str  # e.g. "annotate-number", "assign-sense", "bind", "merge"
+    target_uid: int
+    before: dict[str, Any]
+    after: dict[str, Any]
+    reason: str
+    rule_id: str | None = None  # pattern/synth rule provenance, if any
+    target_surface: str = ""
+
+    def to_json(self) -> dict[str, Any]:
+        return {
+            "seq": self.seq,
+            "kind": self.kind,
+            "target": self.target_uid,
+            "target_surface": self.target_surface,
+            "before": _jsonable(self.before),
+            "after": _jsonable(self.after),
+            "reason": self.reason,
+            "rule_id": self.rule_id,
+        }
+
+
+def _jsonable(value: Any) -> Any:
+    """Best-effort JSON projection for trace serialization."""
+    if isinstance(value, (ReferenceIdentity, ItemClassReference, EventAttribution, ElapsedTime)):
+        return value.to_dict()
+    if isinstance(value, dict):
+        return {k: _jsonable(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_jsonable(v) for v in value]
+    if isinstance(value, Obligation):
+        target = value.target
+        if target is PATTERN:
+            target = "<pattern>"
+        else:
+            # Group reference binds one obligation to a tuple of Units. Reuse
+            # the recursive projection so neither a single nor grouped target
+            # can leak a live Unit into an API trace.
+            target = _jsonable(target)
+        return {"role": value.role, "need": value.need, "target": target, "optional": value.optional}
+    if isinstance(value, Unit):
+        return f"unit:{value.uid}"
+    if isinstance(value, (str, int, float, bool)) or value is None:
+        return value
+    return repr(value)
+
+
+# ---------------------------------------------------------------------------
+# Facts — frozen, hashable, provenance-carrying.
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class ElapsedTime:
+    """A relative interval with source spans and candidate predicate positions."""
+
+    precision: str
+    unit: str | None
+    amount: float | None
+    phrase: str
+    span: tuple[int, int]
+    anchor_kinds: tuple[str, ...] = field(repr=False)
+    candidates: tuple[tuple[int, int], ...] = ()
+    anchor: tuple[int, int] | None = None
+
+    def to_dict(self):
+        return {key: _jsonable(value) for key, value in vars(self).items() if key != "anchor_kinds"}
+
+
+@dataclass(frozen=True)
+class EventAttribution:
+    """An occurrence's stated participant and explanation, with source spans."""
+
+    predicate: str
+    position: int
+    subject: ReferenceIdentity | None = None
+    actor: ReferenceIdentity | None = None
+    actor_span: tuple[int, int] | None = None
+    actor_indefinite: bool = False
+    reason_span: tuple[int, int] | None = None
+    reason_actor: ReferenceIdentity | None = None
+    reason_predicate: str | None = None
+    reason_entities: tuple[ReferenceIdentity, ...] = ()
+    elapsed_time: ElapsedTime | None = None
+    event_kind: str | None = None
+
+    def to_dict(self):
+        return {key: _jsonable(value) for key, value in vars(self).items()
+                if key not in ("elapsed_time", "event_kind") or value is not None}
+
+
+@dataclass(frozen=True)
+class Provenance:
+    source: str  # rule id, "fold", or synthesizer name
+    sentence: int  # sentence index within the document
+    decision_seq: int | None = None
+    # Was the fact's SUBJECT scoped by a distributive determiner ('each'/'every'
+    # box has 8 pens)? Metadata only — NOT part of any Fact.key(), so it never
+    # affects dedup/conflict. saturate's distributive-container-total synth reads
+    # it to tell a genuine PER-CONTAINER rate ('each box has 8 pens') from a
+    # SPECIFIC instance's count ('bucket B has 30 seeds', 'the first warehouse
+    # has 400 boxes') that folds to the identical (container, content) shape —
+    # the conflation that produced garbage group totals (bucket seed=90,
+    # warehouse box=800). Defaulted False: every non-fold provenance is unchanged.
+    distributive: bool = False
+    # True when a grammar rule explicitly emits a holder's count of
+    # containers/packages. Ordinary folds remain eligible through their
+    # historical source marker; rule-emitted quantities must opt in so a
+    # rate-defining holder such as a video section cannot accidentally become
+    # a package count merely because its measure belongs to a broad container
+    # category.
+    container_count: bool = False
+    # True only when this fact depends on a clause promoted from the current
+    # question's conditional frame ("If X, how many ...?"). Metadata only,
+    # never part of a Fact.key(); omitted from repr so ordinary fact snapshots
+    # remain stable.
+    assumption: bool = field(default=False, repr=False)
+    # The temporal perspective under which this fact is asserted. This is
+    # evidence metadata, not part of Fact.key(): ``Bira was 20`` and ``Bira
+    # is 20`` still describe the same quantity key and therefore conflict if
+    # both are asserted without a rule explaining the change. Ask dispatch
+    # may, however, require evidence from the matching perspective rather
+    # than silently treating past, present, and future statements alike.
+    temporal_perspective: str | None = field(default=None, repr=False)
+    attribution: EventAttribution | None = field(default=None, repr=False, compare=False)
+
+
+@dataclass(frozen=True)
+class Fact:
+    provenance: Provenance
+
+    @property
+    def event_position(self) -> tuple[int, int] | None:
+        attribution = self.provenance.attribution
+        return (self.provenance.sentence, attribution.position) if attribution else None
+
+    @property
+    def elapsed_time(self) -> ElapsedTime | None:
+        attribution = self.provenance.attribution
+        return attribution.elapsed_time if attribution else None
+
+    def key(self) -> tuple:
+        """Identity for conflict adjudication: facts with the same key but
+        different values conflict. Subclasses override."""
+        raise NotImplementedError
+
+    def value_part(self) -> Any:
+        """The part compared for agreement between same-key facts."""
+        return None
+
+
+
+@dataclass(frozen=True)
+class ItemClassReference:
+    """A forward discourse link; the quantity's literal fields stay intact."""
+
+    item: ReferenceIdentity
+    participant: ReferenceIdentity
+    predicate: str
+    target: Provenance
+    antecedents: tuple[Provenance, ...]
+
+    def to_dict(self):
+        return {"item": self.item.to_dict(), "participant": self.participant.to_dict(),
+                "predicate": self.predicate, "target": _jsonable(vars(self.target)),
+                "antecedents": [_jsonable(vars(source)) for source in self.antecedents]}
+
+
+
+
+# ---------------------------------------------------------------------------
+# Reading — one sentence's workspace.
+# ---------------------------------------------------------------------------
+
+
+def _snapshot(value: Any) -> Any:
+    """Copy a feature value for a Decision diff.
+
+    Immutable values cannot be mutated out from under the trace, so copying one
+    is a no-op that still pays deepcopy's full dispatch cost — and 60% of the
+    values passing through `record` are bare scalars. Everything else (notably
+    obligation lists, whose `target` is a live Unit) must still be deep-copied
+    or the "diff" would alias state that keeps changing.
+    """
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    return copy.deepcopy(value)
+
+
+class Reading:
+    """The per-sentence workspace. `record()` is the single mutation door."""
+
+    def __init__(
+        self,
+        text: str,
+        sentence_index: int = 0,
+        tracing: bool = True,
+        assumption: bool = False,
+    ):
+        self.text = text
+        self.sentence_index = sentence_index
+        self.tracing = tracing
+        # A question assumption participates in this solve's blackboard but is
+        # not an asserted project premise. solve() creates a fresh document on
+        # every call, so the scope cannot escape the current question.
+        self.assumption = assumption
+        self.units: list[Unit] = []
+        self.decisions: list[Decision] = []
+        self.facts: list[Fact] = []
+        self._next_uid = 0
+
+    # -- construction -------------------------------------------------------
+
+    def new_unit(self, words: tuple[Word, ...], features: dict[str, Any] | None = None) -> Unit:
+        unit = Unit(self._next_uid, words, features)
+        self._next_uid += 1
+        return unit
+
+    # -- the mutation chokepoint --------------------------------------------
+
+    def record(
+        self,
+        kind: str,
+        target: Unit,
+        changes: dict[str, Any],
+        reason: str,
+        rule_id: str | None = None,
+    ) -> Decision:
+        """Apply `changes` to target.features, logging a reversible diff.
+
+        When `self.tracing` is off the diff is not snapshotted: the Decision is
+        still recorded (same seq, kind, target, reason) but `before`/`after` are
+        empty. Only `Reading.undo` and `engine.trace` read those, and neither
+        runs during a bench — snapshotting them cost 61% of bench wall-clock.
+        """
+        if self.tracing:
+            before = {k: _snapshot(target.features.get(k)) for k in changes}
+            target.features.update(changes)
+            after = {k: _snapshot(target.features.get(k)) for k in changes}
+        else:
+            before = {}
+            after = {}
+            target.features.update(changes)
+        decision = Decision(
+            seq=len(self.decisions),
+            kind=kind,
+            target_uid=target.uid,
+            before=before,
+            after=after,
+            reason=reason,
+            rule_id=rule_id,
+            target_surface=target.surface,
+        )
+        self.decisions.append(decision)
+        return decision
+
+    def undo(self, decision: Decision) -> None:
+        if not self.tracing:
+            raise RuntimeError(
+                "cannot undo on a Reading built with tracing=False — the "
+                "before/after diffs were never snapshotted"
+            )
+        unit = self.unit(decision.target_uid)
+        for key, val in decision.before.items():
+            if val is None and key not in decision.after:
+                unit.features.pop(key, None)
+            else:
+                unit.features[key] = copy.deepcopy(val)
+
+    # -- accessors -----------------------------------------------------------
+
+    def unit(self, uid: int) -> Unit:
+        for u in self.units:
+            if u.uid == uid:
+                return u
+        raise KeyError(uid)
+
+    def iter_units(self) -> Iterator[Unit]:
+        return iter(self.units)
+
+    def unknown_words(self) -> list[str]:
+        return [u.surface for u in self.units if u.features.get("unknown")]
+
+    def deficiency_details(self) -> list[ReaderDeficiency]:
+        """Typed gaps for authoring tools, without interpreting display strings."""
+        out: list[ReaderDeficiency] = []
+        for u in self.units:
+            if u.features.get("unknown"):
+                out.append(ReaderDeficiency(u.uid, u.surface))
+            for ob in u.unmet():
+                out.append(ReaderDeficiency(u.uid, u.surface, ob.role, ob.need))
+        return out
+
+    def deficiencies(self) -> list[str]:
+        """Human-readable statements of what stops this reading being complete."""
+        return [gap.message for gap in self.deficiency_details()]
+
+    @property
+    def saturated(self) -> bool:
+        return not any(u.unmet() for u in self.units) and not any(
+            u.features.get("unknown") for u in self.units
+        )

@@ -1,12 +1,103 @@
 """Assorted static checks: overrides hygiene, quarantine references,
-unused categories, and literal-token hygiene."""
+unused categories, literal-token hygiene, and consumer/fact cross-references."""
 
 from __future__ import annotations
+
+import ast
+from collections import Counter
+from functools import lru_cache
+from pathlib import Path
 
 from ..data.registry import Registry
 from ..kernel.patterns import SKIPPABLE_SENSES
 from .blast_radius import _rule_gates
 from .overlap import Finding
+
+
+@lru_cache(maxsize=1)
+def _known_kernel_batch_kinds() -> frozenset[str]:
+    """BatchEvidence kind strings recognized by kernel code or declared on consumers."""
+    from ..kernel.consumers import DECLARED_BATCH_KINDS
+
+    known: set[str] = set(DECLARED_BATCH_KINDS)
+    kernel_root = Path(__file__).resolve().parents[1] / "kernel"
+    for py_file in sorted(kernel_root.rglob("*.py")):
+        try:
+            tree = ast.parse(py_file.read_text(encoding="utf-8"))
+        except (OSError, SyntaxError):
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                value = node.value
+                if len(value) >= 3 and value[0].islower() and " " not in value:
+                    known.add(value)
+    return frozenset(known)
+
+
+def _consumer_and_batch_checks(reg: Registry) -> list[Finding]:
+    """Cross-check YAML asks and batch_evidence kinds against registered kernel code."""
+    from ..kernel.consumers import CONSUMERS, INTERNAL_CONSUMERS
+
+    findings: list[Finding] = []
+    ask_consumer_counts: Counter[str] = Counter()
+
+    def _check_consumer(ask_id: str, name: str | None) -> None:
+        if not name:
+            return
+        ask_consumer_counts[name] += 1
+        if name not in CONSUMERS:
+            findings.append(
+                Finding(
+                    "error",
+                    "unknown-consumer",
+                    f"{ask_id} routes to unregistered consumer {name!r}",
+                )
+            )
+        elif name in INTERNAL_CONSUMERS:
+            findings.append(
+                Finding(
+                    "error",
+                    "internal-consumer-ask",
+                    f"{ask_id} routes directly to internal consumer {name!r}",
+                )
+            )
+
+    for ask in reg.asks:
+        _check_consumer(ask.id, ask.resolves.get("consumer"))
+        for choice in ask.interpretations or ():
+            _check_consumer(ask.id, choice.resolves.get("consumer"))
+
+    known_batch = _known_kernel_batch_kinds()
+    batch_subkinds: Counter[str] = Counter()
+    for rule in reg.rules:
+        for emit in rule.emits:
+            if emit.fact != "batch_evidence":
+                continue
+            kind = emit.fields.get("kind")
+            if not isinstance(kind, str) or not kind or kind.startswith("{"):
+                continue
+            batch_subkinds[kind] += 1
+            if kind not in known_batch:
+                findings.append(
+                    Finding(
+                        "error",
+                        "batch-evidence-unknown-kind",
+                        f"{rule.id} emits batch_evidence kind {kind!r} which is not "
+                        "recognized by any kernel consumer or declared in batch_kinds",
+                    )
+                )
+
+    if ask_consumer_counts:
+        single_ask = sum(1 for count in ask_consumer_counts.values() if count == 1)
+        findings.append(
+            Finding(
+                "info",
+                "consumer-fan-in",
+                f"{len(ask_consumer_counts)} distinct consumers across {len(reg.asks)} asks "
+                f"({single_ask} single-ask); {len(batch_subkinds)} batch_evidence subkinds",
+            )
+        )
+    return findings
 
 
 def _all_tokens(rule) -> list:
@@ -98,6 +189,7 @@ def _literal_checks(reg: Registry) -> list[Finding]:
 
 def lint_checks(reg: Registry) -> list[Finding]:
     findings: list[Finding] = _literal_checks(reg)
+    findings.extend(_consumer_and_batch_checks(reg))
     rule_ids = {r.id for r in reg.rules}
 
     for rule in reg.rules:

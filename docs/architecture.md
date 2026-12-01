@@ -269,15 +269,17 @@ boundary intact. Projects may also load local packs.
 
 ## Declared but not implemented
 
-Do not infer runtime support from schema acceptance alone:
+Reserved schema constructs that are not implemented at runtime are rejected at
+compile time rather than silently ignored:
 
-- Pack `activation` is declared, but project packs load eagerly.
-- Requirement shapes compile, but no provider loop consumes them.
-- `post-saturation` pattern rules and multi-sentence pattern sequences are
-  accepted by the schema but are not scheduled as executable read patterns.
+- Pack `activation` accepts only the default eager `{"always": true}`; custom
+  activation expressions fail with `CompileError`.
+- `rulekit/requirements@1` documents with non-empty `shapes` fail with
+  `CompileError` until a provider loop exists.
+- `post-saturation` pattern rules and multi-sentence `sentences` match
+  sequences fail with `CompileError` when compiled into a registry.
 - There is no general event-indexed provider or provenance-retraction loop.
 - Synthesizers and consumers are in-process registries, not external plugins.
-- Internal Python entry points are not a promised stable public library API.
-
-These limitations are also called out in the authoring reference, where a
-schema-valid but inactive construct would otherwise be misleading.
+- Top-level library imports (`load_project`, `solve`, `analyze`, `Result`,
+  `Answer`, `Project`, `Registry` from `rulekit`) form the minimal public
+  facade; internal kernel modules are not a promised stable API.

@@ -10,6 +10,58 @@ from math import isfinite
 from .answer import Answer
 from .model import BatchEvidence
 from .numeric_evidence import audit_numeric_mentions, elapsed_numeric_mentions
+from .source_coverage import uncovered_document_units, uncovered_units
+
+
+def expected_fact_values(facts, attr: str = "value") -> defaultdict[int, Counter]:
+    """Collect one expected numeric mention per fact at its originating sentence."""
+    expected: defaultdict[int, Counter] = defaultdict(Counter)
+    for fact in facts:
+        expected[fact.provenance.sentence][getattr(fact, attr)] += 1
+    return expected
+
+
+def audit_document_evidence(
+    ctx,
+    expected,
+    *,
+    uncovered_reason: str,
+    missing: str = "missing",
+    duplicate: str = "duplicate",
+    additional_kinds: tuple[str, ...] = (),
+) -> Answer | None:
+    """Audit full document coverage and numeric mentions, returning a decline Answer on failure."""
+    if uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed):
+        return Answer("decline", None, uncovered_reason)
+    error = audit_numeric_mentions(
+        (*ctx.premises, ctx.question),
+        expected,
+        missing=missing,
+        duplicate=duplicate,
+        additional_kinds=additional_kinds,
+    )
+    if error:
+        return Answer("decline", None, error)
+    return None
+
+
+def evidence_complete(
+    ctx,
+    expected,
+    *,
+    additional_kinds: tuple[str, ...] = (),
+) -> bool:
+    """Return True when every unit is covered and every numeric mention matches ``expected``."""
+    return not (
+        uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed)
+        or audit_numeric_mentions(
+            (*ctx.premises, ctx.question),
+            expected,
+            missing="missing",
+            duplicate="duplicate",
+            additional_kinds=additional_kinds,
+        )
+    )
 
 
 def closed_evidence(ctx, rows, operands, *, additional_kinds=(), covered=None, question_values=()):

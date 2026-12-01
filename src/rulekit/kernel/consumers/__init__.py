@@ -35,6 +35,21 @@ if TYPE_CHECKING:  # pragma: no cover - import cycle at runtime, types only
 
 
 @dataclass(frozen=True)
+class ConsumerContract:
+    """Declarative dispatch & accounting metadata for a registered consumer."""
+
+    name: str
+    time_scoped: bool = False
+    internal: bool = False
+    batch_kinds: tuple[str, ...] = ()
+    allowed_fact_kinds: tuple[type, ...] | None = None
+    require_clean_store: bool = False
+    require_no_assumptions: bool = False
+    require_full_coverage: bool = False
+    contract_decline_reason: str | None = None
+
+
+@dataclass(frozen=True)
 class ConsumerContext:
     """Everything `answer()` has when it dispatches.
 
@@ -105,6 +120,12 @@ CONSUMERS: dict[str, Callable[[ConsumerContext], Any]] = {}
 # `ctx.store` already filtered. All 15 extracted so far are above it — verified
 # against the pre-refactor file, not assumed.
 TIME_SCOPED: set[str] = set()
+# Internal/delegated consumers invoked by other consumers rather than directly by YAML asks.
+INTERNAL_CONSUMERS: set[str] = set()
+# Declarative contract metadata keyed by consumer name.
+CONSUMER_CONTRACTS: dict[str, ConsumerContract] = {}
+# Explicitly declared BatchEvidence kind names owned by consumers (including dynamic prefixes).
+DECLARED_BATCH_KINDS: set[str] = set()
 # Optional typed-evidence prerequisites for overlapping question shapes.
 APPLICABILITY: dict[str, Callable[["FactStore"], bool]] = {}
 
@@ -114,8 +135,50 @@ def consumer_applicable(name: str | None, store: "FactStore") -> bool:
     return predicate is None or predicate(store)
 
 
-def consumer(name: str, *, time_scoped: bool = False,
-             applicable: Callable[["FactStore"], bool] | None = None):
+def dispatch_consumer(name: str | None, ctx: ConsumerContext):
+    """Enforce any declared ConsumerContract before invoking the consumer handler."""
+    if name is None:
+        return None
+    handler = CONSUMERS.get(name)
+    if handler is None:
+        return None
+    contract = CONSUMER_CONTRACTS.get(name)
+    if contract is not None:
+        from ..answer import Answer
+
+        reason = contract.contract_decline_reason or f"{name} evidence contract not satisfied"
+        if contract.require_clean_store and (ctx.store.collisions or ctx.store.quarantined):
+            return Answer("decline", None, reason)
+        if contract.allowed_fact_kinds is not None and any(
+            not isinstance(fact, contract.allowed_fact_kinds)
+            for fact in ctx.store.facts
+        ):
+            return Answer("decline", None, reason)
+        if contract.require_no_assumptions and any(
+            fact.provenance.assumption for fact in ctx.store.facts
+        ):
+            return Answer("decline", None, reason)
+        if contract.require_full_coverage:
+            from ..source_coverage import uncovered_document_units
+
+            if uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed):
+                return Answer("decline", None, reason)
+    return handler(ctx)
+
+
+def consumer(
+    name: str,
+    *,
+    time_scoped: bool = False,
+    applicable: Callable[["FactStore"], bool] | None = None,
+    internal: bool = False,
+    batch_kinds: tuple[str, ...] = (),
+    allowed_fact_kinds: tuple[type, ...] | None = None,
+    require_clean_store: bool = False,
+    require_no_assumptions: bool = False,
+    require_full_coverage: bool = False,
+    contract_decline_reason: str | None = None,
+):
     """Register a handler under the name its asks resolve to.
 
     `applicable` opts a structured family into question selection only when
@@ -127,16 +190,37 @@ def consumer(name: str, *, time_scoped: bool = False,
     therefore receive the time-filtered store. Getting it wrong is invisible in
     the answer of any single question, so it is recorded per consumer at the
     point of extraction rather than inferred later.
+
+    `internal` marks a helper consumer delegated to by another consumer rather
+    than routed directly from a YAML ask.
+
+    `batch_kinds` declares BatchEvidence subkind strings owned by this consumer
+    (especially dynamically constructed prefixes) for static lint cross-checking.
     """
 
     def register(fn):
         if name in CONSUMERS:
             raise RuntimeError(f"consumer {name!r} registered twice")
         CONSUMERS[name] = fn
+        CONSUMER_CONTRACTS[name] = ConsumerContract(
+            name=name,
+            time_scoped=time_scoped,
+            internal=internal,
+            batch_kinds=tuple(batch_kinds),
+            allowed_fact_kinds=allowed_fact_kinds,
+            require_clean_store=require_clean_store,
+            require_no_assumptions=require_no_assumptions,
+            require_full_coverage=require_full_coverage,
+            contract_decline_reason=contract_decline_reason,
+        )
         if applicable is not None:
             APPLICABILITY[name] = applicable
         if time_scoped:
             TIME_SCOPED.add(name)
+        if internal:
+            INTERNAL_CONSUMERS.add(name)
+        if batch_kinds:
+            DECLARED_BATCH_KINDS.update(batch_kinds)
         return fn
 
     return register

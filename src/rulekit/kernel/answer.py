@@ -378,18 +378,18 @@ def answer(
     # the two can never silently diverge — a leftover branch would otherwise sit
     # there shadowed and rot. Imported lazily: `consumers` needs `Answer` from
     # this module, and a module-level import either way is a cycle.
-    from .consumers import CONSUMERS, TIME_SCOPED, ConsumerContext
+    from .consumers import TIME_SCOPED, ConsumerContext, dispatch_consumer
 
     def _dispatch(scoped_store):
-        handler = CONSUMERS.get(consumer)
-        if handler is None:
-            return None
-        return handler(ConsumerContext(
-            query=query, question=question, store=scoped_store, reg=reg,
-            log=log, match=_match, ask=ask, premises=tuple(premises or ()),
-            reference_year=reference_year,
-            interpretation=interpretation,
-        ))
+        return dispatch_consumer(
+            consumer,
+            ConsumerContext(
+                query=query, question=question, store=scoped_store, reg=reg,
+                log=log, match=_match, ask=ask, premises=tuple(premises or ()),
+                reference_year=reference_year,
+                interpretation=interpretation,
+            ),
+        )
 
     # Phase 1: consumers that lived ABOVE the temporal origo. They never saw the
     # time-filtered store, so dispatching here is exactly what they had.

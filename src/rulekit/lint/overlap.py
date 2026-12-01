@@ -21,7 +21,10 @@ _TYPE_EXAMPLES = {
     "nonunit_multiplier": "twice",
     "ratio": "half",
     "name": "Alex",
+    "proper_name": "Alex",
+    "entity": "Alex",
     "noun": "apple",
+    "common_noun": "apple",
     "plural": "apples",
     "counted": "3 apples",
     "verb": "has",
@@ -33,7 +36,10 @@ _TYPE_EXAMPLES = {
 # which lexicon senses each slot type admits (for lit-vs-slot checks)
 _TYPE_SENSES = {
     "name": frozenset(),  # structural, no lexicon sense
+    "proper_name": frozenset(),  # structural proper name, no lexicon sense
+    "entity": frozenset({"name", "noun", "pronoun"}),
     "noun": frozenset({"noun"}),
+    "common_noun": frozenset({"noun"}),
     "plural": frozenset({"noun"}),
     # noun-sensed AND in the plural map, like `plural` — the generic-subject
     # slot ("Mushrooms are fungi"). Without the entry it fell through to
@@ -41,6 +47,7 @@ _TYPE_SENSES = {
     # slot no quantifier can ever bind (the nonstate_verb blind spot, next
     # type over).
     "bare_plural": frozenset({"noun"}),
+    "generic_plural": frozenset({"noun"}),
     "counted": frozenset({"noun"}),
     "verb": frozenset({"verb"}),
     # verb-sensed MINUS the `state` category — the subtraction is applied in
@@ -50,7 +57,11 @@ _TYPE_SENSES = {
     # it can never share a match with: patterns._slot_ok refuses 'is' there
     # ('is' is state-category on its fold; 'be' on its lemma).
     "nonstate_verb": frozenset({"verb"}),
+    "adjective": frozenset({"adjective"}),
+    "preposition": frozenset({"preposition"}),
     "auxiliary": frozenset({"auxiliary"}),
+    "modal": frozenset({"modal"}),
+    "future_modal": frozenset({"modal"}),
     "pronoun": frozenset({"pronoun"}),
     "word": None,  # anything
 }
@@ -108,6 +119,13 @@ def _tokens_intersect(a: MatchToken, b: MatchToken, reg: Registry) -> bool:
                 and not set(reg.cat_members_deep(qa)) & set(reg.cat_members_deep(qb))):
             return False
     if a.number is not None and b.number is not None and a.number != b.number:
+        return False
+    # Present participles (-ing) are morphologically disjoint from finite,
+    # bare, and past-participle verb forms.
+    if (
+        (a.present_participle and (b.finite_form or b.bare_form or b.past_participle))
+        or (b.present_participle and (a.finite_form or a.bare_form or a.past_participle))
+    ):
         return False
     if a.lit is not None and b.lit is not None:
         return bool(set(a.lit_options) & set(b.lit_options))

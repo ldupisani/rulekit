@@ -1645,8 +1645,24 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
     guard_config: dict[str, dict[str, object]] = {}
     rule_ids: set[str] = set()
     for pack in packs:
+        if pack.manifest.activation != {"always": True}:
+            raise CompileError(
+                f"pack {pack.manifest.name!r}: custom activation "
+                f"{pack.manifest.activation!r} is not implemented at runtime "
+                "(packs load eagerly)"
+            )
         for doc in pack.rules:
             for rule in doc.compiled_rules:
+                if rule.phase != "read":
+                    raise CompileError(
+                        f"rule {rule.id!r}: phase {rule.phase!r} is not "
+                        "implemented at runtime"
+                    )
+                if "sentences" in rule.match:
+                    raise CompileError(
+                        f"rule {rule.id!r}: multi-sentence 'sentences' patterns "
+                        "are not implemented at runtime"
+                    )
                 if rule.id in rule_ids:
                     raise CompileError(f"rule id {rule.id!r} defined twice")
                 rule_ids.add(rule.id)
@@ -1659,6 +1675,11 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
         for doc in pack.synth:
             synth_rules.extend(doc.rules)
         for doc in pack.requirements:
+            if doc.shapes:
+                raise CompileError(
+                    f"pack {pack.manifest.name!r}: requirement shapes "
+                    "(rulekit/requirements@1) are not implemented at runtime"
+                )
             requirement_shapes.extend(doc.shapes)
         for doc in pack.guards:
             for name, setting in doc.guards.items():

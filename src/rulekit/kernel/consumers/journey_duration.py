@@ -1,12 +1,10 @@
 """Sum explicit return-journey schedules, preserving modes and routes."""
 
-from collections import Counter, defaultdict
 from math import isfinite
 
 from . import consumer
+from ..composition_evidence import audit_document_evidence, expected_fact_values
 from ..model import JourneyLeg, JourneySchedule
-from ..source_coverage import uncovered_document_units
-from ..numeric_evidence import audit_numeric_mentions
 from ..rate_calculation import apply_rate, convert_duration
 from ..resource_equations import resource_residual
 
@@ -34,16 +32,16 @@ def consume(ctx):
     if any(s.legs != 2 or not float(s.value).is_integer()
            or s.period != ctx.query["period"] for s in schedules):
         return decline("the return counts must be whole and explicitly cover the requested period")
-    expected = defaultdict(Counter)
-    for fact in (*legs, *schedules):
-        expected[fact.provenance.sentence][fact.value] += 1
-    if uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed):
-        return decline("a journey has an unread route, event, or condition")
-    error = audit_numeric_mentions((*ctx.premises, ctx.question), expected,
-                                   missing="a stated amount lies outside the journey schedules",
-                                   duplicate="journey evidence repeats a source amount")
-    if error:
-        return decline(error)
+    expected = expected_fact_values((*legs, *schedules))
+    audit_decline = audit_document_evidence(
+        ctx,
+        expected,
+        uncovered_reason="a journey has an unread route, event, or condition",
+        missing="a stated amount lies outside the journey schedules",
+        duplicate="journey evidence repeats a source amount",
+    )
+    if audit_decline is not None:
+        return audit_decline
     totals = []
     details = []
     for schedule in schedules:

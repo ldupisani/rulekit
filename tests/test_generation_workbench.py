@@ -393,7 +393,7 @@ def test_atomic_hyphenated_binding_has_an_exact_generation_round_trip(tmp_path):
 
 
 def test_measured_compound_domain_checks_compatibility_once_per_pair(monkeypatch):
-    from rulekit.generation import sample
+    from rulekit.generation import fillers, sample
 
     class RegistryProbe:
         calls = []
@@ -408,8 +408,8 @@ def test_measured_compound_domain_checks_compatibility_once_per_pair(monkeypatch
     numbers = [sample._Filler(str(n), str(n), value=n) for n in (2, 3, 4)]
     nouns = [sample._Filler(word, word, kind="noun", number="singular")
              for word in ("unit", "object", "unrelated")]
-    monkeypatch.setattr(sample, "_number_fillers", lambda reg: numbers)
-    monkeypatch.setattr(sample, "_lexical_fillers", lambda reg, **kwargs: nouns)
+    monkeypatch.setattr(fillers, "_number_fillers", lambda reg: numbers)
+    monkeypatch.setattr(fillers, "_lexical_fillers", lambda reg, **kwargs: nouns)
     registry = RegistryProbe()
     result = sample._attributive_counted_fillers(registry)
     assert [filler.surface for filler in result] == [

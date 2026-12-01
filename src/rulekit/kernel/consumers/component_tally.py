@@ -1,17 +1,22 @@
 """Explicit numerical tallies of labeled measurements, never unit conversion."""
-from collections import Counter, defaultdict
 from math import isfinite
 
 from . import consumer
 from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
+from ..composition_evidence import evidence_complete, expected_fact_values
 from ..model import MeasuredComponent
 from ..evaluate import evaluate
 from ..affine_graph import dependency_graph, AffineError
-from ..numeric_evidence import audit_numeric_mentions
-from ..source_coverage import uncovered_document_units
 
 
-@consumer("component-tally", applicable=lambda store: any(store.by_kind(MeasuredComponent)))
+@consumer(
+    "component-tally",
+    applicable=lambda store: any(store.by_kind(MeasuredComponent)),
+    require_clean_store=True,
+    contract_decline_reason=(
+        "the tally must identify each distinct measured component of one participant exactly once"
+    ),
+)
 def consume(ctx):
     def decline(reason):
         return Answer("decline", None, reason)
@@ -24,14 +29,11 @@ def consume(ctx):
             or ctx.query.get("entity", next(iter(entities))) not in entities
             or ctx.query.get("product") and products and ctx.query["product"] not in products
             or len(keyed) != len(rows) or len(requested) != len(set(requested))
-            or set(requested) != set(keyed) or ctx.store.collisions or ctx.store.quarantined
+            or set(requested) != set(keyed)
             or any(r.provenance.assumption or not isfinite(r.value) or r.value < 0 for r in rows)):
         return decline("the tally must identify each distinct measured component of one participant exactly once")
-    expected = defaultdict(Counter)
-    for r in rows:
-        expected[r.provenance.sentence][r.value] += 1
-    if (uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed)
-            or audit_numeric_mentions((*ctx.premises, ctx.question), expected, missing="missing", duplicate="duplicate")):
+    expected = expected_fact_values(rows)
+    if not evidence_complete(ctx, expected):
         return decline("the component tally has unread conditions or unaccounted amounts")
     scope = (next(iter(entities)), next(iter(products), ""))
     node = lambda key: (scope, *key)
