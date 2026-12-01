@@ -8,6 +8,9 @@ categories:
     parent: comparative
   stock_start_action:
     parent: verb
+  past_stock_start_action:
+    parent: stock_start_action
+    notes: Past-tense initiation verbs required when an activity is being resumed from a prior reporting period.
   activity_pause_action:
     parent: verb
   activity_pause_noun:
@@ -86,6 +89,9 @@ members:
   - started
   - begin
   - begins
+  - began
+  past_stock_start_action:
+  - started
   - began
   activity_pause_action:
   - take

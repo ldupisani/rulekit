@@ -27,11 +27,20 @@ categories:
     - vehicle
     - quantity_container
     - production_device
+  collectible_component_bearer:
+    parent: noun
+    includes:
+    - insect
+    - vehicle
+    - quantity_container
+    - production_device
+    - computing_device
+    notes: Objects and small biological specimens that can be collected or gathered for component counting; excludes large or wild animals.
   component_collection_verb:
     parent: collection_account_verb
     selectional_roles:
       actor: collection_agent
-      theme: component_bearing_object
+      theme: collectible_component_bearer
   component_assembly_verb:
     parent: collection_account_verb
     selectional_roles:
@@ -48,6 +57,17 @@ categories:
       actor: collection_agent
       theme: component_bearing_object
 members:
+  collectible_component_bearer:
+  - conch
+  - crab
+  - oyster
+  - sea star
+  - seastar
+  - snail
+  - starfish
+  - tadpole
+  - tick
+  - worm
   mechanical_component:
   - wheel
   - blade

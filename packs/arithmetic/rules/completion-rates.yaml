@@ -6,6 +6,8 @@ rules:
     - slot: on
       cat: progress_temporal_preposition
       at_start: true
+    - lit: the
+      consume_skipped: true
     - slot: span
       cat: duration_measure
       counted: true
@@ -15,7 +17,7 @@ rules:
       value_min: 1
     - slot: who
       type: entity
-      common_noun_cat: collection_agent
+      common_noun_cat: intentional_agent
       referential: true
     - slot: average
       cat: averaging_verb
@@ -57,12 +59,17 @@ rules:
   - number_compatible:
     - who
     - average
+  - slot_not_category:
+      slot: value
+      cat: dimension_noun
 - id: arithmetic/prefix-average-fractional
   match:
     sentence:
     - slot: on
       cat: progress_temporal_preposition
       at_start: true
+    - lit: the
+      consume_skipped: true
     - slot: span
       cat: duration_measure
       counted: true
@@ -72,7 +79,7 @@ rules:
       value_min: 1
     - slot: who
       type: entity
-      common_noun_cat: collection_agent
+      common_noun_cat: intentional_agent
       referential: true
     - slot: average
       cat: averaging_verb
@@ -119,6 +126,9 @@ rules:
   - number_compatible:
     - who
     - average
+  - slot_not_category:
+      slot: value
+      cat: dimension_noun
 - id: arithmetic/indexed-completion-amount-ordinal
   match:
     sentence:

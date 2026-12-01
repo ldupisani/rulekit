@@ -44,6 +44,9 @@ categories:
     includes:
     - quantity_site_location
     - timeperiod
+  bare_activity_setting:
+    parent: activity_setting
+    notes: Settings idiomatically licensed without a determiner after 'at' (such as 'at recess', 'at school', 'at night'); excludes physical venues like 'workshop'.
   output_production_verb:
     parent: verb
   stock_placement_verb:
@@ -129,6 +132,15 @@ members:
   - found
   activity_setting:
   - recess
+  bare_activity_setting:
+  - camp
+  - church
+  - class
+  - college
+  - night
+  - recess
+  - school
+  - university
   output_production_verb:
   - write
   - writes

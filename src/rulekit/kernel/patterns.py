@@ -491,7 +491,11 @@ def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
             and 0.0 <= float(value) <= 1.0
         ):
             return False
-    if token.word_fraction_within_whole and not unit.features.get("percent"):
+    if (
+        token.word_fraction_within_whole
+        and unit.features.get("value_kind") == "fraction"
+        and not unit.features.get("percent")
+    ):
         value = unit.features.get("value")
         if not (
             isinstance(value, (int, float))

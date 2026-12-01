@@ -3445,6 +3445,8 @@ entries:
   gathered:
     senses:
     - verb
+    verb:
+      lemma: gather
   gave: {senses: [verb], verb: {lemma: give}}
   gecko:
     senses:
@@ -9276,7 +9278,7 @@ entries:
   wool: {senses: [noun]}
   word: {senses: [noun], plural: words}
   wore: {senses: [verb], verb: {lemma: wear}}
-  work: {senses: [verb, noun]}
+  work: {senses: [verb, noun], verb: {lemma: work, number: plural}}
   workday: {senses: [noun], plural: workdays}
   worked: {senses: [verb], verb: {lemma: work}}
   worker: {senses: [noun], plural: workers}
@@ -9286,7 +9288,7 @@ entries:
     senses:
     - noun
     plural: workplaces
-  works: {senses: [verb], number: singular, verb: {lemma: work}}
+  works: {senses: [verb], number: singular, verb: {lemma: work, number: singular}}
   workshop:
     senses:
     - noun

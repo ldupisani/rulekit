@@ -3543,6 +3543,7 @@ measure_holder_compatibility:
   output_quantity_measure: [output_quantity_product]
   student_quantity_measure: [student_quantity_holder]
 partitive_measure_compatibility:
+  length_measure: [linear_material]
   partitive_set_measure: [transferable_quantity_object, edible_quantity_object, plantable_quantity_object, clothes, musical_instrument]
   partitive_slice_measure: [sliceable_material]
   partitive_portion_measure: [material_resource]

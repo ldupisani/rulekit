@@ -12,14 +12,16 @@ rules:
     - slot: b
       type: name
     - slot: have
-      cat: possession_state
+      cat: plain_have_state
       finite_form: true
     - slot: event
       cat: indexed_activity_context
       uncounted: true
+      number: singular
+      referential: true
     - opt:
       - {lit: at, consume_skipped: true}
-      - {slot: context, cat: activity_setting, uncounted: true}
+      - {slot: context, cat: activity_setting, uncounted: true, referential: true, bare_reference_category: bare_activity_setting}
     - lit: .
       consume_skipped: true
   emits:

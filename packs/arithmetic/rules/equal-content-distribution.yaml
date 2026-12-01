@@ -94,12 +94,12 @@ rules:
     sentence:
     - {slot: who, type: entity, common_noun_cat: resource_user, referential: true, bare: true, at_start: true}
     - {slot: have, cat: possession_state, finite_form: true}
-    - {slot: units, cat: quantity_container, counted: true}
+    - {slot: units, cat: quantity_container, counted: true, number: plural, value_min: 2}
     - {lit: of}
     - {slot: item, cat: ownable_quantity_object, uncounted: true, bare: true, number: plural}
     - {lit: with}
     - {slot: count, cat: count_aggregate_noun, qualified: true, qualifier_cat: uniform_quantity_attribute,
-        uncounted: true, number: singular}
+        uncounted: true, number: singular, referential: true}
     - {lit: of}
     - {slot: repeated, cat: ownable_quantity_object, uncounted: true, bare: true, number: plural}
     - {lit: in}

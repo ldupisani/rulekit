@@ -60,15 +60,19 @@ templates:
       opening_facts: []
       obligations: {have: [subject]}
       consumed: [have, factor]
+      generation: premise
+      context: null
     rule:
       phase: read
       independent_clause: true
+      generation: {parameter: generation}
+      generation_context: {parameter: context}
       match:
         sentence:
         - {parameter: opening}
         - {slot: who, type: name}
         - {slot: have, cat: plain_have_state, finite_form: true}
-        - {slot: factor, type: ratio, value_positive: true}
+        - {slot: factor, type: ratio, value_positive: true, word_fraction_within_whole: true}
         - {lit: as, consume_skipped: true}
         - {lit: many, consume_skipped: true}
         - {parameter: item}
@@ -132,7 +136,21 @@ variants:
     ratio: *either_ratio
     ratio_guards: *fraction_marker
     second_head: [{lit: as, consume_skipped: true}, {lit: many, consume_skipped: true}]
-- {id: arithmetic/qualified-stock-comparison-implicit, template: stock-comparison}
+- id: arithmetic/qualified-stock-comparison-implicit
+  template: stock-comparison
+  arguments:
+    generation: contextual
+    context:
+      before:
+      - sentence:
+        - {slot: std_owner, type: name, at_start: true}
+        - {slot: std_have, cat: plain_have_state, finite_form: true}
+        - {slot: std_item, cat: comparable_stock_item, counted: true, qualified: true, class_only: true}
+        - {lit: '.', consume_skipped: true}
+        where:
+        - {number_compatible: [std_owner, std_have]}
+      target_identity_links:
+        std_item: item
 - id: arithmetic/stock-comparison-with-explicit-items
   template: stock-comparison
   arguments:

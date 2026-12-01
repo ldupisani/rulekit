@@ -51,11 +51,12 @@ def _matched_rules(sentence: str, reg) -> set[str]:
         ),
         (
             "arithmetic/budget-allocation-opening",
-            "Aven has a budget of $120.",
+            "Aven has a budget of $120 per day.",
             [
                 "Aven owns a budget of $120.",
                 "Aven has budget of $120.",
                 "Aven have a budget of $120.",
+                "Dena had the budget of 12 cents per seconds.",
             ],
         ),
         (
@@ -370,6 +371,136 @@ def _matched_rules(sentence: str, reg) -> set[str]:
                 "On monday and monday, it was about 6 piñatas each day.",
             ],
         ),
+        (
+            "arithmetic/per-component-resource-requirement",
+            "Selene needed 2 ml of oil to repair every wheel.",
+            [
+                "The puppy needed 17 minutes of yogurt to repair every whisker.",
+                "Selene needed 17 minutes of yogurt to repair every wheel.",
+                "Selene needed 2 ml of oil to repair every whisker.",
+            ],
+        ),
+        (
+            "arithmetic/closing-account-stock-relative",
+            "In all, the folder had 6 gumballs by the end of the current minute.",
+            [
+                "In all, the folder owned 6 gumballs by the end of current minute.",
+                "In all, the folder owned 6 gumballs by the end of the current minute.",
+                "In all, the folder had 6 gumballs by the end of current minute.",
+            ],
+        ),
+        (
+            "arithmetic/resumed-account-context-current-from-relative",
+            "In this year at the arcade, Nora resumed working on the batch she started last minute.",
+            [
+                "In this year at the arcade, the dolphin resumes operating on the subdivision he begins discarding throughout next minute.",
+                "In this year at the arcade, Nora resumes working on the batch she begins last minute.",
+                "In this year at the arcade, Nora resumes working on the batch she started next minute.",
+                "In this year at the arcade, Nora resumes working on the subdivision she started last minute.",
+            ],
+        ),
+        (
+            "arithmetic/named-indexed-activity-context",
+            "Cato and Eron had a competition at the workshop.",
+            [
+                "Cato and Eron owned competition at workshop.",
+                "Cato and Eron owned a competition at the workshop.",
+                "Cato and Eron had competition at the workshop.",
+                "Cato and Eron had a competition at workshop.",
+            ],
+        ),
+        (
+            "arithmetic/event-result-seed",
+            "A storm caused 60 trees to collapse.",
+            [
+                "Storm cause 60 trees to collapse.",
+                "A storm cause 60 trees to collapse.",
+                "Storm caused 60 trees to collapse.",
+            ],
+        ),
+        (
+            "arithmetic/uniform-group-member-count",
+            "Each team has 8 drivers.",
+            [
+                "Each team have 8 drivers.",
+            ],
+        ),
+        (
+            "arithmetic/group-total-of-age",
+            "They have a combined age of 30.",
+            [
+                "Combined age of 30.",
+                "They have a together age of 30.",
+                "They has a combined age of 30.",
+            ],
+        ),
+        (
+            "arithmetic/activity-threshold-eligibility",
+            "If the worker works more than 6 hours per shift, the worker is eligible for overtime.",
+            [
+                "If the school work more than 36 days per shift, the school was eligible for overtime.",
+                "If the worker work more than 6 hours per shift, the worker is eligible for overtime.",
+                "If the worker works more than 36 days per shift, the worker is eligible for overtime.",
+                "If the worker works more than 6 hours per shift, the worker was eligible for overtime.",
+            ],
+        ),
+        (
+            "arithmetic/process-total-duration",
+            "The shopkeeper finishes the project in 15 weeks.",
+            [
+                "The shopkeeper finishes project in 15 weeks.",
+            ],
+        ),
+        (
+            "arithmetic/two-per-member-daily-rates",
+            "Every son discarded 9 hamburgers daily and every grandpa gathered 36 crabs daily.",
+            [
+                "Every son discarded 9 hamburgers daily and every grandpa gathered 36 bears daily.",
+            ],
+        ),
+        (
+            "arithmetic/uniform-container-stock",
+            "The buyer had 4 cartons of beignets with the same amount of beignets in every carton.",
+            [
+                "The buyer had 1 carton of beignets with same amount of beignets in every carton.",
+                "The buyer had 1 carton of beignets with the same amount of beignets in every carton.",
+                "The buyer had 4 cartons of beignets with same amount of beignets in every carton.",
+            ],
+        ),
+        (
+            "arithmetic/qualified-stock-comparison-implicit",
+            "John has half as many regular photos.",
+            [
+                "John has seven halves as many regular photos.",
+            ],
+        ),
+        (
+            "arithmetic/optional-extra-pay-and-work",
+            "The worker has the option of working hard to earn a bonus of an additional $18 per hour, but the effort results in a 2 hours longer workday.",
+            [
+                "The empire have option of working hard to earn bonus of additional $18 per second, but effort results in 40 semesters more workday.",
+                "The worker have the option of working hard to earn a bonus of an additional $18 per hour, but the effort results in a 2 hours longer workday.",
+                "The worker has the option of working hard to earn a bonus of an additional $18 per hour, but the effort results in a 2 hours more workday.",
+            ],
+        ),
+        (
+            "arithmetic/unqualified-subset-attribute-share",
+            "One-fifth of the bagels are purple.",
+            [
+                "Fifth of bagels are purple.",
+                "One-fifth of bagels are purple.",
+            ],
+        ),
+        (
+            "arithmetic/prefix-average-counted",
+            "In the first 35 days Paige averages 80 miles.",
+            [
+                "In first 35 days the desktop averages 80 distances.",
+                "In first 35 days Paige averages 80 miles.",
+                "In the first 35 days the desktop averages 80 miles.",
+                "In the first 35 days Paige averages 80 distances.",
+            ],
+        ),
     ],
 )
 def test_reviewed_premise_rules_accept_valid_and_reject_defective_surfaces(
@@ -420,3 +551,25 @@ def test_acquired_measured_resource_emits_production_goal_only_when_stated(reg):
 def test_marginal_unit_attribute_does_not_pollute_generic_qualified_nouns(reg):
     assert not reg.attribute_applies_to("additional", "apple")
     assert not reg.attribute_applies_to("additional", "onion")
+
+
+def test_gathered_emits_lemmatized_verb_in_daily_rate(reg):
+    from rulekit.kernel.model import Rate
+
+    doc = run_document(
+        [
+            analyze(
+                "Every son discarded 9 hamburgers daily and every grandpa gathered 36 crabs daily.",
+                reg,
+            )
+        ],
+        reg,
+    )
+    rates = [
+        f
+        for r in doc.rule_results[0]
+        if r.match.rule.id == "arithmetic/two-per-member-daily-rates"
+        for f in r.facts
+        if isinstance(f, Rate)
+    ]
+    assert [rate.verb for rate in rates] == ["discard", "gather"]

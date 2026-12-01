@@ -994,10 +994,10 @@ class MatchToken(StrictModel):
             raise ValueError(
                 "`fraction_within_whole` only qualifies a `type: fraction` slot"
             )
-        if self.word_fraction_within_whole and self.type != "fraction":
+        if self.word_fraction_within_whole and self.type not in {"fraction", "ratio"}:
             raise ValueError(
                 "`word_fraction_within_whole` only qualifies a "
-                "`type: fraction` slot"
+                "`type: fraction` or `type: ratio` slot"
             )
         if self.fraction_positive and self.type != "fraction":
             raise ValueError(

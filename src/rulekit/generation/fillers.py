@@ -1289,13 +1289,17 @@ def _qualify_domain(
         ]
     if token.word_fraction_within_whole:
         # `_fraction_fillers` realizes word fractions, never percentages.
-        # Percentage input remains matcher-valid above one, but generated
+        # Percentage input remains matcher-valid above one, and multiplier
+        # realizations of `type: ratio` remain unrestricted, while generated
         # word-fraction comparisons use a natural magnitude.
         fillers = [
             filler
             for filler in fillers
-            if isinstance(filler.value, (int, float))
-            and 0.0 <= float(filler.value) <= 1.0
+            if (token.type == "ratio" and filler.surface in reg.multipliers)
+            or (
+                isinstance(filler.value, (int, float))
+                and 0.0 <= float(filler.value) <= 1.0
+            )
         ]
     if token.fraction_positive:
         fillers = [

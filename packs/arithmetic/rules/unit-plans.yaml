@@ -1033,7 +1033,7 @@ rules:
     sentence:
     - slot: who
       type: entity
-      common_noun_cat: collection_agent
+      common_noun_cat: intentional_agent
       referential: true
       at_start: true
     - slot: need
@@ -1060,6 +1060,7 @@ rules:
       cat: countable_component
       uncounted: true
       bare: true
+      number: singular
     - lit: .
       consume_skipped: true
   emits:
@@ -1083,7 +1084,10 @@ rules:
     - subject
     each:
     - collection
-  where: []
+  where:
+  - number_compatible: [who, need]
+  - partitive_compatible: {measure: amount, substance: resource}
+  - bound_requires_category: {bound: work, bound_cat: maintenance_action, slot: part, cat: mechanical_component}
   description: Preserve a declared object, resource, application or unit ratio in one quantity plan; the
     consumer checks identity and actual use versus capacity.
   disambiguates: [work]

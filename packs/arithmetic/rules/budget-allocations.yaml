@@ -25,6 +25,7 @@ rules:
         cat: duration_measure
         uncounted: true
         bare: true
+        number: singular
     - lit: .
       consume_skipped: true
   where:

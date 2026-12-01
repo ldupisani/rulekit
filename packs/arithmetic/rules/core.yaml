@@ -4174,6 +4174,20 @@ rules:
 
   - id: arithmetic/group-total-of-age
     phase: read
+    generation: contextual
+    generation_context:
+      before:
+        - sentence:
+            - {slot: first_person, type: name}
+            - {lit: is}
+            - {slot: diff_years, cat: age_measure, counted: true, bare: true}
+            - {slot: age_dir, cat: age_comparative}
+            - {lit: than}
+            - {slot: second_person, type: name}
+            - {lit: '.', consume_skipped: true}
+          where:
+            - {distinct: [first_person, second_person]}
+      required_fact_counts: {relation: 1}
     description: >
       "Amy, Jeremy, and Chris have a combined age of 132." / "their
       combined age is 132" (mining candidate sum-constraint-premise-
@@ -4195,11 +4209,16 @@ rules:
       does not depend on capturing that trailing unit word at all).
     match:
       sentence:
-        - {slot: agg, cat: group_total_marker}
+        - {slot: who, cat: anaphoric_person_subject, number: plural}
+        - {slot: verb, cat: plain_have_state, finite_form: true}
+        - {lit: a, consume_skipped: true}
+        - {slot: agg, cat: prenominal_group_total_marker}
         - {slot: noun, cat: age_noun}
         - {lit: of}
-        - {slot: n, type: number}
-    satisfies: {n: [quantifies]}
+        - {slot: n, type: number, value_positive: true}
+    where:
+      - number_compatible: [who, verb]
+    satisfies: {verb: [subject], n: [quantifies]}
     consumes: [n]
     emits:
       - fact: group_total

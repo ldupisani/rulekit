@@ -16,6 +16,17 @@ categories:
   rate_unit_descriptor: {parent: adjective}
   hourly_rate_descriptor: {parent: rate_unit_descriptor}
   rate_hour_unit: {parent: duration_measure}
+  shift_duration_unit:
+    parent: duration_measure
+    includes: [rate_hour_unit]
+    notes: Sub-day duration units (minutes, hours) that can plausibly bound a single work shift threshold.
+  wage_rate_period_unit:
+    parent: duration_measure
+    includes: [rate_hour_unit]
+    notes: Standard wage and bonus reporting periods (hour, day, week, month), excluding seconds or semesters.
+  duration_extent_comparative:
+    parent: comparative
+    notes: Temporal extent comparative ('longer') modifying a workday duration rather than generic 'more'.
   rate_definition_preposition: {parent: preposition}
   rate_addition_operator: {parent: operator}
   passive_payment_form: {parent: payment_verb}
@@ -33,6 +44,9 @@ members:
   rate_definition_preposition: [at, by]
   rate_eligibility_adjective: [eligible]
   rate_hour_unit: [hour]
+  shift_duration_unit: [minute]
+  wage_rate_period_unit: [day, week, month]
+  duration_extent_comparative: [longer]
   rate_tier_noun: [overtime]
   repeated_activity_duration_auxiliary: [did, do, does]
   scheduled_activity_noun: [work]

@@ -128,10 +128,12 @@ rules:
   match:
     sentence:
     - {slot: each, cat: distributive_quantifier, at_start: true}
-    - {slot: group, cat: supply_group, uncounted: true, bare: true}
+    - {slot: group, cat: supply_group, uncounted: true, bare: true, number: singular}
     - {slot: act, cat: possession_state, finite_form: true}
     - {slot: members, cat: person, counted: true, bare: true}
     - {lit: ., consume_skipped: true}
+  where:
+  - number_compatible: [group, act]
   satisfies: {each: [collection], act: [subject]}
   consumes: [each, group, act, members]
   emits:

@@ -116,15 +116,17 @@ rules:
     sentence:
     - slot: who
       type: entity
-      common_noun_cat: intentional_agent
+      common_noun_cat: person
       referential: true
       at_start: true
     - slot: have
       cat: possession_state
+      finite_form: true
     - slot: option
       cat: option_noun
       uncounted: true
       bare: true
+      referential: true
     - lit: of
       consume_skipped: true
     - slot: work
@@ -139,6 +141,7 @@ rules:
     - slot: bonus
       cat: bonus_noun
       uncounted: true
+      referential: true
     - lit: of
       consume_skipped: true
     - slot: extra
@@ -146,14 +149,16 @@ rules:
       counted: true
       qualified: true
       qualifier_cat: supplemental_amount_attribute
+      referential: true
     - lit:
       - a
       - per
       consume_skipped: true
     - slot: period
-      cat: duration_measure
+      cat: wage_rate_period_unit
       uncounted: true
       bare: true
+      number: singular
     - lit: ','
       consume_skipped: true
     - lit: but
@@ -161,22 +166,28 @@ rules:
     - slot: effort
       cat: effort_noun
       uncounted: true
+      referential: true
     - slot: result
       cat: consequence_verb
     - lit: in
       consume_skipped: true
+    - lit: a
+      consume_skipped: true
     - slot: hours
-      cat: duration_measure
+      cat: shift_duration_unit
       counted: true
       bare: true
     - slot: longer
-      cat: higher
+      cat: duration_extent_comparative
     - slot: workday
       cat: working_day_unit
       uncounted: true
       bare: true
+      number: singular
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [who, have]
   emits:
   - fact: batch_evidence
     kind: adjusted-rate-increment

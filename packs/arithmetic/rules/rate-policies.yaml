@@ -43,16 +43,16 @@ rules:
     match:
       sentence:
         - {lit: if, at_start: true}
-        - {slot: who, type: entity, common_noun_cat: earning_quantity_participant, referential: true, bare_reference_category: bare_entity_reference}
+        - {slot: who, type: entity, common_noun_cat: person, referential: true, bare_reference_category: bare_entity_reference}
         - {slot: activity, cat: scheduled_activity_verb, finite_form: true}
         - {lit: more}
         - {lit: than}
-        - {slot: threshold, cat: duration_measure, counted: true, value_min: 0}
+        - {slot: threshold, cat: shift_duration_unit, counted: true, value_min: 0}
         - {lit: per}
         - {slot: period, cat: activity_session_unit, number: singular}
         - {lit: ',', consume_skipped: true}
-        - {slot: subject, type: entity, common_noun_cat: earning_quantity_participant, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: copula, cat: singular_copula}
+        - {slot: subject, type: entity, common_noun_cat: person, referential: true, bare_reference_category: bare_entity_reference}
+        - {slot: copula, cat: present_copula}
         - {slot: eligibility, cat: rate_eligibility_adjective}
         - {lit: for}
         - {slot: tier, cat: rate_tier_noun}

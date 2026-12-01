@@ -84,7 +84,7 @@ templates:
         - {fact: batch_evidence, kind: process-part-factor, entity: '{who}', measure: '', value: factor,
             marker: {parameter: index}, attribute: '{part}', acquisition: '{who.surface}', position: '{part.span_start}'}
   process-total-duration:
-    parameters: {ability: [], satisfaction: {finish: [subject]}}
+    parameters: {ability: [], satisfaction: {finish: [subject]}, agreement: [{number_compatible: [who, finish]}]}
     rule:
       question_assumption: true
       match:
@@ -93,10 +93,11 @@ templates:
           - {parameter: ability}
           - {slot: finish, cat: task_completion_verb, finite_form: true}
           - opt: [{slot: owner, cat: possessive_determiner}]
-          - {slot: whole, cat: partitioned_process, uncounted: true}
+          - {slot: whole, cat: partitioned_process, uncounted: true, referential: true}
           - {lit: in}
           - {slot: duration, cat: duration_measure, counted: true, bare: true}
           - {lit: '.', consume_skipped: true}
+      where: {parameter: agreement}
       consumes: [finish, duration]
       satisfies: {parameter: satisfaction}
       emits:
@@ -168,6 +169,7 @@ variants:
     template: process-total-duration
     arguments:
       ability: [{slot: be, cat: past_copula}, {slot: able, cat: completion_ability_descriptor}, {lit: to}]
+      agreement: [{number_compatible: [who, be]}]
       satisfaction: {be: [subject], finish: [subject]}
 ask_variants:
   - {id: ask/process-part-remainder, template: process-part-question}

@@ -8,9 +8,11 @@ rules:
       cat: repeating_event
       uncounted: true
       bare: true
+      referential: true
       at_start: true
     - slot: cause
       cat: causation_verb
+      finite_form: true
     - slot: objects
       cat: event_result_object
       counted: true
@@ -22,6 +24,8 @@ rules:
       bare_form: true
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [event, cause]
   emits:
   - fact: batch_evidence
     kind: event-seed
