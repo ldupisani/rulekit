@@ -141,10 +141,23 @@ rules:
       - {fact: service_scope, entity: '', verb: '{first}', item: ''}
       - {fact: service_scope, entity: '', verb: '{second}', item: '{object}'}
   - id: arithmetic/owned-active-period-duration
+    generation: contextual
+    generation_context:
+      before:
+        - sentence:
+            - {slot: context_who, type: proper_name, at_start: true}
+            - {lit: spends}
+            - {slot: context_amount, cat: currency_unit, counted: true, bare: true, value_min: 1}
+            - {lit: per}
+            - {lit: month}
+            - {lit: on}
+            - {slot: context_item, cat: purchase_item, uncounted: true, number: plural, bare: true}
+            - {lit: '.', consume_skipped: true}
+      required_fact_counts: {rate: 1}
     description: An owned activity period has an explicit duration. Its enclosing cycle, if any, is separately declared in pack data.
     match:
       sentence:
-        - {slot: owner, cat: possessive_determiner, at_start: true}
+        - {slot: owner, cat: clause_subject_possessive_determiner, at_start: true}
         - {slot: period, cat: annual_activity_period, uncounted: true}
         - {slot: be, cat: copula}
         - {slot: duration, cat: duration_measure, counted: true}

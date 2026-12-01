@@ -64,9 +64,9 @@ rules:
   independent_clause: true
   match:
     sentence:
-    - {slot: unit, cat: purchase_lot_measure, uncounted: true, bare: true, at_start: true}
+    - {slot: unit, cat: purchase_lot_measure, uncounted: true, bare: true, referential: true, at_start: true}
     - {lit: of, consume_skipped: true}
-    - {slot: goods, cat: purchase_item, uncounted: true}
+    - {slot: goods, cat: purchase_item, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun}
     - {slot: be, cat: copula, finite_form: true}
     - {slot: sale, cat: sell, past_participle: true}
     - {lit: at, consume_skipped: true}
@@ -75,6 +75,8 @@ rules:
     - {lit: of, consume_skipped: true}
     - {slot: amount, cat: currency_unit, counted: true, bare: true}
     - {lit: ., consume_skipped: true}
+  where:
+  - {number_compatible: [unit, be]}
   satisfies: {be: [subject], sale: [subject]}
   consumes: [unit, goods, be, sale, discount, amount]
   emits:

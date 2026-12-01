@@ -140,11 +140,14 @@ rules:
   independent_clause: true
   match:
     sentence:
-    - {slot: member, cat: cohort_member, qualified: true, qualifier_cat: holder_ordinal, all_qualifiers: true, uncounted: true, number: singular, at_start: true}
+    - {slot: member, cat: cohort_member, qualified: true, qualifier_cat: holder_ordinal, all_qualifiers: true, uncounted: true, number: singular, referential: true, at_start: true}
     - {slot: be, cat: singular_copula, finite_form: true}
     - {slot: reading, cat: member_measurement_unit, counted: true, bare: true}
     - {slot: property, cat: measured_property_descriptor}
     - {lit: '.', consume_skipped: true}
+  where:
+  - bound_requires_category: {bound: member, bound_cat: person, slot: property, cat: person_measurement_property}
+  - attribute_compatible: {attribute: property, noun: reading}
   satisfies: {be: [subject]}
   consumes: [member, be, reading, property]
   emits:

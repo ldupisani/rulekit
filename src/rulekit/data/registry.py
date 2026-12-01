@@ -215,6 +215,40 @@ class Registry:
     def attribute_value(self, term: str, attribute: str) -> float | None:
         return self.attrs.get(term.casefold(), {}).get(self.property_aliases.get(attribute, attribute))
 
+    def unit_conversion_factor(
+        self,
+        source: str,
+        target: str,
+        *,
+        allow_cadence: bool = True,
+    ) -> float | None:
+        """Return multiplicative factor converting 1 source unit into target units, via pack conversions."""
+        src = source.casefold()
+        dst = target.casefold()
+        if src == dst:
+            return 1.0
+        tables = (self.conversions, self.cadence_conversions) if allow_cadence else (self.conversions,)
+        for table in tables:
+            direct = table.get((src, dst))
+            if direct is not None:
+                return direct
+        # BFS over the pack conversion graph.
+        adj: dict[str, list[tuple[str, float]]] = {}
+        for table in tables:
+            for (u, v), factor in table.items():
+                adj.setdefault(u, []).append((v, factor))
+        seen = {src}
+        queue: list[tuple[str, float]] = [(src, 1.0)]
+        while queue:
+            cur, acc = queue.pop(0)
+            for nxt, factor in adj.get(cur, ()):
+                if nxt == dst:
+                    return acc * factor
+                if nxt not in seen:
+                    seen.add(nxt)
+                    queue.append((nxt, acc * factor))
+        return None
+
     def derived_attribute(self, term: str, attribute: str) -> DerivedAttribute | None:
         return self.property_formulas.get(term.casefold(), {}).get(self.property_aliases.get(attribute, attribute))
 
@@ -1894,6 +1928,14 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                     if slot_name not in slots:
                         raise CompileError(
                             f"rule {rule.id!r} distinct attribute predicate "
+                            f"names unknown slot {slot_name!r}"
+                        )
+            smaller_unit = predicate.smaller_unit
+            if smaller_unit is not None:
+                for slot_name in smaller_unit:
+                    if slot_name not in slots:
+                        raise CompileError(
+                            f"rule {rule.id!r} smaller_unit predicate "
                             f"names unknown slot {slot_name!r}"
                         )
             unbound_cat = predicate.unbound_requires_category

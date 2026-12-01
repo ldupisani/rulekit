@@ -1,20 +1,5 @@
 format: rulekit/lexicon@1
 entries:
-  $1.25/bag:
-    senses:
-    - adjective
-  $10/hour:
-    senses:
-    - adjective
-  $15/hour:
-    senses:
-    - adjective
-  $2.00/gallon:
-    senses:
-    - adjective
-  $20/hour:
-    senses:
-    - adjective
   '&':
     senses:
     - conjunction
@@ -28,15 +13,7 @@ entries:
     # auxiliaries / question words (structure)
   +: {senses: [operator]}
   '-': {senses: [punct]}
-  3/8th:
-    senses:
-    - adjective
-  3/8ths:
-    senses:
-    - adjective
-  6–11:
-    senses:
-    - adjective
+  '/': {senses: [rate]}
   ':':
     senses:
     - conjunction
@@ -1610,6 +1587,8 @@ entries:
   combine:
     senses:
     - verb
+    verb:
+      number: plural
   combined:
     senses:
     - aggregate
@@ -3148,6 +3127,8 @@ entries:
   figure:
     senses:
     - verb
+    verb:
+      number: plural
   file:
     senses:
     - noun
@@ -4384,6 +4365,8 @@ entries:
   knock:
     senses:
     - verb
+    verb:
+      number: plural
   knocked: {senses: [verb], verb: {lemma: knock}}
   knocking:
     senses:
@@ -4395,6 +4378,7 @@ entries:
     - verb
     verb:
       lemma: knock
+      number: singular
     number: singular
   know: {senses: [verb], number: plural}
   knowing: {senses: [verb], verb: {lemma: know}}
@@ -5529,7 +5513,7 @@ entries:
   orchard:
     senses:
     - noun
-  order: {senses: [verb]}
+  order: {senses: [verb], verb: {number: plural}}
   ordered: {senses: [verb], verb: {lemma: order}}
   ordering: {senses: [verb], verb: {lemma: order}}
   orders: {senses: [verb], number: singular, verb: {lemma: order}}

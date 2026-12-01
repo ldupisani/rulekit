@@ -470,10 +470,9 @@ templates:
       match:
         sentence:
         - parameter: opener
-        - {slot: share, type: fraction, fraction_within_whole: true, at_start: {parameter: start}}
-        - opt:
-          - {lit: of}
-        - {slot: content, cat: material_resource, uncounted: true, bare: true}
+        - {slot: share, type: fraction, fraction_positive: true, fraction_within_whole: true, fraction_proper: true, generation_explicit_unit_fraction: true, at_start: {parameter: start}}
+        - {lit: of}
+        - {slot: content, cat: volume_partitive_substance, uncounted: true, referential: true, bare: true}
         - parameter: location
         - {slot: loss, cat: {parameter: loss_category}, finite_form: true}
         - parameter: ending
@@ -785,6 +784,7 @@ variants:
       reason_actor: reason_actor
       reason_predicate: reason_action
     constraints:
+    - number_compatible: [content, loss]
     - same_lemma: [source, container]
     obligations: {loss: [subject, dobj], reason_action: [subject], result: [object]}
 - id: arithmetic/measured-content-spill
@@ -821,18 +821,21 @@ variants:
     location:
     - opt:
       - {lit: in}
-      - {slot: source, cat: volumetric_container, uncounted: true, number: singular}
+      - {slot: source, cat: volumetric_container, uncounted: true, number: singular, referential: true}
     ending:
     - {lit: after}
     - opt:
       - {slot: reason_owner, cat: possessive_determiner}
-    - {slot: reason_actor, type: entity, referential: true}
+    - {slot: reason_actor, type: entity, common_noun_cat: living_agent, referential: true}
     - {slot: reason_action, cat: container_overturn_verb, finite_form: true}
-    - {slot: container, cat: volumetric_container, uncounted: true, number: singular}
+    - {slot: container, cat: volumetric_container, uncounted: true, number: singular, referential: true}
     - {slot: result, cat: overturn_result_particle}
     attribution: {predicate: loss, subject: content}
     constraints:
+    - number_compatible: [content, loss]
     - same_lemma: [source, container]
+    - number_compatible: [reason_actor, reason_action]
+    - same_category_membership: {slots: [loss, reason_action], cat: past_tense_clause_verb}
     obligations: {loss: [subject, dobj], reason_action: [subject], result: [object]}
 - id: arithmetic/fractional-content-loss-as-stated-result
   template: intransitive-content-loss

@@ -85,6 +85,8 @@ rules:
       finite_form: true
     - slot: factor
       type: ratio
+      word_fraction_within_whole: true
+      generation_explicit_unit_fraction: true
     - lit: that
       consume_skipped: true
     - slot: much
@@ -101,6 +103,7 @@ rules:
       cat: currency_unit
       counted: true
       bare: true
+      value_min: 1
     - lit: per
       consume_skipped: true
     - slot: per
@@ -109,6 +112,8 @@ rules:
       bare: true
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [who, act]
   emits:
   - fact: batch_evidence
     kind: measured-item-relative

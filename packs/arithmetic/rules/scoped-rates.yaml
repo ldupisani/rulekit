@@ -30,13 +30,15 @@ templates:
         - {slot: verb, cat: quantity_ask_verb, finite_form: true}
         - {parameter: quote.amount}
         - {parameter: scope}
-        - opt: [{slot: owner, cat: possessive_determiner}]
+        - opt: [{slot: owner, cat: clause_subject_possessive_determiner}]
         - {slot: scope, cat: activity_context, uncounted: true, qualified: true, qualifier_cat:
             activity_context_descriptor, all_qualifiers: true, referential: true}
         - {parameter: quote.reference}
         - {lit: ., consume_skipped: true}
       where:
       - {number_compatible: [who, verb]}
+      - {slot_not_category: {slot: who, cat: animal}}
+      - {unbound_requires_category: {unbound: prep, slot: scope, cat: direct_work_activity_context}}
       - {parameter: quote.constraints}
       consumes: [verb, amount]
       satisfies: {parameter: satisfaction}
@@ -110,12 +112,14 @@ variants:
           fraction: amount
           direction: direction
           direction_cat: delta
+      - same_lemma: [scope, standard]
+      - distinct_measure: [scope, standard]
       standard: '{standard.optional}'
       reference:
       - opt:
         - {lit: than}
-        - opt: [{slot: standard_prep, cat: activity_context_preposition}]
-        - opt: [{slot: standard_owner, cat: possessive_determiner}]
+        - {slot: standard_prep, cat: activity_context_preposition}
+        - opt: [{slot: standard_owner, cat: clause_subject_possessive_determiner}]
         - {slot: standard, cat: activity_context, uncounted: true, qualified: true, qualifier_cat:
             activity_context_descriptor, all_qualifiers: true, referential: true}
 - id: arithmetic/contextual-relative-activity-rate

@@ -9,6 +9,7 @@ templates:
       exception: {slot: exception, cat: per_item_plan_member, uncounted: true, referential: true, number: singular}
       exception_ref: '{exception}'
       exception_count: 0
+      extra_guards: []
     rule:
       description: State an itemwise resource requirement and an override for one item.
       question_assumption: true
@@ -28,7 +29,9 @@ templates:
       where:
       - number_compatible: {parameter: scope_agreement}
       - number_compatible: [exception, needs]
+      - same_category_membership: {slots: [need, needs], cat: past_tense_clause_verb}
       - slot_not_category: {slot: base, cat: mass_quantity_noun}
+      - {parameter: extra_guards}
       consumes: [need, base, exception, needs, override]
       satisfies: {quantifier: [collection], need: [subject, dobj], exception: [quantifies],
                   needs: [subject, dobj], override: [quantifies]}
@@ -62,6 +65,9 @@ variants:
     scope_agreement: [item, need]
     exception: {slot: exception, cat: per_item_plan_member, counted: true, class_only: true, value_min: 1, value_max: 1}
     exception_count: exception
+    extra_guards:
+    - same_lemma: [item, exception]
+    - bound_requires_category: {bound: base, bound_cat: edible_quantity_object, slot: item, cat: living_agent}
 - id: arithmetic/per-item-class-requirement-with-elided-exception
   template: per-item-exception
   arguments:
@@ -73,6 +79,8 @@ variants:
     exception: {slot: exception, type: number, standalone: true, value_min: 1, value_max: 1}
     exception_ref: '{item}'
     exception_count: exception
+    extra_guards:
+    - bound_requires_category: {bound: base, bound_cat: edible_quantity_object, slot: item, cat: living_agent}
 - id: arithmetic/all-item-requirement-with-counted-exception
   template: per-item-exception
   arguments:
@@ -83,6 +91,9 @@ variants:
     scope_agreement: [item, need]
     exception: {slot: exception, cat: per_item_plan_member, counted: true, class_only: true, value_min: 1, value_max: 1}
     exception_count: exception
+    extra_guards:
+    - same_lemma: [item, exception]
+    - bound_requires_category: {bound: base, bound_cat: edible_quantity_object, slot: item, cat: living_agent}
 rules:
 - id: arithmetic/dispatch-material-context
   match:

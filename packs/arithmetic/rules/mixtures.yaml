@@ -739,7 +739,7 @@ variants:
   template: mixture-share
   arguments:
     body:
-    - {slot: source, cat: mixture_substance, uncounted: true, at_start: true}
+    - {slot: source, cat: mixture_substance, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun, at_start: true}
     - opt:
       - lit: in
       - slot: holder
@@ -752,6 +752,9 @@ variants:
     - number_compatible:
       - source
       - verb
+    - bound_requires_category: {bound: source, bound_cat: gas_mixture_material, slot: component, cat: gas_mixture_component}
+    - bound_requires_category: {bound: source, bound_cat: alloy_mixture_material, slot: component, cat: metal_mixture_component}
+    - bound_requires_category: {bound: basis, bound_cat: mixture_count_basis, slot: source, cat: discrete_mixture_material}
 - id: arithmetic/mixture-component-content-of-share
   template: mixture-share
   arguments:
@@ -776,10 +779,10 @@ variants:
   template: mixture-share
   arguments:
     body:
-    - {slot: composition, cat: container_contents_noun, uncounted: true, qualified: true, qualifier_cat:
+    - {slot: composition, cat: container_contents_noun, uncounted: true, number: singular, referential: true, qualified: true, qualifier_cat:
         mixture_component, at_start: true}
     - {lit: of}
-    - {slot: source, cat: mixture_substance, uncounted: true}
+    - {slot: source, cat: mixture_substance, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun}
     - opt:
       - lit: in
       - slot: holder
@@ -787,6 +790,9 @@ variants:
         referential: true
     - {slot: copula, cat: singular_copula}
     - {slot: share, type: percent}
+    guards:
+    - number_compatible: [composition, copula]
+    - bound_requires_category: {bound: basis, bound_cat: mixture_count_basis, slot: source, cat: discrete_mixture_material}
     component: '{composition.qualifier}'
 - id: arithmetic/mixture-component-partitive-share
   template: mixture-share

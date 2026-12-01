@@ -15,7 +15,7 @@ templates:
         sentence:
         - opt:
           - slot: period_link
-            cat: temporal_interval_preposition
+            cat: reporting_period_preposition
         - parameter: period_tokens
         - opt:
           - lit: at
@@ -54,7 +54,7 @@ templates:
             present_participle: true
         - opt:
           - slot: prior_link
-            cat: temporal_interval_preposition
+            cat: reporting_period_preposition
         - parameter: prior_tokens
         - lit: .
           consume_skipped: true
@@ -104,6 +104,14 @@ templates:
       - slot_not_category:
           slot: account
           cat: geographic_area
+      - same_category_membership:
+          slots: [continued, started]
+          cat: past_tense_clause_verb
+      - bound_requires_category:
+          bound: initiating_activity
+          bound_cat: consumption_account_activity
+          slot: account
+          cat: inventory_account
   resumed-account-activity:
     parameters:
       period_tokens:

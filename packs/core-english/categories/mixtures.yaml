@@ -4,6 +4,10 @@ categories:
   aqueous_solvent: {parent: noun}
   mixture_substance: {parent: noun, includes: [mixture_material]}
   mixture_component: {parent: noun}
+  gas_mixture_material: {parent: continuous_mixture_material}
+  alloy_mixture_material: {parent: continuous_mixture_material}
+  gas_mixture_component: {parent: mixture_component}
+  metal_mixture_component: {parent: mixture_component}
   mixture_sampling_verb: {parent: verb}
   solvent_removal_verb:
     parent: intransitive_process_verb
@@ -26,6 +30,9 @@ categories:
     includes:
     - aqueous_mixture
     notes: Continuous fluid, gas, or alloy mixtures measured by volume, mass, or moles rather than discrete bead counts.
+  discrete_mixture_material:
+    parent: mixture_material
+    notes: Discrete countable mixtures (bead mixture, cereal, generic mixture) that license count-based proportions.
   mixture_measure:
     parent: noun
     includes:
@@ -43,10 +50,14 @@ categories:
   mixture_basis:
     parent: noun
     includes:
+    - continuous_mixture_basis
+    - mixture_count_basis
+  continuous_mixture_basis:
+    parent: noun
+    includes:
     - mixture_volume_basis
     - mixture_mass_basis
     - mixture_mole_basis
-    - mixture_count_basis
   mixture_mass_basis:
     parent: noun
   mixture_mole_basis:
@@ -94,6 +105,10 @@ members:
   mixture_blending_verb: [combine, combines, mix, mixed, mixes]
   mixture_component: [copper, ethanol, glass bead, helium, nitrogen, oil, plastic bead, raisin, resin, salt,
       sugar, sunflower oil, tin, water]
+  gas_mixture_material: [gas mixture]
+  alloy_mixture_material: [alloy, bronze]
+  gas_mixture_component: [helium, nitrogen]
+  metal_mixture_component: [copper, tin]
   mixture_composition_verb: [contain, contained, contains, had, has, have]
   mixture_count_basis: [count]
   mixture_count_measure: [bead]
@@ -103,6 +118,7 @@ members:
   mixture_material: [alloy, bead mixture, bronze, cereal, gas mixture, mixture, oil blend, resin solution,
       solution]
   continuous_mixture_material: [alloy, bronze, gas mixture, oil blend, resin solution, solution]
+  discrete_mixture_material: [bead mixture, cereal, mixture]
   mixture_mole_basis: [moles]
   mixture_mole_measure: [moles]
   mixture_percentage_noun: [percentage]

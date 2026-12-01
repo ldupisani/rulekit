@@ -216,6 +216,11 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
             # inanimate-subject "The tree taught twice as many areas..." exemplar
             # (original rev-19b2fa5ff2834522, resolved as rev-0107fa5423354a4e).
             "rev-0107fa5423354a4e",
+            # Batch 6 tightened acquired-batch-more-discard with
+            # past_tense_clause_verb agreement, intentionally rejecting the old
+            # tense-mismatched "The worker received 40 more cards but discards..."
+            # exemplar (original rev-548b38c13f744b59, resolved as rev-1d5be7bcd5994f99).
+            "rev-1d5be7bcd5994f99",
             population_review,
         }
     ]

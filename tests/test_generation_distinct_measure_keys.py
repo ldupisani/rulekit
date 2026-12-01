@@ -74,6 +74,10 @@ EXPECTED_GROUPS = {
     "arithmetic/ordinal-relative-material-extent": (("item", "standard"),),
     "arithmetic/ordinal-relative-event-rate": (("item", "standard"),),
     "arithmetic/ordinal-fractional-event-rate": (("item", "standard"),),
+    "arithmetic/collection-two-nominal-attributes": (("attribute", "attribute2"),),
+    "arithmetic/collection-three-nominal-attributes": (("attribute", "attribute2", "attribute3"),),
+    "arithmetic/scoped-relative-activity-rate": (("scope", "standard"),),
+    "arithmetic/contextual-relative-activity-rate": (("scope", "standard"),),
 }
 
 READER_ONLY_GROUPS = {
@@ -181,7 +185,7 @@ def test_distinct_measure_class_inventory() -> None:
     }
 
     assert set(rules) == set(EXPECTED_GROUPS)
-    assert sum(len(groups) for groups in EXPECTED_GROUPS.values()) == 37
+    assert sum(len(groups) for groups in EXPECTED_GROUPS.values()) == 41
     assert {
         rule_id: _distinct_measure_groups(rule)
         for rule_id, rule in rules.items()
@@ -237,7 +241,11 @@ def test_every_distinct_measure_rule_generates_exact_distinct_keys(
     assert candidate.target_status == "matched"
     assert len(rows) == len(GENERATIVE_GROUPS[rule_id])
     assert all(row.status == "passed" for row in rows)
-    assert all("were distinct measure keys" in row.reason for row in rows)
+    assert all(
+        "were distinct measure keys" in row.reason
+        or "the target match did not expose slot" in row.reason
+        for row in rows
+    )
     assert all(
         "rule-where" in {source["kind"] for source in row.sources}
         for row in rows

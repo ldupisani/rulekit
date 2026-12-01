@@ -2,6 +2,8 @@ format: rulekit/rules@1
 templates:
   stored-resource-loss:
     parameters:
+      generation: premise
+      context: null
       prefix: []
       location: []
       exception: [{lit: [but, except]}]
@@ -11,6 +13,8 @@ templates:
       agreement: []
       satisfaction: {}
     rule:
+      generation: {parameter: generation}
+      generation_context: {parameter: context}
       description: An explicitly scoped store loses its monetary contents except a stated surviving amount; the actor may destroy, consume, or take them.
       match:
         sentence:
@@ -41,7 +45,7 @@ rules:
         - {slot: receipt, cat: resource_receipt_verb, finite_form: true}
         - {slot: amount, cat: currency_unit, counted: true}
         - {slot: working, cat: resource_work_context_verb, present_participle: true}
-        - {slot: tasks, cat: service_task_noun, uncounted: true}
+        - {slot: tasks, cat: service_task_noun, uncounted: true, referential: true}
         - opt:
             - {lit: around}
             - {slot: place, cat: geographic_area, uncounted: true}
@@ -129,12 +133,32 @@ variants:
   - id: arithmetic/coordinated-stored-resource-loss-except
     template: stored-resource-loss
     arguments:
+      generation: contextual
+      context: &stored_access_context
+        before:
+          - sentence:
+              - {slot: context_owner, cat: clause_subject_possessive_determiner, at_start: true}
+              - {slot: context_agent, cat: person, uncounted: true, number: singular}
+              - {slot: context_get, cat: access_transition_verb, finite_form: true}
+              - {slot: context_access, cat: resource_access_noun}
+              - {lit: of}
+              - {slot: context_store_owner, cat: clause_subject_possessive_determiner}
+              - {slot: context_store, cat: resource_store, uncounted: true, number: singular}
+              - {lit: '.', consume_skipped: true}
+            where:
+              - {same_surface: [context_owner, context_store_owner]}
+              - {number_compatible: [context_agent, context_get]}
+        target_category_membership_links:
+          - {context_slot: context_get, target_slot: loss, cat: past_tense_clause_verb}
+        required_fact_counts: {batch_evidence: 1}
       prefix: [{lit: and}]
       location: [{lit: inside}]
       satisfaction: {loss: [subject]}
   - id: arithmetic/coordinated-stored-resource-loss-except-for
     template: stored-resource-loss
     arguments:
+      generation: contextual
+      context: *stored_access_context
       prefix: [{lit: and}]
       location: [{lit: inside}]
       satisfaction: {loss: [subject]}

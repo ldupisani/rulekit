@@ -143,7 +143,7 @@ rules:
   independent_clause: true
   match:
     sentence:
-    - {slot: share, type: fraction, fraction_positive: true, fraction_within_whole: true, generation_explicit_unit_fraction: true, at_start: true}
+    - {slot: share, type: fraction, fraction_positive: true, fraction_within_whole: true, fraction_proper: true, generation_explicit_unit_fraction: true, at_start: true}
     - {lit: of}
     - {lit: the, consume_skipped: true}
     - {slot: item, cat: inventory_item, uncounted: true, bare: true, number: plural}

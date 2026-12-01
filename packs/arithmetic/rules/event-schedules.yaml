@@ -14,6 +14,9 @@ rules:
     - {lit: ., consume_skipped: true}
   where:
   - {number_compatible: [participants, perform]}
+  - {slot_not_category: {slot: groups, cat: fixed_size_social_group}}
+  - {bound_requires_category: {bound: perform, bound_cat: study_activity_verb, slot: activity, cat: study_activity_object}}
+  - {bound_requires_category: {bound: perform, bound_cat: play_action, slot: activity, cat: playable_activity}}
   consumes: [participants, perform]
   satisfies: {perform: [subject]}
   emits:

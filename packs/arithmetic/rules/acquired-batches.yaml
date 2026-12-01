@@ -37,7 +37,10 @@ templates:
           finite_form: true
         - slot: share
           type: fraction
+          fraction_positive: true
+          fraction_proper: true
           word_fraction_within_whole: true
+          generation_explicit_unit_fraction: true
         - lit: of
         - slot: them
           cat: plural_object_pronoun
@@ -48,6 +51,12 @@ templates:
       - number_compatible:
         - who
         - acquire
+      - number_compatible:
+        - who
+        - verb
+      - same_category_membership:
+          slots: [acquire, verb]
+          cat: past_tense_clause_verb
       - verb_roles_compatible:
           verb: acquire
           roles:
@@ -198,7 +207,10 @@ templates:
           finite_form: true
         - slot: share
           type: fraction
+          fraction_positive: true
+          fraction_proper: true
           word_fraction_within_whole: true
+          generation_explicit_unit_fraction: true
         - lit: of
         - slot: them
           cat: plural_object_pronoun
@@ -209,6 +221,12 @@ templates:
       - number_compatible:
         - who
         - acquire
+      - number_compatible:
+        - who
+        - verb
+      - same_category_membership:
+          slots: [acquire, verb]
+          cat: past_tense_clause_verb
       - verb_roles_compatible:
           verb: acquire
           roles:

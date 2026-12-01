@@ -40,12 +40,14 @@ rules:
   independent_clause: true
   match:
     sentence:
-    - {slot: groups, cat: supply_group, uncounted: true, at_start: true}
-    - {slot: act, cat: divide, finite_form: true}
-    - {slot: site, cat: stay_accommodation, uncounted: true}
+    - {slot: groups, cat: supply_group, uncounted: true, referential: true, at_start: true}
+    - {slot: act, cat: shared_stay_verb, finite_form: true}
+    - {slot: site, cat: stay_accommodation, uncounted: true, referential: true}
     - {lit: for, consume_skipped: true}
     - {slot: duration, cat: duration_measure, counted: true, bare: true}
     - {lit: ., consume_skipped: true}
+  where:
+  - {number_compatible: [groups, act]}
   satisfies: {act: [subject]}
   consumes: [groups, act, site, duration]
   emits:

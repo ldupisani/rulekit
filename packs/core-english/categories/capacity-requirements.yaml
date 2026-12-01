@@ -19,6 +19,7 @@ categories:
   processing_batch_unit: {parent: noun}
   batch_processing_device: {parent: noun}
   stay_accommodation: {parent: noun}
+  shared_stay_verb: {parent: divide}
   recipient_cohort: {parent: noun}
   educational_subject: {parent: noun}
   dotted_initialism: {parent: noun}
@@ -52,6 +53,7 @@ members:
   processing_batch_unit: [load, batch]
   batch_processing_device: [machine]
   stay_accommodation: [rental, house, cabin, room]
+  shared_stay_verb: [share, shared, shares]
   governance_group: [board]
   relative_membership_owner: [whose]
   temporary_occupancy_verb: [stay, stays, stayed, sleep, sleeps, slept]

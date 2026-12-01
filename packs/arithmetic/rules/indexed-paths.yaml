@@ -14,11 +14,16 @@ templates:
           - {slot: cop, cat: copula}
         - {slot: travel, cat: path_travel_verb}
         - {lit: through}
-        - {slot: site, cat: path_site, bare: true, uncounted: true}
+        - {slot: site, cat: path_site, bare: true, uncounted: true, referential: true}
         - {lit: with}
         - {lit: many}
-        - {slot: points, cat: path_checkpoint, bare: true, uncounted: true}
+        - {slot: points, cat: path_checkpoint, bare: true, uncounted: true, number: plural}
         - {lit: ., consume_skipped: true}
+      where:
+      - number_compatible: [who, cop]
+      - number_compatible: [who, travel]
+      - bound_requires_category: {bound: cop, slot: travel, cat: progressive_path_travel_verb}
+      - unbound_requires_category: {unbound: cop, slot: travel, cat: finite_path_travel_verb}
       consumes: []
       satisfies: {}
       emits:

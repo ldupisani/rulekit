@@ -27,7 +27,8 @@ _TOKEN = re.compile(
     # (4-2-2 digits, and `(?!\d)` so a longer digit run cannot masquerade), so
     # a hyphenated NUMBER RANGE ("5-10") and a negative number are untouched.
     r"\d{4}-\d{2}-\d{2}(?!\d)"                   # ISO date ("2024-01-01")
-    r"|\d+/\d+"                                 # slash fraction ("1/4")
+    r"|\d+(?:\.\d+)?–\d+(?:\.\d+)?(?!\d)"       # en-dash numeric range ("6–11")
+    r"|\d+/\d+(?:(?:st|nd|rd|th)s?)?(?![^\W\d_])"  # slash fraction ("1/4", "3/8th", "3/8ths")
     r"|\d[\d,]*(?:st|nd|rd|th)(?![^\W\d_])"     # fused ordinal ("5th", "21st")
     r"|(?:(?<!\w)-)?\$?(?:\d[\d,]*(?:\.\d+)?|\.\d+)%?"  # signed numbers/currency/percent
     # A compound scientific unit is ONE token. This alternative must precede
@@ -49,8 +50,10 @@ _TOKEN = re.compile(
     r"|['’]s"                                    # bare possessive clitic
     r"|[.,!?;:]"
     # Arithmetic signs are semantic boundaries, not disposable whitespace.
-    # Keep isolated minus too, without splitting lexical/numeric hyphens.
-    r"|[+*=×÷−]|(?<!\w)-"
+    # Keep isolated minus too, without splitting lexical/numeric hyphens, and
+    # preserve standalone/rate slashes ("$10/hour", "$1.25/bag") after numeric
+    # fractions and compound unit tokens have already claimed theirs.
+    r"|[+*=×÷−/]|(?<!\w)-"
 )
 
 # fold-layer normalization (with .lower()): the typographic apostrophe reads

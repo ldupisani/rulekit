@@ -78,6 +78,7 @@ rules:
     - slot: item
       cat: ownable_quantity_object
       uncounted: true
+      number: singular
       referential: true
     - lit:
       - which
@@ -122,6 +123,11 @@ rules:
   - number_compatible:
     - who
     - aux
+  - bound_requires_category:
+      bound: aux
+      bound_cat: present_planning_auxiliary
+      slot: cost
+      cat: present_singular_price_verb
 - id: arithmetic/planned-priced-purchase-for-price
   match:
     sentence:

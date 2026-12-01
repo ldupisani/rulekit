@@ -158,7 +158,7 @@ EXPECTED_OCCURRENCES = {
     "arithmetic/holder-prefix-subtotal-trailing": ((4, 0), "total_quantifier"),
     "arithmetic/collection-nominal-attribute": ((0,), "subset"),
     "arithmetic/collection-two-nominal-attributes": ((6,), "subset2"),
-    "arithmetic/collection-three-nominal-attributes": ((9,), "subset3"),
+    "arithmetic/collection-three-nominal-attributes": ((10,), "subset3"),
     "arithmetic/container-all-available-fit-observation": ((0,), "totality"),
     "arithmetic/container-package-contents-totality-transfer": ((5,), "totality"),
     "arithmetic/container-package-groups-totality-transfer": ((2,), "totality"),

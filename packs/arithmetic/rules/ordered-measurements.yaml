@@ -12,6 +12,7 @@ templates:
       standard: {slot: standard, cat: indexed_material_form, uncounted: true, number: singular, qualified: true,
                  qualifier_cat: holder_ordinal, referential: true}
       kind: ordinal-material-relation
+      extra_guards: []
     rule:
       match:
         sentence:
@@ -20,7 +21,7 @@ templates:
         - {parameter: ratio}
         - {parameter: standard}
         - {lit: '.', consume_skipped: true}
-      where: [{same_lemma: [item, standard]}, {distinct_measure: [item, standard]}]
+      where: [{same_lemma: [item, standard]}, {distinct_measure: [item, standard]}, {parameter: extra_guards}]
       consumes: [verb, factor]
       satisfies: {verb: [subject], factor: [quantifies]}
       emits:
@@ -32,10 +33,13 @@ variants:
   template: indexed-relative-observation
   arguments:
     ratio:
-    - {slot: factor, type: multiplier}
+    - {slot: factor, type: nonunit_multiplier}
     - {lit: as}
     - {slot: extent, cat: relative_extent_adjective}
     - {lit: as}
+    extra_guards:
+    - slot_not_category: {slot: factor, cat: predeterminer_multiplier}
+    - slot_not_category: {slot: factor, cat: non_comparative_multiplier}
 - id: arithmetic/ordinal-relative-event-rate
   template: indexed-relative-observation
   arguments:

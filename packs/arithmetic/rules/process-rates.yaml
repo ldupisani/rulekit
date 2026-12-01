@@ -251,15 +251,17 @@ rules:
     - opt: [{lit: then}]
     - {slot: join, cat: crew_joining_verb, past_participle: true}
     - {lit: by}
-    - {slot: others, cat: allocation_recipient, counted: true, class_only: true}
+    - {slot: others, cat: person, counted: true, class_only: true}
     - opt:
       - {lit: who}
       - opt: [{slot: also, cat: additive_discourse_adverb}]
       - {slot: continue, cat: crew_activity, finite_form: true}
     - {lit: at}
-    - {slot: rate, cat: rate_frame_noun, qualified: true, qualifier_cat: uniform_quantity_attribute}
+    - {slot: rate, cat: rate_frame_noun, qualified: true, qualifier_cat: uniform_quantity_attribute, number: singular, referential: true}
     - {lit: '.', consume_skipped: true}
-  where: [{same_lemma: [act, continue]}]
+  where:
+  - {same_lemma: [act, continue]}
+  - {same_category_membership: {slots: [act, be], cat: past_tense_clause_verb}}
   disambiguates: [act, continue]
   consumes: [act, span, be, join, others, continue]
   satisfies: {group: [refers], act: [subject], be: [subject], join: [subject], continue: [subject]}
@@ -272,11 +274,11 @@ rules:
     sentence:
     - {slot: delay, elapsed_time: true, span: true, at_start: true}
     - opt: [{lit: ',', consume_skipped: true}]
-    - {slot: others, cat: allocation_recipient, counted: true, class_only: true}
+    - {slot: others, cat: person, counted: true, class_only: true}
     - {slot: join, cat: crew_joining_verb, finite_form: true}
-    - {slot: group, cat: discourse_referential_group_pronoun}
+    - {slot: group, cat: plural_object_pronoun}
     - {lit: at}
-    - opt: [{lit: the, consume_skipped: true}]
+    - {lit: the, consume_skipped: true}
     - {slot: rate, cat: rate_frame_noun, qualified: true, qualifier_cat: uniform_quantity_attribute, number: singular}
     - {lit: '.', consume_skipped: true}
   where: [{number_compatible: [others, join]}]

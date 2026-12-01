@@ -10,6 +10,10 @@ categories:
     parent: noun
   path_travel_verb:
     parent: verb
+  finite_path_travel_verb:
+    parent: path_travel_verb
+  progressive_path_travel_verb:
+    parent: path_travel_verb
   path_exit_verb:
     parent: verb
   path_immediate_adverb:
@@ -47,6 +51,15 @@ members:
   - travel
   - travels
   - traveled
+  finite_path_travel_verb:
+  - drive
+  - drives
+  - drove
+  - travel
+  - travels
+  - traveled
+  progressive_path_travel_verb:
+  - driving
   path_exit_verb:
   - exit
   - exits

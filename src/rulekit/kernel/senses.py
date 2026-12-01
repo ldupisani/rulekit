@@ -57,7 +57,7 @@ def annotate_senses(reading: Reading, reg: Registry) -> Reading:
         # number annotation sets `value` and `value_kind` together, so this
         # cannot pull any pre-existing unit down a new path. A coordinate tuple
         # is the one annotation with a kind but no scalar (numbers.py _TUPLE).
-        if "value" in unit.features or unit.features.get("value_kind") in ("tuple", "date", "formula"):
+        if "value" in unit.features or unit.features.get("value_kind") in ("tuple", "date", "formula", "range"):
             # a currency amount IS a counted noun ("$5" ≡ "5 dollars"); its
             # measure word comes from the currencies map (data, not code)
             if unit.features.get("currency") and unit.features.get('currency_unit'):
@@ -96,6 +96,9 @@ def annotate_senses(reading: Reading, reg: Registry) -> Reading:
                 # a chemical formula: its own sense for the same reason as a
                 # tuple or a date — no scalar, no `quantifies` obligation
                 "formula": "formula",
+                # an en-dash numeric range ("6–11"): non-scalar label, never a
+                # count and never an unknown word
+                "range": "range",
             }[kind]
             reading.record("annotate-sense", unit, {"senses": [sense]}, f"value token ({kind})")
             continue

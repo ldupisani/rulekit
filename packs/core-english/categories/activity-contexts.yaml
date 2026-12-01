@@ -2,6 +2,9 @@ format: rulekit/categories@1
 categories:
   activity_context: {parent: noun}
   occupational_activity_context: {parent: activity_context}
+  direct_work_activity_context:
+    parent: activity_context
+    includes: [occupational_activity_context]
   planned_activity_context: {parent: activity_context}
   operational_activity_context: {parent: activity_context}
   activity_context_descriptor: {parent: adjective}
@@ -53,6 +56,7 @@ categories:
     parent: stock_handling_action
 members:
   occupational_activity_context: [job, contract, shift]
+  direct_work_activity_context: [assignment]
   planned_activity_context: [project, task, assignment]
   operational_activity_context: [machine, station]
   activity_context_descriptor: [main, primary, secondary, first, second, third, fourth]

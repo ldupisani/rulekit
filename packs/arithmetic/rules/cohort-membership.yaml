@@ -142,7 +142,7 @@ variants:
 - id: arithmetic/indexed-cohort-membership
   template: cohort-membership-count
   arguments:
-    subject: [{slot: group, cat: membership_collective, number: singular, uncounted: true, class_only: true, qualified: true, qualifier_cat: holder_ordinal, at_start: true}]
+    subject: [{slot: group, cat: membership_collective, number: singular, uncounted: true, class_only: true, qualified: true, qualifier_cat: holder_ordinal, referential: true, at_start: true}]
     distributive: false
     bindings: {have: {subject: group, dobj: members}}
 

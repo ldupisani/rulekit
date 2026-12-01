@@ -201,6 +201,7 @@ members:
   - yesterday
   past_tense_clause_verb:
   - added
+  - ate
   - began
   - bought
   - came
@@ -208,16 +209,23 @@ members:
   - combined
   - continued
   - decided
+  - deleted
+  - destroyed
+  - discarded
   - doubled
   - earned
   - eliminated
   - finished
   - found
+  - gained
   - gathered
   - got
   - had
   - halved
   - killed
+  - knocked
+  - lost
+  - made up
   - multiplied
   - needed
   - ordered
@@ -227,12 +235,17 @@ members:
   - purchased
   - put
   - received
+  - rejected
   - removed
   - required
   - resumed
   - scaled
   - shared
+  - shredded
+  - sold
+  - spilled
   - started
+  - stole
   - took
   - tripled
   - used
@@ -240,6 +253,7 @@ members:
   - was
   - were
   - won
+  - worked
 attribute_compatibility:
   daily_frequency_attribute: [cash_proceeds_noun]
   relative_period_attribute:

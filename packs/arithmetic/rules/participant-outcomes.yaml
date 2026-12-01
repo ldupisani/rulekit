@@ -20,6 +20,7 @@ rules:
       cat: resource_measure_unit
       counted: true
       bare: true
+      value_min: 1
     - opt:
       - lit: of
       - slot: property
@@ -63,6 +64,7 @@ rules:
       cat: resource_measure_unit
       counted: true
       bare: true
+      value_min: 1
     - opt:
       - {lit: of}
       - {slot: property, cat: mass_dimension_noun, uncounted: true, bare: true}
@@ -102,6 +104,7 @@ rules:
       cat: resource_measure_unit
       counted: true
       bare: true
+      value_min: 1
     - slot: direction
       cat: mass_quantity_delta
     - lit: than
@@ -137,6 +140,8 @@ rules:
     - slot: who
       cat: person
       uncounted: true
+      number: singular
+      referential: true
       qualified: true
       qualifier_cat: holder_ordinal
       all_qualifiers: true
@@ -148,6 +153,7 @@ rules:
       cat: resource_measure_unit
       counted: true
       bare: true
+      value_min: 1
     - slot: direction
       cat: mass_quantity_delta
     - lit: than
@@ -155,6 +161,9 @@ rules:
     - {slot: other, cat: holder_ordinal}
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [who, act]
+  - bound_requires_category: {bound: act, bound_cat: mass_outcome_predicate, slot: amount, cat: mass_unit}
   emits:
   - fact: batch_evidence
     kind: participant-relation

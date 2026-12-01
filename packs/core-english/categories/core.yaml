@@ -802,6 +802,8 @@ categories:
       can modify without putting individual words in a grammar rule.
   past_possession_state:
     parent: possession_state
+  singular_possession_state:
+    parent: possession_state
     notes: >
       Past-tense possession forms. Number-neutral past morphology stays
       separate from the present agreement categories.
@@ -2674,7 +2676,7 @@ members:
   animate_object_verb: [meet, meets, met, taught, teach, teaches]
   animate_possessive_determiner: [her, his, my, their, your]
   animate_pronoun: [he, she]
-  animate_subject_verb: [cough, coughed, coughs, enroll, enrolled, enrolling, enrolls, knew, know, knowing,
+  animate_subject_verb: [cough, coughed, coughs, enroll, enrolled, enrolling, enrolls, figure, knew, know, knowing,
       knows, own, owns, take, takes, taste, taught, teach, teaches, tell, telling, think, thinking, thinks,
       thought, took, volunteer, volunteers, wait, waiting, wish, wishes]
   arrival_goal_preposition: [at]
@@ -3300,6 +3302,7 @@ members:
   pool_pronoun: [it, them, those]
   population_total_verb: [had, has, have]
   possession_state: [had, has, have]
+  singular_possession_state: [had, has]
   possessive_determiner: [her, his, its, my, their, your]
   postpositive_distributive_quantifier: [each]
   predeterminer_multiplier: [double, triple]

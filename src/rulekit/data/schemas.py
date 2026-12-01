@@ -670,6 +670,10 @@ class MatchToken(StrictModel):
     # other unbounded scalar positions; only an authored part-of-whole slot
     # declares this semantic magnitude boundary.
     fraction_within_whole: bool = False
+    # OPT-IN: a `type: fraction` slot must represent a strictly proper
+    # non-empty subset share strictly between 0 and 1 (0 < value < 1),
+    # rejecting trivial whole fractions like "ten tenths" or "two halves".
+    fraction_proper: bool = False
     # OPT-IN: a WORD or slash fraction used as a natural-language comparison
     # must remain in [0, 1]. Percentage surfaces are deliberately exempt:
     # "150 percent more" is ordinary English, while "three halves more" and
@@ -908,6 +912,7 @@ class MatchToken(StrictModel):
                 or self.value_min is not None
                 or self.value_max is not None
                 or self.fraction_within_whole
+                or self.fraction_proper
                 or self.word_fraction_within_whole
                 or self.fraction_positive
                 or self.generation_explicit_unit_fraction
@@ -993,6 +998,10 @@ class MatchToken(StrictModel):
         if self.fraction_within_whole and self.type != "fraction":
             raise ValueError(
                 "`fraction_within_whole` only qualifies a `type: fraction` slot"
+            )
+        if self.fraction_proper and self.type != "fraction":
+            raise ValueError(
+                "`fraction_proper` only qualifies a `type: fraction` slot"
             )
         if self.word_fraction_within_whole and self.type not in {"fraction", "ratio"}:
             raise ValueError(
@@ -1568,6 +1577,9 @@ class WherePredicate(StrictModel):
     # Require bound slots to carry distinct values for a pack-declared semantic
     # attribute (e.g. `projection_axis` across length/width/height axes).
     distinct_attribute: DistinctAttributePredicate | None = None
+    # Require the first slot's unit lemma to convert strictly inside the second
+    # slot's unit lemma using pack-declared conversions (e.g. day < week).
+    smaller_unit: list[str] | None = None
     # Morphology-qualified sibling. A modal auxiliary, for example, requires
     # the following verb to be bare while the auxiliary-free clause retains
     # its ordinary finite surface.
@@ -1706,6 +1718,7 @@ class WherePredicate(StrictModel):
                 self.category_requires_bound,
                 self.unbound_requires_category,
                 self.distinct_attribute,
+                self.smaller_unit,
                 self.bound_requires_form, self.polarity_compatible,
                 self.owner_matches,
                 self.proportional_delta_compatible,
@@ -1731,6 +1744,8 @@ class WherePredicate(StrictModel):
         ]
         if len(set_) != 1:
             raise ValueError("exactly one predicate per where item")
+        if self.smaller_unit is not None and len(self.smaller_unit) != 2:
+            raise ValueError("`smaller_unit` needs exactly 2 slots [smaller, larger]")
         return self
 
 

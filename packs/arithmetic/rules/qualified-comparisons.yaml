@@ -180,6 +180,7 @@ templates:
   collection-nominal-attributes:
     parameters:
       tail: []
+      extra_guards: []
       extra_emits: []
     rule:
       phase: read
@@ -191,13 +192,14 @@ templates:
         sentence:
           - {slot: subset, cat: indefinite_subset_quantifier, at_start: true}
           - {lit: of}
-          - {slot: collection, type: plural, referential: true, uncounted: true, bare: true}
+          - {slot: collection, cat: depiction_bearing_noun, number: plural, referential: true, uncounted: true, bare: true}
           - {slot: verb, cat: plain_have_state, finite_form: true}
           - {slot: attribute, cat: nominal_attribute_noun, qualified: true, number: singular, referential: true, uncounted: true, class_only: true}
           - {parameter: tail}
           - {lit: '.', consume_skipped: true}
       where:
         - number_compatible: [collection, verb]
+        - {parameter: extra_guards}
       satisfies:
         subset: [collection]
         verb: [subject, object]
@@ -260,12 +262,15 @@ variants:
         - {slot: subset2, cat: indefinite_subset_quantifier}
         - {slot: verb, cat: plain_have_state, finite_form: true}
         - {slot: attribute2, cat: nominal_attribute_noun, qualified: true, number: singular, referential: true, uncounted: true, class_only: true}
+      extra_guards:
+        - distinct_measure: [attribute, attribute2]
       extra_emits:
         - {fact: collection_attribute, collection: '{collection}', attribute: '{attribute2}', qualifier: '{attribute2.qualifier}', quantifier: '{subset2}'}
   - id: arithmetic/collection-three-nominal-attributes
     template: collection-nominal-attributes
     arguments:
       tail:
+        - {lit: ',', consume_skipped: true}
         - {slot: subset2, cat: indefinite_subset_quantifier}
         - {slot: verb, cat: plain_have_state, finite_form: true}
         - {slot: attribute2, cat: nominal_attribute_noun, qualified: true, number: singular, referential: true, uncounted: true, class_only: true}
@@ -273,6 +278,8 @@ variants:
         - {slot: subset3, cat: indefinite_subset_quantifier}
         - {slot: verb, cat: plain_have_state, finite_form: true}
         - {slot: attribute3, cat: nominal_attribute_noun, qualified: true, number: singular, referential: true, uncounted: true, class_only: true}
+      extra_guards:
+        - distinct_measure: [attribute, attribute2, attribute3]
       extra_emits:
         - {fact: collection_attribute, collection: '{collection}', attribute: '{attribute2}', qualifier: '{attribute2.qualifier}', quantifier: '{subset2}'}
         - {fact: collection_attribute, collection: '{collection}', attribute: '{attribute3}', qualifier: '{attribute3.qualifier}', quantifier: '{subset3}'}

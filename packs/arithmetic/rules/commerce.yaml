@@ -97,17 +97,18 @@ rules:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true, at_start: true}
         - {slot: verb, cat: sell, finite_form: true}
         - {slot: item, cat: commercial_product, counted: true, bare: true}
-        - {lit: a, consume_skipped: true}
+        - {lit: [a, an], consume_skipped: true}
         - {slot: per, cat: duration_measure, uncounted: true}
         - {lit: for}
         - {slot: active, cat: duration_measure, counted: true}
-        - {lit: a, consume_skipped: true}
+        - {lit: [a, an], consume_skipped: true}
         - {slot: period, cat: duration_measure, uncounted: true}
         - {lit: '.', consume_skipped: true}
     where:
       - number_compatible: [who, verb]
       - same_lemma: [per, active]
       - distinct: [per, period]
+      - smaller_unit: [per, period]
     consumes: [item, active, verb]
     emits:
       - {fact: rate, entity: '{who}', measure: '{item}', per: '{per}', value: item, verb: '{verb}'}

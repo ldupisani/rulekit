@@ -948,7 +948,7 @@ rules:
       sentence:
         - {slot: who, type: name}
         - {slot: verb, cat: copula}
-        - {slot: k, type: multiplier}
+        - {slot: k, type: nonunit_multiplier}
         - {lit: as}
         - {lit: old}
         - {lit: as}
@@ -960,6 +960,7 @@ rules:
       - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
       - number_compatible: [who, verb]
       - slot_not_category: {slot: k, cat: predeterminer_multiplier}
+      - slot_not_category: {slot: k, cat: non_comparative_multiplier}
       - distinct: [who, std]
       - absent: {cat: temporal_marker}
     emits:
@@ -2863,7 +2864,7 @@ rules:
       complete comparison to its owning rule.
     match:
       sentence:
-        - {slot: who, type: entity, common_noun_cat: quantity_holder}
+        - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true}
         - {slot: verb, type: verb, finite_form: true}
         - {slot: k, type: nonunit_multiplier}
         - {lit: as, consume_skipped: true}
@@ -2877,6 +2878,7 @@ rules:
       - slot_not_category: {slot: verb, cat: intransitive_process_verb}
       - number_compatible: [who, verb]
       - slot_not_category: {slot: k, cat: predeterminer_multiplier}
+      - slot_not_category: {slot: k, cat: non_comparative_multiplier}
       - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
       - verb_role_compatible: {verb: verb, roles: [who], verb_cat: animate_subject_verb, role_cat: quantity_event_participant}
       - slot_not_category: {slot: verb, cat: copula}
@@ -6287,6 +6289,7 @@ rules:
         - {slot: second_period, cat: named_month}
     where:
       - same_lemma: [first_verb, second_verb]
+      - same_category_membership: {slots: [first_verb, second_verb], cat: past_tense_clause_verb}
       - same_lemma: [item, second_item]
       - same_lemma: [first_time_prep, second_time_prep]
       - number_compatible: [who, first_verb]
@@ -6334,18 +6337,18 @@ rules:
       repeated verb/item boundary, and distinct named-period boundary apply.
     match:
       sentence:
-        - {slot: who, type: entity, common_noun_cat: quantity_event_participant, referential: true, bare_reference_category: bare_entity_reference}
+        - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare_reference_category: bare_entity_reference}
         - {slot: first_verb, cat: unit_recipient_transfer_verb, finite_form: true}
         - {slot: item, cat: transferable_quantity_object, number: plural}
         - {slot: recipient_prep, cat: destination_preposition}
-        - {slot: recipients, cat: animate, counted: true, number: plural}
+        - {slot: recipients, cat: animate, counted: true, number: plural, value_min: 1}
         - {slot: first_time_prep, cat: temporal_in_point_preposition}
         - {slot: first_period, cat: named_month}
         - {lit: and}
         - {slot: sequence, cat: narration_sequence_adverb}
         - {slot: subject_echo, cat: animate_pronoun}
         - {slot: second_verb, cat: unit_recipient_transfer_verb, finite_form: true}
-        - {slot: share, type: fraction, word_fraction_within_whole: true, fraction_positive: true}
+        - {slot: share, type: fraction, word_fraction_within_whole: true, fraction_positive: true, generation_explicit_unit_fraction: true}
         - {lit: as}
         - {lit: many}
         - {slot: second_item, cat: transferable_quantity_object, number: plural}
@@ -6353,6 +6356,7 @@ rules:
         - {slot: second_period, cat: named_month}
     where:
       - same_lemma: [first_verb, second_verb]
+      - same_category_membership: {slots: [first_verb, second_verb], cat: past_tense_clause_verb}
       - same_lemma: [item, second_item]
       - same_lemma: [first_time_prep, second_time_prep]
       - number_compatible: [who, first_verb]

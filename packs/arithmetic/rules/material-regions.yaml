@@ -8,7 +8,7 @@ rules:
     - {slot: who, type: entity, common_noun_cat: resource_user, referential: true, bare: true, at_start: true}
     - {slot: aux, cat: copula}
     - {slot: cut, cat: region_cutting_verb, present_participle: true}
-    - {slot: material, cat: material_resource, uncounted: true, bare: true}
+    - {slot: material, cat: rectangular_stock_material, uncounted: true, bare: true}
     - opt:
       - {lit: to}
       - {slot: make, cat: commercial_production_verb, bare_form: true}

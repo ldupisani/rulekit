@@ -461,6 +461,8 @@ def _token_expression(token: MatchToken) -> str:
         gates.append(f"value <= {token.value_max:g}")
     if token.fraction_within_whole:
         gates.append("within one whole")
+    if token.fraction_proper:
+        gates.append("strictly proper fraction")
     if token.word_fraction_within_whole:
         gates.append("word fraction within one whole")
     if token.fraction_positive:
@@ -556,6 +558,8 @@ def _token_reason(
             boundaries.append("strictly positive")
         if token.fraction_within_whole:
             boundaries.append("within the declared whole")
+        if token.fraction_proper:
+            boundaries.append("strictly proper")
         if token.word_fraction_within_whole:
             boundaries.append("word fraction within one whole")
         boundary = f", {' and '.join(boundaries)}" if boundaries else ""
@@ -567,6 +571,7 @@ def _token_reason(
         )
     if token.type == "fraction" and (
         token.fraction_within_whole
+        or token.fraction_proper
         or token.word_fraction_within_whole
         or token.fraction_positive
     ):
@@ -576,6 +581,8 @@ def _token_reason(
             boundaries.append("strictly positive")
         if token.fraction_within_whole:
             boundaries.append("within the declared whole")
+        if token.fraction_proper:
+            boundaries.append("strictly proper")
         if token.word_fraction_within_whole:
             boundaries.append("word fraction within one whole")
         return (
@@ -613,6 +620,7 @@ _WHERE_FIELDS = (
     "category_requires_bound",
     "unbound_requires_category",
     "distinct_attribute",
+    "smaller_unit",
     "bound_requires_form",
     "polarity_compatible",
     "proportional_delta_compatible",
@@ -658,6 +666,9 @@ def _where_expression(rule: PatternRule, index: int) -> tuple[str, tuple[str, ..
     elif kind == "distinct_attribute":
         names = tuple(value.slots)
         rendered = f"slots={value.slots!r}, attr={value.attr!r}"
+    elif kind == "smaller_unit":
+        names = tuple(value)
+        rendered = f"smaller={value[0]!r}, larger={value[1]!r}"
     elif kind == "unbound_requires_category":
         names = (value.unbound, value.slot)
         rendered = f"unbound={value.unbound!r}, slot={value.slot!r}, cat={value.cat!r}"
@@ -819,6 +830,11 @@ def _where_reason(
         return (
             f"bound slots carried distinct {pred.distinct_attribute.attr!r} "
             f"values across {', '.join(pred.distinct_attribute.slots)}"
+        )
+    if pred.smaller_unit is not None:
+        return (
+            f"{pred.smaller_unit[0]!r} converted strictly within "
+            f"{pred.smaller_unit[1]!r} via pack unit conversions"
         )
     if pred.unbound_requires_category is not None:
         req = pred.unbound_requires_category

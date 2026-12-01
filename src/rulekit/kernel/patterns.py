@@ -491,6 +491,13 @@ def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
             and 0.0 <= float(value) <= 1.0
         ):
             return False
+    if token.fraction_proper:
+        value = unit.features.get("value")
+        if not (
+            isinstance(value, (int, float))
+            and 0.0 < float(value) < 1.0
+        ):
+            return False
     if (
         token.word_fraction_within_whole
         and unit.features.get("value_kind") == "fraction"
@@ -1733,8 +1740,9 @@ def _check_where(
                 unit = slots.get(requirement.slot)
                 if unit is None or isinstance(unit, tuple):
                     return False
-                if not reg.word_in_category(
-                    unit.surface.casefold(), requirement.cat
+                if not (
+                    reg.word_in_category(_lemma_of(unit), requirement.cat)
+                    or reg.word_in_category(unit.surface.casefold(), requirement.cat)
                 ):
                     return False
         if pred.distinct_attribute is not None:
@@ -1753,6 +1761,20 @@ def _check_where(
                 if attr_val in seen_values:
                     return False
                 seen_values.append(attr_val)
+        if pred.smaller_unit is not None:
+            smaller_slot, larger_slot = pred.smaller_unit
+            smaller_unit = slots.get(smaller_slot)
+            larger_unit = slots.get(larger_slot)
+            if smaller_unit is not None and larger_unit is not None:
+                if isinstance(smaller_unit, tuple) or isinstance(larger_unit, tuple):
+                    return False
+                factor = reg.unit_conversion_factor(
+                    _lemma_of(larger_unit),
+                    _lemma_of(smaller_unit),
+                    allow_cadence=True,
+                )
+                if factor is None or factor <= 1.0:
+                    return False
         if pred.bound_requires_form is not None:
             requirement = pred.bound_requires_form
             if requirement.bound not in slots:

@@ -61,13 +61,15 @@ rules:
     - {slot: payers, cat: account_payer, number: plural, uncounted: true, bare: true, at_start: true}
     - opt: [{slot: future, type: future_modal}]
     - {slot: split, cat: equal_division_verb, bare_form: true}
-    - {slot: bill, cat: shared_cost_noun, uncounted: true, bare: true}
+    - {slot: bill, cat: shared_cost_noun, uncounted: true, bare: true, referential: true}
     - {slot: equal, cat: equal_division_adverb}
     - opt:
       - {slot: prep, cat: allocation_distribution_preposition}
       - opt: [{lit: all}]
       - {slot: recipients, cat: account_payer, number: plural, uncounted: true, bare: true}
     - {lit: '.', consume_skipped: true}
+  where:
+  - bound_requires_category: {bound: future, slot: future, cat: future_modal}
   bindings: {split: {subject: payers}, prep: {object: recipients}}
   emits:
   - {fact: batch_evidence, kind: bill-division, entity: '{payers}', measure: '{recipients.optional}', value: 0, position: '{split.span_start}'}

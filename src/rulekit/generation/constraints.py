@@ -1401,6 +1401,7 @@ def _allowed_fillers(
     reference_bindings: tuple[tuple[str, str], ...] = (),
     partitive_pairs: tuple[tuple[str, str], ...] = (),
     distinct_attribute_requirements: tuple[tuple[tuple[str, ...], str], ...] = (),
+    smaller_unit_pairs: tuple[tuple[str, str], ...] = (),
     unbound_category_requirements: tuple[tuple[str, str, str], ...] = (),
 ) -> list[_Filler]:
     candidate_domain = domain_for or (
@@ -1725,6 +1726,37 @@ def _allowed_fillers(
                 if other is not None:
                     other_val = reg.attribute_value(other.identity, attr)
                     if other_val is not None and other_val == attr_val:
+                        return False
+
+        for smaller_slot, larger_slot in smaller_unit_pairs:
+            if token.slot == smaller_slot:
+                other = known_filler(larger_slot)
+                if other is not None:
+                    factor = reg.unit_conversion_factor(
+                        other.identity, filler.identity, allow_cadence=True
+                    )
+                    if factor is None or factor <= 1.0:
+                        return False
+                elif (larger_token := tokens_by_slot.get(larger_slot)) is not None:
+                    larger_domain = candidate_domain(larger_token)
+                    if larger_domain and not any(
+                        (
+                            f := reg.unit_conversion_factor(
+                                cand.identity, filler.identity, allow_cadence=True
+                            )
+                        )
+                        is not None
+                        and f > 1.0
+                        for cand in larger_domain
+                    ):
+                        return False
+            elif token.slot == larger_slot:
+                other = known_filler(smaller_slot)
+                if other is not None:
+                    factor = reg.unit_conversion_factor(
+                        filler.identity, other.identity, allow_cadence=True
+                    )
+                    if factor is None or factor <= 1.0:
                         return False
 
         for group in category_nonoverlap_groups:

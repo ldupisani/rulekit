@@ -105,7 +105,7 @@ def test_new_location_and_colour_compatibility_is_explicit(registry) -> None:
 def test_new_core_words_are_reachable_generator_fillers(curated_fillers) -> None:
     identities = set(curated_fillers)
 
-    assert len(identities) == 2725
+    assert len(identities) == 2718
     assert "take home" in identities
     assert not {"takes home", "taken home", "taking home", "took home"} & identities
     assert "join" in identities and "joins" not in identities
@@ -338,3 +338,63 @@ def test_an_unowned_age_tail_still_reports_a_real_unknown_word() -> None:
     assert candidate.deficiencies == (
         "I have no information about the word 'zold'.",
     )
+
+
+def test_core_lexicon_has_no_hardcoded_numeric_adjectives(registry) -> None:
+    import re
+
+    for removed in (
+        "$1.25/bag",
+        "$10/hour",
+        "$15/hour",
+        "$2.00/gallon",
+        "$20/hour",
+        "3/8th",
+        "3/8ths",
+        "6–11",
+    ):
+        assert removed not in registry.lexicon
+    digit_adjectives = [
+        word
+        for word, entry in registry.lexicon.items()
+        if "adjective" in entry.senses and re.search(r"\d", word)
+    ]
+    assert digit_adjectives == []
+
+
+def test_generalized_slash_rates_suffixed_fractions_and_en_dash_ranges(registry) -> None:
+    from rulekit.kernel.engine import analyze
+
+    # Arbitrary currency/unit slash rates resolve through the '/' rate sense.
+    wage = solve(
+        "John earns $17.50/hour. He works 4 hours. How much does John earn?",
+        registry,
+    )
+    assert wage.answer.kind == "number"
+    assert wage.value == pytest.approx(70.0)
+
+    bag_reading = analyze("She buys apples at $1.25/bag.", registry)
+    assert [u.surface for u in bag_reading.units] == [
+        "She", "buys", "apples", "at", "$1.25", "/", "bag", "."
+    ]
+    assert bag_reading.units[5].sense() == "rate"
+
+    # Ordinal-suffixed slash fractions parse productively without unknown 'th'/'ths' tokens.
+    for surface, expected in (("3/8th", 10.0), ("3/8ths", 10.0), ("1/4th", 12.0)):
+        res = solve(
+            f"Tom had 16 pies. He ate {surface} of the pies. How many pies does Tom have left?",
+            registry,
+        )
+        assert res.answer.kind == "number", (surface, res.answer)
+        assert res.value == pytest.approx(expected)
+
+    # En-dash numeric ranges parse as non-scalar 'range' units without corrupting adjacent counts.
+    range_reading = analyze("Ages 6–11 pay $5.", registry)
+    range_unit = next(u for u in range_reading.units if u.surface == "6–11")
+    assert range_unit.sense() == "range"
+    assert range_unit.features["value_kind"] == "range"
+    assert range_unit.features["low"] == 6.0
+    assert range_unit.features["high"] == 11.0
+    assert "value" not in range_unit.features
+    dollar_unit = next(u for u in range_reading.units if u.surface == "$5")
+    assert dollar_unit.features["value"] == 5.0

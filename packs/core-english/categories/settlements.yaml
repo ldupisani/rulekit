@@ -2,6 +2,10 @@ format: rulekit/categories@1
 categories:
   planning_state_auxiliary:
     parent: verb
+  present_planning_auxiliary:
+    parent: planning_state_auxiliary
+  present_singular_price_verb:
+    parent: price_verb
   purchase_plan_verb:
     parent: verb
   retail_organization:
@@ -36,6 +40,11 @@ members:
   - are
   - was
   - were
+  present_planning_auxiliary:
+  - is
+  - are
+  present_singular_price_verb:
+  - costs
   purchase_plan_verb:
   - plan
   - planned

@@ -1133,6 +1133,282 @@ def _matched_rules(sentence: str, reg) -> set[str]:
                 "For next day at the station, the farmer resumed operating on the gym they began inspecting next month.",
             ],
         ),
+        # --- Batch 6 reviewed premise boundaries (38 rules) ---
+        (
+            "arithmetic/times-as-old-as",
+            "Aven was thrice as old as John.",
+            [
+                "Bira is once as old as their wife Cato.",
+            ],
+        ),
+        (
+            "arithmetic/anaphoric-multiplier-standard-as-much",
+            "The student earns thrice as much.",
+            [
+                "Truck figure thrice as much.",
+                "The truck figures thrice as much.",
+            ],
+        ),
+        (
+            "arithmetic/recipient-counted-transfer-proportional-periods",
+            "The merchandiser sells balloons to 13 captains in December and then he sells half as many balloons in November.",
+            [
+                "The elephant sells peaches to 0 roommates in november and then she sells tenth as many peaches in september.",
+                "The merchandiser sells balloons to 13 captains in December and then he sold half as many balloons in November.",
+            ],
+        ),
+        (
+            "arithmetic/ordinal-relative-material-dimension",
+            "The second roll was thrice as big as the first roll.",
+            [
+                "And the second piece was once as big as the first piece.",
+            ],
+        ),
+        (
+            "arithmetic/unqualified-subset-attribute-share",
+            "Seven tenths of the hats are green.",
+            [
+                "Ten tenths of the kites were black.",
+            ],
+        ),
+        (
+            "arithmetic/collection-three-nominal-attributes",
+            "Some of the drawings had the bird pattern, some had the tree design and some had the animal pattern.",
+            [
+                "Some of the points have the snowflake pattern some have the snowflake pattern and some have the animal pattern.",
+                "Some of the drawings have the snowflake pattern, some have the snowflake pattern and some have the animal pattern.",
+            ],
+        ),
+        (
+            "arithmetic/source-relative-amount",
+            "The wife earned twice that amount from the fee.",
+            [
+                "The grandpa received twice that amount from the milkshake.",
+            ],
+        ),
+        (
+            "arithmetic/seasonal-source-inventory",
+            "During autumn, the cow devoured the cheese and the tomato.",
+            [
+                "For autumn, the kitten received flour and the rope.",
+            ],
+        ),
+        (
+            "arithmetic/observed-remainder-contribution",
+            "The grant made up one fifth of the remaining money the butcher received.",
+            [
+                "The cardboard makes up ten tenths of the remaining weight the captain gains.",
+                "The worm made up one fifth of the remaining money the butcher receives.",
+            ],
+        ),
+        (
+            "arithmetic/per-item-class-requirement-with-counted-exception",
+            "Every deck needs 7 printers except 1 deck, which needs 1.",
+            [
+                "Every shell required 60 steaks except 1 seashell, which required 18.",
+            ],
+        ),
+        (
+            "arithmetic/nested-unit-sales-cadence",
+            "Dena sells 10 albums an hour for 4 hours a day.",
+            [
+                "Dena sells 10 albums a semester for 15 semesters a hour.",
+                "Dena sells 10 albums a week for 4 weeks a day.",
+            ],
+        ),
+        (
+            "arithmetic/scoped-activity-rate",
+            "Nora earns $12 an hour while working at her main job.",
+            [
+                "The tick hits 8 chocolates an minute while working the second task.",
+                "Nora earns $12 an hour while working the second task.",
+            ],
+        ),
+        (
+            "arithmetic/contextual-relative-activity-rate",
+            "Nora earns 25% less at her second job than at her main job.",
+            [
+                "The tadpole order six sevenths less in my primary station than the main projects.",
+                "Nora earns 25% less at her primary station than at her main projects.",
+            ],
+        ),
+        (
+            "arithmetic/member-rated-workforce-expansion",
+            "They work for 4 months and are joined by 1 bodyguard at the same rate.",
+            [
+                "They worked for 10 weeks and are then joined by 8 pigs at same rates.",
+                "They worked for 10 weeks and are then joined by 8 workers at the same rate.",
+            ],
+        ),
+        (
+            "arithmetic/elapsed-crew-expansion",
+            "Later, 19 workers join them at the same rate.",
+            [
+                "Later, 19 carts join they at same rate.",
+                "Later, 19 workers join they at the same rate.",
+            ],
+        ),
+        (
+            "arithmetic/group-activity-duration",
+            "The team shared the cabin for 7 workweeks.",
+            [
+                "Family cut cabin for 5 years.",
+                "The family cut the cabin for 5 years.",
+            ],
+        ),
+        (
+            "arithmetic/separate-participant-schedules",
+            "50 dancers play basketball on different teams.",
+            [
+                "50 dancers study workout for different trios.",
+                "50 dancers study workout on different teams.",
+            ],
+        ),
+        (
+            "arithmetic/owned-active-period-duration",
+            "Her season was 7 workweeks long.",
+            [
+                "My season was 50 days long.",
+            ],
+        ),
+        (
+            "arithmetic/periodic-collection-duty",
+            "Every day the goalkeeper has to receive pastries from the shelf in the classroom.",
+            [
+                "Every day the fox has to receive pastries off the shelf on the classroom.",
+                "Every day the goalkeeper has to receive pastries off the shelf in the classroom.",
+            ],
+        ),
+        (
+            "arithmetic/acquired-batch-more-discard",
+            "John receives 9 more drums and discards six sevenths of those.",
+            [
+                "The classmate collected 13 more blankets and discard zero sevenths of those.",
+                "The classmate collected 13 more blankets and discards half of those.",
+            ],
+        ),
+        (
+            "arithmetic/planned-priced-purchase-progressive",
+            "The woman is planning to buy the vehicle that costs 17 pounds sterling.",
+            [
+                "The woman is planning to buy the vehicle that cost 17 pounds sterling.",
+            ],
+        ),
+        (
+            "arithmetic/named-equal-account-division",
+            "Parents will share the tab equally amongst all households.",
+            [
+                "Parents do share tab equally amongst all households.",
+                "Parents do share the tab equally amongst all households.",
+            ],
+        ),
+        (
+            "arithmetic/relative-measured-item-quote",
+            "The teammate buys one ninth that much popcorn for $5 per cup.",
+            [
+                "The teammate buy ninth that much popcorn for $0 per cup.",
+                "The teammate buys one ninth that much popcorn for $0 per cup.",
+            ],
+        ),
+        (
+            "arithmetic/single-product-shopping-purpose",
+            "The adult went to the store to purchase a wheel.",
+            [
+                "The adult went to packet to purchase wheel.",
+                "The adult went to the packet to purchase a wheel.",
+            ],
+        ),
+        (
+            "arithmetic/resumed-account-context-relative-from-current",
+            "Last day, the camper continued working on the batch he began inspecting this second.",
+            [
+                "For the current day, the kid continues working on the job they started consuming throughout this hour.",
+            ],
+        ),
+        (
+            "arithmetic/resource-receipt-with-work-context",
+            "The customer received 6 dollars working a job.",
+            [
+                "The customer received 6 dollars working job.",
+            ],
+        ),
+        (
+            "arithmetic/explicit-lot-discount",
+            "The bunch of carrots is sold at a discount of 35 dollars.",
+            [
+                "Bunch of carrot are sold at a discount of 35 dollars.",
+                "The bunch of carrots are sold at a discount of 35 dollars.",
+            ],
+        ),
+        (
+            "arithmetic/material-fabrication-context",
+            "The cowgirl was cutting wood.",
+            [
+                "The cowgirl was cutting frozen yoghurt.",
+            ],
+        ),
+        (
+            "arithmetic/fractional-content-loss-after-event",
+            "One-eighth of the dough in the bucket spills after the traveler knocks the bucket over.",
+            [
+                "One-eighth dough in bucket spills after their crepe knock bucket over.",
+                "One-eighth of the dough in the bucket spills after their crepe knocks the bucket over.",
+            ],
+        ),
+        (
+            "arithmetic/mixture-component-contained-share",
+            "The gas mixture in the box contained 60% helium.",
+            [
+                "Gas mixture in the box contained 60% resin.",
+                "The gas mixture in the box contained 60% resin.",
+            ],
+        ),
+        (
+            "arithmetic/mixture-component-content-copular-share",
+            "The copper content of the bronze was 20% by mass.",
+            [
+                "Sunflower oil contents of bronze was 20% by count.",
+                "The copper content of the bronze was 20% by count.",
+            ],
+        ),
+        (
+            "arithmetic/path-site-context",
+            "The bike is driving through the tunnel with many turns.",
+            [
+                "The bike is drive through tunnel with many turn.",
+                "The bike is drive through the tunnel with many turns.",
+            ],
+        ),
+        (
+            "arithmetic/indexed-cohort-membership",
+            "The second class had 13 goalkeepers.",
+            [
+                "Second class had 13 goalkeepers.",
+            ],
+        ),
+        (
+            "arithmetic/indexed-group-member-measurement",
+            "The first athlete was 180 cm tall.",
+            [
+                "First athlete was 50 cm long.",
+                "The first athlete was 50 cm long.",
+            ],
+        ),
+        (
+            "arithmetic/elliptical-indexed-site-population",
+            "The first had 13 houses.",
+            [
+                "First had 13 houses.",
+            ],
+        ),
+        (
+            "arithmetic/measured-participant-ordinal-standard",
+            "The second grandpa gained 70 pounds less than the first.",
+            [
+                "Second grandpa gain 70 metres less than the first.",
+                "The second grandpa gained 70 metres less than the first.",
+            ],
+        ),
     ],
 )
 def test_reviewed_premise_rules_accept_valid_and_reject_defective_surfaces(
@@ -1273,3 +1549,29 @@ def test_contextual_batch5_premise_boundaries(reg):
         cand = generate_candidate(project, rule_id=rule_id, seed=42, generation_mode="strict")
         assert cand.target_status == "matched", (rule_id, cand.sentence)
         assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)
+
+
+def test_contextual_batch6_premise_boundaries(reg):
+    from rulekit.generation import generate_candidate
+
+    project = load_project(Path("projects/curated"))
+
+    # elliptical-indexed-site-population: discharges verb subject obligation with zero deficiencies
+    res = solve("The first had 13 houses.", reg)
+    assert "arithmetic/elliptical-indexed-site-population" in {
+        r.match.rule.id for r in res.document.rule_results[0]
+    }
+    assert not res.deficiencies()
+
+    # Contextual rules from Batch 6 must generate strict candidates cleanly with
+    # zero deficiencies and aligned contexts.
+    for rule_id in (
+        "arithmetic/source-relative-amount",
+        "arithmetic/owned-active-period-duration",
+        "arithmetic/periodic-resource-successive-gain",
+        "arithmetic/coordinated-stored-resource-loss-except-for",
+    ):
+        cand = generate_candidate(project, rule_id=rule_id, seed=42, generation_mode="strict")
+        assert cand.target_status == "matched", (rule_id, cand.sentence)
+        assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)
+        assert cand.context_before, (rule_id, cand.sentence)

@@ -93,6 +93,8 @@ categories:
   measured_outcome_predicate:
     parent: verb
     notes: An additive measured outcome allocated among participants.
+  mass_outcome_predicate:
+    parent: measured_outcome_predicate
   equal_amount_attribute:
     parent: adjective
 members:
@@ -194,6 +196,11 @@ members:
   - collected
   - earn
   - earned
+  mass_outcome_predicate:
+  - gain
+  - gained
+  - lose
+  - lost
   equal_amount_attribute:
   - same
   - equal

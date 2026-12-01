@@ -5,11 +5,13 @@ categories:
     includes: [quantity_container, quantity_location]
   collection_duty_support: {parent: verb}
   temporal_interval_preposition: {parent: temporal_preposition}
+  reporting_period_preposition: {parent: temporal_interval_preposition}
   adjacent_interval_descriptor: {parent: adjective}
 members:
   collection_source: [fountain]
   collection_duty_support: [have, has, had]
   temporal_interval_preposition: [during, for, in, over, throughout]
+  reporting_period_preposition: [during, in, over]
   adjacent_interval_descriptor: [next]
 attribute_compatibility:
   adjacent_interval_descriptor: [duration_measure]

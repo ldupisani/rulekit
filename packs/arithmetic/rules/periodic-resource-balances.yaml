@@ -6,7 +6,7 @@ rules:
       sentence:
         - {slot: every, cat: frequency_quantifier, at_start: true}
         - {slot: period, cat: duration_measure, uncounted: true, bare: true}
-        - {slot: who, type: entity, common_noun_cat: collection_agent, referential: true, bare: true}
+        - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
         - {slot: have, cat: collection_duty_support, finite_form: true}
         - {lit: to}
         - {slot: collect, cat: batch_acquisition_verb, bare_form: true}
@@ -19,6 +19,8 @@ rules:
         - {lit: '.', consume_skipped: true}
     where:
       - number_compatible: [who, have]
+      - attribute_compatible: {attribute: inside, noun: place}
+      - bound_requires_category: {bound: collect, bound_cat: intentional_batch_acquisition_verb, slot: from, cat: from_source_preposition}
       - verb_roles_compatible:
           verb: collect
           roles: {theme: [items]}
@@ -95,6 +97,8 @@ variants:
               - {lit: '.', consume_skipped: true}
             where: [{number_compatible: [context_actor, context_collect]}]
         target_identity_links: {context_actor: who, context_period: period, context_amount: amount}
+        target_category_membership_links:
+          - {context_slot: context_collect, target_slot: collect, cat: past_tense_clause_verb}
         required_fact_counts: {batch_evidence: 1}
       period:
         - {slot: period, cat: duration_measure, counted: true, referential: true, class_only: true, qualified: true, qualifier_cat: adjacent_interval_descriptor, all_qualifiers: true, value_min: 1}

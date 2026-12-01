@@ -214,14 +214,16 @@ rules:
     sentence:
     - opt:
       - lit: and
+    - {lit: the, consume_skipped: true}
     - slot: ordinal
       cat: holder_ordinal
     - slot: have
-      cat: possession_state
+      cat: singular_possession_state
     - slot: stations
       cat: local_yield_station
       counted: true
       bare: true
+  satisfies: {have: [subject]}
   emits:
   - fact: batch_evidence
     kind: site-population

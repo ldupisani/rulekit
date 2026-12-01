@@ -47,8 +47,13 @@ _TUPLE = re.compile(r"^(\d+(?:\.\d+)?(?:,\d+(?:\.\d+)?)+)$")
 # tuple it carries NO `value`: a date is not a scalar, so guards.py's
 # value-accounting never demands it be consumed as a quantity.
 _ISO_DATE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
+# An en-dash numeric RANGE ("6–11", "10–20"), kept whole by tokenize.py.
+# Like dates and coordinate tuples, a range is a non-scalar label carrying
+# `low`/`high` bounds without a scalar `value`, so value-accounting never
+# confuses it with two separate counts.
+_RANGE = re.compile(r"^(\d+(?:\.\d+)?)–(\d+(?:\.\d+)?)$")
 
-_SLASH_FRACTION = re.compile(r"^(\d+)/(\d+)$")
+_SLASH_FRACTION = re.compile(r"^(\d+)/(\d+)(?:(?:st|nd|rd|th)s?)?$")
 # Fused ordinal ("5th", "21st", "3rd") — productive digit+suffix morphology,
 # structural like digit parsing itself, not a lexicon fact. An ordinal is an
 # INDEX/MODIFIER, never an operative count: it gets its own value_kind so
@@ -121,6 +126,20 @@ def annotate_numbers(reading: Reading, reg: Registry) -> Reading:
                 "annotate-number", unit,
                 {"value_kind": "date", "components": fold},
                 f"ISO date {unit.surface!r}",
+            )
+            i += 1
+            continue
+        rm = _RANGE.match(fold)
+        if rm:
+            reading.record(
+                "annotate-number", unit,
+                {
+                    "value_kind": "range",
+                    "low": float(rm.group(1)),
+                    "high": float(rm.group(2)),
+                    "components": fold,
+                },
+                f"numeric range {unit.surface!r}",
             )
             i += 1
             continue

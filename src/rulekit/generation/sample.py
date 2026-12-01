@@ -212,6 +212,10 @@ def _realize(
         (tuple(p.distinct_attribute.slots), p.distinct_attribute.attr)
         for p in _generation_predicates(rule) if p.distinct_attribute is not None
     )
+    smaller_unit_pairs = tuple(
+        (p.smaller_unit[0], p.smaller_unit[1])
+        for p in _generation_predicates(rule) if p.smaller_unit is not None
+    )
     unbound_category_requirements = tuple(
         (
             p.unbound_requires_category.unbound,
@@ -519,6 +523,7 @@ def _realize(
                 reference_bindings=tuple(rule.references.items()),
                 partitive_pairs=partitive_pairs,
                 distinct_attribute_requirements=distinct_attribute_requirements,
+                smaller_unit_pairs=smaller_unit_pairs,
                 unbound_category_requirements=unbound_category_requirements,
             )
             if path == structural_literal_path:
@@ -588,9 +593,7 @@ def _realize(
         realized[1:],
         strict=False,
     ):
-        if {
-            option.casefold() for option in token.lit_options
-        } != {"a", "an"}:
+        if token.lit is None or article.surface.casefold() not in {"a", "an"}:
             continue
         expected = _expected_indefinite_article(following, reg)
         if expected is not None and article.surface.casefold() != expected:

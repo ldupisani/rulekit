@@ -476,6 +476,7 @@ def _where_blocker(rule: PatternRule) -> list[str]:
             or pred.category_requires_bound is not None
             or pred.unbound_requires_category is not None
             or pred.distinct_attribute is not None
+            or pred.smaller_unit is not None
             or pred.bound_requires_form is not None
             or pred.polarity_compatible is not None
             or pred.proportional_delta_compatible is not None
@@ -1307,6 +1308,13 @@ def _qualify_domain(
             for filler in fillers
             if isinstance(filler.value, (int, float))
             and 0.0 <= float(filler.value) <= 1.0
+        ]
+    if token.fraction_proper:
+        fillers = [
+            filler
+            for filler in fillers
+            if isinstance(filler.value, (int, float))
+            and 0.0 < float(filler.value) < 1.0
         ]
     if token.word_fraction_within_whole:
         # `_fraction_fillers` realizes word fractions, never percentages.

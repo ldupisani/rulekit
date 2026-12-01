@@ -70,6 +70,8 @@ categories:
     parent: quantity_account_activity
     attrs:
       account_stock_effect: -1
+  consumption_account_activity:
+    parent: stock_decrease_activity
   stock_collection_activity:
     parent: stock_increase_activity
   progress_account_activity:
@@ -152,6 +154,11 @@ members:
   - discarded
   - discarding
   - discards
+  consumption_account_activity:
+  - consume
+  - consumed
+  - consumes
+  - consuming
   progress_account_activity:
   - inspect
   - inspected
