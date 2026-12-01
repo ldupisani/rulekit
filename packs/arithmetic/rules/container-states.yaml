@@ -410,6 +410,7 @@ templates:
       ending: []
       operation: remove_quantity
       attribution: {predicate: action, actor: actor, subject: content}
+      constraints: []
       obligations: {action: [subject]}
     rule:
       phase: read
@@ -420,9 +421,12 @@ templates:
         - {lit: of}
         - {slot: content, cat: material_resource, uncounted: true, bare: true}
         - parameter: location
-        - {slot: container, cat: volumetric_container, uncounted: true, number: singular}
+        - {slot: container, cat: volumetric_container, uncounted: true, number: singular, referential: true}
         - parameter: ending
         - {lit: '.', consume_skipped: true}
+      where:
+      - partitive_compatible: {measure: volume, substance: content}
+      - {parameter: constraints}
       emits:
       - fact: measured_content_change
         attribution: {parameter: attribution}
@@ -772,7 +776,7 @@ variants:
   template: measured-content-transfer
   arguments:
     opener:
-    - {slot: reason, type: noun, uncounted: true, at_start: true}
+    - {slot: reason, cat: container_loss_cause, uncounted: true, referential: true, bare_reference_category: cause_noun, at_start: true}
     - {slot: action, cat: causative_result_verb, finite_form: true}
     ending:
     - {slot: to, cat: infinitival_marker}
@@ -780,6 +784,8 @@ variants:
     - opt:
       - {lit: out}
     attribution: {predicate: loss, subject: content, reason: [reason, reason], reason_entities: [reason]}
+    constraints:
+    - number_compatible: [reason, action]
     obligations: {action: [subject], to: [object], loss: [subject, dobj]}
 - id: arithmetic/fractional-content-loss-after-event
   template: intransitive-content-loss

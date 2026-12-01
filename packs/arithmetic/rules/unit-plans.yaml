@@ -1244,8 +1244,10 @@ rules:
     - {slot: cancel, cat: scheduled_cancellation_verb, finite_form: true}
     - {slot: amount, cat: scheduled_event, counted: true, bare: true}
     - {lit: on}
-    - {slot: period, cat: duration_measure, uncounted: true, qualified: true, qualifier_cat: holder_ordinal}
+    - {slot: period, cat: duration_measure, uncounted: true, number: singular, referential: true, qualified: true, qualifier_cat: holder_ordinal}
     - {lit: '.', consume_skipped: true}
+  where:
+  - number_compatible: [cause, cancel]
   emits:
   - fact: batch_evidence
     kind: unit-plan-cancellation

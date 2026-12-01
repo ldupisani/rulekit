@@ -1168,10 +1168,10 @@ entries:
     senses:
     - noun
   can: {senses: [modal, noun], plural: cans}
-  cancel: {senses: [verb]}
+  cancel: {senses: [verb], number: plural}
   canceled: {senses: [verb], verb: {lemma: cancel}}
   cancelled: {senses: [verb], verb: {lemma: cancel}}
-  cancels: {senses: [verb], verb: {lemma: cancel}}
+  cancels: {senses: [verb], number: singular, verb: {lemma: cancel}}
   candied:
     senses:
     - adjective
@@ -1293,9 +1293,9 @@ entries:
     - verb
     verb:
       lemma: catch
-  cause: {senses: [verb]}
+  cause: {senses: [verb], number: plural}
   caused: {senses: [verb], verb: {lemma: cause}}
-  causes: {senses: [verb], verb: {lemma: cause}}
+  causes: {senses: [verb], number: singular, verb: {lemma: cause}}
   causing: {senses: [verb], verb: {lemma: cause}}
   cd: {senses: [noun], plural: cds}
   ceiling:

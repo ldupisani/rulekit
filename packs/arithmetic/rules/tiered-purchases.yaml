@@ -143,7 +143,7 @@ rules:
     - {slot: buy, cat: purchase, finite_form: true}
     - {lit: more}
     - {lit: than}
-    - {slot: threshold, type: number, standalone: true}
+    - {slot: threshold, type: number, standalone: true, value_positive: true}
     - {lit: ., consume_skipped: true}
   emits:
   - fact: batch_evidence
@@ -178,7 +178,7 @@ rules:
     - {slot: buy, cat: purchase, finite_form: true}
     - {lit: more}
     - {lit: than}
-    - {slot: threshold, type: number, standalone: true}
+    - {slot: threshold, type: number, standalone: true, value_positive: true}
     - {lit: ., consume_skipped: true}
   emits:
   - fact: batch_evidence
@@ -214,7 +214,7 @@ rules:
     - {slot: buy, cat: purchase, finite_form: true}
     - {lit: more}
     - {lit: than}
-    - {slot: threshold, type: number, standalone: true}
+    - {slot: threshold, type: number, standalone: true, value_positive: true}
     - {lit: ., consume_skipped: true}
   emits:
   - fact: batch_evidence
@@ -240,17 +240,17 @@ rules:
     sentence:
     - {lit: there, at_start: true}
     - {slot: copula, cat: singular_copula}
-    - {slot: fraction, type: fraction, fraction_within_whole: true}
+    - {slot: fraction, type: percent}
     - {slot: discount, cat: price_discount_noun, uncounted: true, bare: true}
     - {lit: on}
     - {slot: totality, cat: group_total_quantifier}
-    - {slot: item, cat: purchase_item, uncounted: true, bare: true}
+    - {slot: item, cat: purchase_item, uncounted: true, bare: true, number: plural}
     - {lit: if}
     - {slot: generic, cat: generic_addressee_pronoun}
     - {slot: buy, cat: purchase, finite_form: true}
     - {lit: more}
     - {lit: than}
-    - {slot: threshold, type: number, standalone: true}
+    - {slot: threshold, type: number, standalone: true, value_positive: true}
     - {lit: ., consume_skipped: true}
   emits:
   - fact: batch_evidence

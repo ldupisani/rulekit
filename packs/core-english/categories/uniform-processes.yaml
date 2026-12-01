@@ -8,6 +8,9 @@ categories:
     includes: [component_quantity_measure, process_part]
   whole_partition_verb:
     parent: verb
+  activity_partition_verb:
+    parent: whole_partition_verb
+    notes: Partition verbs licensed for dividing an activity or session into sub-periods ("divided into", "partitioned into", "split into"), excluding "shared into".
   whole_composition_verb:
     parent: verb
     notes: The whole is the subject and its constituent parts follow an of-complement.
@@ -26,6 +29,7 @@ categories:
   rate_continuity_attribute: {parent: adjective}
   complete_extent_attribute: {parent: adjective}
 members:
+  activity_partition_verb: [divide, divided, partition, partitioned, split]
   whole_composition_verb: [consist, consists, consisted]
   partition_progress_activity_verb: [ate, eat, eats, finish, finished, finishes]
   equal_part_size_attribute: [equal]

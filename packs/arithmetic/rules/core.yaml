@@ -1644,11 +1644,13 @@ rules:
           verb: verb
           roles:
             actor: [who]
+            theme: [item1]
           allow_proper_name: [who]
       - slot_not_category: {slot: verb, cat: non_quantity_object_verb}
       - slot_not_category: {slot: verb, cat: frame_prepositional_verb}
       - slot_not_category: {slot: who, cat: non_quantity_holder}
       - slot_not_category: {slot: item1, cat: many_incompatible_noun}
+      - slot_not_category: {slot: item1, cat: measured_content_substance}
       - unbound: [item2_seen, std_seen]
     emits:
       - fact: quantity
@@ -4114,6 +4116,20 @@ rules:
 
   - id: arithmetic/group-total-sum-of-age
     phase: read
+    generation: contextual
+    generation_context:
+      before:
+        - sentence:
+            - {slot: first_person, type: name}
+            - {lit: is}
+            - {slot: diff_years, cat: age_measure, counted: true, bare: true}
+            - {slot: age_dir, cat: age_comparative}
+            - {lit: than}
+            - {slot: second_person, type: name}
+            - {lit: '.', consume_skipped: true}
+          where:
+            - {distinct: [first_person, second_person]}
+      required_fact_counts: {relation: 1}
     description: >
       "Rachel is 4 years older than Leah. If the sum of their ages is 34,
       how old is Rachel?" (mining candidate sum-constraint-premise-
@@ -4221,6 +4237,7 @@ rules:
             theme: [item]
           allow_proper_name: [who]
       - verb_role_compatible: {verb: verb, roles: [item], verb_cat: animate_object_verb, role_cat: quantity_event_participant}
+      - verb_role_compatible: {verb: verb, roles: [item], verb_cat: purchase, role_cat: purchase_item}
     consumes: [f]
     emits:
       - fact: fraction_quantity

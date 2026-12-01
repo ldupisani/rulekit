@@ -565,6 +565,7 @@ def test_gsm8k_generation_fixtures_make_every_premise_rule_available() -> None:
     assert set(blocked) == {
         "arithmetic/before-named-encounter",
         "arithmetic/before-named-encounter-with-role",
+        "arithmetic/budget-purpose-remainder",
         "arithmetic/purchase-site",
         "arithmetic/relative-purchase-target",
         "arithmetic/collective-companions-measurements",

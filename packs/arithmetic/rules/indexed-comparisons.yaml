@@ -48,11 +48,12 @@ rules:
       cat: indexed_activity_context
       uncounted: true
       bare: true
+      referential: true
       at_start: true
     - slot: be
       cat: copula
     - slot: split
-      cat: divide
+      cat: activity_partition_verb
       past_participle: true
     - lit: into
       consume_skipped: true
@@ -62,6 +63,9 @@ rules:
       bare: true
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [event, be]
+  - distinct: [event, periods]
   emits: &indexed_range
   - fact: batch_evidence
     kind: indexed-range

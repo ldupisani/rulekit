@@ -93,10 +93,13 @@ rules:
   - fraction
 - id: arithmetic/budget-purpose-remainder
   phase: read
+  generation: reader-only
   match:
     sentence:
     - opt:
       - lit: and
+    - lit: the
+      consume_skipped: true
     - slot: rest
       cat: partition_remnant
       uncounted: true

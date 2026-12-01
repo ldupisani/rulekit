@@ -145,7 +145,9 @@ rules:
     - {slot: receive, cat: allocation_receipt_verb, finite_form: true}
     - {slot: amount, cat: ownable_quantity_object, counted: true}
     - {slot: each, cat: postpositive_distributive_quantifier}
-  where: [number_compatible: [group, receive]]
+  where:
+  - number_compatible: [group, receive]
+  - slot_not_category: {slot: group, cat: quantity_container}
   consumes: [receive, amount]
   satisfies: {each: [collection]}
   emits:

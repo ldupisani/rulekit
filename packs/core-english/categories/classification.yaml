@@ -10,8 +10,14 @@ categories:
   identity_descriptor: {parent: adjective}
   enumeration_action: {parent: verb}
   population_removal_action: {parent: verb}
+  biological_removal_action:
+    parent: population_removal_action
+    notes: Removal verbs that apply to biological organisms such as germs rather than inanimate particles.
   treatment_agent: {parent: noun}
   treatment_target: {parent: noun}
+  biological_treatment_target:
+    parent: treatment_target
+    notes: Living organisms targeted by biological removal verbs such as kill.
   treatment_producer: {parent: noun}
   ordered_assessment:
     parent: noun
@@ -53,8 +59,10 @@ members:
   identity_descriptor: [same]
   enumeration_action: [count, counts, counted, counting]
   population_removal_action: [kill, kills, killed, eliminate, eliminates, eliminated, remove, removes, removed]
+  biological_removal_action: [kill, kills, killed]
   treatment_agent: [spray, filter]
   treatment_target: [germ, particle]
+  biological_treatment_target: [germ]
   treatment_producer: [company, cleaning company, factory]
   ordered_assessment:
   - grade

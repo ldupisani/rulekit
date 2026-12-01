@@ -284,6 +284,10 @@ templates:
           bare: true
         - lit: .
           consume_skipped: true
+      where:
+      - number_compatible: [who, bring]
+      - number_compatible: [who, leave]
+      - same_lemma: [start, end]
       emits:
       - fact: batch_evidence
         kind: purchase-cash-opening

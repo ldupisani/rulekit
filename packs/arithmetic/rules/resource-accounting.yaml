@@ -101,6 +101,7 @@ rules:
       attached separately; this phrase does not imply a purchase or payment.
     match:
       sentence:
+        - {lit: [a, the], consume_skipped: true}
         - {slot: amount, cat: currency_unit, counted: true}
         - {slot: account, cat: resource_budget_noun, uncounted: true}
     consumes: [amount]

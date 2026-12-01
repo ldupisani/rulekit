@@ -199,10 +199,10 @@ rules:
       cat: named_weekday
     - lit: ','
       consume_skipped: true
-    - lit: it
-      consume_skipped: true
+    - slot: subj
+      cat: task_completion_object_anaphor
     - slot: be
-      cat: copula
+      cat: singular_copula
     - opt:
       - slot: approx
         cat: approximation_marker
@@ -232,13 +232,18 @@ rules:
   - be
   - amount
   satisfies:
+    subj:
+    - refers
     be:
     - subject
     each:
     - collection
     approx:
     - object
-  where: []
+  where:
+  - distinct:
+    - first
+    - last
   description: Preserve the location, item, named days and comparison or approximation in a complete finite 
     calendar account.
 - id: arithmetic/calendar-group-daily-quantity

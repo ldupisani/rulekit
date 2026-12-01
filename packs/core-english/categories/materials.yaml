@@ -90,7 +90,12 @@ categories:
     parent: material_resource
   cosmetic_material:
     parent: material_resource
+  container_loss_cause:
+    parent: noun
+    includes: [cause_noun]
+    notes: Physical causes of measured container content loss, combining general hazard causes with mechanical fittings.
 members:
+  container_loss_cause: [pump, valve]
   bulk_goods_container: [can, drum, pack, package, packet, sack]
   area_excess_comparative: [larger, bigger]
   area_comparison_holder: [house, room, garden, field, plot, farm]

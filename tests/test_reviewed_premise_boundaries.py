@@ -236,6 +236,140 @@ def _matched_rules(sentence: str, reg) -> set[str]:
                 "The whisker had 6 more than half as many red apples as green apples.",
             ],
         ),
+        (
+            "arithmetic/specification-ratio-counted-per",
+            "The plan requires 3 pages per 2 books.",
+            [
+                "The recipe uses 0 suits per 9 convertibles.",
+            ],
+        ),
+        (
+            "arithmetic/additional-removal-share",
+            "Another filter removes one-sixth of particles.",
+            [
+                "Another filter killed one-sixth of particle.",
+                "Another filter killed one-sixth of particles.",
+                "Another filter removes one-sixth of particle.",
+            ],
+        ),
+        (
+            "arithmetic/recipient-content-each",
+            "Students receive 8 books each.",
+            [
+                "Jars receive 80 boats each.",
+            ],
+        ),
+        (
+            "arithmetic/budget-purpose-remainder",
+            "and the rest on entertainment.",
+            [
+                "Rest on entertainment.",
+            ],
+        ),
+        (
+            "arithmetic/fraction-of-pool",
+            "Fia purchased one ninth of the apples.",
+            [
+                "Fia purchased one ninth of the grader.",
+            ],
+        ),
+        (
+            "arithmetic/times-as-many-conjunct-elided-item",
+            "The coach bought 1 ball and twice as many.",
+            [
+                "The coach beat 1 dough and twice as many.",
+            ],
+        ),
+        (
+            "arithmetic/paired-removal-shares",
+            "1 spray kills one ninth of germs and another spray kills one-fifth of germs.",
+            [
+                "1 spray kills ninth of particle and another spray kill one-fifth of particle.",
+                "1 spray kills one ninth of germs and another spray kill one-fifth of germs.",
+                "1 spray kills one ninth of particles and another spray kills one-fifth of particles.",
+            ],
+        ),
+        (
+            "arithmetic/conditional-percent-all-units-discount-policy",
+            "There was 10% discount on all shirts if you order more than 60.",
+            [
+                "There was seventh discount on all target if you order more than 60.",
+                "There was 10% discount on all target if you order more than 60.",
+                "There was 10% discount on all shirts if you order more than 0.",
+            ],
+        ),
+        (
+            "arithmetic/measured-content-causative-loss",
+            "Rain causes 2 pints of oil from the tank to spill out.",
+            [
+                "Ml cause 9 pints of avocado from tank to spill out.",
+                "Rain cause 2 pints of oil from the tank to spill out.",
+                "Rain causes 2 pints of avocado from the tank to spill out.",
+                "Rain causes 2 pints of oil from tank to spill out.",
+                "Valve caused 4 liters of water from the tank to leak out.",
+            ],
+        ),
+        (
+            "arithmetic/affine-times-as-much-possessive-standard",
+            "Aven had 17 more than double Fia's money.",
+            [
+                "Aven owned 17 more than double Fia's applesauce.",
+            ],
+        ),
+        (
+            "arithmetic/indexed-schedule-cancellation",
+            "Heat cancelled 19 lessons on the second day.",
+            [
+                "Heat cancelled 19 lessons on second days.",
+                "Heat cancel 19 lessons on the second day.",
+            ],
+        ),
+        (
+            "arithmetic/cash-carried-and-returned-without-pronoun",
+            "The member has 30 dollars and leaves with 7 dollars.",
+            [
+                "The member have 30 pounds sterling and leaves with 7 dollars.",
+                "The member has 30 pounds sterling and leaves with 7 dollars.",
+            ],
+        ),
+        (
+            "arithmetic/partitioned-indexed-activity",
+            "The contest was divided into 17 rounds.",
+            [
+                "Session was shared into 17 sessions.",
+                "The session was shared into 17 rounds.",
+                "The session was divided into 17 sessions.",
+            ],
+        ),
+        (
+            "arithmetic/progressive-purchase-target",
+            "The tailor was also purchasing woodblocks.",
+            [
+                "The tailor was also purchasing woodblock.",
+            ],
+        ),
+        (
+            "arithmetic/collected-components-single-each",
+            "The man assembled 1 minivan with 4 wheels and 4 jets with 2 seats each.",
+            [
+                "The man assembled 1 minivan with 13 wings and 4 jets with 2 seats each.",
+            ],
+        ),
+        (
+            "arithmetic/resource-budget-amount-first",
+            "A 90 cents budget.",
+            [
+                "90 cents budget.",
+            ],
+        ),
+        (
+            "arithmetic/paired-day-count",
+            "On tuesday and monday, it was about 6 piñatas each day.",
+            [
+                "On tuesday and monday, it are about 6 piñatas each day.",
+                "On monday and monday, it was about 6 piñatas each day.",
+            ],
+        ),
     ],
 )
 def test_reviewed_premise_rules_accept_valid_and_reject_defective_surfaces(
