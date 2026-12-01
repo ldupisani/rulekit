@@ -90,12 +90,17 @@ rules:
     - {slot: buy, cat: purchase_transaction_verb, finite_form: true}
     - {slot: units, cat: purchase_lot_measure, counted: true, bare: true}
     - {lit: of, consume_skipped: true}
-    - {slot: goods, cat: purchase_item, uncounted: true}
+    - {slot: goods, cat: purchase_item, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun}
     - {lit: and, consume_skipped: true}
     - {slot: units2, cat: purchase_lot_measure, counted: true, bare: true}
     - {lit: of, consume_skipped: true}
-    - {slot: goods2, cat: purchase_item, uncounted: true}
+    - {slot: goods2, cat: purchase_item, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun}
     - {lit: ., consume_skipped: true}
+  where:
+  - partitive_compatible: {measure: units, substance: goods}
+  - partitive_compatible: {measure: units2, substance: goods2}
+  - slot_not_category: {slot: goods, cat: information_quantity_object}
+  - slot_not_category: {slot: goods2, cat: information_quantity_object}
   satisfies: {buy: [subject], who: [refers]}
   consumes: [who, buy, units, goods, units2, goods2]
   emits:
@@ -113,8 +118,11 @@ rules:
     - {slot: buy, cat: purchase_transaction_verb, finite_form: true}
     - {slot: units, cat: purchase_lot_measure, counted: true, bare: true}
     - {lit: of, consume_skipped: true}
-    - {slot: goods, cat: purchase_item, uncounted: true}
+    - {slot: goods, cat: purchase_item, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun}
     - {lit: ., consume_skipped: true}
+  where:
+  - partitive_compatible: {measure: units, substance: goods}
+  - slot_not_category: {slot: goods, cat: information_quantity_object}
   satisfies: {buy: [subject], who: [refers]}
   consumes: [who, buy, units, goods]
   emits:

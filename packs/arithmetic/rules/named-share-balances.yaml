@@ -473,7 +473,7 @@ rules:
     - slot: total_prep
       cat: group_total_preposition
     - slot: total
-      cat: group_total_marker
+      cat: prepositional_group_total_marker
     - lit: .
       consume_skipped: true
   emits:
@@ -520,7 +520,7 @@ rules:
     - slot: total_prep
       cat: group_total_preposition
     - slot: total
-      cat: group_total_marker
+      cat: prepositional_group_total_marker
     - lit: .
       consume_skipped: true
   emits:

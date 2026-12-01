@@ -1809,6 +1809,11 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                             f"non-verb slot {tok.slot!r}"
                         )
         for emit in rule.emits:
+            if emit.when_bound is not None and emit.when_bound not in slots:
+                raise CompileError(
+                    f"rule {rule.id!r}: when_bound emission slot "
+                    f"{emit.when_bound!r} is not declared"
+                )
             for raw in emit.fields.values():
                 shared = re.fullmatch(r"\{(\w+)\.shared_unit\}", raw) if isinstance(raw, str) else None
                 if shared and (shared[1] not in slots or not slots[shared[1]].enumeration_shared_unit):

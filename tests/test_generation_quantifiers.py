@@ -104,7 +104,7 @@ EXPECTED_OCCURRENCES = {
     "arithmetic/declared-package-unit-quote": ((6, 0), "each"),
     "arithmetic/counted-single-package-unit-quote": ((5, 0), "each"),
     "arithmetic/explicit-per-recipient-unit-count": ((0,), "each"),
-    "arithmetic/partitioned-stock-served-to-mixed-roster": ((15,), "all"),
+    "arithmetic/partitioned-stock-served-to-mixed-roster": ((16,), "all"),
     "arithmetic/collected-components-each": ((5,), "each0"),
     "arithmetic/collected-components-each-each": ((10,), "each1"),
     "arithmetic/collected-components-each-single": ((5,), "each0"),

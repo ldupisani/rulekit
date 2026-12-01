@@ -190,10 +190,13 @@ rules:
       cat: partitive_distributive_quantifier
       at_start: true
     - lit: of
+    - lit: the
+      consume_skipped: true
     - slot: whole
       cat: decomposable_quantity_whole
       uncounted: true
       number: plural
+      referential: true
     - slot: be
       cat: copula
     - slot: cut
@@ -252,6 +255,10 @@ rules:
     acquisition: '{peers}'
     marker: include-owner
   question_assumption: true
+  where:
+  - number_compatible:
+    - peers
+    - have
   consumes:
   - be
   - cut

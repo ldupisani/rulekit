@@ -289,6 +289,7 @@ templates:
       satisfies: {order: [subject]}
   itemized-price-quote:
     parameters:
+      generation: reader-only
       introduction:
       - {lit: [':', ';'], consume_skipped: true}
       - opt: [{lit: and}]
@@ -326,6 +327,7 @@ templates:
           slot: item
           uncounted: true
     rule:
+      generation: {parameter: generation}
       consumes:
       - count
       - price
@@ -741,6 +743,7 @@ variants:
 - id: arithmetic/group-purchase-priced-item
   template: itemized-price-quote
   arguments:
+    generation: premise
     introduction: &buyer_and_purchase
     - {slot: group, cat: account_payer, counted: true, bare: true, at_start: true}
     - {slot: order, cat: itemized_acquisition_verb, finite_form: true}
@@ -753,6 +756,7 @@ variants:
 - id: arithmetic/group-purchase-priced-item-total
   template: itemized-price-quote
   arguments:
+    generation: premise
     introduction: *buyer_and_purchase
     introduction_constraints: *buyer_agreement
     population: [*payer_population]

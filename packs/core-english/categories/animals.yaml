@@ -70,3 +70,5 @@ members:
   - lip
 attribute_compatibility:
   habitat_descriptor: [animal]
+measure_holder_compatibility:
+  body_part: [living_agent]

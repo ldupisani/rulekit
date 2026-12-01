@@ -3026,7 +3026,8 @@ def test_received_comparison_generation_uses_declared_participants() -> None:
     }
 
     assert candidate.target_status == "matched"
-    assert candidate.sentence.startswith("Cato received")
+    assert bindings["who"] == "Cato"
+    assert bindings["verb"] == "received"
     assert bindings["std"] == "hamster"
     assert "in your area" in candidate.sentence
 

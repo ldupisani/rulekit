@@ -98,6 +98,144 @@ def _matched_rules(sentence: str, reg) -> set[str]:
                 "Aven paid two thirds of balance for rent.",
             ],
         ),
+        (
+            "arithmetic/acquired-measured-resource-mass",
+            "The baker brought 35 oz of buttercream.",
+            [
+                "The smartphone brought 35 oz of buttercream.",
+            ],
+        ),
+        (
+            "arithmetic/addressee-purchase-lots",
+            "You purchased 13 cases of parcels and 14 tubs of milk.",
+            [
+                "You purchased 13 cases of parcel and 14 tubs of playlist.",
+                "You purchased 13 cases of parcels and 14 tubs of playlist.",
+            ],
+        ),
+        (
+            "arithmetic/collected-nested-population",
+            "10 boys brought 7 boxes of boots.",
+            [
+                "10 seagulls brings 7 pots of boot.",
+                "10 boys brings 7 boxes of boots.",
+                "10 boys brought 7 rolls of boots.",
+            ],
+        ),
+        (
+            "arithmetic/nested-material-container-content",
+            "Every box has 2 buckets of macaroons.",
+            [
+                "Every roll has 2 buckets of macaroons.",
+                "Every box has 2 rolls of macaroons.",
+                "Every box has 2 boxes of macaroons.",
+            ],
+        ),
+        (
+            "arithmetic/measured-stock-3d",
+            "A block of clay is 4 yards by 3 meters by 7 cm.",
+            [
+                "Block of clay is 4 yards by 3 meters by 7 cm.",
+                "A block of lollipop is 4 yards by 3 meters by 7 cm.",
+                "A block of clay is 4 yards by 0 meters by 7 cm.",
+            ],
+        ),
+        (
+            "arithmetic/measured-stock-3d-shared-unit",
+            "A block of wood measured 15 by 14 by 19 cm.",
+            [
+                "Block of wood measured 15 by 14 by 19 cm.",
+                "A block of yogurt measured 15 by 14 by 19 cm.",
+                "A block of wood held 15 by 14 by 19 cm.",
+            ],
+        ),
+        (
+            "arithmetic/indexed-population-count",
+            "Fia had 4 students in level 35.",
+            [
+                "Fia had 4 advertisements in level 35.",
+                "Fia had 4 books in level 35.",
+                "Fia had 4 advertisements in batch 35.",
+            ],
+        ),
+        (
+            "arithmetic/specification-output-context",
+            "John was making markers for the team.",
+            [
+                "John was making marker for team.",
+                "John was making markers for team.",
+                "John was making marker for the team.",
+            ],
+        ),
+        (
+            "arithmetic/joint-holder-elided-count",
+            "They have 35 in total.",
+            [
+                "They have 35 in combined.",
+            ],
+        ),
+        (
+            "arithmetic/partitioned-stock-served-to-mixed-roster",
+            "Each of the pizzas was sliced into 16 pieces and the baker, her parents, and Cato each had 2 slices.",
+            [
+                "Each of pizzas was sliced into 16 pieces and the baker, her parents, and Cato each had 2 slices.",
+                "Each of the pizzas was sliced into 16 pieces and the baker, her parents, and Cato each has 2 slices.",
+            ],
+        ),
+        (
+            "arithmetic/collection-three-shared-attributes",
+            "Cards have snowflake, flower and tree patterns.",
+            [
+                "Cards have snowflake, snowflake and tree patterns.",
+            ],
+        ),
+        (
+            "arithmetic/nested-subset-observed-elided-count",
+            "90 are both romance and mystery.",
+            [
+                "90 are both romance and grey.",
+                "90 are both grey and romance.",
+            ],
+        ),
+        (
+            "arithmetic/affine-count-before-multiplicative-standard",
+            "The baker owned 20 more apples than twice as many as the classmate.",
+            [
+                "The canister owned 20 more conches than twice as many as the classmate.",
+                "The baker owned 20 more apples than double as many as the classmate.",
+            ],
+        ),
+        (
+            "arithmetic/itemized-marked-price-serving-total",
+            "; and 3 sets of pens listed at 40 dollars in total.",
+            [
+                "; and 3 sets of gluten listed at 40 pounds sterling in total.",
+            ],
+        ),
+        (
+            "arithmetic/resource-fraction-spending-purpose",
+            "The vet spends two eighths of them on fertilizer.",
+            [
+                "The vet spends two eighths of them for fertilizer.",
+            ],
+        ),
+        (
+            "arithmetic/event-multiplier-step-participle",
+            "Experts predict that each following round will have thrice the number of destroyed houses as the previous one.",
+            [
+                "Expert predict that each following round does has thrice the amount of destroyed house as the previous 1.",
+                "Experts predict that each following round will has thrice the number of destroyed houses as the previous one.",
+                "Experts predict that each following round will have thrice the number of destroyed house as the previous one.",
+                "Experts predict that each following round will have thrice the number of destroyed houses as the previous 1.",
+            ],
+        ),
+        (
+            "arithmetic/affine-fraction-qualified-measures",
+            "Aven had 6 more than half as many red apples as green apples.",
+            [
+                "The whisker had 6 more than half as many red apples as green apples.",
+            ],
+        ),
     ],
 )
 def test_reviewed_premise_rules_accept_valid_and_reject_defective_surfaces(
@@ -119,3 +257,32 @@ def test_budget_allocation_proper_fraction_and_referential_money_solve(reg):
     assert not solve(improper, reg).answer.committed
     bare_money = valid.replace("of the money", "of money")
     assert not solve(bare_money, reg).answer.committed
+
+
+def test_acquired_measured_resource_emits_production_goal_only_when_stated(reg):
+    from rulekit.kernel.model import BatchEvidence, RegionEvidence
+
+    plain = run_document([analyze("The baker brought 35 oz of buttercream.", reg)], reg)
+    plain_facts = [f for r in plain.rule_results[0] for f in r.facts]
+    assert any(isinstance(f, RegionEvidence) for f in plain_facts)
+    assert not any(
+        isinstance(f, BatchEvidence) and f.kind == "resource-production-goal"
+        for f in plain_facts
+    )
+
+    with_goal = run_document(
+        [analyze("The baker bought 35 oz of clay to make models.", reg)], reg
+    )
+    goal_facts = [f for r in with_goal.rule_results[0] for f in r.facts]
+    assert any(isinstance(f, RegionEvidence) for f in goal_facts)
+    assert any(
+        isinstance(f, BatchEvidence)
+        and f.kind == "resource-production-goal"
+        and f.container == "model"
+        for f in goal_facts
+    )
+
+
+def test_marginal_unit_attribute_does_not_pollute_generic_qualified_nouns(reg):
+    assert not reg.attribute_applies_to("additional", "apple")
+    assert not reg.attribute_applies_to("additional", "onion")

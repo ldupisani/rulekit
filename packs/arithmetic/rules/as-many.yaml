@@ -141,8 +141,17 @@ rules:
     - same_lemma: [verb, echo]
     - distinct: [who, std]
     - category_nonoverlap: [who, std]
+    - slot_not_category: {slot: who, cat: non_quantity_holder}
+    - slot_not_category: {slot: std, cat: non_quantity_holder}
+    - slot_not_category: {slot: k, cat: predeterminer_multiplier}
     - slot_not_category: {slot: item, cat: many_incompatible_noun}
     - slot_not_category: {slot: item, cat: bare_possession_incompatible_noun}
+    - verb_roles_compatible:
+        verb: verb
+        roles:
+          actor: [who, std]
+          theme: [item]
+        allow_proper_name: [who, std]
     - measure_holder_compatible: {measure: item, holders: [who, std], allow_proper_name: true, when_declared: true}
     consumes: [n, verb, echo]
     satisfies: {n: [quantifies], verb: [subject, dobj], echo: [subject, dobj]}
@@ -305,6 +314,7 @@ variants:
         measure_qualifier: "{item.qualifier}"
         standard_qualifier: "{standard.qualifier}"
         guards:
+          - slot_not_category: {slot: who, cat: dimension_holder}
           - same_lemma: [item, standard]
           - distinct_measure: [item, standard]
           - bound_requires_type: {bound: item, slot: item, type: generic_plural}

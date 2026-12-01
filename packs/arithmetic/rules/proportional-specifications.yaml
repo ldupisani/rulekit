@@ -114,6 +114,7 @@ templates:
           cat: specification_scope
           uncounted: true
           bare: true
+          referential: true
     rule:
       phase: read
       generation_where:
@@ -132,6 +133,8 @@ templates:
           cat: specification_resource
           bare: true
           uncounted: true
+          referential: true
+          bare_reference_category: mass_quantity_noun
         - parameter: scope_clause
         - lit: .
           consume_skipped: true

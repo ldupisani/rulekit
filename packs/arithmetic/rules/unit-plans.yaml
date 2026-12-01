@@ -977,6 +977,15 @@ rules:
   - number_compatible:
     - outer
     - hold
+  - slot_not_category:
+      slot: outer
+      cat: material_stock_unit
+  - slot_not_category:
+      slot: inner
+      cat: material_stock_unit
+  - distinct:
+    - outer
+    - inner
   description: Preserve a declared object, resource, application or unit ratio in one quantity plan; the
     consumer checks identity and actual use versus capacity.
 - id: arithmetic/active-component-work-context

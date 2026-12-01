@@ -850,7 +850,10 @@ def _qualified_fillers(
         indices = set().union(*(by_category[cat] for cat in routes[modifier.identity]))
         for index in sorted(indices):
             head = heads[index]
-            if modifier.identity != head.identity:
+            if (
+                modifier.identity != head.identity
+                and not reg.word_in_category(head.identity, modifier.identity)
+            ):
                 out.append(_Filler(
                     surface=f"{modifier.surface} {head.surface}",
                     identity=head.identity,
@@ -1131,6 +1134,19 @@ def _raw_domain(
     if slot_type == "word":
         return _lexical_fillers(reg)
     if slot_type == "number":
+        if token.word_form:
+            return [
+                _Filler(
+                    surface,
+                    surface,
+                    number="singular" if float(value) == 1.0 else "plural",
+                    value=float(value),
+                )
+                for surface, value in sorted(reg.numbers.items())
+                if float(value).is_integer()
+                and value >= 0
+                and not any(ch.isspace() for ch in surface)
+            ]
         fillers = _number_fillers(reg)
         # A bounded numeric slot may sit wholly outside the small lexical
         # number inventory (calendar years are the first example). Include

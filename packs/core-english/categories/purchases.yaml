@@ -187,4 +187,4 @@ adverb_verb_compatibility:
   equal_division_adverb:
   - equal_division_action
 partitive_measure_compatibility:
-  merchandise_package_measure: [purchase_item]
+  merchandise_package_measure: [transferable_quantity_object, edible_quantity_object, material_resource, beverage, clothes, plantable_quantity_object, grocery]

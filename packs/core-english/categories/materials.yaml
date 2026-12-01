@@ -33,6 +33,13 @@ categories:
     - mixture_component
   material_stock_state:
     parent: verb
+  material_dimension_state:
+    parent: material_stock_state
+    notes: Copula and dimension verbs stating linear extent ("is 4 by 5 cm", "measures 4 by 5 cm"), excluding capacity verbs such as hold/have.
+  solid_material_resource:
+    parent: material_resource
+    includes: [sliceable_material, formable_resource]
+    notes: Rigid or solid bulk materials that can form a 3D block or cuboid, excluding liquids and discrete snacks.
   solid_stock_unit:
     parent: material_stock_unit
   linear_stock_unit:
@@ -129,6 +136,31 @@ members:
   - cuboid
   linear_stock_unit:
   - spool
+  material_dimension_state:
+  - is
+  - was
+  - measure
+  - measures
+  - measured
+  - measuring
+  solid_material_resource:
+  - bamboo
+  - beeswax
+  - butter
+  - charcoal
+  - cheese
+  - chocolate
+  - clay
+  - copper
+  - foam
+  - glass
+  - ice
+  - material
+  - metal
+  - rubber
+  - stone
+  - tile
+  - wood
   material_stock_state:
   - is
   - was

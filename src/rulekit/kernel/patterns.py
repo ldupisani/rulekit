@@ -469,6 +469,9 @@ def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
         value = unit.features.get("value")
         if not isinstance(value, (int, float)) or not float(value).is_integer():
             return False
+    if token.word_form:
+        if not any(ch.isalpha() for ch in unit.surface):
+            return False
     if token.value_positive:
         value = unit.features.get("value")
         if not isinstance(value, (int, float)) or not 0 < float(value) < float("inf"):
@@ -2733,6 +2736,8 @@ def run_rules(
             log_start = len(log.entries) if log is not None else 0
             facts = []
             for e in rule.emits:
+                if e.when_bound is not None and e.when_bound not in effective_slots:
+                    continue
                 emit_provenance = replace(
                     provenance,
                     distributive=e.distributive,

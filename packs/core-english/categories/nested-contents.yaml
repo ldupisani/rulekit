@@ -7,7 +7,8 @@ categories:
   nested_allocation_recipient:
     parent: noun
     includes:
-    - collection_agent
+    - living_agent
+    - organization
   collection_group_noun:
     parent: noun
     includes:
@@ -44,3 +45,7 @@ members:
   - contain
   reflexive_group_pronoun:
   - themselves
+partitive_measure_compatibility:
+  nested_content_container:
+  - transferable_quantity_object
+  - edible_quantity_object

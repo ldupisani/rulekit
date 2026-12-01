@@ -42,9 +42,9 @@ def project():
 def test_curated_premise_generation_inventory(curated_availability) -> None:
     rows = curated_availability.values()
     assert len(rows) == 1228
-    assert sum(item.supported for item in rows) == 1091
+    assert sum(item.supported for item in rows) == 1075
     blocked = {item.id for item in rows if not item.supported}
-    assert len(blocked) == 137
+    assert len(blocked) == 153
     assert all(not item.blockers or item.id in blocked for item in rows)
     assert blocked == SAFETY_RULES | {
         "arithmetic/before-named-encounter",
@@ -69,6 +69,22 @@ def test_curated_premise_generation_inventory(curated_availability) -> None:
         "arithmetic/skipped-remainder-and-further-sections-unmarked",
         "arithmetic/coordinated-relative-price-item",
         "arithmetic/coordinated-relative-price-item-total",
+        "arithmetic/itemized-participial-price-serving-unit",
+        "arithmetic/itemized-participial-price-serving-total",
+        "arithmetic/itemized-marked-price-serving-unit",
+        "arithmetic/itemized-marked-price-serving-total",
+        "arithmetic/itemized-sale-offer-price-serving-unit",
+        "arithmetic/itemized-sale-offer-price-serving-total",
+        "arithmetic/itemized-participial-price-item-unit",
+        "arithmetic/itemized-participial-price-item-total",
+        "arithmetic/itemized-marked-price-item-unit",
+        "arithmetic/itemized-marked-price-item-total",
+        "arithmetic/itemized-sale-offer-price-item-unit",
+        "arithmetic/itemized-sale-offer-price-item-total",
+        "arithmetic/itemized-relative-price-serving-unit",
+        "arithmetic/itemized-relative-price-serving-total",
+        "arithmetic/itemized-relative-price-item-unit",
+        "arithmetic/itemized-relative-price-item-total",
         "arithmetic/absence-of-other-occupants",
         "arithmetic/account-anaphoric-full-settlement",
         "arithmetic/account-coordinated-payment",

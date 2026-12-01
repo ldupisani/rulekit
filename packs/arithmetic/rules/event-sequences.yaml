@@ -208,6 +208,7 @@ templates:
       - slot: objects
         cat: event_result_object
         uncounted: true
+        number: plural
         qualified: true
         qualifier_cat: event_effect_descriptor
       result_attribute: '{objects.qualifier}'
@@ -225,8 +226,10 @@ templates:
             cat: forecast_agent
             uncounted: true
             bare: true
+            referential: true
           - slot: predict
             cat: forecast_verb
+            finite_form: true
           - opt:
             - lit: that
         - lit: each
@@ -237,9 +240,10 @@ templates:
           bare: true
         - opt:
           - slot: modal
-            type: future_modal
+            cat: future_modal
         - slot: have
           cat: projected_result_verb
+          finite_form: true
         - slot: factor
           type: multiplier
         - lit: the
@@ -257,8 +261,12 @@ templates:
           value_min: 1
           value_max: 1
           standalone: true
+          word_form: true
         - lit: .
           consume_skipped: true
+      where:
+      - number_compatible: [expert, predict]
+      - bound_requires_form: {bound: modal, slot: have, form: bare}
       emits:
       - fact: batch_evidence
         kind: event-step
@@ -288,6 +296,7 @@ templates:
       - slot: objects
         cat: event_result_object
         uncounted: true
+        number: plural
         qualified: true
         qualifier_cat: event_effect_descriptor
       result_attribute: '{objects.qualifier}'
@@ -311,8 +320,10 @@ templates:
             cat: forecast_agent
             uncounted: true
             bare: true
+            referential: true
           - slot: predict
             cat: forecast_verb
+            finite_form: true
           - opt:
             - lit: that
         - lit: each
@@ -323,9 +334,10 @@ templates:
           bare: true
         - opt:
           - slot: modal
-            type: future_modal
+            cat: future_modal
         - slot: have
           cat: projected_result_verb
+          finite_form: true
         - slot: factor
           type: multiplier
         - lit: the
@@ -343,6 +355,7 @@ templates:
           value_min: 1
           value_max: 1
           standalone: true
+          word_form: true
         - lit: since
         - lit: each
         - slot: reference2
@@ -350,10 +363,12 @@ templates:
           value_min: 1
           value_max: 1
           standalone: true
+          word_form: true
         - slot: future
-          type: future_modal
+          cat: future_modal
         - slot: make
           cat: specification_production_verb
+          bare_form: true
         - slot: foundation
           cat: stability_component
           uncounted: true
@@ -364,6 +379,9 @@ templates:
           cat: stability_attribute
         - lit: .
           consume_skipped: true
+      where:
+      - number_compatible: [expert, predict]
+      - bound_requires_form: {bound: modal, slot: have, form: bare}
       emits:
       - fact: batch_evidence
         kind: event-step
@@ -407,6 +425,7 @@ variants:
       cat: event_result_object
       uncounted: true
       bare: true
+      number: plural
     result_attribute: '{effect}'
     satisfactions:
       have:
@@ -427,6 +446,7 @@ variants:
       cat: event_result_object
       uncounted: true
       bare: true
+      number: plural
     result_attribute: '{effect}'
     satisfactions:
       have:

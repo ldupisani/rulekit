@@ -134,7 +134,10 @@ variants:
   arguments:
     count: {slot: item, type: number, standalone: true, integer: true, at_start: true}
     measure: ''
-    guards: [{distinct: [first, second]}]
+    guards:
+    - {distinct: [first, second]}
+    - bound_requires_category: {bound: first, bound_cat: book_topic, slot: second, cat: book_topic}
+    - bound_requires_category: {bound: second, bound_cat: book_topic, slot: first, cat: book_topic}
 rules:
 - id: arithmetic/unqualified-subset-attribute-share
   independent_clause: true

@@ -231,6 +231,7 @@ variants:
         - {lit: ',', consume_skipped: true}
         - {slot: second, cat: depictable_noun, number: singular, bare: true, uncounted: true}
       extra_guards:
+        - distinct: [first, second]
         - attribute_compatible: {attribute: second, noun: collection}
       extra_emits:
         - {fact: collection_attribute, collection: '{collection}', attribute: '{last}', qualifier: '{second}', quantifier: ''}
@@ -243,6 +244,7 @@ variants:
         - {lit: ',', consume_skipped: true}
         - {slot: third, cat: depictable_noun, number: singular, bare: true, uncounted: true}
       extra_guards:
+        - distinct: [first, second, third]
         - attribute_compatible: {attribute: second, noun: collection}
         - attribute_compatible: {attribute: third, noun: collection}
       extra_emits:

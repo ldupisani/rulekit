@@ -51,17 +51,31 @@ rules:
     emits:
       - {fact: batch_evidence, kind: resource-receipt, entity: '{who}', measure: '{amount}', value: amount, position: '{amount.uid}'}
   - id: arithmetic/resource-fraction-spending-purpose
+    generation: contextual
+    generation_context:
+      before:
+        - sentence:
+            - {slot: context_actor, type: entity, common_noun_cat: animate, referential: true, bare: true, at_start: true}
+            - {slot: context_receipt, cat: resource_receipt_verb, finite_form: true}
+            - {slot: context_amount, cat: currency_unit, counted: true}
+            - {lit: '.', consume_skipped: true}
+          where:
+            - {number_compatible: [context_actor, context_receipt]}
+      target_identity_links: {context_actor: who}
+      required_fact_counts: {quantity: 1}
     description: A fraction of the explicitly referenced received pool is spent on an item; its price is not separately inferred.
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true, at_start: true}
         - {slot: spend, cat: spend_verb, finite_form: true}
-        - {slot: fraction, type: fraction, fraction_within_whole: true}
+        - {slot: fraction, type: fraction, fraction_within_whole: true, generation_explicit_unit_fraction: true}
         - {lit: of}
         - {slot: reference, cat: pool_pronoun}
         - {slot: prep, cat: spend_target_prep}
-        - {slot: item, cat: purchase_item, uncounted: true}
-    where: [{number_compatible: [who, spend]}]
+        - {slot: item, cat: purchase_item, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun}
+    where:
+      - {number_compatible: [who, spend]}
+      - bound_requires_category: {bound: spend, bound_cat: spend_action_verb, slot: prep, cat: spend_on_prep}
     consumes: [spend, fraction]
     emits:
       - {fact: batch_evidence, kind: resource-fraction, entity: '{who}', measure: '', value: fraction, marker: opening, container: '{item}', verb: '{spend}', position: '{fraction.span_start}'}

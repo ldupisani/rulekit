@@ -768,7 +768,7 @@ templates:
       match:
         sentence:
         - {parameter: prefix}
-        - {slot: state, cat: material_stock_state, finite_form: true}
+        - {slot: state, cat: material_dimension_state, finite_form: true}
         - {parameter: axes}
         - {lit: ., consume_skipped: true}
       where: {parameter: agreement}
@@ -819,13 +819,13 @@ variants:
     prefix:
     - opt:
       - {slot: rectangular, cat: rectangular_attribute}
-    - {slot: stock, cat: material_stock_unit, uncounted: true, number: singular}
+    - {slot: stock, cat: material_stock_unit, uncounted: true, number: singular, referential: true}
     - {lit: of}
     - {slot: material, cat: material_resource, uncounted: true, bare: true}
     axes:
-    - {slot: first, cat: length_unit, counted: true}
+    - {slot: first, cat: length_unit, counted: true, value_positive: true}
     - {lit: by}
-    - {slot: second, cat: length_unit, counted: true}
+    - {slot: second, cat: length_unit, counted: true, value_positive: true}
     dimensions:
     - {fact: region_evidence, stage: opening, material: '{material}', entity: '', shape: rectangle, dimension:
         length, value: first, unit: '{first}', position: '{first.uid}', quantity: ''}
@@ -841,13 +841,13 @@ variants:
     prefix:
     - opt:
       - {slot: rectangular, cat: rectangular_attribute}
-    - {slot: stock, cat: material_stock_unit, uncounted: true, number: singular}
+    - {slot: stock, cat: material_stock_unit, uncounted: true, number: singular, referential: true}
     - {lit: of}
     - {slot: material, cat: material_resource, uncounted: true, bare: true}
     axes:
-    - {slot: first, type: number, standalone: true}
+    - {slot: first, type: number, standalone: true, value_positive: true}
     - {lit: by}
-    - {slot: second, cat: length_unit, counted: true}
+    - {slot: second, cat: length_unit, counted: true, value_positive: true}
     dimensions:
     - {fact: region_evidence, stage: opening, material: '{material}', entity: '', shape: rectangle, dimension:
         length, value: first, unit: '{second}', position: '{first.uid}', quantity: ''}
@@ -868,15 +868,15 @@ variants:
     prefix:
     - opt:
       - {slot: rectangular, cat: rectangular_attribute}
-    - {slot: stock, cat: solid_stock_unit, uncounted: true, number: singular}
+    - {slot: stock, cat: solid_stock_unit, uncounted: true, number: singular, referential: true}
     - {lit: of}
-    - {slot: material, cat: material_resource, uncounted: true, bare: true}
+    - {slot: material, cat: solid_material_resource, uncounted: true, bare: true}
     axes:
-    - {slot: first, cat: length_unit, counted: true}
+    - {slot: first, cat: length_unit, counted: true, value_positive: true}
     - {lit: by}
-    - {slot: second, cat: length_unit, counted: true}
+    - {slot: second, cat: length_unit, counted: true, value_positive: true}
     - {lit: by}
-    - {slot: third, cat: length_unit, counted: true}
+    - {slot: third, cat: length_unit, counted: true, value_positive: true}
     dimensions:
     - {fact: region_evidence, stage: opening, material: '{material}', entity: '', shape: cuboid, dimension:
         length, value: first, unit: '{first}', position: '{first.uid}', quantity: ''}
@@ -899,15 +899,15 @@ variants:
     prefix:
     - opt:
       - {slot: rectangular, cat: rectangular_attribute}
-    - {slot: stock, cat: solid_stock_unit, uncounted: true, number: singular}
+    - {slot: stock, cat: solid_stock_unit, uncounted: true, number: singular, referential: true}
     - {lit: of}
-    - {slot: material, cat: material_resource, uncounted: true, bare: true}
+    - {slot: material, cat: solid_material_resource, uncounted: true, bare: true}
     axes:
-    - {slot: first, type: number, standalone: true}
+    - {slot: first, type: number, standalone: true, value_positive: true}
     - {lit: by}
-    - {slot: second, type: number, standalone: true}
+    - {slot: second, type: number, standalone: true, value_positive: true}
     - {lit: by}
-    - {slot: third, cat: length_unit, counted: true}
+    - {slot: third, cat: length_unit, counted: true, value_positive: true}
     dimensions:
     - {fact: region_evidence, stage: opening, material: '{material}', entity: '', shape: cuboid, dimension:
         length, value: first, unit: '{third}', position: '{first.uid}', quantity: ''}

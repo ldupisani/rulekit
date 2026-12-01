@@ -6,7 +6,7 @@ templates:
       description: A measured acquisition establishes stock; a production purpose does not itself consume it.
       match:
         sentence:
-          - {slot: who, type: entity, common_noun_cat: resource_user, referential: true, bare: true, at_start: true}
+          - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true, at_start: true}
           - {slot: acquire, cat: acquire, finite_form: true}
           - {slot: amount, cat: {parameter: unit_category}, counted: true, bare: true}
           - {lit: of}
@@ -25,8 +25,8 @@ templates:
       emits:
         - {fact: region_evidence, stage: opening, material: '{material}', entity: '{who}', shape: '',
             dimension: '', value: amount, unit: '{amount}', quantity: {parameter: quantity}, position: '{amount.span_start}'}
-        - {fact: batch_evidence, kind: resource-production-goal, entity: '{who}', measure: '{material}',
-            value: 0, container: '{product.optional}', position: '{amount.span_start}'}
+        - {fact: batch_evidence, when_bound: product, kind: resource-production-goal, entity: '{who}', measure: '{material}',
+            value: 0, container: '{product}', position: '{amount.span_start}'}
   fractional-resource-use:
     parameters:
       generation: reader-only

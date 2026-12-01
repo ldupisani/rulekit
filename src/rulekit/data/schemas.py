@@ -656,6 +656,9 @@ class MatchToken(StrictModel):
     # OPT-IN: a scalar number must be integral. Calendar-year coordinates are
     # the first consumer; range or era policy remains independently authored.
     integer: bool = False
+    # OPT-IN: a scalar number must be written as a declared number word rather
+    # than digits (for example pro-form "the previous one", never "the previous 1").
+    word_form: bool = False
     # OPT-IN inclusive scalar bounds. These are generic numeric structure;
     # the meaning of a bound (for example, a four-digit calendar year) stays
     # in the rule pack that declares it.
@@ -972,6 +975,8 @@ class MatchToken(StrictModel):
             )
         if self.integer and self.type != "number":
             raise ValueError("`integer` only qualifies a `type: number` slot")
+        if self.word_form and self.type != "number":
+            raise ValueError("`word_form` only qualifies a `type: number` slot")
         if (
             self.value_positive or self.value_min is not None or self.value_max is not None
         ) and self.type not in {"number", "ratio", "counted"} and not self.counted:
@@ -1776,6 +1781,10 @@ class FactEmit(StrictModel):
     # Optional evidence-shape marker for a rule-emitted count of packages.
     # It is provenance rather than quantity identity, like `distributive`.
     container_count: bool = False
+    # Conditional emission: when set, this fact is emitted only if the named
+    # optional slot bound in the match. Keeps optional clauses from minting
+    # empty placeholder facts when omitted.
+    when_bound: str | None = None
 
     model_config = ConfigDict(extra="allow")
 

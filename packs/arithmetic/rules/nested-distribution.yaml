@@ -14,6 +14,7 @@ rules:
       counted: true
     - slot: collect
       cat: acquire
+      finite_form: true
     - slot: outer
       cat: nested_content_container
       counted: true
@@ -22,8 +23,13 @@ rules:
       cat: droppable_quantity_object
       uncounted: true
       bare: true
+      number: plural
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [people, collect]
+  - partitive_compatible: {measure: outer, substance: item}
+  - slot_not_category: {slot: outer, cat: material_stock_unit}
   emits:
   - fact: batch_evidence
     kind: nested-population
