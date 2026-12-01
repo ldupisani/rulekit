@@ -66,6 +66,10 @@ from .sample import (
     promote_sentence_review_candidate,
     retest_candidate,
 )
+from .workbench import (
+    GenerationWorkbench,
+    build_review_record_from_candidate,
+)
 
 __all__ = [
     "AskAvailability",

@@ -1,0 +1,754 @@
+"""Zero-dependency MCP (Model Context Protocol) stdio server for RuleKit Generate.
+
+Exposes RuleKit's deterministic generation, exploration, hypothesis, retest,
+and append-only review workbench over JSON-RPC 2.0 stdio so agents can run
+generation and initial review workflows without a web browser.
+
+Architectural boundaries enforced here:
+- Uses the exact same ``GenerationWorkbench`` service and ordinary runtime
+  round-trip as the Designer UI.
+- Scoped strictly to one configured project directory; never exposes corpus
+  datasets, benchmark splits, or arbitrary filesystem paths.
+- Reviews remain append-only authoring evidence; they never become runtime
+  facts or silently modify YAML packs.
+- Never writes non-protocol output to stdout.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Callable, Literal, TextIO
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from ..generation.candidate import (
+    AskScenarioMode,
+    GenerationMode,
+    GenerationObjective,
+    LexicalRelaxation,
+)
+from ..generation.review_workflow import ReviewWorkflowConflict, UpdatedEvidenceBody
+from ..generation.reviews import (
+    HypothesisRecord,
+    InterpretationJudgment,
+    NaturalnessJudgment,
+    ResultJudgment,
+    ReviewDefect,
+    ReviewRecord,
+)
+from ..generation.sample import GenerationError
+from ..generation.workbench import GenerationWorkbench
+
+SERVER_NAME = "rulekit-generation"
+SERVER_VERSION = "0.1.0"
+SUPPORTED_PROTOCOL_VERSIONS = ("2025-03-26", "2024-11-05")
+DEFAULT_PROTOCOL_VERSION = "2025-03-26"
+
+SERVER_INSTRUCTIONS = (
+    "RuleKit Generate & initial-review workbench. Generate seeded premise "
+    "candidates or ask scenarios, inspect ordinary-runtime matcher bindings, "
+    "facts, collisions, deficiencies, and solver answers, and record "
+    "append-only reviews. Reviews are authoring evidence only: they never "
+    "modify YAML packs, never supply runtime premises, and corpus datasets "
+    "are not accessible through this server."
+)
+
+
+# -- Pydantic tool input schemas ---------------------------------------------
+
+
+class _EmptyInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class _ListRulesInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    supported_only: bool = Field(
+        default=False,
+        description="Return only rules currently supported by the premise generator.",
+    )
+    include_safety: bool = Field(
+        default=True,
+        description="Include safety-boundary rules in the response.",
+    )
+    limit: int | None = Field(
+        default=100,
+        ge=1,
+        le=2000,
+        description="Maximum number of premise rules to return (null for all).",
+    )
+    offset: int = Field(default=0, ge=0, description="Pagination offset.")
+
+
+class _ListAsksInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    include_evidence: bool = Field(
+        default=True,
+        description="Attach per-ask review group counts and aggregate summary.",
+    )
+    supported_only: bool = Field(
+        default=False,
+        description="Return only asks supported by the ask generator.",
+    )
+    limit: int | None = Field(
+        default=100,
+        ge=1,
+        le=2000,
+        description="Maximum number of asks to return (null for all).",
+    )
+    offset: int = Field(default=0, ge=0, description="Pagination offset.")
+
+
+class _ExplorationStatusInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    view: Literal["summary", "workbench", "full"] = Field(
+        default="summary",
+        description=(
+            "'summary' returns compact coverage counts, objectives, filters, "
+            "and a sample of unreviewed supported rules; 'workbench' and 'full' "
+            "return full per-rule and filler details."
+        ),
+    )
+
+
+class _GenerateCandidateInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    rule_id: str | None = Field(
+        default=None,
+        max_length=256,
+        description="Target premise rule id; omit to select automatically via objective.",
+    )
+    filler_identity: str | None = Field(
+        default=None,
+        max_length=256,
+        description="Optional lexicon filler identity to probe (strict mode only).",
+    )
+    seed: int | None = Field(
+        default=None,
+        description="Optional deterministic integer seed; random if omitted.",
+    )
+    generation_mode: GenerationMode = Field(
+        default="strict",
+        description="Generation mode: 'strict', 'lexical_boundary', or 'safety_boundary'.",
+    )
+    objective: GenerationObjective = Field(
+        default="least_attempted_rule",
+        description="Exploration target selection objective (strict mode).",
+    )
+    filters: list[str] = Field(
+        default_factory=list,
+        max_length=64,
+        description="Optional structural/phenomenon filter tags (strict mode).",
+    )
+
+
+class _GenerateAskInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ask_id: str | None = Field(
+        default=None,
+        max_length=256,
+        description="Target ask id; omit to select an available ask automatically.",
+    )
+    seed: int | None = Field(
+        default=None,
+        description="Optional deterministic integer seed; random if omitted.",
+    )
+    scenario_mode: AskScenarioMode = Field(
+        default="ask_only",
+        description=(
+            "Scenario mode: 'ask_only', 'answerable', 'missing_evidence', "
+            "or 'from_reviewed_premises'."
+        ),
+    )
+    reference_year: int | None = Field(
+        default=None,
+        ge=1,
+        le=9999,
+        description="Optional explicit calendar year for deictic temporal asks.",
+    )
+    locked_bindings: dict[str, str] = Field(
+        default_factory=dict,
+        max_length=64,
+        description="Optional map of slot name -> surface text to lock.",
+    )
+
+
+class _FromReadingInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    sentence: str = Field(
+        min_length=1,
+        max_length=2000,
+        description="Authored or observed sentence to inspect as a reviewable candidate.",
+    )
+    rule_id: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=256,
+        description="Optional matched premise rule id; omit for targetless sentence review.",
+    )
+
+
+class _RetestCandidateInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    rule_id: str = Field(min_length=1, max_length=256)
+    sentence: str = Field(min_length=1, max_length=2000)
+    seed: int
+    requested_bindings: dict[str, str] = Field(default_factory=dict)
+    attempts: int = Field(default=1, ge=1, le=64)
+    origin: Literal["generated", "reading"] = "generated"
+    generation_mode: GenerationMode = "strict"
+    lexical_relaxations: list[LexicalRelaxation] = Field(
+        default_factory=list, max_length=16
+    )
+    context_before: list[str] = Field(default_factory=list, max_length=8)
+    context_after: list[str] = Field(default_factory=list, max_length=8)
+
+
+class _MinimalPairInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    rule_id: str = Field(min_length=1, max_length=256)
+    base_seed: int
+    original_bindings: dict[str, str] = Field(max_length=64)
+    reroll_slot: str = Field(
+        min_length=1,
+        max_length=128,
+        description="Single slot name to reroll while locking all other bindings.",
+    )
+
+
+class _DeriveHypothesesInput(_RetestCandidateInput):
+    verdict: Literal["valid", "invalid", "unclear"]
+    defects: list[ReviewDefect] = Field(min_length=1, max_length=16)
+
+
+class _RecordReviewInput(BaseModel):
+    """Record a review either from a generated candidate payload or a raw ReviewRecord."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    candidate: dict[str, Any] | None = Field(
+        default=None,
+        description=(
+            "Candidate JSON returned by generation_generate_candidate, "
+            "generation_generate_ask, generation_from_reading, "
+            "generation_retest_candidate, or generation_minimal_pair. "
+            "Mutually exclusive with 'review'."
+        ),
+    )
+    review: ReviewRecord | None = Field(
+        default=None,
+        description="Full ReviewRecord payload. Mutually exclusive with 'candidate'.",
+    )
+    verdict: Literal["valid", "invalid", "unclear"] | None = Field(
+        default=None,
+        description="Required when 'candidate' is supplied.",
+    )
+    interpretation_judgment: InterpretationJudgment = "not_reviewed"
+    result_judgment: ResultJudgment = "not_reviewed"
+    naturalness: NaturalnessJudgment | None = None
+    defects: list[ReviewDefect] = Field(default_factory=list, max_length=16)
+    hypotheses: list[HypothesisRecord] = Field(default_factory=list, max_length=32)
+    interpretation: str = Field(default="", max_length=4000)
+    suggested_rule: str = Field(default="", max_length=4000)
+    note: str = Field(default="", max_length=4000)
+    validate_premise_indices: list[int] = Field(
+        default_factory=list,
+        max_length=8,
+        description=(
+            "For ask scenario candidates: optional 0-based indices of generated "
+            "premises to also record as valid premise reviews and link."
+        ),
+    )
+
+
+class _ReviewHistoryInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    limit: int = Field(default=50, ge=1, le=500)
+    offset: int = Field(default=0, ge=0)
+    view: Literal["attention", "archive"] = Field(
+        default="attention",
+        description="'attention' filters to unresolved reviews needing attention; 'archive' lists all.",
+    )
+    replay_current: bool = Field(
+        default=True,
+        description="When true, replays current registry to detect regressions.",
+    )
+
+
+class _ReviewIdInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    review_id: str = Field(min_length=1, max_length=128)
+
+
+class _EditReviewInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    review_id: str = Field(min_length=1, max_length=128)
+    verdict: Literal["valid", "invalid", "unclear"]
+    note: str = Field(default="", max_length=4000)
+    hypotheses: list[HypothesisRecord] | None = Field(default=None, max_length=32)
+    interpretation: str | None = Field(default=None, max_length=4000)
+    suggested_rule: str | None = Field(default=None, max_length=4000)
+    interpretation_judgment: InterpretationJudgment | None = None
+    result_judgment: ResultJudgment | None = None
+    naturalness: NaturalnessJudgment | None = None
+
+
+class _RecordUpdatedEvidenceInput(UpdatedEvidenceBody):
+    review_id: str = Field(min_length=1, max_length=128)
+
+
+class _ResolveReviewInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    review_id: str = Field(min_length=1, max_length=128)
+    note: str = Field(min_length=1, max_length=4000)
+
+
+@dataclass(frozen=True)
+class _ToolSpec:
+    name: str
+    description: str
+    input_model: type[BaseModel]
+    handler: Callable[[GenerationWorkbench, BaseModel], dict[str, Any]]
+    read_only: bool = False
+    idempotent: bool = False
+
+
+def _record_review_handler(wb: GenerationWorkbench, body: _RecordReviewInput) -> dict[str, Any]:
+    if (body.candidate is None) == (body.review is None):
+        raise ValueError("Provide exactly one of 'candidate' or 'review'.")
+    if body.review is not None:
+        return wb.record_review(body.review)
+    if body.verdict is None:
+        raise ValueError("'verdict' is required when recording a review from 'candidate'.")
+    return wb.record_candidate_review(
+        candidate=body.candidate,
+        verdict=body.verdict,
+        interpretation_judgment=body.interpretation_judgment,
+        result_judgment=body.result_judgment,
+        naturalness=body.naturalness,
+        defects=body.defects,
+        hypotheses=body.hypotheses,
+        interpretation=body.interpretation,
+        suggested_rule=body.suggested_rule,
+        note=body.note,
+        validate_premise_indices=body.validate_premise_indices,
+    )
+
+
+def _edit_review_handler(wb: GenerationWorkbench, body: _EditReviewInput) -> dict[str, Any]:
+    return wb.edit_review(
+        review_id=body.review_id,
+        verdict=body.verdict,
+        note=body.note,
+        hypotheses=body.hypotheses,
+        interpretation=body.interpretation,
+        suggested_rule=body.suggested_rule,
+        interpretation_judgment=body.interpretation_judgment,
+        result_judgment=body.result_judgment,
+        naturalness=body.naturalness,
+        update_naturalness="naturalness" in body.model_fields_set,
+    )
+
+
+def _record_updated_evidence_handler(
+    wb: GenerationWorkbench, body: _RecordUpdatedEvidenceInput
+) -> dict[str, Any]:
+    evidence = UpdatedEvidenceBody(
+        retest_token=body.retest_token,
+        verdict=body.verdict,
+        interpretation_judgment=body.interpretation_judgment,
+        result_judgment=body.result_judgment,
+        naturalness=body.naturalness,
+        note=body.note,
+    )
+    return wb.record_updated_evidence(review_id=body.review_id, body=evidence)
+
+
+TOOLS: tuple[_ToolSpec, ...] = (
+    _ToolSpec(
+        name="generation_project_info",
+        description="Return loaded project name, packs, rule/ask/lexicon counts, and registry fingerprint.",
+        input_model=_EmptyInput,
+        handler=lambda wb, _: wb.project_info(),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="generation_reload_project",
+        description="Reload YAML packs from disk after edits and return the updated registry fingerprint.",
+        input_model=_EmptyInput,
+        handler=lambda wb, _: wb.reload(),
+        read_only=False,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="generation_list_rules",
+        description="List premise and safety rule generation availability and blockers.",
+        input_model=_ListRulesInput,
+        handler=lambda wb, b: wb.list_rules(
+            supported_only=b.supported_only,
+            include_safety=b.include_safety,
+            limit=b.limit,
+            offset=b.offset,
+        ),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="generation_list_asks",
+        description="List ask generation availability, supported scenario modes, and optional review evidence counts.",
+        input_model=_ListAsksInput,
+        handler=lambda wb, b: wb.list_asks(
+            include_evidence=b.include_evidence,
+            supported_only=b.supported_only,
+            limit=b.limit,
+            offset=b.offset,
+        ),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="generation_exploration_status",
+        description="Inspect rule exploration coverage, objectives, filters, and unreviewed supported rules.",
+        input_model=_ExplorationStatusInput,
+        handler=lambda wb, b: wb.exploration_status(view=b.view),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="generation_generate_candidate",
+        description=(
+            "Generate one seeded premise candidate (strict, lexical_boundary, or safety_boundary), "
+            "round-tripped through the ordinary reader, and record strict exploration events."
+        ),
+        input_model=_GenerateCandidateInput,
+        handler=lambda wb, b: wb.generate_candidate(
+            rule_id=b.rule_id,
+            filler_identity=b.filler_identity,
+            seed=b.seed,
+            generation_mode=b.generation_mode,
+            objective=b.objective,
+            filters=b.filters,
+        ),
+    ),
+    _ToolSpec(
+        name="generation_generate_ask",
+        description=(
+            "Generate one ask or complete scenario ('ask_only', 'answerable', 'missing_evidence', "
+            "or 'from_reviewed_premises'), round-tripped through the ordinary solver."
+        ),
+        input_model=_GenerateAskInput,
+        handler=lambda wb, b: wb.generate_ask(
+            ask_id=b.ask_id,
+            seed=b.seed,
+            scenario_mode=b.scenario_mode,
+            reference_year=b.reference_year,
+            locked_bindings=b.locked_bindings,
+        ),
+    ),
+    _ToolSpec(
+        name="generation_from_reading",
+        description="Inspect an authored sentence (optionally targeting a rule_id) as a reviewable candidate.",
+        input_model=_FromReadingInput,
+        handler=lambda wb, b: wb.from_reading(sentence=b.sentence, rule_id=b.rule_id),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="generation_retest_candidate",
+        description="Re-evaluate an exact pinned candidate sentence and context against the current registry.",
+        input_model=_RetestCandidateInput,
+        handler=lambda wb, b: wb.retest_candidate(
+            rule_id=b.rule_id,
+            sentence=b.sentence,
+            seed=b.seed,
+            requested_bindings=b.requested_bindings,
+            attempts=b.attempts,
+            origin=b.origin,
+            generation_mode=b.generation_mode,
+            lexical_relaxations=b.lexical_relaxations,
+            context_before=b.context_before,
+            context_after=b.context_after,
+        ),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="generation_minimal_pair",
+        description="Generate a controlled minimal pair by rerolling one slot while locking all other bindings.",
+        input_model=_MinimalPairInput,
+        handler=lambda wb, b: wb.generate_minimal_pair(
+            rule_id=b.rule_id,
+            base_seed=b.base_seed,
+            original_bindings=b.original_bindings,
+            reroll_slot=b.reroll_slot,
+        ),
+    ),
+    _ToolSpec(
+        name="generation_derive_hypotheses",
+        description="Derive mechanical, source-linked debugging hypotheses for a candidate and defect list.",
+        input_model=_DeriveHypothesesInput,
+        handler=lambda wb, b: wb.derive_hypotheses(
+            rule_id=b.rule_id,
+            sentence=b.sentence,
+            seed=b.seed,
+            verdict=b.verdict,
+            defects=b.defects,
+            requested_bindings=b.requested_bindings,
+            attempts=b.attempts,
+            origin=b.origin,
+            generation_mode=b.generation_mode,
+            lexical_relaxations=b.lexical_relaxations,
+            context_before=b.context_before,
+            context_after=b.context_after,
+        ),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="generation_record_review",
+        description=(
+            "Append an initial review to the project's append-only review ledger. "
+            "Pass either a generated 'candidate' + judgment fields, or a full 'review' record."
+        ),
+        input_model=_RecordReviewInput,
+        handler=_record_review_handler,
+    ),
+    _ToolSpec(
+        name="generation_review_history",
+        description="List saved reviews ('attention' inbox or full 'archive') with optional live regression replay.",
+        input_model=_ReviewHistoryInput,
+        handler=lambda wb, b: wb.review_history(
+            limit=b.limit,
+            offset=b.offset,
+            view=b.view,
+            replay_current=b.replay_current,
+        ),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="generation_review_evidence",
+        description="Return aggregated ask and premise review evidence and current replay summaries.",
+        input_model=_EmptyInput,
+        handler=lambda wb, _: wb.review_evidence(),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="generation_edit_review",
+        description="Append a judgment correction for an existing saved review (preserves original record).",
+        input_model=_EditReviewInput,
+        handler=_edit_review_handler,
+    ),
+    _ToolSpec(
+        name="generation_retest_review",
+        description=(
+            "Replay a saved review's exact text and context against the current registry, "
+            "returning a retest_token, blockers, current evidence, and fresh draft."
+        ),
+        input_model=_ReviewIdInput,
+        handler=lambda wb, b: wb.retest_review(review_id=b.review_id),
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="generation_record_updated_evidence",
+        description="Append a fresh linked review judgment using a retest_token from generation_retest_review.",
+        input_model=_RecordUpdatedEvidenceInput,
+        handler=_record_updated_evidence_handler,
+    ),
+    _ToolSpec(
+        name="generation_resolve_review",
+        description="Mark a saved review issue as resolved with a closing note (append-only).",
+        input_model=_ResolveReviewInput,
+        handler=lambda wb, b: wb.resolve_review(review_id=b.review_id, note=b.note),
+    ),
+    _ToolSpec(
+        name="generation_delete_review",
+        description="Append a tombstone excluding a saved review from active evidence without erasing history.",
+        input_model=_ReviewIdInput,
+        handler=lambda wb, b: wb.delete_review(review_id=b.review_id),
+    ),
+)
+
+TOOL_MAP: dict[str, _ToolSpec] = {spec.name: spec for spec in TOOLS}
+
+
+def _jsonrpc_result(msg_id: Any, result: dict[str, Any]) -> dict[str, Any]:
+    return {"jsonrpc": "2.0", "id": msg_id, "result": result}
+
+
+def _jsonrpc_error(
+    msg_id: Any, code: int, message: str, data: Any = None
+) -> dict[str, Any]:
+    error: dict[str, Any] = {"code": code, "message": message}
+    if data is not None:
+        error["data"] = data
+    return {"jsonrpc": "2.0", "id": msg_id, "error": error}
+
+
+class GenerationMCPServer:
+    """In-process JSON-RPC 2.0 MCP server backed by ``GenerationWorkbench``."""
+
+    def __init__(self, project_root: Path):
+        self.workbench = GenerationWorkbench(project_root)
+        self.protocol_version = DEFAULT_PROTOCOL_VERSION
+
+    def tool_definitions(self) -> list[dict[str, Any]]:
+        defs: list[dict[str, Any]] = []
+        for spec in TOOLS:
+            defs.append({
+                "name": spec.name,
+                "description": spec.description,
+                "inputSchema": spec.input_model.model_json_schema(),
+                "annotations": {
+                    "readOnlyHint": spec.read_only,
+                    "destructiveHint": False,
+                    "idempotentHint": spec.idempotent,
+                    "openWorldHint": False,
+                },
+            })
+        return defs
+
+    def handle_message(self, message: Any) -> dict[str, Any] | list[dict[str, Any]] | None:
+        if isinstance(message, list):
+            if not message:
+                return _jsonrpc_error(None, -32600, "Invalid Request: empty batch")
+            responses = [
+                resp for item in message if (resp := self._handle_one(item)) is not None
+            ]
+            return responses or None
+        return self._handle_one(message)
+
+    def _handle_one(self, message: Any) -> dict[str, Any] | None:
+        if not isinstance(message, dict) or message.get("jsonrpc") != "2.0":
+            return _jsonrpc_error(None, -32600, "Invalid Request")
+        method = message.get("method")
+        has_id = "id" in message
+        msg_id = message.get("id")
+        if not isinstance(method, str):
+            return _jsonrpc_error(msg_id, -32600, "Invalid Request: missing method")
+
+        # Notifications have no id and must not receive a response.
+        if not has_id:
+            return None
+
+        params = message.get("params")
+        if params is None:
+            params = {}
+        if not isinstance(params, dict):
+            return _jsonrpc_error(msg_id, -32602, "Invalid params: expected object")
+
+        if method == "initialize":
+            requested = params.get("protocolVersion")
+            if isinstance(requested, str) and requested in SUPPORTED_PROTOCOL_VERSIONS:
+                self.protocol_version = requested
+            else:
+                self.protocol_version = DEFAULT_PROTOCOL_VERSION
+            return _jsonrpc_result(
+                msg_id,
+                {
+                    "protocolVersion": self.protocol_version,
+                    "capabilities": {"tools": {"listChanged": False}},
+                    "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
+                    "instructions": SERVER_INSTRUCTIONS,
+                },
+            )
+
+        if method == "ping":
+            return _jsonrpc_result(msg_id, {})
+
+        if method == "tools/list":
+            return _jsonrpc_result(msg_id, {"tools": self.tool_definitions()})
+
+        if method == "tools/call":
+            return self._handle_tool_call(msg_id, params)
+
+        return _jsonrpc_error(msg_id, -32601, f"Method not found: {method}")
+
+    def _handle_tool_call(self, msg_id: Any, params: dict[str, Any]) -> dict[str, Any]:
+        name = params.get("name")
+        arguments = params.get("arguments")
+        if not isinstance(name, str) or name not in TOOL_MAP:
+            return _jsonrpc_error(msg_id, -32602, f"Unknown tool: {name!r}")
+        if arguments is None:
+            arguments = {}
+        if not isinstance(arguments, dict):
+            return _jsonrpc_error(msg_id, -32602, "Tool arguments must be a JSON object")
+
+        spec = TOOL_MAP[name]
+        try:
+            validated = spec.input_model.model_validate(arguments)
+            payload = spec.handler(self.workbench, validated)
+        except ValidationError as exc:
+            return self._tool_error(msg_id, f"Invalid tool arguments: {exc}")
+        except KeyError as exc:
+            return self._tool_error(msg_id, f"Not found: {exc.args[0] if exc.args else exc}")
+        except ReviewWorkflowConflict as exc:
+            return self._tool_error(msg_id, f"Conflict: {exc}")
+        except (GenerationError, ValueError) as exc:
+            return self._tool_error(msg_id, str(exc))
+        except Exception as exc:  # noqa: BLE001
+            return self._tool_error(msg_id, f"{type(exc).__name__}: {exc}")
+
+        result: dict[str, Any] = {
+            "content": [
+                {
+                    "type": "text",
+                    "text": json.dumps(payload, indent=2, sort_keys=True),
+                }
+            ],
+            "isError": False,
+        }
+        if self.protocol_version >= "2025-03-26":
+            result["structuredContent"] = payload
+        return _jsonrpc_result(msg_id, result)
+
+    def _tool_error(self, msg_id: Any, message: str) -> dict[str, Any]:
+        return _jsonrpc_result(
+            msg_id,
+            {
+                "content": [{"type": "text", "text": message}],
+                "isError": True,
+            },
+        )
+
+    def serve(self, stdin: TextIO | None = None, stdout: TextIO | None = None) -> int:
+        reader = stdin if stdin is not None else sys.stdin
+        writer = stdout if stdout is not None else sys.stdout
+        for raw_line in reader:
+            line = raw_line.strip()
+            if not line:
+                continue
+            try:
+                message = json.loads(line)
+            except json.JSONDecodeError as exc:
+                response: Any = _jsonrpc_error(None, -32700, f"Parse error: {exc}")
+            else:
+                response = self.handle_message(message)
+            if response is not None:
+                writer.write(json.dumps(response, separators=(",", ":")) + "\n")
+                writer.flush()
+        return 0
+
+
+def serve_stdio(project_root: Path) -> int:
+    """Start the RuleKit Generate MCP server over stdin/stdout."""
+    server = GenerationMCPServer(project_root)
+    return server.serve()

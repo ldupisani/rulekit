@@ -120,6 +120,25 @@ Tests: [review boundaries](../tests/test_review_semantic_boundaries.py),
 [reference reviews](../tests/test_reference_identity_reviews.py), and
 [reviewed generation](../tests/test_reviewed_generation_boundaries.py).
 
+## Headless MCP service
+
+The same Generate and review pipeline is available over the Model Context
+Protocol (MCP) on stdio so agents can run generation, exploration, hypothesis
+derivation, pinned retests, and initial review triage without a web browser:
+
+```sh
+uv run rulekit --project projects/curated mcp
+```
+
+The MCP service uses the same ordinary runtime round-trip and append-only
+review ledger (`generation/reviews.jsonl`) as the Designer UI. It never exposes
+corpus datasets, never edits packs, and never treats recorded reviews as
+runtime premises.
+
+Implementation: [headless workbench](../src/rulekit/generation/workbench.py)
+and [MCP stdio server](../src/rulekit/mcp/server.py).
+Tests: [MCP generation](../tests/test_mcp_generation.py).
+
 ## Historical campaign records
 
 The mining campaign UI, CLI/API operations, isolated candidate runner, and

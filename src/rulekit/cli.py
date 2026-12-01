@@ -391,6 +391,14 @@ def cmd_serve(args) -> int:
     return 0
 
 
+def cmd_mcp(args) -> int:
+    from pathlib import Path
+
+    from .mcp.server import serve_stdio
+
+    return serve_stdio(Path(args.project).resolve())
+
+
 def cmd_diff(args) -> int:
     project, _reg = _registry(args)
     before = load_snapshot(project.snapshots_dir / args.before)
@@ -466,6 +474,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8321)
     p.set_defaults(fn=cmd_serve)
+
+    p = sub.add_parser(
+        "mcp",
+        help="Model Context Protocol stdio server for the Generate & review workbench",
+    )
+    p.set_defaults(fn=cmd_mcp)
 
     args = parser.parse_args(argv)
     return args.fn(args)

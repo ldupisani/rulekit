@@ -29,8 +29,27 @@ uv run rulekit --project projects/curated lint
 # Launch the local Designer authoring & inspection workbench
 uv run rulekit --project projects/curated serve
 
+# Run the Generate & initial-review workbench as an MCP stdio server for agents
+uv run rulekit --project projects/curated mcp
+
 # Run the synthetic test suite
 uv run pytest -n 4 --dist=worksteal
+```
+
+## MCP Client Configuration (Generate Workbench)
+
+Expose RuleKit's headless Generate and append-only review tools to any MCP
+client (Antigravity, Claude Code, Codex, Cursor, etc.):
+
+```json
+{
+  "mcpServers": {
+    "rulekit-generation": {
+      "command": "uv",
+      "args": ["run", "rulekit", "--project", "projects/curated", "mcp"]
+    }
+  }
+}
 ```
 
 ## Minimal Python API
