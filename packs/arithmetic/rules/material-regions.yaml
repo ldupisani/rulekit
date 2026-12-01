@@ -572,9 +572,11 @@ rules:
     - {slot: first, cat: length_unit, counted: true}
     - opt:
       - {lit: of}
-      - {slot: material, cat: material_resource, uncounted: true, bare: true}
+      - {slot: material, cat: linear_material, uncounted: true, bare: true}
     - {lit: for}
     - {slot: purpose, cat: fabrication_product, counted: true}
+  where:
+  - number_compatible: [who, use]
   emits:
   - {fact: region_evidence, stage: removal, material: '{material.optional}', entity: '{who.optional}', shape: '',
     dimension: '', value: first, unit: '{first}', position: '{first.uid}', quantity: length}

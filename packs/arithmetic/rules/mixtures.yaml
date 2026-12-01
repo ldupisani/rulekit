@@ -404,7 +404,7 @@ rules:
     sentence:
     - slot: who
       type: entity
-      common_noun_cat: quantity_event_participant
+      common_noun_cat: intentional_agent
       referential: true
       at_start: true
     - slot: verb
@@ -418,7 +418,7 @@ rules:
       cat: mixture_substance
       uncounted: true
     - opt:
-      - lit: in
+      - lit: from
       - slot: holder
         cat: measurement_container
         referential: true

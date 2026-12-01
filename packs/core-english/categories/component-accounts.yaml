@@ -16,7 +16,7 @@ categories:
   component_bearing_object:
     parent: noun
     includes:
-    - living_agent
+    - animal
     - vehicle
     - quantity_container
     - production_device
@@ -73,3 +73,7 @@ members:
   - assembled
   component_depiction_activity: [paint, paints, painted]
   component_observation_activity: [observe, observes, observed]
+measure_holder_compatibility:
+  body_part: [living_agent]
+  mechanical_component: [assembled_component_bearer]
+  component_quantity_measure: [assembled_component_bearer]

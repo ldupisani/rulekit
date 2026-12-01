@@ -275,6 +275,7 @@ templates:
         - {slot: group, cat: {parameter: group_category}, counted: true, bare: true, at_start: true}
         - {parameter: context}
         - {slot: order, cat: itemized_acquisition_verb, finite_form: true}
+        - {lit: the, consume_skipped: true}
         - {slot: list, cat: list_introduction_marker}
         - {lit: ':', consume_skipped: true}
       where:
@@ -382,7 +383,7 @@ variants:
     - {slot: members, cat: cohort_member, counted: true, bare: true, class_only: true}
     - {slot: each, cat: postpositive_distributive_quantifier}
     bindings: {content_prep: {anchor: group, object: members}, each: {collection: group}}
-    group_category: membership_collective
+    group_category: payer_collective
     counts: [group, members]
     roster:
     - {fact: quantity, entity: '{group}', measure: '{members}', value: members, verb: have, distributive: true}

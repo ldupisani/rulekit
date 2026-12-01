@@ -577,7 +577,7 @@ templates:
       phase: read
       match:
         sentence:
-        - {slot: container, cat: volumetric_container, uncounted: true, number: singular}
+        - {slot: container, cat: volumetric_container, uncounted: true, number: singular, referential: true}
         - {slot: be, cat: copula}
         - {parameter: first.tokens}
         - {lit: ',', consume_skipped: true}
@@ -588,6 +588,7 @@ templates:
         - {parameter: third.tokens}
         - {lit: ., consume_skipped: true}
       where:
+      - number_compatible: [container, be]
       - distinct: [first_axis, second_axis, third_axis]
       consumes:
       - be

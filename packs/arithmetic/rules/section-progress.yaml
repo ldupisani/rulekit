@@ -61,11 +61,12 @@ templates:
         - {lit: of, consume_skipped: true}
         - {parameter: indexed_section}
         - {lit: of, consume_skipped: true}
-        - {slot: work, cat: sectioned_work, uncounted: true, bare: true}
+        - {slot: work, cat: sectioned_work, uncounted: true, bare: true, number: singular, referential: true}
         - {parameter: study_clause}
         - {lit: ., consume_skipped: true}
       references: {parameter: references}
       where:
+      - {number_compatible: [who, action]}
       - {verb_roles_compatible: {verb: action, frame_categories: [content_consumption_action], require_declared_frame: true, roles: {work: [work], section: [section], extent: [extent]}}}
       satisfies: {parameter: obligations}
       consumes: [who, action, extent, {parameter: ordinal_slots}, section, work, {parameter: study_slots}, {parameter: clock_consumes}]
@@ -191,7 +192,7 @@ variants:
   template: partial-indexed-section
   arguments:
     indexed_section:
-    - {slot: section, cat: counted_work_section, uncounted: true, qualified: true, qualifier_cat: holder_ordinal}
+    - {slot: section, cat: counted_work_section, uncounted: true, number: singular, referential: true, qualified: true, qualifier_cat: holder_ordinal}
     section_number: '{section.qualifier}'
     ordinal_slots: []
 - id: arithmetic/partial-indexed-section

@@ -418,13 +418,13 @@ templates:
       description: Keep a counted group and one named recipient attached to the stock holder.
       match:
         sentence:
-        - {slot: who, type: entity, common_noun_cat: allocation_recipient, referential: true, bare: true, at_start: true}
+        - {slot: who, type: entity, common_noun_cat: person, referential: true, bare: true, at_start: true}
         - {parameter: opening}
         - {lit: with}
         - {parameter: peers}
         - {lit: and}
         - {slot: other_owner, cat: possessive_determiner}
-        - {slot: role, cat: person, uncounted: true, number: singular}
+        - {slot: role, cat: personal_relation_role, uncounted: true, number: singular}
         - {lit: ',', consume_skipped: true}
         - {slot: named, type: name}
         - {lit: '.', consume_skipped: true}

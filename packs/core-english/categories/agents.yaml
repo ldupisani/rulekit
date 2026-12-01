@@ -14,6 +14,10 @@ categories:
     - clothes
     - vehicle
   membership_collective: {parent: noun, includes: [organization, recipient_cohort, social_group]}
+  payer_collective:
+    parent: noun
+    includes: [recipient_cohort, social_group]
+    notes: Human groups (teams, families, clubs, classes) that can jointly place an itemized order; excludes commercial venues such as shops.
   cohort_member: {parent: noun, includes: [person]}
   cohort_membership_preposition: {parent: preposition}
   social_group:

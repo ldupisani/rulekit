@@ -8,11 +8,12 @@ rules:
       type: name
       at_start: true
     - slot: have
-      cat: possession_state
+      cat: plain_have_state
     - slot: budget
       cat: resource_budget_noun
       uncounted: true
       bare: true
+      referential: true
     - lit: of
     - slot: amount
       cat: currency_unit
@@ -26,6 +27,10 @@ rules:
         bare: true
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible:
+    - who
+    - have
   emits:
   - fact: resource_allocation
     account: '{budget}'
@@ -162,16 +167,23 @@ rules:
       finite_form: true
     - slot: fraction
       type: fraction
+      fraction_within_whole: true
+      fraction_positive: true
     - lit: of
     - slot: money
       cat: currency
       uncounted: true
       bare: true
+      referential: true
     - slot: on
       cat: spend_target_prep
     - slot: purpose
       cat: budget_purpose
       uncounted: true
+  where:
+  - number_compatible:
+    - who
+    - spend
   emits:
   - fact: batch_evidence
     kind: budget-share

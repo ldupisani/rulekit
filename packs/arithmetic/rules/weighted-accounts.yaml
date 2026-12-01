@@ -333,6 +333,14 @@ rules:
   - number_compatible:
     - who
     - act
+  - measure_holder_compatible:
+      measure: parts0
+      holders:
+      - host0
+  - measure_holder_compatible:
+      measure: parts1
+      holders:
+      - host1
   - verb_roles_compatible:
       verb: act
       roles:
