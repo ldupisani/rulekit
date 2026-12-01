@@ -1,5 +1,8 @@
 format: rulekit/categories@1
 categories:
+  numeric_measure_modifier:
+    parent: adjective
+    notes: A dictionary compound whose cardinal and unit remain available on a compatible measured holder.
   measured_change_verb: {parent: verb}
   copular_infinitive: {parent: verb}
   current_snapshot_adverb: {parent: adverb}
@@ -15,6 +18,7 @@ categories:
   retained_balance_verb: {parent: verb}
   elapsed_auxiliary_clitic: {parent: possessive}
 members:
+  numeric_measure_modifier: [two-pound, eight-pound, twelve-pound]
   copular_infinitive: [be]
   current_snapshot_adverb: [currently]
   projection_window_preposition: [after, in]

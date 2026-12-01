@@ -190,7 +190,7 @@ def test_curated_compatibility_domain_is_the_current_complete_domain() -> None:
         if "noun" in entry.senses and entry.plural is not None
     }
 
-    assert len(adjectives) == 377
+    assert len(adjectives) == 381
     assert adjectives >= {
         "equal", "living", "odd", "square", "rectangular", "separate", "cubic", "uncut",
         "early", "late", "long",
@@ -275,7 +275,7 @@ def test_curated_compatibility_domain_is_the_current_complete_domain() -> None:
     # Shared vocabulary includes the former alphabetic source dictionaries.
     # Count morphology and justified person/object/location roles expand this
     # domain; descriptor compatibility still follows declared category pairs.
-    assert len(plural_nouns) == 1077
+    assert len(plural_nouns) == 1099
     assert {
         "incentive payment",
         "boy",
@@ -312,11 +312,14 @@ def test_curated_compatibility_domain_is_the_current_complete_domain() -> None:
     assert registry.attribute_applies_to("other", "team")
     assert registry.attribute_applies_to("green", "candy")
     assert registry.attribute_applies_to("original", "clay")
+    # The three ownable musical instruments each inherit twelve descriptive modifiers.
+    assert registry.attribute_applies_to("handmade", "violin")
+    assert not registry.attribute_applies_to("neither", "violin")
     assert sum(
         registry.attribute_applies_to(attribute, noun)
         for attribute in adjectives
         for noun in plural_nouns
-    ) == 14316
+    ) == 14600
 
 
 def test_only_reviewed_descriptor_or_pp_rules_have_compatibility_premises() -> None:

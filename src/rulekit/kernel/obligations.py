@@ -14,6 +14,7 @@ import itertools
 
 from ..data.registry import Registry
 from . import deixis
+from .elapsed_time import elapsed_time, medial_elapsed_time
 from .model import Obligation, Reading, Unit
 
 # Which sense classes can satisfy each need. Structural knowledge (what KIND
@@ -87,7 +88,7 @@ def _gapped_subject_antecedent(reading: Reading, verb: Unit) -> Unit | None:
     return None
 
 
-def _conjoined_sibling(reading: Reading, unit: Unit) -> Unit | None:
+def _conjoined_sibling(reading: Reading, unit: Unit, reg: Registry) -> Unit | None:
     """Another name conjoined to `unit`: '<name> and <name>' or a comma
     list '<name>, <name>, and <name>' — a comma between names IS the list
     marker. Returns any one sibling (non-uniqueness is all the caller needs)."""
@@ -103,6 +104,12 @@ def _conjoined_sibling(reading: Reading, unit: Unit) -> Unit | None:
         if not (0 <= k < len(units)):
             return None
         linker = units[k]
+        if (step == 1 and linker.surface == "," and unit.sense() == "noun"
+                and reg.word_in_category(unit.features.get("lemma", ""), "duration_measure")
+                and i <= reg.elapsed_time_max_units and elapsed_time(units[:i + 1], reg)):
+            # The comma ends a complete fronted interval. Its unit cannot be
+            # a second subject coordinated with the name after the comma.
+            return None
         if linker.sense() == "conjunction" or linker.surface == ",":
             k += step
             if 0 <= k < len(units):
@@ -252,6 +259,18 @@ def _candidates(reading: Reading, holder: Unit, ob: Obligation, reg: Registry) -
     # first ensures the sibling check only ever considers genuine nominal
     # subject candidates.
     if ob.need == "subject":
+        if len(out) > 1 and any(reg.word_in_category(u.features.get("lemma", ""), "duration_measure")
+                                for u in out):
+            # A noun inside a complete medial time adjunct cannot own the
+            # following predicate. Keep every other subject candidate in play.
+            end = reading.units.index(holder)
+            for candidate in out:
+                start = reading.units.index(candidate) + 1
+                if start < end and end - start <= reg.elapsed_time_max_units + 2:
+                    between = reading.units[start:end]
+                    if medial_elapsed_time(between, reg):
+                        out = [u for u in out if u not in between]
+                        break
         uncounted = [u for u in out if u.features.get("value_kind") != "count"]
         if uncounted:
             out = uncounted
@@ -274,7 +293,7 @@ def _candidates(reading: Reading, holder: Unit, ob: Obligation, reg: Registry) -
     # (unmet) rather than attributing the fact to the nearer name.
     if ob.need == "subject":
         for candidate in list(out):
-            sibling = _conjoined_sibling(reading, candidate)
+            sibling = _conjoined_sibling(reading, candidate, reg)
             if sibling is not None:
                 if sibling not in out:
                     out.append(sibling)
@@ -855,6 +874,23 @@ def _infinitive_licenses_count_homograph(reading: Reading, unit: Unit, reg: Regi
             and is_bare_verb_form(unit.features.get("fold", ""), lemma))
 
 
+def _temporal_participle_with_object(reading: Reading, index: int, reg: Registry) -> bool:
+    """A temporal marker and a named object license an intervening verbal participle."""
+    if not 0 < index < len(reading.units) - 1:
+        return False
+    marker, predicate = reading.units[index - 1:index + 1]
+    fold = predicate.features.get("fold", "")
+    if (not reg.word_in_category(marker.features.get("fold", ""), "temporal_before_preposition")
+            or "verb" not in predicate.senses() or not fold.endswith("ing")
+            or reg.verb_lemmas.get(fold, fold) == fold):
+        return False
+    tail = reading.units[index + 1:]
+    return (tail[0].sense() == "name" or len(tail) >= 3
+            and reg.word_in_category(tail[0].features.get("fold", ""), "possessive_determiner")
+            and reg.word_in_category(tail[1].features.get("lemma", ""), "personal_relation_role")
+            and tail[2].sense() == "name")
+
+
 def _governed_participle_licenses_verb(
     reading: Reading, unit: Unit, reg: Registry
 ) -> bool:
@@ -869,6 +905,8 @@ def _governed_participle_licenses_verb(
     if not fold.endswith("ing") or fold == lemma:
         return False
     index = reading.units.index(unit)
+    if _temporal_participle_with_object(reading, index, reg):
+        return True
     for previous in reversed(reading.units[:index]):
         if previous.sense() in ("adverb", "punct"):
             continue
@@ -1116,12 +1154,20 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
         return features
 
     unresolved = sum(len(choices) > 1 for choices in options)
+    def record_unresolved(stage, reason):
+        # A tie in an attached clause cannot erase an independently licensed
+        # nominal or predicate in the governing clause.
+        boundary = next((u.span[1] for i, u in enumerate(reading.units)
+                         if _temporal_participle_with_object(reading, i, reg)), -1)
+        for unit, choices in zip(ambiguous, options):
+            if len(choices) == 1 and unit.span[1] <= boundary:
+                reading.record("assign-sense", unit, selected_features(unit, choices[0]),
+                               "local grammar uniquely licenses this sense")
+            else:
+                reading.record(stage, unit, {"ambiguous": True}, reason)
+
     if unresolved > MAX_AMBIGUOUS_UNITS:
-        for u in ambiguous:
-            reading.record(
-                "ambiguity-overflow", u, {"ambiguous": True},
-                f"{unresolved} unresolved ambiguous units exceeds trial cap",
-            )
+        record_unresolved("ambiguity-overflow", f"{unresolved} unresolved ambiguous units exceeds trial cap")
         return reading
     for assignment in itertools.product(*options):
         trial = copy.deepcopy(reading)
@@ -1140,9 +1186,5 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
                 f"coverage arbitration: {sense!r} leaves {best_score[0]} unmet",
             )
     else:
-        for u in ambiguous:
-            reading.record(
-                "ambiguous", u, {"ambiguous": True},
-                "no sense assignment covers strictly best — genuinely ambiguous",
-            )
+        record_unresolved("ambiguous", "no sense assignment covers strictly best — genuinely ambiguous")
     return reading

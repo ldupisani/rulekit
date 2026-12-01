@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 
 from ..data.registry import Registry
+from .elapsed_time import resolve_elapsed_anchor
 from .model import Fact, Predication, Price, Provenance, Quantity
 from .patterns import RuleMatchResult, subsumes
 from .reference_identity import ReferenceIdentity
@@ -454,8 +455,8 @@ class FactStore:
         self.facts.append(fact)
         return True
 
-    def admit_rule_results(self, results: list[RuleMatchResult], reg: Registry) -> None:
-        """Adjudicate a batch of pattern-rule matches from one sentence.
+    def admit_sentence(self, results: list[RuleMatchResult], folded: list[Fact], reg: Registry) -> None:
+        """Admit the rule and fold evidence for one sentence, then resolve its timing.
 
         Subsumption first: a match strictly subsumed by another (superset
         span, strictly higher specificity) is dropped silently — narrowing a
@@ -471,9 +472,18 @@ class FactStore:
             )
             if not shadowed:
                 survivors.append(r)
-        for r in survivors:
-            for fact in r.facts:
+        timed_sentences = set()
+        for group in [*(r.facts for r in survivors), folded]:
+            for fact in group:
+                if fact.elapsed_time:
+                    timed_sentences.add(fact.provenance.sentence)
                 self.admit(fact)
+        # Earlier predicates can come from a later rule or from the fold.
+        # Resolve once both sources have passed collision and agreement checks.
+        if timed_sentences:
+            for i, fact in enumerate(self.facts):
+                if fact.provenance.sentence in timed_sentences and fact.elapsed_time:
+                    self.facts[i] = resolve_elapsed_anchor(fact, self.facts)
 
     def by_kind(self, kind: type) -> list[Fact]:
         return [f for f in self.facts if isinstance(f, kind)]

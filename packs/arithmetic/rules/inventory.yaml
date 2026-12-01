@@ -1,5 +1,32 @@
 format: rulekit/rules@1
 templates:
+  counted-stock-movement:
+    parameters:
+      subject_phrase:
+      - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
+      - opt: [{slot: delay, span: true, elapsed_time: true}]
+    rule:
+      phase: read
+      match:
+        sentence:
+        - {parameter: subject_phrase}
+        - {slot: act, cat: stock_handling_action, finite_form: true}
+        - {slot: items, span: true, enumeration_cat: inventory_item, enumeration_counted: true, enumeration_min_members: 2}
+        - {lit: '.', consume_skipped: true}
+      where: [{number_compatible: [who, act]}]
+      consumes: [act, items]
+      bindings: {act: {subject: who}}
+      disambiguates: [act]
+      emits:
+      - fact: quantity
+        each: items
+        entity: '{who}'
+        verb: '{act}'
+        measure: '{item}'
+        measure_qualifier: '{item.qualifier}'
+        segment: '{item.span_start}'
+        value: item
+        attribution: {predicate: act, actor: who, event_kind: stock-movement, elapsed_time: delay, elapsed_anchors: [stock-movement]}
   located-inventory:
     parameters: {middle_tokens: [], middle_emits: [], counted_slots: [first,
           last], item_slots: [first, last], subtype_family: color_attribute}
@@ -72,6 +99,14 @@ templates:
         value: item}
       - {parameter: relative_emits}
 variants:
+- {id: arithmetic/counted-stock-movement, template: counted-stock-movement}
+- id: arithmetic/fronted-counted-stock-movement
+  template: counted-stock-movement
+  arguments:
+    subject_phrase:
+    - {slot: delay, span: true, elapsed_time: true, at_start: true}
+    - opt: [{lit: ',', consume_skipped: true}]
+    - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
 - id: arithmetic/located-inventory-two-subtypes
   template: located-inventory
 - id: arithmetic/located-inventory-three-subtypes

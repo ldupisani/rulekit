@@ -1,0 +1,181 @@
+format: rulekit/rules@1
+templates:
+  order-in-measured-units:
+    parameters:
+      purchaser: {slot: who, cat: anaphoric_person_subject, at_start: true}
+      obligations:
+        who: [refers]
+        order: [subject]
+      subject_slots: [who]
+    rule:
+      phase: read
+      match:
+        sentence:
+        - {parameter: purchaser}
+        - {slot: order, cat: ordering_action, finite_form: true}
+        - {slot: item, cat: weighable_material, uncounted: true}
+        - opt:
+          - {lit: ',', consume_skipped: true}
+        - {lit: in, consume_skipped: true}
+        - {slot: unit, cat: bulk_goods_container, qualified: true, attributive_counted: true, qualifier_cat: mass_unit}
+        - opt:
+          - {lit: ',', consume_skipped: true}
+        - {lit: from, consume_skipped: true}
+        - {slot: suppliers, cat: delivery_supplier, counted: true}
+        - {lit: ., consume_skipped: true}
+      satisfies: {parameter: obligations}
+      consumes:
+      - {parameter: subject_slots}
+      - order
+      - item
+      - unit
+      - suppliers
+      disambiguates:
+      - {parameter: subject_slots}
+      - order
+      - item
+      - unit
+      - suppliers
+      emits:
+      - {fact: batch_evidence, kind: delivery-plan, entity: '{who}', measure: '{unit}', value: unit, position: '{unit.span_start}',
+        container: '{suppliers}', per_member: suppliers, marker: '{unit.qualifier}', acquisition: '{item}'}
+variants:
+- {id: arithmetic/measured-packages-from-suppliers, template: order-in-measured-units}
+- id: arithmetic/named-measured-package-order
+  template: order-in-measured-units
+  arguments:
+    purchaser: {slot: who, type: name, at_start: true}
+    obligations:
+      order: [subject]
+    subject_slots: []
+rules:
+- id: arithmetic/purchasing-role-preparation-context
+  phase: read
+  match:
+    sentence:
+    - {slot: role, cat: purchasing_role, uncounted: true, referential: true, at_start: true}
+    - {lit: of, consume_skipped: true}
+    - {slot: site, cat: activity_site, uncounted: true, referential: true}
+    - {slot: intention, cat: finite_infinitival_goal_predicate, finite_form: true}
+    - {lit: to, consume_skipped: true}
+    - {slot: prepare, cat: preparation_intention_verb, bare_form: true}
+    - {slot: product, cat: preparation_product, uncounted: true}
+    - opt:
+      - {lit: for, consume_skipped: true}
+      - {slot: purpose, cat: preparation_purpose, uncounted: true}
+    - {lit: ., consume_skipped: true}
+  where: [{number_compatible: [role, intention]}]
+  satisfies:
+    intention: [subject]
+    prepare: [subject]
+  consumes: [role, site, intention, prepare, product, purpose]
+  disambiguates: [role, site, intention, prepare, product, purpose]
+  emits:
+  - {fact: batch_evidence, kind: purchaser-context, entity: '{role}', measure: '{product}', value: 0, position: '{role.span_start}',
+    container: '{site}', marker: '{purpose.optional}', verb: '{prepare}', attribute: '{intention}'}
+- id: arithmetic/indexed-supplier-shipment
+  phase: read
+  independent_clause: true
+  match:
+    sentence:
+    - opt:
+      - {slot: delay, span: true, elapsed_time: true, at_start: true}
+      - opt: [{lit: ',', consume_skipped: true}]
+    - opt:
+      - {lit: following, consume_skipped: true}
+      - {slot: time, cat: part_of_day}
+      - {lit: ',', consume_skipped: true}
+    - {slot: supplier, cat: delivery_supplier, uncounted: true, qualified: true, qualifier_cat: holder_ordinal, all_qualifiers:
+        true}
+    - {slot: act, cat: delivery_verb, finite_form: true}
+    - {slot: unit, cat: bulk_goods_container, counted: true, bare: true}
+    - {lit: ., consume_skipped: true}
+  where: [{mutually_exclusive: [time, delay]}]
+  satisfies:
+    act: [subject]
+  consumes: [time, supplier, act, unit]
+  disambiguates: [time, supplier, act, unit]
+  emits:
+  - {fact: batch_evidence, kind: supplier-delivery, entity: '{supplier}', measure: '{unit}', value: unit, position: '{unit.span_start}',
+    marker: '{supplier.qualifier}', attribution: {predicate: act, elapsed_time: delay, elapsed_anchors: [supplier-delivery, supplier-arrival]}}
+- id: arithmetic/indexed-shipment-arrival
+  phase: read
+  independent_clause: true
+  match:
+    sentence:
+    - opt:
+      - {slot: delay, span: true, elapsed_time: true, at_start: true}
+      - opt: [{lit: ',', consume_skipped: true}]
+    - {slot: unit, cat: bulk_goods_container, counted: true, bare: true}
+    - {slot: act, cat: arrival_action, finite_form: true}
+    - {lit: from, consume_skipped: true}
+    - opt: [{lit: the, consume_skipped: true}]
+    - {slot: supplier, cat: delivery_supplier, uncounted: true, qualified: true, qualifier_cat: holder_ordinal, all_qualifiers:
+        true}
+    - {lit: ., consume_skipped: true}
+  where: [{number_compatible: [unit, act]}]
+  satisfies:
+    act: [subject]
+  consumes: [unit, act, supplier]
+  disambiguates: [unit, act, supplier]
+  emits:
+  - {fact: batch_evidence, kind: supplier-delivery, entity: '{supplier}', measure: '{unit}', value: unit, position: '{unit.span_start}',
+    marker: '{supplier.qualifier}', attribution: {predicate: act, elapsed_time: delay, elapsed_anchors: [supplier-delivery, supplier-arrival]}}
+- id: arithmetic/arrival-of-indexed-delivery
+  phase: read
+  match:
+    sentence:
+    - opt:
+      - {slot: marker, cat: narration_sequence_adverb}
+      - {lit: ',', consume_skipped: true}
+    - {slot: shipment, cat: sequence_carrier, possessed: true}
+    - {slot: arrive, cat: arrival_action, finite_form: true}
+    - opt:
+      - {lit: at, consume_skipped: true}
+      - {slot: time, cat: delivery_arrival_time, uncounted: true, bare: true}
+    - {lit: ., consume_skipped: true}
+  satisfies:
+    arrive: [subject]
+  consumes: [marker, shipment, arrive, time]
+  disambiguates: [marker, shipment, arrive, time]
+  emits:
+  - {fact: batch_evidence, kind: supplier-arrival, entity: '{shipment.owner}', measure: '{shipment}', value: 0, position: '{shipment.span_start}',
+    marker: '{shipment.qualifier}', container: '{time.optional}', attribution: {predicate: arrive}}
+- id: arithmetic/measured-shipment-total
+  phase: read
+  question_assumption: true
+  match:
+    sentence:
+    - {slot: all, cat: group_total_quantifier, at_start: true}
+    - {slot: item, cat: weighable_material, uncounted: true}
+    - {slot: delivered, cat: delivery_verb}
+    - {lit: by, consume_skipped: true}
+    - {slot: suppliers, cat: delivery_supplier, counted: true, bare: true}
+    - {slot: weighed, cat: measurement_mass_verb, finite_form: true}
+    - {slot: amount, cat: mass_measure, counted: true, bare: true}
+    - {lit: ., consume_skipped: true}
+  satisfies:
+    all: [collection]
+    delivered: [subject]
+    weighed: [subject]
+  consumes: [all, item, delivered, suppliers, weighed, amount]
+  disambiguates: [all, item, delivered, suppliers, weighed, amount]
+  emits:
+  - {fact: batch_evidence, kind: shipment-total, entity: '{suppliers}', measure: '{amount}', value: amount, position: '{amount.span_start}',
+    per_member: suppliers, acquisition: '{item}'}
+asks:
+- id: ask/indexed-supplier-packages
+  match:
+    question:
+    - {lit: how, consume_skipped: true, at_start: true}
+    - {lit: many, consume_skipped: true}
+    - {slot: unit, cat: bulk_goods_container, uncounted: true, bare: true}
+    - {lit: did, consume_skipped: true}
+    - {slot: supplier, cat: delivery_supplier, uncounted: true, qualified: true, qualifier_cat: holder_ordinal, all_qualifiers:
+        true}
+    - {slot: act, cat: delivery_verb}
+    - {lit: '?', consume_skipped: true}
+  satisfies:
+    act: [subject]
+  disambiguates: [unit, supplier, act]
+  resolves: {consumer: remaining-supplier-packages, supplier: '{supplier}', index: '{supplier.qualifier}', unit: '{unit}'}

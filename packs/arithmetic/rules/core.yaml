@@ -4211,7 +4211,7 @@ rules:
         - {slot: f, type: fraction, fraction_within_whole: true, generation_explicit_unit_fraction: true}
         - {lit: of}
         - {lit: the, consume_skipped: true}
-        - {slot: item, type: noun}
+        - {slot: item, type: noun, uncounted: true}
     where:
       - number_compatible: [who, verb]
       - verb_roles_compatible:
@@ -7957,6 +7957,7 @@ asks:
       - slot_not_category: {slot: verb, cat: possession_state}
       - slot_not_category: {slot: verb, cat: enrollment_quantity_verb}
       - attribute_compatible: {attribute: p2, noun: grp}
+    satisfies: {p: [object]}
     resolves:
       consumer: combined
       measure: "{item}"

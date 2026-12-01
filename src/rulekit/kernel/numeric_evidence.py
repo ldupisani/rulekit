@@ -9,6 +9,19 @@ def numeric_mentions(reading, *, additional_kinds=()):
                    if u.features.get("value_kind") in (*_ACCOUNTED_VALUE_KINDS, *additional_kinds))
 
 
+def elapsed_numeric_mentions(rows):
+    """A measured adjunct owns one source number even if it qualifies multiple facts."""
+    seen = set()
+    for row in rows:
+        timing = row.elapsed_time
+        if not timing or timing.amount is None:
+            continue
+        key = row.provenance.sentence, timing.span
+        if key not in seen:
+            seen.add(key)
+            yield row.provenance.sentence, timing.amount
+
+
 def audit_numeric_mentions(readings, expected, *, missing, duplicate, additional_kinds=()):
     """Every numeric mention needs one source-local use, including repeats."""
     for reading in readings:

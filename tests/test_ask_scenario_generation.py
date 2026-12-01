@@ -63,7 +63,7 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     assert any("antecedent discourse group" in blocker for blocker in contextual.blockers)
     # The reusable physics pack adds the independently generatable
     # ask/physics-quantity surface to curated.
-    assert sum(item.supported for item in availability.values()) == 543
+    assert sum(item.supported for item in availability.values()) == 562
     for rule_id in (
         "ask/stated-equal-bill-person-modal",
         "ask/equal-itemized-bill-person-modal",
@@ -94,7 +94,7 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     assert availability["ask/measured-content-in-container-unit"].blockers == (
         "ask requires generated premise evidence; standalone realization is disabled",
     )
-    assert len(availability) == 589
+    assert len(availability) == 608
     assert {
         item.id for item in availability.values() if not item.supported
     } == {'ask/available-unit-assignments-with-vacancy',
@@ -187,6 +187,10 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     assert all(availability[ask_id].supported_modes == ()
                and availability[ask_id].blockers == ("no project-backed ask filler exists for unit",)
                for ask_id in unfilled_powered_units)
+    for ask_id in ("ask/neither-class-member-percentage", "ask/neither-named-group-percentage"):
+        assert availability[ask_id].supported
+        assert "ask_only" in availability[ask_id].supported_modes
+        assert not availability[ask_id].blockers
     unfilled_production = {"ask/measured-remainder-after-production-varieties"}
     unfilled_process_indices = {"ask/process-part-remainder-numeric-index",
                                 "ask/process-part-remainder-in-duration-numeric-index",
@@ -314,6 +318,70 @@ def test_core_complement_label_ask_is_independently_generatable(curated) -> None
 
     assert candidate.target_ask == "ask/how-many-of-collection-are-label"
     assert candidate.target_bindings["label"] in {"boys", "girls"}
+
+
+@pytest.mark.parametrize("named", [False, True], ids=["class", "named-pair"])
+@pytest.mark.parametrize(("act", "family", "first", "second", "first_share", "expected"), [
+    ("play", "sport", "soccer", "tennis", 50, 30),
+    ("play", "instrument", "violin", "piano", 60, 20),
+    ("own", "instrument", "pianos", "violins", 35, 45),
+    ("own", "vehicle", "cars", "bicycles", 40, 40),
+])
+def test_neither_asks_generate_independently_and_solve_with_evidence(
+    curated, named, act, family, first, second, first_share, expected,
+):
+    if named:
+        ask_id = "ask/neither-named-group-percentage"
+        objects = f"neither {first} nor {second}"
+        locks = {"first": f"neither {first}", "second": second}
+    else:
+        ask_id = "ask/neither-class-member-percentage"
+        objects = f"neither {family}"
+        locks = {"family": objects}
+
+    candidate = generate_ask_scenario(
+        curated, ask_id=ask_id, seed=2, scenario_mode="ask_only",
+        locked_bindings={**locks, "act": act, "population": "adults", "percentage": "percentage"},
+    )
+    assert candidate.question == f"What percentage of adults {act} {objects}?"
+    assert candidate.target_ask == ask_id
+    assert candidate.consumer == "two-set-remainder"
+    assert candidate.query["class"] == ("" if named else family)
+    singular = curated.registry.plural_to_singular
+    assert (candidate.query["first"], candidate.query["second"]) == (
+        (singular.get(first, first), singular.get(second, second)) if named else ("", "")
+    )
+    assert not candidate.premises
+    assert not candidate.answer["committed"]
+    # Reverse the order of the premises so the two names identify the groups.
+    evidence = f"25% of adults {act} {second}. {first_share}% {act} {first}. 5% {act} both. "
+    result = solve(evidence + candidate.question, curated.registry)
+    assert result.value == pytest.approx(expected)
+    assert result.deficiencies() == []
+
+
+@pytest.mark.parametrize(("ask_id", "locks"), [
+    ("ask/neither-class-member-percentage", {"act": "play", "family": "neither vehicle"}),
+    ("ask/neither-named-group-percentage", {"act": "play", "first": "neither piano", "second": "cars"}),
+    ("ask/neither-named-group-percentage", {"act": "own", "first": "neither cars", "second": "car"}),
+])
+def test_neither_ask_rejects_incompatible_or_repeated_groups(curated, ask_id, locks):
+    with pytest.raises(GenerationError):
+        generate_ask_scenario(curated, ask_id=ask_id, seed=2, locked_bindings=locks, max_attempts=1)
+
+
+def test_grammatical_modifiers_require_an_explicit_uncounted_noun_slot(curated):
+    from rulekit.data.schemas import MatchToken
+    from rulekit.generation.sample import _domain, _load_fixtures
+
+    reg = curated.registry
+    fixtures = _load_fixtures(curated.root)
+    for token in [
+        MatchToken(slot="noun", cat="membership_object", qualified=True, uncounted=True),
+        MatchToken(slot="noun", cat="membership_object", qualified=True, counted=True,
+                   qualifier_cat="negative_pair_modifier"),
+    ]:
+        assert all(filler.qualifier != "neither" for filler in _domain(token, reg, fixtures))
 
 
 def test_discourse_group_ask_generation_uses_real_antecedent_evidence(curated) -> None:
@@ -629,18 +697,19 @@ def test_factual_auxiliaries_and_declared_plural_surfaces_are_realizable(
     assert candidate.query["measure"] == "apple"
 
 
+@pytest.mark.parametrize("copula", ["is", "was"])
 def test_answerable_scenario_uses_one_generated_removal_minimal_premise(
-    curated,
+    curated, copula,
 ) -> None:
     candidate = generate_ask_scenario(
         curated,
         ask_id="ask/how-old-is",
         seed=42,
         scenario_mode="answerable",
-        locked_bindings={"verb": "is", "who": "Cato"},
+        locked_bindings={"verb": copula, "who": "Cato"},
     )
 
-    assert candidate.question == "How old is Cato?"
+    assert candidate.question == f"How old {copula} Cato?"
     assert candidate.answer_shape == "number"
     assert candidate.answer["committed"] is True
     assert candidate.minimal
@@ -675,7 +744,8 @@ def test_answerable_scenario_locks_normalized_counted_measure_identity(
     assert any(
         fact["type"] == "Quantity"
         and fact["fields"]["entity"] == "cato"
-        and fact["fields"]["measure"] == "apple"
+        # Distinct subtypes can have separate storage keys for the same item.
+        and fact["fields"]["measure"].split("[", 1)[0] == "apple"
         for premise in candidate.premises
         for fact in premise["facts"]
     )
@@ -817,6 +887,13 @@ def test_designer_exposes_separate_ask_routes_and_controls(curated) -> None:
     assert payload["target_ask"] == "ask/how-old-is"
     assert payload["scenario_mode"] == "missing_evidence"
     assert payload["reference_year"] == 2026
+
+    for ask_id in ("ask/neither-class-member-percentage", "ask/neither-named-group-percentage"):
+        generated = endpoint(AskGenerationBody(ask_id=ask_id, scenario_mode="ask_only", seed=2))
+        assert generated["target_ask"] == ask_id
+        assert " neither " in generated["question"]
+        assert (" nor " in generated["question"]) == bool(generated["query"]["second"])
+        assert not generated["premises"]
 
     html = Path("src/rulekit/server/static/index.html").read_text()
     script = Path("src/rulekit/server/static/app.js").read_text()

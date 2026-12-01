@@ -1,0 +1,140 @@
+"""Counts admitted from disjoint cohorts and complements of observed subsets."""
+from math import isclose
+
+from . import consumer
+from ..answer import Answer, AnswerAssumption
+from ..composition_evidence import closed_batch_rows, finish_batch_answer
+from ..evaluate import evaluate
+from ..rate_calculation import apply_ratio
+from ..resource_equations import resource_residual
+
+
+def _whole(value):
+    return value is not None and value >= 0 and isclose(value, round(value), abs_tol=1e-8, rel_tol=0)
+
+
+@consumer("screened-cohort-total")
+def admitted(ctx):
+    rows = closed_batch_rows(ctx, {"group-rejected": ("value", "fraction"), "entry-screening": ()})
+    if not rows:
+        return Answer("decline", None, "each rejection share needs its own complete cohort count")
+    groups = [r for r in rows if r.kind == "group-rejected"]
+    contexts = [r for r in rows if r.kind == "entry-screening"]
+    site = ctx.query.get("site")
+    if (not groups or len(contexts) > 1 or (site and (not contexts or contexts[0].measure != site))
+            or len({r.entity_ref for r in groups + contexts}) != 1
+            or len({r.container_ref for r in groups}) != len(groups)
+            or any(r.measure != ctx.query["measure"]
+                   or r.provenance.assumption or not _whole(r.value) for r in groups)):
+        return Answer("decline", None, "the groups must be distinct and screened for the requested event")
+    denied = [apply_ratio(r.fraction, 1, r.value, ctx.log, source="cohort-rejections") for r in groups]
+    if not all(_whole(v) for v in denied):
+        return Answer("decline", None, "the rejection shares must identify whole people in each cohort")
+    total = resource_residual([r.value for r in groups], denied, ctx.log, source="cohorts-admitted")
+    outcomes = AnswerAssumption(
+        "screening-complement", "The named groups are distinct, and everyone who was not denied got in.",
+        tuple(sorted({r.provenance.sentence for r in groups})),
+    )
+    return finish_batch_answer(ctx, rows, total, "sum the admitted members of each distinct cohort",
+                               assumptions=(outcomes,))
+
+
+@consumer("unseen-population")
+def unseen(ctx):
+    rows = closed_batch_rows(ctx, {"census-context": (), "visibility-partition": ("value",), "census-count": ("value",)})
+    if not rows:
+        return Answer("decline", None, "a complete visible share and its observed count are required")
+    partitions = [r for r in rows if r.kind == "visibility-partition"]
+    counts = [r for r in rows if r.kind == "census-count"]
+    contexts = [r for r in rows if r.kind == "census-context"]
+    if len(partitions) != 1 or len(counts) != 1 or len(contexts) > 1:
+        return Answer("decline", None, "the observation must identify one partition and one count")
+    p, count = partitions[0], counts[0]
+    if (not 0 < p.value <= 1 or not _whole(count.value) or p.measure != count.measure
+            or (p.entity and p.entity != count.entity)
+            or ctx.query.get("measure", "") not in ("", p.measure) or ctx.query["place"] != p.marker
+            or (count.container and count.container != p.container)
+            or not (p.attribute or count.container)
+            or any(r.entity_ref != count.entity_ref or r.measure != p.measure for r in contexts)):
+        return Answer("decline", None, "the count and the question must identify the same population and boundary")
+    total = apply_ratio(1, p.value, count.value, ctx.log, source="observed-share-to-whole")
+    if not _whole(total):
+        return Answer("decline", None, "the observed share implies a fractional population")
+    hidden = resource_residual([round(total)], [count.value], ctx.log, source="unseen-complement")
+    assumption = AnswerAssumption("complete-visible-count", "The observer counted all the visible members.",
+                                  (count.provenance.sentence,))
+    return finish_batch_answer(ctx, rows, hidden, "recover the whole from the visible share and subtract the visible count",
+                               assumptions=(assumption,))
+
+
+@consumer("two-set-remainder")
+def two_set_remainder(ctx):
+    if ctx.query.get("mode") == "membership":
+        return _membership_remainder(ctx)
+
+    rows = closed_batch_rows(ctx, {
+        "agent-count": ("value",),
+        "removal-share": lambda row: ("value", "per_member") if row.attribute == "counted" else ("value",),
+        "intersection-share": ("value",),
+    })
+    if not rows:
+        return Answer("decline", None, "the two effects and their overlap must refer to one population")
+    effects = [r for r in rows if r.kind == "removal-share"]
+    overlaps = [r for r in rows if r.kind == "intersection-share"]
+    supplies = [r for r in rows if r.kind == "agent-count"]
+    descriptor = ctx.query.get("descriptor")
+    if (len(effects) != 2 or {r.attribute for r in effects} != {"counted", "additional"}
+            or len(overlaps) != 1 or len(supplies) > 1
+            or any(r.entity != ctx.query["agents"] for r in effects)
+            or any(r.verb != effects[0].verb or r.measure != ctx.query["item"] for r in effects + overlaps)
+            or any(r.value != 2 or r.measure != ctx.query["agents"] for r in supplies)
+            or (descriptor and (not supplies or supplies[0].attribute != descriptor))
+            or overlaps[0].entity not in ("", ctx.query["agents"])
+            or any(r.provenance.assumption for r in rows)):
+        return Answer("decline", None, "both removals must identify the same target and treatment pair")
+    overlap = overlaps[0]
+    assumptions = ()
+    if overlap.attribute == "affected":
+        assumptions = (AnswerAssumption(
+            "whole-population-overlap",
+            "The overlap percentage is taken as a share of the entire original population.",
+            (overlap.provenance.sentence,),
+        ),)
+    return _complement_of_union(ctx, rows, effects, overlap, assumptions)
+
+
+def _membership_remainder(ctx):
+    rows = closed_batch_rows(ctx, {"membership-share": ("value",), "joint-membership-share": ("value",)})
+    if not rows:
+        return Answer("decline", None, "each membership share must have an identified source")
+    shares = [r for r in rows if r.kind == "membership-share"]
+    overlaps = [r for r in rows if r.kind == "joint-membership-share"]
+    # An omitted denominator inherits a previously stated population. A new
+    # explicit population changes the scope and cannot enter the same union.
+    population = rows[0].entity
+    groups = {r.measure for r in shares}
+    if (not population or len(shares) != 2 or len(groups) != 2 or len(overlaps) != 1
+            or ctx.query.get("population", "") not in ("", population)
+            or any(r.entity not in ("", population) or r.verb != ctx.query["verb"] for r in rows)):
+        return Answer("decline", None, "the two distinct groups and their overlap need the same population")
+    overlap = overlaps[0]
+    for first, second, family in ((overlap.container, overlap.acquisition, overlap.marker),
+                                  (ctx.query.get("first"), ctx.query.get("second"), ctx.query.get("class"))):
+        if ((first or second) and {first, second} != groups
+                or family and not all(ctx.reg.category_term_contains(family, group) for group in groups)):
+            return Answer("decline", None, "the overlap and question must identify the same two groups")
+    for broader, narrower in (shares, reversed(shares)):
+        if ctx.reg.category_term_contains(broader.measure, narrower.measure) and not isclose(overlap.value, narrower.value):
+            return Answer("decline", None, "an included group must lie entirely in the stated intersection")
+    return _complement_of_union(ctx, rows, shares, overlap)
+
+
+def _complement_of_union(ctx, rows, shares, overlap, assumptions=()):
+    a, b = (r.value for r in shares)
+    intersection = overlap.value
+    if not (0 <= intersection <= min(a, b) and max(a, b) <= 1 and a + b - intersection <= 1 + 1e-12):
+        return Answer("decline", None, "the stated intersection is incompatible with the two population shares")
+    value = evaluate("100 * (1 - a - b + overlap)", dict(a=a, b=b, overlap=intersection),
+                     ctx.log, source="complement-of-union")
+    return finish_batch_answer(ctx, rows, max(0, value), "subtract the union of the two shares from the population",
+                               assumptions=assumptions)

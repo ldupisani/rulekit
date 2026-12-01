@@ -94,6 +94,7 @@ attrs:
   year:
     common_year_days: 365
 categories:
+  color_variation_noun: {parent: attribute_class_noun}
   preference_attribute:
     parent: adjective
   intrinsic_attribute:
@@ -130,6 +131,7 @@ categories:
   individual_unit_attribute:
     parent: adjective
 members:
+  color_variation_noun: [shade]
   preference_attribute:
   - favorite
 

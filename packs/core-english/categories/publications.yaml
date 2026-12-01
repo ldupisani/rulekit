@@ -1,10 +1,12 @@
 format: rulekit/categories@1
 categories:
+  media_channel: {parent: noun}
   book:
     parent: inventory_item
   book_topic:
     parent: intrinsic_attribute
 members:
+  media_channel: [television, tv]
   book:
   - biography
   - book

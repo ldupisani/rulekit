@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field, fields, replace
+from .elapsed_time import elapsed_time
 from .reference_identity import reference_from_unit
 from .model import AllocationGroup, IndexedPathEvidence, MeasuredComponent, RegionEvidence
 from .reference_bindings import project_references
@@ -990,6 +991,8 @@ def _try_match_at(
     reg: Registry,
     slots: dict[str, Unit],
     consumed: list[int],
+    *,
+    followed_by_tokens: bool = False,
 ) -> int | None:
     """Match tokens against units from `start`; returns the next unit index
     after the match, or None. Skippable units may sit between tokens."""
@@ -998,13 +1001,27 @@ def _try_match_at(
         if token.opt is not None:
             sub_slots = dict(slots)
             sub_consumed = list(consumed)
-            end = _try_match_at(units, i, token.opt, reg, sub_slots, sub_consumed)
+            end = _try_match_at(units, i, token.opt, reg, sub_slots, sub_consumed,
+                                followed_by_tokens=followed_by_tokens or k + 1 < len(tokens))
             if end is not None:
                 slots.update(sub_slots)
                 consumed[:] = sub_consumed
                 i = end
             continue
-        while i < len(units) and units[i].sense() in SKIPPABLE_SENSES:
+        # A closed phrase owns its determiners. Starting inside the phrase
+        # would erase an unauthorized leading word from its evidence.
+        if token.elapsed_time and i and (
+            token.at_start or units[i - 1].uid not in consumed
+        ):
+            # A coordinated prefix must immediately follow a token explicitly
+            # matched by this clause. A floating retry cannot trim a modifier.
+            return None
+        if (token.elapsed_time and 0 < i < len(units)
+                and reg.word_in_category(_lemma_of(units[i]), "conditional_consequent_marker")
+                and any(reg.word_in_category(_lemma_of(u), "conditional_subordinator") for u in units[:i])):
+            # The consequent of a condition supplies no chronological link.
+            return None
+        while i < len(units) and not token.elapsed_time and units[i].sense() in SKIPPABLE_SENSES:
             if (
                 token.lit is not None
                 and token.consume_skipped
@@ -1054,8 +1071,13 @@ def _try_match_at(
             # exact-phrase matching into prefix matching, which is the
             # overclaim this flag exists to prevent.
             rest = tokens[k + 1:]
-            for end in range(len(units), i, -1):
+            stop = len(units)
+            if token.elapsed_time:
+                stop = min(stop, i + reg.elapsed_time_max_units)
+            for end in range(stop, i, -1):
                 captured = tuple(units[i:end])
+                if token.elapsed_time and elapsed_time(captured, reg) is None:
+                    continue
                 if token.enumeration_cat:
                     members = _category_enumeration(
                         captured, token.enumeration_cat, reg,
@@ -1067,7 +1089,9 @@ def _try_match_at(
                         continue
                 if not any(u.sense() not in SKIPPABLE_SENSES for u in captured):
                     continue  # a span must capture something meaningful
-                if not rest and any(
+                # A closed elapsed phrase at the end of an optional group can
+                # precede its parent's next token, e.g. subject [delay] verb.
+                if not rest and not (token.elapsed_time and followed_by_tokens) and any(
                     u.sense() not in SKIPPABLE_SENSES for u in units[end:]
                 ):
                     continue  # final span: nothing meaningful may trail it
@@ -1106,7 +1130,8 @@ def _try_match_at(
                     continue
                 sub_slots = dict(slots)
                 sub_consumed = list(consumed) + [u.uid for u in captured]
-                tail = _try_match_at(units, end, rest, reg, sub_slots, sub_consumed)
+                tail = _try_match_at(units, end, rest, reg, sub_slots, sub_consumed,
+                                     followed_by_tokens=followed_by_tokens)
                 if tail is None:
                     continue
                 sub_slots[token.slot] = captured  # type: ignore[assignment]
@@ -1130,6 +1155,8 @@ def _try_match_at(
             ):
                 return None  # repeated slot must bind the same lemma
             slots[name] = unit
+        if token.lookahead:
+            return i if consumed else None
         consumed.append(unit.uid)
         i += 1
     return i
@@ -1141,6 +1168,40 @@ def match_sequence(
     """First (leftmost) match of a token sequence anywhere in the sentence."""
     matches = match_all(reading, tokens, reg, limit=1)
     return matches[0] if matches else None
+
+
+def _context_roles(prefix, tokens, slots, reg):
+    """Borrow roles from the original clause without claiming any of its words."""
+    if not prefix:
+        return False
+    roles = {"antecedent": prefix[-1]}
+    if any(t.context_role != "antecedent" for t in tokens):
+        # A single affirmative subject–predicate head controls its participle.
+        # Additional predicates, negation, coordination and clause boundaries
+        # prevent a unique attachment. Nominal and prepositional objects can vary.
+        words = [u for u in prefix if u.sense() != "article"]
+        if len(words) < 2:
+            return False
+        subject, predicate, *complements = words
+        if (predicate.sense() != "verb"
+                or not is_finite_verb_form(predicate.features["fold"], _lemma_of(predicate), reg)
+                or not any(o.need == "subject" and o.target is subject for o in predicate.obligations())
+                or any(not (u.sense() in {"noun", "name", "preposition"}
+                            or u.sense() is None and "noun" in u.senses()) for u in complements)):
+            return False
+        roles.update(matrix_subject=subject, matrix_predicate=predicate)
+    for token in tokens:
+        unit = roles[token.context_role]
+        if unit is None or unit not in prefix:
+            return False
+        index = prefix.index(unit)
+        if (token.context_role == "antecedent" and index and prefix[index - 1].sense() == "conjunction"
+                or not _slot_ok(unit, token, reg)
+                or not _referential_slot_ok(prefix, index, unit, token, reg)
+                or token.referential and not reference_from_unit(unit).resolved):
+            return False
+        slots[token.slot] = unit
+    return True
 
 
 def match_all(
@@ -1158,6 +1219,13 @@ def match_all(
     local rule to see both links in an adjacent chain such as N-P-N-P-N.
     """
     units = reading.units
+    role_tokens = ()
+    if tokens and tokens[0].context_role:
+        role_count = next((i for i, t in enumerate(tokens) if not t.context_role), len(tokens))
+        role_tokens = tokens[:role_count]
+        tokens = tokens[role_count:]
+        if not tokens:
+            return []
     unit_index = {unit.uid: index for index, unit in enumerate(units)}
     out: list[Match] = []
     start = 0
@@ -1168,6 +1236,8 @@ def match_all(
             consumed: list[int] = []
             end = _try_match_at(units, begin, tokens, reg, slots, consumed)
             if end is not None:
+                if role_tokens and not _context_roles(units[:unit_index[consumed[0]]], role_tokens, slots, reg):
+                    continue
                 matched_here = (
                     Match(rule=None, slots=slots, consumed=tuple(consumed)),
                     end,
@@ -2452,6 +2522,14 @@ def _build_fact(
         )
     kwargs = {}
     for key, raw in emit_fields.items():
+        if isinstance(raw, str) and raw.endswith(".event_id}"):
+            binding = _TEMPLATE.fullmatch(raw)
+            if binding and binding.group(2) == "event_id":
+                predicate = slots.get(binding.group(1))
+                if not isinstance(predicate, Unit):
+                    return None
+                kwargs[key] = f"s{provenance.sentence}:u{predicate.uid}"
+                continue
         # Quantity is numeric for a priced expenditure, but names a dimension
         # in other fact contracts (for example physics).
         numeric = key in _NUMERIC_FIELDS or (cls is Expenditure and key == "quantity")
@@ -2549,11 +2627,14 @@ def _event_attribution(roles, slots, reading, reg) -> EventAttribution | None:
     )
     return EventAttribution(
         predicate=_lemma_of(predicate),
+        event_kind=roles.event_kind,
         position=predicate.span[0],
         actor=reference_from_unit(actor) if actor is not None else None,
         actor_span=actor.span if actor is not None else None,
         actor_indefinite=actor_indefinite,
         subject=reference_from_unit(subject) if subject is not None else None,
+        elapsed_time=(elapsed_time(slots[roles.elapsed_time], reg, roles.elapsed_anchors)
+                      if roles.elapsed_time in slots else None),
         reason_span=reason_span,
         reason_actor=reference_from_unit(reason_actor) if reason_actor is not None else None,
         reason_predicate=_lemma_of(reason_predicate) if reason_predicate is not None else None,

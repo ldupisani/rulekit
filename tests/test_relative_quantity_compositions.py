@@ -156,6 +156,14 @@ CASES = {
 }
 
 
+def test_lexical_journey_modifier_preserves_period_collection(registry):
+    text, expected, _ = CASES["photo-deposit"]
+    text = text.replace("They took", "On a two-day trip to London, they took")
+    result = solve(text, registry)
+    assert result.value == expected, result.answer.reason
+    assert not result.deficiencies()
+
+
 @pytest.mark.parametrize("family", CASES)
 def test_relative_quantity_compositions(registry, family):
     question, answer, assumption = CASES[family]

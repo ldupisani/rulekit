@@ -97,3 +97,15 @@ def test_atomic_verb_preserves_lemma_and_stated_agreement(project, surface, numb
     assert phrase.sense() == "verb"
     assert phrase.features["lemma"] == "listen to"
     assert phrase.features.get("number") == number
+
+
+def test_retention_is_licensed_by_the_whole_idiom(project):
+    reg = project.registry
+    for surface in ("take home", "takes home", "taking home", "took home", "taken home"):
+        verb, = analyze(surface, reg).units
+        assert verb.features["lemma"] == "take home"
+        assert reg.word_in_category(surface, "retention_action")
+    assert not reg.word_in_category("take", "retention_action")
+    utterance = analyze("Nora took a book home.", reg)
+    assert any(u.features.get("lemma") == "take" for u in utterance.units)
+    assert all(u.features.get("lemma") != "take home" for u in utterance.units)

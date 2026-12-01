@@ -1,0 +1,134 @@
+format: rulekit/rules@1
+templates:
+  named-group-rejections:
+    parameters:
+      continuation: []
+      extra_quantities: []
+      extra_senses: []
+      extra_evidence: []
+    rule:
+      phase: read
+      independent_clause: true
+      match:
+        sentence:
+        - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
+        - {slot: denied, cat: entry_denial_action, finite_form: true}
+        - {slot: fraction1, type: fraction, fraction_positive: true, fraction_within_whole: true}
+        - opt:
+          - {lit: of, consume_skipped: true}
+        - {slot: group1, cat: cohort_member, counted: true, bare: true}
+        - {lit: from, consume_skipped: true}
+        - {slot: source1, type: name}
+        - {parameter: continuation}
+        - {lit: ., consume_skipped: true}
+      satisfies:
+        denied: [subject]
+      consumes:
+      - denied
+      - fraction1
+      - group1
+      - {parameter: extra_quantities}
+      disambiguates:
+      - denied
+      - group1
+      - {parameter: extra_senses}
+      emits:
+      - {fact: batch_evidence, kind: group-rejected, entity: '{who}', measure: '{group1}', value: group1, position: '{group1.span_start}',
+        fraction: fraction1, container: '{source1}'}
+      - {parameter: extra_evidence}
+variants:
+- {id: arithmetic/group-entry-rejections-single, template: named-group-rejections}
+- id: arithmetic/group-entry-rejections-pair
+  template: named-group-rejections
+  arguments:
+    continuation:
+    - {lit: and, consume_skipped: true}
+    - {slot: fraction2, type: fraction, fraction_positive: true, fraction_within_whole: true}
+    - opt:
+      - {lit: of, consume_skipped: true}
+    - {slot: group2, cat: cohort_member, counted: true, bare: true}
+    - {lit: from, consume_skipped: true}
+    - {slot: source2, type: name}
+    extra_quantities: [fraction2, group2]
+    extra_senses: [group2]
+    extra_evidence:
+    - {fact: batch_evidence, kind: group-rejected, entity: '{who}', measure: '{group2}', value: group2, position: '{group2.span_start}',
+      fraction: fraction2, container: '{source2}'}
+- id: arithmetic/group-entry-rejections-list
+  template: named-group-rejections
+  arguments:
+    continuation:
+    - {lit: ',', consume_skipped: true}
+    - {slot: fraction2, type: fraction, fraction_positive: true, fraction_within_whole: true}
+    - opt:
+      - {lit: of, consume_skipped: true}
+    - {slot: group2, cat: cohort_member, counted: true, bare: true}
+    - {lit: from, consume_skipped: true}
+    - {slot: source2, type: name}
+    - opt:
+      - {lit: ',', consume_skipped: true}
+    - {lit: and, consume_skipped: true}
+    - {slot: fraction3, type: fraction, fraction_positive: true, fraction_within_whole: true}
+    - opt:
+      - {lit: of, consume_skipped: true}
+    - {slot: group3, cat: cohort_member, counted: true, bare: true}
+    - {lit: from, consume_skipped: true}
+    - {slot: source3, type: name}
+    extra_quantities: [fraction2, group2, fraction3, group3]
+    extra_senses: [group2, group3]
+    extra_evidence:
+    - {fact: batch_evidence, kind: group-rejected, entity: '{who}', measure: '{group2}', value: group2, position: '{group2.span_start}',
+      fraction: fraction2, container: '{source2}'}
+    - {fact: batch_evidence, kind: group-rejected, entity: '{who}', measure: '{group3}', value: group3, position: '{group3.span_start}',
+      fraction: fraction3, container: '{source3}'}
+rules:
+- id: arithmetic/event-entry-screening
+  phase: read
+  match:
+    sentence:
+    - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
+    - {slot: be, cat: singular_copula}
+    - {slot: check, cat: screening_activity, present_participle: true}
+    - {slot: document, cat: screening_document, uncounted: true}
+    - {lit: to, consume_skipped: true}
+    - {slot: enter, cat: entry_motion_action}
+    - {lit: into, consume_skipped: true}
+    - {slot: site, cat: entry_event, uncounted: true}
+    - {lit: ., consume_skipped: true}
+  satisfies:
+    be: [subject]
+    check: [subject]
+    enter: [subject]
+  consumes: [be, check, document, enter, site]
+  disambiguates: [be, check, document, enter, site]
+  emits:
+  - {fact: batch_evidence, kind: entry-screening, entity: '{who}', measure: '{site}', value: 0, position: '{who.span_start}'}
+asks:
+- id: ask/admitted-group-count
+  match:
+    question:
+    - {lit: how, consume_skipped: true, at_start: true}
+    - {lit: many, consume_skipped: true}
+    - {slot: group, cat: cohort_member, uncounted: true, bare: true}
+    - {slot: enter, cat: entry_motion_action, finite_form: true}
+    - {lit: into, consume_skipped: true}
+    - {slot: site, cat: entry_event, uncounted: true, bare: true}
+    - {lit: '?', consume_skipped: true}
+  satisfies:
+    enter: [subject]
+  disambiguates: [group, enter, site]
+  resolves: {consumer: screened-cohort-total, measure: '{group}', site: '{site}'}
+- id: ask/admitted-group-without-site
+  match:
+    question:
+    - {lit: how, consume_skipped: true, at_start: true}
+    - {lit: many, consume_skipped: true}
+    - {slot: group, cat: cohort_member, uncounted: true, bare: true}
+    - {slot: enter, cat: entry_motion_action, finite_form: true}
+    - {slot: particle, cat: entry_particle}
+    - {lit: '?', consume_skipped: true}
+  satisfies:
+    enter: [subject]
+    particle: [object]
+  disambiguates: [group, enter, particle]
+  resolves: {consumer: screened-cohort-total, measure: '{group}'}

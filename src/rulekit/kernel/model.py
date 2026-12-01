@@ -158,7 +158,7 @@ class Decision:
 
 def _jsonable(value: Any) -> Any:
     """Best-effort JSON projection for trace serialization."""
-    if isinstance(value, (ReferenceIdentity, ItemClassReference)):
+    if isinstance(value, (ReferenceIdentity, ItemClassReference, EventAttribution, ElapsedTime)):
         return value.to_dict()
     if isinstance(value, dict):
         return {k: _jsonable(v) for k, v in value.items()}
@@ -187,6 +187,23 @@ def _jsonable(value: Any) -> Any:
 
 
 @dataclass(frozen=True)
+class ElapsedTime:
+    """A relative interval with source spans and candidate predicate positions."""
+
+    precision: str
+    unit: str | None
+    amount: float | None
+    phrase: str
+    span: tuple[int, int]
+    anchor_kinds: tuple[str, ...] = field(repr=False)
+    candidates: tuple[tuple[int, int], ...] = ()
+    anchor: tuple[int, int] | None = None
+
+    def to_dict(self):
+        return {key: _jsonable(value) for key, value in vars(self).items() if key != "anchor_kinds"}
+
+
+@dataclass(frozen=True)
 class EventAttribution:
     """An occurrence's stated participant and explanation, with source spans."""
 
@@ -200,6 +217,12 @@ class EventAttribution:
     reason_actor: ReferenceIdentity | None = None
     reason_predicate: str | None = None
     reason_entities: tuple[ReferenceIdentity, ...] = ()
+    elapsed_time: ElapsedTime | None = None
+    event_kind: str | None = None
+
+    def to_dict(self):
+        return {key: _jsonable(value) for key, value in vars(self).items()
+                if key not in ("elapsed_time", "event_kind") or value is not None}
 
 
 @dataclass(frozen=True)
@@ -241,6 +264,16 @@ class Provenance:
 @dataclass(frozen=True)
 class Fact:
     provenance: Provenance
+
+    @property
+    def event_position(self) -> tuple[int, int] | None:
+        attribution = self.provenance.attribution
+        return (self.provenance.sentence, attribution.position) if attribution else None
+
+    @property
+    def elapsed_time(self) -> ElapsedTime | None:
+        attribution = self.provenance.attribution
+        return attribution.elapsed_time if attribution else None
 
     def key(self) -> tuple:
         """Identity for conflict adjudication: facts with the same key but
@@ -1261,13 +1294,15 @@ class InventoryWithdrawal(Fact):
     standard_item: str = ""
     standard_qualifier: str = ""
 
+    recipient: str = ""
+
     def key(self):
         return ("inventory-withdrawal", self.actor, self.item, self.qualifier,
                 self.provenance.sentence)
 
     def value_part(self):
         return (self.value, self.factor, self.standard_actor, self.standard_item,
-                self.standard_qualifier)
+                self.standard_qualifier, self.recipient)
 
 
 @dataclass(frozen=True)
@@ -1755,8 +1790,8 @@ class ItemClassReference:
 
     def to_dict(self):
         return {"item": self.item.to_dict(), "participant": self.participant.to_dict(),
-                "predicate": self.predicate, "target": dict(vars(self.target)),
-                "antecedents": [dict(vars(source)) for source in self.antecedents]}
+                "predicate": self.predicate, "target": _jsonable(vars(self.target)),
+                "antecedents": [_jsonable(vars(source)) for source in self.antecedents]}
 
 
 @dataclass(frozen=True)

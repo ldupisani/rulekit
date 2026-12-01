@@ -1,0 +1,158 @@
+format: rulekit/rules@1
+rules:
+- id: arithmetic/personal-task-duration
+  phase: read
+  match:
+    sentence:
+    - {slot: person, type: name, at_start: true}
+    - {lit: can, consume_skipped: true}
+    - {slot: act, cat: care_activity}
+    - {slot: owner, cat: possessive_determiner}
+    - {slot: target, cat: routine_target, uncounted: true}
+    - {lit: in, consume_skipped: true}
+    - {slot: time, cat: duration_measure, counted: true, bare: true}
+    - {lit: ., consume_skipped: true}
+  references: {owner: person}
+  satisfies:
+    act: [subject]
+  consumes: [act, owner, target, time]
+  disambiguates: [act, owner, target, time]
+  emits:
+  - {fact: batch_evidence, kind: task-duration, entity: '{person}', measure: '{time}', value: time, position: '{time.span_start}',
+      container: '{target}', verb: '{act}'}
+- id: arithmetic/compared-personal-task-durations
+  phase: read
+  match:
+    sentence:
+    - {slot: person, type: name, at_start: true}
+    - {lit: takes, consume_skipped: true}
+    - {slot: delta, cat: duration_measure, counted: true, bare: true}
+    - {lit: more, consume_skipped: true}
+    - {lit: than, consume_skipped: true}
+    - {slot: standard, type: name}
+    - {lit: to, consume_skipped: true}
+    - {slot: act, cat: care_activity}
+    - {slot: owner, cat: possessive_determiner}
+    - {slot: target, cat: routine_target, uncounted: true}
+    - {slot: join, cat: routine_comparison_link}
+    - {slot: other, type: name}
+    - {lit: can, consume_skipped: true}
+    - {slot: action, cat: care_activity}
+    - {slot: poss, cat: possessive_determiner}
+    - {slot: object, cat: routine_target, uncounted: true}
+    - {slot: speed, cat: duration_measure, counted: true, bare: true}
+    - {lit: more, consume_skipped: true}
+    - {slot: quickly, cat: speed_adverb}
+    - {lit: than, consume_skipped: true}
+    - {slot: previous, type: name}
+    - {lit: ., consume_skipped: true}
+  references: {owner: person, poss: other}
+  satisfies:
+    act: [subject]
+    action: [subject]
+  consumes: [delta, act, owner, target, join, action, poss, object, speed, quickly]
+  disambiguates: [delta, act, owner, target, join, action, poss, object, speed, quickly]
+  emits:
+  - {fact: batch_evidence, kind: task-difference, entity: '{person}', measure: '{delta}', value: delta, position: '{delta.span_start}',
+    marker: '{standard}', container: '{target}', verb: '{act}', sign: 1}
+  - {fact: batch_evidence, kind: task-difference, entity: '{other}', measure: '{speed}', value: speed, position: '{speed.span_start}',
+    marker: '{previous}', container: '{object}', verb: '{action}', sign: -1}
+- id: arithmetic/additional-personal-task-duration
+  phase: read
+  independent_clause: true
+  match:
+    sentence:
+    - {slot: person, type: name, at_start: true}
+    - {lit: takes, consume_skipped: true}
+    - {slot: delta, cat: duration_measure, counted: true, bare: true}
+    - {lit: more, consume_skipped: true}
+    - {lit: than, consume_skipped: true}
+    - {slot: standard, type: name}
+    - {lit: to, consume_skipped: true}
+    - {slot: act, cat: care_activity}
+    - {slot: owner, cat: possessive_determiner}
+    - {slot: target, cat: routine_target, uncounted: true}
+    - {lit: ., consume_skipped: true}
+  references: {owner: person}
+  satisfies:
+    act: [subject]
+  consumes: [delta, act, owner, target]
+  disambiguates: [delta, act, owner, target]
+  emits:
+  - {fact: batch_evidence, kind: task-difference, entity: '{person}', measure: '{delta}', value: delta, position: '{delta.span_start}',
+    marker: '{standard}', container: '{target}', verb: '{act}', sign: 1}
+- id: arithmetic/reduced-personal-task-duration
+  phase: read
+  independent_clause: true
+  match:
+    sentence:
+    - {slot: other, type: name, at_start: true}
+    - {lit: can, consume_skipped: true}
+    - {slot: action, cat: care_activity}
+    - {slot: poss, cat: possessive_determiner}
+    - {slot: object, cat: routine_target, uncounted: true}
+    - {slot: speed, cat: duration_measure, counted: true, bare: true}
+    - {lit: more, consume_skipped: true}
+    - {slot: quickly, cat: speed_adverb}
+    - {lit: than, consume_skipped: true}
+    - {slot: previous, type: name}
+    - {lit: ., consume_skipped: true}
+  references: {poss: other}
+  satisfies:
+    action: [subject]
+  consumes: [action, poss, object, speed, quickly]
+  disambiguates: [action, poss, object, speed, quickly]
+  emits:
+  - {fact: batch_evidence, kind: task-difference, entity: '{other}', measure: '{speed}', value: speed, position: '{speed.span_start}',
+    marker: '{previous}', container: '{object}', verb: '{action}', sign: -1}
+- id: arithmetic/shared-personal-task-recurrence
+  phase: read
+  question_assumption: true
+  match:
+    sentence:
+    - {slot: people, cat: discourse_subject_group_pronoun, at_start: true}
+    - {lit: have, consume_skipped: true}
+    - {lit: to, consume_skipped: true}
+    - {slot: act, cat: care_activity}
+    - {slot: owner, cat: possessive_determiner}
+    - {slot: target, cat: routine_target, uncounted: true}
+    - {slot: repeats, type: multiplier}
+    - {lit: a, consume_skipped: true}
+    - {slot: period, cat: reporting_period_unit, uncounted: true, bare: true}
+    - {lit: ., consume_skipped: true}
+  satisfies:
+    people: [refers]
+    act: [subject]
+    owner: [refers]
+  consumes: [people, act, owner, target, repeats, period]
+  disambiguates: [people, act, owner, target, period]
+  emits:
+  - {fact: batch_evidence, kind: task-recurrence, entity: '', measure: '{target}', value: repeats, position: '{repeats.span_start}',
+    marker: '{period}', verb: '{act}'}
+asks:
+- id: ask/group-personal-time-per-period
+  match:
+    question:
+    - {lit: how, consume_skipped: true, at_start: true}
+    - {lit: many, consume_skipped: true}
+    - {slot: unit, cat: duration_measure, uncounted: true, bare: true}
+    - {lit: do, consume_skipped: true}
+    - {slot: all, cat: group_total_quantifier}
+    - {slot: participants, type: number, standalone: true}
+    - {slot: spend, cat: spend_verb}
+    - {slot: activity, cat: care_activity, present_participle: true}
+    - {slot: owner, cat: plural_possessive_determiner}
+    - {slot: target, cat: routine_target, uncounted: true}
+    - {slot: each, cat: distributive_quantifier}
+    - {slot: period, cat: reporting_period_unit, uncounted: true, bare: true}
+    - {lit: '?', consume_skipped: true}
+  satisfies:
+    all: [collection]
+    participants: [quantifies]
+    spend: [subject]
+    activity: [subject]
+    owner: [refers]
+    each: [collection]
+  disambiguates: [unit, all, spend, activity, owner, target, each, period]
+  resolves: {consumer: group-task-time, unit: '{unit}', size: '{participants.value}', period: '{period}', verb: '{activity}',
+      target: '{target}'}

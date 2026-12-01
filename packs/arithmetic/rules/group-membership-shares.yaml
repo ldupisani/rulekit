@@ -1,0 +1,137 @@
+format: rulekit/rules@1
+templates:
+  population-membership-statement:
+    parameters:
+      object_phrase: [{slot: object, cat: membership_object, uncounted: true, bare: true}]
+      compatibility:
+      - verb_roles_compatible: {verb: act, roles: {theme: [object]}, frame_categories: &membership_frames [play_action, ownership_state], require_declared_frame: true}
+      kind: membership-share
+      measure: '{object}'
+      class_name: ''
+      first: ''
+      second: ''
+      selections: [object]
+      obligations: {act: [subject]}
+    rule:
+      phase: read
+      independent_clause: true
+      question_assumption: true
+      match:
+        sentence:
+        - {slot: share, type: fraction, fraction_within_whole: true, at_start: true}
+        - opt:
+          - {lit: of, consume_skipped: true}
+          - {slot: population, cat: cohort_member, uncounted: true, bare: true, number: plural}
+        - {slot: act, cat: membership_predicate, bare_form: true}
+        - {parameter: object_phrase}
+        - {lit: ., consume_skipped: true}
+      where: {parameter: compatibility}
+      satisfies: {parameter: obligations}
+      consumes: [share, population, act, {parameter: selections}]
+      disambiguates: [population, act, {parameter: selections}]
+      emits:
+      - fact: batch_evidence
+        kind: {parameter: kind}
+        entity: '{population.optional}'
+        measure: {parameter: measure}
+        value: share
+        position: '{share.span_start}'
+        verb: '{act}'
+        marker: {parameter: class_name}
+        container: {parameter: first}
+        acquisition: {parameter: second}
+  neither-group-percentage:
+    parameters:
+      objects: [{lit: neither}]
+      compatibility: []
+      auxiliary: []
+      family: ''
+      first: ''
+      second: ''
+      obligations: {act: [subject]}
+    rule:
+      match:
+        question:
+        - {lit: what, at_start: true}
+        - {slot: percentage, cat: percentage_quantity_noun}
+        - opt:
+          - {lit: of}
+          - {slot: population, cat: cohort_member, uncounted: true, bare: true, number: plural}
+        - {parameter: auxiliary}
+        - {slot: act, cat: membership_predicate, bare_form: true}
+        - {parameter: objects}
+        - {lit: '?', consume_skipped: true}
+      where: {parameter: compatibility}
+      satisfies: {parameter: obligations}
+      resolves:
+        consumer: two-set-remainder
+        mode: membership
+        population: '{population.optional}'
+        verb: '{act}'
+        class: {parameter: family}
+        first: {parameter: first}
+        second: {parameter: second}
+variants:
+- {id: arithmetic/population-membership-share, template: population-membership-statement}
+- id: arithmetic/joint-membership-share
+  template: population-membership-statement
+  arguments:
+    kind: joint-membership-share
+    object_phrase:
+    - {slot: both, cat: joint_pair_quantifier}
+    - opt:
+      - {slot: family, cat: membership_class_name, uncounted: true, bare: true, number: plural}
+    measure: ''
+    compatibility: []
+    class_name: '{family.optional}'
+    selections: [both, family]
+    obligations: {act: [subject], both: [collection]}
+- id: arithmetic/named-joint-membership-share
+  template: population-membership-statement
+  arguments:
+    kind: joint-membership-share
+    object_phrase:
+    - opt:
+      - {slot: both, cat: joint_pair_quantifier}
+    - {slot: first, cat: membership_object, uncounted: true, bare: true}
+    - {lit: and, consume_skipped: true}
+    - {slot: second, cat: membership_object, uncounted: true, bare: true}
+    measure: ''
+    compatibility:
+    - verb_roles_compatible: {verb: act, roles: {theme: [first, second]}, frame_categories: *membership_frames, require_declared_frame: true}
+    first: '{first}'
+    second: '{second}'
+    selections: [both, first, second]
+    obligations: {act: [subject], both: [collection]}
+ask_variants:
+- {id: ask/neither-group-percentage, template: neither-group-percentage}
+- id: ask/neither-class-member-percentage
+  template: neither-group-percentage
+  arguments:
+    objects:
+    - {slot: family, cat: membership_class_name, uncounted: true, class_only: true, qualified: true, qualifier_cat: negative_pair_modifier, all_qualifiers: true, number: singular}
+    compatibility:
+    - verb_roles_compatible: {verb: act, roles: {theme_class: [family]}, frame_categories: *membership_frames, require_declared_frame: true}
+    family: '{family}'
+- id: ask/neither-named-group-percentage
+  template: neither-group-percentage
+  arguments:
+    objects:
+    - {slot: first, cat: membership_object, uncounted: true, class_only: true, qualified: true, qualifier_cat: negative_pair_modifier, all_qualifiers: true}
+    - {lit: nor}
+    - {slot: second, cat: membership_object, uncounted: true, bare: true, generation_all_numbers: true}
+    compatibility:
+    - distinct: [first, second]
+    - verb_roles_compatible: {verb: act, roles: {theme: [first, second]}, frame_categories: *membership_frames, require_declared_frame: true}
+    first: '{first}'
+    second: '{second}'
+- id: ask/percentage-in-neither-group
+  template: neither-group-percentage
+  arguments:
+    auxiliary: [{lit: do}, {slot: neg, cat: negation}]
+    objects:
+    - {slot: either, cat: alternative_pair_pronoun}
+    - opt:
+      - {slot: family, cat: membership_class_name, uncounted: true, bare: true, number: singular}
+    family: '{family.optional}'
+    obligations: {act: [subject], neg: [negates], either: [refers]}

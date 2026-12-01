@@ -742,8 +742,9 @@ def test_shared_stock_roster_partition_and_remainder_wording(reg, old, new):
     number(reg, pieces().replace(old, new), 7)
 
 
-def test_owner_can_take_the_unallocated_units_with_stated_assumption(reg):
-    text = pieces().replace("are left?", "can Nora take home?")
+@pytest.mark.parametrize("predicate", ["take home", "keep", "retain"])
+def test_owner_can_take_the_unallocated_units_with_stated_assumption(reg, predicate):
+    text = pieces().replace("are left?", f"can Nora {predicate}?")
     result = number(reg, text, 7)
     assert [a.id for a in result.answer.assumptions] == ["stock-holder-keeps-unallocated-units"]
     assert not solve(text.replace("can Nora", "can Iris"), reg).answer.committed

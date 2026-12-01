@@ -1,0 +1,111 @@
+format: rulekit/rules@1
+rules:
+- id: arithmetic/vertical-route-to-destination
+  phase: read
+  match:
+    sentence:
+    - {slot: site, cat: journey_destination, possessed: true, at_start: true}
+    - {slot: be, cat: singular_copula}
+    - {lit: on, consume_skipped: true}
+    - {slot: level, cat: vertical_level, uncounted: true, qualified: true, qualifier_cat: holder_ordinal}
+    - {lit: ',', consume_skipped: true}
+    - {lit: and, consume_skipped: true}
+    - {slot: subject, cat: anaphoric_person_subject}
+    - {lit: has, consume_skipped: true}
+    - {lit: to, consume_skipped: true}
+    - {slot: act, cat: journey_activity_verb}
+    - {lit: up, consume_skipped: true}
+    - {slot: length, cat: route_segment_unit, counted: true, bare: true}
+    - {lit: of, consume_skipped: true}
+    - {slot: path, cat: pedestrian_route, uncounted: true, bare: true}
+    - {lit: to, consume_skipped: true}
+    - {slot: arrive, cat: journey_goal_verb}
+    - {lit: to, consume_skipped: true}
+    - {slot: owner, cat: possessive_determiner}
+    - {slot: destination, cat: journey_destination, uncounted: true}
+    - {lit: ., consume_skipped: true}
+  where:
+  - same_lemma: [site, destination]
+  satisfies:
+    subject: [refers]
+    be: [subject]
+    act: [subject]
+    arrive: [subject]
+    owner: [refers]
+  consumes: [site, be, level, subject, act, length, path, arrive, owner, destination]
+  disambiguates: [site, be, level, subject, act, length, path, arrive, owner, destination]
+  emits:
+  - {fact: batch_evidence, kind: route-extent, entity: '{site.owner}', measure: '{length}', value: length, position: '{length.span_start}',
+    container: '{path}', attribute: '{level.qualifier}', marker: '{site}', verb: '{act}', acquisition: '{subject.surface}'}
+- id: arithmetic/periodic-directed-traversals
+  phase: read
+  match:
+    sentence:
+    - {lit: in, consume_skipped: true, at_start: true}
+    - {slot: period, cat: reporting_period_unit, uncounted: true}
+    - {lit: ',', consume_skipped: true}
+    - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
+    - {slot: go, cat: journey_start_verb, finite_form: true}
+    - {slot: upward, cat: ascent_particle}
+    - {slot: extent, cat: route_segment_unit, counted: true, bare: true}
+    - {lit: of, consume_skipped: true}
+    - {slot: path, cat: pedestrian_route, uncounted: true, bare: true}
+    - {slot: n, type: multiplier}
+    - opt:
+      - {lit: ',', consume_skipped: true}
+    - opt:
+      - {lit: and, consume_skipped: true}
+    - {slot: downward, cat: descent_particle}
+    - {slot: back, cat: route_segment_unit, counted: true, bare: true}
+    - {lit: of, consume_skipped: true}
+    - {slot: other, cat: pedestrian_route, uncounted: true, bare: true}
+    - {slot: m, type: multiplier}
+    - opt:
+      - {lit: ',', consume_skipped: true}
+      - {lit: and, consume_skipped: true}
+      - {slot: use, cat: conveyance_use, finite_form: true}
+      - {slot: conveyance, cat: alternative_conveyance, uncounted: true, bare: true}
+      - {slot: rest, cat: remnant, uncounted: true, bare: true}
+      - {lit: of, consume_skipped: true}
+      - {lit: the, consume_skipped: true}
+      - {lit: time, consume_skipped: true}
+    - {lit: ., consume_skipped: true}
+  where:
+  - same_lemma: [path, other]
+  - same_lemma: [extent, back]
+  satisfies:
+    go: [subject]
+    use: [subject]
+    downward: [object]
+  consumes: [period, go, upward, extent, path, n, downward, back, other, m, use, conveyance, rest]
+  disambiguates: [period, go, upward, extent, path, downward, back, other, use, conveyance, rest]
+  emits:
+  - {fact: batch_evidence, kind: traversal-count, entity: '{who}', measure: '{extent}', value: extent, position: '{extent.span_start}',
+    container: '{path}', marker: '{period}', verb: '{period.qualifier}', attribute: '{upward}', per_member: n}
+  - {fact: batch_evidence, kind: traversal-count, entity: '{who}', measure: '{back}', value: back, position: '{back.span_start}',
+      container: '{other}', marker: '{period}', verb: '{period.qualifier}', attribute: '{downward}', per_member: m, acquisition: '{conveyance.optional}'}
+asks:
+- id: ask/bidirectional-segment-count
+  match:
+    question:
+    - {lit: how, consume_skipped: true, at_start: true}
+    - {lit: many, consume_skipped: true}
+    - {slot: unit, cat: route_segment_unit, uncounted: true, bare: true}
+    - {lit: of, consume_skipped: true}
+    - {slot: path, cat: pedestrian_route, uncounted: true, bare: true}
+    - {lit: does, consume_skipped: true}
+    - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
+    - {slot: act, cat: journey_activity_verb}
+    - opt:
+      - {slot: upward, cat: ascent_particle}
+      - {lit: and, consume_skipped: true}
+      - {slot: downward, cat: descent_particle}
+    - {lit: in, consume_skipped: true}
+    - {slot: period, cat: reporting_period_unit, uncounted: true}
+    - {lit: '?', consume_skipped: true}
+  satisfies:
+    act: [subject]
+    downward: [object]
+  disambiguates: [unit, path, act, upward, downward, period]
+  resolves: {consumer: total-traversed-segments, entity: '{who}', unit: '{unit}', path: '{path}', period: '{period}',
+      period_description: '{period.qualifier}', verb: '{act}'}

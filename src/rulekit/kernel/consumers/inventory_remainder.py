@@ -6,25 +6,31 @@ from math import isfinite
 from . import consumer
 from ..model import InventoryScope, InventoryWithdrawal, Quantity
 from ..evaluate import evaluate
-from ..source_coverage import uncovered_document_units
+from ..source_coverage import uncovered_units, quantity_ledger_source_units
 from ..numeric_evidence import audit_numeric_mentions
 from ..resource_equations import resource_residual
 
 
 @consumer("inventory-remainder")
 def consume(ctx):
+    from ..answer import Answer
+    scopes = ctx.store.by_kind(InventoryScope)
+    if len(scopes) != 1 or scopes[0].container != ctx.query["container"]:
+        return Answer("decline", None, "one enumerated inventory must identify the requested holder")
+    return _remainder(ctx, scopes[0])
+
+
+def _remainder(ctx, scope, opening_covered=()):
     from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
 
     def decline(reason):
         return Answer("decline", None, reason)
 
-    scopes = list(ctx.store.by_kind(InventoryScope))
     amounts = list(ctx.store.by_kind(Quantity))
     withdrawals = list(ctx.store.by_kind(InventoryWithdrawal))
-    if len(scopes) != 1 or not amounts or not withdrawals:
+    if not amounts or not withdrawals:
         return decline("the remainder needs one enumerated inventory and explicit withdrawals")
-    scope = scopes[0]
-    if (scope.container != ctx.query["container"] or scope.item != ctx.query["item"]
+    if (scope.item != ctx.query["item"]
             or scope.provenance.assumption):
         return decline("the ask must identify the asserted opening inventory")
     expected = defaultdict(Counter)
@@ -42,11 +48,10 @@ def consume(ctx):
     # A list mixing independent facets can overlap (size versus colour,
     # for example). Only one declared attribute family licenses this
     # bounded partition; mere adjective syntax is not disjointness evidence.
-    families = [cat for cat in ctx.reg.attribute_compatibility
-                if all(ctx.reg.word_in_category(qualifier, cat) for _, qualifier in opening)]
-    if len(families) != 1:
+    if not ctx.reg.share_attribute_family(qualifier for _, qualifier in opening):
         return decline("inventory subtypes need one shared declared attribute family")
-    if uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed):
+    if any(uncovered_units(r, opening_covered if r.sentence_index == scope.provenance.sentence else ())
+           for r in ctx.premises) or uncovered_units(ctx.question, ctx.match.consumed):
         return decline("the inventory has an unread event, condition, or location")
     removed = defaultdict(list)
     for event in withdrawals:
@@ -88,3 +93,41 @@ def consume(ctx):
     detail = "; ".join(f"{qualifier}: {value:g} remaining" for (_, qualifier), value in remaining.items())
     return Answer("number", total, detail, proof=AnswerProof(node, (
         ProofStep("scoped-inventory-conservation", node, (scope, *amounts, *withdrawals), detail),)))
+
+
+@consumer("owned-inventory-remainder", applicable=lambda store: any(r.recipient for r in store.by_kind(InventoryWithdrawal)))
+def owned(ctx):
+    from dataclasses import replace
+    from ..answer import Answer, AnswerAssumption
+    from ..reference_bindings import referenced_forms_agree
+
+    scopes = ctx.store.by_kind(InventoryScope)
+    amounts = ctx.store.by_kind(Quantity)
+    events = ctx.store.by_kind(InventoryWithdrawal)
+    if (len(scopes) > 1 or not amounts or not events
+            or len(ctx.store.facts) != len(scopes) + len(amounts) + len(events)
+            or len({q.entity_ref for q in amounts}) != 1):
+        return Answer("decline", None, "one opening inventory must identify the giver")
+    first = amounts[0]
+    covered = ()
+    if scopes:
+        scope = scopes[0]
+    else:
+        scope = InventoryScope(first.provenance, first.entity, ctx.query["item"])
+        reading = next(r for r in ctx.premises if r.sentence_index == first.provenance.sentence)
+        covered = quantity_ledger_source_units(reading, amounts, ctx.reg)
+        if not covered or not ctx.reg.word_in_category(first.verb, "possession_state"):
+            return Answer("decline", None, "the opening must enumerate the holder's subtypes")
+    if (first.entity != scope.container or any(r.actor != scope.container or not r.recipient or r.recipient == r.actor for r in events)
+            or ctx.query.get("container", scope.container) != scope.container):
+        return Answer("decline", None, "the question must concern the holder who gave away the items")
+    form = ctx.query.get("subject_form")
+    if form and not referenced_forms_agree(ctx.premises, first.entity_ref, ctx.reg, additional=(form,)):
+        return Answer("decline", None, "the returning subject must identify the giver")
+    answer = _remainder(ctx, scope, covered)
+    if answer.committed and form:
+        return replace(answer, assumptions=(AnswerAssumption(
+            "continuing-inventory-holder", f"“{form}” refers to {scope.container}, the person giving away the items.",
+            (first.provenance.sentence, ctx.question.sentence_index),
+        ),))
+    return answer

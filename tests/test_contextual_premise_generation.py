@@ -41,12 +41,16 @@ def project():
 
 def test_curated_premise_generation_inventory(curated_availability) -> None:
     rows = curated_availability.values()
-    assert len(rows) == 1167
-    assert sum(item.supported for item in rows) == 1039
+    assert len(rows) == 1228
+    assert sum(item.supported for item in rows) == 1091
     blocked = {item.id for item in rows if not item.supported}
-    assert len(blocked) == 128
+    assert len(blocked) == 137
     assert all(not item.blockers or item.id in blocked for item in rows)
     assert blocked == SAFETY_RULES | {
+        "arithmetic/before-named-encounter",
+        "arithmetic/before-named-encounter-with-role",
+        "arithmetic/purchase-site",
+        "arithmetic/relative-purchase-target",
         "arithmetic/collective-companions-measurements",
         "arithmetic/collective-companions-measurements-planned",
         "arithmetic/counted-companions-measurements",
@@ -76,6 +80,7 @@ def test_curated_premise_generation_inventory(curated_availability) -> None:
         "arithmetic/affiliated-recipient-groups",
         "arithmetic/affine-recipient-transfer",
         "arithmetic/collected-qualified-nested-population",
+        "arithmetic/associated-stock-comparison-named-or-implicit",
         "arithmetic/coordinated-qualified-relative-stock-associated-fraction",
         "arithmetic/coordinated-qualified-relative-stock-associated-multiplier",
         "arithmetic/cut-measured-region-continuation",
@@ -158,6 +163,10 @@ def test_curated_premise_generation_inventory(curated_availability) -> None:
         "arithmetic/relative-recipient-transfer",
         "arithmetic/scheduled-unit-count",
         "arithmetic/stock-section-counted-list",
+        "arithmetic/fronted-stock-section-counted-list",
+        "arithmetic/counted-stock-movement",
+        "arithmetic/fronted-counted-stock-movement",
+        "arithmetic/sequenced-section-remaining-list",
         "arithmetic/threshold-share",
         "arithmetic/threshold-share-reported",
         "arithmetic/threshold-share-unindexed",

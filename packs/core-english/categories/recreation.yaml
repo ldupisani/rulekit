@@ -1,5 +1,11 @@
 format: rulekit/categories@1
 categories:
+  playable_activity: {parent: timed_activity_object, includes: [sport, board_game, musical_instrument]}
+  play_action:
+    parent: membership_predicate
+    explicit_frame_only: true
+    selectional_roles: {theme: playable_activity, theme_class: playable_class_name}
+  instrument: {parent: noun, includes: [musical_instrument]}
   sport:
     parent: timed_activity_object
   board_game:
@@ -12,10 +18,12 @@ categories:
   product_style_attribute:
     parent: adjective
 members:
+  play_action: [play, plays, played, playing]
   sport:
   - softball
   - basketball
   - baseball
+  - tennis
   - soccer
   - volleyball
   board_game:

@@ -125,10 +125,23 @@ def _successive_duration(ctx, total, first, rate1, rate2):
 def _crew_process_duration(ctx):
     rows = list(ctx.store.by_kind(BatchEvidence))
     targets = [row for row in rows if row.kind == 'crew-process-target']
-    expansions = [row for row in rows if row.kind == 'crew-process-expansion']
+    expansions = [row for row in rows if row.kind in {'crew-process-expansion', 'crew-joining-participants'}]
+    if len(expansions) == 1 and expansions[0].elapsed_time and expansions[0].elapsed_time.anchor is None:
+        return Answer('decline', None, 'the crew change needs one identifiable starting event for its elapsed interval')
     if len(rows) != 2 or len(targets) != 1 or len(expansions) != 1:
         return Answer('decline', None, 'the process needs one stated target and one crew change')
     target, expansion = targets[0], expansions[0]
+    timing = expansion.elapsed_time
+    if expansion.kind == 'crew-joining-participants':
+        if timing is None or timing.anchor is None or timing.anchor != target.event_position:
+            return Answer('decline', None, 'the elapsed interval needs an identifiable starting event')
+        if timing.precision != 'exact':
+            return Answer('decline', None, 'the crew change needs an exact elapsed duration')
+        amount, unit, joining = timing.amount, timing.unit, expansion.value
+        expansion_operands = [joining]
+    else:
+        amount, unit, joining = expansion.value, expansion.measure, expansion.per_member
+        expansion_operands = [amount, joining]
     process = ctx.query_reference('process')
     count = len(target.members)
     if (
@@ -138,19 +151,19 @@ def _crew_process_duration(ctx):
         or not anaphoric_forms_agree([expansion.marker], 'plural', ctx.reg)
         or expansion.provenance.sentence <= target.provenance.sentence
         or any(row.provenance.assumption for row in rows)
-        or not float(expansion.per_member).is_integer() or expansion.per_member <= 0
+        or not float(joining).is_integer() or joining <= 0
         or target.per_member <= 0 or target.value <= 0
         or not closed_evidence(
-            ctx, rows, [(target, [target.value, target.per_member]), (expansion, [expansion.value, expansion.per_member])]
+            ctx, rows, [(target, [target.value, target.per_member]), (expansion, expansion_operands)]
         )
     ):
         return Answer('decline', None, 'the rate and joining participants must describe the same complete process')
-    span = convert_duration(expansion.value, expansion.measure, target.container, ctx.reg, ctx.log,
+    span = convert_duration(amount, unit, target.container, ctx.reg, ctx.log,
                             source='crew-phase-duration')
     if span is None or span <= 0:
         return Answer('decline', None, 'the crew change needs a compatible elapsed duration')
     opening_rate = target.per_member * count
-    final_rate = target.per_member * (count + expansion.per_member)
+    final_rate = target.per_member * (count + joining)
     first = span * opening_rate
     if first >= target.value:
         return Answer('decline', None, 'the stated crew change must precede completion')

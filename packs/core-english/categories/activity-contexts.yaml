@@ -47,7 +47,7 @@ categories:
   output_production_verb:
     parent: verb
   stock_placement_verb:
-    parent: verb
+    parent: stock_handling_action
 members:
   occupational_activity_context: [job, contract, shift]
   planned_activity_context: [project, task, assignment]

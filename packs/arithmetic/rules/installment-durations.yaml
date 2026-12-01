@@ -1,0 +1,150 @@
+format: rulekit/rules@1
+rules:
+- id: arithmetic/named-installment-count
+  phase: read
+  independent_clause: true
+  match:
+    sentence:
+    - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
+    - {slot: act, cat: content_consumption_action, finite_form: true}
+    - {slot: n1, cat: counted_work_section, counted: true, bare: true}
+    - {lit: of, consume_skipped: true}
+    - {slot: title1, type: name}
+    - {lit: ., consume_skipped: true}
+  where:
+  - verb_roles_compatible:
+      verb: act
+      frame_categories: [content_consumption_action]
+      require_declared_frame: true
+      roles:
+        section: [n1]
+  satisfies:
+    act: [subject]
+  consumes: [act, n1]
+  disambiguates: [act, n1]
+  emits:
+  - {fact: batch_evidence, kind: installment-count, entity: '{who}', measure: '{n1}', value: n1, position: '{n1.span_start}',
+      container: '{title1}', verb: '{act}'}
+- id: arithmetic/named-installment-count-pair
+  phase: read
+  independent_clause: true
+  match:
+    sentence:
+    - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
+    - {slot: act, cat: content_consumption_action, finite_form: true}
+    - {slot: n1, cat: counted_work_section, counted: true, bare: true}
+    - {lit: of, consume_skipped: true}
+    - {slot: title1, type: name}
+    - {lit: and, consume_skipped: true}
+    - {slot: n2, cat: counted_work_section, counted: true, bare: true}
+    - {lit: of, consume_skipped: true}
+    - {slot: title2, type: name}
+    - {lit: ., consume_skipped: true}
+  where:
+  - verb_roles_compatible:
+      verb: act
+      frame_categories: [content_consumption_action]
+      require_declared_frame: true
+      roles:
+        section: [n1, n2]
+  satisfies:
+    act: [subject]
+  consumes: [act, n1, n2]
+  disambiguates: [act, n1, n2]
+  emits:
+  - {fact: batch_evidence, kind: installment-count, entity: '{who}', measure: '{n1}', value: n1, position: '{n1.span_start}',
+      container: '{title1}', verb: '{act}'}
+  - {fact: batch_evidence, kind: installment-count, entity: '{who}', measure: '{n2}', value: n2, position: '{n2.span_start}',
+      container: '{title2}', verb: '{act}'}
+- id: arithmetic/named-duration-and-relative
+  phase: read
+  match:
+    sentence:
+    - {slot: title, type: name, at_start: true}
+    - {slot: be, cat: singular_copula}
+    - {slot: time, cat: duration_measure, counted: true, bare: true}
+    - {lit: and, consume_skipped: true}
+    - {slot: other, type: name}
+    - {slot: cop, cat: singular_copula}
+    - {slot: scale, type: multiplier}
+    - {lit: as, consume_skipped: true}
+    - {slot: long, cat: elapsed_extent_adjective}
+    - {lit: ., consume_skipped: true}
+  satisfies:
+    be: [subject]
+    cop: [subject]
+  consumes: [be, time, cop, scale, long]
+  disambiguates: [be, time, cop, long]
+  emits:
+  - {fact: batch_evidence, kind: installment-duration, entity: '{title}', measure: '{time}', value: time, position: '{time.span_start}'}
+  - {fact: batch_evidence, kind: relative-installment-duration, entity: '{other}', measure: '', value: scale, position: '{scale.span_start}',
+    container: '{title}'}
+- id: arithmetic/named-installment-duration
+  phase: read
+  independent_clause: true
+  match:
+    sentence:
+    - {slot: title, type: name, at_start: true}
+    - {slot: be, cat: singular_copula}
+    - {slot: time, cat: duration_measure, counted: true, bare: true}
+    - {lit: ., consume_skipped: true}
+  satisfies:
+    be: [subject]
+  consumes: [be, time]
+  disambiguates: [be, time]
+  emits:
+  - {fact: batch_evidence, kind: installment-duration, entity: '{title}', measure: '{time}', value: time, position: '{time.span_start}'}
+- id: arithmetic/relative-named-installment-duration
+  phase: read
+  independent_clause: true
+  match:
+    sentence:
+    - {slot: other, type: name, at_start: true}
+    - {slot: cop, cat: singular_copula}
+    - {slot: scale, type: multiplier}
+    - {lit: as, consume_skipped: true}
+    - {slot: long, cat: elapsed_extent_adjective}
+    - {lit: as, consume_skipped: true}
+    - {slot: title, type: name}
+    - {lit: ., consume_skipped: true}
+  satisfies:
+    cop: [subject]
+  consumes: [cop, scale, long]
+  disambiguates: [cop, long]
+  emits:
+  - {fact: batch_evidence, kind: relative-installment-duration, entity: '{other}', measure: '', value: scale, position: '{scale.span_start}',
+    container: '{title}'}
+asks:
+- id: ask/media-consumption-duration
+  match:
+    question:
+    - {lit: how, consume_skipped: true, at_start: true}
+    - {lit: many, consume_skipped: true}
+    - {slot: unit, cat: duration_measure, uncounted: true, bare: true}
+    - {lit: did, consume_skipped: true}
+    - {slot: who, cat: anaphoric_person_subject}
+    - {slot: act, cat: content_consumption_action}
+    - opt:
+      - {slot: medium, cat: media_channel, uncounted: true, bare: true}
+    - {lit: '?', consume_skipped: true}
+  satisfies:
+    who: [refers]
+    act: [subject]
+  disambiguates: [unit, who, act, medium]
+  resolves: {consumer: installment-duration-total, unit: '{unit}', form: '{who.surface}', verb: '{act}', medium: '{medium.optional}'}
+- id: ask/named-media-consumption-duration
+  match:
+    question:
+    - {lit: how, consume_skipped: true, at_start: true}
+    - {lit: many, consume_skipped: true}
+    - {slot: unit, cat: duration_measure, uncounted: true, bare: true}
+    - {lit: did, consume_skipped: true}
+    - {slot: who, type: name}
+    - {slot: act, cat: content_consumption_action}
+    - opt:
+      - {slot: medium, cat: media_channel, uncounted: true, bare: true}
+    - {lit: '?', consume_skipped: true}
+  satisfies:
+    act: [subject]
+  disambiguates: [unit, act, medium]
+  resolves: {consumer: installment-duration-total, unit: '{unit}', who: '{who}', verb: '{act}', medium: '{medium.optional}'}

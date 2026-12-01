@@ -1270,9 +1270,7 @@ def run_document(
                                       bare_reference_category="bare_entity_reference")
         }))
         for reading in premises:
-            store.admit_rule_results(doc.rule_results.get(reading.sentence_index, []), reg)
-            for fact in learn(reading, reg):
-                store.admit(fact)
+            store.admit_sentence(doc.rule_results.get(reading.sentence_index, []), learn(reading, reg), reg)
         from .resource_accounting import compose_resource_accounts
 
         compose_resource_accounts(store, premises, reg)

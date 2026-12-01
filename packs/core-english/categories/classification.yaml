@@ -1,5 +1,18 @@
 format: rulekit/categories@1
 categories:
+  membership_predicate: {parent: verb}
+  membership_object: {parent: noun, includes: [playable_activity, ownable_quantity_object]}
+  membership_class_name: {parent: noun}
+  playable_class_name: {parent: membership_class_name}
+  ownable_class_name: {parent: membership_class_name}
+  observable_population_member: {parent: population_member, includes: [animal]}
+  visual_perception: {parent: verb}
+  identity_descriptor: {parent: adjective}
+  enumeration_action: {parent: verb}
+  population_removal_action: {parent: verb}
+  treatment_agent: {parent: noun}
+  treatment_target: {parent: noun}
+  treatment_producer: {parent: noun}
   ordered_assessment:
     parent: noun
   assessment_descriptor:
@@ -33,6 +46,16 @@ categories:
   integrity_attribute:
     parent: inventory_classification_attribute
 members:
+  membership_predicate: [own]
+  playable_class_name: [sport, instrument]
+  ownable_class_name: [instrument, vehicle, pet]
+  visual_perception: [see, sees]
+  identity_descriptor: [same]
+  enumeration_action: [count, counts, counted, counting]
+  population_removal_action: [kill, kills, killed, eliminate, eliminates, eliminated, remove, removes, removed]
+  treatment_agent: [spray, filter]
+  treatment_target: [germ, particle]
+  treatment_producer: [company, cleaning company, factory]
   ordered_assessment:
   - grade
   - rating

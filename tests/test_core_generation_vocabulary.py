@@ -105,7 +105,10 @@ def test_new_location_and_colour_compatibility_is_explicit(registry) -> None:
 def test_new_core_words_are_reachable_generator_fillers(curated_fillers) -> None:
     identities = set(curated_fillers)
 
-    assert len(identities) == 2704
+    assert len(identities) == 2728
+    assert "take home" in identities
+    assert not {"takes home", "taken home", "taking home", "took home"} & identities
+    assert "join" in identities and "joins" not in identities
     assert "sum" in identities
     assert {"neighborhood", "neighbourhood"} <= identities
     assert {"family", "household", "team"} <= identities

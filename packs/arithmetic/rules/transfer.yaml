@@ -15,8 +15,12 @@ templates:
         - {slot: item, type: counted}
     rule:
       phase: read
+      independent_clause: true
       match:
         sentence:
+          - opt:
+            - {slot: delay, span: true, elapsed_time: true, at_start: true}
+            - opt: [{lit: ',', consume_skipped: true}]
           - {slot: giver, type: name}
           - {slot: verb, cat: transfer_out, finite_form: true}
           - {parameter: complements}
@@ -34,11 +38,14 @@ templates:
           measure: '{item}'
           value: item
           verb: '{verb}'
+          attribution: &transfer_event {predicate: verb, actor: giver, event_kind: recipient-transfer,
+            elapsed_time: delay, elapsed_anchors: [transfer-opening, recipient-transfer]}
         - fact: quantity
           entity: '{recipient}'
           measure: '{item}'
           value: item
           verb: receive
+          attribution: *transfer_event
 
 variants:
 

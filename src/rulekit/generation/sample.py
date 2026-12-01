@@ -386,6 +386,9 @@ def _flat_sentence(rule: PatternRule) -> list[MatchToken] | None:
     seq = rule.match.get("sentence")
     if seq is None or (seq and isinstance(seq[0], list)):
         return None
+    if seq and seq[-1].lookahead and "." in seq[-1].lit_options:
+        # In isolation only the sentence terminator supplies this boundary.
+        return [*seq[:-1], MatchToken(lit=".", consume_skipped=True)]
     return seq  # type: ignore[return-value]
 
 
@@ -418,11 +421,13 @@ def _leaf_tokens(tokens: list[MatchToken]):
 
 def _token_blockers(token: MatchToken, reg: Registry) -> list[str]:
     blockers: list[str] = []
+    if token.context_role or token.lookahead:
+        blockers.append("clause attachment needs an adjoining clause")
     if token.opt is not None:
         for child in token.opt:
             blockers.extend(_token_blockers(child, reg))
         return blockers
-    if token.span:
+    if token.span and not token.elapsed_time:
         blockers.append("span capture has no current realizer")
     if token.slot is not None and token.type is not None:
         if token.type not in _SUPPORTED_SLOT_TYPES:
@@ -720,6 +725,24 @@ def _counted_fillers(reg: Registry, *, category: str | None = None) -> list[_Fil
     return out
 
 
+def _elapsed_time_fillers(reg: Registry) -> list[_Filler]:
+    units = _lexical_fillers(reg, sense="noun", category="duration_measure")
+    singulars = sorted({u.surface for u in units if u.number == "singular"})
+    plurals = sorted({u.surface for u in units if u.number == "plural"} |
+                     {word for word, head in reg.plural_to_singular.items() if head in singulars})
+    numbers = {f.surface: f.value for f in _number_fillers(reg)}
+    numbers.update(reg.numbers)
+    counted = [f"{word} {noun}" for word, value in sorted(numbers.items()) if value >= 0
+               for noun in (singulars if value == 1 else plurals)]
+    extents = {"none": [""], "counted": counted, "plural": plurals}
+    fillers = []
+    for prefix, shape, suffix in reg.elapsed_time_forms:
+        for extent in extents[shape]:
+            phrase = " ".join(part for part in (prefix, extent, suffix) if part)
+            fillers.append(_Filler(phrase, phrase))
+    return fillers
+
+
 def _possessed_fillers(
     reg: Registry, fixtures: _Fixtures, *, category: str | None = None,
 ) -> list[_Filler]:
@@ -762,29 +785,19 @@ def _possessed_fillers(
 @_cache_filler_domain
 def _qualified_fillers(
     reg: Registry, *, head_category: str | None = None,
-    modifier_category: str | None = None,
+    modifier_category: str | None = None, allow_grammatical: bool = False,
 ) -> list[_Filler]:
     """Compose declared compatible modifiers with noun heads.
 
     ``type: qualified`` is structural: the ordinary analyzer must merge the
-    phrase and retain its qualifier. The compatibility table is the bounded
-    project declaration that licenses generated adjective/noun and noun/noun
-    combinations; this function never invents an open-ended compound.
+    phrase and retain its qualifier. Descriptive modifiers use the attribute
+    compatibility table. An uncounted slot can instead declare a grammatical
+    modifier category and the head category it modifies.
     """
 
     modifiers = [
         *_lexical_fillers(reg, sense="adjective"),
         *_lexical_fillers(reg, sense="noun"),
-    ]
-    # Most dictionary nouns are not declared modifiers. Eliminate that axis
-    # before the cross product; the pair predicate below remains authoritative.
-    modifiers = [
-        modifier for modifier in modifiers
-        if any(
-            ancestor in reg.attribute_compatibility
-            for category in reg.word_categories.get(modifier.identity, ())
-            for ancestor in reg.cat_ancestors(category)
-        )
     ]
     heads = [
         *_lexical_fillers(reg, sense="noun"),
@@ -809,15 +822,21 @@ def _qualified_fillers(
 
     # Index each permitted head category once. Several modifiers can share a
     # compatibility route, and a head can have several surface forms.
-    routes = {
-        modifier.identity: {
-            noun_category
-            for direct in reg.word_categories.get(modifier.identity, ())
-            for category in reg.cat_ancestors(direct)
-            for noun_category in reg.attribute_compatibility.get(category, ())
+    if (
+        allow_grammatical and head_category and modifier_category
+        and "grammatical_noun_modifier" in reg.cat_ancestors(modifier_category)
+    ):
+        routes = {modifier.identity: {head_category} for modifier in modifiers}
+    else:
+        routes = {
+            modifier.identity: {
+                noun_category
+                for direct in reg.word_categories.get(modifier.identity, ())
+                for category in reg.cat_ancestors(direct)
+                for noun_category in reg.attribute_compatibility.get(category, ())
+            }
+            for modifier in modifiers
         }
-        for modifier in modifiers
-    }
     by_category = {
         category: {
             index for index, head in enumerate(heads)
@@ -950,6 +969,8 @@ def _raw_domain(
         return [_Filler(option, option) for option in token.lit_options]
     if token.opt is not None or token.slot is None:
         return []
+    if token.elapsed_time:
+        return _elapsed_time_fillers(reg)
     if token.cat is not None:
         if token.attributive_counted:
             return [
@@ -968,6 +989,7 @@ def _raw_domain(
         if token.qualified:
             return _qualified_fillers(
                 reg, head_category=token.cat, modifier_category=token.qualifier_cat,
+                allow_grammatical=token.uncounted,
             )
         root = reg.root_sense(token.cat)
         if "numeric_index_head" in reg.cat_ancestors(token.cat):
@@ -999,7 +1021,8 @@ def _raw_domain(
                 )
                 if surface
                 and _is_atomic_noun_surface(surface, reg)
-                and reg.word_in_category(singular, token.cat)
+                and (reg.word_in_category(singular, token.cat)
+                     or reg.word_in_category(surface, token.cat))
             ]
             if token.generation_all_numbers:
                 return [
@@ -4437,6 +4460,9 @@ def _fact_json(
         "source": fact.provenance.source,
         "sentence": fact.provenance.sentence,
     }
+    attribution = fact.provenance.attribution
+    if attribution and attribution.elapsed_time:
+        payload["attribution"] = attribution.to_dict()
     if project is not None:
         source = project.source_index.rules.get(fact.provenance.source)
         if source is not None:

@@ -4,15 +4,13 @@ A deposit changes cash on hand, not net worth. No inventory cost or unstated
 opening balance is invented, and account-balance questions use other models.
 """
 
-from collections import Counter, defaultdict
 from . import consumer
 from ..answer import Answer, AnswerAssumption
 from ..evaluate import evaluate
 from ..model import BatchEvidence, EventTime
-from ..numeric_evidence import audit_numeric_mentions
+from ..composition_evidence import closed_evidence
 from ..rate_calculation import convert_units
 from ..reference_identity import reference_from_unit
-from ..source_coverage import uncovered_document_units
 
 
 @consumer(
@@ -58,14 +56,12 @@ def consume(ctx):
         or any(r.entity_ref != who or r.provenance.assumption for r in rows)
     ):
         return decline("one complete sales and cash-transfer account is required")
-    expected = defaultdict(Counter)
     amount = 0.0
     used = set()
     implicit_sources = []
     for row in rows:
         if row.value < 0:
             return decline("cash operands must be nonnegative")
-        expected[row.provenance.sentence][row.value] += 1
         if row.kind == "cash-sale-quote":
             continue
         if row.kind == "cash-sale":
@@ -157,13 +153,7 @@ def consume(ctx):
             return decline("a transfer exceeds the available cash proceeds")
     if (
         len(used) != len(quotes)
-        or uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed)
-        or audit_numeric_mentions(
-            (*ctx.premises, ctx.question),
-            expected,
-            missing="missing",
-            duplicate="duplicate",
-        )
+        or not closed_evidence(ctx, [*rows, *metadata], ((row, [row.value]) for row in rows))
     ):
         return decline(
             "all sales, receipts, transfer destinations and conditions must be read"
@@ -185,3 +175,35 @@ def consume(ctx):
             else ()
         ),
     )
+
+
+@consumer("net-proceeds", applicable=lambda store: any(
+    row.kind == "gross-receipt" for row in store.by_kind(BatchEvidence)
+))
+def net_proceeds(ctx):
+    from ..composition_evidence import closed_batch_rows, finish_batch_answer
+    from ..resource_equations import FractionalAllocation, FractionBasis
+
+    rows = closed_batch_rows(ctx, {"gross-receipt": ("value",), "proportional-deduction": ("value",),
+                                  "fixed-deduction": ("value",)})
+    if (not rows or rows[0].kind != "gross-receipt" or len(rows) < 2
+            or sum(r.kind == "gross-receipt" for r in rows) != 1
+            or any(r.entity_ref != ctx.query_reference("who") or r.provenance.assumption for r in rows)
+            or len({r.container for r in rows[1:]}) != len(rows) - 1
+            or sum(r.kind == "proportional-deduction" for r in rows) > 1):
+        return Answer("decline", None, "net proceeds need one receipt and distinct deductions for its recipient")
+    balance = FractionalAllocation(rows[0].value, ctx.log)
+    try:
+        for row in rows[1:]:
+            if row.kind == "proportional-deduction":
+                if row is not rows[1]:
+                    return Answer("decline", None, "specify whether the percentage applies before or after the earlier charge")
+                balance.allocate(row.value, FractionBasis.OPENING, source="gross-proportional-deduction")
+            else:
+                amount = convert_units(row.value, row.measure, rows[0].measure, ctx.reg, ctx.log, source="deduction-denomination")
+                if amount is None:
+                    return Answer("decline", None, "a deduction uses an incompatible currency")
+                balance.allocate_amount(amount, source="fixed-deduction")
+    except ValueError as exc:
+        return Answer("decline", None, str(exc))
+    return finish_batch_answer(ctx, rows, balance.balance, "receipt remaining after the stated deductions")

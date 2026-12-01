@@ -8,11 +8,42 @@ from ..affine_graph import AffineGraph, AffineError
 from ..answer import Answer, AnswerAssumption
 from ..evaluate import evaluate
 from .indexed_path import ordinal_index
-from ..model import BatchEvidence, Quantity, CommercialTerm, Expenditure, Predication
+from ..model import BatchEvidence, Before, Quantity, VerbalRelation, CommercialTerm, Expenditure, Predication
 from ..learn import _bound
 from ..reference_identity import constrains, reference_from_unit
 from ..resource_equations import resource_residual
 from ..source_coverage import quantity_ledger_source_units
+
+
+def _uncounted_purchase_expense(target, expense):
+    return (target.event_position is not None and target.event_position == expense.event_position
+            and (expense.entity, expense.verb, expense.item) == (target.subject, target.verb, target.dobj)
+            and expense.complete and not expense.qualifier
+            and all(x is None for x in (expense.value, expense.quantity, expense.lot_quantity, expense.unit_price)))
+
+
+def _purchase_annotations(ctx, quantities):
+    """Admit locations and explicit event ordering only for their stated occurrence."""
+    encounters = [p for p in ctx.store.by_kind(Predication)
+                  if p.provenance.attribution and p.provenance.attribution.event_kind == "encounter"]
+    sites = [p for p in ctx.store.by_kind(VerbalRelation) if p.role == "spatial-location" and p.polarity]
+    orders = list(ctx.store.by_kind(Before))
+    ids = {}
+    if sites or orders:
+        ids = {(r.sentence_index, u.span[0]): f"s{r.sentence_index}:u{u.uid}"
+               for r in ctx.premises for u in r.units if u.sense() == "verb"}
+        for site in sites:
+            if not any(ids.get(q.event_position) == site.event and q.verb == site.verb
+                       and q.entity == site.entity for q in quantities):
+                return None, {}
+        links = {(ids[q.event_position], ids[p.event_position])
+                 for q in quantities for p in encounters
+                 if q.event_position in ids and p.event_position in ids and q.entity_ref == p.subject_ref}
+        if any((order.earlier, order.later) not in links for order in orders):
+            return None, {}
+    places = {q.event_position: {s.obj for s in sites if ids.get(q.event_position) == s.event}
+              for q in quantities if sites}
+    return [*encounters, *sites, *orders], places
 
 
 @consumer("purchased-container-total")
@@ -24,6 +55,9 @@ from ..source_coverage import quantity_ledger_source_units
     ),
 )
 def consume(ctx):
+    if ctx.query["operation"] == "pool":
+        from .relative_stock import relative_stock
+        return relative_stock(ctx, sharing=True)
     if ctx.query["operation"] == "collection-deposit":
         return _collection_deposit(ctx)
     def decline(reason):
@@ -96,88 +130,14 @@ def consume(ctx):
     ):
         return decline("observed discrete stocks must be nonnegative whole counts")
     mode = ctx.query["operation"]
-    if mode == "pool":
-        links = [r for r in rows if r.kind == "qualified-relative"]
-        pools = [r for r in rows if r.kind == "qualified-pool"]
-        if (
-            len(pools) != 1
-            or len(links) < 1
-            or len(rows) != len(links) + 1
-            or not quantities
-        ):
-            return decline(
-                "an equal pool needs qualified stock comparisons and an explicit sharing event"
-            )
-        actors = {q.entity_ref for q in quantities}
-        standards = {r.container_ref for r in links}
-        recipients = {r.entity_ref for r in links}
-        if (
-            len(actors) != 1
-            or actors != standards
-            or len(recipients) != 1
-            or actors == recipients
-            or pools[0].measure != ctx.query["measure"]
-            or any(r.measure != ctx.query["measure"] or not r.attribute for r in links)
-            or any(
-                q.measure.split("[", 1)[0] != ctx.query["measure"]
-                or not q.measure_qualifier
-                or not ctx.reg.word_in_category(q.verb, "possession_state")
-                for q in quantities
-            )
-            or {q.measure_qualifier for q in quantities} != {r.attribute for r in links}
-            or len(links) != len({r.attribute for r in links})
-            or len(quantities) != len(links)
-            or any(
-                r.provenance.sentence <= max(q.provenance.sentence for q in quantities)
-                for r in links
-            )
-            or pools[0].provenance.sentence <= max(r.provenance.sentence for r in links)
-        ):
-            return decline(
-                "the pool must identify the same two holders and an exhaustive set of distinct item classes"
-            )
-        from ..document import _subject_group
-
-        group = _subject_group(
-            list(ctx.premises),
-            pools[0].provenance.sentence,
-            ctx.reg,
-            frozenset(ref.head for ref in actors | recipients),
-        )
-        if (
-            group is None
-            or {reference_from_unit(u) for u in group[1]} != actors | recipients
-        ):
-            return decline(
-                "the sharing pronoun needs the same unique complete holder group"
-            )
-        anchors = [((q.entity_ref, q.measure_qualifier), q.value) for q in quantities]
-        edges = [
-            ((r.entity_ref, r.attribute), (r.container_ref, r.attribute), r.fraction, 0)
-            for r in links
-        ]
-        operands += [(r, [r.fraction]) for r in links]
-        try:
-            graph = AffineGraph(anchors, edges, ctx.log)
-            values = [graph.value(node) for node in graph.forms]
-            if any(v < 0 or not float(v).is_integer() for v in values):
-                return decline(
-                    "the qualified stocks must have nonnegative whole item counts"
-                )
-            total = graph.linear([(node, 1) for node in graph.forms])
-        except AffineError as error:
-            return decline(str(error))
-        value = evaluate(
-            "total / holders",
-            dict(total=total, holders=len(actors | recipients)),
-            ctx.log,
-            source="equal-qualified-pool",
-        )
-        if not float(value).is_integer():
-            return decline(
-                "the stated indivisible stock cannot be shared equally in whole items"
-            )
-    elif mode == "incremental" and not rows and ctx.query.get("verb"):
+    if mode == "incremental":
+        annotations, places = _purchase_annotations(ctx, observed)
+        if annotations is None:
+            return decline("the purchase context needs an identified event")
+        facts.extend(annotations)
+        targets = [p for p in ctx.store.by_kind(Predication) if p not in annotations]
+        expenses = list(ctx.store.by_kind(Expenditure))
+    if mode == "incremental" and not rows and ctx.query.get("verb"):
         if ctx.query.get("component") == "additional":
             return decline("the purchase account must distinguish additional containers from the opening purchase")
         who = reference_from_unit(ctx.match.slots["who"])
@@ -189,18 +149,24 @@ def consume(ctx):
         if (any(q.time or not ctx.reg.word_in_category(q.verb, "purchase") for q in quantities)
                 or any(q.content_ref is None or not q.content_ref.resolved for q in purchases)):
             return decline("the purchase total needs explicit contents for the requested buyer's containers")
+        # An uncounted purchase by this buyer leaves their total open. Other
+        # buyers' fully identified targets are independent of the requested count.
+        for target in targets:
+            if (target.subject_ref == who or not target.polarity or not target.dobj_unquantified
+                    or not ctx.reg.word_in_category(target.verb, "purchase")):
+                return decline("an additional purchase has an unspecified count")
+        if targets or expenses:
+            if (len(targets) != len(expenses)
+                    or any(not any(_uncounted_purchase_expense(t, e) for e in expenses) for t in targets)):
+                return decline("unquantified purchase evidence must identify its actor and product")
+            facts.extend([*targets, *expenses])
         selected = [q for q in purchases if constrains(item, q.content_ref)]
         if not selected:
             return decline("no stated purchase matches the requested contents")
         value = evaluate(" + ".join(str(q.value) for q in selected), {}, ctx.log, source="packaged-purchase-total")
     elif mode == "incremental":
         ratios = [r for r in rows if r.kind == "incremental-ratio"]
-        openings = [r for r in rows if r.kind == "incremental-opening"]
-        if (
-            len(ratios) != 1
-            or len(openings) > 1
-            or len(rows) != len(ratios) + len(openings)
-        ):
+        if len(ratios) != 1 or len(rows) != 1:
             return decline(
                 "an incremental acquisition needs one additional ratio and one initial stock"
             )
@@ -240,8 +206,6 @@ def consume(ctx):
         content = reference_from_unit(ctx.match.slots["item"])
         if ratio.attribute and ratio.attribute != content.head:
             return decline("the additional containers hold a different product from the one asked for")
-        targets = list(ctx.store.by_kind(Predication))
-        expenses = list(ctx.store.by_kind(Expenditure))
         standard_content = standard.content_ref
         if standard_content and standard_content.described:
             return decline("the comparison purchase specifies a narrower product")
@@ -250,13 +214,10 @@ def consume(ctx):
             if len(targets) != 1 or len(expenses) != 1:
                 return decline("the comparison needs one uncounted purchase naming its product")
             target, expense = targets[0], expenses[0]
-            if (openings or target.subject_ref != standard.entity_ref or not target.polarity
+            if (target.subject_ref != standard.entity_ref or not target.polarity
                     or not target.dobj_unquantified or not ctx.reg.word_in_category(target.verb, "purchase")
-                    or target.provenance.sentence != expense.provenance.sentence
                     or target.provenance.sentence >= standard.provenance.sentence
-                    or expense.entity != standard.entity or expense.verb != target.verb or expense.item != target.dobj
-                    or not expense.complete or expense.qualifier
-                    or any(x is not None for x in (expense.value, expense.quantity, expense.lot_quantity, expense.unit_price))
+                    or not _uncounted_purchase_expense(target, expense)
                     or product and product != target.dobj):
                 return decline("the uncounted purchase must describe the observed comparison buyer and product")
             product = target.dobj
@@ -266,35 +227,13 @@ def consume(ctx):
                 or product and product != expected_product
                 or not product and ratio.marker and ratio.marker != content.head):
             return decline("the comparison count must identify the product specified by the ratio")
-        if openings:
-            opening = openings[0]
-            if (
-                owned
-                or opening.entity_ref != who
-                or opening.measure != ratio.measure
-                or opening.container != ctx.query["content"]
-                or opening.acquisition_ref != standard.entity_ref
-                or expected_product != opening.container
-                or ctx.query.get("site")
-                and opening.marker != ctx.query["site"]
-            ):
-                return decline(
-                    "the initial purchase, associated buyer and returned contents must agree"
-                )
-            operands.append((opening, [opening.value]))
-            initial = opening.value
-        else:
-            if (
-                len(owned) != 1
-                or owned[0].measure != ratio.measure
-                or owned[0].content_ref != content
-                or owned[0].time or ctx.query.get("site")
-                or not ctx.reg.word_in_category(owned[0].verb, "purchase")
-            ):
-                return decline(
-                    "the opening purchase must identify the requested containers and contents"
-                )
-            opening, initial = owned[0], owned[0].value
+        if (len(owned) != 1 or owned[0].measure != ratio.measure or owned[0].content_ref != content
+                or owned[0].time or not ctx.reg.word_in_category(owned[0].verb, "purchase")):
+            return decline("the opening purchase must identify the requested containers and contents")
+        opening, initial = owned[0], owned[0].value
+        site = ctx.query.get("site")
+        if site and places.get(opening.event_position) != {site}:
+            return decline("the opening purchase must identify the requested site")
         if not isfinite(initial) or initial < 0 or not float(initial).is_integer():
             return decline(
                 "the opening stock must be a nonnegative whole container count"

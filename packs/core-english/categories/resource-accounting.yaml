@@ -1,5 +1,8 @@
 format: rulekit/categories@1
 categories:
+  award_receipt_action: {parent: verb}
+  award_source: {parent: noun}
+  assessed_charge: {parent: noun}
   monetary_amount_head:
     parent: noun
     includes: [resource_budget_noun]
@@ -90,6 +93,9 @@ adposition_roles:
     verb_category: purchase
     allow_name_object: true
 members:
+  award_receipt_action: [win, wins, won, receive, receives, received]
+  award_source: [lottery, contest, tournament]
+  assessed_charge: [tax, fee, processing fee]
   purchasable_activity: [rental]
   activity_account_participation: [have, has, had, share, shares, shared]
   purchase_transaction_verb: [buy, buys, bought, purchase, purchases, purchased]

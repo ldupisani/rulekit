@@ -1,0 +1,159 @@
+format: rulekit/rules@1
+rules:
+- id: arithmetic/paired-treatment-supply
+  phase: read
+  match:
+    sentence:
+    - {slot: producer, cat: treatment_producer, uncounted: true, at_start: true}
+    - {slot: act, cat: inventory_production_action, finite_form: true}
+    - {slot: agents, cat: treatment_agent, counted: true}
+    - {lit: ., consume_skipped: true}
+  satisfies:
+    act: [subject]
+  consumes: [producer, act, agents]
+  disambiguates: [producer, act, agents]
+  emits:
+  - {fact: batch_evidence, kind: agent-count, entity: '{producer}', measure: '{agents}', value: agents, position: '{agents.span_start}',
+    attribute: '{agents.qualifier}'}
+- id: arithmetic/paired-removal-shares
+  phase: read
+  match:
+    sentence:
+    - {slot: first, cat: treatment_agent, counted: true, bare: true, value_min: '1', value_max: '1', at_start: true}
+    - {slot: act, cat: population_removal_action, finite_form: true}
+    - {slot: share, type: fraction, fraction_positive: true, fraction_within_whole: true}
+    - {lit: of, consume_skipped: true}
+    - {slot: item, cat: treatment_target, uncounted: true, bare: true}
+    - opt:
+      - {lit: ',', consume_skipped: true}
+    - {lit: and, consume_skipped: true}
+    - {lit: another, consume_skipped: true}
+    - {slot: other, cat: treatment_agent, uncounted: true, bare: true}
+    - {slot: also_act, cat: population_removal_action, finite_form: true}
+    - {slot: other_share, type: fraction, fraction_positive: true, fraction_within_whole: true}
+    - {lit: of, consume_skipped: true}
+    - {slot: other_item, cat: treatment_target, uncounted: true, bare: true}
+    - {lit: ., consume_skipped: true}
+  where:
+  - same_lemma: [first, other]
+  - same_lemma: [item, other_item]
+  - same_lemma: [act, also_act]
+  satisfies:
+    act: [subject]
+    also_act: [subject]
+  consumes: [first, act, share, item, other, also_act, other_share, other_item]
+  disambiguates: [first, act, item, other, also_act, other_item]
+  emits:
+  - {fact: batch_evidence, kind: removal-share, entity: '{first}', measure: '{item}', value: share, position: '{share.span_start}',
+    verb: '{act}', per_member: first, attribute: counted}
+  - {fact: batch_evidence, kind: removal-share, entity: '{other}', measure: '{other_item}', value: other_share, position: '{other_share.span_start}',
+    verb: '{also_act}', attribute: additional}
+- id: arithmetic/first-removal-share
+  phase: read
+  independent_clause: true
+  match:
+    sentence:
+    - {slot: agent, cat: treatment_agent, counted: true, bare: true, value_min: '1', value_max: '1', at_start: true}
+    - {slot: act, cat: population_removal_action, finite_form: true}
+    - {slot: share, type: fraction, fraction_positive: true, fraction_within_whole: true}
+    - {lit: of, consume_skipped: true}
+    - {slot: item, cat: treatment_target, uncounted: true, bare: true}
+    - {lit: ., consume_skipped: true}
+  satisfies:
+    act: [subject]
+  consumes: [agent, act, share, item]
+  disambiguates: [agent, act, item]
+  emits:
+  - {fact: batch_evidence, kind: removal-share, entity: '{agent}', measure: '{item}', value: share, position: '{share.span_start}',
+    verb: '{act}', per_member: agent, attribute: counted}
+- id: arithmetic/additional-removal-share
+  phase: read
+  independent_clause: true
+  match:
+    sentence:
+    - {lit: another, consume_skipped: true, at_start: true}
+    - {slot: agent, cat: treatment_agent, uncounted: true, bare: true}
+    - {slot: act, cat: population_removal_action, finite_form: true}
+    - {slot: share, type: fraction, fraction_positive: true, fraction_within_whole: true}
+    - {lit: of, consume_skipped: true}
+    - {slot: item, cat: treatment_target, uncounted: true, bare: true}
+    - {lit: ., consume_skipped: true}
+  satisfies:
+    act: [subject]
+  consumes: [agent, act, share, item]
+  disambiguates: [agent, act, item]
+  emits:
+  - {fact: batch_evidence, kind: removal-share, entity: '{agent}', measure: '{item}', value: share, position: '{share.span_start}',
+    verb: '{act}', attribute: additional}
+- id: arithmetic/relative-intersection-share
+  phase: read
+  match:
+    sentence:
+    - opt:
+      - {slot: contrast, cat: contrast_discourse_adverb}
+      - {lit: ',', consume_skipped: true}
+    - {slot: share, type: fraction, fraction_positive: true, fraction_within_whole: true}
+    - {lit: of, consume_skipped: true}
+    - {slot: item, cat: treatment_target, uncounted: true, bare: true, number: plural}
+    - {slot: group, cat: discourse_subject_group_pronoun}
+    - {slot: act, cat: population_removal_action, bare_form: true}
+    - {slot: be, cat: plural_copula}
+    - {lit: the, consume_skipped: true}
+    - {slot: same, cat: identity_descriptor}
+    - {slot: ones, cat: measure_anaphor}
+    - {lit: ., consume_skipped: true}
+  satisfies:
+    group: [refers]
+    act: [subject]
+    be: [subject]
+    ones: [refers]
+  consumes: [contrast, share, item, group, act, be, same, ones]
+  disambiguates: [contrast, item, group, act, be, same, ones]
+  emits:
+  - {fact: batch_evidence, kind: intersection-share, entity: '', measure: '{item}', value: share, position: '{share.span_start}',
+      verb: '{act}', attribute: affected}
+- id: arithmetic/whole-population-intersection
+  phase: read
+  match:
+    sentence:
+    - {slot: share, type: fraction, fraction_positive: true, fraction_within_whole: true, at_start: true}
+    - {lit: of, consume_skipped: true}
+    - {lit: all, consume_skipped: true}
+    - {slot: item, cat: treatment_target, uncounted: true, bare: true}
+    - {slot: be, cat: plural_copula}
+    - {slot: act, cat: population_removal_action}
+    - {lit: by, consume_skipped: true}
+    - {slot: both, cat: joint_pair_quantifier}
+    - {slot: agents, cat: treatment_agent, uncounted: true}
+    - {lit: ., consume_skipped: true}
+  satisfies:
+    act: [subject]
+    be: [subject]
+    both: [collection]
+  consumes: [share, item, be, act, both, agents]
+  disambiguates: [item, be, act, both, agents]
+  emits:
+  - {fact: batch_evidence, kind: intersection-share, entity: '{agents}', measure: '{item}', value: share, position: '{share.span_start}',
+    verb: '{act}', attribute: whole}
+asks:
+- id: ask/remaining-after-combined-effects
+  match:
+    question:
+    - {lit: what, consume_skipped: true, at_start: true}
+    - {lit: percentage, consume_skipped: true}
+    - {lit: of, consume_skipped: true}
+    - {slot: item, cat: treatment_target, uncounted: true, bare: true}
+    - {lit: would, consume_skipped: true}
+    - {lit: be, consume_skipped: true}
+    - {lit: left, consume_skipped: true}
+    - {lit: after, consume_skipped: true}
+    - {lit: using, consume_skipped: true}
+    - {slot: both, cat: joint_pair_quantifier}
+    - {slot: agents, cat: treatment_agent, uncounted: true}
+    - opt:
+      - {lit: together, consume_skipped: true}
+    - {lit: '?', consume_skipped: true}
+  satisfies:
+    both: [collection]
+  disambiguates: [item, both, agents]
+  resolves: {consumer: two-set-remainder, item: '{item}', agents: '{agents}', descriptor: '{agents.qualifier}'}

@@ -1,0 +1,110 @@
+format: rulekit/rules@1
+templates:
+  recurring-target-session:
+    parameters:
+      frequency:
+      - {slot: times, type: multiplier}
+      - {lit: a, consume_skipped: true}
+      frequency_slots: [times]
+      frequency_senses: []
+      obligations:
+        spend: [subject]
+        act: [subject]
+        other: [subject]
+      repeats: times
+      basis: repeated
+    rule:
+      phase: read
+      independent_clause: true
+      match:
+        sentence:
+        - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
+        - opt:
+          - {lit: also, consume_skipped: true}
+        - {slot: spend, cat: spend_verb, finite_form: true}
+        - {slot: share, type: fraction, fraction_positive: true, fraction_within_whole: true}
+        - opt:
+          - {lit: of, consume_skipped: true}
+        - {slot: unit, cat: duration_measure, uncounted: true, bare: true}
+        - {parameter: frequency}
+        - {slot: period, cat: reporting_period_unit, uncounted: true, bare: true}
+        - {slot: act, cat: care_activity, present_participle: true}
+        - opt:
+          - {lit: and, consume_skipped: true}
+          - {slot: other, cat: care_activity, present_participle: true}
+        - opt:
+          - {lit: with, consume_skipped: true}
+        - {slot: owner, cat: possessive_determiner}
+        - {slot: target, cat: routine_target, uncounted: true}
+        - {lit: ., consume_skipped: true}
+      references: {owner: who}
+      satisfies: {parameter: obligations}
+      consumes:
+      - spend
+      - share
+      - unit
+      - {parameter: frequency_slots}
+      - period
+      - act
+      - other
+      - owner
+      - target
+      disambiguates:
+      - spend
+      - unit
+      - {parameter: frequency_senses}
+      - period
+      - act
+      - other
+      - owner
+      - target
+      emits:
+      - fact: batch_evidence
+        kind: recurring-session
+        entity: '{who}'
+        measure: '{unit}'
+        value: share
+        position: '{unit.span_start}'
+        per_member: {parameter: repeats}
+        attribute: {parameter: basis}
+        marker: '{period}'
+        container: '{target}'
+        verb: '{act}'
+        acquisition: '{other.optional}'
+variants:
+- {id: arithmetic/fractional-session-repeated, template: recurring-target-session}
+- id: arithmetic/fractional-session-distributive
+  template: recurring-target-session
+  arguments:
+    frequency:
+    - {slot: each, cat: distributive_quantifier}
+    frequency_slots: [each]
+    frequency_senses: [each]
+    obligations:
+      spend: [subject]
+      act: [subject]
+      other: [subject]
+      each: [collection]
+    repeats: 1
+    basis: distributive
+asks:
+- id: ask/periodic-time-on-target
+  match:
+    question:
+    - {lit: how, consume_skipped: true, at_start: true}
+    - {lit: many, consume_skipped: true}
+    - {slot: unit, cat: duration_measure, uncounted: true, bare: true}
+    - {lit: does, consume_skipped: true}
+    - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
+    - {slot: spend, cat: spend_verb}
+    - {lit: on, consume_skipped: true}
+    - {slot: owner, cat: possessive_determiner}
+    - {slot: target, cat: routine_target, uncounted: true}
+    - {slot: each, cat: distributive_quantifier}
+    - {slot: period, cat: reporting_period_unit, uncounted: true, bare: true}
+    - {lit: '?', consume_skipped: true}
+  satisfies:
+    spend: [subject]
+    each: [collection]
+  disambiguates: [unit, spend, owner, target, each, period]
+  resolves: {consumer: time-on-target, who: '{who}', target: '{target}', owner: '{owner}', unit: '{unit}', period: '{period}'}

@@ -47,6 +47,7 @@ the supplied question's general capability.
    relevant ambiguity/decline boundaries. Keep benchmark prose out of tests.
 3. After implementation, review every new or changed rule for unnecessary
    specificity: its ID, file placement, category gates, facts and consumer.
+   Apply the [literal review](docs/methodology.md#reviewing-literals) to its match tokens.
    Name the general language/reasoning capability, reuse existing machinery,
    and keep domain vocabulary in subcategories. For domain-neutral behavior,
    verify invented examples from at least two distinct contexts, plus cases

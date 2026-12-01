@@ -24,12 +24,16 @@ categories:
     parent: noun
     notes: A collective ask or activity introduction covers every purchased item, by its named
       category or an explicit generic collection licence.
-  generic_purchase_collection_noun:
+  purchase_collection_label:
     parent: purchase_collection_noun
+    notes: A head that names a shopping collection, such as groceries. Products in the
+      collection, such as milk, can identify individual purchase targets.
+  generic_purchase_collection_noun:
+    parent: purchase_collection_label
     notes: An unspecified shopping collection; every ledger item must still be an ownable object.
       This does not assert extra purchases or make its words global synonyms.
   mass_purchase_collection_noun:
-    parent: purchase_collection_noun
+    parent: purchase_collection_label
     notes: Collection terms usable without a determiner in singular mass form, rather than a plural
       count form.
   grocery: {parent: purchase_collection_noun}
@@ -84,8 +88,6 @@ categories:
   clothing:
     parent: clothes
     notes: Wearable garments, separate from any particular purchase or owner.
-  purchase_encounter_verb:
-    parent: purchase_context_activity
   residential_return_verb:
     parent: verb
   residential_destination:
@@ -122,7 +124,7 @@ members:
   ingredient: [apple, charcuterie, cheddar cheese, cheese, cold cut, cream cheese, sugar, tortilla,
       vanilla, vegetable, wheat]
   mass_purchase_collection_noun: [merchandise, stuff]
-  purchase_collection_noun: [clothes, grocery, ingredient, treat, stationery]
+  purchase_collection_label: [clothes, grocery, ingredient, treat, stationery]
   grocery: [bread, butter, juice, milk, flour, rice, egg, cereal]
   purchase_lot_measure: [gallon, gram, kilogram, pint, pound, quart]
   merchandise_package_measure: [bag, box, carton, case, pack, packet, sack, tub]
@@ -153,6 +155,9 @@ members:
   - tab
   - account
   purchase_context_activity:
+  - meet
+  - met
+  - meeting
   - arrive
   - arrived
   - work
@@ -160,10 +165,6 @@ members:
   - works
   clothing: [beanie, boot, cap, clothes, coat, costume, dress, jacket, jeans, leggings, mitten,
       outfit, pants, scarf, shirt, shorts, skirt, sunglass, sweater, t-shirt, tie]
-  purchase_encounter_verb:
-  - meet
-  - meeting
-  - met
   residential_return_verb:
   - bring
   - brought

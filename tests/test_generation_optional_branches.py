@@ -102,7 +102,9 @@ def test_recursive_optional_class_inventory() -> None:
     # Standalone portions, rates and cash observations reuse the modifiers of their joined forms.
     # Provision schedules and daily portions can name the material or its recipient complement.
     # Indexed comparisons share optional performance context, and duration can omit "for".
-    assert _optional_profile(project) == (590, 1003, 88, 3)
+    # Deliveries share an optional delay with its comma; articles can be explicit.
+    # Stock movements and purchases admit both fronted and medial elapsed phrases.
+    assert _optional_profile(project) == (623, 1081, 102, 3)
 
 
 def test_optional_branches_rule_availability(curated_availability) -> None:

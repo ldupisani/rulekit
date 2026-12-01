@@ -33,6 +33,8 @@ def consume(ctx):
             "one uniform capacity structure and an explicit exclusion are required"
         )
     structure, exclusion = structures[0], exclusions[0]
+    if ctx.query.get("site") and ctx.query_reference("site") != structure.entity_ref:
+        return decline("the vacancy must describe the same site as the capacity")
     exclusion_reading = next(
         r for r in ctx.premises if r.sentence_index == exclusion.provenance.sentence
     )
@@ -103,8 +105,12 @@ def consume(ctx):
         operands.append((exclusion, [exclusion.value]))
     if contexts:
         context = contexts[0]
+        reserved = next((reference_from_unit(u) for r in ctx.premises
+                         if r.sentence_index == context.provenance.sentence
+                         for u in r.units if u.span[0] == context.position), None)
         if (
             context.container and context.container_ref != structure.entity_ref
+            or reserved is None or any(q != structure.entity for q in reserved.qualifiers)
             or context.measure != structure.measure
             or ctx.query.get("entity")
             and context.entity_ref != reference_from_unit(ctx.match.slots["who"])

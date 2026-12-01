@@ -480,6 +480,17 @@ evidence and guards must permit the commitment. Empty `emits` can preserve
 a complete nonnumeric frame without inventing quantities, but consuming
 values is not a general escape hatch for unsupported numeric prose.
 
+A sentence reader can match just a clause. Leading scalar slots with
+`context_role: matrix_subject` or `matrix_predicate` borrow the subject or
+finite verb of a single affirmative head clause. `context_role: antecedent`
+borrows the nominal immediately before the matched clause. Each slot keeps its
+ordinary category or type checks. Borrowed words remain available to the reader
+of the main assertion. A final literal with `lookahead: true` tests a boundary
+and leaves it available to the adjoining clause. A fact field may use
+`{predicate.event_id}` to identify the predicate by sentence and unit.
+The [encounter grammar](../packs/arithmetic/rules/encounters.yaml) uses these
+features to record both participants and an explicit event order.
+
 Descriptor compatibility can opt into `when_declared: true`. In that mode,
 an undeclared descriptor leaves the construction open, while a descriptor with
 a declared category boundary must license the bound noun. This allows shared
@@ -532,6 +543,11 @@ is a pack-owned exception, not permission to accept every bare noun.
 `word_fraction_within_whole` applies it to word/slash fractions, but exempts
 percentage surfaces. `fraction_positive` separately requires a value greater than zero.
 Do not impose a part-of-whole upper bound on an unbounded ratio.
+
+For an uncounted, qualified noun slot, generation can pair a declared `cat`
+with a `qualifier_cat` under `grammatical_noun_modifier`. For example,
+“neither instrument” retains `instrument` as the head and `neither` as its
+modifier. Descriptive qualifiers still use `attribute_compatibility`.
 
 Generation-only token options are `generation_bare_reference`,
 `generation_all_numbers`, and `generation_explicit_unit_fraction`.
@@ -657,6 +673,28 @@ roles inside that span. These roles leave the arithmetic fact's identity intact.
 `each` emits per enumeration segment; `options_from` supports the declared
 exhaustive disjunction form. These are structural contracts, not arbitrary
 looping or templating facilities.
+
+A fronted `{slot: delay, span: true, elapsed_time: true, at_start: true}`
+matches a complete relative-time phrase. The reader and Designer both use
+the `elapsed_time` frames in the calendar vocabulary. An emission with
+`attribution: {predicate: act, elapsed_time: delay, elapsed_anchors: [supplier-delivery]}`
+retains the wording, token span, precision, unit and any stated number.
+`elapsed_anchors` names eligible event kinds. An emission can declare
+`event_kind` in its attribution. Batch evidence defaults to its own `kind`.
+Both ledger entries for a transfer point to the same predicate and count as
+one candidate. The same applies to the quantities and prices of a single
+purchase, and to every member of an `each` emission for an inventory movement.
+A sale and a supplemental receipt have separate predicates.
+A unique candidate in the same or immediately preceding sentence supplies
+the reference. Designer retains all eligible earlier candidates when the
+reference stays open.
+
+“Then” records sequence alone. “A few hours later” records an approximate
+interval in hours. “After two hours” records an exact two-hour interval.
+A clause can put the adjunct before the actor (“A few hours later, Nora
+bought …”) or between the actor and the predicate (“Nora then bought …”).
+A count or cash balance can use the transaction with any of these modifiers.
+An exact duration calculation requires an exact amount and a resolved reference.
 
 ## Ask rules
 

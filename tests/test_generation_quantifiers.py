@@ -16,6 +16,11 @@ ROOT = Path(__file__).resolve().parents[1]
 CURATED = ROOT / "projects" / "curated"
 
 EXPECTED_OCCURRENCES = {
+    "arithmetic/joint-membership-share": ((3,), "both"),
+    "arithmetic/named-joint-membership-share": ((3, 0), "both"),
+    "arithmetic/fractional-session-distributive": ((6,), "each"),
+    "arithmetic/measured-shipment-total": ((0,), "all"),
+    "arithmetic/whole-population-intersection": ((7,), "both"),
     "arithmetic/cohort-discount": ((4, 1), "per_item"),
     "arithmetic/group-per-person-purchase": ((1,), "each"),
     "arithmetic/measured-cohort-discount": ((8, 1), "per_item"),
@@ -80,6 +85,7 @@ EXPECTED_OCCURRENCES = {
     'arithmetic/relative-measured-item-quote': ((5,), 'much'),
     'arithmetic/returned-exchange-subset-valuation': ((16,), 'each'),
     'arithmetic/additional-ratio-acquisition': ((6,), 'every'),
+    'arithmetic/fronted-additional-ratio-acquisition': ((7,), 'every'),
     'arithmetic/distributive-object-unit-price': ((0,), 'each'),
     'arithmetic/fixed-block-with-excess-rate': ((15,), 'every'),
     'arithmetic/fixed-block-with-named-supplement': ((17,), 'every'),
@@ -91,7 +97,8 @@ EXPECTED_OCCURRENCES = {
     'arithmetic/qualified-excess-rate': ((4,), 'every'),
     'arithmetic/stated-excess-rate': ((5,), 'every'),
     'arithmetic/pooled-stock-shared-within-group': ((2,), 'all'),
-    'arithmetic/uniform-grouped-capacity': ((6,), 'each'),
+    'arithmetic/uniform-grouped-capacity': ((8, 2, 0), 'all'),
+    'arithmetic/equal-sharing-of-combined-stock': ((3,), 'all'),
     'arithmetic/uniform-indexed-performance': ((4,), 'each'),
     'arithmetic/uniform-repetition-frequency': ((4,), 'each'),
     "arithmetic/declared-package-unit-quote": ((6, 0), "each"),

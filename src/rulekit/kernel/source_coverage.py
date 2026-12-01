@@ -196,12 +196,17 @@ def quantity_ledger_source_units(reading, facts, reg, *, allow_stated_holding=Fa
     """
     from .reference_identity import ReferenceIdentity, reference_from_unit
     units = list(uncovered_units(reading))
+    footprint = tuple(u.uid for u in units)
+    timings = {fact.elapsed_time for fact in facts}
+    if len(timings) == 1 and (timing := next(iter(timings))) is not None:
+        units = [u for u in units if not (timing.span[0] <= u.span[0] <= u.span[1] <= timing.span[1])]
     if allow_stated_holding and not units and len(facts) == 1:
         # A complete grammar rule can read a single holding before the fold.
         # Verify its original subject, predicate and counted object below.
         units = [u for u in reading.units if u.sense() not in {"article", "punct"}]
         if len(units) != 3 or not reg.word_in_category(facts[0].verb, "possession_state"):
             return ()
+        footprint = tuple(u.uid for u in units)
     elif any(f.provenance.source != "fold" for f in facts):
         return ()
     if len(units) < 3 or not facts:
@@ -250,7 +255,7 @@ def quantity_ledger_source_units(reading, facts, reg, *, allow_stated_holding=Fa
             index += 1
             if index == len(objects):
                 return ()
-    return tuple(u.uid for u in units) if not pending else ()
+    return footprint if not pending else ()
 
 
 def purchase_purpose_roles(reading, reg):

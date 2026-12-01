@@ -1,0 +1,64 @@
+format: rulekit/rules@1
+templates:
+  named-encounter:
+    parameters:
+      generation: premise
+      head:
+      - {slot: actor, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
+      - {slot: meet, cat: interpersonal_encounter, finite_form: true}
+      relationship: []
+      references: {}
+      agreement: [{number_compatible: [actor, meet]}]
+      order: []
+      links: {meet: {subject: actor, dobj: other}}
+    rule:
+      phase: read
+      generation: {parameter: generation}
+      match:
+        sentence:
+        - {parameter: head}
+        - {parameter: relationship}
+        - {slot: other, type: name}
+        - {lit: ['.', who], consume_skipped: true, lookahead: true}
+      where:
+      - {distinct: [actor, other]}
+      - {parameter: agreement}
+      consumes: [meet]
+      disambiguates: [meet]
+      references: {parameter: references}
+      bindings: {parameter: links}
+      emits:
+      - {fact: predication, subject: '{actor}', verb: '{meet}', dobj: '{other}',
+         attribution: {predicate: meet, actor: actor, event_kind: encounter}}
+      - {parameter: order}
+variants:
+- {id: arithmetic/named-encounter, template: named-encounter}
+- id: arithmetic/named-encounter-with-role
+  template: named-encounter
+  arguments:
+    relationship: &relationship
+    - {slot: owner, cat: possessive_determiner}
+    - {slot: role, cat: personal_relation_role, uncounted: true}
+    references: &ownership {owner: actor}
+- id: arithmetic/before-named-encounter
+  template: named-encounter
+  arguments:
+    generation: reader-only
+    head: &controlled_encounter
+    - {slot: actor, type: entity, common_noun_cat: intentional_agent, referential: true, context_role: matrix_subject}
+    - {slot: governing, cat: verb, finite_form: true, context_role: matrix_predicate}
+    - {slot: before, cat: temporal_before_preposition}
+    - {slot: meet, cat: interpersonal_encounter, present_participle: true}
+    agreement: []
+    links: &controlled_links {before: {anchor: governing, object: meet}, meet: {subject: actor, dobj: other}}
+    order: &event_order [{fact: before, earlier: '{governing.event_id}', later: '{meet.event_id}'}]
+- id: arithmetic/before-named-encounter-with-role
+  template: named-encounter
+  arguments:
+    generation: reader-only
+    head: *controlled_encounter
+    relationship: *relationship
+    references: *ownership
+    agreement: []
+    links: *controlled_links
+    order: *event_order

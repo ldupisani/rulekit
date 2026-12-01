@@ -17,7 +17,7 @@ there for exactly that reason (it folds `_purchase_total`).
 
 from __future__ import annotations
 from dataclasses import replace
-from .reference_identity import scope_entity_store, scope_reference_store
+from .reference_identity import ReferenceIdentity, scope_entity_store, scope_reference_store
 
 from ..data.registry import Registry
 from .evaluate import ArithmeticLog, evaluate
@@ -1067,14 +1067,8 @@ def _combined_holder_totals(
         return Answer("decline", None,
                       f"measure {measure!r} is ambiguous across the facts")
     measure_qualifier = query.get("measure_qualifier")
-    if measure_qualifier:
-        qualified = f"{singular}[{measure_qualifier}]"
-        if any(
-            quantity.measure == qualified
-            for quantity in store.by_kind(Quantity)
-        ):
-            singular = qualified
     measure_substance = query.get("measure_substance")
+    allow_superordinate = not measure_qualifier or measure_qualifier == measure_substance
     if measure_substance:
         guard = _measure_substance_guard(store, singular, measure_substance)
         if guard is not None:
@@ -1111,7 +1105,8 @@ def _combined_holder_totals(
         entities = [a, b]
     else:
         entities = sorted(
-            {q.entity for q in store.by_kind(Quantity) if q.measure == singular}
+            {q.entity for q in store.by_kind(Quantity)
+             if q.measure == singular or (measure_qualifier and q.measure.split("[", 1)[0] == singular)}
         )
         if exclude_entity is not None:
             entities = [e for e in entities if e != exclude_entity]
@@ -1141,7 +1136,7 @@ def _combined_holder_totals(
         # definitive-or-decline). This is the ONLY path that reads a superordinate
         # through the combined/aggregate ask — `_superordinate_total` was
         # otherwise reachable only from the single-entity consumer.
-        if not entities:
+        if not entities and allow_superordinate:
             super_measure = next(
                 (
                     c
@@ -1203,7 +1198,7 @@ def _combined_holder_totals(
     # Apply the same definitive per-entity fold to those exact members, but
     # only when no selected member has a direct holding that should retain
     # ordinary precedence.
-    if explicit_holders is not None and not any(
+    if explicit_holders is not None and allow_superordinate and not any(
         q.entity in entities and q.measure == singular
         for q in store.by_kind(Quantity)
     ):
@@ -1241,14 +1236,23 @@ def _combined_holder_totals(
     ask_verb = query.get("verb", "have")
     state_ask = ask_verb in ("have", "be") or reg.word_in_category(ask_verb, "state")
     totals = []
+    peers = tuple(ReferenceIdentity(name) for name in entities) if measure_qualifier else ()
     for entity in entities:
+        evidence = store
+        item = singular
+        if measure_qualifier:
+            subset = _item_evidence(store, ReferenceIdentity(entity), singular, ask_verb,
+                                    measure_qualifier, peers, reg, log)
+            if subset is None:
+                return Answer("decline", None, f"the requested subset is undetermined for {entity!r}")
+            evidence, _, item = subset
         t = (
-            _entity_total(store, reg, entity, singular, log)
+            _entity_total(evidence, reg, entity, item, log)
             if state_ask
-            else _verb_total(store, entity, singular, ask_verb, log)
+            else _verb_total(evidence, entity, item, ask_verb, log)
         )
         totals.append(t)
-    if any(t is None for t in totals) and state_ask:
+    if any(t is None for t in totals) and state_ask and not measure_qualifier:
         # the ask's verb trails out of pattern reach ("did X, Y and Z
         # READ?") — when every quantity of the measure shares exactly ONE
         # event verb, that activity is what the question sums

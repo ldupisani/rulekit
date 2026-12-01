@@ -686,6 +686,7 @@ def _fact_contract(facts: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "fields": fact.get("fields") or {},
             "source": fact.get("source"),
             "sentence": fact.get("sentence"),
+            "attribution": fact.get("attribution"),
         }
         for fact in facts
     ]
@@ -725,7 +726,7 @@ def _reviewed_facts_match(current: list[dict], expected: list[dict]) -> bool:
         )
 
     def compatible(actual: dict, recorded: dict) -> bool:
-        if any(actual[key] != recorded[key] for key in ("type", "source", "sentence")):
+        if any(actual[key] != recorded[key] for key in ("type", "source", "sentence", "attribution")):
             return False
         now, before = actual["fields"], recorded["fields"]
         if any(key not in now or now[key] != value for key, value in before.items()):

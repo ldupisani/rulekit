@@ -2,7 +2,7 @@ format: rulekit/rules@1
 templates:
   purchase-collection-context:
     parameters:
-      collection_category: purchase_collection_noun
+      collection_category: purchase_collection_label
       collection_number: plural
     rule:
       phase: read

@@ -32,6 +32,7 @@ rules:
     position: '{who.span_start}'
     container: '{holder}'
     verb: '{buy}'
+    attribution: {predicate: buy, actor: who}
   consumes:
   - buy
   satisfies:
@@ -51,9 +52,9 @@ rules:
     - opt:
       - lit: and
         consume_skipped: true
-    - opt:
-      - slot: then
-        cat: transaction_sequence_adverb
+    - opt: &transfer_delay
+      - {slot: delay, span: true, elapsed_time: true}
+      - opt: [{lit: ',', consume_skipped: true}]
     - slot: who
       type: entity
       common_noun_cat: intentional_agent
@@ -84,6 +85,7 @@ rules:
     position: '{amount.span_start}'
     container: '{recipient}'
     verb: '{give}'
+    attribution: &transfer_event {predicate: give, actor: who, event_kind: recipient-transfer, elapsed_time: delay, elapsed_anchors: [transfer-opening, recipient-transfer]}
   consumes:
   - give
   - amount
@@ -93,7 +95,6 @@ rules:
     amount:
     - quantifies
   disambiguates:
-  - then
   - give
   - item
 - id: arithmetic/relative-recipient-transfer
@@ -106,9 +107,7 @@ rules:
     - opt:
       - lit: and
         consume_skipped: true
-    - opt:
-      - slot: then
-        cat: transaction_sequence_adverb
+    - opt: *transfer_delay
     - slot: who
       type: entity
       common_noun_cat: intentional_agent
@@ -154,6 +153,7 @@ rules:
     acquisition: '{standard}'
     fraction: factor
     verb: '{give}'
+    attribution: *transfer_event
   consumes:
   - give
   - given
@@ -168,7 +168,6 @@ rules:
     - who
     - standard_actor
   disambiguates:
-  - then
   - give
   - given
 - id: arithmetic/affine-recipient-transfer
@@ -181,9 +180,7 @@ rules:
     - opt:
       - lit: and
         consume_skipped: true
-    - opt:
-      - slot: then
-        cat: transaction_sequence_adverb
+    - opt: *transfer_delay
     - slot: who
       type: entity
       common_noun_cat: intentional_agent
@@ -238,6 +235,7 @@ rules:
     fraction: factor
     sign: sign(direction)
     verb: '{give}'
+    attribution: *transfer_event
   consumes:
   - give
   - given
@@ -258,7 +256,6 @@ rules:
     - who
     - standard_actor
   disambiguates:
-  - then
   - give
   - direction
   - given

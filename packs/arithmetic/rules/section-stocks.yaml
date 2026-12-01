@@ -55,56 +55,6 @@ rules:
   - act
   - item
   - holder
-- id: arithmetic/stock-section-counted-list
-  phase: read
-  match:
-    sentence:
-    - slot: who
-      type: entity
-      common_noun_cat: intentional_agent
-      referential: true
-      at_start: true
-    - slot: act
-      cat: stock_placement_verb
-    - slot: items
-      span: true
-      enumeration_cat: inventory_item
-      enumeration_counted: true
-    - lit: from
-      consume_skipped: true
-    - slot: section
-      cat: stock_section
-      uncounted: true
-      qualified: true
-      qualifier_cat: stock_section_attribute
-    - lit: of
-      consume_skipped: true
-    - slot: holder
-      cat: stock_source_container
-      uncounted: true
-    - lit: .
-      consume_skipped: true
-  emits:
-  - fact: batch_evidence
-    kind: section-observed
-    entity: '{who}'
-    measure: '{item}'
-    value: item
-    position: '{item.span_start}'
-    container: '{holder}'
-    attribute: '{section.qualifier}'
-    verb: '{act}'
-    each: items
-    acquisition: '{item}'
-  consumes:
-  - act
-  satisfies:
-    act:
-    - subject
-  disambiguates:
-  - act
-  - section
-  - holder
 - id: arithmetic/removed-section-fraction
   phase: read
   match:
@@ -168,6 +118,7 @@ rules:
     container: '{holder}'
     attribute: '{section.qualifier}'
     acquisition: '{kind}'
+    attribution: {predicate: put, actor: who, event_kind: stock-movement}
   consumes:
   - fraction
   - be
@@ -186,70 +137,6 @@ rules:
   - quickly
   - put
   - place
-- id: arithmetic/exhaustive-section-remaining-list
-  phase: read
-  match:
-    sentence:
-    - opt:
-      - slot: then
-        cat: transaction_sequence_adverb
-      - lit: ','
-        consume_skipped: true
-    - slot: who
-      type: entity
-      common_noun_cat: intentional_agent
-      referential: true
-    - slot: act
-      cat: stock_placement_verb
-    - slot: remaining
-      cat: inventory_item
-      uncounted: true
-      qualified: true
-      qualifier_cat: remaining_quantity_descriptor
-    - lit: from
-      consume_skipped: true
-    - slot: section
-      cat: stock_section_attribute
-      uncounted: true
-      bare: true
-    - lit: of
-      consume_skipped: true
-    - slot: holder
-      cat: stock_source_container
-      uncounted: true
-    - lit: ','
-      consume_skipped: true
-    - lit: including
-      consume_skipped: true
-    - slot: items
-      span: true
-      enumeration_cat: inventory_item
-      enumeration_counted: true
-    - lit: .
-      consume_skipped: true
-  emits:
-  - fact: batch_evidence
-    kind: section-remainder
-    entity: '{who}'
-    measure: '{item}'
-    value: item
-    position: '{item.span_start}'
-    container: '{holder}'
-    attribute: '{section}'
-    verb: '{act}'
-    each: items
-    acquisition: '{item}'
-  consumes:
-  - act
-  satisfies:
-    act:
-    - subject
-  disambiguates:
-  - then
-  - act
-  - remaining
-  - section
-  - holder
 - id: arithmetic/stock-processing-context
   phase: read
   match:
@@ -347,6 +234,121 @@ rules:
   - be
   - kind
 templates:
+  remaining-section-list:
+    parameters:
+      event_head:
+      - opt:
+        - {slot: delay, span: true, elapsed_time: true, at_start: true}
+        - opt: [{lit: ',', consume_skipped: true}]
+      - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
+    rule:
+      phase: read
+      match:
+        sentence:
+        - {parameter: event_head}
+        - slot: act
+          cat: stock_placement_verb
+        - slot: remaining
+          cat: inventory_item
+          uncounted: true
+          qualified: true
+          qualifier_cat: remaining_quantity_descriptor
+        - lit: from
+          consume_skipped: true
+        - slot: section
+          cat: stock_section_attribute
+          uncounted: true
+          bare: true
+        - lit: of
+          consume_skipped: true
+        - slot: holder
+          cat: stock_source_container
+          uncounted: true
+        - lit: ','
+          consume_skipped: true
+        - lit: including
+          consume_skipped: true
+        - slot: items
+          span: true
+          enumeration_cat: inventory_item
+          enumeration_counted: true
+        - lit: .
+          consume_skipped: true
+      emits:
+      - fact: batch_evidence
+        kind: section-remainder
+        entity: '{who}'
+        measure: '{item}'
+        value: item
+        position: '{item.span_start}'
+        container: '{holder}'
+        attribute: '{section}'
+        verb: '{act}'
+        each: items
+        acquisition: '{item}'
+        attribution: {predicate: act, actor: who, event_kind: stock-movement, elapsed_time: delay, elapsed_anchors: [stock-movement]}
+      consumes:
+      - act
+      satisfies:
+        act:
+        - subject
+      disambiguates:
+      - act
+      - remaining
+      - section
+      - holder
+  observed-section-list:
+    parameters:
+      event_head:
+      - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
+      - opt: [{slot: delay, span: true, elapsed_time: true}]
+    rule:
+      phase: read
+      match:
+        sentence:
+        - {parameter: event_head}
+        - slot: act
+          cat: stock_placement_verb
+        - slot: items
+          span: true
+          enumeration_cat: inventory_item
+          enumeration_counted: true
+        - lit: from
+          consume_skipped: true
+        - slot: section
+          cat: stock_section
+          uncounted: true
+          qualified: true
+          qualifier_cat: stock_section_attribute
+        - lit: of
+          consume_skipped: true
+        - slot: holder
+          cat: stock_source_container
+          uncounted: true
+        - lit: .
+          consume_skipped: true
+      emits:
+      - fact: batch_evidence
+        kind: section-observed
+        entity: '{who}'
+        measure: '{item}'
+        value: item
+        position: '{item.span_start}'
+        container: '{holder}'
+        attribute: '{section.qualifier}'
+        verb: '{act}'
+        each: items
+        acquisition: '{item}'
+        attribution: {predicate: act, actor: who, event_kind: stock-movement, elapsed_time: delay, elapsed_anchors: [stock-movement]}
+      consumes:
+      - act
+      satisfies:
+        act:
+        - subject
+      disambiguates:
+      - act
+      - section
+      - holder
   opening-section-stock:
     parameters:
       boundary:
@@ -403,6 +405,22 @@ templates:
       - have
       - holder
       - start
+variants:
+- {id: arithmetic/stock-section-counted-list, template: observed-section-list}
+- id: arithmetic/fronted-stock-section-counted-list
+  template: observed-section-list
+  arguments:
+    event_head:
+    - {slot: delay, span: true, elapsed_time: true, at_start: true}
+    - opt: [{lit: ',', consume_skipped: true}]
+    - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
+- {id: arithmetic/exhaustive-section-remaining-list, template: remaining-section-list}
+- id: arithmetic/sequenced-section-remaining-list
+  template: remaining-section-list
+  arguments:
+    event_head:
+    - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
+    - {slot: delay, span: true, elapsed_time: true}
 ask_variants:
 - {id: ask/initial-section-stock, template: opening-section-stock}
 - id: ask/section-stock-at-start

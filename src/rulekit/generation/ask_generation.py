@@ -43,6 +43,7 @@ from .sample import (
     _filler_in_category,
     _leaf_tokens,
     _load_fixtures,
+    _measure_holder_assignment_compatible,
     _selectional_assignment_compatible,
     _token_nodes,
     generate_candidate,
@@ -332,6 +333,9 @@ def _ask_filler_satisfies_known_where(
     slot: str | None,
     filler: _Filler,
     chosen: dict[str, _Filler],
+    *,
+    measure_domains=None,
+    measure_memo=None,
 ) -> bool:
     """Prune a filler when an Ask ``where`` predicate is already decidable.
 
@@ -440,37 +444,23 @@ def _ask_filler_satisfies_known_where(
                 return False
 
         measure_compatibility = predicate.measure_holder_compatible
-        if measure_compatibility is not None:
+        if (measure_compatibility is not None
+                and (slot in measure_compatibility.holders
+                     or slot in (measure_compatibility.measure, measure_compatibility.attribute))):
             measure = value(measure_compatibility.measure)
-            if (
-                measure is not None
-                and not (
-                    measure_compatibility.when_declared
-                    and not reg.measure_has_holder_boundary(measure.identity)
-                )
+            options = [measure] if measure is not None else (measure_domains or {}).get(measure_compatibility.measure)
+            holders = [holder for name in measure_compatibility.holders if (holder := value(name)) is not None]
+            if options is not None and holders and not any(
+                all(_measure_holder_assignment_compatible(
+                    option, holder, value(measure_compatibility.attribute),
+                    allow_proper_name=measure_compatibility.allow_proper_name,
+                    proper_name_measure_categories=tuple(measure_compatibility.proper_name_measure_categories),
+                    when_declared=measure_compatibility.when_declared, reg=reg,
+                    memo=measure_memo if measure_memo is not None else {},
+                ) for holder in holders)
+                for option in options
             ):
-                for holder_name in measure_compatibility.holders:
-                    holder = value(holder_name)
-                    if holder is None:
-                        continue
-                    proper_categories = (
-                        measure_compatibility.proper_name_measure_categories
-                    )
-                    proper_allowed = (
-                        holder.kind == "name"
-                        and measure_compatibility.allow_proper_name
-                        and (
-                            not proper_categories
-                            or any(
-                                _filler_in_category(measure, category, reg)
-                                for category in proper_categories
-                            )
-                        )
-                    )
-                    if not proper_allowed and not reg.measure_applies_to_holder(
-                        measure.identity, holder.identity
-                    ):
-                        return False
+                return False
 
         role_compatibility = predicate.verb_role_compatible
         if role_compatibility is not None:
@@ -677,6 +667,15 @@ def _realize_ask(
         set(locked_bindings),
         omitted_slots,
     )
+    # A holder may precede its unit. Keep one compatible future unit available
+    # for all chosen holders instead of relying on repeated random retries.
+    measures = {p.measure_holder_compatible.measure for p in ask.where if p.measure_holder_compatible}
+    measure_domains = {
+        token.slot: _ask_token_domain(project, ask, token)
+        for _, token, parents in _leaf_tokens(sequence)
+        if token.slot in measures and all(optionals.get(parent) for parent in parents)
+    }
+    measure_memo = {}
     chosen: dict[str, _Filler] = {}
     surfaces: list[str] = []
     previous_filler: _Filler | None = None
@@ -765,7 +764,7 @@ def _realize_ask(
                     ask,
                     token.slot,
                     candidate,
-                    chosen,
+                    chosen, measure_domains=measure_domains, measure_memo=measure_memo,
                 )
             ]
             locked = locked_bindings.get(token.slot or "")
@@ -1127,6 +1126,11 @@ def _emit_feature_surface_locks(
                 qualified_fields.add(field)
         if emit.fact != "quantity":
             continue
+        perspective = query.get("evidence_temporal_perspective")
+        tense_slot = _WHOLE_TEMPLATE.fullmatch(emit.temporal_perspective or "")
+        if (isinstance(perspective, str) and tense_slot and tense_slot.group(2) == "surface"
+                and emit.fields.get("measure") == query.get("measure")):
+            requirements.setdefault(tense_slot.group(1), {})["surface"] = perspective.casefold()
         entity_template = emit.fields.get("entity")
         entity_match = (
             _WHOLE_TEMPLATE.fullmatch(entity_template)

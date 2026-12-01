@@ -558,11 +558,15 @@ def test_boundary_mode_survives_retest_and_review_without_counting_coverage(
 def test_gsm8k_generation_fixtures_make_every_premise_rule_available() -> None:
     availability = list_rule_availability(load_project(Path("projects/gsm8k")))
 
-    assert len(availability) == 1160
+    assert len(availability) == 1221
     blocked = {
         rule.id: rule for rule in availability if not rule.supported
     }
     assert set(blocked) == {
+        "arithmetic/before-named-encounter",
+        "arithmetic/before-named-encounter-with-role",
+        "arithmetic/purchase-site",
+        "arithmetic/relative-purchase-target",
         "arithmetic/collective-companions-measurements",
         "arithmetic/collective-companions-measurements-planned",
         "arithmetic/counted-companions-measurements",
@@ -597,10 +601,15 @@ def test_gsm8k_generation_fixtures_make_every_premise_rule_available() -> None:
         "arithmetic/named-month-activity-schedule",
         "arithmetic/relative-recipient-transfer",
         "arithmetic/stock-section-counted-list",
+        "arithmetic/fronted-stock-section-counted-list",
+        "arithmetic/counted-stock-movement",
+        "arithmetic/fronted-counted-stock-movement",
+        "arithmetic/sequenced-section-remaining-list",
         "arithmetic/year-qualified-month-schedule",
         "arithmetic/named-month-material-to-recipient",
         "arithmetic/year-qualified-material-to-recipient",
         "arithmetic/absence-of-other-occupants",
+        "arithmetic/associated-stock-comparison-named-or-implicit",
         "arithmetic/coordinated-qualified-relative-stock-associated-fraction",
         "arithmetic/coordinated-qualified-relative-stock-associated-multiplier",
         "arithmetic/affiliated-recipient-groups",

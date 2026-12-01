@@ -814,6 +814,13 @@ and their contents must match. Qualified holdings can be compared independently,
 then combined and shared only through an explicit pooling event with the same
 complete holder set. Discrete stock and equal shares must remain whole counts.
 
+A counted purchase keeps its ordinary quantity and contents when it precedes
+an encounter. The encounter identifies its own participants. An attached
+“before” supplies an order between the two predicate occurrences. A relative
+clause can name the other participant's purchase and product while leaving
+their quantity open. The ratio calculation uses that product only when the
+comparison buyer and their counted purchase agree with it.
+
 A relative preceding-period amount retains its activity and period unit. An
 adjacent-period total requires the complete two-period window, either explicitly
 requested or covered by an aggregate over the entire account; it does not

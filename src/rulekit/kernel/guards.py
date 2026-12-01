@@ -126,6 +126,9 @@ def _fact_values_by_sentence(store: FactStore) -> dict[int, "Counter[float]"]:
             v = getattr(fact, field_name, None)
             if isinstance(v, (int, float)):
                 values[float(v)] += 1
+    from .numeric_evidence import elapsed_numeric_mentions
+    for sentence, amount in elapsed_numeric_mentions(store.facts):
+        out.setdefault(sentence, Counter())[amount] += 1
     # Agreement preserves the provenance of repeated assertions, not a second
     # quantity. Only an exact surviving Quantity with that semantic key/value
     # can account for the duplicate statement; quarantined facts cannot.
@@ -176,10 +179,12 @@ def check(
                 if second.sense() != "article":
                     continue
                 first, quantity = reading.units[index - 1], reading.units[index + 1]
-                if (first.sense() == "article"
-                        and quantity.features.get("value_kind") == "count"
-                        and reg.word_in_category(first.features.get("fold", ""), "indefinite_article")
-                        and reg.word_in_category(second.features.get("fold", ""), "additive_indefinite_determiner")):
+                if first.sense() != "article" or quantity.features.get("value_kind") != "count":
+                    continue
+                before, after = first.features["fold"], second.features["fold"]
+                if (before == after or
+                        (reg.word_in_category(before, "indefinite_article")
+                         and reg.word_in_category(after, "additive_indefinite_determiner"))):
                     return GuardVeto(
                         "determiner-conflict",
                         f"Remove '{first.surface}' before '{second.surface}'.",

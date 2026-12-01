@@ -1,5 +1,12 @@
 format: rulekit/categories@1
 categories:
+  entry_motion_action: {parent: verb}
+  entry_particle: {parent: preposition}
+  screening_document: {parent: noun}
+  screening_activity: {parent: verb}
+  entry_denial_action: {parent: verb}
+  entry_event: {parent: noun}
+  audience_rating: {parent: adjective}
   excursion_noun:
     parent: purchasable_activity
   excursion_participation_action:
@@ -20,10 +27,17 @@ categories:
   competition_subject:
     parent: noun
 members:
+  entry_motion_action: [get, gets, got]
+  entry_particle: [in]
+  screening_document: [id, credential, ticket]
+  screening_activity: [check, checking, checks, checked]
+  entry_denial_action: [deny, denies, denied, reject, rejects, rejected]
+  entry_event: [movie, concert, show, event]
+  audience_rating: [r-rated]
   group_occasion: [meeting]
   excursion_participation_action: [take, takes, took]
   excursion_noun: [tour, trip]
-  social_occasion: [party, telethon, wedding]
+  social_occasion: [celebration, party, telethon, wedding]
   attendance_verb: [attend, visit, visited, visiting, visits]
   attendance_action: [attend, attended, attends]
   public_competition: [contest, tournament]
@@ -31,3 +45,5 @@ members:
   - beauty
   - modeling
   - modelling
+attribute_compatibility:
+  audience_rating: [entry_event]

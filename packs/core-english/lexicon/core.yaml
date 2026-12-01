@@ -865,7 +865,7 @@ entries:
     verb:
       lemma: book
       past_participle: true
-  booking: {senses: [verb], verb: {lemma: book}}
+  booking: {senses: [noun, verb], plural: bookings, verb: {lemma: book}}
   books:
     senses:
     - noun
@@ -1067,6 +1067,7 @@ entries:
     senses:
     - conjunction
   but for: {senses: [preposition]}
+  butcher: {senses: [noun], plural: butchers}
   butter:
     senses:
     - noun
@@ -1508,6 +1509,7 @@ entries:
     senses:
     - verb
     verb: {lemma: clean}
+  cleaning company: {senses: [noun], plural: cleaning companies, lexical_phrase: true}
   cleans: {senses: [verb], verb: {lemma: clean, number: singular}}
   clearance: {senses: [noun]}
   clerk:
@@ -2024,6 +2026,7 @@ entries:
   created: {senses: [verb], verb: {lemma: create}}
   creates: {senses: [verb], verb: {lemma: create}}
   creating: {senses: [verb], verb: {lemma: create}}
+  credential: {senses: [noun], plural: credentials}
   credit: {senses: [noun]}
   credit card:
     senses:
@@ -2186,6 +2189,7 @@ entries:
   deducted:
     senses:
     - verb
+  deep: {senses: [adjective]}
   deep-sea: {senses: [adjective]}
   defect: {senses: [noun], plural: defects}
   defective: {senses: [adjective]}
@@ -2233,10 +2237,13 @@ entries:
   delivered: {senses: [verb], verb: {lemma: deliver}}
   delivers: {senses: [verb], number: singular, verb: {lemma: deliver}}
   delivery: {senses: [noun], plural: deliveries}
+  denied: {senses: [verb], verb: {lemma: deny}}
+  denies: {senses: [verb], number: singular, verb: {lemma: deny}}
   denomination:
     senses:
     - noun
     plural: denominations
+  deny: {senses: [verb], number: plural, verb: {lemma: deny}}
   department:
     senses:
     - noun
@@ -2379,9 +2386,7 @@ entries:
   dish:
     senses:
     - noun
-  dishes:
-    senses:
-    - noun
+    plural: dishes
   display:
     senses:
     - noun
@@ -2644,6 +2649,7 @@ entries:
     - noun
   duo: {senses: [noun], plural: duos}
   during: {senses: [preposition]}
+  dusk: {senses: [noun]}
   dvd: {senses: [noun], plural: dvds}
   each: {senses: [quantifier], number: singular, notes: distributive; singular agreement}
   ear:
@@ -2743,6 +2749,9 @@ entries:
     senses:
     - value
   eligible: {senses: [adjective]}
+  eliminate: {senses: [verb], number: plural, verb: {lemma: eliminate}}
+  eliminated: {senses: [verb], verb: {lemma: eliminate}}
+  eliminates: {senses: [verb], number: singular, verb: {lemma: eliminate}}
   emit:
     senses:
     - verb
@@ -3139,6 +3148,7 @@ entries:
   filling: {senses: [verb], verb: {lemma: fill}}
   fills: {senses: [verb], number: singular, verb: {lemma: fill}}
   film: {senses: [noun], plural: films}
+  filter: {senses: [noun], plural: filters}
   final: {senses: [adjective]}
   finally: {senses: [adverb]}
   finance:
@@ -3455,6 +3465,7 @@ entries:
   generates:
     senses:
     - verb
+  germ: {senses: [noun], plural: germs}
   get: {senses: [verb], number: plural, verb: {lemma: get}}
   gets: {senses: [verb], number: singular, verb: {lemma: get}}
   getting:
@@ -3981,6 +3992,7 @@ entries:
     senses:
     - noun
   ice cream: {"senses": ["noun"], "lexical_phrase": true}
+  id: {senses: [noun], plural: ids}
   identical:
     senses:
     - adjective
@@ -4074,6 +4086,7 @@ entries:
   inspect: {senses: [verb], verb: {lemma: inspect, number: plural}}
   inspected: {senses: [verb], verb: {lemma: inspect}}
   inspecting: {senses: [verb], verb: {lemma: inspect}}
+  inspection: {senses: [noun], plural: inspections}
   inspector: {senses: [noun], plural: inspectors}
   inspects: {senses: [verb], verb: {lemma: inspect, number: singular}}
   install:
@@ -4100,6 +4113,7 @@ entries:
   instructed:
     senses:
     - verb
+  instrument: {senses: [noun], plural: instruments}
   insurance:
     senses:
     - noun
@@ -4222,13 +4236,9 @@ entries:
     - verb
     verb:
       lemma: jog
-  join:
-    senses:
-    - verb
+  join: {senses: [verb], number: plural}
   joined: {senses: [verb], verb: {lemma: join}}
-  joins:
-    senses:
-    - verb
+  joins: {senses: [verb], number: singular, verb: {lemma: join}}
   journey:
     senses:
     - noun
@@ -4295,6 +4305,9 @@ entries:
   # scibench: 'kJ' is the SYMBOL (a number-form of its unit, folded to 'kj' —
   # the 'kg' precedent above); the physics consumer scales it to the canonical
   # 'joule' through the conversions table at bind time
+  kill: {senses: [verb], number: plural, verb: {lemma: kill}}
+  killed: {senses: [verb], verb: {lemma: kill}}
+  kills: {senses: [verb], number: singular, verb: {lemma: kill}}
   kilobyte: {senses: [noun], plural: kilobytes}
   kilogram: {senses: [noun], plural: [kg, kilograms]}
   kilojoule:
@@ -5567,6 +5580,7 @@ entries:
     - verb
     verb:
       lemma: own
+  owner: {senses: [noun], plural: owners}
   owns: {senses: [verb], number: singular, verb: {lemma: own}}
   oyster:
     senses:
@@ -5584,6 +5598,7 @@ entries:
     senses:
     - noun
   pack: {senses: [noun], plural: packs}
+  package: {senses: [noun], plural: packages}
   packet:
     senses:
     - noun
@@ -5694,6 +5709,7 @@ entries:
     - verb
   participates: {senses: [verb], number: singular, verb: {lemma: participate}}
   participating: {senses: [verb], verb: {lemma: participate}}
+  particle: {senses: [noun], plural: particles}
   particular: {senses: [adjective]}
   partition: {senses: [noun, verb], plural: partitions, verb: {lemma: partition}}
   partitioned: {senses: [verb], verb: {lemma: partition}}
@@ -6052,6 +6068,7 @@ entries:
   polka-dots:
     senses:
     - noun
+  pond: {senses: [noun], plural: ponds}
   pong:
     senses:
     - noun
@@ -6142,9 +6159,7 @@ entries:
     senses:
     - verb
     number: plural
-  prepared:
-    senses:
-    - verb
+  prepared: {senses: [verb], verb: {lemma: prepare}}
   prepares: {senses: [verb], number: singular, verb: {lemma: prepare}}
   preparing:
     senses:
@@ -6210,6 +6225,7 @@ entries:
     - verb
     verb:
       lemma: process
+  processing fee: {senses: [noun], plural: processing fees, lexical_phrase: true}
   produce: {senses: [verb], verb: {lemma: produce, number: plural}}
   produced: {senses: [verb], verb: {lemma: produce}}
   produces: {senses: [verb], number: singular, verb: {lemma: produce}}
@@ -6394,6 +6410,7 @@ entries:
     senses:
     - noun
     plural: quotas
+  r-rated: {senses: [adjective]}
   rabbit: {senses: [noun], plural: rabbits}
   race:
     senses:
@@ -7051,6 +7068,7 @@ entries:
     - verb
     verb:
       lemma: sing
+  sanitizer: {senses: [noun], plural: sanitizers}
   sat:
     senses:
     - verb
@@ -7278,6 +7296,7 @@ entries:
   shade:
     senses:
     - noun
+    plural: shades
   shape:
     senses:
     - noun
@@ -7771,6 +7790,7 @@ entries:
     senses:
     - noun
     plural: spoons
+  sport: {senses: [noun], plural: sports}
   spot:
     senses:
     - noun
@@ -7780,6 +7800,7 @@ entries:
   spray:
     senses:
     - noun
+    plural: sprays
   spread:
     senses:
     - verb
@@ -7811,6 +7832,7 @@ entries:
   stadium:
     senses:
     - noun
+  staircase: {senses: [noun], plural: staircases}
   stairs:
     senses:
     - noun
@@ -8025,6 +8047,7 @@ entries:
   supplier:
     senses:
     - noun
+    plural: suppliers
   supplies:
     senses:
     - noun
@@ -8147,6 +8170,7 @@ entries:
     - noun
     plural: tailors
   take: {senses: [verb], number: plural}
+  take home: {senses: [verb], lexical_phrase: true, number: plural, verb: {lemma: take home}}
   take-home:
     senses:
     - adjective
@@ -8156,12 +8180,15 @@ entries:
     verb:
       lemma: take
       past_participle: true
+  taken home: {senses: [verb], lexical_phrase: true, verb: {lemma: take home, finite: false, past_participle: true}}
   takes: {senses: [verb], number: singular, verb: {lemma: take}}
+  takes home: {senses: [verb], lexical_phrase: true, number: singular, verb: {lemma: take home}}
   taking:
     senses:
     - verb
     verb:
       lemma: take
+  taking home: {senses: [verb], lexical_phrase: true, verb: {lemma: take home, finite: false}}
   talent:
     senses:
     - noun
@@ -8445,6 +8472,7 @@ entries:
     senses:
     - adverb
   took: {senses: [verb], verb: {lemma: take}}
+  took home: {senses: [verb], lexical_phrase: true, verb: {lemma: take home}}
   tool:
     senses:
     - noun
@@ -8538,6 +8566,7 @@ entries:
     - verb
     verb:
       lemma: trade
+  traditional: {senses: [adjective]}
   traffic:
     senses:
     - noun
@@ -8665,6 +8694,7 @@ entries:
     senses:
     - noun
     plural: tunnels
+  turkish: {senses: [adjective]}
   turn:
     senses:
     - noun
@@ -8696,6 +8726,7 @@ entries:
     - noun
     plural: tutorials
   tutoring: {senses: [noun]}
+  tv: {senses: [noun], plural: tvs}
   twelve:
     senses:
     - value

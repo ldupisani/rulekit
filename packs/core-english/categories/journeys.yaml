@@ -1,5 +1,13 @@
 format: rulekit/categories@1
 categories:
+  ascent_particle: {parent: adverb}
+  descent_particle: {parent: preposition}
+  conveyance_use: {parent: verb}
+  route_segment_unit: {parent: noun}
+  pedestrian_route: {parent: noun}
+  vertical_level: {parent: noun}
+  alternative_conveyance: {parent: noun}
+  individual_period_modifier: {parent: adjective}
   journey_activity_verb: {parent: spatial_motion_verb}
   nominal_object_verb:
     parent: verb
@@ -44,6 +52,14 @@ categories:
   transport_operation:
     parent: scheduled_event
 members:
+  ascent_particle: [up]
+  descent_particle: [down]
+  conveyance_use: [use, uses, used, using]
+  route_segment_unit: [flight, section]
+  pedestrian_route: [stairs, staircase, trail]
+  vertical_level: [floor, level]
+  alternative_conveyance: [elevator, bus]
+  individual_period_modifier: [single]
   cycling_journey_noun: [bike ride]
   distance_separation_adverb: [away]
   journey_activity_verb: [bike, bikes, biking, traveling, walk, walked, walking, walks]

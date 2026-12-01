@@ -15,7 +15,7 @@ rules:
     - slot: unit
       cat: reservable_capacity_unit
       uncounted: true
-      bare: true
+      class_only: true
     - opt:
       - lit: in
         consume_skipped: true
@@ -31,7 +31,7 @@ rules:
     entity: '{who}'
     measure: '{unit}'
     value: 0
-    position: '{who.span_start}'
+    position: '{unit.span_start}'
     container: '{site.optional}'
   consumes:
   - book
@@ -71,6 +71,11 @@ rules:
       cat: capacity_partition_group
       uncounted: true
       bare: true
+    - opt:
+      - {lit: that}
+      - {slot: uniform_be, cat: plural_copula}
+      - opt: [{slot: all, cat: group_total_quantifier}]
+      - {slot: uniform, cat: uniform_structure_descriptor}
     - lit: .
       consume_skipped: true
   emits:
@@ -91,6 +96,8 @@ rules:
     - subject
     each:
     - collection
+    uniform_be: [subject]
+    all: [collection]
   where:
   - same_lemma:
     - groups
@@ -128,8 +135,8 @@ rules:
     - opt:
       - lit: for
         consume_skipped: true
-      - slot: people
-        cat: occupancy_participant
+      - slot: use
+        cat: capacity_use_or_participant
         uncounted: true
         bare: true
     - lit: .
@@ -153,7 +160,7 @@ rules:
   disambiguates:
   - group
   - be
-  - people
+  - use
 - id: arithmetic/unavailable-capacity-groups-counted
   phase: read
   match:
@@ -180,8 +187,8 @@ rules:
     - opt:
       - lit: for
         consume_skipped: true
-      - slot: people
-        cat: occupancy_participant
+      - slot: use
+        cat: capacity_use_or_participant
         uncounted: true
         bare: true
     - lit: .
@@ -204,7 +211,7 @@ rules:
   disambiguates:
   - group
   - be
-  - people
+  - use
 - id: arithmetic/absence-of-other-occupants
   phase: read
   match:
@@ -243,7 +250,7 @@ asks:
 - id: ask/available-unit-assignments-with-vacancy
   match:
     question:
-    - lit: considering
+    - lit: [considering, if]
       consume_skipped: true
     - slot: there
       cat: existential
@@ -257,6 +264,9 @@ asks:
       qualified: true
       qualifier_cat: component_miscellaneous_descriptor
       all_qualifiers: true
+    - opt:
+      - {lit: in}
+      - {slot: site, cat: capacity_site, uncounted: true, bare: true}
     - lit: ','
       consume_skipped: true
     - lit: in
@@ -289,6 +299,7 @@ asks:
     entity: '{who}'
     measure: '{unit}'
     vacant: 'true'
+    site: '{site.optional}'
   satisfies:
     be1:
     - subject

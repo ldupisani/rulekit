@@ -1,0 +1,102 @@
+format: rulekit/rules@1
+rules:
+- id: arithmetic/owned-color-inventory
+  phase: read
+  match:
+    sentence:
+    - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
+    - {slot: have, cat: possession_state, finite_form: true}
+    - {slot: first, cat: ownable_quantity_object, counted: true, qualified: true, qualifier_cat: color_attribute, all_qualifiers:
+        true}
+    - {lit: and, consume_skipped: true}
+    - {slot: second, cat: ownable_quantity_object, counted: true, qualified: true, qualifier_cat: color_attribute, all_qualifiers:
+        true}
+    - {lit: of, consume_skipped: true}
+    - {slot: shades, cat: color_variation_noun, uncounted: true, qualified: true, qualifier_cat:
+        attribute_class_diversity_adjective, all_qualifiers: true}
+    - {lit: ., consume_skipped: true}
+  where:
+  - same_lemma: [first, second]
+  - distinct_measure: [first, second]
+  satisfies:
+    have: [subject]
+  consumes: [have, first, second, shades]
+  disambiguates: [have, first, second, shades]
+  emits:
+  - {fact: inventory_scope, container: '{who}', item: '{first}'}
+  - {fact: quantity, entity: '{who}', measure: '{first}', measure_qualifier: '{first.qualifier}', value: first, verb: '{have}'}
+  - {fact: quantity, entity: '{who}', measure: '{second}', measure_qualifier: '{second.qualifier}', value: second, verb: '{have}'}
+- id: arithmetic/transfer-owned-subtype
+  phase: read
+  question_assumption: true
+  match:
+    sentence:
+    - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
+    - {slot: act, cat: contribution_transfer_verb, finite_form: true}
+    - {slot: first, cat: ownable_quantity_object, counted: true, qualified: true, qualifier_cat: color_attribute, all_qualifiers:
+        true}
+    - {lit: to, consume_skipped: true}
+    - {slot: recipient, type: entity, common_noun_cat: intentional_agent, referential: true}
+    - {lit: ., consume_skipped: true}
+  satisfies:
+    act: [subject]
+  consumes: [act, first]
+  disambiguates: [act, first]
+  emits:
+  - {fact: inventory_withdrawal, actor: '{who}', item: '{first}', qualifier: '{first.qualifier}', value: first, recipient: '{recipient}'}
+- id: arithmetic/transfer-owned-subtypes
+  phase: read
+  question_assumption: true
+  match:
+    sentence:
+    - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
+    - {slot: act, cat: contribution_transfer_verb, finite_form: true}
+    - {slot: first, cat: ownable_quantity_object, counted: true, qualified: true, qualifier_cat: color_attribute, all_qualifiers:
+        true}
+    - {lit: and, consume_skipped: true}
+    - {slot: second, cat: ownable_quantity_object, counted: true, qualified: true, qualifier_cat: color_attribute, all_qualifiers:
+        true}
+    - {lit: to, consume_skipped: true}
+    - {slot: recipient, type: entity, common_noun_cat: intentional_agent, referential: true}
+    - {lit: ., consume_skipped: true}
+  where:
+  - same_lemma: [first, second]
+  - distinct_measure: [first, second]
+  satisfies:
+    act: [subject]
+  consumes: [act, first, second]
+  disambiguates: [act, first, second]
+  emits:
+  - {fact: inventory_withdrawal, actor: '{who}', item: '{first}', qualifier: '{first.qualifier}', value: first, recipient: '{recipient}'}
+  - {fact: inventory_withdrawal, actor: '{who}', item: '{second}', qualifier: '{second.qualifier}', value: second, recipient: '{recipient}'}
+asks:
+- id: ask/owner-inventory-remainder-explicit
+  match:
+    question:
+    - {lit: how, consume_skipped: true, at_start: true}
+    - {lit: many, consume_skipped: true}
+    - {slot: item, cat: ownable_quantity_object, uncounted: true, bare: true}
+    - {lit: does, consume_skipped: true}
+    - {slot: who, type: name}
+    - {slot: have, cat: possession_state}
+    - {lit: left, consume_skipped: true}
+    - {lit: '?', consume_skipped: true}
+  satisfies:
+    have: [subject]
+  disambiguates: [item, have]
+  resolves: {consumer: owned-inventory-remainder, item: '{item}', container: '{who}'}
+- id: ask/owner-inventory-remainder-anaphoric
+  match:
+    question:
+    - {lit: how, consume_skipped: true, at_start: true}
+    - {lit: many, consume_skipped: true}
+    - {slot: item, cat: ownable_quantity_object, uncounted: true, bare: true}
+    - {lit: does, consume_skipped: true}
+    - {slot: subject, cat: anaphoric_person_subject}
+    - {slot: have, cat: possession_state}
+    - {lit: left, consume_skipped: true}
+    - {lit: '?', consume_skipped: true}
+  satisfies:
+    have: [subject]
+  disambiguates: [item, subject, have]
+  resolves: {consumer: owned-inventory-remainder, item: '{item}', subject_form: '{subject.surface}'}

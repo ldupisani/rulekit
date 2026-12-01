@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from .reference_identity import reference_from_unit
+from .elapsed_time import subject_event_attribution
 
 from ..data.registry import Registry
 from .model import (
@@ -550,6 +551,17 @@ def _price_each_value(
         ):
             price = unit
     return None
+
+
+def _nonadditive_item_list(reading: Reading, item: Unit, reg: Registry) -> bool:
+    """Two alternative counted objects do not assert either count as an event."""
+    tail = reading.units[reading.units.index(item) + 1:]
+    return any(u.sense() == "conjunction" and not reg.word_in_category(_lemma(u), "holder_list_conjunction")
+               for u in tail) and all(
+        u.sense() in ("article", "conjunction", "punct")
+        or (u.sense() == "noun" and u.features.get("value_kind") == "count")
+        for u in tail
+    )
 
 
 def _conjoined_purchase_items(
@@ -1518,7 +1530,8 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
     from .expense_learning import learn_expenditures, learn_purchase_totals
 
     expenses = learn_expenditures(reading, reg)
-    facts: list[Fact] = [*expenses, *learn_purchase_totals(reading, reg)]
+    facts: list[Fact] = learn_purchase_totals(reading, reg)
+    purchase_events = {}
     base_prov = Provenance(
         source="fold",
         sentence=reading.sentence_index,
@@ -1594,6 +1607,19 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
         )
         if consumed:
             continue
+        if reg.word_in_category(verb_lemma, "interpersonal_encounter"):
+            i = reading.units.index(verb)
+            if i and reg.word_in_category(_lemma(reading.units[i - 1]), "temporal_before_preposition"):
+                # A controlled adjunct needs the host's actor. An unsuccessful
+                # attachment must not fall back to the nearest noun.
+                continue
+            if dobj is not None:
+                following = reading.units[reading.units.index(dobj) + 1:]
+                if (len(following) > 1 and following[0].sense() == "conjunction"
+                        and following[1].sense() in {"name", "pronoun", "article", "noun"}):
+                    # This fold represents one object and cannot establish
+                    # which member of a coordinated encounter participated.
+                    continue
         targeted = [e for e in expenses if e.event == verb.uid and e.value is not None
                     and e.basis == "payment"]
         if targeted:
@@ -1612,6 +1638,20 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
         has_event_polarity = _has_event_polarity(verb_lemma, reg)
         occurrence = None if is_state else reading.sentence_index
         is_purchase_verb = reg.word_in_category(verb_lemma, "purchase")
+        counted_stock_event = ((has_event_polarity or reg.word_in_category(verb_lemma, "stock_handling_action"))
+                               and not is_state and dobj is not None
+                               and dobj.features.get("value_kind") == "count"
+                               and reg.word_in_category(_lemma(dobj), "inventory_item"))
+        if counted_stock_event and _nonadditive_item_list(reading, dobj, reg):
+            continue
+        if (is_purchase_verb or counted_stock_event) and not negated_clause and not reg.word_in_category(
+            verb_lemma, "purchase_request"
+        ):
+            event = subject_event_attribution(reading, subject, verb, reg, "stock-movement")
+            if event is not None:
+                prov = replace(prov, attribution=event)
+                if is_purchase_verb:
+                    purchase_events[verb.uid] = event
         is_price_verb = reg.word_in_category(verb_lemma, "price_verb")
         dobj_is_currency = (
             dobj is not None
@@ -2298,5 +2338,8 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                 )
             )
     from .monetary import retain_price_currency
-    return [retain_price_currency(f, reading, reg) if isinstance(f, Price) else f
-            for f in facts]
+    expenses = [
+        replace(e, provenance=replace(e.provenance, attribution=purchase_events[e.event]))
+        if e.event in purchase_events else e for e in expenses
+    ]
+    return expenses + [retain_price_currency(f, reading, reg) if isinstance(f, Price) else f for f in facts]

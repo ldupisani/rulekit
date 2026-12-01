@@ -25,6 +25,15 @@ ROOT = Path(__file__).resolve().parents[1]
 CURATED = ROOT / "projects" / "curated"
 
 EXPECTED_GROUPS = {
+    "arithmetic/coordinated-qualified-relative-stock-associated-fraction": (("first", "second"),),
+    "arithmetic/coordinated-qualified-relative-stock-associated-multiplier": (("first", "second"),),
+    "arithmetic/coordinated-qualified-relative-stock-named-fraction": (("first", "second"),),
+    "arithmetic/coordinated-qualified-relative-stock-named-multiplier": (("first", "second"),),
+    "arithmetic/associated-stock-comparison-named-or-implicit": (("first", "second"),),
+    "arithmetic/coordinated-stock-comparison-parallel": (("first", "second"),),
+    "arithmetic/stock-with-absent-subtype": (("amount", "absent"),),
+    "arithmetic/owned-color-inventory": (("first", "second"),),
+    "arithmetic/transfer-owned-subtypes": (("first", "second"),),
     "arithmetic/located-inventory-two-subtypes": (("first", "last"),),
     "arithmetic/located-inventory-three-subtypes": (("first", "middle", "last"),),
     "arithmetic/located-inventory-two-subtypes-size": (("first", "last"),),
@@ -64,6 +73,9 @@ EXPECTED_GROUPS = {
 }
 
 READER_ONLY_GROUPS = {
+    "arithmetic/coordinated-qualified-relative-stock-associated-fraction",
+    "arithmetic/coordinated-qualified-relative-stock-associated-multiplier",
+    "arithmetic/associated-stock-comparison-named-or-implicit",
     "arithmetic/sequential-percent-remainder-partition-anaphoric",
     "arithmetic/sequential-percent-remainder-partition-prefix",
 }
@@ -165,7 +177,7 @@ def test_distinct_measure_class_inventory() -> None:
     }
 
     assert set(rules) == set(EXPECTED_GROUPS)
-    assert sum(len(groups) for groups in EXPECTED_GROUPS.values()) == 24
+    assert sum(len(groups) for groups in EXPECTED_GROUPS.values()) == 33
     assert {
         rule_id: _distinct_measure_groups(rule)
         for rule_id, rule in rules.items()

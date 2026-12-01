@@ -772,6 +772,16 @@ function selectDecision(i, scroll) {
   detail.append(diff);
 }
 
+function appendElapsedTime(card, fact) {
+  const delay = fact.attribution?.elapsed_time;
+  if (!delay) return;
+  const location = ([sentence, token]) => `sentence ${sentence + 1}, token ${token + 1}`;
+  const candidates = delay.candidates.map(location);
+  const reference = delay.anchor ? `from ${location(delay.anchor)}`
+    : candidates.length ? `possible reference: ${candidates.join(" or ")}` : "reference unspecified";
+  card.append(el("div", "reading-fact-fields", `“${delay.phrase}” · ${delay.precision} · ${reference}`));
+}
+
 function renderFacts(t) {
   const box = $("facts");
   box.replaceChildren();
@@ -791,6 +801,7 @@ function renderFacts(t) {
         .filter(([k]) => k !== "polarity" || f.fields[k] !== true)
         .map(([k, v]) => `${k}=${v}`).join("  ")),
     );
+    appendElapsedTime(card, f);
     box.append(card);
   }
   for (const c of t.collisions) {
@@ -2783,6 +2794,7 @@ function generationFactCard(fact, index) {
     header,
     el("code", "generation-fact-fields", JSON.stringify(fact.fields)),
   );
+  appendElapsedTime(card, fact);
   if (fact.derivation) {
     const detail = el("details", "generation-fact-derivation");
     detail.append(el("summary", "", "How this fact was derived"));
@@ -3168,9 +3180,10 @@ function describePremises(candidate) {
 }
 
 function describeFacts(candidate) {
-  return candidate.facts.map((fact) =>
-    `${fact.type} ${JSON.stringify(canonicalValue(fact.fields))} @ ${fact.source}`
-  ).join(" · ") || "none";
+  return candidate.facts.map((fact) => {
+    const evidence = fact.attribution ? {...fact.fields, attribution: fact.attribution} : fact.fields;
+    return `${fact.type} ${JSON.stringify(canonicalValue(evidence))} @ ${fact.source}`;
+  }).join(" · ") || "none";
 }
 
 function describeCollisions(candidate) {

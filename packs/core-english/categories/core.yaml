@@ -3,6 +3,9 @@ format: rulekit/categories@1
 # Polarity is declared HERE and only here — every consumer (signed folds,
 # sign() in rule expressions) derives from it (the difg LOSS_VERBS lesson).
 categories:
+  grammatical_noun_modifier:
+    parent: adjective
+    notes: A qualified, uncounted noun slot can license these modifiers through its explicit head and qualifier categories.
   indefinite_an_exception:
     parent: noun
     notes: >
@@ -801,6 +804,7 @@ categories:
     selectional_roles:
       actor: quantity_event_participant
       theme: ownable_quantity_object
+      theme_class: ownable_class_name
     notes: >
       Literal ownership predicates. Unlike broad have-possession, these
       require an ordinarily ownable counted theme; temporal dimensions
@@ -1013,6 +1017,7 @@ categories:
     notes: Counted people or subjects that can ordinarily be taught.
   ownable_quantity_object:
     parent: noun
+    includes: [vehicle, musical_instrument]
     notes: >
       Counted objects that can ordinarily be owned. Transferable and
       portable object categories inherit this role, so extension packs
@@ -3029,6 +3034,7 @@ members:
   - balloon
   - basketball
   - battery
+  - bead
   - beanie
   - bed
   - beignet
@@ -3046,6 +3052,7 @@ members:
   - burger
   - bus
   - business
+  - button
   - cabinet
   - cable
   - caboose
@@ -3518,7 +3525,7 @@ measure_holder_compatibility:
   duration_measure: [duration_holder, duration_measure, annual_activity_period]
   institution_quantity_measure: [institution_quantity_holder]
   length_measure: [linear_dimension_holder, motion_participant]
-  mass_measure: [animate, mass_dimension_holder, measurement_container, physical_size_noun]
+  mass_measure: [animate, bulk_goods_container, mass_dimension_holder, measurement_container, physical_size_noun]
   output_quantity_measure: [output_quantity_product]
   student_quantity_measure: [student_quantity_holder]
 partitive_measure_compatibility:

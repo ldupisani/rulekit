@@ -237,7 +237,7 @@ rules:
   emits:
   - {fact: batch_evidence, kind: crew-process-target, entity: '{target}', measure: '{total}',
      value: total, per_member: amount, container: '{period}', members: '{members.members}',
-     verb: '{act}', position: '{target.span_start}'}
+     verb: '{act}', position: '{target.span_start}', attribution: {predicate: act}}
 - id: arithmetic/member-rated-workforce-expansion
   description: The original crew continues and additional participants join at the same individual rate.
   match:
@@ -270,21 +270,22 @@ rules:
   description: Additional participants join the ongoing process after an explicitly elapsed interval.
   match:
     sentence:
-    - {lit: after, at_start: true}
-    - {slot: span, cat: duration_measure, counted: true, bare: true}
+    - {slot: delay, elapsed_time: true, span: true, at_start: true}
     - opt: [{lit: ',', consume_skipped: true}]
     - {slot: others, cat: allocation_recipient, counted: true, class_only: true}
     - {slot: join, cat: crew_joining_verb, finite_form: true}
     - {slot: group, cat: discourse_referential_group_pronoun}
     - {lit: at}
-    - {slot: rate, cat: rate_frame_noun, qualified: true, qualifier_cat: uniform_quantity_attribute}
+    - opt: [{lit: the, consume_skipped: true}]
+    - {slot: rate, cat: rate_frame_noun, qualified: true, qualifier_cat: uniform_quantity_attribute, number: singular}
     - {lit: '.', consume_skipped: true}
   where: [{number_compatible: [others, join]}]
-  consumes: [span, others, join]
+  consumes: [others, join]
   satisfies: {group: [refers], join: [subject, dobj]}
   emits:
-  - {fact: batch_evidence, kind: crew-process-expansion, entity: '', measure: '{span}', value: span,
-     per_member: others, marker: '{group.surface}', position: '{span.span_start}'}
+  - {fact: batch_evidence, kind: crew-joining-participants, entity: '', measure: '{others}', value: others,
+     marker: '{group.surface}', position: '{join.span_start}',
+     attribution: {predicate: join, elapsed_time: delay, elapsed_anchors: [crew-process-target]}}
 asks:
 - id: ask/complete-process-duration
   match:

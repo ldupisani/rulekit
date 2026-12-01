@@ -258,6 +258,104 @@ def test_additional_ratio_preserves_initial_purchase(reg):
     number(reg, extra(), 40)
 
 
+@pytest.mark.parametrize("initial", [
+    "Nora bought 8 boxes of books at the store before meeting her friend Iris, who was also buying books.",
+    "Nora bought 8 boxes of books at the store before meeting Iris. Iris also purchased books.",
+    "Nora bought 8 boxes of books at the store. She met her friend Iris, who was buying books.",
+    "Nora bought 8 boxes of books at the store. Nora met Iris. Iris was also buying books.",
+])
+def test_purchase_encounter_and_second_buyers_product_compose(reg, initial):
+    from rulekit.kernel.model import Before, Predication, Quantity, VerbalRelation
+
+    result = number(reg, initial + " Nora bought 2 extra boxes for every 3 boxes Iris bought. "
+                    "Iris purchased 12 boxes. How many boxes of books did Nora bring home from the store?", 16)
+    opening, = [q for q in result.store.by_kind(Quantity) if q.entity == "nora"]
+    assert (opening.provenance.source, opening.value, opening.content_ref.head) == ("fold", 8, "book")
+    site, = [p for p in result.store.by_kind(VerbalRelation) if p.role == "spatial-location"]
+    predicate = next(u for u in result.premises[0].units if u.span[0] == opening.event_position[1])
+    assert (site.obj, site.event) == ("store", f"s0:u{predicate.uid}")
+    meeting, target = sorted(result.store.by_kind(Predication), key=lambda f: f.subject, reverse=True)
+    assert (meeting.subject, meeting.verb, meeting.dobj) == ("nora", "meet", "iris")
+    assert (target.subject, target.dobj, target.dobj_unquantified) == ("iris", "book", True)
+    assert [assumption.id for assumption in result.answer.assumptions] == ["additional-containers-same-content"]
+    order = result.store.by_kind(Before)
+    if "before" in initial:
+        reading = result.premises[0]
+        bought, met = [next(u for u in reading.units if u.span[0] == fact.event_position[1])
+                       for fact in (opening, meeting)]
+        assert [(edge.earlier, edge.later) for edge in order] == [(f"s0:u{bought.uid}", f"s0:u{met.uid}")]
+        attachment, = [r.match for r in result.document.rule_results[0] if meeting in r.facts]
+        assert met.uid in attachment.consumed
+        assert bought.uid not in attachment.consumed
+        assert attachment.slots["actor"].uid not in attachment.consumed
+    else:
+        assert not order
+
+
+@pytest.mark.parametrize("host", ["Nora painted 4 hats", "Nora shelved 8 books"])
+def test_encounter_attaches_to_other_activities_without_consuming_their_counts(reg, host):
+    from rulekit.kernel.model import Before, Predication, Quantity
+
+    result = solve(host + " before meeting Iris, who was buying pens. How many boxes of pens did Nora buy?", reg)
+    count, = result.store.by_kind(Quantity)
+    assert count.entity == "nora" and count.provenance.source == "fold"
+    assert [(p.subject, p.dobj) for p in result.store.by_kind(Predication) if p.verb == "meet"] == [("nora", "iris")]
+    assert len(result.store.by_kind(Before)) == 1
+    assert not result.answer.committed
+
+
+def test_other_buyers_product_is_independent_of_the_opening(reg):
+    initial = "Nora bought 8 boxes of books before meeting Iris, who was also buying hats. "
+    number(reg, initial + "How many boxes of books did Nora purchase?", 8)
+    assert not solve(initial + "How many boxes of hats did Iris buy?", reg).answer.committed
+    assert not solve(initial + "Nora bought 2 additional boxes for every 3 boxes Iris bought. "
+                     "Iris bought 12 boxes. How many boxes of books did Nora buy?", reg).answer.committed
+
+
+@pytest.mark.parametrize("opening", [
+    "Nora purchased 8 bags of flour before meeting Iris, who was also buying flour.",
+    "Nora purchased 8 bags of flour. Iris was buying flour.",
+])
+def test_a_product_in_a_shopping_collection_retains_its_identity(reg, opening):
+    number(reg, opening + " Nora bought 2 extra bags for every 3 bags Iris bought. Iris bought 12 bags. "
+           "How many bags of flour did Nora buy?", 16)
+
+
+@pytest.mark.parametrize("tail", ["before.", "before meeting her friend.", "before meeting Iris or Beth.",
+                                 "before meeting Iris and Beth, who was buying hats."])
+def test_incomplete_or_ambiguous_attachment_preserves_opening_only(reg, tail):
+    from rulekit.kernel.model import Before, Predication, Quantity
+
+    result = solve(f"Nora bought 8 boxes of books {tail} How many boxes of books did Nora buy?", reg)
+    count, = result.store.by_kind(Quantity)
+    assert (count.entity, count.value, count.content_ref.head) == ("nora", 8, "book")
+    assert not result.store.by_kind(Before)
+    assert not any(p.verb == "meet" or p.dobj_unquantified for p in result.store.by_kind(Predication))
+    assert not result.answer.committed
+
+
+@pytest.mark.parametrize("sentence", [
+    "Nora and Iris bought 8 boxes of books before meeting Theo.",
+    "Nora did not buy 8 boxes of books before meeting Iris.",
+    "Nora met Iris. She met Beth.",
+])
+def test_unresolved_controllers_do_not_create_an_order(reg, sentence):
+    from rulekit.kernel.model import Before, Predication
+
+    result = solve(sentence + " How many boxes of books did Nora buy?", reg)
+    assert not result.store.by_kind(Before)
+    assert not any(p.subject in {"book", "box"} or p.dobj == "beth"
+                   for p in result.store.by_kind(Predication))
+    assert not result.answer.committed
+
+
+def test_incompatible_site_cannot_close_the_purchase(reg):
+    text = ("Nora bought 8 boxes of books at the store before meeting Iris. "
+            "Nora bought 2 extra boxes for every 3 boxes Iris bought. Iris bought 12 boxes. "
+            "How many boxes of books did Nora bring home from the library?")
+    assert not solve(text, reg).answer.committed
+
+
 @pytest.mark.parametrize(
     "old,new",
     [
@@ -826,3 +924,31 @@ def test_quantifier_objects_do_not_swallow_possible_finite_predicates(
     annotate_senses(reading, reg)
     unit = next(u for u in reading.units if u.surface == head)
     assert _adposition_licenses_noun(reading, unit, reg) is licensed
+
+
+@pytest.mark.parametrize(("old", "new"), [
+    ("a room in a hotel", "a hotel room"),
+    ("5 identical rooms on each floor", "5 rooms on each floor that are all identical"),
+    ("Considering there are no other guests", "If there are no other guests"),
+    ("no other guests,", "no other guests in the hotel,"),
+    ("for the guests", "for bookings"),
+])
+def test_reservation_and_vacancy_surfaces(reg, old, new):
+    number(reg, available().replace(old, new), 25)
+
+
+@pytest.mark.parametrize(("old", "new"), [
+    ("a room in a hotel", "an office room"),
+    ("a room in a hotel", "a red hotel room"),
+    ("no other guests,", "no other guests in the office,"),
+    ("that are all identical", "that are all unavailable"),
+])
+def test_availability_rejects_mismatched_sites_and_descriptions(reg, old, new):
+    text = available().replace("5 identical rooms on each floor", "5 rooms on each floor that are all identical")
+    assert not solve(text.replace(old, new), reg).answer.committed
+
+def test_office_desk_reservation_uses_the_same_capacity_rules(reg):
+    text = ("Nora booked an office desk. The office has 4 floors with 8 desks on each floor. "
+            "The last floor is unavailable for bookings. There are no other workers. "
+            "How many desks are available?")
+    number(reg, text, 24)

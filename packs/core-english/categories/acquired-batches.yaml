@@ -48,8 +48,12 @@ categories:
   inspection_defect_descriptor: {parent: adjective}
   inspection_defect_noun: {parent: noun}
   joint_pair_quantifier: {parent: quantifier}
+  negative_pair_modifier: {parent: grammatical_noun_modifier}
+  alternative_pair_pronoun: {parent: pronoun}
 members:
   joint_pair_quantifier: [both]
+  negative_pair_modifier: [neither]
+  alternative_pair_pronoun: [either]
   inspection_defect_descriptor: [scratched, bent]
   inspection_defect_noun: [defect]
   batch_acquisition_verb: [collect, collected, collects, download, downloaded,

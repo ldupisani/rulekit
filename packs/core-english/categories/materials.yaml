@@ -17,6 +17,11 @@ categories:
   fabrication_product: {parent: ownable_quantity_object}
   mass_amount_interrogative: {parent: interrogative}
   mass_amount_quantifier: {parent: quantifier}
+  bulk_goods_container:
+    parent: noun
+    includes: [sized_quantity_container]
+    notes: Countable units of bulk goods. This role can describe a measured drum without making it a holder of people.
+  weighable_material: {parent: noun, includes: [weighable_partitive_substance, material_resource]}
   material_resource:
     parent: ownable_quantity_object
     includes:
@@ -75,6 +80,7 @@ categories:
   cosmetic_material:
     parent: material_resource
 members:
+  bulk_goods_container: [can, drum, pack, package, packet, sack]
   area_excess_comparative: [larger, bigger]
   area_comparison_holder: [house, room, garden, field, plot, farm]
   fabrication_input_unit: [stick, block, piece]

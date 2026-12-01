@@ -20,6 +20,18 @@ def combined(ctx: ConsumerContext):
     from ..evaluate import evaluate
     from ..totals import _combined_holder_totals
 
+    from dataclasses import replace
+    from .relative_stock import has_stock_links, relative_stock
+
+    item = ctx.query_reference("measure")
+    if item and item.qualifiers:
+        if len(item.qualifiers) != 1 or (ctx.query.get("measure_qualifier")
+                                        and ctx.query["measure_qualifier"] != item.qualifiers[0]):
+            return Answer("decline", None, "the combined total needs matching item descriptions")
+        ctx = replace(ctx, query={**ctx.query, "measure_qualifier": item.qualifiers[0]})
+    if has_stock_links(ctx.store):
+        return relative_stock(ctx)
+
     # Some collective-pronoun grammar can be realized without a surrounding
     # discourse so the authoring generator can inspect the question surface.
     # Runtime answering is stricter: if that surface explicitly requires a

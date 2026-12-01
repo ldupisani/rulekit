@@ -31,6 +31,10 @@ def single_entity(ctx: ConsumerContext):
 
     entity, measure = ctx.query["entity"], ctx.query["measure"]
     from ..model import BatchEvidence
+    from .relative_stock import has_stock_links, relative_stock
+    if has_stock_links(ctx.store):
+        return relative_stock(ctx)
+
     if ctx.store.by_kind(BatchEvidence):
         from .portion_remainder import has_shared_lot, individual_stock_view, relative_use
         if has_shared_lot(ctx.store):

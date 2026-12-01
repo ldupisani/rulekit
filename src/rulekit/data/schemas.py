@@ -305,6 +305,30 @@ class FormulaUnitDef(StrictModel):
     category: str
 
 
+class ElapsedTimeGrammar(StrictModel):
+    """Surface frames around a counted or indefinite interval."""
+
+    prefixes: list[str]
+    suffixes: list[str]
+    vague_quantifiers: list[str]
+    approximators: list[str]
+    upper_bounds: list[str]
+    sequence: list[str]
+
+    def forms(self):
+        for marker in self.sequence:
+            yield (marker, "none", ""), "unspecified"
+        for prefix in self.upper_bounds:
+            yield (prefix, "counted", ""), "upper-bound"
+        frames = [(prefix, "") for prefix in self.prefixes] + [("", suffix) for suffix in self.suffixes]
+        for prefix, suffix in frames:
+            yield (prefix, "counted", suffix), "exact"
+            for qualifier in self.vague_quantifiers:
+                yield (f"{prefix} {qualifier}".strip(), "plural", suffix), "approximate"
+            for qualifier in self.approximators:
+                yield (f"{prefix} {qualifier}".strip(), "counted", suffix), "approximate"
+
+
 class CategoriesDoc(StrictModel):
     format: Literal["rulekit/categories@1"]
     categories: dict[str, CategoryDef] = Field(default_factory=dict)
@@ -373,6 +397,7 @@ class CategoriesDoc(StrictModel):
     # compares declared numeric coordinates and never contains a temporal
     # vocabulary list of its own.
     temporal_offsets: dict[str, float] = Field(default_factory=dict)
+    elapsed_time: ElapsedTimeGrammar | None = None
     context_synonyms: dict[str, ContextSynonym] = Field(default_factory=dict)
     attrs: dict[str, dict[str, float]] = Field(default_factory=dict)
     formulas: dict[str, dict[str, DerivedAttributeDef]] = Field(default_factory=dict)
@@ -579,6 +604,10 @@ class MatchToken(StrictModel):
     # say which nouns may act as holders/participants without either reducing
     # the slot to names or maintaining an open-ended negative blacklist.
     common_noun_cat: str | None = None
+    # A dependent clause can borrow its host's head or an adjacent antecedent
+    # without consuming the host's words as evidence of its own.
+    context_role: Literal["matrix_subject", "matrix_predicate", "antecedent"] | None = None
+    lookahead: bool = False  # Test the right boundary without claiming its unit.
     # OPT-IN: a category-gated noun must also be a condensed counted unit
     # ("4 years", not bare "year"/"years"). This is the category-aware
     # counterpart of `type: counted`: the number/noun agreement remains the
@@ -767,6 +796,8 @@ class MatchToken(StrictModel):
     # sentence suppresses fold facts, and 'Tom bought 3 apples' must keep
     # its Quantity. Bare values ('in 1946') pass — dates are logic prose.
     span_blocks_counted: bool = False
+    # Require the whole captured span to be a pack-declared relative interval.
+    elapsed_time: bool = False
     # OPT-IN: this verb slot only matches the verb's BARE form (fold ==
     # lemma). English marks plural agreement on the bare present ("Writers
     # CREATE ideas" vs "Mary CREATES ideas"), so on a verb after a
@@ -842,6 +873,14 @@ class MatchToken(StrictModel):
         forms = [self.lit is not None, self.slot is not None, self.opt is not None]
         if sum(forms) != 1:
             raise ValueError("a match token is exactly one of lit/slot/opt")
+        if self.context_role and (not self.slot or self.span):
+            raise ValueError("context_role requires a scalar slot")
+        if self.lookahead and self.lit is None:
+            raise ValueError("lookahead requires a literal boundary")
+        if self.opt and any(t.context_role or t.lookahead for t in self.opt):
+            raise ValueError("clause context and boundaries must be top-level tokens")
+        if self.elapsed_time and not self.span:
+            raise ValueError("elapsed_time requires a span slot")
         if self.span:
             # a span slot captures a RUN of units; it is gated by span_blocks
             # (and by what the surrounding tokens demand), never by type/cat
@@ -1659,6 +1698,9 @@ class AttributionSlots(StrictModel):
     actor: str | None = None
     subject: str | None = None
     reason: tuple[str, str] | None = None
+    elapsed_time: str | None = None
+    elapsed_anchors: list[str] = Field(default_factory=list)
+    event_kind: str | None = None
     reason_tail: str | None = None
     reason_actor: str | None = None
     reason_predicate: str | None = None
@@ -1860,6 +1902,19 @@ class PatternRule(StrictModel):
 
     @model_validator(mode="after")
     def _satisfaction_contract_is_explicit(self) -> "PatternRule":
+        for sequence in self.match.values():
+            if sequence and not isinstance(sequence[0], list):
+                head = True
+                for index, token in enumerate(sequence):
+                    if token.context_role and not head:
+                        raise ValueError("context_role slots must precede the dependent clause")
+                    if token.lookahead and (head or index != len(sequence) - 1):
+                        raise ValueError("lookahead must follow a nonempty match and end the rule")
+                    head = head and bool(token.context_role)
+                if head:
+                    raise ValueError("context_role needs a dependent clause")
+            elif any(t.context_role or t.lookahead for part in sequence for t in part):
+                raise ValueError("clause context and boundaries require a single sentence")
         if self.independent_clause and (self.phase != 'read' or 'sentence' not in self.match or not self.emits):
             raise ValueError('independent_clause requires a fact-emitting read-phase sentence rule')
         _validate_sense_selection(self.disambiguates, declared_match_tokens(self.match))
@@ -1868,8 +1923,12 @@ class PatternRule(StrictModel):
             roles = emission.attribution
             if roles is None:
                 continue
-            if self.phase != "read" or "sentence" not in self.match or emission.each or emission.options_from:
-                raise ValueError("attribution requires an ordinary sentence emission")
+            if roles.elapsed_time and (roles.elapsed_time not in declared or not declared[roles.elapsed_time].elapsed_time):
+                raise ValueError("timing attribution requires a declared elapsed_time span")
+            if roles.elapsed_anchors and not roles.elapsed_time:
+                raise ValueError("elapsed_anchors require timing attribution")
+            if self.phase != "read" or "sentence" not in self.match or emission.options_from:
+                raise ValueError("attribution requires a sentence event emission")
             slots = (roles.predicate, roles.actor, roles.subject, roles.reason_tail, roles.reason_actor,
                      roles.reason_predicate, *(roles.reason or ()), *roles.reason_entities)
             if any(name is not None and (name not in declared or declared[name].span) for name in slots):
@@ -2050,6 +2109,8 @@ class AskRule(StrictModel):
         """
         for seq in self.match.values():
             for i, tok in enumerate(seq):
+                if tok.lookahead or tok.context_role:
+                    raise ValueError("clause context and boundaries are premise-reader tokens")
                 if tok.at_start and i != 0:
                     raise ValueError(
                         f"ask {self.id!r}: `at_start` is only meaningful on the "

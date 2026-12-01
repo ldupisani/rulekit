@@ -28,13 +28,8 @@ templates:
       match:
         sentence:
         - opt:
-          - slot: sequence
-            cat: transaction_sequence_adverb
-            at_start: true
-          - opt:
-            - lit: on
-          - lit: ','
-            consume_skipped: true
+          - {slot: delay, span: true, elapsed_time: true, at_start: true}
+          - opt: [{lit: ',', consume_skipped: true}]
         - slot: who
           type: entity
           common_noun_cat: intentional_agent
@@ -59,6 +54,7 @@ templates:
       emits:
       - fact: batch_evidence
         kind: cash-deposit
+        attribution: {predicate: deposit, actor: who, elapsed_time: delay, elapsed_anchors: &cash_events [cash-sale, cash-receipt, cash-deposit]}
         entity: '{who}'
         measure: '{amount}'
         value: amount
@@ -247,6 +243,9 @@ rules:
   match:
     sentence:
     - opt:
+      - {slot: delay, span: true, elapsed_time: true, at_start: true}
+      - opt: [{lit: ',', consume_skipped: true}]
+    - opt:
       - slot: today
         cat: same_day_transaction_marker
         at_start: true
@@ -285,6 +284,7 @@ rules:
   emits:
   - fact: batch_evidence
     kind: cash-sale
+    attribution: {predicate: sell, actor: who, elapsed_time: delay, elapsed_anchors: *cash_events}
     entity: '{who}'
     measure: '{item}'
     value: item
@@ -293,12 +293,14 @@ rules:
     marker: '{today.optional}'
   - fact: batch_evidence
     kind: cash-receipt
+    attribution: {predicate: give, actor: giver, subject: who}
     entity: '{who}'
     measure: '{amount}'
     value: amount
     position: '{amount.span_start}'
     container: '{giver}'
     marker: '{today.optional}'
+  where: [{mutually_exclusive: [today, delay]}]
   consumes:
   - sell
   - item

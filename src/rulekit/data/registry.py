@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from functools import cached_property
 from math import isfinite
 from types import MappingProxyType
-from typing import Mapping, Sequence
+from typing import Iterable, Mapping, Sequence
 
 from .packs import LoadedPack, PackError
 from .properties import DerivedAttribute, PropertyOrigin, PropertyError, compile_properties
@@ -160,6 +160,7 @@ class Registry:
     adposition_roles: Mapping[
         str, tuple[tuple[str, str, str, bool], ...]
     ]
+    elapsed_time_forms: Mapping[tuple[str, str, str], str]
     temporal_offsets: Mapping[str, float]
     context_synonyms: Mapping[str, tuple[str, tuple[str, ...]]]  # concept -> (gate, forms)
     attrs: Mapping[str, Mapping[str, float]]
@@ -203,6 +204,13 @@ class Registry:
     formula_unit_categories: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
     property_aliases: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
     formula_constants: Mapping[str, float] = field(default_factory=lambda: MappingProxyType({}))
+
+    @cached_property
+    def elapsed_time_max_units(self) -> int:
+        # The interval head is one condensed unit. An adjective may already
+        # be part of that unit, so the uncondensed frame supplies an upper bound.
+        return max((len(prefix.split()) + len(suffix.split()) + (shape != "none")
+                    for prefix, shape, suffix in self.elapsed_time_forms), default=0)
 
     def attribute_value(self, term: str, attribute: str) -> float | None:
         return self.attrs.get(term.casefold(), {}).get(self.property_aliases.get(attribute, attribute))
@@ -431,6 +439,14 @@ class Registry:
                     if self.word_in_category(noun, noun_category):
                         pairs.add((attribute_category, noun_category))
         return tuple(sorted(pairs))
+
+    def share_attribute_family(self, attributes: Iterable[str]) -> bool:
+        """Whether the subtypes classify an inventory along one declared axis."""
+        attributes = set(attributes)
+        return bool(attributes) and sum(
+            all(self.word_in_category(attribute, category) for attribute in attributes)
+            for category in self.attribute_compatibility
+        ) == 1
 
     def attribute_applies_to(self, attribute: str, noun: str, *, when_declared: bool = False) -> bool:
         if when_declared and not any(
@@ -766,6 +782,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
     adposition_roles: dict[
         str, tuple[tuple[str, str, str, bool], ...]
     ] = {}
+    elapsed_time_forms = {}
     temporal_offsets: dict[str, float] = {}
     category_members: dict[str, list[str]] = {}
     context_synonyms: dict[str, tuple[str, tuple[str, ...]]] = {}
@@ -887,6 +904,11 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                     )
                     for definition in definitions
                 )
+            if doc.elapsed_time:
+                for form, precision in doc.elapsed_time.forms():
+                    if form in elapsed_time_forms:
+                        raise CompileError(f"duplicate elapsed-time frame {form!r}")
+                    elapsed_time_forms[form] = precision
             for marker, offset in doc.temporal_offsets.items():
                 if (
                     marker in temporal_offsets
@@ -1327,6 +1349,10 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                     f"category {cat!r} member {word!r} lacks the root sense {root!r}"
                 )
             word_categories.setdefault(word, []).append(cat)
+
+    for prefix, _, suffix in elapsed_time_forms:
+        if not (prefix or suffix) or any(w not in lexicon for w in (prefix + " " + suffix).split()):
+            raise CompileError(f"elapsed-time frame needs declared markers: {prefix!r}, {suffix!r}")
 
     for marker in sorted(temporal_offsets):
         entry = lexicon.get(marker)
@@ -2707,6 +2733,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
         ),
         subject_role_derivations=_freeze(subject_role_derivations),
         adposition_roles=_freeze(adposition_roles),
+        elapsed_time_forms=_freeze(elapsed_time_forms),
         temporal_offsets=_freeze(temporal_offsets),
         context_synonyms=_freeze(context_synonyms),
         attrs=_freeze({k: _freeze(v) for k, v in attrs.items()}),

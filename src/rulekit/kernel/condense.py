@@ -85,6 +85,12 @@ def condense_lexical_phrases(reading: Reading, reg: Registry) -> Reading:
             hyphenated = "-" in phrase and " " not in phrase
             if hyphenated != all(u.features.get("joined_left_by_hyphen") for u in span[1:]):
                 continue
+            # A pack may designate an otherwise atomic dictionary adjective
+            # as a numeric measure before a compatible holder.
+            if (hyphenated and len(words) == 2 and words[0] in reg.numbers
+                    and end < len(reading.units) and reg.word_in_category(phrase, "numeric_measure_modifier")
+                    and reg.measure_applies_to_holder(words[1], reading.units[end].features["fold"])):
+                continue
             merged = reading.new_unit(
                 tuple(word for unit in span for word in unit.words),
                 {},
@@ -580,6 +586,10 @@ def _nominal_pass(reading: Reading, reg: Registry) -> bool:
             # months.  The two category declarations are pack-owned, so new
             # relative attributes and period nouns inherit the boundary.
             and not _is_relative_period(b, reg)
+            # A cardinal duration following an owned object starts a new NP
+            # (e.g. completing a task several minutes faster).
+            and not (a.features.get("owner") and b.features.get("value_kind") == "count"
+                     and reg.word_in_category(b.features.get("lemma", ""), "duration_measure"))
             # A quantity determiner starts a new NP, even after it has
             # merged with its head. Do not absorb the preceding PP object
             # into that phrase (destination NP + quantified content NP).

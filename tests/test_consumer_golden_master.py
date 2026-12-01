@@ -368,6 +368,8 @@ GOLDEN = [
      'How many apples do they have combined?',
      'combined', 'decline', None,
      'the collective pronoun has no definitive antecedent '),
+    ('curated', 'Nora has 12 red pens. Iris has 6 red pens. How many small red pens are there in total?',
+     'combined', 'decline', None, 'the combined total needs matching item descriptions'),
     ('gsm8k', 'How many apples are there?',
      'unique-entity', 'decline', None, "0 entities hold 'apple' — an entity-less ask needs e"),
     ('gsm8k', 'How many books are there?',
@@ -850,14 +852,16 @@ _COVERED_BY_UNIT_TEST = {
     # Content recovery asks bind both nouns and public rules emit the anchor,
     # placement, and tare shapes. Direct stores probe the defensive restatement
     # and the physically impossible nonpositive remainder.
-    ("measurement-reading", "a content amount needs one content and c"),
-    ("measurement-reading", "the requested container needs one result"),
-    ("measurement-reading", "the content anchor needs one prior conta"),
-    ("measurement-reading", "the requested content needs one compatib"),
-    ("measurement-reading", "the container tare leaves no positive co"),
-    ("measurement-reading", "the requested content has no recoverable"),
+    ("measurement-content-amount", "a content amount needs one content and c"),
+    ("measurement-content-amount", "the requested container needs one result"),
+    ("measurement-content-amount", "the content anchor needs one prior conta"),
+    ("measurement-content-amount", "the requested content needs one compatib"),
+    ("measurement-content-amount", "the container tare leaves no positive co"),
+    ("measurement-content-amount", "the requested content has no recoverable"),
+    ("measurement-content-amount", "a measured addition leaves no positive c"),
     ("measurement-reading", "a measured addition leaves no positive c"),
-    ("measurement-reading", "no known"),
+    ("measurement-content-amount", "no known"),
+    ("measurement-content-amount", "no known conversion from"),
 }
 
 
@@ -897,8 +901,17 @@ def _declared_guards() -> dict[str, set[str]]:
             if m.group(1) == "budget-item-cost":
                 # Shared guards stay counted after extraction.
                 body += (consumers_dir.parent / "account_totals.py").read_text()
-            msgs = re.findall(r'"decline",\s*None,\s*\n?\s*f?"([^"]{6,70})', body)
-            extracted[m.group(1)] = {x.split("{")[0].split(":")[0].strip()[:40] for x in msgs}
+            # One module can register multiple consumers. Attribute a guard
+            # inside a handler to its own decorator; keep shared helper guards
+            # under the module's original consumer.
+            registrations = list(re.finditer(r'@consumer\("([a-z-]+)"', body))
+            sections = [(m.group(1), body[:m.start()])]
+            for i, registration in enumerate(registrations):
+                end = registrations[i + 1].start() if i + 1 < len(registrations) else len(body)
+                sections.append((registration.group(1), body[registration.start():end]))
+            for name, section in sections:
+                msgs = re.findall(r'"decline",\s*None,\s*\n?\s*f?"([^"]{6,70})', section)
+                extracted.setdefault(name, set()).update(x.split("{")[0].split(":")[0].strip()[:40] for x in msgs)
 
     # ⚠ A BRANCH ENDS at the first non-blank line NOT indented into it — not at
     # the next `if consumer ==`. `answer()` has SHARED code between branches
@@ -926,8 +939,11 @@ def _declared_guards() -> dict[str, set[str]]:
 
 def guard_gaps() -> list[tuple[str, str]]:
     covered: dict[str, set[str]] = {}
+    from test_quantity_composition_guards import PROBES
     for row in GOLDEN:
         covered.setdefault(row[2], set()).add(row[5])
+    for consumer, reason, *_ in PROBES:
+        covered.setdefault(consumer, set()).add(reason)
     gaps = []
     for consumer, guards in sorted(_declared_guards().items()):
         have = covered.get(consumer, set())

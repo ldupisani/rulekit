@@ -1,5 +1,11 @@
 format: rulekit/categories@1
 categories:
+  delivery_arrival_time: {parent: noun}
+  ordering_action: {parent: verb}
+  delivery_supplier: {parent: person}
+  purchasing_role: {parent: person}
+  product_tradition: {parent: adjective}
+  arrival_action: {parent: verb}
   delivery_destination:
     parent: noun
     includes: [quantity_interior_location, spatial_reference_noun]
@@ -10,6 +16,12 @@ categories:
       theme: transferable_quantity_object
       destination: delivery_destination
 members:
+  delivery_arrival_time: [dusk, morning, evening]
+  ordering_action: [order, ordered, orders]
+  delivery_supplier: [supplier, butcher, farmer]
+  purchasing_role: [owner, manager]
+  product_tradition: [traditional]
+  arrival_action: [arrive, arrived, arrives]
   delivery_verb:
   - deliver
   - delivered
@@ -23,3 +35,5 @@ adposition_roles:
     preposition_category: spatial_source_preposition
     object_category: delivery_destination
     verb_category: delivery_verb
+attribute_compatibility:
+  product_tradition: [preparation_product]

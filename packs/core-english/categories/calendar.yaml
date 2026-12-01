@@ -1,4 +1,11 @@
 format: rulekit/categories@1
+elapsed_time:
+  prefixes: [after]
+  suffixes: [later]
+  vague_quantifiers: [a couple of, a few, several, some]
+  approximators: [about]
+  upper_bounds: [within]
+  sequence: [then, later, later on]
 categories:
   event_horizon_preposition: {parent: preposition}
   event_time_preposition: {parent: preposition}

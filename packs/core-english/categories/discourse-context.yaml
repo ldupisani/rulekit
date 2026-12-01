@@ -12,6 +12,7 @@ categories:
   contrastive_conjunction:
     parent: conjunction
     notes: Contrasts two asserted clauses rather than offering alternatives.
+  conditional_subordinator: {parent: conjunction}
   conditional_consequent_marker: {parent: adverb}
   discovery_verb:
     parent: verb
@@ -32,6 +33,7 @@ members:
   contracted_copula_clitic:
   - "'s"
   additive_discourse_adverb: [also]
+  conditional_subordinator: [if, unless]
   conditional_consequent_marker: [then]
   contrastive_conjunction: [but]
   discovery_verb:

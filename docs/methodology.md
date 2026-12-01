@@ -47,6 +47,13 @@ Matching a premise is not enough. Check the full path through the ask,
 consumer, and commitment guards. A generated match is authoring evidence,
 not a gold answer and not a runtime fact.
 
+When a sentence states several facts, identify which words establish each
+one. Test the main assertion alone, with an attached clause, and with the
+same evidence in separate sentences. Check the actor, object, quantity and
+source of each fact. An unresolved attachment should leave independently
+established facts available. An answer that needs the missing link should
+decline. Test an explicit ordering word separately from sentence order.
+
 Name test modules for the behavior they verify, such as
 [existential counts and fraction pools](../tests/test_existential_counts_and_fraction_pools.py).
 Keep feature-specific generation checks with that behavior. The full curated
@@ -59,6 +66,25 @@ Compare elapsed time using the same worker count and distribution. Each worker
 shares the checked-in packs and read-only generation fixtures for its session.
 Tests that edit data use temporary projects or explicit pack copies.
 Set `RULEKIT_TEST_CACHE=0` to exercise the loaders without their test caches.
+
+## Reviewing literals
+
+Use `lit` sparingly. For each literal in a new or changed rule, identify the
+grammatical or logical structure its exact position establishes. A question
+marker, an infinitive marker, or punctuation delimiting a clause can justify
+a literal. When several words express the same relation, check the existing
+categories even for short function words.
+
+If replacing a word or phrase preserves the evidence, put the alternatives
+in the vocabulary and match their shared category. Treat a run of literals
+expressing an idiom as a review flag. For example, “take home” can express
+retention in a proceeds question. The lexicon can identify the complete
+phrase and the same rule can accept “keep” or “retain”. When a word also
+has an independent meaning, check which participant, object, or other
+evidence licenses the intended reading.
+
+Test the original wording, a paraphrase that produces the same evidence,
+and a nearby wording where that inference would be wrong.
 
 ## Regression comparisons
 

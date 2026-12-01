@@ -741,6 +741,7 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
                     )
                     for (ent, meas), q in quantities.items()
                     if (rel.measure is None or meas == rel.measure)
+                    and (not rel.measure_qualifier or q.measure_qualifier == rel.measure_qualifier)
                     and q.provenance.sentence < rel.provenance.sentence
                 ],
                 deixis.Origo(sentence=rel.provenance.sentence),
@@ -773,7 +774,8 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
                                 source="synth/relation", sentence=rel.provenance.sentence
                             ),
                             entity=rel.subject, entity_ref=rel.subject_ref, measure=resolved_measure, value=value,
-                            verb=rel.verb, label=rel.subject_label or None,
+                            verb=rel.verb, measure_qualifier=rel.measure_qualifier,
+                            label=rel.subject_label or None,
                             owner=rel.subject_owner or None,
                         )
                     )

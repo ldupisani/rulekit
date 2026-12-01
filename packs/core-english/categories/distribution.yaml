@@ -28,9 +28,9 @@ categories:
     - computing_device
     - allocation_storage
   group_serving_distributor: {parent: quantifier}
-  removal_destination_noun: {parent: noun}
   uniform_quantity_attribute: {parent: adjective}
-  retention_verb: {parent: verb}
+  retention_action: {parent: verb}
+  retention_verb: {parent: retention_action}
   local_retention_verb: {parent: verb}
   population_enclosure:
     parent: noun
@@ -96,7 +96,7 @@ members:
   feeding_action: [feed, feeds, fed]
   supply_with_complement_action: [supply, supplies, supplied]
   provision_complement_preposition: [with]
-  removal_destination_noun: [home]
+  retention_action: [take home, takes home, took home, taken home, taking home]
   group_serving_distributor: [all, each]
   population_enclosure: [zoo]
   local_retention_verb: [stay, stayed, stays, remain, remained, remains]

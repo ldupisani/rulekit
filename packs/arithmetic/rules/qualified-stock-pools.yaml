@@ -1,369 +1,190 @@
 format: rulekit/rules@1
-rules:
-- id: arithmetic/coordinated-qualified-relative-stock-associated-fraction
-  phase: read
-  match:
-    sentence:
-    - slot: owner
-      cat: possessive_determiner
-      referential: true
-    - slot: role
-      cat: person
-      uncounted: true
-    - slot: who
-      type: name
-    - slot: have
-      cat: possession_state
-      finite_form: true
-    - slot: factor
-      type: fraction
-    - opt:
-      - lit: times
-        consume_skipped: true
-    - lit: as
-      consume_skipped: true
-    - lit: many
-      consume_skipped: true
-    - slot: first
-      cat: inventory_item
-      uncounted: true
-      qualified: true
-    - lit: as
-      consume_skipped: true
-    - slot: standard
-      cat: anaphoric_person_subject
-    - opt:
-      - slot: have2
-        cat: possession_state
-        finite_form: true
-    - lit: and
-      consume_skipped: true
-    - slot: factor2
-      type: multiplier
-    - lit: the
-      consume_skipped: true
-    - slot: number
-      cat: count_aggregate_noun
-      uncounted: true
-      bare: true
-    - lit: of
-      consume_skipped: true
-    - slot: second
-      cat: inventory_item
-      uncounted: true
-      qualified: true
-    - lit: .
-      consume_skipped: true
-  emits:
-  - fact: batch_evidence
-    kind: qualified-relative
-    entity: '{who}'
-    measure: '{first}'
-    value: 0
-    position: '{who.span_start}'
-    container: '{standard}'
-    fraction: factor
-    attribute: '{first.qualifier}'
-  - fact: batch_evidence
-    kind: qualified-relative
-    entity: '{who}'
-    measure: '{second}'
-    value: 0
-    position: '{second.span_start}'
-    container: '{standard}'
-    fraction: factor2
-    attribute: '{second.qualifier}'
-  consumes:
-  - have
-  - have2
-  - factor
-  - factor2
-  satisfies: {}
-  bindings:
-    have:
-      subject: who
-    have2:
-      subject: standard
-  references:
-    standard: owner
-  disambiguates:
-  - role
-  - have
-  - first
-  - have2
-  - number
-  - second
-  generation: reader-only
-  description: Requires an already resolved possessor; standalone generation cannot yet construct this
-    antecedent context.
-- id: arithmetic/coordinated-qualified-relative-stock-named-fraction
-  phase: read
-  match:
-    sentence:
-    - slot: who
-      type: entity
-      common_noun_cat: intentional_agent
-      referential: true
-      at_start: true
-    - slot: have
-      cat: possession_state
-      finite_form: true
-    - slot: factor
-      type: fraction
-    - opt:
-      - lit: times
-        consume_skipped: true
-    - lit: as
-      consume_skipped: true
-    - lit: many
-      consume_skipped: true
-    - slot: first
-      cat: inventory_item
-      uncounted: true
-      qualified: true
-    - lit: as
-      consume_skipped: true
-    - slot: standard
-      type: entity
-      common_noun_cat: intentional_agent
-      referential: true
-    - opt:
-      - slot: have2
-        cat: possession_state
-        finite_form: true
-    - lit: and
-      consume_skipped: true
-    - slot: factor2
-      type: multiplier
-    - lit: the
-      consume_skipped: true
-    - slot: number
-      cat: count_aggregate_noun
-      uncounted: true
-      bare: true
-    - lit: of
-      consume_skipped: true
-    - slot: second
-      cat: inventory_item
-      uncounted: true
-      qualified: true
-    - lit: .
-      consume_skipped: true
-  emits:
-  - fact: batch_evidence
-    kind: qualified-relative
-    entity: '{who}'
-    measure: '{first}'
-    value: 0
-    position: '{who.span_start}'
-    container: '{standard}'
-    fraction: factor
-    attribute: '{first.qualifier}'
-  - fact: batch_evidence
-    kind: qualified-relative
-    entity: '{who}'
-    measure: '{second}'
-    value: 0
-    position: '{second.span_start}'
-    container: '{standard}'
-    fraction: factor2
-    attribute: '{second.qualifier}'
-  consumes:
-  - have
-  - have2
-  - factor
-  - factor2
-  satisfies: {}
-  bindings:
-    have:
-      subject: who
-    have2:
-      subject: standard
-  disambiguates:
-  - have
-  - first
-  - have2
-  - number
-  - second
-- id: arithmetic/coordinated-qualified-relative-stock-associated-multiplier
-  phase: read
-  match:
-    sentence:
-    - slot: owner
-      cat: possessive_determiner
-      referential: true
-    - slot: role
-      cat: person
-      uncounted: true
-    - slot: who
-      type: name
-    - slot: have
-      cat: possession_state
-      finite_form: true
-    - slot: factor
-      type: multiplier
-    - lit: as
-      consume_skipped: true
-    - lit: many
-      consume_skipped: true
-    - slot: first
-      cat: inventory_item
-      uncounted: true
-      qualified: true
-    - lit: as
-      consume_skipped: true
-    - slot: standard
-      cat: anaphoric_person_subject
-    - opt:
-      - slot: have2
-        cat: possession_state
-        finite_form: true
-    - lit: and
-      consume_skipped: true
-    - slot: factor2
-      type: multiplier
-    - lit: the
-      consume_skipped: true
-    - slot: number
-      cat: count_aggregate_noun
-      uncounted: true
-      bare: true
-    - lit: of
-      consume_skipped: true
-    - slot: second
-      cat: inventory_item
-      uncounted: true
-      qualified: true
-    - lit: .
-      consume_skipped: true
-  emits:
-  - fact: batch_evidence
-    kind: qualified-relative
-    entity: '{who}'
-    measure: '{first}'
-    value: 0
-    position: '{who.span_start}'
-    container: '{standard}'
-    fraction: factor
-    attribute: '{first.qualifier}'
-  - fact: batch_evidence
-    kind: qualified-relative
-    entity: '{who}'
-    measure: '{second}'
-    value: 0
-    position: '{second.span_start}'
-    container: '{standard}'
-    fraction: factor2
-    attribute: '{second.qualifier}'
-  consumes:
-  - have
-  - have2
-  - factor
-  - factor2
-  satisfies: {}
-  bindings:
-    have:
-      subject: who
-    have2:
-      subject: standard
-  references:
-    standard: owner
-  disambiguates:
-  - role
-  - have
-  - first
-  - have2
-  - number
-  - second
-  generation: reader-only
-  description: Requires an already resolved possessor; standalone generation cannot yet construct this
-    antecedent context.
+templates:
+  coordinated-relative-stock:
+    parameters:
+      subject: [{slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}]
+      ratio: [{slot: factor, type: fraction, fraction_positive: true}, {opt: [{lit: times, consume_skipped: true}]}]
+      comparison:
+      - opt:
+        - {lit: as, consume_skipped: true}
+        - {slot: standard, type: entity, common_noun_cat: intentional_agent, referential: true}
+        - opt: [{slot: have2, cat: possession_state, finite_form: true}]
+      base: '{standard.optional}'
+      second_head:
+      - {lit: the, consume_skipped: true}
+      - {slot: number, cat: count_aggregate_noun, uncounted: true, bare: true}
+      - {lit: of, consume_skipped: true}
+      ratio_guards: []
+      standard_guards: []
+      references: {}
+      generation: premise
+    rule:
+      phase: read
+      match:
+        sentence:
+        - {parameter: subject}
+        - {slot: have, cat: plain_have_state, finite_form: true}
+        - {parameter: ratio}
+        - {lit: as, consume_skipped: true}
+        - {lit: many, consume_skipped: true}
+        - {slot: first, cat: inventory_item, uncounted: true, class_only: true, qualified: true, number: plural}
+        - {parameter: comparison}
+        - {lit: and, consume_skipped: true}
+        - {slot: factor2, type: ratio, value_positive: true}
+        - {parameter: second_head}
+        - {slot: second, cat: inventory_item, uncounted: true, class_only: true, qualified: true, number: plural}
+        - {lit: ., consume_skipped: true}
+      emits:
+      - {fact: batch_evidence, kind: qualified-relative, entity: '{who}', measure: '{first}',
+         value: 0, position: '{first.span_start}', container: {parameter: base}, fraction: factor, attribute: '{first.qualifier}'}
+      - {fact: batch_evidence, kind: qualified-relative, entity: '{who}', measure: '{second}',
+         value: 0, position: '{second.span_start}', container: {parameter: base}, fraction: factor2, attribute: '{second.qualifier}'}
+      where:
+      - {parameter: standard_guards}
+      - {parameter: ratio_guards}
+      - number_compatible: [who, have]
+      - same_lemma: [first, second]
+      - distinct_measure: [first, second]
+      consumes: [have, have2, factor, factor2]
+      bindings: {have: {subject: who}, have2: {subject: standard}}
+      references: {parameter: references}
+      generation: {parameter: generation}
+  stock-comparison:
+    parameters:
+      item: {slot: item, cat: comparable_stock_item, qualified: true, uncounted: true, class_only: true, number: plural}
+      standard: []
+      holder: ''
+      base_item: ''
+      base_attribute: ''
+      opening: []
+      opening_facts: []
+      obligations: {have: [subject]}
+      consumed: [have, factor]
+    rule:
+      phase: read
+      independent_clause: true
+      match:
+        sentence:
+        - {parameter: opening}
+        - {slot: who, type: name}
+        - {slot: have, cat: plain_have_state, finite_form: true}
+        - {slot: factor, type: ratio, value_positive: true}
+        - {lit: as, consume_skipped: true}
+        - {lit: many, consume_skipped: true}
+        - {parameter: item}
+        - {parameter: standard}
+        - {lit: ., consume_skipped: true}
+      emits:
+      - {parameter: opening_facts}
+      - {fact: batch_evidence, kind: stock-comparison, entity: '{who}', measure: '{item}', value: 0,
+         position: '{item.span_start}', attribute: '{item.qualifier}', fraction: factor,
+         container: {parameter: holder}, acquisition: {parameter: base_item}, marker: {parameter: base_attribute}}
+      where: [{number_compatible: [who, have]}]
+      satisfies: {parameter: obligations}
+      consumes: {parameter: consumed}
+variants:
+- {id: arithmetic/coordinated-qualified-relative-stock-named-fraction, template: coordinated-relative-stock}
 - id: arithmetic/coordinated-qualified-relative-stock-named-multiplier
+  template: coordinated-relative-stock
+  arguments: {ratio: &multiplier [{slot: factor, type: multiplier}]}
+- id: arithmetic/coordinated-qualified-relative-stock-associated-fraction
+  template: coordinated-relative-stock
+  arguments:
+    subject: &related_subject
+    - {slot: owner, cat: possessive_determiner, referential: true, at_start: true}
+    - {slot: role, cat: person, uncounted: true}
+    - {slot: who, type: name}
+    comparison:
+    - {lit: as, consume_skipped: true}
+    - {slot: standard, cat: anaphoric_person_subject}
+    - opt: [{slot: have2, cat: possession_state, finite_form: true}]
+    references: {standard: owner}
+    base: '{standard}'
+    generation: reader-only
+- id: arithmetic/coordinated-qualified-relative-stock-associated-multiplier
+  template: coordinated-relative-stock
+  arguments:
+    subject: *related_subject
+    ratio: *multiplier
+    comparison:
+    - {lit: as, consume_skipped: true}
+    - {slot: standard, cat: anaphoric_person_subject}
+    - opt: [{slot: have2, cat: possession_state, finite_form: true}]
+    references: {standard: owner}
+    base: '{standard}'
+    generation: reader-only
+- id: arithmetic/associated-stock-comparison-named-or-implicit
+  template: coordinated-relative-stock
+  arguments:
+    subject: *related_subject
+    comparison:
+    - opt:
+      - {lit: as, consume_skipped: true}
+      - {slot: standard, type: name}
+      - opt: [{slot: have2, cat: possession_state, finite_form: true}]
+    standard_guards: [{slot_not_category: {slot: standard, cat: anaphoric_person_subject}}]
+    ratio: &either_ratio [{slot: factor, type: ratio, value_positive: true}, {opt: [{slot: times, cat: multiplier_marker, number: plural}]}]
+    ratio_guards: &fraction_marker [{bound_requires_type: {bound: times, slot: factor, type: fraction}}]
+    generation: reader-only
+- id: arithmetic/coordinated-stock-comparison-parallel
+  template: coordinated-relative-stock
+  arguments:
+    ratio: *either_ratio
+    ratio_guards: *fraction_marker
+    second_head: [{lit: as, consume_skipped: true}, {lit: many, consume_skipped: true}]
+- {id: arithmetic/qualified-stock-comparison-implicit, template: stock-comparison}
+- id: arithmetic/stock-comparison-with-explicit-items
+  template: stock-comparison
+  arguments:
+    item: &stock_item {slot: item, cat: comparable_stock_item, uncounted: true, class_only: true, number: plural}
+    standard: &explicit_standard
+    - {lit: as, consume_skipped: true}
+    - {slot: standard, type: name}
+    - {slot: echo, cat: plain_have_state, finite_form: true}
+    - {slot: base, cat: comparable_stock_item, uncounted: true, class_only: true, number: plural}
+    obligations: {have: [subject], echo: [subject]}
+    consumed: [have, factor, echo]
+    holder: '{standard}'
+    base_item: '{base}'
+    base_attribute: '{base.qualifier}'
+- id: arithmetic/stated-stock-and-explicit-comparison
+  template: stock-comparison
+  arguments:
+    obligations: {have: [subject], echo: [subject], holding: [subject]}
+    consumed: [have, factor, echo, amount, holding]
+    opening:
+    - {slot: owner, type: name, at_start: true}
+    - {slot: holding, cat: plain_have_state, finite_form: true}
+    - {slot: amount, cat: comparable_stock_item, counted: true, class_only: true}
+    - opt: [{lit: ',', consume_skipped: true}]
+    - {lit: and, consume_skipped: true}
+    opening_facts:
+    - {fact: quantity, entity: '{owner}', verb: '{holding}', measure: '{amount}', measure_qualifier: '{amount.qualifier}', value: amount}
+    item: *stock_item
+    standard: *explicit_standard
+    holder: '{standard}'
+    base_item: '{base}'
+    base_attribute: '{base.qualifier}'
+rules:
+- id: arithmetic/stock-with-absent-subtype
   phase: read
   match:
     sentence:
-    - slot: who
-      type: entity
-      common_noun_cat: intentional_agent
-      referential: true
-      at_start: true
-    - slot: have
-      cat: possession_state
-      finite_form: true
-    - slot: factor
-      type: multiplier
-    - lit: as
-      consume_skipped: true
-    - lit: many
-      consume_skipped: true
-    - slot: first
-      cat: inventory_item
-      uncounted: true
-      qualified: true
-    - lit: as
-      consume_skipped: true
-    - slot: standard
-      type: entity
-      common_noun_cat: intentional_agent
-      referential: true
-    - opt:
-      - slot: have2
-        cat: possession_state
-        finite_form: true
-    - lit: and
-      consume_skipped: true
-    - slot: factor2
-      type: multiplier
-    - lit: the
-      consume_skipped: true
-    - slot: number
-      cat: count_aggregate_noun
-      uncounted: true
-      bare: true
-    - lit: of
-      consume_skipped: true
-    - slot: second
-      cat: inventory_item
-      uncounted: true
-      qualified: true
-    - lit: .
-      consume_skipped: true
+    - {slot: who, type: name, at_start: true}
+    - {slot: have, cat: plain_have_state, finite_form: true}
+    - {slot: amount, cat: comparable_stock_item, counted: true, qualified: true, class_only: true}
+    - {lit: and, consume_skipped: true}
+    - {lit: no, consume_skipped: true}
+    - {slot: absent, cat: comparable_stock_item, uncounted: true, qualified: true, class_only: true, number: plural}
+    - {lit: ., consume_skipped: true}
+  where:
+  - same_lemma: [amount, absent]
+  - distinct_measure: [amount, absent]
   emits:
-  - fact: batch_evidence
-    kind: qualified-relative
-    entity: '{who}'
-    measure: '{first}'
-    value: 0
-    position: '{who.span_start}'
-    container: '{standard}'
-    fraction: factor
-    attribute: '{first.qualifier}'
-  - fact: batch_evidence
-    kind: qualified-relative
-    entity: '{who}'
-    measure: '{second}'
-    value: 0
-    position: '{second.span_start}'
-    container: '{standard}'
-    fraction: factor2
-    attribute: '{second.qualifier}'
-  consumes:
-  - have
-  - have2
-  - factor
-  - factor2
-  satisfies: {}
-  bindings:
-    have:
-      subject: who
-    have2:
-      subject: standard
-  disambiguates:
-  - have
-  - first
-  - have2
-  - number
-  - second
+  - {fact: quantity, entity: '{who}', measure: '{amount}', measure_qualifier: '{amount.qualifier}', value: amount, verb: '{have}'}
+  - {fact: quantity, entity: '{who}', measure: '{absent}', measure_qualifier: '{absent.qualifier}', value: 0, verb: '{have}'}
+  consumes: [amount, have]
+  satisfies: {have: [subject]}
 - id: arithmetic/pooled-stock-shared-within-group
   phase: read
   match:
@@ -426,6 +247,32 @@ rules:
   - combine
   - item
   - share
+- id: arithmetic/equal-sharing-of-combined-stock
+  phase: read
+  question_assumption: true
+  match:
+    sentence:
+    - {slot: group, cat: discourse_subject_group_pronoun, at_start: true}
+    - opt:
+      - {slot: combine, cat: quantity_combination_verb, finite_form: true}
+      - {lit: and, consume_skipped: true}
+    - {slot: share, cat: allocation_verb, finite_form: true}
+    - {slot: all, cat: group_total_quantifier}
+    - opt: [{lit: of, consume_skipped: true}]
+    - opt: [{slot: owner, cat: group_possessive_determiner}]
+    - {slot: item, cat: inventory_item, uncounted: true, number: plural}
+    - opt: [{slot: combined, cat: quantity_combination_verb, past_participle: true}]
+    - {slot: equally, cat: equal_division_adverb}
+    - {lit: between, consume_skipped: true}
+    - {slot: self, cat: plural_reflexive_reference}
+    - {lit: ., consume_skipped: true}
+  where: [{mutually_exclusive: [combine, combined]}]
+  emits:
+  - {fact: batch_evidence, kind: qualified-pool, entity: '', measure: '{item}', attribute: '{item.qualifier}', marker: '{item.label}', value: 0, position: '{item.span_start}'}
+  consumes: [combine, share, combined]
+  satisfies: {group: [refers], combine: [subject], share: [subject], combined: [subject], owner: [refers], self: [refers], all: [collection]}
+  disambiguates: [combine, share, item, combined]
+
 asks:
 - id: ask/equal-pooled-stock-imperative
   match:
@@ -460,3 +307,17 @@ asks:
     - collection
     get:
     - subject
+
+- id: ask/equal-pooled-stock-per-member
+  match:
+    question:
+    - {lit: how, at_start: true}
+    - {lit: many, consume_skipped: true}
+    - {slot: item, cat: inventory_item, uncounted: true, bare: true}
+    - {lit: will, consume_skipped: true}
+    - {slot: group, cat: discourse_subject_group_pronoun}
+    - {slot: each, cat: postpositive_distributive_quantifier}
+    - {slot: get, cat: acquire, bare_form: true}
+    - {lit: '?', consume_skipped: true}
+  resolves: {consumer: dependent-quantity-total, operation: pool, measure: '{item}'}
+  satisfies: {group: [refers], each: [collection], get: [subject]}

@@ -9,7 +9,7 @@ from math import isfinite
 
 from .answer import Answer
 from .model import BatchEvidence
-from .numeric_evidence import audit_numeric_mentions
+from .numeric_evidence import audit_numeric_mentions, elapsed_numeric_mentions
 
 
 def closed_evidence(ctx, rows, operands, *, additional_kinds=(), covered=None, question_values=()):
@@ -24,6 +24,8 @@ def closed_evidence(ctx, rows, operands, *, additional_kinds=(), covered=None, q
         if any(not isfinite(v) or v < 0 for v in values):
             return False
         expected[row.provenance.sentence].update(values)
+    for sentence, amount in elapsed_numeric_mentions(rows):
+        expected[sentence][amount] += 1
     if "span_value" in ctx.query:
         expected[ctx.question.sentence_index].update([float(ctx.query["span_value"])])
     if question_values:
@@ -60,3 +62,21 @@ def finish_batch_answer(ctx, rows, value, reason, *, assumptions=()):
         r.key() for r in rows if isinstance(r, BatchEvidence)
     )
     return Answer("number", value, reason, assumptions=tuple(assumptions))
+
+
+def closed_batch_rows(ctx, numeric_fields, *, annotations=(), **audit_options):
+    """Select a closed ledger and audit each source's explicitly stated operands.
+
+    A field list may be a function of the row when a grammar distinguishes
+    an explicit number from an implicit unit count.
+    """
+    rows = sorted(ctx.store.by_kind(BatchEvidence), key=lambda row: row.source_position)
+    operands = []
+    for row in rows:
+        if row.kind not in numeric_fields:
+            return None
+        fields = numeric_fields[row.kind]
+        if callable(fields):
+            fields = fields(row)
+        operands.append((row, [getattr(row, field) for field in fields]))
+    return rows if rows and closed_evidence(ctx, [*rows, *annotations], operands, **audit_options) else None

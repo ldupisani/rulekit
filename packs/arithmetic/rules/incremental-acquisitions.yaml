@@ -1,201 +1,122 @@
 format: rulekit/rules@1
 rules:
-- id: arithmetic/purchase-before-associated-encounter
+- id: arithmetic/purchase-site
   phase: read
+  generation: reader-only
+  description: Bind the stated site to the purchase predicate for ordinary location evidence.
   match:
     sentence:
-    - slot: who
-      type: entity
-      common_noun_cat: intentional_agent
-      referential: true
-      at_start: true
-    - slot: buy
-      cat: purchase
-      finite_form: true
-    - slot: stock
-      cat: quantity_container
-      counted: true
-      bare: true
-    - lit: of
-      consume_skipped: true
-    - slot: item
-      cat: purchase_item
-      uncounted: true
-      bare: true
-    - opt:
-      - {lit: at}
-      - {slot: site, cat: purchase_context_site, uncounted: true, bare: true}
-    - lit: before
-      consume_skipped: true
-    - slot: meet
-      cat: purchase_encounter_verb
-      present_participle: true
-    - slot: owner
-      cat: possessive_determiner
-    - slot: role
-      cat: person
-      uncounted: true
-    - slot: other
-      type: name
-    - lit: ','
-      consume_skipped: true
-    - lit: who
-      consume_skipped: true
-    - slot: be
-      cat: copula
-    - lit: also
-      consume_skipped: true
-    - slot: buying
-      cat: purchase
-      present_participle: true
-    - slot: again
-      cat: purchase_item
-      uncounted: true
-      bare: true
-    - lit: .
-      consume_skipped: true
-  emits:
-  - fact: batch_evidence
-    kind: incremental-opening
-    entity: '{who}'
-    measure: '{stock}'
-    value: stock
-    position: '{who.span_start}'
-    container: '{item}'
-    acquisition: '{other}'
-    marker: '{site.optional}'
-    verb: '{buy}'
-  consumes:
-  - buy
-  - stock
-  - meet
-  - be
-  - buying
-  satisfies: {}
-  references:
-    owner: who
-  bindings:
-    buy:
-      subject: who
-    meet:
-      subject: who
-      dobj: other
-    be:
-      subject: other
-    buying:
-      subject: other
-  where:
-  - same_lemma:
-    - item
-    - again
-  - number_compatible:
-    - who
-    - buy
-  disambiguates:
-  - buy
-  - stock
-  - item
-  - site
-  - meet
-  - role
-  - be
-  - buying
-  - again
-- id: arithmetic/additional-ratio-acquisition
-  phase: read
-  match:
-    sentence:
-    - slot: who
-      type: entity
-      common_noun_cat: intentional_agent
-      referential: true
-      at_start: true
-    - opt: [{slot: sequence, cat: transaction_sequence_adverb}]
-    - slot: buy
-      cat: purchase
-      finite_form: true
-    - slot: extra
-      cat: quantity_container
-      counted: true
-      qualified: true
-      qualifier_cat: supplemental_amount_attribute
-      all_qualifiers: true
-    - opt:
-      - {lit: of}
-      - {slot: added_content, cat: purchase_item, uncounted: true, bare: true}
-    - lit: for
-      consume_skipped: true
-    - slot: every
-      cat: distributive_quantifier
-    - slot: base
-      cat: quantity_container
-      counted: true
-      bare: true
-    - opt:
-      - {lit: of}
-      - {slot: base_content, cat: purchase_item, uncounted: true, bare: true}
-    - slot: standard
-      type: entity
-      common_noun_cat: intentional_agent
-      referential: true
-    - slot: buy2
-      cat: purchase
-      finite_form: true
-    - lit: .
-      consume_skipped: true
-  emits:
-  - fact: batch_evidence
-    kind: incremental-ratio
-    entity: '{who}'
-    measure: '{extra}'
-    value: extra
-    position: '{who.span_start}'
-    container: '{standard}'
-    attribute: '{added_content.optional}'
-    marker: '{base_content.optional}'
-    per_member: base
-    verb: '{buy}'
-  consumes:
-  - buy
-  - extra
-  - base
-  - buy2
-  satisfies:
-    every:
-    - collection
-  bindings:
-    buy:
-      subject: who
-    buy2:
-      subject: standard
-  where:
-  - {number_compatible: [who, buy]}
-  - {number_compatible: [standard, buy2]}
-  - same_lemma:
-    - extra
-    - base
-  disambiguates:
-  - buy
-  - extra
-  - base
-  - buy2
-- id: arithmetic/additive-purchase-target
-  phase: read
-  description: An additional buyer names a product without specifying an amount or price.
-  match:
-    sentence:
-    - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
-    - {slot: also, cat: additive_discourse_adverb}
-    - {slot: buy, cat: purchase, finite_form: true}
-    - {slot: item, cat: purchase_item, uncounted: true, bare: true, blocks_skipped: article}
-    - {lit: '.', consume_skipped: true}
-  where: [{number_compatible: [who, buy]}]
-  consumes: [buy, item]
-  bindings: {buy: {subject: who, dobj: item}}
-  emits:
-  - {fact: predication, subject: '{who}', verb: '{buy}', dobj: '{item}', dobj_unquantified: true}
-  - {fact: expenditure, entity: '{who}', item: '{item}', verb: '{buy}', position: '{item.uid}', event: '{buy.uid}'}
+    - {slot: buy, cat: purchase, finite_form: true, context_role: matrix_predicate}
+    - {slot: at, cat: quantity_site_preposition}
+    - {slot: site, cat: purchase_context_site, uncounted: true, bare: true}
+    - {lit: ['.', before], consume_skipped: true, lookahead: true}
+  bindings: {at: {anchor: buy, object: site}}
 templates:
+  uncounted-purchase-target:
+    parameters:
+      generation: premise
+      head:
+      - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
+      - {slot: also, cat: additive_discourse_adverb}
+      - {slot: buy, cat: purchase, finite_form: true}
+      links: {buy: {subject: who, dobj: item}}
+      agreement: [{number_compatible: [who, buy]}]
+    rule:
+      generation: {parameter: generation}
+      phase: read
+      match:
+        sentence:
+        - {parameter: head}
+        - {slot: item, cat: purchase_item, uncounted: true, bare: true, blocks_skipped: article}
+        - {lit: '.', consume_skipped: true}
+      where: {parameter: agreement}
+      consumes: [buy, item]
+      disambiguates: [buy, item]
+      bindings: {parameter: links}
+      emits:
+      - {fact: predication, subject: '{who}', verb: '{buy}', dobj: '{item}', dobj_unquantified: true,
+         attribution: &purchase_event {predicate: buy, actor: who, event_kind: stock-movement}}
+      - {fact: expenditure, entity: '{who}', item: '{item}', verb: '{buy}', position: '{item.uid}', event: '{buy.uid}',
+         attribution: *purchase_event}
+  additional-ratio-purchase:
+    parameters:
+      event_head:
+      - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
+      - opt: [{slot: delay, span: true, elapsed_time: true}]
+    rule:
+      phase: read
+      match:
+        sentence:
+        - {parameter: event_head}
+        - slot: buy
+          cat: purchase
+          finite_form: true
+        - slot: extra
+          cat: quantity_container
+          counted: true
+          qualified: true
+          qualifier_cat: supplemental_amount_attribute
+          all_qualifiers: true
+        - opt:
+          - {lit: of}
+          - {slot: added_content, cat: purchase_item, uncounted: true, bare: true}
+        - lit: for
+          consume_skipped: true
+        - slot: every
+          cat: distributive_quantifier
+        - slot: base
+          cat: quantity_container
+          counted: true
+          bare: true
+        - opt:
+          - {lit: of}
+          - {slot: base_content, cat: purchase_item, uncounted: true, bare: true}
+        - slot: standard
+          type: entity
+          common_noun_cat: intentional_agent
+          referential: true
+        - slot: buy2
+          cat: purchase
+          finite_form: true
+        - lit: .
+          consume_skipped: true
+      emits:
+      - fact: batch_evidence
+        kind: incremental-ratio
+        entity: '{who}'
+        measure: '{extra}'
+        value: extra
+        position: '{who.span_start}'
+        container: '{standard}'
+        attribute: '{added_content.optional}'
+        marker: '{base_content.optional}'
+        per_member: base
+        verb: '{buy}'
+        attribution: {predicate: buy, actor: who, event_kind: stock-movement, elapsed_time: delay, elapsed_anchors: [stock-movement]}
+      consumes:
+      - buy
+      - extra
+      - base
+      - buy2
+      satisfies:
+        every:
+        - collection
+      bindings:
+        buy:
+          subject: who
+        buy2:
+          subject: standard
+      where:
+      - {number_compatible: [who, buy]}
+      - {number_compatible: [standard, buy2]}
+      - same_lemma:
+        - extra
+        - base
+      disambiguates:
+      - buy
+      - extra
+      - base
+      - buy2
   purchased-container-question:
     parameters:
       containers: {slot: unit, cat: quantity_container, number: plural, uncounted: true, bare: true}
@@ -221,6 +142,43 @@ templates:
       disambiguates: [unit, buy, total]
       resolves: {consumer: purchased-container-total, operation: incremental, entity: '{who}', measure: '{unit}',
                  measure_qualifier: '{item}', content: '{item}', verb: '{buy}', component: {parameter: component}}
+variants:
+- {id: arithmetic/additive-purchase-target, template: uncounted-purchase-target}
+- id: arithmetic/progressive-purchase-target
+  template: uncounted-purchase-target
+  arguments:
+    head:
+    - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
+    - &progressive_copula {slot: auxiliary, cat: past_copula}
+    - &optional_additive {opt: [{slot: also, cat: additive_discourse_adverb}]}
+    - &ongoing_purchase {slot: buy, cat: purchase, present_participle: true}
+    # A shopping collection introduces later itemized purchases. Only a named
+    # product establishes an independent unquantified purchase target.
+    agreement: &progressive_agreement
+    - {number_compatible: [who, auxiliary]}
+    - {slot_not_category: {slot: item, cat: purchase_collection_label}}
+    links: &progressive_links {auxiliary: {subject: who}, buy: {subject: who, dobj: item}}
+- id: arithmetic/relative-purchase-target
+  template: uncounted-purchase-target
+  arguments:
+    generation: reader-only
+    head:
+    - {slot: who, type: name, context_role: antecedent}
+    - {lit: ',', consume_skipped: true}
+    - {lit: who, consume_skipped: true}
+    - *progressive_copula
+    - *optional_additive
+    - *ongoing_purchase
+    agreement: *progressive_agreement
+    links: *progressive_links
+- {id: arithmetic/additional-ratio-acquisition, template: additional-ratio-purchase}
+- id: arithmetic/fronted-additional-ratio-acquisition
+  template: additional-ratio-purchase
+  arguments:
+    event_head:
+    - {slot: delay, span: true, elapsed_time: true, at_start: true}
+    - opt: [{lit: ',', consume_skipped: true}]
+    - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
 ask_variants:
 - {id: ask/purchased-container-count, template: purchased-container-question}
 - id: ask/additional-purchased-container-count
