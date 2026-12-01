@@ -74,6 +74,8 @@ templates:
               - {number_compatible: [support_actor, support_verb]}
         target_identity_links:
           support_actor: actor
+        target_category_membership_links:
+          - {context_slot: support_verb, target_slot: verb, cat: past_tense_clause_verb}
         required_fact_counts: {measured_content_change: 2}
       match:
         sentence:

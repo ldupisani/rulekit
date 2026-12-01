@@ -331,7 +331,7 @@ templates:
   indexed-activity-range:
     parameters:
       clause:
-        - &event_subject {slot: event, cat: indexed_activity_context, uncounted: true, bare: true, number: singular, at_start: true}
+        - &event_subject {slot: event, cat: indexed_activity_context, uncounted: true, bare: true, number: singular, referential: true, at_start: true}
         - {slot: verb, cat: whole_composition_verb, finite_form: true}
         - {lit: of, consume_skipped: true}
         - &event_periods {slot: periods, cat: indexed_activity_period, counted: true, bare: true}

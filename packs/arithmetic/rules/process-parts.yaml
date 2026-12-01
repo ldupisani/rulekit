@@ -57,13 +57,15 @@ templates:
       generation_context:
         before:
           - sentence:
-              - {slot: context_actor, type: name}
+              - {slot: context_actor, cat: person, uncounted: true, number: singular, referential: true}
               - {slot: context_finish, cat: task_completion_verb, finite_form: true}
               - {slot: context_part, cat: process_part, uncounted: true, number: singular, referential: true, class_only: true, qualified: true, qualifier_cat: initial_sequence_ordinal, all_qualifiers: true}
               - {lit: in}
-              - {slot: context_duration, cat: duration_measure, counted: true, bare: true}
+              - {slot: context_duration, cat: travel_duration_measure, counted: true, bare: true}
               - {lit: '.', consume_skipped: true}
             where: [{number_compatible: [context_actor, context_finish]}]
+        target_category_membership_links:
+          - {context_slot: context_finish, target_slot: take, cat: past_tense_clause_verb}
         required_fact_counts: {batch_evidence: 1}
       description: An impersonal elapsed-time construction compares the next part with the immediately preceding part.
       match:
@@ -71,13 +73,17 @@ templates:
           - {slot: it, cat: impersonal_subject_pronoun, at_start: true}
           - {slot: take, cat: process_elapsed_predicate, finite_form: true}
           - {slot: who, cat: singular_animate_object_pronoun}
-          - {slot: factor, type: multiplier}
+          - {slot: factor, type: nonunit_multiplier}
           - {lit: as}
           - {slot: long, cat: elapsed_extent_adjective}
           - {lit: to}
           - {slot: finish, cat: task_completion_verb, bare_form: true}
           - {parameter: part}
           - {lit: '.', consume_skipped: true}
+      where:
+        - number_compatible: [it, take]
+        - slot_not_category: {slot: factor, cat: predeterminer_multiplier}
+        - slot_not_category: {slot: factor, cat: non_comparative_multiplier}
       satisfies: {it: [refers], who: [refers], take: [subject], finish: [subject]}
       consumes: [take, factor, finish]
       emits:

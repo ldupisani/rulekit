@@ -88,14 +88,12 @@ rules:
 - id: arithmetic/measured-removal-2d
   match:
     sentence:
-    - opt:
-      - {slot: rectangular, cat: rectangular_attribute}
-    - {slot: region, cat: rectangular_shape, uncounted: true, number: singular}
+    - {slot: region, cat: rectangular_shape, uncounted: true, number: singular, referential: true}
     - opt:
       - {lit: of}
-      - {slot: material, cat: material_resource, uncounted: true, bare: true}
+      - {slot: material, cat: rectangular_stock_material, uncounted: true, bare: true}
     - opt:
-      - {slot: measuring, cat: material_stock_state, present_participle: true}
+      - {slot: measuring, cat: material_dimension_state, present_participle: true}
     - {slot: first, cat: length_unit, counted: true}
     - {lit: by}
     - {slot: second, cat: length_unit, counted: true}
@@ -124,14 +122,12 @@ rules:
 - id: arithmetic/measured-removal-2d-shared-unit
   match:
     sentence:
-    - opt:
-      - {slot: rectangular, cat: rectangular_attribute}
-    - {slot: region, cat: rectangular_shape, uncounted: true, number: singular}
+    - {slot: region, cat: rectangular_shape, uncounted: true, number: singular, referential: true}
     - opt:
       - {lit: of}
-      - {slot: material, cat: material_resource, uncounted: true, bare: true}
+      - {slot: material, cat: rectangular_stock_material, uncounted: true, bare: true}
     - opt:
-      - {slot: measuring, cat: material_stock_state, present_participle: true}
+      - {slot: measuring, cat: material_dimension_state, present_participle: true}
     - {slot: first, type: number, standalone: true}
     - {lit: by}
     - {slot: second, cat: length_unit, counted: true}
@@ -162,14 +158,12 @@ rules:
 - id: arithmetic/measured-removal-3d
   match:
     sentence:
-    - opt:
-      - {slot: rectangular, cat: rectangular_attribute}
-    - {slot: region, cat: solid_stock_unit, uncounted: true, number: singular}
+    - {slot: region, cat: solid_stock_unit, uncounted: true, number: singular, referential: true}
     - opt:
       - {lit: of}
-      - {slot: material, cat: material_resource, uncounted: true, bare: true}
+      - {slot: material, cat: solid_material_resource, uncounted: true, bare: true}
     - opt:
-      - {slot: measuring, cat: material_stock_state, present_participle: true}
+      - {slot: measuring, cat: material_dimension_state, present_participle: true}
     - {slot: first, cat: length_unit, counted: true}
     - {lit: by}
     - {slot: second, cat: length_unit, counted: true}
@@ -204,14 +198,12 @@ rules:
 - id: arithmetic/measured-removal-3d-shared-unit
   match:
     sentence:
-    - opt:
-      - {slot: rectangular, cat: rectangular_attribute}
-    - {slot: region, cat: solid_stock_unit, uncounted: true, number: singular}
+    - {slot: region, cat: solid_stock_unit, uncounted: true, number: singular, referential: true}
     - opt:
       - {lit: of}
-      - {slot: material, cat: material_resource, uncounted: true, bare: true}
+      - {slot: material, cat: solid_material_resource, uncounted: true, bare: true}
     - opt:
-      - {slot: measuring, cat: material_stock_state, present_participle: true}
+      - {slot: measuring, cat: material_dimension_state, present_participle: true}
     - {slot: first, type: number, standalone: true}
     - {lit: by}
     - {slot: second, type: number, standalone: true}
@@ -819,11 +811,9 @@ variants:
   template: measured-stock
   arguments:
     prefix:
-    - opt:
-      - {slot: rectangular, cat: rectangular_attribute}
-    - {slot: stock, cat: material_stock_unit, uncounted: true, number: singular, referential: true}
+    - {slot: stock, cat: material_stock_unit, uncounted: true, number: singular, referential: true, at_start: true}
     - {lit: of}
-    - {slot: material, cat: material_resource, uncounted: true, bare: true}
+    - {slot: material, cat: rectangular_stock_material, uncounted: true, bare: true}
     axes:
     - {slot: first, cat: length_unit, counted: true, value_positive: true}
     - {lit: by}
@@ -841,11 +831,9 @@ variants:
   template: measured-stock
   arguments:
     prefix:
-    - opt:
-      - {slot: rectangular, cat: rectangular_attribute}
-    - {slot: stock, cat: material_stock_unit, uncounted: true, number: singular, referential: true}
+    - {slot: stock, cat: material_stock_unit, uncounted: true, number: singular, referential: true, at_start: true}
     - {lit: of}
-    - {slot: material, cat: material_resource, uncounted: true, bare: true}
+    - {slot: material, cat: rectangular_stock_material, uncounted: true, bare: true}
     axes:
     - {slot: first, type: number, standalone: true, value_positive: true}
     - {lit: by}
@@ -868,9 +856,7 @@ variants:
   template: measured-stock
   arguments:
     prefix:
-    - opt:
-      - {slot: rectangular, cat: rectangular_attribute}
-    - {slot: stock, cat: solid_stock_unit, uncounted: true, number: singular, referential: true}
+    - {slot: stock, cat: solid_stock_unit, uncounted: true, number: singular, referential: true, at_start: true}
     - {lit: of}
     - {slot: material, cat: solid_material_resource, uncounted: true, bare: true}
     axes:
@@ -899,9 +885,7 @@ variants:
   template: measured-stock
   arguments:
     prefix:
-    - opt:
-      - {slot: rectangular, cat: rectangular_attribute}
-    - {slot: stock, cat: solid_stock_unit, uncounted: true, number: singular, referential: true}
+    - {slot: stock, cat: solid_stock_unit, uncounted: true, number: singular, referential: true, at_start: true}
     - {lit: of}
     - {slot: material, cat: solid_material_resource, uncounted: true, bare: true}
     axes:

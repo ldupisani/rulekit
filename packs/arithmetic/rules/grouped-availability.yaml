@@ -128,8 +128,10 @@ rules:
       uncounted: true
       qualified: true
       number: singular
+      referential: true
     - slot: be
       cat: copula
+      finite_form: true
     - slot: unavailable
       cat: unavailability_descriptor
     - opt:
@@ -139,8 +141,13 @@ rules:
         cat: capacity_use_or_participant
         uncounted: true
         bare: true
+        referential: true
+        generation_all_numbers: true
+        bare_reference_category: reservation_noun
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [group, be]
   emits:
   - fact: batch_evidence
     kind: available-capacity-exclusion

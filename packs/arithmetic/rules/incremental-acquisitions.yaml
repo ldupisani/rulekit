@@ -28,7 +28,7 @@ templates:
         sentence:
         - {parameter: head}
         - {slot: item, cat: purchase_item, uncounted: true, bare: true, referential: true,
-           bare_reference_category: mass_quantity_noun, blocks_skipped: article}
+           generation_all_numbers: true, bare_reference_category: mass_quantity_noun, blocks_skipped: article}
         - {lit: '.', consume_skipped: true}
       where: {parameter: agreement}
       consumes: [buy, item]

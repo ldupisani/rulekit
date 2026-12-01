@@ -611,6 +611,8 @@ _WHERE_FIELDS = (
     "bound_requires_category",
     "bound_rejects_category",
     "category_requires_bound",
+    "unbound_requires_category",
+    "distinct_attribute",
     "bound_requires_form",
     "polarity_compatible",
     "proportional_delta_compatible",
@@ -653,6 +655,12 @@ def _where_expression(rule: PatternRule, index: int) -> tuple[str, tuple[str, ..
     elif kind == "same_category_membership":
         names = tuple(value.slots)
         rendered = f"slots={value.slots!r}, cat={value.cat!r}"
+    elif kind == "distinct_attribute":
+        names = tuple(value.slots)
+        rendered = f"slots={value.slots!r}, attr={value.attr!r}"
+    elif kind == "unbound_requires_category":
+        names = (value.unbound, value.slot)
+        rendered = f"unbound={value.unbound!r}, slot={value.slot!r}, cat={value.cat!r}"
     elif kind == "attribute_compatible":
         names = (value.attribute, value.noun)
         rendered = (
@@ -807,6 +815,16 @@ def _where_reason(
                 + f" {agreement.cat!r}"
             )
         return "; ".join(rendered) + "; memberships agreed"
+    if pred.distinct_attribute is not None:
+        return (
+            f"bound slots carried distinct {pred.distinct_attribute.attr!r} "
+            f"values across {', '.join(pred.distinct_attribute.slots)}"
+        )
+    if pred.unbound_requires_category is not None:
+        req = pred.unbound_requires_category
+        if req.unbound in slots:
+            return f"{req.unbound!r} was bound, so {req.slot!r} was unrestricted"
+        return f"{req.unbound!r} was unbound and {req.slot!r} belonged to {req.cat!r}"
     if pred.bound_requires_category is not None:
         requirement = pred.bound_requires_category
         if requirement.bound not in slots:

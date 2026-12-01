@@ -695,6 +695,18 @@ categories:
       "double the amount" or "triple the number". They do not license
       the adverbial comparative frame "as many/as much"; that frame
       uses `twice`, `thrice`, or an explicit "N times" multiplier.
+  bare_pre_determiner_fraction:
+    parent: multiplier
+    notes: >
+      Fractions that can precede a determiner without partitive `of`,
+      as in "half the water" or "half its water". Other fractions
+      require explicit `of` ("three sevenths of its water").
+  partitive_of_preposition:
+    parent: preposition
+    notes: Partitive `of` linking a fraction or measure to its complement.
+  storage_fixture_container:
+    parent: quantity_container
+    notes: Fixed furniture storage units (locker, shelf, cabinet, drawer) excluded from portable package partitives.
   mass_quantity_noun:
     parent: noun
     notes: >
@@ -2927,7 +2939,7 @@ members:
   magnitude_noun: [area, litter]
   manner_compatible_verb: [jumped, ran, travel, traveled, travels, walked, work, worked, works]
   manner_preposition: [in, with, without]
-  many_incompatible_noun: [age, litter, percentage, price, rest, science]
+  many_incompatible_noun: [age, litter, percentage, price, radian, rest, science]
   mass_currency_noun: [balance, cash, earnings, money]
   uncountable_currency_noun: [cash, money]
   mass_dimension_comparative: [heavier, lighter]
@@ -3034,6 +3046,7 @@ members:
     gallon, gram, half-hour, hour, inch, kelvin, kilogram, kilojoule, kilometer, kilowatts, kw/h, lb, lbs,
       liter, meter, mile, minute, money, month, mpg, nanometer, number, ounce, paper, pint, pound, price,
       quart, radian, remainder, rest, sand, time, watt, week, wool, yard, year]
+  intransitive_process_verb: [graduated, rests]
   non_quantity_object_verb: [afford, affords, are, arrive, arrived, arrives, be, came, come, comes, cost,
       equals, is, jumped, measure, measured, measures, need, needed, needs, put, puts, putting, ran, rose,
       take, takes, tell, telling, think, thinking, thinks, thought, took, wait, waiting, walked, want, wanted,
@@ -3290,6 +3303,9 @@ members:
   possessive_determiner: [her, his, its, my, their, your]
   postpositive_distributive_quantifier: [each]
   predeterminer_multiplier: [double, triple]
+  bare_pre_determiner_fraction: [half]
+  partitive_of_preposition: [of]
+  storage_fixture_container: [cabinet, drawer, locker, shelf]
   prenominal_group_total_marker: [combined, total]
   prenominal_remnant_adj: [remaining]
   prepositional_group_total_marker: [total]
@@ -3344,7 +3360,7 @@ members:
   - pack
   quantity_delta: [fewer, less, more]
   quantity_event_participant: [animal, dragon, monster, vampire]
-  quantity_event_verb: [leave, leaves, leaving, meet, meets, met, repaint, repainted, repainting, repaints,
+  quantity_event_verb: [arrange, arranged, leave, leaves, leaving, meet, meets, met, repaint, repainted, repainting, repaints,
       trade, traded, trades]
   quantity_holder: [book, head, house, machine, plank, store, target, watcher, winner]
   quantity_interior_location: [aquarium, arcade, area, arena, auditorium, backpack, backyard, bag, barrel,

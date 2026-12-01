@@ -70,12 +70,17 @@ categories:
     parent: period_boundary_noun
   relative_period_attribute:
     parent: adjective
-  past_relative_period_attribute:
+  nonfuture_relative_period_attribute:
     parent: relative_period_attribute
+  past_relative_period_attribute:
+    parent: nonfuture_relative_period_attribute
     attrs:
       relative_period_offset: -1
+  past_deictic_period_attribute:
+    parent: past_relative_period_attribute
+    notes: Deictic past period modifier ('last') idiomatic without a definite article ('last week').
   current_relative_period_attribute:
-    parent: relative_period_attribute
+    parent: nonfuture_relative_period_attribute
     attrs:
       relative_period_offset: 0
   future_relative_period_attribute:
@@ -181,6 +186,8 @@ members:
   past_relative_period_attribute:
   - last
   - previous
+  past_deictic_period_attribute:
+  - last
   current_relative_period_attribute:
   - current
   future_relative_period_attribute:
@@ -193,11 +200,21 @@ members:
   - today
   - yesterday
   past_tense_clause_verb:
+  - added
+  - began
   - bought
   - came
+  - collected
   - combined
+  - continued
+  - decided
   - doubled
+  - earned
   - eliminated
+  - finished
+  - found
+  - gathered
+  - got
   - had
   - halved
   - killed
@@ -205,15 +222,24 @@ members:
   - needed
   - ordered
   - owned
+  - picked
+  - poured
   - purchased
+  - put
+  - received
   - removed
   - required
+  - resumed
   - scaled
   - shared
+  - started
+  - took
   - tripled
+  - used
   - wanted
   - was
   - were
+  - won
 attribute_compatibility:
   daily_frequency_attribute: [cash_proceeds_noun]
   relative_period_attribute:

@@ -12,6 +12,8 @@ categories:
     notes: Explicit recipients of a share; this role implies neither agency nor personal reference eligibility.
   allocation_verb: {parent: verb}
   allocation_distribution_preposition: {parent: preposition}
+  group_distribution_preposition: {parent: allocation_distribution_preposition}
+  universal_plural_quantifier: {parent: quantifier}
   allocation_ratio_noun: {parent: noun}
   allocation_order_marker: {parent: adverb}
   allocation_share_noun: {parent: noun}
@@ -36,6 +38,8 @@ categories:
 members:
   allocatable_resource: [money, prize, profit]
   allocation_distribution_preposition: [among, between, amongst]
+  group_distribution_preposition: [among, amongst]
+  universal_plural_quantifier: [all]
   allocation_order_marker: [respectively]
   allocation_ratio_noun: [ratio]
   allocation_share_noun: [share]

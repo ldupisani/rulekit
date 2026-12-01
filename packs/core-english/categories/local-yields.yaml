@@ -9,6 +9,8 @@ categories:
     parent: adjective
   local_yield_site:
     parent: geographic_area
+  roadway_site:
+    parent: local_yield_site
   local_yield_station:
     parent: noun
   outing_motion_verb:
@@ -25,6 +27,7 @@ members:
   - subdivision
   - neighborhood
   - neighbourhood
+  roadway_site:
   - street
   - road
   local_yield_station:

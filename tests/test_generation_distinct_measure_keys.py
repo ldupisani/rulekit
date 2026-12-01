@@ -70,6 +70,10 @@ EXPECTED_GROUPS = {
     "arithmetic/sequential-percent-remainder-partition-prefix": (
         ("first_destination", "second_destination"),
     ),
+    "arithmetic/ordinal-relative-material-dimension": (("item", "standard"),),
+    "arithmetic/ordinal-relative-material-extent": (("item", "standard"),),
+    "arithmetic/ordinal-relative-event-rate": (("item", "standard"),),
+    "arithmetic/ordinal-fractional-event-rate": (("item", "standard"),),
 }
 
 READER_ONLY_GROUPS = {
@@ -177,7 +181,7 @@ def test_distinct_measure_class_inventory() -> None:
     }
 
     assert set(rules) == set(EXPECTED_GROUPS)
-    assert sum(len(groups) for groups in EXPECTED_GROUPS.values()) == 33
+    assert sum(len(groups) for groups in EXPECTED_GROUPS.values()) == 37
     assert {
         rule_id: _distinct_measure_groups(rule)
         for rule_id, rule in rules.items()

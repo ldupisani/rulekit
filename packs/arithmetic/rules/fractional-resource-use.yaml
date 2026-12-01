@@ -20,6 +20,7 @@ templates:
       consumes: [acquire, amount, make]
       where:
         - {number_compatible: [who, acquire]}
+        - {same_category_membership: {slots: [material, product], cat: culinary_resource_or_product}}
         - slot_not_category: {slot: acquire, cat: measured_content_adjustment_verb}
       satisfies: {make: [subject]}
       emits:
@@ -83,6 +84,8 @@ variants:
               - {number_compatible: [context_actor, context_acquire]}
               - slot_not_category: {slot: context_acquire, cat: measured_content_adjustment_verb}
         target_identity_links: {context_actor: who}
+        target_category_membership_links:
+          - {context_slot: context_acquire, target_slot: use, cat: past_tense_clause_verb}
         required_fact_counts: {region_evidence: 1}
       prefix: &fractional_use_actor_prefix
         - {slot: who, type: entity, common_noun_cat: resource_user, referential: true, bare: true, at_start: true}
@@ -102,6 +105,8 @@ variants:
       context:
         before: *measured_stock_supporting_sentences
         target_identity_links: {context_actor: who, context_material: source}
+        target_category_membership_links:
+          - {context_slot: context_acquire, target_slot: use, cat: past_tense_clause_verb}
         required_fact_counts: {region_evidence: 1}
       prefix:
         - {slot: who, type: entity, common_noun_cat: resource_user, referential: true, bare: true, at_start: true}
@@ -135,6 +140,8 @@ variants:
       context:
         before: *measured_stock_supporting_sentences
         target_identity_links: {context_actor: who, context_material: source}
+        target_category_membership_links:
+          - {context_slot: context_acquire, target_slot: use, cat: past_tense_clause_verb}
         required_fact_counts: {region_evidence: 1}
       prefix: *fractional_use_actor_prefix
       actor: '{who}'
@@ -153,10 +160,14 @@ variants:
       context:
         before: *measured_stock_supporting_sentences
         target_identity_links: {context_actor: who, context_material: source}
+        target_category_membership_links:
+          - {context_slot: context_acquire, target_slot: use, cat: past_tense_clause_verb}
         required_fact_counts: {region_evidence: 1}
       prefix: *fractional_use_actor_prefix
       actor: '{who}'
-      guards: *fractional_use_actor_guards
+      guards:
+        - {number_compatible: [who, use]}
+        - {same_category_membership: {slots: [source, product], cat: culinary_resource_or_product}}
       predicates: [use]
       satisfaction: {use: [subject]}
       basis: explicit-opening

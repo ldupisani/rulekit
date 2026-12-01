@@ -474,6 +474,8 @@ def _where_blocker(rule: PatternRule) -> list[str]:
             or pred.bound_requires_category is not None
             or pred.bound_rejects_category is not None
             or pred.category_requires_bound is not None
+            or pred.unbound_requires_category is not None
+            or pred.distinct_attribute is not None
             or pred.bound_requires_form is not None
             or pred.polarity_compatible is not None
             or pred.proportional_delta_compatible is not None
@@ -1351,19 +1353,27 @@ def _qualify_domain(
             for surface, value in reg.numbers.items()
             if float(value) == 1.0 and not any(ch.isspace() for ch in surface)
         )
-        fillers = [
-            (
-                _Filler(
-                    surface=f"{unit_surface} {filler.surface}",
-                    identity=filler.identity,
-                    number=filler.number,
-                    value=filler.value,
+        expanded: list[_Filler] = []
+        for filler in fillers:
+            if (
+                filler.number == "singular"
+                and not any(ch.isspace() or ch == "-" for ch in filler.surface)
+            ):
+                if reg.word_in_category(
+                    filler.surface.casefold(), "bare_pre_determiner_fraction"
+                ):
+                    expanded.append(filler)
+                expanded.append(
+                    _Filler(
+                        surface=f"{unit_surface} {filler.surface}",
+                        identity=filler.identity,
+                        number=filler.number,
+                        value=filler.value,
+                    )
                 )
-                if filler.number == "singular"
-                else filler
-            )
-            for filler in fillers
-        ]
+            else:
+                expanded.append(filler)
+        fillers = expanded
     if token.referential:
         articles = [
             filler.surface
@@ -1394,27 +1404,36 @@ def _qualify_domain(
                     value=filler.value,
                 )
             )
-            referential.extend(
-                _Filler(
-                    surface=f"{article} {filler.surface}",
-                    identity=filler.identity,
-                    owner=filler.owner,
-                    number=filler.number,
-                    label=filler.label,
-                    qualifier=filler.qualifier,
-                    reference_form="definite",
-                    kind=filler.kind,
-                    value=filler.value,
+            if token.blocks_skipped != "article":
+                referential.extend(
+                    _Filler(
+                        surface=f"{article} {filler.surface}",
+                        identity=filler.identity,
+                        owner=filler.owner,
+                        number=filler.number,
+                        label=filler.label,
+                        qualifier=filler.qualifier,
+                        reference_form="definite",
+                        kind=filler.kind,
+                        value=filler.value,
+                    )
+                    for article in articles
                 )
-                for article in articles
-            )
         fillers = referential
     if token.determinerless_category is not None:
         fillers = [
             filler
             for filler in fillers
-            if not _filler_in_category(
-                filler, token.determinerless_category, reg
+            if not (
+                _filler_in_category(
+                    filler, token.determinerless_category, reg
+                )
+                or (
+                    filler.qualifier is not None
+                    and reg.word_in_category(
+                        filler.qualifier, token.determinerless_category
+                    )
+                )
             )
             or filler.reference_form in {None, "bare"}
         ]
@@ -1434,7 +1453,7 @@ def _domain(
         # Slot names and sentence positioning affect matching, not fillers.
         token.model_dump_json(
             exclude_none=True,
-            exclude={"slot", "at_start", "consume_skipped", "blocks_skipped"},
+            exclude={"slot", "at_start", "consume_skipped"},
         ),
     )
     with _CACHE_LOCK:

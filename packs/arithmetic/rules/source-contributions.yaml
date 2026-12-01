@@ -317,6 +317,7 @@ variants:
     references: {reference: who}
     satisfaction: {change: [subject], need: [subject]}
     constraints:
+    - slot_not_category: {slot: who, cat: production_device}
     - number_compatible:
       - reference
       - need
@@ -350,12 +351,39 @@ variants:
         verb: '{other_change}', container: '{other_source}', acquisition: '{source}', attribute: '{later_period.optional}',
         position: '{factor.span_start}'}
     constraints:
+    - slot_not_category: {slot: who, cat: production_device}
     - number_compatible:
       - reference
       - need
     - number_compatible:
       - other
       - other_change
+    - same_category_membership:
+        slots: [change, other_change]
+        cat: financial_source_activity
+    - bound_requires_category:
+        bound: change
+        bound_cat: financial_source_activity
+        slot: who
+        cat: intentional_agent
+        allow_proper_name: true
+    - bound_requires_category:
+        bound: change
+        bound_cat: financial_source_activity
+        slot: attribute
+        cat: currency_quantity_attribute
+    - bound_requires_category:
+        bound: change
+        bound_cat: financial_source_activity
+        slot: source
+        cat: funding_source
+    - bound_requires_category:
+        bound: other_change
+        bound_cat: financial_source_activity
+        slot: other_source
+        cat: funding_source
+    - distinct: [period, later_period]
+    - distinct: [source, other_source]
 - {id: arithmetic/attributed-remainder-contribution, template: source-remainder-share}
 - id: arithmetic/accounted-remainder-contribution
   template: source-remainder-share

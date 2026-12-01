@@ -41,7 +41,9 @@ members:
   path_travel_verb:
   - drive
   - driven
+  - drives
   - driving
+  - drove
   - travel
   - travels
   - traveled

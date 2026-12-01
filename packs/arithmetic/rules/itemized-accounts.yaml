@@ -39,14 +39,16 @@ rules:
   phase: read
   match:
     sentence:
-    - {slot: bill, cat: shared_cost_noun, bare: true, uncounted: true, number: singular, at_start: true}
+    - {slot: bill, cat: shared_cost_noun, bare: true, uncounted: true, number: singular, referential: true, at_start: true}
     - {slot: be, cat: singular_copula}
     - {slot: split, cat: equal_division_action, past_participle: true}
     - {slot: equal, cat: equal_division_adverb}
     - {slot: prep, cat: allocation_distribution_preposition}
-    - opt: [{lit: all}]
-    - {slot: payers, cat: account_payer, bare: true, uncounted: true, number: plural}
+    - opt: [{slot: all_marker, cat: universal_plural_quantifier}]
+    - {slot: payers, cat: personal_account_payer, bare: true, uncounted: true, number: plural}
     - {lit: '.', consume_skipped: true}
+  where:
+  - bound_requires_category: {bound: all_marker, slot: prep, cat: group_distribution_preposition}
   bindings: {be: {subject: bill}, prep: {object: payers}}
   satisfies: {split: [subject], prep: [anchor]}
   emits:

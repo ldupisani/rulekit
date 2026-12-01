@@ -111,7 +111,7 @@ ROOT_SENSES = (
     "operator",
     "noun", "verb", "adjective", "quantifier", "preposition", "comparative",
     "negator", "conjunction", "modal", "particle", "adverb", "time",
-    "article", "pronoun", "auxiliary", "imperative", "aggregate", "possessive", "title",
+    "article", "pronoun", "auxiliary", "imperative", "aggregate", "possessive", "title", "multiplier",
 )
 
 
@@ -1781,10 +1781,10 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                         root = determinerless_category
                         while root in category_parents:
                             root = category_parents[root]
-                        if root != "noun":
+                        if root not in {"noun", "adjective"}:
                             raise CompileError(
                                 f"rule {rule.id!r} determinerless category "
-                                f"{determinerless_category!r} is not noun-rooted"
+                                f"{determinerless_category!r} is not noun- or adjective-rooted"
                             )
                     if cat and (
                         getattr(tok, "counted", False)
@@ -1887,6 +1887,22 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                         raise CompileError(
                             f"rule {rule.id!r} category agreement slot "
                             f"{slot_name!r} does not match {membership.cat!r} root"
+                        )
+            distinct_attr = predicate.distinct_attribute
+            if distinct_attr is not None:
+                for slot_name in distinct_attr.slots:
+                    if slot_name not in slots:
+                        raise CompileError(
+                            f"rule {rule.id!r} distinct attribute predicate "
+                            f"names unknown slot {slot_name!r}"
+                        )
+            unbound_cat = predicate.unbound_requires_category
+            if unbound_cat is not None:
+                for slot_name in (unbound_cat.unbound, unbound_cat.slot):
+                    if slot_name not in slots:
+                        raise CompileError(
+                            f"rule {rule.id!r} unbound category predicate "
+                            f"names unknown slot {slot_name!r}"
                         )
             compatibility = predicate.attribute_compatible
             if compatibility is not None:

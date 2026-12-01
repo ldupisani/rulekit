@@ -730,10 +730,19 @@ def _referential_slot_ok(
         unit.sense() is None and "noun" in unit.features.get("senses", ())
     ):
         return False
+    qualifier = unit.features.get("qualifier")
     if (
         token.determinerless_category is not None
-        and reg.word_in_category(
-            _lemma_of(unit), token.determinerless_category
+        and (
+            reg.word_in_category(
+                _lemma_of(unit), token.determinerless_category
+            )
+            or (
+                isinstance(qualifier, str)
+                and reg.word_in_category(
+                    qualifier, token.determinerless_category
+                )
+            )
         )
     ):
         if unit.features.get("owner"):
@@ -767,7 +776,15 @@ def _referential_slot_ok(
     lemma = _lemma_of(unit)
     if (
         token.bare_reference_category is not None
-        and reg.word_in_category(lemma, token.bare_reference_category)
+        and (
+            reg.word_in_category(lemma, token.bare_reference_category)
+            or (
+                isinstance(qualifier, str)
+                and reg.word_in_category(
+                    qualifier, token.bare_reference_category
+                )
+            )
+        )
     ):
         return True
     if index <= 0:
@@ -1710,6 +1727,32 @@ def _check_where(
                 and requirement.bound not in slots
             ):
                 return False
+        if pred.unbound_requires_category is not None:
+            requirement = pred.unbound_requires_category
+            if requirement.unbound not in slots:
+                unit = slots.get(requirement.slot)
+                if unit is None or isinstance(unit, tuple):
+                    return False
+                if not reg.word_in_category(
+                    unit.surface.casefold(), requirement.cat
+                ):
+                    return False
+        if pred.distinct_attribute is not None:
+            seen_values: list[object] = []
+            for slot_name in pred.distinct_attribute.slots:
+                unit = slots.get(slot_name)
+                if unit is None:
+                    continue
+                if isinstance(unit, tuple):
+                    return False
+                attr_val = reg.attribute_value(
+                    _lemma_of(unit), pred.distinct_attribute.attr
+                )
+                if attr_val is None:
+                    continue
+                if attr_val in seen_values:
+                    return False
+                seen_values.append(attr_val)
         if pred.bound_requires_form is not None:
             requirement = pred.bound_requires_form
             if requirement.bound not in slots:

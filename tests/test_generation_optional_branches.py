@@ -104,7 +104,7 @@ def test_recursive_optional_class_inventory() -> None:
     # Indexed comparisons share optional performance context, and duration can omit "for".
     # Deliveries share an optional delay with its comma; articles can be explicit.
     # Stock movements and purchases admit both fronted and medial elapsed phrases.
-    assert _optional_profile(project) == (621, 1079, 102, 3)
+    assert _optional_profile(project) == (617, 1071, 102, 3)
 
 
 def test_optional_branches_rule_availability(curated_availability) -> None:

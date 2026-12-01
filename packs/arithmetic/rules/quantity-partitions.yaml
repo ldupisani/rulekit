@@ -163,7 +163,7 @@ rules:
     - {slot: some, cat: indefinite_subset_quantifier}
     - {slot: item, cat: inventory_item, uncounted: true, bare: true, number: plural}
     - {slot: in, cat: contained_population_preposition}
-    - {slot: holder, cat: quantity_container, uncounted: true, bare: true}
+    - {slot: holder, cat: quantity_container, uncounted: true, bare: true, referential: true}
     - {lit: '.', consume_skipped: true}
   consumes: [be]
   satisfies: {be: [subject], some: [collection], in: [object]}

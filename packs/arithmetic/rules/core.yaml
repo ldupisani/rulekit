@@ -177,7 +177,7 @@ rules:
       leave the other conjunct unguarded.
     match:
       sentence:
-        - {slot: who, type: entity, common_noun_cat: quantity_holder}
+        - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
         - {slot: verb, type: verb, finite_form: true}
         - {slot: n, type: number}
         - {slot: dir, cat: count_quantity_delta}
@@ -187,7 +187,7 @@ rules:
         - {slot: dir2, cat: count_quantity_delta}
         - {slot: item2, type: plural}
         - {lit: than}
-        - {slot: std, type: entity, common_noun_cat: quantity_holder}
+        - {slot: std, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
     where:
       - slot_not_category: {slot: verb, cat: intransitive_process_verb}
       - number_compatible: [who, verb]
@@ -1185,10 +1185,12 @@ rules:
       sentence:
         - {slot: who, type: name}
         - {slot: verb, cat: copula}
-        - {slot: k, type: multiplier}
+        - {slot: k, type: nonunit_multiplier}
         - {slot: std, cat: age_noun, possessed: true, number: singular}
     where:
       - same_number: [who, verb, std]
+      - slot_not_category: {slot: k, cat: non_comparative_multiplier}
+      - distinct_from_owner: {entity: who, possessed: std}
     emits:
       - fact: relation
         temporal_perspective: "{verb.surface}"
@@ -1351,6 +1353,13 @@ rules:
       - slot_not_category: {slot: verb, cat: intransitive_process_verb}
       - number_compatible: [who, verb]
       - slot_not_category: {slot: k, cat: predeterminer_multiplier}
+      - slot_not_category: {slot: k, cat: non_comparative_multiplier}
+      - verb_roles_compatible:
+          verb: verb
+          roles:
+            actor: [who]
+          allow_proper_name: [who]
+          allow_plural_class: [who]
       - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
       - slot_not_category: {slot: verb, cat: non_quantity_object_verb}
       - slot_not_category: {slot: who, cat: non_quantity_holder}
@@ -4084,6 +4093,7 @@ rules:
         - {slot: item, type: counted}
     where:
       - same_number: [verb, item]
+    satisfies: {verb: [subject]}
     consumes: [item]
     emits:
       - fact: group_total
@@ -4111,6 +4121,7 @@ rules:
         - {slot: item, type: counted}
     where:
       - same_number: [verb, item]
+    satisfies: {verb: [subject]}
     consumes: [item]
     emits:
       - fact: group_total
@@ -4959,6 +4970,17 @@ rules:
 
   - id: arithmetic/partition-membership-fraction
     phase: read
+    generation: contextual
+    generation_context:
+      before:
+        - sentence:
+            - {lit: there, at_start: true, consume_skipped: true}
+            - {slot: context_be, cat: plural_copula, finite_form: true}
+            - {slot: context_items, cat: animal, counted: true, value_min: 2}
+            - {lit: ".", consume_skipped: true}
+      target_category_membership_links:
+        - {context_slot: context_be, target_slot: verb, cat: past_tense_clause_verb}
+      required_fact_counts: {quantity: 1}
     description: >
       "25% of THEM are dogs" — the FRACTIONAL counterpart of
       partition-membership: a stated PROPORTION of a prior collection ARE a
@@ -4970,11 +4992,15 @@ rules:
       directly — no bespoke consumer needed.
     match:
       sentence:
-        - {slot: f, type: fraction}
+        - {slot: f, type: fraction, fraction_within_whole: true, generation_explicit_unit_fraction: true}
         - {lit: of}
         - {slot: coll, cat: plural_object_pronoun}
         - {slot: verb, cat: plural_copula}
         - {slot: attr, type: plural}
+    where:
+      - slot_not_category: {slot: attr, cat: many_incompatible_noun}
+    satisfies:
+      coll: [refers]
     consumes: [f]
     emits:
       - fact: partition_quantity

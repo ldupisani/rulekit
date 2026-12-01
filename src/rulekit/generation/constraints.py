@@ -1400,6 +1400,8 @@ def _allowed_fillers(
     owner_match_requirements: tuple[tuple[str, str], ...] = (),
     reference_bindings: tuple[tuple[str, str], ...] = (),
     partitive_pairs: tuple[tuple[str, str], ...] = (),
+    distinct_attribute_requirements: tuple[tuple[tuple[str, ...], str], ...] = (),
+    unbound_category_requirements: tuple[tuple[str, str, str], ...] = (),
 ) -> list[_Filler]:
     candidate_domain = domain_for or (
         lambda candidate: _domain(candidate, reg, fixtures)
@@ -1697,6 +1699,33 @@ def _allowed_fillers(
                 and _filler_in_category(filler, category, reg)
             ):
                 return False
+
+        for unbound_slot, target_slot, category in (
+            unbound_category_requirements
+        ):
+            if (
+                token.slot == target_slot
+                and unbound_slot not in active_slots
+                and not reg.word_in_category(
+                    filler.surface.casefold(), category
+                )
+            ):
+                return False
+
+        for group, attr in distinct_attribute_requirements:
+            if token.slot not in group:
+                continue
+            attr_val = reg.attribute_value(filler.identity, attr)
+            if attr_val is None:
+                continue
+            for other_name in group:
+                if other_name == token.slot:
+                    continue
+                other = known_filler(other_name)
+                if other is not None:
+                    other_val = reg.attribute_value(other.identity, attr)
+                    if other_val is not None and other_val == attr_val:
+                        return False
 
         for group in category_nonoverlap_groups:
             if token.slot not in group:
@@ -2425,10 +2454,23 @@ def _allowed_fillers(
                     token.generation_bare_reference
                     or preceding_is_possessive
                     or (
+                        token.blocks_skipped == "article"
+                        and filler.number == "plural"
+                    )
+                    or (
                         token.bare_reference_category is not None
-                        and reg.word_in_category(
-                            filler.identity,
-                            token.bare_reference_category,
+                        and (
+                            reg.word_in_category(
+                                filler.identity,
+                                token.bare_reference_category,
+                            )
+                            or (
+                                filler.qualifier is not None
+                                and reg.word_in_category(
+                                    filler.qualifier,
+                                    token.bare_reference_category,
+                                )
+                            )
                         )
                     )
                 )
@@ -2442,8 +2484,16 @@ def _allowed_fillers(
         and not (
             preceding_is_possessive
             and token.determinerless_category is not None
-            and _filler_in_category(
-                filler, token.determinerless_category, reg
+            and (
+                _filler_in_category(
+                    filler, token.determinerless_category, reg
+                )
+                or (
+                    filler.qualifier is not None
+                    and reg.word_in_category(
+                        filler.qualifier, token.determinerless_category
+                    )
+                )
             )
         )
         and filler.owner not in forbidden_owners

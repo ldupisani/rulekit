@@ -3,13 +3,13 @@ templates:
   indexed-relative-observation:
     parameters:
       head:
-      - {slot: item, cat: indexed_material_form, uncounted: true, qualified: true, qualifier_cat: holder_ordinal, referential: true}
+      - {slot: item, cat: indexed_material_form, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal, referential: true}
       - {slot: verb, cat: singular_copula}
       ratio:
-      - {slot: factor, type: fraction, fraction_positive: true}
-      - {slot: extent, cat: relative_extent_noun, uncounted: true, bare: true}
+      - {slot: factor, type: fraction, fraction_positive: true, word_fraction_within_whole: true, generation_explicit_unit_fraction: true}
+      - {slot: extent, cat: relative_extent_noun, uncounted: true, referential: true}
       - {lit: of}
-      standard: {slot: standard, cat: indexed_material_form, uncounted: true, qualified: true,
+      standard: {slot: standard, cat: indexed_material_form, uncounted: true, number: singular, qualified: true,
                  qualifier_cat: holder_ordinal, referential: true}
       kind: ordinal-material-relation
     rule:
@@ -20,7 +20,7 @@ templates:
         - {parameter: ratio}
         - {parameter: standard}
         - {lit: '.', consume_skipped: true}
-      where: [{same_lemma: [item, standard]}]
+      where: [{same_lemma: [item, standard]}, {distinct_measure: [item, standard]}]
       consumes: [verb, factor]
       satisfies: {verb: [subject], factor: [quantifies]}
       emits:

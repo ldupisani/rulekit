@@ -83,6 +83,7 @@ rules:
       at_start: true
     - slot: exchange
       cat: exchange_verb
+      finite_form: true
     - slot: old
       cat: coin
       counted: true
@@ -93,8 +94,12 @@ rules:
       cat: coin
       uncounted: true
       bare: true
+      number: plural
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [who, exchange]
+  - distinct: [old, new]
   emits:
   - fact: batch_evidence
     kind: coin-exchange-completed
@@ -207,6 +212,9 @@ rules:
     sentence:
     - slot: fraction
       type: fraction
+      fraction_positive: true
+      fraction_within_whole: true
+      generation_explicit_unit_fraction: true
       at_start: true
     - lit: of
       consume_skipped: true
@@ -214,11 +222,15 @@ rules:
       cat: coin
       uncounted: true
       bare: true
+      number: plural
+      referential: true
     - slot: be
       cat: copula
+      finite_form: true
     - slot: special
       cat: coin
       uncounted: true
+      number: plural
       qualified: true
       qualifier_cat: currency_material_attribute
     - slot: worth
@@ -231,6 +243,9 @@ rules:
       cat: postpositive_distributive_quantifier
     - lit: .
       consume_skipped: true
+  where:
+  - same_lemma: [coin, special]
+  - number_compatible: [coin, be, special]
   emits:
   - fact: batch_evidence
     kind: coin-subset-value

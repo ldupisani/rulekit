@@ -359,11 +359,14 @@ templates:
         - {slot: point, cat: path_checkpoint, qualified: true, qualifier_cat: holder_ordinal, uncounted: true,
             referential: true, number: singular}
         - {parameter: who}
-        - {slot: travel, cat: path_travel_verb}
+        - {slot: travel, cat: path_travel_verb, finite_form: true}
         - opt:
+          - {lit: a, consume_skipped: true}
           - {slot: small, cat: path_small_descriptor}
         - {slot: further, cat: path_further_adverb}
         - {lit: ., consume_skipped: true}
+      where:
+      - number_compatible: [who, travel]
       consumes: []
       satisfies:
         who:

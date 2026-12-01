@@ -61,10 +61,19 @@ def test_separate_took_finish_paraphrases_and_reordered_names(registry):
 
 def test_dedicated_vocabulary_is_bounded_and_not_quarantined(registry):
     for form in ("finish", "finished", "finishes"):
-        # Component progress shares completion vocabulary without making it
-        # a general quantity-changing event.
-        assert registry.word_categories[form] == (
-            "partition_progress_activity_verb", "task_completion_verb")
+        # Component progress shares completion vocabulary (and past-tense
+        # classification on 'finished') without making it a general
+        # quantity-changing event.
+        expected = (
+            (
+                "partition_progress_activity_verb",
+                "past_tense_clause_verb",
+                "task_completion_verb",
+            )
+            if form == "finished"
+            else ("partition_progress_activity_verb", "task_completion_verb")
+        )
+        assert registry.word_categories[form] == expected
         assert form not in registry.quarantine
     assert registry.word_categories["faster"] == ("task_completion_faster",)
     assert registry.word_categories["slower"] == ("task_completion_slower",)

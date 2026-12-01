@@ -29,7 +29,7 @@ templates:
         attribution: {predicate: act, actor: who, event_kind: stock-movement, elapsed_time: delay, elapsed_anchors: [stock-movement]}
   located-inventory:
     parameters: {middle_tokens: [], middle_emits: [], counted_slots: [first,
-          last], item_slots: [first, last], subtype_family: color_attribute}
+          last], item_slots: [first, last], subtype_family: color_attribute, extra_where: []}
     rule:
       phase: read
       description: >
@@ -55,6 +55,7 @@ templates:
       - number_compatible: [first, aux]
       - distinct_measure:
           parameter: item_slots
+      - {parameter: extra_where}
       satisfies: {aux: [subject]}
       consumes: {parameter: counted_slots}
       emits:
@@ -162,6 +163,8 @@ variants:
   template: located-inventory
   arguments:
     subtype_family: size_attribute
+    extra_where:
+    - slot_not_category: {slot: first, cat: information_quantity_object}
 - id: arithmetic/located-inventory-two-subtypes-ripeness
   template: located-inventory
   arguments:

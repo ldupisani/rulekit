@@ -48,6 +48,12 @@ categories:
     parent: quantity_account
   inventory_account:
     parent: quantity_account
+  named_quantity_account:
+    parent: quantity_account
+    includes:
+    - work_account
+    - inventory_account
+    - text_account
   account_quantity_unit:
     parent: noun
     includes:

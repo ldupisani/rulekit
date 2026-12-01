@@ -814,6 +814,325 @@ def _matched_rules(sentence: str, reg) -> set[str]:
                 "Nobody can leave the bicycle.",
             ],
         ),
+        # --- Batch 5 reviewed premise boundaries (44 rules) ---
+        (
+            "arithmetic/container-three-axis-dimensions",
+            "The aquarium was 10 inches long, 4 inches wide and 40 ft tall.",
+            [
+                "The box was 8 metres high, 80 ft wide and 28 inches tall.",
+            ],
+        ),
+        (
+            "arithmetic/container-dimensions-relative-first-and-second",
+            "The aquarium was eight ninths as long as it was high, one half as high as it was long and 40 cm wide.",
+            [
+                "The box was three-fourths as wide as it was wide, seventeen tenths as high as it was long, and 40 yards tall.",
+            ],
+        ),
+        (
+            "arithmetic/relative-axis-measurement",
+            "The box is five ninths as long as it is wide.",
+            [
+                "The rooster was fourteen thirds as tall as it were long.",
+                "The box was fourteen thirds as tall as it were long.",
+                "The box was five ninths as wide as it was wide.",
+            ],
+        ),
+        (
+            "arithmetic/explicit-result-spill-of-possessed-content",
+            "The customer dropped the box, spilling three fourths of its ethanol.",
+            [
+                "The period drops pool, spilling three sevenths their jam.",
+                "The customer drops pool, spilling three sevenths of its jam.",
+            ],
+        ),
+        (
+            "arithmetic/ordinal-relative-material-extent",
+            "The second piece is three fourths the length of the first piece.",
+            [
+                "The first rolls was nine fourths length of the second roll.",
+                "The first roll was three fourths length of the second roll.",
+            ],
+        ),
+        (
+            "arithmetic/measured-stock-2d-shared-unit",
+            "The bolt of tile measures 8 by 6 yards.",
+            [
+                "Rectangular the sheet of glass measured 10 by 13 mm.",
+            ],
+        ),
+        (
+            "arithmetic/measured-removal-3d",
+            "The block of foam measuring 3 yards by 4 cm by 14 mm was cut out.",
+            [
+                "Cuboid of popcorn having 36 cm by 9 cm by 1 meter is cut out.",
+                "The cuboid of popcorn measuring 36 cm by 9 cm by 1 meter is cut out.",
+            ],
+        ),
+        (
+            "arithmetic/fractional-resource-original-use",
+            "Eron uses five sixths of the original cheddar cheese for bread.",
+            [
+                "Eron uses five sixths of the original cheddar cheese for the panel.",
+            ],
+        ),
+        (
+            "arithmetic/path-unknown-leg-word",
+            "After the second turn the car drives further.",
+            [
+                "After the second turn the bike driving further.",
+                "After the second turn the bike driven further.",
+            ],
+        ),
+        (
+            "arithmetic/path-unknown-leg-word-reference",
+            "After the second turn it drives further.",
+            [
+                "After the first turn it driving little further.",
+                "After the first turn it driven further.",
+            ],
+        ),
+        (
+            "arithmetic/anchored-relation-conjoined-measures",
+            "The farm delayed 12 fewer caps and 11 fewer types than the aquarium.",
+            [
+                "Camp arrange 15 more machines and 13 more marbles than cage.",
+            ],
+        ),
+        (
+            "arithmetic/anchored-relation-elided",
+            "The coach invited 28 fewer than the teacher.",
+            [
+                "The neighborhood graduated 28 less than the cupboard.",
+            ],
+        ),
+        (
+            "arithmetic/times-as-old-as-possessive-standard",
+            "Bira is triple Cato's age.",
+            [
+                "Mary was once Mary's age.",
+                "Mary is twice Mary's age.",
+            ],
+        ),
+        (
+            "arithmetic/times-as-many-elided-standard",
+            "The student invited thrice as many guests.",
+            [
+                "The wardrobe rests quadruple as many rad.",
+                "The student invited twice as many rad.",
+            ],
+        ),
+        (
+            "arithmetic/partition-membership-fraction",
+            "One quarter of them are dogs.",
+            [
+                "Ninety ninths of them were ids.",
+                "One quarter of them were rad.",
+            ],
+        ),
+        (
+            "arithmetic/uncounted-contained-population",
+            "There are some exhibits in the binder.",
+            [
+                "There are some salmon within box.",
+            ],
+        ),
+        (
+            "arithmetic/population-membership-share",
+            "Four ninths own glass beads.",
+            [
+                "Four ninths own glass bead.",
+            ],
+        ),
+        (
+            "arithmetic/located-share-of-present-members",
+            "One quarter of the present dancers were in the university.",
+            [
+                "Seventy sixths of present dancer were in festival.",
+                "One quarter of the present dancers were in festival.",
+            ],
+        ),
+        (
+            "arithmetic/population-rate-assessment-progressive",
+            "The government is determining the average daily salary of passengers.",
+            [
+                "Government is determining average daily allowance of bottles.",
+                "The government is determining the average daily allowance of bottles.",
+            ],
+        ),
+        (
+            "arithmetic/population-rate-assessment-finite",
+            "The cowgirl determined the average daily salary of passengers.",
+            [
+                "Cowgirl determined average daily salary of bunches.",
+                "The cowgirl determined the average daily salary of bunches.",
+            ],
+        ),
+        (
+            "arithmetic/completed-equal-value-coin-exchange",
+            "The girl exchanges 20 dimes for pennies.",
+            [
+                "The girl exchanges 20 dimes for penny.",
+            ],
+        ),
+        (
+            "arithmetic/coin-subset-valuation",
+            "Half of the dimes are iron dimes worth $70 each.",
+            [
+                "One-half of penny was gold nickels worth $8 each.",
+                "Half of the pennies were gold nickels worth $8 each.",
+            ],
+        ),
+        (
+            "arithmetic/ordered-two-part-allocation",
+            "Profit from the business was shared among 2 dancers Aven and Dena in the ratio 3: 70 respectively.",
+            [
+                "Profit from the transaction was shared among 2 oysters Aven and Dena in ratio 3: 70 respectively.",
+                "Profit from the transaction was shared among 2 dancers Aven and Dena in ratio 3: 70 respectively.",
+            ],
+        ),
+        (
+            "arithmetic/ordered-two-part-allocation-unqualified",
+            "Money was shared between 2 dancers Eron and Bira in the ratio 10: 17 respectively.",
+            [
+                "Money was shared between 2 crows Eron and Bira in ratio 10: 17 respectively.",
+                "Money was shared between 2 dancers Eron and Bira in ratio 10: 17 respectively.",
+            ],
+        ),
+        (
+            "arithmetic/equal-account-division-among-payers",
+            "The account was divided equally among principals.",
+            [
+                "Statement was divided evenly between all stores.",
+                "The statement was divided evenly between all stores.",
+            ],
+        ),
+        (
+            "arithmetic/unit-price-with-cohort-discount",
+            "The usual violin costs £60, but seniors receive a £36 discount on each violin.",
+            [
+                "Usual violin costs £60, but bosses receives £36 discount on each pants.",
+                "The usual violin costs £60, but seniors receive a £36 discount on each pants.",
+            ],
+        ),
+        (
+            "arithmetic/purchase-by-each-person",
+            "Each person bought 3 books.",
+            [
+                "Each person bought 0 stories.",
+                "Each person bought 0 books.",
+            ],
+        ),
+        (
+            "arithmetic/relative-item-multiple",
+            "The fox grows 16 trees, thrice as many sofas as pufferfish.",
+            [
+                "Bill sells 60 treadmills and thrice as many beetle as jewelry.",
+            ],
+        ),
+        (
+            "arithmetic/located-inventory-two-subtypes-size",
+            "In the playground there are 11 large balls and 60 giant balls.",
+            [
+                "In the playground there are 11 large videos and 60 giant videos.",
+            ],
+        ),
+        (
+            "arithmetic/complete-period-collection-deposit",
+            "They add all these boxes to the tank.",
+            [
+                "They adds all these bean to the highway.",
+                "They add all these beans to the highway.",
+            ],
+        ),
+        (
+            "arithmetic/acquired-batch-counted",
+            "The boy receives 16 conches.",
+            [
+                "The hog receives 16 conches.",
+            ],
+        ),
+        (
+            "arithmetic/additive-purchase-target",
+            "The principal also ordered books.",
+            [
+                "The principal also ordered the stamp.",
+            ],
+        ),
+        (
+            "arithmetic/unavailable-capacity-groups-ordinal",
+            "The remaining floor is unavailable for workers.",
+            [
+                "Due to expense, remaining floor is unavailable for worker.",
+                "Due to expense, the remaining floor is unavailable for worker.",
+            ],
+        ),
+        (
+            "arithmetic/owned-workday-return-schedule",
+            "The nurse rides her tractor back and forth to the office for each of her 2 workdays.",
+            [
+                "The nurse rides their tractor back and forth to office for each of your 1 workday.",
+                "The nurse rides her tractor back and forth to the office for each of your 2 workdays.",
+            ],
+        ),
+        (
+            "arithmetic/process-relative-part-duration",
+            "It takes him thrice as long to finish the second part.",
+            [
+                "It take him triple as long to finish the second part.",
+                "It takes him triple as long to finish the second part.",
+            ],
+        ),
+        (
+            "arithmetic/coordinated-source-relative-contribution",
+            "The club gained one-half of the mass it needed from the bee over winter, and it gained twice that amount from the beef.",
+            [
+                "The machine received eight ninths of the mass he requires from the gum over autumn, and during autumn, he gained twice that amount from sauce.",
+            ],
+        ),
+        (
+            "arithmetic/indexed-activity-consists-of-periods",
+            "The competition consisted of 9 sessions.",
+            [
+                "Test consisted of 9 sessions.",
+            ],
+        ),
+        (
+            "arithmetic/office-role-at-indefinite-location-in-area",
+            "Fia is president at a cafe in Chicago.",
+            [
+                "Fia is president at a warehouse in street.",
+                "Fia is president at a warehouse in the street.",
+            ],
+        ),
+        (
+            "arithmetic/nested-supply-exact-service-plan",
+            "The daughter decides to bring 35 cans of pistachio, each of which contains 5 bowls of pistachio, and this will be the exact amount she needs for everyone's meal.",
+            [
+                "The daughter decides to bring 35 lockers of pistachio, each of which have 5 shelves of pistachio, and this will be exact amounts she required for everyone's meal.",
+            ],
+        ),
+        (
+            "arithmetic/resumed-account-context-current-from-current",
+            "This hour, the uncle continued working on the batch he began discarding this second.",
+            [
+                "In this hour at Fia, the traveler continues working on the cart it started this day.",
+            ],
+        ),
+        (
+            "arithmetic/resumed-account-context-current-from-relative",
+            "This hour, the uncle continued working on the batch he began discarding the previous hour.",
+            [
+                "Throughout this minute at the library, the grandkid resumed working on the jar they started cleaning over previous year.",
+            ],
+        ),
+        (
+            "arithmetic/resumed-account-context-relative-from-relative",
+            "Last day, the camper continued working on the batch he began discarding the previous hour.",
+            [
+                "For next day at the station, the farmer resumed operating on the gym they began inspecting next month.",
+            ],
+        ),
     ],
 )
 def test_reviewed_premise_rules_accept_valid_and_reject_defective_surfaces(
@@ -917,3 +1236,40 @@ def test_contextual_batch4_premise_boundaries(reg):
     assert tot_cand.target_status == "matched"
     assert tot_cand.context_before
     assert not reg.word_in_category("tutorial", "transferable_quantity_object")
+
+
+def test_contextual_batch5_premise_boundaries(reg):
+    from rulekit.generation import generate_candidate
+
+    project = load_project(Path("projects/curated"))
+
+    # group-total-leading-existential: discharges existential verb subject obligation
+    res = solve("In total there were 18 instruments.", reg)
+    assert "arithmetic/group-total-leading-existential" in {
+        r.match.rule.id for r in res.document.rule_results[0]
+    }
+    assert not res.deficiencies()
+
+    # Contextual rules from Batch 5 must generate strict candidates cleanly with
+    # zero deficiencies and tense-aligned contexts.
+    for rule_id in (
+        "arithmetic/measured-content-add-quantity",
+        "arithmetic/fractional-resource-original-use",
+        "arithmetic/partition-membership-fraction",
+        "arithmetic/process-relative-part-duration",
+    ):
+        cand = generate_candidate(project, rule_id=rule_id, seed=42, generation_mode="strict")
+        assert cand.target_status == "matched", (rule_id, cand.sentence)
+        assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)
+        assert cand.context_before, (rule_id, cand.sentence)
+
+    # Standalone Batch 5 rules that previously failed strict generation or context checks.
+    for rule_id in (
+        "arithmetic/additive-purchase-target",
+        "arithmetic/resumed-account-context-current-from-current",
+        "arithmetic/resumed-account-context-current-from-relative",
+        "arithmetic/resumed-account-context-relative-from-relative",
+    ):
+        cand = generate_candidate(project, rule_id=rule_id, seed=42, generation_mode="strict")
+        assert cand.target_status == "matched", (rule_id, cand.sentence)
+        assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)

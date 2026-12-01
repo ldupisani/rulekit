@@ -11,18 +11,21 @@ rules:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true, at_start: true}
         - {slot: action, cat: journey_vehicle_verb, finite_form: true}
-        - {slot: owner, cat: possessive_determiner}
+        - {slot: owner, cat: clause_subject_possessive_determiner}
         - {slot: vehicle, cat: journey_vehicle, uncounted: true, number: singular}
         - {slot: directions, cat: return_direction_adverb}
         - {lit: to}
-        - {slot: destination, cat: journey_destination, uncounted: true, bare: true}
+        - {slot: destination, cat: journey_destination, uncounted: true, bare: true, referential: true, bare_reference_category: bare_journey_destination}
         - {lit: for}
         - {lit: each}
         - {lit: of}
-        - {slot: day_owner, cat: possessive_determiner}
-        - {slot: days, cat: working_day_unit, counted: true, value_min: 1, value_max: 7}
+        - {slot: day_owner, cat: clause_subject_possessive_determiner}
+        - {slot: days, cat: working_day_unit, counted: true, value_min: 2, value_max: 7}
         - {lit: '.', consume_skipped: true}
-    where: [{number_compatible: [who, action]}]
+    where:
+      - {number_compatible: [who, action]}
+      - {same_surface: [owner, day_owner]}
+      - {slot_not_category: {slot: owner, cat: impersonal_possessive_reference}}
     satisfies: {owner: [refers], day_owner: [refers]}
     consumes: [days]
     emits:

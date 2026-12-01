@@ -2,13 +2,56 @@ format: rulekit/categories@1
 categories:
   food_product: {parent: fabrication_product}
   food_material: {parent: material_resource}
+  culinary_resource_or_product:
+    parent: noun
+    includes: [food_product, food_material, edible_quantity_object, ingredient]
   prepared_food_piece: {parent: edible_quantity_object}
   food_component_modifier: {parent: noun}
   flavor_descriptor: {parent: adjective}
   flavor_source: {parent: noun, includes: [fruit]}
 members:
   food_product: [cookie, cake, bread]
-  food_material: [butter]
+  food_material:
+  - applesauce
+  - bacon
+  - basil
+  - batter
+  - beef
+  - brownie
+  - butter
+  - buttercream
+  - chicken
+  - chocolate
+  - custard
+  - dough
+  - flour
+  - frosting
+  - fudge
+  - gluten
+  - guacamole
+  - gum
+  - gummy worm
+  - jam
+  - jelly
+  - juice
+  - lassi
+  - lemonade
+  - lettuce
+  - meat
+  - milk
+  - oatmeal
+  - oil
+  - oregano
+  - popcorn
+  - pork
+  - raisin
+  - rice
+  - salt
+  - sauce
+  - soup
+  - sunflower oil
+  - vinegar
+  - water
   prepared_food_piece: [nugget]
   food_component_modifier: [chicken, fish]
   flavor_descriptor: [flavored, flavoured]

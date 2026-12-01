@@ -15,15 +15,15 @@ templates:
           - {slot: aux, cat: singular_copula}
           - {slot: division, cat: allocation_verb, past_participle: true}
           - {slot: prep, cat: allocation_distribution_preposition}
-          - {slot: group, cat: allocation_participant, counted: true, value_min: 2, value_max: 2}
+          - {slot: group, cat: person, counted: true, value_min: 2, value_max: 2}
           - {slot: first, type: name}
           - {lit: and}
           - {slot: second, type: name}
           - {lit: in}
-          - {slot: ratio, cat: allocation_ratio_noun}
-          - {slot: numerator, type: number, value_min: 0}
+          - {slot: ratio, cat: allocation_ratio_noun, referential: true}
+          - {slot: numerator, type: number, value_min: 1}
           - {lit: ':', consume_skipped: true}
-          - {slot: denominator, type: number, value_min: 0}
+          - {slot: denominator, type: number, value_min: 1}
           - {slot: order, cat: allocation_order_marker}
           - {lit: '.', consume_skipped: true}
       where:

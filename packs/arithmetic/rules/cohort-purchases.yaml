@@ -13,6 +13,7 @@ templates:
         uses: []
         offer: {fact: cohort_discount, kind: cohort-discount, entity: '{item.optional}', container: '{eligible_group}',
                 measure: '{saving}', value: saving, position: '{saving.span_start}'}
+      agreement: []
     rule:
       independent_clause: true
       match:
@@ -21,13 +22,17 @@ templates:
         - {slot: eligible_group, cat: cohort_member, uncounted: true, number: plural, bare: true, at_start: {parameter: prefix.at_start}}
         - {parameter: criterion.phrase}
         - {slot: offer, cat: receive, finite_form: true}
-        - {slot: saving, cat: currency_unit, counted: true, bare: true}
+        - {lit: [a, an], consume_skipped: true}
+        - {slot: saving, cat: currency_unit, counted: true, value_positive: true, bare: true}
         - {slot: discount, cat: price_discount_noun, bare: true}
         - opt:
           - {lit: on, consume_skipped: true}
           - {slot: per_item, cat: postpositive_distributive_quantifier}
           - {slot: item, cat: priced_offering, bare: true, uncounted: true, number: singular}
         - {lit: ., consume_skipped: true}
+      where:
+      - number_compatible: [eligible_group, offer]
+      - {parameter: agreement}
       satisfies: {parameter: prefix.obligations}
       consumes: [eligible_group, {parameter: prefix.uses}, {parameter: criterion.uses}, offer, saving, discount, per_item, item]
       disambiguates: [eligible_group, {parameter: prefix.uses}, {parameter: criterion.uses}, offer, saving, discount, per_item, item]
@@ -57,7 +62,8 @@ variants:
   arguments:
     prefix: &regular_quote
       phrase:
-      - &priced_item {slot: offering, cat: priced_offering, uncounted: true, number: singular, qualified: true,
+      - &priced_item {slot: offering, cat: priced_offering, uncounted: true, number: singular, referential: true,
+                      bare_reference_category: purchasable_activity, qualified: true,
                       qualifier_cat: regular_price_descriptor, all_qualifiers: true, at_start: true}
       - &cost {slot: cost, cat: price_verb, finite_form: true}
       - &price {slot: price, cat: currency_unit, counted: true, bare: true}
@@ -68,9 +74,12 @@ variants:
       uses: [offering, cost, price]
       at_start: false
       obligations: {cost: [subject], offer: [subject], per_item: [collection]}
+    agreement: &regular_quote_agreement
+    - number_compatible: [offering, cost]
+    - same_lemma: [offering, item]
 - id: arithmetic/unit-price-with-measured-cohort-discount
   template: cohort-discount
-  arguments: {prefix: *regular_quote, criterion: *measurement_criterion}
+  arguments: {prefix: *regular_quote, criterion: *measurement_criterion, agreement: *regular_quote_agreement}
 rules:
 - id: arithmetic/regular-unit-price
   independent_clause: true
@@ -91,8 +100,11 @@ rules:
     - {slot: group, cat: discourse_subject_group_pronoun, at_start: true}
     - {slot: each, cat: postpositive_distributive_quantifier}
     - &purchase_action {slot: purchase, cat: purchase_transaction_verb, finite_form: true}
-    - &purchased_count {slot: items, cat: priced_offering, counted: true, bare: true}
+    - &purchased_count {slot: items, cat: priced_offering, counted: true, value_positive: true, bare: true}
     - {lit: ., consume_skipped: true}
+  where:
+  - number_compatible: [group, purchase]
+  - slot_not_category: {slot: items, cat: information_quantity_object}
   satisfies: {group: [refers], each: [collection], purchase: [subject]}
   consumes: [group, each, purchase, items]
   disambiguates: [group, each, purchase, items]
@@ -107,6 +119,9 @@ rules:
     - *purchase_action
     - *purchased_count
     - {lit: ., consume_skipped: true}
+  where:
+  - number_compatible: [member, purchase]
+  - slot_not_category: {slot: items, cat: information_quantity_object}
   satisfies: {each: [collection], purchase: [subject]}
   consumes: [each, member, purchase, items]
   disambiguates: [each, member, purchase, items]

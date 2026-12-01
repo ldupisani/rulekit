@@ -57,10 +57,13 @@ rules:
     - {slot: add, cat: collection_addition_quantity_verb, finite_form: true}
     - {slot: all, cat: group_total_quantifier}
     - {lit: these, consume_skipped: true}
-    - {slot: item, cat: inventory_item, uncounted: true, bare: true}
+    - {slot: item, cat: inventory_item, uncounted: true, bare: true, number: plural}
     - {lit: to}
     - {slot: holding, cat: quantity_location, uncounted: true, referential: true}
     - {lit: '.', consume_skipped: true}
+  where:
+  - number_compatible: [who, add]
+  - slot_not_category: {slot: holding, cat: quantity_surface_location}
   consumes: [add, all, item]
   satisfies: {who: [refers], add: [subject, dobj], all: [collection]}
   emits:

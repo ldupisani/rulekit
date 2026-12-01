@@ -1003,10 +1003,10 @@ class MatchToken(StrictModel):
             raise ValueError(
                 "`fraction_positive` only qualifies a `type: fraction` slot"
             )
-        if self.generation_explicit_unit_fraction and self.type != "fraction":
+        if self.generation_explicit_unit_fraction and self.type not in {"fraction", "ratio"}:
             raise ValueError(
                 "`generation_explicit_unit_fraction` only qualifies a "
-                "`type: fraction` slot"
+                "`type: fraction` or `type: ratio` slot"
             )
         if self.generation_all_numbers and (
             self.cat is None or self.number is not None
@@ -1460,6 +1460,35 @@ class SameCategoryMembershipPredicate(StrictModel):
         return self
 
 
+class DistinctAttributePredicate(StrictModel):
+    """Require bound slots to carry distinct values for one pack attribute."""
+
+    slots: list[str] = Field(min_length=2)
+    attr: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _unique_slots(self) -> "DistinctAttributePredicate":
+        if len(self.slots) != len(set(self.slots)):
+            raise ValueError("distinct attribute predicate repeats a slot")
+        return self
+
+
+class UnboundRequiresCategoryPredicate(StrictModel):
+    """Require a slot to belong to `cat` whenever optional `unbound` is absent."""
+
+    unbound: str
+    slot: str
+    cat: str
+
+    @model_validator(mode="after")
+    def _different_slots(self) -> "UnboundRequiresCategoryPredicate":
+        if self.unbound == self.slot:
+            raise ValueError(
+                "unbound category requirement needs two different slots"
+            )
+        return self
+
+
 class CategoryContainsPredicate(StrictModel):
     """Require a collection slot to name a category containing member slots."""
 
@@ -1532,6 +1561,13 @@ class WherePredicate(StrictModel):
     # grammatical continuation to have matched. This keeps governed verbs out
     # of a direct-object surface without making that surface a second rule.
     category_requires_bound: CategoryRequiresBoundPredicate | None = None
+    # Dual conditional: when an optional grammatical marker is omitted (e.g.
+    # partitive `of`), another slot must belong to the licensing category
+    # (e.g. bare predeterminer fraction `half`).
+    unbound_requires_category: UnboundRequiresCategoryPredicate | None = None
+    # Require bound slots to carry distinct values for a pack-declared semantic
+    # attribute (e.g. `projection_axis` across length/width/height axes).
+    distinct_attribute: DistinctAttributePredicate | None = None
     # Morphology-qualified sibling. A modal auxiliary, for example, requires
     # the following verb to be bare while the auxiliary-free clause retains
     # its ordinary finite surface.
@@ -1668,6 +1704,8 @@ class WherePredicate(StrictModel):
                 self.bound_requires_type, self.bound_requires_category,
                 self.bound_rejects_category,
                 self.category_requires_bound,
+                self.unbound_requires_category,
+                self.distinct_attribute,
                 self.bound_requires_form, self.polarity_compatible,
                 self.owner_matches,
                 self.proportional_delta_compatible,
@@ -1806,6 +1844,14 @@ class GenerationContextSentence(StrictModel):
     where: list[WherePredicate] = Field(default_factory=list)
 
 
+class TargetCategoryMembershipLink(StrictModel):
+    """Align a context slot's membership in `cat` with a target slot."""
+
+    context_slot: str = Field(min_length=1)
+    target_slot: str = Field(min_length=1)
+    cat: str = Field(min_length=1)
+
+
 class GenerationContextDef(StrictModel):
     """Minimum adjacent discourse required to review a contextual rule."""
 
@@ -1817,6 +1863,9 @@ class GenerationContextDef(StrictModel):
     # to contextual counted `3 large bags`; a surface lock would be impossible,
     # but an identity lock preserves the shared package head generically.
     target_identity_links: dict[str, str] = Field(default_factory=dict)
+    target_category_membership_links: list[TargetCategoryMembershipLink] = Field(
+        default_factory=list
+    )
     target_commas_after: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")

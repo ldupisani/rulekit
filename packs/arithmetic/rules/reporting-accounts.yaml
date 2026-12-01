@@ -21,8 +21,8 @@ templates:
           - lit: at
             consume_skipped: true
           - slot: site
-            type: entity
-            common_noun_cat: activity_location
+            cat: activity_location
+            uncounted: true
             referential: true
             bare_reference_category: activity_workplace
         - lit: ','
@@ -40,8 +40,8 @@ templates:
         - lit: on
           consume_skipped: true
         - slot: account
-          type: entity
-          common_noun_cat: quantity_account
+          cat: named_quantity_account
+          uncounted: true
           referential: true
         - slot: subject
           cat: clause_subject_personal_pronoun
@@ -96,6 +96,11 @@ templates:
       - number_compatible:
         - subject
         - started
+      - bound_requires_category:
+          bound: who
+          bound_cat: person
+          slot: subject
+          cat: third_person_animate_subject_pronoun
       - slot_not_category:
           slot: account
           cat: geographic_area
@@ -970,6 +975,9 @@ variants:
       all_qualifiers: true
       uncounted: true
       number: singular
+      referential: true
+      bare_reference_category: past_deictic_period_attribute
+      determinerless_category: past_deictic_period_attribute
 - id: arithmetic/resumed-account-context-relative-from-deictic
   template: resumed-account-context
   arguments:
@@ -977,10 +985,13 @@ variants:
     - slot: period
       cat: reporting_period_unit
       qualified: true
-      qualifier_cat: relative_period_attribute
+      qualifier_cat: nonfuture_relative_period_attribute
       all_qualifiers: true
       uncounted: true
       number: singular
+      referential: true
+      bare_reference_category: past_deictic_period_attribute
+      determinerless_category: past_deictic_period_attribute
     prior_tokens:
     - slot: prior_period
       cat: reporting_time_marker
@@ -991,10 +1002,13 @@ variants:
     - slot: period
       cat: reporting_period_unit
       qualified: true
-      qualifier_cat: relative_period_attribute
+      qualifier_cat: nonfuture_relative_period_attribute
       all_qualifiers: true
       uncounted: true
       number: singular
+      referential: true
+      bare_reference_category: past_deictic_period_attribute
+      determinerless_category: past_deictic_period_attribute
     prior_tokens:
     - lit: this
       consume_skipped: true
@@ -1010,18 +1024,24 @@ variants:
     - slot: period
       cat: reporting_period_unit
       qualified: true
-      qualifier_cat: relative_period_attribute
+      qualifier_cat: nonfuture_relative_period_attribute
       all_qualifiers: true
       uncounted: true
       number: singular
+      referential: true
+      bare_reference_category: past_deictic_period_attribute
+      determinerless_category: past_deictic_period_attribute
     prior_tokens:
     - slot: prior_period
       cat: reporting_period_unit
       qualified: true
-      qualifier_cat: relative_period_attribute
+      qualifier_cat: past_relative_period_attribute
       all_qualifiers: true
       uncounted: true
       number: singular
+      referential: true
+      bare_reference_category: past_deictic_period_attribute
+      determinerless_category: past_deictic_period_attribute
 - id: arithmetic/resumed-account-activity-deictic
   template: resumed-account-activity
   arguments:

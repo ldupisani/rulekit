@@ -408,7 +408,7 @@ rules:
     sentence:
     - slot: who
       type: entity
-      common_noun_cat: collection_agent
+      common_noun_cat: intentional_agent
       referential: true
       at_start: true
     - slot: decide
@@ -432,7 +432,7 @@ rules:
     - lit: ','
       consume_skipped: true
     - slot: each
-      cat: distributive_quantifier
+      cat: postpositive_distributive_quantifier
     - lit: of
       consume_skipped: true
     - lit: which
@@ -464,6 +464,8 @@ rules:
     - slot: amount_noun
       cat: allocation_amount_noun
       uncounted: true
+      number: singular
+      referential: true
       qualified: true
       qualifier_cat: exact_quantity_attribute
     - slot: subject
@@ -530,6 +532,14 @@ rules:
     everyone:
     - refers
   where:
+  - number_compatible: [who, decide]
+  - number_compatible: [each, hold]
+  - number_compatible: [subject, need]
+  - slot_not_category: {slot: amount, cat: storage_fixture_container}
+  - slot_not_category: {slot: inner, cat: storage_fixture_container}
+  - same_category_membership:
+      slots: [decide, need]
+      cat: past_tense_clause_verb
   - same_lemma:
     - resource
     - content
@@ -1033,7 +1043,7 @@ rules:
     sentence:
     - slot: who
       type: entity
-      common_noun_cat: intentional_agent
+      common_noun_cat: collection_agent
       referential: true
       at_start: true
     - slot: need

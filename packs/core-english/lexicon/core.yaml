@@ -353,6 +353,7 @@ entries:
   arrange:
     senses:
     - verb
+    number: plural
   arranged: {senses: [verb], verb: {lemma: arrange}}
   arrive: {senses: [verb], number: plural}
   arrived: {senses: [verb], verb: {lemma: arrive}}
@@ -373,6 +374,8 @@ entries:
   asking:
     senses:
     - verb
+    verb:
+      lemma: ask
   asks:
     senses:
     - verb
@@ -2602,6 +2605,8 @@ entries:
     - verb
     verb:
       lemma: drive
+      finite: false
+      past_participle: true
   driver:
     senses:
     - noun
@@ -5688,6 +5693,7 @@ entries:
   pants:
     senses:
     - noun
+    number: plural
   paper: {senses: [noun], plural: papers}
   paperback: {senses: [noun], plural: paperbacks}
   parcel: {senses: [noun], plural: parcels}
@@ -6819,6 +6825,7 @@ entries:
   rests:
     senses:
     - verb
+    number: singular
   result:
     senses:
     - verb

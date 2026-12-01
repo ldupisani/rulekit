@@ -276,6 +276,7 @@ rules:
       cat: quantity_source
       uncounted: true
       bare: true
+      referential: true
       at_start: true
     - slot: act
       cat: inventory_account_verb
@@ -289,13 +290,14 @@ rules:
       - and
       consume_skipped: true
     - slot: factor
-      type: multiplier
+      type: nonunit_multiplier
     - lit: as
     - lit: many
     - slot: second
       cat: inventory_item
       uncounted: true
       bare: true
+      number: plural
     - lit:
       - as
       - than
@@ -303,8 +305,16 @@ rules:
       cat: inventory_item
       uncounted: true
       bare: true
+      number: plural
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [who, act]
+  - slot_not_category: {slot: factor, cat: predeterminer_multiplier}
+  - slot_not_category: {slot: factor, cat: non_comparative_multiplier}
+  - slot_not_category: {slot: second, cat: mass_quantity_noun}
+  - slot_not_category: {slot: standard, cat: mass_quantity_noun}
+  - distinct: [second, standard]
   emits:
   - fact: batch_evidence
     kind: item-amount

@@ -159,6 +159,7 @@ def _realize(
     locked_bindings: dict[str, str] | None = None,
     identity_bindings: dict[str, str] | None = None,
     excluded_bindings: dict[str, str] | None = None,
+    category_membership_bindings: dict[str, list[tuple[str, bool]]] | None = None,
     generation_mode: GenerationMode = "strict",
     structural_target: str | None = None,
 ) -> tuple[
@@ -172,6 +173,7 @@ def _realize(
     locked_bindings = locked_bindings or {}
     identity_bindings = identity_bindings or {}
     excluded_bindings = excluded_bindings or {}
+    category_membership_bindings = category_membership_bindings or {}
     (
         same_groups,
         same_surface_groups,
@@ -205,6 +207,19 @@ def _realize(
     partitive_pairs = tuple(
         (p.partitive_compatible.measure, p.partitive_compatible.substance)
         for p in _generation_predicates(rule) if p.partitive_compatible is not None
+    )
+    distinct_attribute_requirements = tuple(
+        (tuple(p.distinct_attribute.slots), p.distinct_attribute.attr)
+        for p in _generation_predicates(rule) if p.distinct_attribute is not None
+    )
+    unbound_category_requirements = tuple(
+        (
+            p.unbound_requires_category.unbound,
+            p.unbound_requires_category.slot,
+            p.unbound_requires_category.cat,
+        )
+        for p in _generation_predicates(rule)
+        if p.unbound_requires_category is not None
     )
     unbound_optional_paths = _unbound_optional_paths(rule, seq)
     proportional_delta_requirements = _proportional_delta_requirements(rule)
@@ -503,6 +518,8 @@ def _realize(
                 owner_match_requirements=owner_match_requirements,
                 reference_bindings=tuple(rule.references.items()),
                 partitive_pairs=partitive_pairs,
+                distinct_attribute_requirements=distinct_attribute_requirements,
+                unbound_category_requirements=unbound_category_requirements,
             )
             if path == structural_literal_path:
                 domain = [
@@ -531,6 +548,13 @@ def _realize(
                     for filler in domain
                     if filler.surface.casefold() != excluded
                 ]
+            if token.slot in category_membership_bindings:
+                for cat, desired in category_membership_bindings[token.slot]:
+                    domain = [
+                        filler
+                        for filler in domain
+                        if _filler_in_category(filler, cat, reg) == desired
+                    ]
             if not domain:
                 label = token.slot or repr(token.lit)
                 raise GenerationError(
@@ -634,6 +658,16 @@ def _realize_context(
             )
         contextual_identities[context_slot] = identity
 
+    contextual_memberships: dict[str, list[tuple[str, bool]]] = {}
+    for link in context.target_category_membership_links:
+        surface = target_bindings.get(link.target_slot)
+        if surface is None:
+            continue
+        desired = reg.word_in_category(surface.casefold(), link.cat)
+        contextual_memberships.setdefault(link.context_slot, []).append(
+            (link.cat, desired)
+        )
+
     def realize_all(position: str, sentences: list[Any]) -> tuple[str, ...]:
         realized: list[str] = []
         for index, sentence in enumerate(sentences):
@@ -649,6 +683,7 @@ def _realize_context(
                 rng,
                 locked_bindings=locked_bindings,
                 identity_bindings=contextual_identities,
+                category_membership_bindings=contextual_memberships,
             )
             realized.append(surface)
         return tuple(realized)

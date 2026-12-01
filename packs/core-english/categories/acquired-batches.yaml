@@ -41,6 +41,8 @@ categories:
     parent: batch_acquisition_verb
     selectional_roles:
       theme: information_quantity_object
+  intentional_batch_acquisition_verb:
+    parent: batch_acquisition_verb
   information_batch_disposal_verb:
     parent: batch_disposal_verb
     selectional_roles:
@@ -76,6 +78,10 @@ members:
   - downloaded
   - downloading
   - downloads
+  intentional_batch_acquisition_verb:
+  - receive
+  - received
+  - receives
   information_batch_disposal_verb:
   - delete
   - deleted

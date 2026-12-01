@@ -118,6 +118,7 @@ templates:
         satisfaction: {want: [subject], find: [subject]}
         constraints: []
       specification:
+        - {lit: the, consume_skipped: true}
         - {slot: average, cat: mean_aggregate}
         - opt: [{slot: frequency, cat: periodic_statistic_frequency}]
         - {slot: attribute, cat: periodic_rate_attribute, uncounted: true, bare: true}
@@ -128,11 +129,11 @@ templates:
       description: A stated inquiry identifies the observer, attribute and population without asserting an extra receipt.
       match:
         sentence:
-          - {slot: who, type: entity, common_noun_cat: intentional_agent, at_start: true}
+          - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
           - {parameter: activity.tokens}
           - {parameter: specification}
           - {lit: of}
-          - {slot: population, cat: rate_population, uncounted: true, number: plural}
+          - {slot: population, cat: person, uncounted: true, number: plural}
           - {lit: '.', consume_skipped: true}
       consumes: [{parameter: activity.consumed}, {parameter: consumed}]
       disambiguates: [{parameter: disambiguation}, {parameter: activity.selection}]

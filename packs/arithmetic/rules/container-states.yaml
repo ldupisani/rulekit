@@ -226,12 +226,12 @@ templates:
   relative-axis:
     parameters:
       measurement: &relative_axis_clause
-      - {slot: first_amount, type: ratio, value_positive: true}
+      - {slot: first_amount, type: ratio, value_positive: true, word_fraction_within_whole: true, generation_explicit_unit_fraction: true}
       - {lit: as}
       - {slot: first_axis, cat: linear_axis_adjective}
       - {lit: as}
       - {slot: first_reference, cat: measured_object_reference_form, number: singular}
-      - {slot: first_basis_be, cat: copula}
+      - {slot: first_basis_be, cat: copula, finite_form: true}
       - {slot: first_basis, cat: linear_axis_adjective}
     rule:
       independent_clause: true
@@ -239,11 +239,17 @@ templates:
       question_assumption: true
       match:
         sentence:
-        - {slot: container, type: entity, common_noun_cat: quantity_holder, referential: true, at_start: true}
+        - {slot: container, cat: quantity_holder, uncounted: true, number: singular, referential: true, at_start: true}
         - {slot: be, cat: copula, finite_form: true}
         - {parameter: measurement}
         - {lit: '.', consume_skipped: true}
-      where: [{number_compatible: [container, be]}, {distinct: [first_axis, first_basis]}]
+      where:
+      - {number_compatible: [container, be]}
+      - {number_compatible: [first_reference, first_basis_be]}
+      - {same_category_membership: {slots: [be, first_basis_be], cat: past_tense_clause_verb}}
+      - {distinct_attribute: {slots: [first_axis, first_basis], attr: projection_axis}}
+      - {slot_not_category: {slot: container, cat: living_agent}}
+      - {slot_not_category: {slot: container, cat: non_quantity_holder}}
       references: {first_reference: container}
       consumes: [be, first_amount, first_basis_be]
       satisfies: {be: [subject], first_basis_be: [subject]}
@@ -340,6 +346,7 @@ templates:
         cat: volumetric_container
         uncounted: true
         number: singular
+        referential: true
       - opt:
         - slot: result_particle
           cat: overturn_result_particle
@@ -379,7 +386,7 @@ templates:
           fraction_within_whole: true
           generation_explicit_unit_fraction: true
         - opt:
-          - lit: of
+          - {slot: of_prep, cat: partitive_of_preposition}
         - parameter: content_prefix
         - slot: content
           cat: volume_partitive_substance
@@ -390,7 +397,9 @@ templates:
         - parameter: tail
         - lit: .
           consume_skipped: true
-      where: {parameter: cause_constraints}
+      where:
+      - unbound_requires_category: {unbound: of_prep, slot: share, cat: bare_pre_determiner_fraction}
+      - {parameter: cause_constraints}
       references: {parameter: references}
       emits:
       - fact: measured_content_change
@@ -586,6 +595,7 @@ templates:
         verbs: []
       references: {}
       obligations: {be: [subject]}
+      extra_constraints: []
     rule:
       description: A cuboid takes three measured axes, each stated directly or as a ratio of another axis.
       question_assumption: true
@@ -593,7 +603,7 @@ templates:
       match:
         sentence:
         - {slot: container, cat: volumetric_container, uncounted: true, number: singular, referential: true}
-        - {slot: be, cat: copula}
+        - {slot: be, cat: copula, finite_form: true}
         - {parameter: first.tokens}
         - {lit: ',', consume_skipped: true}
         - {parameter: second.tokens}
@@ -605,6 +615,8 @@ templates:
       where:
       - number_compatible: [container, be]
       - distinct: [first_axis, second_axis, third_axis]
+      - distinct_attribute: {slots: [first_axis, second_axis, third_axis], attr: projection_axis}
+      - {parameter: extra_constraints}
       consumes:
       - be
       - first_amount
@@ -672,10 +684,10 @@ variants:
     actor:
     - opt:
       - {slot: agent_owner, cat: possessive_determiner, at_start: true}
-    - {slot: agent, type: entity, referential: true}
+    - {slot: agent, type: entity, common_noun_cat: living_agent, referential: true}
     cause:
     - {slot: cause_action, cat: container_disturbance_action, finite_form: true}
-    - {slot: cause_container, cat: volumetric_container, uncounted: true, number: singular}
+    - {slot: cause_container, cat: volumetric_container, uncounted: true, number: singular, referential: true}
     - opt:
       - {slot: result_particle, cat: overturn_result_particle}
     - {lit: ',', consume_skipped: true}
@@ -690,6 +702,7 @@ variants:
       reason_actor: agent
       reason_predicate: cause_action
     cause_constraints:
+    - number_compatible: [agent, cause_action]
     - category_requires_bound: {slot: cause_action, cat: container_overturn_verb, bound: result_particle}
     - bound_requires_category: {bound: result_particle, slot: cause_action, cat: container_overturn_verb}
     obligations: {cause_action: [subject], result_particle: [object], spill: [subject], object: [refers]}
@@ -701,10 +714,10 @@ variants:
     actor:
     - opt:
       - {slot: agent_owner, cat: possessive_determiner, at_start: true}
-    - {slot: agent, type: entity, referential: true}
+    - {slot: agent, type: entity, common_noun_cat: living_agent, referential: true}
     cause:
     - {slot: cause_action, cat: container_disturbance_action, finite_form: true}
-    - {slot: cause_container, cat: volumetric_container, uncounted: true, number: singular}
+    - {slot: cause_container, cat: volumetric_container, uncounted: true, number: singular, referential: true}
     - opt:
       - {slot: result_particle, cat: overturn_result_particle}
     - {lit: ',', consume_skipped: true}
@@ -724,6 +737,8 @@ variants:
       reason_actor: agent
       reason_predicate: cause_action
     cause_constraints:
+    - number_compatible: [agent, cause_action]
+    - slot_not_category: {slot: owner_of_content, cat: animate_possessive_determiner}
     - category_requires_bound: {slot: cause_action, cat: container_overturn_verb, bound: result_particle}
     - bound_requires_category: {bound: result_particle, slot: cause_action, cat: container_overturn_verb}
     obligations: {cause_action: [subject], result_particle: [object], spill: [subject]}
@@ -904,17 +919,21 @@ variants:
       verbs: [first_basis_be]
     references: {first_reference: container}
     obligations: {be: [subject], first_basis_be: [subject]}
+    extra_constraints:
+    - number_compatible: [first_reference, first_basis_be]
+    - same_category_membership: {slots: [be, first_basis_be], cat: past_tense_clause_verb}
+    - distinct_attribute: {slots: [first_axis, first_basis], attr: projection_axis}
 - id: arithmetic/container-dimensions-relative-second
   template: three-axis-container
   arguments:
     second: &relative_second_axis
       tokens:
-      - {slot: second_amount, type: ratio, value_positive: true}
+      - {slot: second_amount, type: ratio, value_positive: true, word_fraction_within_whole: true, generation_explicit_unit_fraction: true}
       - {lit: as}
       - {slot: second_axis, cat: linear_axis_adjective}
       - {lit: as}
       - {slot: second_reference, cat: measured_object_reference_form, number: singular}
-      - {slot: second_basis_be, cat: copula}
+      - {slot: second_basis_be, cat: copula, finite_form: true}
       - {slot: second_basis, cat: linear_axis_adjective}
       evidence:
         fact: batch_evidence
@@ -929,17 +948,21 @@ variants:
       verbs: [second_basis_be]
     references: {second_reference: container}
     obligations: {be: [subject], second_basis_be: [subject]}
+    extra_constraints:
+    - number_compatible: [second_reference, second_basis_be]
+    - same_category_membership: {slots: [be, second_basis_be], cat: past_tense_clause_verb}
+    - distinct_attribute: {slots: [second_axis, second_basis], attr: projection_axis}
 - id: arithmetic/container-dimensions-relative-third
   template: three-axis-container
   arguments:
     third: &relative_third_axis
       tokens:
-      - {slot: third_amount, type: ratio, value_positive: true}
+      - {slot: third_amount, type: ratio, value_positive: true, word_fraction_within_whole: true, generation_explicit_unit_fraction: true}
       - {lit: as}
       - {slot: third_axis, cat: linear_axis_adjective}
       - {lit: as}
       - {slot: third_reference, cat: measured_object_reference_form, number: singular}
-      - {slot: third_basis_be, cat: copula}
+      - {slot: third_basis_be, cat: copula, finite_form: true}
       - {slot: third_basis, cat: linear_axis_adjective}
       evidence:
         fact: batch_evidence
@@ -954,6 +977,10 @@ variants:
       verbs: [third_basis_be]
     references: {third_reference: container}
     obligations: {be: [subject], third_basis_be: [subject]}
+    extra_constraints:
+    - number_compatible: [third_reference, third_basis_be]
+    - same_category_membership: {slots: [be, third_basis_be], cat: past_tense_clause_verb}
+    - distinct_attribute: {slots: [third_axis, third_basis], attr: projection_axis}
 - id: arithmetic/container-dimensions-relative-first-and-second
   template: three-axis-container
   arguments:
@@ -961,6 +988,12 @@ variants:
     second: *relative_second_axis
     references: {first_reference: container, second_reference: container}
     obligations: {be: [subject], first_basis_be: [subject], second_basis_be: [subject]}
+    extra_constraints:
+    - number_compatible: [first_reference, first_basis_be]
+    - number_compatible: [second_reference, second_basis_be]
+    - same_category_membership: {slots: [be, first_basis_be, second_basis_be], cat: past_tense_clause_verb}
+    - distinct_attribute: {slots: [first_axis, first_basis], attr: projection_axis}
+    - distinct_attribute: {slots: [second_axis, second_basis], attr: projection_axis}
 - id: arithmetic/container-dimensions-relative-first-and-third
   template: three-axis-container
   arguments:
@@ -968,6 +1001,12 @@ variants:
     third: *relative_third_axis
     references: {first_reference: container, third_reference: container}
     obligations: {be: [subject], first_basis_be: [subject], third_basis_be: [subject]}
+    extra_constraints:
+    - number_compatible: [first_reference, first_basis_be]
+    - number_compatible: [third_reference, third_basis_be]
+    - same_category_membership: {slots: [be, first_basis_be, third_basis_be], cat: past_tense_clause_verb}
+    - distinct_attribute: {slots: [first_axis, first_basis], attr: projection_axis}
+    - distinct_attribute: {slots: [third_axis, third_basis], attr: projection_axis}
 - id: arithmetic/container-dimensions-relative-second-and-third
   template: three-axis-container
   arguments:
@@ -975,3 +1014,9 @@ variants:
     third: *relative_third_axis
     references: {second_reference: container, third_reference: container}
     obligations: {be: [subject], second_basis_be: [subject], third_basis_be: [subject]}
+    extra_constraints:
+    - number_compatible: [second_reference, second_basis_be]
+    - number_compatible: [third_reference, third_basis_be]
+    - same_category_membership: {slots: [be, second_basis_be, third_basis_be], cat: past_tense_clause_verb}
+    - distinct_attribute: {slots: [second_axis, second_basis], attr: projection_axis}
+    - distinct_attribute: {slots: [third_axis, third_basis], attr: projection_axis}

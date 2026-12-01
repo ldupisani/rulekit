@@ -211,6 +211,11 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
             "rev-5f3b17c81bc04dab",
             "rev-6f84911dcdef48a8",
             "rev-7b1aa68ba7a448ab",
+            # Batch 5 tightened times-as-many-elided-standard with
+            # verb_roles_compatible, intentionally rejecting the old
+            # inanimate-subject "The tree taught twice as many areas..." exemplar
+            # (original rev-19b2fa5ff2834522, resolved as rev-0107fa5423354a4e).
+            "rev-0107fa5423354a4e",
             population_review,
         }
     ]
