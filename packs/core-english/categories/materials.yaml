@@ -8,6 +8,10 @@ categories:
   formable_resource: {parent: material_resource}
   divisible_material_whole:
     parent: decomposable_quantity_whole
+  linear_material:
+    parent: material_resource
+    includes: [sheet_material]
+    notes: Wound, rolled, or linear materials naturally carried on a spool or roll and measured by length.
   sheet_material: {parent: material_resource}
   sliceable_material: {parent: material_resource}
   material_stock_unit: {parent: quantity_container}
@@ -88,6 +92,7 @@ members:
   formable_resource: [wax, clay]
   divisible_material_whole: [panel, roll, sheet]
   sliceable_material: [clay, foam, wood]
+  linear_material: [cable, ribbon, rope, silk, string, tape, wire, yarn]
   sheet_material: [fabric, cloth, paper, cardboard]
   material_stock_unit:
   - bolt
@@ -106,7 +111,6 @@ members:
   material_resource:
   - bamboo
   - beeswax
-  - cable
   - charcoal
   - clay
   - foam
@@ -116,16 +120,9 @@ members:
   - ice
   - material
   - metal
-  - ribbon
-  - rope
   - rubber
-  - silk
-  - string
-  - tape
   - tile
-  - wire
   - wood
-  - yarn
   production_variety_noun: [kind, type, version]
   solid_stock_unit:
   - block

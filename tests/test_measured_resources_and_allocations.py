@@ -337,3 +337,35 @@ def test_predicative_length_can_select_an_explicit_unit_for_mixed_inputs(registr
 def test_remaining_material_is_a_reviewed_qualifier(registry):
     assert registry.attribute_applies_to('remaining', 'wire')
     assert registry.attribute_applies_to('remaining', 'foam')
+
+
+@pytest.mark.parametrize('material', ['ribbon', 'cable', 'yarn', 'rope', 'string'])
+def test_linear_stock_content_accepts_referential_stock_and_linear_materials(registry, material):
+    text = (
+        f'The spool holds 30 meters of {material}. '
+        f'A technician cuts off 8 meters and then another 7 meters. '
+        f'How many meters of {material} remain?'
+    )
+    number(text, registry, 15)
+
+
+@pytest.mark.parametrize('text', [
+    'Spool holds 30 meters of wire. A technician cuts off 8 meters. How many meters of wire remain?',
+    'A spool holds 90 yards of toast. A technician cuts off 10 yards. How many yards of toast remain?',
+    'The spool holds 20 meters of milk. A technician cuts off 5 meters. How many meters of milk remain?',
+])
+def test_linear_stock_content_rejects_determinerless_stock_and_non_linear_materials(registry, text):
+    assert not solve(text, registry).answer.committed
+
+
+def test_linear_stock_content_generation_produces_referential_linear_material():
+    from pathlib import Path
+    from rulekit.data.project import load_project
+    from rulekit.generation.sample import generate_candidate
+
+    project = load_project(Path('projects/curated'))
+    candidate = generate_candidate(project, rule_id='arithmetic/linear-stock-content', seed=42)
+    assert candidate.target_status == 'matched'
+    assert not candidate.sentence.startswith('Spool ')
+    material = candidate.requested_bindings['material']
+    assert project.registry.word_in_category(material, 'linear_material')
