@@ -1863,15 +1863,19 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                 # agreement may name a category supplied by an optional
                 # extension pack. Without that pack every slot is simply
                 # outside the category, so agreement remains a sound no-op.
+                category_root = None
                 if membership.cat in valid_gates:
                     category_root = membership.cat
                     while category_root in category_parents:
                         category_root = category_parents[category_root]
-                    if category_root != "noun":
+                    if category_root not in {"noun", "verb"}:
                         raise CompileError(
                             f"rule {rule.id!r} category agreement uses "
-                            f"non-noun category {membership.cat!r}"
+                            f"unsupported category root {category_root!r} for {membership.cat!r}"
                         )
+                expected_slot_roots = (
+                    {"verb"} if category_root == "verb" else {"noun", "entity"}
+                )
                 for slot_name in membership.slots:
                     token = slots.get(slot_name)
                     if token is None:
@@ -1879,10 +1883,10 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                             f"rule {rule.id!r} category agreement names "
                             f"unknown slot {slot_name!r}"
                         )
-                    if _slot_root(token) not in {"noun", "entity"}:
+                    if _slot_root(token) not in expected_slot_roots:
                         raise CompileError(
                             f"rule {rule.id!r} category agreement slot "
-                            f"{slot_name!r} is not noun/entity-rooted"
+                            f"{slot_name!r} does not match {membership.cat!r} root"
                         )
             compatibility = predicate.attribute_compatible
             if compatibility is not None:

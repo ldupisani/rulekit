@@ -1399,6 +1399,7 @@ def _allowed_fillers(
     ) = (),
     owner_match_requirements: tuple[tuple[str, str], ...] = (),
     reference_bindings: tuple[tuple[str, str], ...] = (),
+    partitive_pairs: tuple[tuple[str, str], ...] = (),
 ) -> list[_Filler]:
     candidate_domain = domain_for or (
         lambda candidate: _domain(candidate, reg, fixtures)
@@ -1509,8 +1510,13 @@ def _allowed_fillers(
         def value(name):
             return filler if name == token.slot else chosen.get(name)
         return all(
-            value(owner) is None or value(possessed) is None
+            value(owner) is None
+            or value(possessed) is None
             or value(possessed).owner == value(owner).identity
+            or (
+                value(possessed).owner is None
+                and _filler_in_category(value(owner), "possessive_determiner", reg)
+            )
             for owner, possessed in owner_match_requirements
         )
 
@@ -1814,6 +1820,35 @@ def _allowed_fillers(
                 and not any(
                     reg.attribute_applies_to(candidate, filler.identity, when_declared=when_declared)
                     for candidate in possible_identities(attribute_name)
+                )
+            ):
+                return False
+        for measure_name, substance_name in partitive_pairs:
+            measure = known_identity(measure_name)
+            substance = known_identity(substance_name)
+            if token.slot == measure_name and substance is not None:
+                if not reg.partitive_applies_to(filler.identity, substance):
+                    return False
+            if (
+                token.slot == measure_name
+                and substance is None
+                and substance_name in active_slots
+                and not any(
+                    reg.partitive_applies_to(filler.identity, candidate)
+                    for candidate in possible_identities(substance_name)
+                )
+            ):
+                return False
+            if token.slot == substance_name and measure is not None:
+                if not reg.partitive_applies_to(measure, filler.identity):
+                    return False
+            if (
+                token.slot == substance_name
+                and measure is None
+                and measure_name in active_slots
+                and not any(
+                    reg.partitive_applies_to(candidate, filler.identity)
+                    for candidate in possible_identities(measure_name)
                 )
             ):
                 return False

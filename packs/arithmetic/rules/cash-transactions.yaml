@@ -23,6 +23,7 @@ templates:
         - owned
       references:
         owner: who
+      constraints: []
     rule:
       phase: read
       match:
@@ -45,12 +46,20 @@ templates:
         - parameter: source
         - lit: into
         - slot: owner
-          cat: possessive_determiner
+          cat: clause_subject_possessive_determiner
         - slot: account
           cat: cash_deposit_account
           uncounted: true
         - lit: .
           consume_skipped: true
+      where:
+      - {number_compatible: [who, deposit]}
+      - bound_requires_category:
+          bound: who
+          bound_cat: person
+          slot: owner
+          cat: animate_possessive_determiner
+      - parameter: constraints
       emits:
       - fact: batch_evidence
         kind: cash-deposit
@@ -326,11 +335,10 @@ variants:
     - slot: from
       cat: cash_proceeds_preposition
     - slot: source_owner
-      cat: possessive_determiner
+      cat: clause_subject_possessive_determiner
     - slot: proceeds
       cat: cash_proceeds_noun
       uncounted: true
-      possessed: true
     day: ''
     basis: owned
     source_reference: '{proceeds}'
@@ -342,6 +350,13 @@ variants:
     references:
       owner: who
       source_owner: who
+    constraints:
+    - owner_matches:
+        owner: source_owner
+        possessed: proceeds
+    - same_lemma:
+      - source_owner
+      - owner
 - id: arithmetic/deposit-without-stated-source
   template: cash-deposit
   arguments:

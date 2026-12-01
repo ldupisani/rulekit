@@ -13,7 +13,7 @@ templates:
           - opt: [{lit: ',', consume_skipped: true}]
           - {slot: motion, cat: spatial_motion_verb, finite_form: true}
           - {lit: to, consume_skipped: true}
-          - {slot: site, cat: activity_location, uncounted: true}
+          - {slot: site, cat: activity_location, uncounted: true, referential: true}
         uses: [motion, site]
         senses: [motion, site]
         obligations: {motion: [subject]}
@@ -28,6 +28,8 @@ templates:
         - {parameter: measurements.phrase}
         - {parameter: travel.phrase}
         - {lit: ., consume_skipped: true}
+      where:
+      - slot_not_category: {slot: site, cat: quantity_surface_location}
       satisfies: {parameter: travel.obligations}
       consumes: [first, members, {parameter: measurements.uses}, {parameter: travel.uses}]
       disambiguates: [first, members, {parameter: measurements.senses}, {parameter: travel.senses}]
@@ -61,19 +63,31 @@ variants:
   arguments:
     travel: &planned_journey
       phrase:
-      - opt: [{lit: ',', consume_skipped: true}]
       - {slot: decision, cat: decision_action, finite_form: true}
       - {lit: to, consume_skipped: true}
       - {slot: motion, cat: spatial_motion_verb, bare_form: true}
       - {lit: to, consume_skipped: true}
-      - {slot: site, cat: activity_location, uncounted: true}
+      - {slot: site, cat: activity_location, uncounted: true, referential: true}
       uses: [decision, motion, site]
       senses: [decision, motion, site]
       obligations: {decision: [subject], motion: [subject]}
       decision: '{decision}'
 - id: arithmetic/counted-companions-measurements-planned
   template: group-members
-  arguments: {measurements: *associated_measurements, travel: *planned_journey}
+  arguments:
+    measurements: *associated_measurements
+    travel: &planned_journey_after_measurements
+      phrase:
+      - opt: [{lit: ',', consume_skipped: true}]
+      - {slot: decision, cat: decision_action, finite_form: true}
+      - {lit: to, consume_skipped: true}
+      - {slot: motion, cat: spatial_motion_verb, bare_form: true}
+      - {lit: to, consume_skipped: true}
+      - {slot: site, cat: activity_location, uncounted: true, referential: true}
+      uses: [decision, motion, site]
+      senses: [decision, motion, site]
+      obligations: {decision: [subject], motion: [subject]}
+      decision: '{decision}'
 - id: arithmetic/individual-companions
   template: group-members
   arguments:
@@ -89,12 +103,12 @@ variants:
   arguments: {leader: *single_person, travel: *planned_journey}
 - id: arithmetic/individual-companions-measurements-planned
   template: group-members
-  arguments: {leader: *single_person, measurements: *associated_measurements, travel: *planned_journey}
+  arguments: {leader: *single_person, measurements: *associated_measurements, travel: *planned_journey_after_measurements}
 - id: arithmetic/collective-companions
   template: group-members
   arguments:
     leader: &fixed_size_collective
-      slot: {slot: first, cat: fixed_size_social_group, uncounted: true, number: singular, bare: true, at_start: true}
+      slot: {slot: first, cat: fixed_size_social_group, uncounted: true, number: singular, bare: true, referential: true, at_start: true}
       count: attr(first, member_count)
       source: lexical
 - id: arithmetic/collective-companions-measurements
@@ -105,7 +119,7 @@ variants:
   arguments: {leader: *fixed_size_collective, travel: *planned_journey}
 - id: arithmetic/collective-companions-measurements-planned
   template: group-members
-  arguments: {leader: *fixed_size_collective, measurements: *associated_measurements, travel: *planned_journey}
+  arguments: {leader: *fixed_size_collective, measurements: *associated_measurements, travel: *planned_journey_after_measurements}
 rules:
 - id: arithmetic/group-member-measurements
   independent_clause: true

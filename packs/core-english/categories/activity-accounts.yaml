@@ -30,7 +30,10 @@ categories:
     parent: noun
     includes:
     - production_quantity_participant
-    - quantity_source
+    - living_agent
+    - inventory_production_site
+    - transaction_supplier
+    - computing_device
   production_creation_action:
     parent: stock_increase_activity
     selectional_roles:

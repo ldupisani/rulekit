@@ -374,6 +374,9 @@ templates:
         sentence:
         - slot: share
           type: fraction
+          fraction_positive: true
+          fraction_within_whole: true
+          generation_explicit_unit_fraction: true
         - lit: of
         - opt:
           - slot: owner
@@ -384,6 +387,7 @@ templates:
         - slot: assessment
           cat: ordered_assessment
           uncounted: true
+          referential: true
         - slot: bound
           cat: threshold_operator
         - slot: label
@@ -420,6 +424,7 @@ variants:
     - slot: members
       cat: population_member
       uncounted: true
+      number: plural
     entity: '{members.owner_identity}'
     scope: ''
 - id: arithmetic/threshold-share-numeric
@@ -431,5 +436,6 @@ variants:
     - slot: members
       cat: population_member
       uncounted: true
+      number: plural
     entity: '{members.owner_identity}'
     scope: ''

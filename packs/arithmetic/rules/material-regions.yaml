@@ -27,15 +27,17 @@ rules:
   match:
     sentence:
     - opt:
-      - {slot: stock, cat: material_stock_unit, uncounted: true, number: singular}
+      - {slot: stock, cat: material_stock_unit, uncounted: true, number: singular, referential: true}
       - {lit: of}
-    - {slot: material, cat: material_resource, uncounted: true, bare: true}
+    - {slot: material, cat: rectangular_stock_material, uncounted: true, bare: true}
     - {slot: be, cat: copula}
     - {slot: first, cat: length_unit, counted: true}
     - {lit: by}
     - {slot: second, cat: length_unit, counted: true}
     - {lit: ., consume_skipped: true}
-  where: [number_compatible: [material, be]]
+  where:
+  - number_compatible: [material, be]
+  - slot_not_category: {slot: stock, cat: linear_stock_unit}
   satisfies: {be: [subject]}
   consumes: [first, second, be]
   emits:
@@ -434,7 +436,7 @@ rules:
   match:
     sentence:
     - {slot: regions, cat: rectangular_shape, counted: true, uncounted: false, number: plural, qualified: true,
-      qualifier_cat: separate_region_attribute}
+      qualifier_cat: separate_region_attribute, value_min: 2, value_max: 2}
     - {slot: measuring, cat: material_stock_state, present_participle: true}
     - {slot: first, type: number, standalone: true}
     - {lit: by}

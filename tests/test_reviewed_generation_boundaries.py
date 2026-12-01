@@ -64,7 +64,7 @@ def test_word_fraction_within_whole_is_an_explicit_slot_qualifier() -> None:
 
     with pytest.raises(
         ValidationError,
-        match="only qualifies a `type: fraction` slot",
+        match="only qualifies a `type: fraction` or `type: ratio` slot",
     ):
         MatchToken(
             slot="n", type="number", word_fraction_within_whole=True

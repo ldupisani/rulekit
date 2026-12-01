@@ -133,13 +133,17 @@ rules:
   independent_clause: true
   match:
     sentence:
-    - {slot: unit, cat: purchase_lot_measure, uncounted: true, bare: true, at_start: true}
+    - {slot: unit, cat: purchase_lot_measure, uncounted: true, bare: true, referential: true, at_start: true}
     - {lit: of, consume_skipped: true}
     - {slot: goods, cat: purchase_item, uncounted: true}
-    - {slot: have, cat: possession_state, finite_form: true}
+    - {slot: have, cat: plain_have_state, finite_form: true}
+    - {lit: [a, an], consume_skipped: true}
     - {slot: saving, cat: currency_unit, counted: true}
     - {slot: disc, cat: price_discount_noun}
     - {lit: ., consume_skipped: true}
+  where:
+  - {number_compatible: [unit, have]}
+  - partitive_compatible: {measure: unit, substance: goods}
   satisfies: {have: [subject]}
   consumes: [unit, goods, have, saving, disc]
   emits:

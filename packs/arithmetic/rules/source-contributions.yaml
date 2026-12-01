@@ -124,6 +124,16 @@ templates:
       satisfaction: {represent: [subject], need: [subject], change: [subject], infinitive: [object]}
       constraints:
       - {number_compatible: [who, need]}
+      - bound_requires_category:
+          bound: change
+          bound_cat: financial_source_activity
+          slot: attribute
+          cat: currency_quantity_attribute
+      - bound_requires_category:
+          bound: attribute
+          bound_cat: currency_quantity_attribute
+          slot: source
+          cat: funding_source
     rule:
       description: A named source accounts for a fraction of the as-yet-unassigned part of a closed contribution
         target.
@@ -132,7 +142,7 @@ templates:
         - {slot: source, cat: contribution_source, uncounted: true, referential: true, bare_reference_category:
             mass_quantity_noun, at_start: true}
         - {parameter: representation}
-        - {slot: fraction, type: fraction, fraction_within_whole: true}
+        - {slot: fraction, type: fraction, fraction_positive: true, fraction_within_whole: true, generation_explicit_unit_fraction: true}
         - {lit: of}
         - {lit: the, consume_skipped: true}
         - {parameter: remainder}
@@ -356,6 +366,8 @@ variants:
   arguments:
     remainder: [{slot: rest, cat: partition_remnant, uncounted: true, bare: true}]
     measure: ''
+    constraints:
+    - {number_compatible: [who, need]}
 - {id: arithmetic/participant-source-inventory, template: source-inventory}
 - {id: arithmetic/participant-on-source-inventory, template: source-inventory, arguments: {activity_frame: {
         category: on_source_activity, link: [{slot: source_prep, cat: on_source_preposition}]}}}

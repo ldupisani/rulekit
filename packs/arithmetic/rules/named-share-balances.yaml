@@ -159,7 +159,7 @@ rules:
       consume_skipped: true
       at_start: true
     - slot: total
-      cat: group_total_marker
+      cat: prenominal_group_total_marker
     - slot: number
       cat: aggregate_noun
       uncounted: true
@@ -455,6 +455,26 @@ rules:
   description: An ordered ratio compares the holdings of the first holder with the second, with the repeated possession clause elided.
 - id: arithmetic/joint-holder-elided-count
   independent_clause: true
+  generation: contextual
+  generation_context:
+    before:
+    - sentence:
+      - {slot: ctx_first, type: name, at_start: true}
+      - {lit: and}
+      - {slot: ctx_second, type: name}
+      - {slot: ctx_have, cat: plain_have_state, finite_form: true}
+      - {slot: ctx_item, cat: ownable_quantity_object, uncounted: true, number: plural, bare: true}
+      - {lit: in}
+      - {lit: the, consume_skipped: true}
+      - {slot: ctx_ratio, cat: allocation_ratio_noun, uncounted: true, bare: true}
+      - {slot: ctx_m, type: number, value_min: 1}
+      - {lit: ':', consume_skipped: true}
+      - {slot: ctx_n, type: number, value_min: 1}
+      - {lit: '.', consume_skipped: true}
+      where:
+      - {distinct: [ctx_first, ctx_second]}
+      - {slot_not_category: {slot: ctx_have, cat: singular_present_possession}}
+    required_fact_counts: {allocation_ratio: 1}
   description: A plural holder group states its combined count. An omitted resource must be recovered from one preceding ordered ratio.
   question_assumption: true
   match:

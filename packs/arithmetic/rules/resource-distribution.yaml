@@ -94,7 +94,7 @@ rules:
     - {slot: transfer, cat: allocation_transfer_verb, finite_form: true}
     - {slot: amount, cat: length_unit, counted: true}
     - {lit: of}
-    - {slot: item, cat: material_resource, uncounted: true, bare: true}
+    - {slot: item, cat: linear_material, uncounted: true, bare: true}
     - {slot: equal, cat: equal_division_adverb}
     - {slot: prep, cat: allocation_target_preposition}
     - {slot: group, cat: allocation_recipient, counted: true, number: plural}
@@ -118,6 +118,12 @@ rules:
       - item
       verb_cat: material_allocation_verb
       role_cat: material_resource
+  - partitive_compatible:
+      measure: amount
+      substance: item
+  - slot_not_category:
+      slot: group
+      cat: quantity_container
 - id: arithmetic/equal-resource-transfer-count
   match:
     sentence:

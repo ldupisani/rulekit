@@ -17,12 +17,15 @@ templates:
         - opt:
           - {lit: ',', consume_skipped: true}
         - {lit: in, consume_skipped: true}
-        - {slot: unit, cat: bulk_goods_container, qualified: true, attributive_counted: true, qualifier_cat: mass_unit}
+        - {slot: unit, cat: bulk_goods_container, qualified: true, attributive_counted: true, qualifier_cat: mass_unit, number: plural}
         - opt:
           - {lit: ',', consume_skipped: true}
         - {lit: from, consume_skipped: true}
         - {slot: suppliers, cat: delivery_supplier, counted: true}
         - {lit: ., consume_skipped: true}
+      where:
+      - {number_compatible: [who, order]}
+      - slot_not_category: {slot: item, cat: wound_linear_material}
       satisfies: {parameter: obligations}
       consumes:
       - {parameter: subject_slots}

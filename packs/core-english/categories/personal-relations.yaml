@@ -2,6 +2,12 @@ format: rulekit/categories@1
 categories:
   interpersonal_encounter: {parent: verb}
   age_state_descriptor: {parent: measured_property_descriptor, attrs: {projection_axis: 4}}
+  age_year_unit:
+    parent: age_measure
+    notes: Annual age unit ('year') required when a rule emits a hardcoded year-valued age offset or difference.
+  non_comparative_multiplier:
+    parent: verb
+    notes: Multiplier forms ('quadruple') not idiomatic before 'as old as'.
   personal_relation_role:
     parent: person
     notes: A relationship or service role in a possessive description, rather than an arbitrary person or
@@ -13,6 +19,8 @@ categories:
 members:
   interpersonal_encounter: [meet, meeting, met]
   age_state_descriptor: [old]
+  age_year_unit: [year]
+  non_comparative_multiplier: [quadruple]
   kinship_description: [aunt, brother, child, cousin, grandmother, grandparent, mom, parent, sister, son, uncle, wife]
   personal_relation_role: [classmate, friend, guardian, partner, teacher, student, gardener, librarian, shopper,
       violinist]

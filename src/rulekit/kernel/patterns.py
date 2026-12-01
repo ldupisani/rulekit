@@ -494,6 +494,7 @@ def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
     if (
         token.word_fraction_within_whole
         and unit.features.get("value_kind") == "fraction"
+        and unit.features.get("fraction_lemma") is not None
         and not unit.features.get("percent")
     ):
         value = unit.features.get("value")
@@ -725,7 +726,9 @@ def _referential_slot_ok(
         return True
     if unit.sense() in {"name", "pronoun"}:
         return True
-    if unit.sense() != "noun":
+    if unit.sense() != "noun" and not (
+        unit.sense() is None and "noun" in unit.features.get("senses", ())
+    ):
         return False
     if (
         token.determinerless_category is not None
@@ -1331,12 +1334,14 @@ def _check_where(
             memberships = []
             for name in agreement.slots:
                 unit = slots.get(name)
-                if unit is None or isinstance(unit, tuple):
+                if unit is None:
+                    continue
+                if isinstance(unit, tuple):
                     return False
                 memberships.append(
                     _unit_in_category(unit, agreement.cat, reg)
                 )
-            if len(set(memberships)) > 1:
+            if len(memberships) >= 2 and len(set(memberships)) > 1:
                 return False
         if pred.number_compatible is not None:
             numbers = []

@@ -1534,6 +1534,9 @@ categories:
       amount phrase ("twice the money Sam has"). Denomination count nouns
       such as "dollar" remain in the parent currency category but cannot
       fill this narrower grammatical role.
+  uncountable_currency_noun:
+    parent: mass_currency_noun
+    notes: Uncountable currency mass nouns ('cash', 'money') licensed bare after 'all' ('all money'), excluding singular count nouns such as 'balance'.
   age_noun:
     parent: noun
     attrs: {projection_axis: 4}
@@ -1651,6 +1654,9 @@ categories:
       Containers whose aggregate contents can be observed by a
       measurement instrument. Membership does not assign a mass to the
       empty container; a premise must state a total-reading anchor.
+  measurement_container_location_preposition:
+    parent: spatial_location_preposition
+    notes: Interior location preposition ('in') for measured-content container asks.
   measurement_instrument:
     parent: noun
     notes: >
@@ -2923,6 +2929,7 @@ members:
   manner_preposition: [in, with, without]
   many_incompatible_noun: [age, litter, percentage, price, rest, science]
   mass_currency_noun: [balance, cash, earnings, money]
+  uncountable_currency_noun: [cash, money]
   mass_dimension_comparative: [heavier, lighter]
   mass_dimension_holder: [book, box, gift, macaron, pyramid]
   mass_dimension_noun: [weight]
@@ -3002,6 +3009,7 @@ members:
   measurement_container: [barrel, beaker, bottle, bowl, box, bucket, canister, container, drum, flask, jar,
       jug, tank, thermos, tray, vase, vessel, vial]
   measurement_container_entry_preposition: [into]
+  measurement_container_location_preposition: [in]
   measurement_instrument: [scale]
   measurement_mass_verb: [weigh, weighed, weighing, weighs]
   measurement_observation_verb: [measure, measured, measures]
@@ -3250,8 +3258,8 @@ members:
   partitive_portion_measure: [portion]
   partitive_slice_measure: [slice]
   partitive_scoop_measure: [scoop]
-  partitive_volume_measure: [gallon, liter, milliliter, ml, pint, quart, sack]
-  partitive_weight_measure: [pound]
+  partitive_volume_measure: [gallon, liter, milliliter, ml, pint, quart, sack, teaspoon]
+  partitive_weight_measure: [gram, kilogram, ounce, pound]
   passive_quantity_object: [alpaca, animal, apple, apricot, ball, bar, bird, book, candle, card, cat, coin,
       cookie, course, cup, dog, dollar, drum, egg, envelope, fish, flower, grape, hamster, key, marble, number,
     pair, paper, pear, pencil, pie, piece, plum, pound, puzzle, quart, rabbit, rose, sticker, student, ticket,

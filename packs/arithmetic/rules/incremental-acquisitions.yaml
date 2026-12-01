@@ -113,6 +113,15 @@ templates:
       - same_lemma:
         - extra
         - base
+      - partitive_compatible:
+          measure: extra
+          substance: added_content
+      - partitive_compatible:
+          measure: base
+          substance: base_content
+      - same_category_membership:
+          slots: [buy, buy2]
+          cat: past_tense_clause_verb
       disambiguates:
       - buy
       - extra

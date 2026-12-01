@@ -62,7 +62,7 @@ templates:
       - {lit: that}
       - {slot: each, cat: postpositive_distributive_quantifier}
       - {slot: have, cat: plain_have_state, finite_form: true}
-      - {slot: shared, cat: allocation_recipient, counted: true, bare: true}
+      - {slot: shared, cat: person, counted: true, bare: true}
       guards: [{number_compatible: [groups, have]}]
       verbs: [have]
       obligations: {need: [subject], inf: [object], make: [subject, dobj],
@@ -83,9 +83,11 @@ templates:
         - {lit: [a, an], consume_skipped: true}
         - {slot: separate, cat: recipient_cohort, uncounted: true, number: singular}
         - {lit: with}
-        - {slot: extra, cat: allocation_recipient, counted: true, bare: true}
+        - {slot: extra, cat: person, counted: true, bare: true}
         - {lit: '.', consume_skipped: true}
       where:
+      - {number_compatible: [who, need]}
+      - slot_not_category: {slot: resource, cat: animal}
       - {same_lemma: [shared, extra]}
       - {parameter: guards}
       consumes: [need, make, groups, shared, extra, {parameter: verbs}]
@@ -147,7 +149,7 @@ variants:
   arguments:
     distribution:
     - {lit: with}
-    - {slot: shared, cat: allocation_recipient, counted: true, bare: true}
+    - {slot: shared, cat: person, counted: true, bare: true}
     - {slot: each, cat: postpositive_distributive_quantifier}
     guards: []
     verbs: []

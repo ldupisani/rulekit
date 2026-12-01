@@ -219,6 +219,8 @@ rules:
       cat: inventory_item
       uncounted: true
       bare: true
+      number: plural
+      referential: true
     - opt:
       - lit: together
         consume_skipped: true
@@ -237,6 +239,12 @@ rules:
       cat: plural_reflexive_reference
     - lit: .
       consume_skipped: true
+  where:
+  - {number_compatible: [group, combine]}
+  - {number_compatible: [group, share]}
+  - same_category_membership:
+      slots: [combine, share]
+      cat: past_tense_clause_verb
   emits:
   - fact: batch_evidence
     kind: qualified-pool

@@ -86,11 +86,13 @@ rules:
       cat: partitive_pair_measure
       uncounted: true
       number: singular
+      referential: true
     - lit: of
     - slot: item
       cat: pairable_partitive_substance
       uncounted: true
       bare: true
+      number: plural
     - lit:
       - which
       - that

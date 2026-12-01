@@ -101,6 +101,10 @@ rules:
   - number_compatible:
     - who
     - act
+  - measure_holder_compatible:
+      measure: parts0
+      holders:
+      - host0
   - verb_roles_compatible:
       verb: act
       roles:
@@ -159,6 +163,10 @@ rules:
   - number_compatible:
     - who
     - act
+  - measure_holder_compatible:
+      measure: parts0
+      holders:
+      - host0
   - verb_roles_compatible:
       verb: act
       roles:

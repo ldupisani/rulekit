@@ -183,15 +183,21 @@ rules:
       referential: true
     - slot: act
       cat: recurring_quantity_verb
+      finite_form: true
     - slot: fraction
       type: fraction
+      fraction_positive: true
+      generation_explicit_unit_fraction: true
     - slot: direction
       cat: count_quantity_delta
     - slot: item
       cat: inventory_item
       uncounted: true
       bare: true
+      number: plural
     - lit: than
+      consume_skipped: true
+    - lit: the
       consume_skipped: true
     - slot: daily
       cat: daily_frequency_attribute
@@ -200,6 +206,7 @@ rules:
     - lit: .
       consume_skipped: true
   where:
+  - {number_compatible: [who, act]}
   - slot_not_category: {slot: direction, cat: lower}
   emits:
   - fact: batch_evidence

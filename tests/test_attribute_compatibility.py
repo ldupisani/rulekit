@@ -363,6 +363,8 @@ def test_only_reviewed_descriptor_or_pp_rules_have_compatibility_premises() -> N
         "arithmetic/collection-three-shared-attributes",
         "arithmetic/collection-four-shared-attributes",
         "arithmetic/located-class-population",
+        "arithmetic/fronted-completed-performance",
+        "arithmetic/completed-performance-with-condition-reason",
         "arithmetic/fronted-located-class-population",
         "arithmetic/resident-class-population",
         RULE_ID,

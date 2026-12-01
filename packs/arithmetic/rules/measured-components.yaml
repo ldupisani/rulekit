@@ -15,28 +15,33 @@ templates:
         - opt:
           - {lit: to}
           - {slot: make, cat: component_production_verb, bare_form: true}
-          - {slot: product, cat: component_product, bare: true, uncounted: true}
+          - {slot: product, cat: component_product, bare: true, uncounted: true, referential: true}
           - opt:
             - {lit: together}
             - {lit: with}
             - {slot: other, cat: purchase_collection_noun, qualified: true, qualifier_cat:
                 component_miscellaneous_descriptor, uncounted: true}
         - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
-        - {slot: need, cat: component_requirement_verb}
+        - {slot: need, cat: component_requirement_verb, finite_form: true}
         - {parameter: factor}
         - {lit: as}
         - {lit: many}
-        - {slot: targetunit, cat: component_measure, bare: true, uncounted: true}
+        - {slot: targetunit, cat: component_measure, bare: true, uncounted: true, number: plural}
         - {lit: of}
         - {slot: target, cat: component_material, bare: true, uncounted: true}
         - {lit: as}
         - opt:
+          - {lit: the, consume_skipped: true}
           - {lit: number}
           - {lit: of}
-        - {slot: referenceunit, cat: component_measure, bare: true, uncounted: true}
+        - {slot: referenceunit, cat: component_measure, bare: true, uncounted: true, number: plural}
         - {lit: of}
         - {slot: reference, cat: component_material, bare: true, uncounted: true}
         - {lit: ., consume_skipped: true}
+      where:
+      - number_compatible: [who, need]
+      - partitive_compatible: {measure: targetunit, substance: target}
+      - partitive_compatible: {measure: referenceunit, substance: reference}
       consumes:
       - factor
       satisfies:
@@ -198,7 +203,7 @@ variants:
   template: measured-component-comparison-0
   arguments:
     factor:
-    - {slot: factor, type: fraction}
+    - {slot: factor, type: fraction, fraction_positive: true, word_fraction_within_whole: true}
     - opt:
       - {lit: times}
 - id: arithmetic/measured-component-comparison-0-multiplier

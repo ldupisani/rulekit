@@ -377,8 +377,9 @@ templates:
           cat: stability_component
           uncounted: true
           bare: true
+          referential: true
         - slot: less
-          cat: less_dir
+          cat: degree_less_comparative
         - slot: stable
           cat: stability_attribute
         - lit: .
@@ -386,6 +387,7 @@ templates:
       where:
       - number_compatible: [expert, predict]
       - bound_requires_form: {bound: modal, slot: have, form: bare}
+      - slot_not_category: {slot: event, cat: indexed_activity_period}
       emits:
       - fact: batch_evidence
         kind: event-step

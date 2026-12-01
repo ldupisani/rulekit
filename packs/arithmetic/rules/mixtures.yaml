@@ -247,6 +247,11 @@ rules:
   - number_compatible:
     - who
     - verb
+  - bound_requires_category:
+      bound: source
+      bound_cat: continuous_mixture_material
+      slot: amount
+      cat: continuous_mixture_measure
   consumes:
   - amount
   - share
@@ -594,6 +599,11 @@ rules:
   - number_compatible:
     - who
     - verb
+  - bound_requires_category:
+      bound: source
+      bound_cat: continuous_mixture_material
+      slot: amount
+      cat: continuous_mixture_measure
   consumes:
   - amount
   - share

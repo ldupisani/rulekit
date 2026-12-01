@@ -29,6 +29,9 @@ categories:
     parent: noun
   stability_attribute:
     parent: adjective
+  degree_less_comparative:
+    parent: less_dir
+    notes: Degree comparative ('less') before a gradable adjective ('less stable'), excluding count 'fewer' and age 'younger'.
   causation_verb:
     parent: verb
   repetition_performance_verb:
@@ -72,12 +75,15 @@ members:
   forecast_verb:
   - predict
   - predicted
+  - predicts
   forecast_agent:
   - expert
   stability_component:
   - foundation
   stability_attribute:
   - stable
+  degree_less_comparative:
+  - less
   causation_verb:
   - cause
   - caused

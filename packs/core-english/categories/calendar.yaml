@@ -82,6 +82,9 @@ categories:
     parent: relative_period_attribute
     attrs:
       relative_period_offset: 1
+  past_tense_clause_verb:
+    parent: verb
+    notes: Past-tense verb forms used with `same_category_membership` to enforce tense consistency across paired clauses.
   reporting_period_unit:
     parent: duration_measure
     includes:
@@ -189,6 +192,28 @@ members:
   reporting_time_marker:
   - today
   - yesterday
+  past_tense_clause_verb:
+  - bought
+  - came
+  - combined
+  - doubled
+  - eliminated
+  - had
+  - halved
+  - killed
+  - multiplied
+  - needed
+  - ordered
+  - owned
+  - purchased
+  - removed
+  - required
+  - scaled
+  - shared
+  - tripled
+  - wanted
+  - was
+  - were
 attribute_compatibility:
   daily_frequency_attribute: [cash_proceeds_noun]
   relative_period_attribute:

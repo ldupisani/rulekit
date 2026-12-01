@@ -29,6 +29,7 @@ categories:
     - allocation_storage
   group_serving_distributor: {parent: quantifier}
   uniform_quantity_attribute: {parent: adjective}
+  identity_quantity_attribute: {parent: uniform_quantity_attribute}
   retention_action: {parent: verb}
   retention_verb: {parent: retention_action}
   local_retention_verb: {parent: verb}
@@ -41,6 +42,9 @@ categories:
   population_entry_verb: {parent: verb}
   population_join_verb: {parent: verb}
   collection_location_modifier: {parent: noun}
+  container_fit_verb:
+    parent: container_capacity_intransitive_placement_verb
+    notes: Intransitive fit verbs ('fit'/'fits') licensed without a directional particle ('All the coins fit.').
   recipient_distribution_preposition: {parent: preposition}
   allocation_storage:
     parent: noun
@@ -92,6 +96,7 @@ categories:
   equal_amount_attribute:
     parent: adjective
 members:
+  container_fit_verb: [fit, fits]
   recipient_giving_action: [give, gives, gave]
   feeding_action: [feed, feeds, fed]
   supply_with_complement_action: [supply, supplies, supplied]
@@ -105,6 +110,7 @@ members:
   collection_location_modifier: [display, storage]
   residual_completion_particle: [over]
   uniform_quantity_attribute: [same, equal]
+  identity_quantity_attribute: [same]
   retention_verb: [keep, keeps, kept, retain, retained, retains]
   recipient_distribution_preposition: [with, among, amongst, between, to, into, across]
   allocation_transfer_verb:

@@ -17,7 +17,7 @@ templates:
           - {parameter: prefix}
           - {slot: loss, cat: resource_loss_verb, finite_form: true}
           - {lit: all}
-          - {slot: resource, cat: mass_currency_noun, uncounted: true, bare: true}
+          - {slot: resource, cat: mass_currency_noun, uncounted: true, bare: true, referential: true, bare_reference_category: uncountable_currency_noun}
           - {parameter: location}
           - {parameter: exception}
           - {slot: surviving, cat: currency_unit, counted: true}
@@ -144,7 +144,7 @@ variants:
     arguments:
       prefix:
         - opt: [{slot: actor_owner, cat: possessive_determiner, at_start: true}]
-        - {slot: actor, type: entity, referential: true}
+        - {slot: actor, type: entity, common_noun_cat: collection_agent, referential: true}
       location:
         - {slot: prep, cat: resource_store_location_preposition}
         - {slot: owner, cat: possessive_determiner}
@@ -157,7 +157,7 @@ variants:
     arguments:
       prefix:
         - opt: [{slot: actor_owner, cat: possessive_determiner, at_start: true}]
-        - {slot: actor, type: entity, referential: true}
+        - {slot: actor, type: entity, common_noun_cat: collection_agent, referential: true}
       location:
         - {slot: prep, cat: resource_store_location_preposition}
         - {slot: owner, cat: possessive_determiner}
@@ -171,7 +171,7 @@ variants:
     arguments:
       prefix:
         - opt: [{slot: actor_owner, cat: possessive_determiner, at_start: true}]
-        - {slot: actor, type: entity, referential: true}
+        - {slot: actor, type: entity, common_noun_cat: collection_agent, referential: true}
       location:
         - {slot: prep, cat: resource_store_location_preposition}
         - {slot: store, cat: resource_store, uncounted: true, bare: true, referential: true, blocks_skipped: indefinite_article}
@@ -183,7 +183,7 @@ variants:
     arguments:
       prefix:
         - opt: [{slot: actor_owner, cat: possessive_determiner, at_start: true}]
-        - {slot: actor, type: entity, referential: true}
+        - {slot: actor, type: entity, common_noun_cat: collection_agent, referential: true}
       location:
         - {slot: prep, cat: resource_store_location_preposition}
         - {slot: store, cat: resource_store, uncounted: true, bare: true, referential: true, blocks_skipped: indefinite_article}

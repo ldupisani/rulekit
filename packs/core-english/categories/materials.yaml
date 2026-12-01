@@ -12,6 +12,9 @@ categories:
     parent: material_resource
     includes: [sheet_material]
     notes: Wound, rolled, or linear materials naturally carried on a spool or roll and measured by length.
+  wound_linear_material:
+    parent: linear_material
+    notes: Cordage and ribbon materials wound on spools or rolls rather than shipped as bulk weighable packages.
   sheet_material: {parent: material_resource}
   sliceable_material: {parent: material_resource}
   material_stock_unit: {parent: quantity_container}
@@ -40,6 +43,10 @@ categories:
     parent: material_resource
     includes: [sliceable_material, formable_resource]
     notes: Rigid or solid bulk materials that can form a 3D block or cuboid, excluding liquids and discrete snacks.
+  rectangular_stock_material:
+    parent: material_resource
+    includes: [sheet_material, solid_material_resource]
+    notes: Sheet or solid materials that can take 2D rectangular stock dimensions, excluding liquids.
   solid_stock_unit:
     parent: material_stock_unit
   linear_stock_unit:
@@ -105,6 +112,7 @@ members:
   divisible_material_whole: [panel, roll, sheet]
   sliceable_material: [clay, foam, wood]
   linear_material: [cable, ribbon, rope, silk, string, tape, wire, yarn]
+  wound_linear_material: [cable, ribbon, rope, silk, string, tape, wire, yarn]
   sheet_material: [fabric, cloth, paper, cardboard]
   material_stock_unit:
   - bolt

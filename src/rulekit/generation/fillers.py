@@ -952,18 +952,37 @@ def _attributive_counted_fillers(reg: Registry) -> list[_Filler]:
         if measure.identity != holder.identity
         and reg.measure_applies_to_holder(measure.identity, holder.identity)
     ]
-    return [
-        _Filler(
-            surface=f"{count}-{measure.surface} {holder.surface}",
-            identity=holder.identity,
-            qualifier=measure.identity,
-            number=holder.number,
-            kind="noun",
-            value=float(count),
-        )
-        for count in counts
-        for measure, holder in pairs
-    ]
+    out: list[_Filler] = []
+    for count in counts:
+        for measure, holder in pairs:
+            out.append(
+                _Filler(
+                    surface=f"{count}-{measure.surface} {holder.surface}",
+                    identity=holder.identity,
+                    qualifier=measure.identity,
+                    number=holder.number,
+                    kind="noun",
+                    value=float(count),
+                )
+            )
+            lexicon = getattr(reg, "lexicon", None)
+            entry = lexicon.get(holder.identity) if lexicon is not None else None
+            if (
+                entry is not None
+                and entry.plural
+                and entry.plural != holder.surface
+            ):
+                out.append(
+                    _Filler(
+                        surface=f"{count}-{measure.surface} {entry.plural}",
+                        identity=holder.identity,
+                        qualifier=measure.identity,
+                        number="plural",
+                        kind="noun",
+                        value=float(count),
+                    )
+                )
+    return out
 
 
 def _raw_domain(

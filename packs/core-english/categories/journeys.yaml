@@ -17,6 +17,12 @@ categories:
     selectional_roles: {actor: animate, theme: journey_vehicle}
   journey_vehicle: {parent: noun}
   journey_destination: {parent: noun}
+  bare_journey_destination:
+    parent: journey_destination
+    notes: Destinations idiomatic without an article after 'to' ('to school', 'to work').
+  travel_duration_measure:
+    parent: duration_measure
+    notes: Ordinary travel duration units (excluding academic semesters and similar long calendar spans).
   journey_expletive: {parent: pronoun}
   journey_duration_ask_verb: {parent: verb}
   journey_goal_verb: {parent: verb}
@@ -64,6 +70,8 @@ members:
   distance_separation_adverb: [away]
   journey_activity_verb: [bike, bikes, biking, traveling, walk, walked, walking, walks]
   journey_destination: [office, school, work]
+  bare_journey_destination: [school, work]
+  travel_duration_measure: [second, minute, hour, day, week]
   journey_distance_measure: [kilometer, mile]
   journey_duration_ask_verb: [take]
   journey_expletive: [it]

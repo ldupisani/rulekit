@@ -185,11 +185,20 @@ rules:
     sentence:
     - slot: fraction
       type: fraction
+      fraction_positive: true
+      fraction_within_whole: true
+      generation_explicit_unit_fraction: true
       at_start: true
+    - opt:
+      - lit: of
+        consume_skipped: true
+    - lit: the
+      consume_skipped: true
     - slot: item
       cat: inventory_item
       uncounted: true
       bare: true
+      number: plural
     - lit: on
       consume_skipped: true
     - slot: section
@@ -197,11 +206,13 @@ rules:
       uncounted: true
       qualified: true
       qualifier_cat: stock_section_attribute
+      referential: true
     - lit: of
       consume_skipped: true
     - slot: holder
       cat: stock_source_container
       uncounted: true
+      referential: true
     - slot: be
       cat: copula
     - slot: kind
@@ -209,8 +220,12 @@ rules:
       uncounted: true
       qualified: true
       qualifier_cat: intrinsic_attribute
+      number: plural
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [item, be]
+  - same_lemma: [item, kind]
   emits:
   - fact: batch_evidence
     kind: section-removed-fraction

@@ -355,7 +355,7 @@ rules:
       uncounted: true
       bare: true
     - slot: have
-      cat: possession_state
+      cat: plain_have_state
       finite_form: true
     - slot: amount
       cat: inventory_item
@@ -365,7 +365,9 @@ rules:
       consume_skipped: true
     - slot: share
       type: fraction
+      fraction_positive: true
       fraction_within_whole: true
+      generation_explicit_unit_fraction: true
     - lit: of
       consume_skipped: true
     - lit: those
@@ -415,6 +417,9 @@ rules:
   - number_compatible:
     - package
     - have
+  - slot_not_category:
+      slot: package
+      cat: material_stock_unit
   description: Preserve the holder, item, partition label and basis before scaling or valuing an exhaustive 
     account.
 - id: arithmetic/repeated-item-population

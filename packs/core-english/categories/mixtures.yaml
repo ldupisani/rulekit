@@ -21,13 +21,23 @@ categories:
     parent: noun
     includes:
     - aqueous_mixture
+  continuous_mixture_material:
+    parent: mixture_material
+    includes:
+    - aqueous_mixture
+    notes: Continuous fluid, gas, or alloy mixtures measured by volume, mass, or moles rather than discrete bead counts.
   mixture_measure:
+    parent: noun
+    includes:
+    - continuous_mixture_measure
+    - mixture_count_measure
+  continuous_mixture_measure:
     parent: noun
     includes:
     - volume_measure
     - mass_measure
     - mixture_mole_measure
-    - mixture_count_measure
+    notes: Continuous physical measures (volume, mass, mole) applicable to aqueous/liquid mixtures, excluding discrete item counts like beads.
   mixture_mole_measure:
     parent: noun
   mixture_basis:
@@ -92,6 +102,7 @@ members:
   mixture_mass_quantity: [mass, weight]
   mixture_material: [alloy, bead mixture, bronze, cereal, gas mixture, mixture, oil blend, resin solution,
       solution]
+  continuous_mixture_material: [alloy, bronze, gas mixture, oil blend, resin solution, solution]
   mixture_mole_basis: [moles]
   mixture_mole_measure: [moles]
   mixture_percentage_noun: [percentage]

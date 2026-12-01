@@ -44,8 +44,8 @@ rules:
       - {slot: seller, cat: packaged_offer_supplier, uncounted: true, referential: true, at_start: true}
       - opt: [{slot: be, cat: copula}]
       - {slot: offer, cat: offer_action}
-      - {slot: goods, cat: purchase_item, uncounted: true, class_only: true,
-         qualified: true, qualifier_cat: uniform_quantity_attribute}
+      - {slot: goods, cat: purchase_item, uncounted: true, class_only: true, referential: true,
+         qualified: true, qualifier_cat: identity_quantity_attribute}
       - {lit: for}
       - {slot: price, cat: currency_unit, counted: true, bare: true, value_min: 0}
       - {lit: and}
@@ -54,6 +54,8 @@ rules:
       - {slot: has, cat: plain_have_state, finite_form: true}
       - {slot: count, cat: offer_count_unit, counted: true, bare: true, value_positive: true}
       - {lit: '.', consume_skipped: true}
+    where:
+    - {number_compatible: [seller, be]}
     references: {it: seller}
     consumes: [be, offer, price, has, count]
     satisfies: {be: [subject], offer: [subject, dobj], has: [subject, dobj]}
@@ -64,9 +66,9 @@ rules:
     independent_clause: true
     match:
       sentence:
-        - {slot: label, cat: price_anaphor, qualified: true, qualifier_cat: regular_price_descriptor, all_qualifiers: true, uncounted: true, at_start: true}
+        - {slot: label, cat: price_anaphor, qualified: true, qualifier_cat: regular_price_descriptor, all_qualifiers: true, uncounted: true, referential: true, at_start: true}
         - {lit: of}
-        - {slot: item, cat: priced_offering, uncounted: true, bare: true, number: singular}
+        - {slot: item, cat: priced_offering, uncounted: true, bare: true, number: singular, referential: true}
         - {slot: be, cat: singular_copula, finite_form: true}
         - {slot: price, cat: currency_unit, counted: true, bare: true}
         - {lit: '.', consume_skipped: true}

@@ -90,6 +90,8 @@ rules:
         - {lit: ".", consume_skipped: true}
     where:
       - same_number: [n, item]
+      - slot_not_category: {slot: cls, cat: non_quantity_holder}
+      - slot_not_category: {slot: cls, cat: measure_unit}
     consumes: [n]
     satisfies: {n: [quantifies]}
     emits:
@@ -139,6 +141,8 @@ rules:
         - {lit: the, consume_skipped: true}
         - {slot: place, cat: spatial_reference_noun}
         - {lit: ".", consume_skipped: true}
+    where:
+      - slot_not_category: {slot: place, cat: vehicle}
     satisfies:
       subject: [refers]
     emits:
@@ -162,6 +166,8 @@ rules:
         - {lit: the, consume_skipped: true}
         - {slot: place, cat: spatial_reference_noun}
         - {lit: ".", consume_skipped: true}
+    where:
+      - slot_not_category: {slot: place, cat: vehicle}
     satisfies:
       subject: [refers]
     emits:

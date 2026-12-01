@@ -12,7 +12,7 @@ templates:
     parameters:
       actor:
         tokens:
-          - {slot: actor, type: entity, common_noun_cat: quantity_event_participant, referential: true}
+          - {slot: actor, type: entity, common_noun_cat: intentional_agent, referential: true}
         guards:
           - {number_compatible: [actor, verb]}
         generation: premise
@@ -59,7 +59,7 @@ templates:
       generation_context: &measured_stream
         before:
           - sentence:
-              - {slot: support_actor, type: entity, common_noun_cat: quantity_event_participant, referential: true}
+              - {slot: support_actor, type: entity, common_noun_cat: intentional_agent, referential: true}
               - {slot: support_verb, cat: measured_content_transfer_verb, finite_form: true}
               - {slot: support_content, cat: measured_content_substance, qualified: true, qualifier_cat:
                   measurement_sufficiency_marker}
@@ -72,10 +72,12 @@ templates:
               - {slot: support_amount, cat: mass_unit, counted: true}
             where:
               - {number_compatible: [support_actor, support_verb]}
+        target_identity_links:
+          support_actor: actor
         required_fact_counts: {measured_content_change: 2}
       match:
         sentence:
-          - {slot: actor, type: entity, common_noun_cat: quantity_event_participant, referential: true}
+          - {slot: actor, type: entity, common_noun_cat: intentional_agent, referential: true}
           - opt:
               - {slot: sequence, cat: narration_sequence_adverb}
           - {slot: verb, cat: measured_content_adjustment_verb, finite_form: true}
@@ -206,7 +208,7 @@ rules:
       require a declared same-dimension conversion before changing the aggregate reading.
     match:
       sentence:
-        - {slot: actor, type: entity, common_noun_cat: quantity_event_participant, referential: true}
+        - {slot: actor, type: entity, common_noun_cat: intentional_agent, referential: true}
         - opt:
             - {slot: sequence, cat: narration_sequence_adverb}
         - {slot: verb, cat: measured_content_adjustment_verb, finite_form: true}
@@ -300,7 +302,7 @@ asks:
         - {lit: of}
         - {slot: content, cat: measured_content_substance}
         - {slot: copula, cat: plural_copula}
-        - {lit: in}
+        - {slot: prep, cat: measurement_container_location_preposition}
         - {slot: container, cat: measurement_container, referential: true}
     resolves:
       consumer: measurement-content-amount

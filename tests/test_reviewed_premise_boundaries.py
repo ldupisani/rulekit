@@ -501,6 +501,319 @@ def _matched_rules(sentence: str, reg) -> set[str]:
                 "In the first 35 days Paige averages 80 distances.",
             ],
         ),
+        (
+            "arithmetic/temporal-offset-times-as-old-as-future-std-now",
+            "In 11 years Mary will be four times as old as her friend Eron is today.",
+            [
+                "In 11 months Mary will be quadruple as old as his fisherman Eron is today.",
+                "In 11 months Mary will be twice as old as Eron is today.",
+                "In 11 years Mary will be quadruple as old as Eron is today.",
+            ],
+        ),
+        (
+            "arithmetic/affine-frame-relation-as-standard",
+            "Bira has 20 fewer than thrice the number of pouches as John.",
+            [
+                "Bira owns 20 fewer than thrice the quantity of pouches as John.",
+            ],
+        ),
+        (
+            "arithmetic/container-all-available-fit-observation",
+            "All the plants fit.",
+            [
+                "All the kitchens go.",
+                "All the plants go.",
+                "All the kitchens fit.",
+            ],
+        ),
+        (
+            "arithmetic/goal-progress-fraction-needed",
+            "Mary had three-quarters of the cash she required.",
+            [
+                "Mary had three-quarters the cash she requires.",
+            ],
+        ),
+        (
+            "arithmetic/threshold-share-numeric-unindexed",
+            "Two-fifths of her jackets received a rating above 36.",
+            [
+                "Tenth of its jacket received rating above 36.",
+                "Zero-fifths of her jackets received a rating above 36.",
+                "Four-thirds of her jackets received a rating above 36.",
+            ],
+        ),
+        (
+            "arithmetic/joint-holder-count-total",
+            "The total number of bars they have is 15.",
+            [
+                "The altogether number of bars they have is 15.",
+            ],
+        ),
+        (
+            "arithmetic/relative-intersection-share",
+            "However, one-quarter of the particles they removed were the same ones.",
+            [
+                "However, one-quarter of particles they remove were the same ones.",
+            ],
+        ),
+        (
+            "arithmetic/prefix-average-fractional",
+            "On the first two days Paige averages three halves of a mile.",
+            [
+                "On the first two days Paige averages zero halves of a mile.",
+            ],
+        ),
+        (
+            "arithmetic/fractional-fill-of-named-container",
+            "The classmate filled the pool halfway and went to answer the phone.",
+            [
+                "The penguin filled pool halfway and went to answer phone.",
+                "The classmate filled pool halfway and went to answer the phone.",
+            ],
+        ),
+        (
+            "arithmetic/contextual-spill-from-named-container",
+            "While the boy's gone, my sister spills one-seventh of the juice in the tank.",
+            [
+                "While the boy's go, my college spills seventh of lemon in tank.",
+                "While the boy's go, my sister spills one-seventh of the juice in the tank.",
+            ],
+        ),
+        (
+            "arithmetic/container-content-scale-by-number",
+            "Next the roommate came back and scaled the amount of milk in the aquarium by 19.",
+            [
+                "Next the roommate comes back and scaled amount of pie in aquarium by 19.",
+                "Next the roommate comes back and scaled the amount of milk in the aquarium by 19.",
+            ],
+        ),
+        (
+            "arithmetic/contained-mixture-relative-composition",
+            "The jug had 60 liters of solution that is 19% water.",
+            [
+                "The jug had 60 beads of solution that is 19% water.",
+            ],
+        ),
+        (
+            "arithmetic/material-stock-dimensions",
+            "A sheet of paper is 7 inches by 1 inch.",
+            [
+                "Spool of tea is 7 inches by 1 inch.",
+                "A spool of ribbon is 7 inches by 1 inch.",
+                "A sheet of tea is 7 inches by 1 inch.",
+            ],
+        ),
+        (
+            "arithmetic/coordinated-measured-removals-counted",
+            "2 separate rectangles measuring 16 by 5 cm and 28 by 8 yards are cut out.",
+            [
+                "5 separate rectangles measuring 16 by 5 cm and 28 by 8 yards are cut out.",
+            ],
+        ),
+        (
+            "arithmetic/measured-component-comparison-0-fraction",
+            "To make the cake the baker needs half as many cups of flour as the number of cups of water.",
+            [
+                "To make curtain together with other milk the librarian need eight halves as many centimeter of gloss as number of liter of raspberry.",
+                "To make the cake the baker need half as many cups of flour as the number of cups of water.",
+            ],
+        ),
+        (
+            "arithmetic/equal-resource-transfer-length",
+            "The grandma sends 18 yards of ribbon evenly to 5 friends.",
+            [
+                "The grandma sends 18 yards of jam evenly to 5 tubs.",
+                "The grandma sends 18 yards of ribbon evenly to 5 tubs.",
+            ],
+        ),
+        (
+            "arithmetic/explicit-stored-resource-loss-except-for",
+            "The dog destroyed all the cash inside his wallet except for 5 cents.",
+            [
+                "The nail ate all balance inside its savings except for 5 cents.",
+                "The dog destroyed all balance inside his savings except for 5 cents.",
+            ],
+        ),
+        (
+            "arithmetic/complementary-section-classification",
+            "Two-thirds of the wagons on the bottom part of the cart were gray wagons.",
+            [
+                "Five thirds wagon on bottom part of cart were gray keys.",
+                "Two-thirds of the wagons on the bottom part of the cart were gray keys.",
+            ],
+        ),
+        (
+            "arithmetic/budget-purpose-fraction-owned-money",
+            "Eron spent three-tenths of Eron's dollars on food.",
+            [
+                "Eron spent thirty-six tenths of Eron's dollars on material.",
+                "Eron spent zero-tenths of Eron's dollars on food.",
+            ],
+        ),
+        (
+            "arithmetic/deposit-owned-proceeds",
+            "The clown deposited £13 of her profit into her bank account.",
+            [
+                "The clown deposited £13 of its Eron's profit into its bank account.",
+                "The clown deposited £13 of her Eron's profit into her bank account.",
+            ],
+        ),
+        (
+            "arithmetic/relative-priced-pair",
+            "Mary ordered a pair of socks which cost 15 pounds sterling.",
+            [
+                "Mary ordered pair of sock which cost 15 pounds sterling.",
+            ],
+        ),
+        (
+            "arithmetic/fronted-additional-ratio-acquisition",
+            "Within 12 months, the uncle bought 70 extra boxes of books for every 10 boxes the principal bought.",
+            [
+                "Within 12 months, the uncle bought 70 extra vessels of word for every 10 vessels the principal bought.",
+            ],
+        ),
+        (
+            "arithmetic/named-measured-package-order",
+            "Mary ordered flour, in 15-kilogram buckets, from 80 suppliers.",
+            [
+                "Mary ordered ribbon, in 15-kilogram bucket, from 80 suppliers.",
+                "Mary ordered ribbon, in 15-kilogram buckets, from 80 suppliers.",
+                "Mary ordered flour, in 15-kilogram bucket, from 80 suppliers.",
+            ],
+        ),
+        (
+            "arithmetic/pooled-stock-shared-within-group",
+            "They combined all the televisions together and shared them evenly between themselves.",
+            [
+                "They combined all television together and share them evenly between themselves.",
+                "They combined all the televisions together and share them evenly between themselves.",
+            ],
+        ),
+        (
+            "arithmetic/packaged-classified-content",
+            "Each box has 6 whiteboards and one-eighth of those whiteboards are rare.",
+            [
+                "Each sheet owns 6 whiteboards and eighth of those whiteboards are rare.",
+                "Each box owns 6 whiteboards and one-eighth of those whiteboards are rare.",
+            ],
+        ),
+        (
+            "arithmetic/attributed-remainder-contribution",
+            "The muffin makes up two-fifths of the remaining weight the carpenter needs to gain.",
+            [
+                "The muffin makes up zero fifths of the remaining weight the carpenter needs to earn.",
+                "The muffin makes up two-fifths of the remaining weight the carpenter needs to earn.",
+            ],
+        ),
+        (
+            "arithmetic/conditional-marginal-discount-policy",
+            "There is a discount of four-fifths on additional books if you buy more than 1.",
+            [
+                "There is discount of four-fifths on additional wheat if you bought more than 1.",
+                "There is a discount of four-fifths on additional books if you bought more than 1.",
+            ],
+        ),
+        (
+            "arithmetic/packaged-offer-with-stated-lot-count",
+            "The supplier was offering the same box for 35 pounds sterling and it had 90 thermoses.",
+            [
+                "The supplier were offering equal box for 35 pounds sterling and it had 90 thermoses.",
+            ],
+        ),
+        (
+            "arithmetic/regular-price-of-offering",
+            "The usual cost of a snowball was 2 dollars.",
+            [
+                "Usual cost of snowball was 2 dollars.",
+            ],
+        ),
+        (
+            "arithmetic/per-lot-saving",
+            "A box of cereal has a £13 discount.",
+            [
+                "Tub of rainwater have £13 discount.",
+                "A box of cereal have a £13 discount.",
+            ],
+        ),
+        (
+            "arithmetic/collected-components-each",
+            "The club observes 17 subways with 50 doors each.",
+            [
+                "The club observe 17 seastars with 50 pieces each.",
+                "The club observes 17 seastars with 50 pieces each.",
+                "The club observe 17 subways with 50 doors each.",
+            ],
+        ),
+        (
+            "arithmetic/weekday-more-quantity",
+            "On Saturday, the writer collected one-half more books than the daily average.",
+            [
+                "On saturday, the writer collected zero halves more seed than daily average.",
+            ],
+        ),
+        (
+            "arithmetic/recipient-plan-with-grouped-and-single-cohorts",
+            "The salesman needs to make notebooks for 40 classes that each had 3 children and a team with 1 child.",
+            [
+                "The salesman need to make beetles for 40 classes that each had 3 angelfish and a team with 1 angelfish.",
+                "The salesman needs to make beetles for 40 classes that each had 3 children and a team with 1 child.",
+            ],
+        ),
+        (
+            "arithmetic/event-multiplier-step-motive-participle",
+            "The expert predicts that each following tornado causes double the number of collapsed trees as the previous one since each one would make the foundation less stable.",
+            [
+                "The expert predict that each following round causes double the number of collapsed trees as the previous one since each one would make foundation fewer stable.",
+                "The expert predicts that each following round causes double the number of collapsed trees as the previous one since each one would make the foundation less stable.",
+            ],
+        ),
+        (
+            "arithmetic/collective-companions-planned",
+            "A trio and 3 mothers decide to bike to the museum.",
+            [
+                "Trio and 3 mothers, decide to bike to desk.",
+                "A trio and 3 mothers decide to bike to the desk.",
+            ],
+        ),
+        (
+            "arithmetic/conjoined-journey-durations",
+            "It took Mary 40 minutes to walk to school and 7 days to ride her tractor to the office.",
+            [
+                "It took Mary 40 semesters to walk to school and 7 days to ride my tractor to office.",
+                "It took Mary 40 minutes to walk to school and 7 days to ride her tractor to office.",
+            ],
+        ),
+        (
+            "arithmetic/per-member-fronted-period-rates",
+            "Each workweek every machine produces 35 files.",
+            [
+                "Each workweek every plank produces 35 files.",
+            ],
+        ),
+        (
+            "arithmetic/completed-performance-with-condition-reason",
+            "In February, the student did 50 situps because she felt sick.",
+            [
+                "On the february, the baby did 50 situps because it feel sick.",
+                "On February, the student did 50 situps because she felt sick.",
+                "In the February, the student did 50 situps because she felt sick.",
+                "In February, the student did 50 situps because she feel sick.",
+            ],
+        ),
+        (
+            "logic-arithmetic/universal-all-have-adjustment",
+            "All students have 1 more pen.",
+            [
+                "All nm have 1 more waitress.",
+            ],
+        ),
+        (
+            "logic-arithmetic/universal-location-exit-impossibility",
+            "Nobody can leave the park.",
+            [
+                "Nobody can leave the bicycle.",
+            ],
+        ),
     ],
 )
 def test_reviewed_premise_rules_accept_valid_and_reject_defective_surfaces(
@@ -573,3 +886,34 @@ def test_gathered_emits_lemmatized_verb_in_daily_rate(reg):
         if isinstance(f, Rate)
     ]
     assert [rate.verb for rate in rates] == ["discard", "gather"]
+
+
+def test_contextual_batch4_premise_boundaries(reg):
+    from rulekit.generation import generate_candidate
+
+    project = load_project(Path("projects/curated"))
+
+    # group-total-of-age: discharges 'They' refers obligation and uses year-unit context
+    age_cand = generate_candidate(project, rule_id="arithmetic/group-total-of-age", seed=51007)
+    assert age_cand.target_status == "matched"
+    assert not age_cand.deficiencies
+    assert any("year" in s for s in age_cand.context_before)
+
+    # measured-content-add-quantity: rejects non-intentional 'conch' in measured-content-resulting-total
+    assert "arithmetic/measured-content-resulting-total" in _matched_rules(
+        "The doctor put enough oregano into the bucket to bring the weight to 50 grams.", reg
+    )
+    assert "arithmetic/measured-content-resulting-total" not in _matched_rules(
+        "The conch put enough oregano into the bucket to bring the weight to 50 grams.", reg
+    )
+
+    # joint-holder-elided-count: contextual generation emits preceding ratio context
+    joint_cand = generate_candidate(project, rule_id="arithmetic/joint-holder-elided-count", seed=1)
+    assert joint_cand.target_status == "matched"
+    assert joint_cand.context_before
+
+    # container-totality-transfer: context_before restricts context_item to transferable_quantity_object
+    tot_cand = generate_candidate(project, rule_id="arithmetic/container-totality-transfer", seed=1)
+    assert tot_cand.target_status == "matched"
+    assert tot_cand.context_before
+    assert not reg.word_in_category("tutorial", "transferable_quantity_object")

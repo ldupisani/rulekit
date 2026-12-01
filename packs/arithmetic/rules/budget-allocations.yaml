@@ -55,6 +55,7 @@ rules:
       finite_form: true
     - slot: fraction
       type: fraction
+      fraction_within_whole: true
     - slot: on
       cat: spend_target_prep
     - slot: purpose
@@ -77,6 +78,7 @@ rules:
     sentence:
     - slot: fraction
       type: fraction
+      fraction_within_whole: true
     - slot: on
       cat: spend_target_prep
     - slot: purpose
@@ -131,6 +133,9 @@ rules:
       finite_form: true
     - slot: fraction
       type: fraction
+      fraction_positive: true
+      fraction_within_whole: true
+      generation_explicit_unit_fraction: true
     - lit: of
     - opt:
       - slot: owner
@@ -171,8 +176,9 @@ rules:
       finite_form: true
     - slot: fraction
       type: fraction
-      fraction_within_whole: true
       fraction_positive: true
+      fraction_within_whole: true
+      generation_explicit_unit_fraction: true
     - lit: of
     - slot: money
       cat: currency

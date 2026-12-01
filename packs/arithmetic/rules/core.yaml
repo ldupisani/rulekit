@@ -1015,7 +1015,7 @@ rules:
     match:
       sentence:
         - {lit: in}
-        - {slot: n, cat: age_measure, counted: true}
+        - {slot: n, cat: age_year_unit, counted: true}
         - {slot: who, type: name}
         - {slot: aux, cat: future_modal}
         - {lit: be}
@@ -1025,11 +1025,12 @@ rules:
         - {lit: as}
         - opt:
             - {slot: appos_det, cat: animate_possessive_determiner}
-            - {slot: appos_role, cat: animate}
+            - {slot: appos_role, cat: person}
         - {slot: std, type: name}
     where:
       - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
       - slot_not_category: {slot: k, cat: predeterminer_multiplier}
+      - slot_not_category: {slot: k, cat: non_comparative_multiplier}
       - distinct: [who, std]
       - absent: {cat: temporal_marker}
     consumes: [n]
@@ -1072,7 +1073,7 @@ rules:
     match:
       sentence:
         - {lit: in}
-        - {slot: n, cat: age_measure, counted: true}
+        - {slot: n, cat: age_year_unit, counted: true}
         - {slot: who, type: name}
         - {slot: aux, cat: future_modal}
         - {lit: be}
@@ -1082,7 +1083,7 @@ rules:
         - {lit: as}
         - opt:
             - {slot: appos_det, cat: animate_possessive_determiner}
-            - {slot: appos_role, cat: animate}
+            - {slot: appos_role, cat: person}
         - {slot: std, type: name}
         - opt:
             - {lit: is}
@@ -1090,6 +1091,7 @@ rules:
     where:
       - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
       - slot_not_category: {slot: k, cat: predeterminer_multiplier}
+      - slot_not_category: {slot: k, cat: non_comparative_multiplier}
       - distinct: [who, std]
     consumes: [n]
     emits:
@@ -2320,13 +2322,13 @@ rules:
     match:
       sentence:
         - {slot: who, type: name}
-        - {slot: verb, cat: possession_state, finite_form: true}
+        - {slot: verb, cat: plain_have_state, finite_form: true}
         - {slot: n, type: number}
         - {slot: dir, cat: count_quantity_delta}
         - {lit: than}
         - {slot: k, type: nonunit_multiplier}
         - {lit: the, consume_skipped: true}
-        - {slot: frame, cat: count_aggregate_noun}
+        - {lit: number}
         - {lit: of}
         - {slot: item, type: plural}
         - {lit: as}
@@ -3355,7 +3357,7 @@ rules:
         - sentence:
             - {slot: context_holder, type: name}
             - {slot: context_verb, cat: possession_state, finite_form: true}
-            - {slot: context_item, type: counted}
+            - {slot: context_item, cat: transferable_quantity_object, counted: true}
           where:
             - number_compatible: [context_holder, context_verb]
       required_fact_counts: {quantity: 1}
@@ -3572,10 +3574,12 @@ rules:
         - {slot: totality, cat: group_total_quantifier, at_start: true}
         - {lit: the, consume_skipped: true}
         - {slot: item, type: plural}
-        - {slot: verb, cat: container_capacity_intransitive_placement_verb, finite_form: true}
+        - {slot: verb, cat: container_fit_verb, finite_form: true}
         - {lit: ".", consume_skipped: true}
     where:
       - number_compatible: [item, verb]
+      - slot_not_category: {slot: item, cat: quantity_location}
+      - slot_not_category: {slot: item, cat: building}
     emits:
       - fact: container_capacity_observation
         content: "{item}"
@@ -4122,7 +4126,7 @@ rules:
         - sentence:
             - {slot: first_person, type: name}
             - {lit: is}
-            - {slot: diff_years, cat: age_measure, counted: true, bare: true}
+            - {slot: diff_years, cat: age_year_unit, counted: true, bare: true}
             - {slot: age_dir, cat: age_comparative}
             - {lit: than}
             - {slot: second_person, type: name}
@@ -4180,7 +4184,7 @@ rules:
         - sentence:
             - {slot: first_person, type: name}
             - {lit: is}
-            - {slot: diff_years, cat: age_measure, counted: true, bare: true}
+            - {slot: diff_years, cat: age_year_unit, counted: true, bare: true}
             - {slot: age_dir, cat: age_comparative}
             - {lit: than}
             - {slot: second_person, type: name}
@@ -4218,7 +4222,7 @@ rules:
         - {slot: n, type: number, value_positive: true}
     where:
       - number_compatible: [who, verb]
-    satisfies: {verb: [subject], n: [quantifies]}
+    satisfies: {who: [refers], verb: [subject], n: [quantifies]}
     consumes: [n]
     emits:
       - fact: group_total
@@ -5669,6 +5673,9 @@ rules:
     where:
       - number_compatible: [who, have]
       - number_compatible: [who, pron, need]
+      - same_category_membership: {slots: [have, need], cat: past_tense_clause_verb}
+    references: {pron: who}
+    satisfies: {have: [subject], need: [subject]}
     consumes: [f]
     emits:
       - fact: relation

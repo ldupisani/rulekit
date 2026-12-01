@@ -25,9 +25,15 @@ categories:
   uncompleted_performance_participle: {parent: verb}
   observed_condition_verb: {parent: verb}
   observed_condition_adjective: {parent: adjective}
+  weekday_temporal_preposition: {parent: progress_temporal_preposition}
+  month_temporal_preposition: {parent: progress_temporal_preposition}
+  third_person_animate_subject_pronoun: {parent: clause_subject_personal_pronoun}
 members:
   observed_condition_verb: [feel, felt, feels]
   observed_condition_adjective: [ill, sick]
+  weekday_temporal_preposition: [on]
+  month_temporal_preposition: [in, during]
+  third_person_animate_subject_pronoun: [he, she, they]
   performance_goal_noun: [goal, quota, target]
   performance_unit: [page, task, exercise]
   daily_goal_descriptor: [daily]
@@ -50,3 +56,5 @@ attribute_compatibility:
   annual_goal_descriptor: [performance_goal_noun, calendar_year_unit]
   minimum_goal_descriptor: [performance_goal_noun]
   performance_goal_context: [performance_goal_noun]
+  weekday_temporal_preposition: [named_weekday]
+  month_temporal_preposition: [named_month, reporting_period_unit]

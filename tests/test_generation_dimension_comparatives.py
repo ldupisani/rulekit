@@ -42,7 +42,7 @@ for word in ("longer", "shorter"):
         (*CORE_MEMBERSHIPS[word], "text_length_comparative", "duration_delta_comparative")
     ))
 CORE_MEMBERSHIPS["longer"] = tuple(sorted(
-    (*CORE_MEMBERSHIPS["longer"], "activity_continuation_marker")
+    (*CORE_MEMBERSHIPS["longer"], "activity_continuation_marker", "duration_extent_comparative")
 ))
 for word in MOVED_WORDS - {"wider"}:
     CORE_MEMBERSHIPS[word] = tuple(sorted(

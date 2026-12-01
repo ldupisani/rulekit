@@ -86,6 +86,7 @@ rules:
       finite_form: true
     - slot: value
       type: fraction
+      fraction_positive: true
     - lit: of
     - lit: a
       consume_skipped: true

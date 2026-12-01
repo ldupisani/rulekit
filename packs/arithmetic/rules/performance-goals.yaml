@@ -251,7 +251,7 @@ variants:
   arguments:
     before:
     - {slot: prep, cat: progress_temporal_preposition, at_start: true}
-    - {slot: day, cat: performance_observation_period, uncounted: true, referential: true, bare_reference_category: named_calendar_period}
+    - {slot: day, cat: performance_observation_period, uncounted: true, referential: true, bare_reference_category: named_calendar_period, determinerless_category: named_calendar_period}
     - {lit: ',', consume_skipped: true}
     period_reference: '{day}'
     predicate: [{slot: perform, cat: past_factual_auxiliary}]
@@ -261,18 +261,26 @@ variants:
     - number_compatible:
       - who
       - perform
+    - attribute_compatible:
+        attribute: prep
+        noun: day
 - id: arithmetic/completed-performance-with-condition-reason
   template: indexed-performance
   arguments:
     before:
     - {slot: prep, cat: progress_temporal_preposition, at_start: true}
-    - {slot: day, cat: performance_observation_period, uncounted: true, referential: true, bare_reference_category: named_calendar_period}
+    - {slot: day, cat: performance_observation_period, uncounted: true, referential: true, bare_reference_category: named_calendar_period, determinerless_category: named_calendar_period}
     - {lit: ',', consume_skipped: true}
     period_reference: '{day}'
     predicate: [{slot: perform, cat: past_factual_auxiliary}]
     consumed: []
     satisfaction: {condition: [subject]}
-    constraints: [{number_compatible: [who, perform]}]
+    constraints:
+    - {number_compatible: [who, perform]}
+    - {attribute_compatible: {attribute: prep, noun: day}}
+    - {number_compatible: [experiencer, condition]}
+    - {number_compatible: [who, experiencer]}
+    - {bound_requires_category: {bound: who, bound_cat: person, slot: experiencer, cat: third_person_animate_subject_pronoun}}
     tail:
     - {lit: because}
     - {slot: experiencer, cat: clause_subject_personal_pronoun}

@@ -202,6 +202,10 @@ def _realize(
         (p.owner_matches.owner, p.owner_matches.possessed)
         for p in _generation_predicates(rule) if p.owner_matches is not None
     )
+    partitive_pairs = tuple(
+        (p.partitive_compatible.measure, p.partitive_compatible.substance)
+        for p in _generation_predicates(rule) if p.partitive_compatible is not None
+    )
     unbound_optional_paths = _unbound_optional_paths(rule, seq)
     proportional_delta_requirements = _proportional_delta_requirements(rule)
     category_membership_requirements = (
@@ -498,6 +502,7 @@ def _realize(
                 same_surface_groups=same_surface_groups,
                 owner_match_requirements=owner_match_requirements,
                 reference_bindings=tuple(rule.references.items()),
+                partitive_pairs=partitive_pairs,
             )
             if path == structural_literal_path:
                 domain = [

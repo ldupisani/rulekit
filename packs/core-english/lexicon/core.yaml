@@ -3087,10 +3087,14 @@ entries:
     - verb
     verb:
       lemma: feed
-  feel: {senses: [verb]}
+  feel: {senses: [verb], number: plural}
   feels:
     senses:
     - verb
+    number: singular
+    verb:
+      lemma: feel
+      number: singular
   fell:
     senses:
     - verb
@@ -3547,7 +3551,7 @@ entries:
     senses:
     - noun
     plural: goldfish
-  gone: {senses: [verb], verb: {lemma: go}}
+  gone: {senses: [verb], verb: {lemma: go, past_participle: true}}
   good:
     senses:
     - adjective
@@ -5367,9 +5371,9 @@ entries:
     senses:
     - noun
   object: {senses: [noun], plural: objects}
-  observe: {senses: [verb]}
+  observe: {senses: [verb], number: plural}
   observed: {senses: [verb], verb: {lemma: observe}}
-  observes: {senses: [verb], verb: {lemma: observe}}
+  observes: {senses: [verb], number: singular, verb: {lemma: observe, number: singular}}
   observing: {senses: [verb], verb: {lemma: observe}}
   obtain: {senses: [verb]}
   obtained: {senses: [verb], verb: {lemma: obtain}}
@@ -6142,11 +6146,19 @@ entries:
   predict:
     senses:
     - verb
+    number: plural
   predicted:
     senses:
     - verb
     verb:
       lemma: predict
+  predicts:
+    senses:
+    - verb
+    number: singular
+    verb:
+      lemma: predict
+      number: singular
   pregnant:
     senses:
     - adjective
