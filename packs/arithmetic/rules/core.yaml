@@ -4788,12 +4788,12 @@ rules:
     generation_context:
       before:
         - sentence:
-            - {slot: context_owner, type: entity, referential: true, bare_reference_category: bare_entity_reference}
-            - {slot: context_verb, cat: possession_state, finite_form: true}
+            - {slot: context_owner, type: entity, common_noun_cat: intentional_agent, referential: true, bare_reference_category: bare_entity_reference}
+            - {slot: context_verb, cat: plain_have_state, finite_form: true}
             - {lit: a, consume_skipped: true}
             - {slot: context_place, cat: quantity_location, number: singular}
             - {lit: with}
-            - {slot: context_item, type: plural}
+            - {slot: context_item, cat: inventory_item, uncounted: true, number: plural}
           where:
             - number_compatible: [context_owner, context_verb]
       required_fact_counts: {partition_quantity: 2}
@@ -4810,12 +4810,12 @@ rules:
         - {slot: n, type: number, at_start: true}
         - {lit: of}
         - {slot: coll, cat: plural_object_pronoun}
-        - {slot: first_verb, cat: copula}
+        - {slot: first_verb, cat: copula, finite_form: true}
         - {slot: first_attr, cat: color_attribute}
         - {lit: and}
         - {lit: there}
-        - {slot: second_verb, cat: copula}
-        - {slot: f, type: fraction, fraction_positive: true}
+        - {slot: second_verb, cat: copula, finite_form: true}
+        - {slot: f, type: fraction, fraction_positive: true, word_fraction_within_whole: true}
         - {slot: dir, cat: count_quantity_delta}
         - {lit: of}
         - {slot: coll_again, cat: plural_object_pronoun}
@@ -4823,6 +4823,7 @@ rules:
         - {slot: second_attr, cat: color_attribute}
     where:
       - same_lemma: [first_verb, second_verb]
+      - same_category_membership: {slots: [first_verb, second_verb], cat: past_tense_clause_verb}
       - same_number: [n, first_verb]
       - proportional_delta_compatible: {fraction: f, direction: dir, direction_cat: delta}
       - distinct: [first_attr, second_attr]

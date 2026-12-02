@@ -117,7 +117,6 @@ templates:
       reference:
       - opt:
         - {slot: who, type: entity, common_noun_cat: contribution_recipient, referential: true}
-        - opt: [lit: had]
         - {slot: need, cat: infinitival_requirement_predicate, finite_form: true}
         - {slot: infinitive, cat: infinitival_marker}
         - {slot: change, cat: contribution_change_verb, bare_form: true}
@@ -127,6 +126,7 @@ templates:
       satisfaction: {represent: [subject], need: [subject], change: [subject], infinitive: [object]}
       constraints:
       - {number_compatible: [who, need]}
+      - same_category_membership: {slots: [represent, need], cat: past_tense_clause_verb}
       - bound_requires_category:
           bound: change
           bound_cat: financial_source_activity
@@ -137,6 +137,11 @@ templates:
           bound_cat: currency_quantity_attribute
           slot: source
           cat: funding_source
+      - bound_requires_category:
+          bound: source
+          bound_cat: funding_source
+          slot: attribute
+          cat: currency_quantity_attribute
     rule:
       description: A named source accounts for a fraction of the as-yet-unassigned part of a closed contribution
         target.
@@ -159,6 +164,11 @@ templates:
         parameter: satisfaction
       where:
       - {number_compatible: [source, represent]}
+      - bound_requires_category:
+          bound: source
+          bound_cat: animal
+          slot: source
+          cat: edible_quantity_object
       - parameter: constraints
       emits:
       - {fact: batch_evidence, kind: contribution-remainder-fraction, entity: '{who.optional}', measure: {parameter:

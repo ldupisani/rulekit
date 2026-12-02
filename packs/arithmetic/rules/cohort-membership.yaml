@@ -12,7 +12,9 @@ rules:
     - {slot: each, cat: distributive_quantifier}
     - {slot: group, cat: membership_collective, number: singular, uncounted: true, bare: true}
     - {lit: '.', consume_skipped: true}
-  where: [{number_compatible: [members, be]}]
+  where:
+  - {number_compatible: [members, be]}
+  - {slot_not_category: {slot: group, cat: fixed_size_social_group}}
   bindings: {be: {subject: members}, each: {collection: group}, prep: {anchor: members, object: group}}
   consumes: [members]
   emits:

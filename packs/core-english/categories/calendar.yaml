@@ -219,6 +219,7 @@ members:
   - destroyed
   - discarded
   - doubled
+  - downloaded
   - earned
   - eliminated
   - finished

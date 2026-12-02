@@ -420,6 +420,7 @@ templates:
       consumes: [share, peers]
       satisfies: {share: [subject]}
       references: {owner: who, other_owner: who}
+      agreement: [{number_compatible: [who, have]}]
     rule:
       phase: read
       description: Keep a counted group and one named recipient attached to the stock holder.
@@ -430,11 +431,12 @@ templates:
         - {lit: with}
         - {parameter: peers}
         - {lit: and}
-        - {slot: other_owner, cat: possessive_determiner}
+        - {slot: other_owner, cat: third_person_animate_possessive_determiner}
         - {slot: role, cat: personal_relation_role, uncounted: true, number: singular}
         - {lit: ',', consume_skipped: true}
         - {slot: named, type: name}
         - {lit: '.', consume_skipped: true}
+      where: {parameter: agreement}
       emits:
       - {parameter: stock}
       - {fact: batch_evidence, kind: distribution-population, entity: '{who}', measure: '{peers}',
@@ -588,10 +590,11 @@ variants:
     - {slot: share, cat: allocation_verb, finite_form: true}
     - {slot: items, cat: plural_object_pronoun}
     peers:
-    - {slot: owner, cat: possessive_determiner}
+    - {slot: owner, cat: third_person_animate_possessive_determiner}
     - {slot: peers, cat: person, counted: true}
     shared_items: '{items}'
     satisfies: {share: [subject, dobj], items: [refers]}
+    agreement: [{number_compatible: [who, share]}]
 
 - id: arithmetic/active-provision-of-item
   template: active-provision

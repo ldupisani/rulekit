@@ -40,12 +40,12 @@ rules:
       cat: copula
     - slot: m
       type: number
-      value_min: 0
+      value_positive: true
     - lit: ':'
       consume_skipped: true
     - slot: n
       type: number
-      value_min: 0
+      value_positive: true
     - lit: .
       consume_skipped: true
   emits:
@@ -116,12 +116,12 @@ rules:
       bare: true
     - slot: m
       type: number
-      value_min: 0
+      value_positive: true
     - lit: ':'
       consume_skipped: true
     - slot: n
       type: number
-      value_min: 0
+      value_positive: true
     - lit: .
       consume_skipped: true
   emits:
@@ -340,12 +340,12 @@ rules:
       cat: copula
     - slot: m
       type: number
-      value_min: 0
+      value_positive: true
     - lit: ':'
       consume_skipped: true
     - slot: n
       type: number
-      value_min: 0
+      value_positive: true
     - lit: .
       consume_skipped: true
   emits:
@@ -412,12 +412,12 @@ rules:
       cat: copula
     - slot: m
       type: number
-      value_min: 0
+      value_positive: true
     - lit: ':'
       consume_skipped: true
     - slot: n
       type: number
-      value_min: 0
+      value_positive: true
     - lit: .
       consume_skipped: true
   emits:

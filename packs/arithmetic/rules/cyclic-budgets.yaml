@@ -72,7 +72,7 @@ templates:
   inactive-period-saving-plan:
     parameters:
       copula_tokens: [{slot: copula, cat: copula}]
-      satisfaction: {}
+      satisfaction: {save_inf: [object]}
     rule:
       description: A relative clause identifies the periods without the activity as the saving window, not the active periods.
       match:
@@ -87,11 +87,12 @@ templates:
           - {lit: not}
           - {slot: playing, cat: recurring_activity_verb, present_participle: true}
           - {slot: activity, cat: recurring_activity_noun, uncounted: true}
-          - {lit: to}
+          - {slot: save_inf, cat: infinitival_marker}
           - {slot: save, cat: resource_accumulation_verb, bare_form: true}
           - opt: [{slot: up, cat: accumulation_particle}]
       where: [{number_compatible: [who, want]}, {number_compatible: [subject, copula]}]
       consumes: [want, use, playing, save, copula]
+      references: {subject: who}
       satisfies: {parameter: satisfaction}
       emits:
         - {fact: batch_evidence, kind: inactive-saving-plan, entity: '{who}', measure: '{periods}', container: '{activity}', value: 0, position: '{periods.uid}'}
@@ -361,7 +362,7 @@ variants:
     template: inactive-period-saving-plan
     arguments:
       copula_tokens: [{slot: copula, cat: contracted_copula_clitic}]
-      satisfaction: {copula: [owner, owned]}
+      satisfaction: {copula: [owner, owned], save_inf: [object]}
   - id: arithmetic/inactive-period-saving-plan-explicit-copula
     template: inactive-period-saving-plan
 ask_variants:

@@ -61,6 +61,7 @@ rules:
 templates:
   accumulated-tenure:
     parameters:
+      who_cat: intentional_agent
       predicate:
       - {slot: act, cat: accumulated_activity_verb, finite_form: true}
       agreement: [{number_compatible: [who, act]}]
@@ -84,8 +85,8 @@ templates:
       phase: read
       match:
         sentence:
-        - opt: [{slot: owner, cat: possessive_determiner, at_start: true}]
-        - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
+        - opt: [{slot: owner, cat: third_person_animate_possessive_determiner, at_start: true}]
+        - {slot: who, type: entity, common_noun_cat: {parameter: who_cat}, referential: true}
         - {parameter: predicate}
         - {lit: for, consume_skipped: true}
         - {parameter: duration}
@@ -168,9 +169,10 @@ variants:
   template: accumulated-tenure
   arguments:
     predicate: &occupation
-    - {slot: act, cat: singular_copula}
+    - {slot: act, cat: past_copula, finite_form: true}
     - {lit: [a, an], consume_skipped: true}
     - {slot: role, cat: situated_role, number: singular, uncounted: true, bare: true}
+    who_cat: person
     role: '{role}'
     senses: [act, role, amount]
     comparison: []
@@ -182,7 +184,9 @@ variants:
 - id: arithmetic/relative-occupation-tenure
   template: accumulated-tenure
   arguments:
+    who_cat: person
     predicate: *occupation
+    agreement: [{number_compatible: [who, act]}, {slot_not_category: {slot: standard, cat: organization}}]
     role: '{role}'
     senses: [act, role, amount]
     consumes: [act, role, amount, direction]

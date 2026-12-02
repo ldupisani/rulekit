@@ -1551,6 +1551,140 @@ def _matched_rules(sentence: str, reg) -> set[str]:
                 "On Sunday, 35 cars pass the thermos.",
             ],
         ),
+        # --- Batch 8 reviewed premise boundaries (15 rules + inactive-period-saving-plan & absent-proportion below) ---
+        (
+            "arithmetic/temporary-departure-for-response",
+            "The housewife next went to answer the door.",
+            [
+                "The housewife next went to answered door.",
+                "The housewife next went to answer door.",
+                "The housewife next went to answered the door.",
+            ],
+        ),
+        (
+            "arithmetic/initial-stock-for-mixed-roster",
+            "The coach starts with 16 rolls to share with her 2 seniors and her brother, Cato.",
+            [
+                "The coach start with 16 rolls to share with her 2 seniors and her brother, Cato.",
+            ],
+        ),
+        (
+            "arithmetic/resumed-account-activity-deictic",
+            "The waitress continued inspecting the batch yesterday.",
+            [
+                "The ant continues inspecting the restaurant yesterday.",
+                "The waitress continues inspecting the batch yesterday.",
+                "The ant continued inspecting the batch yesterday.",
+                "The waitress continued inspecting the restaurant yesterday.",
+                "The waitress continues writing the collection today.",
+            ],
+        ),
+        (
+            "arithmetic/distributed-supplemental-receipt",
+            "6 mums each gave John a $60 bonus because of the storm.",
+            [
+                "6 mums each gave John $60 bonus because of pillowcase.",
+                "6 mums each gave the dog a $60 bonus.",
+            ],
+        ),
+        (
+            "arithmetic/members-in-each-cohort",
+            "There are 36 grandfathers in every team.",
+            [
+                "There are 36 grandfathers in every duo.",
+                "There are 36 grandfathers in every couple.",
+            ],
+        ),
+        (
+            "arithmetic/maximum-day-postposed-count",
+            "In the week, most trains pass it on thursday - 11.",
+            [
+                "In the week, most sharpeners travels its on thursday - 11.",
+                "In the week, most trains passes it on thursday - 11.",
+                "In the week, most trains travel it on thursday - 11.",
+                "In the week, most trains pass its on thursday - 11.",
+            ],
+        ),
+        (
+            "arithmetic/named-holder-ratio",
+            "The ratio of pakoras that the class had compared to that which the hamster had is 8: 5.",
+            [
+                "The ratio of pakoras that the class had compared to that which the hamster had is 8: 0.",
+                "The ratio of pakoras that the class had compared to that which the hamster had is 0: 5.",
+            ],
+        ),
+        (
+            "arithmetic/population-comparison-context",
+            "17 carpenters are comparing their height based on their contract.",
+            [
+                "17 carpenters is comparing its height based on her contract.",
+                "17 carpenters are comparing its height based on their contract.",
+                "17 carpenters are comparing their height based on her contract.",
+            ],
+        ),
+        (
+            "arithmetic/nominal-change-remainder-contribution",
+            "The bread makes up one-fourth of the remaining gain the husband needs to gain.",
+            [
+                "The grant makes up one-fourth of the remaining gain the husband had needed to gain.",
+                "The bread makes up one-fourth of the remaining gain the husband had needed to gain.",
+                "The grant makes up one-fourth of the remaining gain the husband needs to gain.",
+                "The puppy makes up one-fourth of the remaining gain the husband needs to gain.",
+            ],
+        ),
+        (
+            "arithmetic/handled-count-event",
+            "The conveyor drops 6 scrapbooks.",
+            [
+                "The conveyor drop 6 scrapbooks.",
+            ],
+        ),
+        (
+            "arithmetic/relative-occupation-tenure",
+            "Her buyer was a waitress for 28 years more than the nurse.",
+            [
+                "Its buyer is a waitress for 28 years more than the company.",
+                "Her buyer is a waitress for 28 years more than the nurse.",
+                "Her buyer was a waitress for 28 years more than the company.",
+            ],
+        ),
+        (
+            "arithmetic/uniform-section-extent",
+            "Each chapter has 6 minutes.",
+            [
+                "Each chapter own 6 minutes.",
+                "Each chapter owns 6 minutes.",
+                "Each chapter have 6 minutes.",
+            ],
+        ),
+        (
+            "arithmetic/path-gap-and-exit-word-word",
+            "After the second turn the car travels a little further and at the third turn the car immediately exits the tunnel.",
+            [
+                "After the second turn the car drove little further and at the second turn the truck immediately exit tunnel.",
+                "After the second turn the car travels a little further and at the second turn the car immediately exits the tunnel.",
+                "After the second turn the car travels a little further and at the third turn the truck immediately exits the tunnel.",
+                "After the second turn the car travels a little further and at the third turn the car immediately exit the tunnel.",
+                "After the second turn the car travels a little further and at the third turn the car immediately exits tunnel.",
+            ],
+        ),
+        (
+            "arithmetic/basket-unit-quotes-1",
+            "Mary charged 1 cent for a print.",
+            [
+                "Mary charged 1 cent for print.",
+                "Mary charged 0 cents for a print.",
+            ],
+        ),
+        (
+            "arithmetic/partition-cardinal-proportional-delta",
+            "13 of them are beige, and there are 25% more of them in violet.",
+            [
+                "13 of them are beige, and there were ninety thirds more of them in violet.",
+                "13 of them are beige, and there are ninety thirds more of them in violet.",
+                "13 of them are beige, and there were 25% more of them in violet.",
+            ],
+        ),
     ],
 )
 def test_reviewed_premise_rules_accept_valid_and_reject_defective_surfaces(
@@ -1763,6 +1897,64 @@ def test_batch7_dated_weather_expletive_it_and_strict_roundtrips(reg):
         "arithmetic/measured-mixture-relative-composition",
         "arithmetic/quoted-sale-price",
         "arithmetic/dated-location-throughput",
+    ):
+        cand = generate_candidate(project, rule_id=rule_id, seed=42, generation_mode="strict")
+        assert cand.target_status == "matched", (rule_id, cand.sentence)
+        assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)
+
+
+def test_batch8_saving_plan_obligations_and_strict_roundtrips(reg):
+    from rulekit.generation import generate_candidate
+
+    project = load_project(Path("projects/curated"))
+
+    # inactive-period-saving-plan discharges 'he' refers and infinitival 'to' object with bare 'days' allowed
+    res = solve("The dad intends to use days he's not playing tennis to save up.", reg)
+    assert "arithmetic/inactive-period-saving-plan" in {
+        r.match.rule.id for r in res.document.rule_results[0]
+    }
+    assert not res.deficiencies()
+
+    # absent-proportion rejects improper/whole fractions and generates explicit unit fractions
+    assert "arithmetic/absent-proportion" in _matched_rules(
+        "One fifth of passengers were absent.", reg
+    )
+    assert "arithmetic/absent-proportion" not in _matched_rules(
+        "Two halves of passengers were absent.", reg
+    )
+
+    # distributed-supplemental-receipt only binds optional reason on non-inventory referential nouns
+    for bad_reason_sent in (
+        "6 mums each gave John a $60 bonus because of pillowcase.",
+        "6 mums each gave John a $60 bonus because of the pillowcase.",
+    ):
+        doc = run_document([analyze(bad_reason_sent, reg)], reg)
+        d_matches = [
+            r.match
+            for r in doc.rule_results[0]
+            if r.match.rule.id == "arithmetic/distributed-supplemental-receipt"
+        ]
+        assert all("reason" not in m.slots for m in d_matches), bad_reason_sent
+
+    # All 17 Batch 8 rules generate strict candidates cleanly with zero deficiencies.
+    for rule_id in (
+        "arithmetic/temporary-departure-for-response",
+        "arithmetic/initial-stock-for-mixed-roster",
+        "arithmetic/resumed-account-activity-deictic",
+        "arithmetic/distributed-supplemental-receipt",
+        "arithmetic/members-in-each-cohort",
+        "arithmetic/maximum-day-postposed-count",
+        "arithmetic/named-holder-ratio",
+        "arithmetic/population-comparison-context",
+        "arithmetic/absent-proportion",
+        "arithmetic/inactive-period-saving-plan",
+        "arithmetic/nominal-change-remainder-contribution",
+        "arithmetic/handled-count-event",
+        "arithmetic/relative-occupation-tenure",
+        "arithmetic/uniform-section-extent",
+        "arithmetic/path-gap-and-exit-word-word",
+        "arithmetic/basket-unit-quotes-1",
+        "arithmetic/partition-cardinal-proportional-delta",
     ):
         cand = generate_candidate(project, rule_id=rule_id, seed=42, generation_mode="strict")
         assert cand.target_status == "matched", (rule_id, cand.sentence)

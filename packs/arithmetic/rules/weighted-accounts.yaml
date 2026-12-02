@@ -1204,17 +1204,21 @@ templates:
           type: entity
           common_noun_cat: collection_agent
           referential: true
+        - lit: [a, an]
+          consume_skipped: true
         - slot: amount
           cat: currency_unit
           counted: true
           bare: true
+          value_positive: true
         - slot: adjustment
           cat: supplemental_receipt_noun
           uncounted: true
           bare: true
+          number: singular
         - opt:
           - {slot: marker, cat: explicit_cause_preposition}
-          - {slot: reason, type: noun, uncounted: true}
+          - {slot: reason, type: noun, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun}
         - lit: .
           consume_skipped: true
       emits:
@@ -1238,6 +1242,12 @@ templates:
         parameter: satisfaction
       where:
       - parameter: giver_agreement
+      - slot_not_category:
+          slot: recipient
+          cat: animal
+      - slot_not_category:
+          slot: reason
+          cat: inventory_item
       bindings:
         parameter: role_bindings
 variants:

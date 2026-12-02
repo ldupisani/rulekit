@@ -5,7 +5,7 @@ rules:
   question_assumption: true
   match:
     sentence:
-    - {slot: fraction, type: fraction, at_start: true}
+    - {slot: fraction, type: fraction, fraction_proper: true, generation_explicit_unit_fraction: true, at_start: true}
     - opt:
       - {lit: of, consume_skipped: true}
       - {slot: members, cat: person, uncounted: true, number: plural}

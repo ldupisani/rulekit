@@ -54,15 +54,15 @@ rules:
     - slot: most
       cat: flow_maximum_quantifier
     - slot: item
-      cat: flowing_countable
+      cat: self_propelled_flow_unit
       uncounted: true
       bare: true
       number: plural
     - slot: act
-      cat: quantity_flow_action
+      cat: transitive_location_flow_action
       finite_form: true
     - slot: it
-      cat: nonpersonal_actor_anaphor
+      cat: expletive_pronoun
     - lit: on
       consume_skipped: true
     - slot: day
@@ -99,7 +99,10 @@ rules:
     - refers
     amount:
     - quantifies
-  where: []
+  where:
+  - number_compatible:
+    - item
+    - act
   description: Preserve the location, item, named days and comparison or approximation in a complete finite 
     calendar account.
 - id: arithmetic/elliptic-relative-day-quantities

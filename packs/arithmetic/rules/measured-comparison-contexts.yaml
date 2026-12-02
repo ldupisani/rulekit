@@ -8,14 +8,16 @@ rules:
       cat: person
       counted: true
       bare: true
+      value_min: 2
       at_start: true
     - slot: be
-      cat: copula
+      cat: plural_copula
+      finite_form: true
     - slot: act
       cat: comparison_activity_verb
       present_participle: true
     - slot: owner
-      cat: possessive_determiner
+      cat: plural_possessive_determiner
     - slot: property
       cat: comparison_property_noun
       uncounted: true
@@ -24,12 +26,16 @@ rules:
     - lit: on
       consume_skipped: true
     - slot: owner2
-      cat: possessive_determiner
+      cat: plural_possessive_determiner
     - slot: basis
       type: noun
       uncounted: true
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible:
+    - group
+    - be
   emits:
   - fact: batch_evidence
     kind: comparison-population

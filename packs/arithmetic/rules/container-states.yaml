@@ -68,9 +68,13 @@ rules:
     - slot: target
       cat: response_target
       uncounted: true
-      bare: true
+      referential: true
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible:
+    - who
+    - go
   emits:
   - fact: batch_evidence
     kind: content-container-transition

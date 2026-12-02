@@ -149,20 +149,22 @@ templates:
         container: '{work}', marker: '{more}', verb: '{continue_action}'}
       disambiguates: [action, remainder, section, proceed, continue_action, more, sections, work, {parameter: clock_senses}]
   uniform-section-extent:
-    parameters: {predicate: possession_state, unit: section_extent_unit}
+    parameters: {predicate: plain_have_state, unit: section_extent_unit}
     rule:
       independent_clause: true
       question_assumption: true
       match:
         sentence:
         - {slot: each, cat: distributive_quantifier, at_start: true}
-        - {slot: section, cat: counted_work_section, uncounted: true, bare: true}
+        - {slot: section, cat: counted_work_section, uncounted: true, bare: true, number: singular}
         - opt:
           - {lit: in, consume_skipped: true}
           - {slot: work, cat: sectioned_work, uncounted: true, bare: true}
         - {slot: predicate, cat: {parameter: predicate}, finite_form: true}
-        - {slot: extent, cat: {parameter: unit}, counted: true, bare: true}
+        - {slot: extent, cat: {parameter: unit}, counted: true, bare: true, value_positive: true}
         - {lit: ., consume_skipped: true}
+      where:
+      - number_compatible: [section, predicate]
       satisfies: {each: [collection], predicate: [subject]}
       consumes: [each, section, work, predicate, extent]
       emits:

@@ -265,9 +265,12 @@ entries:
   answer:
     senses:
     - verb
+    number: plural
   answered:
     senses:
     - verb
+    verb:
+      lemma: answer
   answers:
     senses:
     - verb
@@ -2604,6 +2607,7 @@ entries:
   drop:
     senses:
     - verb
+    number: plural
   dropped: {senses: [verb], verb: {lemma: drop}}
   dropping:
     senses:
@@ -2940,11 +2944,13 @@ entries:
   exit:
     senses:
     - verb
+    number: plural
     verb:
       lemma: exit
   exits:
     senses:
     - verb
+    number: singular
     verb:
       lemma: exit
   expense:

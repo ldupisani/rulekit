@@ -1362,9 +1362,10 @@ def _check_where(
                     continue
                 if isinstance(unit, tuple):
                     return False
-                memberships.append(
-                    _unit_in_category(unit, agreement.cat, reg)
-                )
+                in_cat = _unit_in_category(unit, agreement.cat, reg)
+                if not in_cat and (perfect_aux := unit.features.get("perfect_auxiliary")):
+                    in_cat = reg.word_in_category(perfect_aux, agreement.cat)
+                memberships.append(in_cat)
             if len(memberships) >= 2 and len(set(memberships)) > 1:
                 return False
         if pred.number_compatible is not None:

@@ -462,6 +462,7 @@ templates:
       - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
       last_who:
       - {slot: last_who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+      vehicle_match: []
     rule:
       phase: read
       description: Ordered route evidence with explicit checkpoints, distances and terminal boundaries.
@@ -471,8 +472,9 @@ templates:
         - {slot: point, cat: path_checkpoint, qualified: true, qualifier_cat: holder_ordinal, uncounted: true,
             referential: true, number: singular}
         - {parameter: who}
-        - {slot: travel, cat: path_travel_verb}
+        - {slot: travel, cat: path_travel_verb, finite_form: true}
         - opt:
+          - {lit: a, consume_skipped: true}
           - {slot: small, cat: path_small_descriptor}
         - {slot: further, cat: path_further_adverb}
         - {lit: and}
@@ -481,9 +483,16 @@ templates:
             true, referential: true, number: singular}
         - {parameter: last_who}
         - {slot: immediate, cat: path_immediate_adverb}
-        - {slot: exit, cat: path_exit_verb}
-        - {slot: site, cat: path_site, bare: true, uncounted: true}
+        - {slot: exit, cat: path_exit_verb, finite_form: true}
+        - {slot: site, cat: path_site, bare: true, uncounted: true, referential: true}
         - {lit: ., consume_skipped: true}
+      where:
+      - number_compatible: [who, travel]
+      - number_compatible: [last_who, exit]
+      - same_category_membership: {slots: [travel, exit], cat: past_tense_clause_verb}
+      - same_lemma: [point, terminal]
+      - distinct_measure: [point, terminal]
+      - parameter: vehicle_match
       consumes: []
       satisfies:
         who:
@@ -679,6 +688,8 @@ variants:
     - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
     last_who:
     - {slot: last_who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+    vehicle_match:
+    - same_lemma: [who, last_who]
 - id: arithmetic/path-gap-and-exit-word-word-reference01
   template: path-gap-and-exit-word-word
   arguments:

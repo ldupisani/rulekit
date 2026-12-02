@@ -125,6 +125,7 @@ templates:
       period_tokens:
       - slot: period
         cat: reporting_time_marker
+      extra_where: []
     rule:
       description: A continued activity belongs to one identified account and relative reporting period.
       match:
@@ -142,7 +143,7 @@ templates:
           present_participle: true
         - slot: account
           type: entity
-          common_noun_cat: quantity_account
+          common_noun_cat: named_quantity_account
           referential: true
         - parameter: period_tokens
         - lit: .
@@ -169,6 +170,23 @@ templates:
       - number_compatible:
         - who
         - continued
+      - slot_not_category:
+          slot: who
+          cat: animal
+      - slot_not_category:
+          slot: account
+          cat: geographic_area
+      - bound_requires_category:
+          bound: activity
+          bound_cat: text_creation_action
+          slot: account
+          cat: text_account
+      - bound_requires_category:
+          bound: activity
+          bound_cat: consumption_account_activity
+          slot: account
+          cat: inventory_account
+      - parameter: extra_where
   resumed-account-work:
     parameters:
       period_tokens:
@@ -1099,6 +1117,12 @@ variants:
     period_tokens:
     - slot: period
       cat: reporting_time_marker
+    extra_where:
+    - bound_requires_category:
+        bound: period
+        bound_cat: past_day_marker
+        slot: continued
+        cat: past_tense_clause_verb
 - id: arithmetic/resumed-account-activity-current
   template: resumed-account-activity
   arguments:
