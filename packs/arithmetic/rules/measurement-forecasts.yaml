@@ -111,7 +111,7 @@ templates:
       opening: []
       subject: {slot: who, type: entity, common_noun_cat: measurement_subject, referential: true, bare: true, at_start: true}
       frame: []
-      form: {slot: change, cat: measurement_change_verb, finite_form: true}
+      form: {slot: change, cat: measured_amount_change_verb, finite_form: true}
       cause: ""
       action: ""
       consumes: [change, amount]
@@ -131,14 +131,15 @@ templates:
         - {parameter: subject}
         - {parameter: frame}
         - {parameter: form}
-        - {slot: amount, cat: mass_unit, counted: true, bare: true}
+        - {slot: amount, cat: mass_unit, counted: true, bare: true, value_positive: true}
         - {lit: per}
         - {slot: period, cat: duration_measure, uncounted: true, bare: true}
         - {lit: until}
+        - {lit: the, consume_skipped: true}
         - opt:
           - {slot: day, cat: event_date_anchor, uncounted: true, bare: true}
           - {lit: of}
-        - {lit: the, consume_skipped: true}
+          - {lit: the, consume_skipped: true}
         - {slot: event, cat: scheduled_event, uncounted: true, bare: true}
         - {lit: '.', consume_skipped: true}
       emits:
@@ -166,7 +167,7 @@ variants:
     - {slot: cause, cat: specification_infinitive_cause, finite_form: true}
     - {slot: recipient, cat: singular_animate_object_pronoun}
     - {lit: to}
-    form: {slot: change, cat: measurement_change_verb, bare_form: true}
+    form: {slot: change, cat: measured_amount_change_verb, bare_form: true}
     cause: '{plan}'
     action: '{cause}'
     consumes: [be, cause, change, amount]
@@ -185,7 +186,7 @@ variants:
     - {lit: that}
     - {slot: cause, cat: specification_bare_cause, finite_form: true}
     - {slot: recipient, cat: singular_animate_object_pronoun}
-    form: {slot: change, cat: measurement_change_verb, bare_form: true}
+    form: {slot: change, cat: measured_amount_change_verb, bare_form: true}
     cause: '{plan}'
     action: '{cause}'
     consumes: [be, cause, change, amount]
@@ -205,7 +206,7 @@ variants:
     - {slot: cause, cat: specification_result_predicate, finite_form: true}
     - {lit: in}
     - {slot: recipient, cat: singular_animate_object_pronoun}
-    form: {slot: change, cat: measurement_change_verb, present_participle: true}
+    form: {slot: change, cat: measured_amount_change_verb, present_participle: true}
     cause: '{plan}'
     action: '{cause}'
     consumes: [be, cause, change, amount]
@@ -241,12 +242,12 @@ variants:
 - id: arithmetic/action-prefaced-measured-rate
   template: measured-rate-to-event
   arguments:
-    subject: {slot: who, type: entity, common_noun_cat: measurement_subject, referential: true, bare: true}
+    subject: {slot: who, type: entity, common_noun_cat: person, referential: true, bare: true}
     opening:
     - {slot: link, cat: intervention_means_preposition, at_start: true}
     - {slot: action, cat: measured_change_intervention_action, present_participle: true}
-    - {slot: owner, cat: possessive_determiner}
-    - {slot: means, cat: specification_noun, uncounted: true}
+    - {slot: owner, cat: third_person_animate_possessive_determiner}
+    - {slot: means, cat: dietary_specification_noun, uncounted: true}
     - opt: [{lit: ',', consume_skipped: true}]
     cause: '{means}'
     action: '{action}'

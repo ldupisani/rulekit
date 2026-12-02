@@ -8,8 +8,17 @@ categories:
     - vehicle
     - person
     - inventory_item
+  self_propelled_flow_unit:
+    parent: flowing_countable
+    includes:
+    - vehicle
+    - person
+    notes: Mobile agents (vehicles and people) that can pass a location on their own.
   quantity_flow_action:
     parent: verb
+  transitive_location_flow_action:
+    parent: quantity_flow_action
+    notes: Flow verbs that take a direct location object without a preposition ("pass the mall"); excludes intransitive-through verbs such as "travel".
   flow_maximum_quantifier:
     parent: quantifier
   flow_intensity_adverb:
@@ -28,6 +37,10 @@ members:
   - travel
   - travels
   - traveled
+  transitive_location_flow_action:
+  - pass
+  - passes
+  - passed
   flow_maximum_quantifier:
   - most
   flow_intensity_adverb:

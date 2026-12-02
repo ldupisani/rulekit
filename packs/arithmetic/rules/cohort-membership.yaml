@@ -42,6 +42,7 @@ templates:
       where:
       - {number_compatible: [group, have, other_have]}
       - {same_surface: [have, other_have]}
+      - {slot_not_category: {slot: group, cat: fixed_size_social_group}}
       - {parameter: agreement}
       - {parameter: same_members}
       bindings: {have: {subject: group, dobj: members}, other_have: {subject: other, dobj: count}}

@@ -60,7 +60,7 @@ members:
   planned_activity_context: [project, task, assignment]
   operational_activity_context: [machine, station]
   activity_context_descriptor: [main, primary, secondary, first, second, third, fourth]
-  scoped_activity_participle: [working, operating]
+  scoped_activity_participle: [working]
   activity_context_preposition: [at, on, in, for, with]
   responsibility_role:
   - turn

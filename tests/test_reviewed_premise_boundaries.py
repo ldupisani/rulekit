@@ -1409,6 +1409,148 @@ def _matched_rules(sentence: str, reg) -> set[str]:
                 "The second grandpa gained 70 metres less than the first.",
             ],
         ),
+        # --- Batch 7 reviewed premise boundaries (15 rules + dated-weather-input below) ---
+        (
+            "arithmetic/additional-initial-payment-light-verb",
+            "The hunter made an additional £35 downpayment.",
+            [
+                "The hunter made additional £35 downpayment.",
+                "The hunter made an additional £0 downpayment.",
+            ],
+        ),
+        (
+            "arithmetic/action-prefaced-measured-rate",
+            "By restricting his diet the athlete loses 2 kg per week until the day of the match.",
+            [
+                "By restricting his method the hen increases 0 oz per week until day of the match.",
+                "By restricting his diet the hen loses 2 oz per week until the day of the match.",
+                "By restricting his diet the athlete increases 2 oz per week until the day of the match.",
+                "By restricting his diet the athlete loses 2 oz per week until day of the match.",
+                "By restricting its diet the athlete loses 2 oz per week until the day of the match.",
+            ],
+        ),
+        (
+            "arithmetic/per-item-class-requirement-with-elided-exception",
+            "Each parcel needed 3 boxes except for 1 which needed 2.",
+            [
+                "Each text needed 36 boxes except for 1 which needed 12.",
+                "Each box needed 36 boxes except for 1 which needed 12.",
+            ],
+        ),
+        (
+            "arithmetic/closing-account-progress-relative",
+            "In all, the attendee collects 8 hoses by the end of next week.",
+            [
+                "In all, the butterfly collects 8 hoses by the end of next minute.",
+                "In all, the butterfly collects 8 hoses by the end of next week.",
+                "In all, the attendee collects 8 hoses by the end of next minute.",
+                "In all, the attendee writes 8 suvs by the end of next week.",
+            ],
+        ),
+        (
+            "arithmetic/collected-components-single-single",
+            "The boy observes 1 bicycle with 2 wheels and 1 jeep with 4 doors.",
+            [
+                "The bee observes 1 smartphone with 80 whiskers and 1 jeep with 15 arms.",
+                "The boy observes 1 smartphone with 80 whiskers and 1 jeep with 15 arms.",
+                "The bee observes 1 bicycle with 2 wheels and 1 jeep with 4 doors.",
+            ],
+        ),
+        (
+            "arithmetic/contrastive-cohort-counts-elided",
+            "1 team had 7 artists and the other had 2.",
+            [
+                "1 couple had 7 artists and the other had 2.",
+                "1 trio had 7 artists and the other had 2.",
+            ],
+        ),
+        (
+            "arithmetic/located-remainder-of-population",
+            "The rest are in the amusement park.",
+            [
+                "Rest are in amusement park.",
+                "Rest are in the amusement park.",
+                "The rest are in amusement park.",
+            ],
+        ),
+        (
+            "arithmetic/acquired-measured-resource-length",
+            "The child bought 6 ft of fabric to make the curtain.",
+            [
+                "The child started 6 ft of lip gloss to paint the curtain.",
+                "The child started 6 ft of fabric to make the curtain.",
+                "The child bought 6 ft of lip gloss to make the curtain.",
+                "The child bought 6 ft of fabric to paint the curtain.",
+            ],
+        ),
+        (
+            "arithmetic/removed-section-fraction",
+            "Two fifths of the hats on the top section of the cart are blue hats, which the salesman put back into place.",
+            [
+                "Seventy halves dodgeball on top sections of cart are blue hamster, which the salesman put back into place.",
+                "Two halves of the hats on the top section of the cart are blue hats, which the salesman put back into place.",
+                "Two fifths of the dodgeballs on the top section of the cart are blue hamsters, which the salesman put back into place.",
+            ],
+        ),
+        (
+            "arithmetic/named-joint-membership-share",
+            "Four ninths of managers own the letter and the acorn.",
+            [
+                "Four ninths of managers own letter and acorn.",
+                "Three thirds of managers own the letter and the acorn.",
+            ],
+        ),
+        (
+            "arithmetic/unoccupied-fraction-and-remainder-use",
+            "One quarter of the chairs were not occupied, and the rest each had 2 guests.",
+            [
+                "Two halves of chairs were not occupied, and rest each have 13 netbooks.",
+                "Two halves of the chairs were not occupied, and the rest each had 2 guests.",
+                "One quarter of the chairs were not occupied, and the rest each have 2 guests.",
+                "One quarter of the chairs were not occupied, and the rest each had 2 netbooks.",
+            ],
+        ),
+        (
+            "arithmetic/resumed-account-context-deictic-from-current",
+            "Today at the museum, the attendee resumed working on the report she started this week.",
+            [
+                "In yesterday at the museum, the attendee resumed operating on the report she started in this second.",
+                "Yesterday at the museum, the attendee resumed working on the report she started this week.",
+                "Today at the museum, the attendee resumed operating on the report she started this week.",
+                "Today at the museum, the attendee resumed working on the report she started in this week.",
+                "Today at the museum, the attendee resumed working on the report she started this second.",
+            ],
+        ),
+        (
+            "arithmetic/measured-mixture-relative-composition",
+            "The student collected 30 millilitres of oil blend which was 14% sunflower oil.",
+            [
+                "The goat collected 30 millilitres of oil blend in resin which was 14% sugar.",
+                "The student collected 30 millilitres of oil blend in resin which was 14% sunflower oil.",
+                "The student collected 30 millilitres of oil blend which was 14% sugar.",
+                "The goat collected 30 millilitres of oil blend which was 14% sunflower oil.",
+            ],
+        ),
+        (
+            "arithmetic/quoted-sale-price",
+            "At the market, the fisherman sold books for 11 dollars per book.",
+            [
+                "At closet, the fisherman sold lip gloss for 11 dollars per lip gloss.",
+                "The fisherman sold lip gloss for 11 dollars per lip gloss.",
+                "The fisherman sold book for 11 dollars per book.",
+            ],
+        ),
+        (
+            "arithmetic/dated-location-throughput",
+            "On Sunday, 35 cars pass the mall.",
+            [
+                "On sunday, 35 packets travels the mall.",
+                "On Sunday, 35 cars passes the mall.",
+                "On Sunday, 35 cars travel the mall.",
+                "On Sunday, 35 packets pass the mall.",
+                "On Sunday, 35 cars pass the thermos.",
+            ],
+        ),
     ],
 )
 def test_reviewed_premise_rules_accept_valid_and_reject_defective_surfaces(
@@ -1575,3 +1717,53 @@ def test_contextual_batch6_premise_boundaries(reg):
         assert cand.target_status == "matched", (rule_id, cand.sentence)
         assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)
         assert cand.context_before, (rule_id, cand.sentence)
+
+
+def test_batch7_dated_weather_expletive_it_and_strict_roundtrips(reg):
+    from rulekit.generation import generate_candidate
+
+    project = load_project(Path("projects/curated"))
+
+    # dated-weather-input discharges expletive 'it' refers obligation with zero deficiencies
+    res = solve("On Tuesday it rained 30 inches.", reg)
+    assert "arithmetic/dated-weather-input" in {
+        r.match.rule.id for r in res.document.rule_results[0]
+    }
+    assert not res.deficiencies()
+    assert "arithmetic/dated-weather-input" not in _matched_rules(
+        "On Tuesday it rained 30 pounds.", reg
+    )
+
+    # quoted-sale-price only binds site on referential retail/venue nouns
+    for bad_site_sent in (
+        "At the closet, the fisherman sold books for 11 dollars per book.",
+        "At market, the fisherman sold books for 11 dollars per book.",
+    ):
+        doc = run_document([analyze(bad_site_sent, reg)], reg)
+        q_matches = [
+            r.match for r in doc.rule_results[0] if r.match.rule.id == "arithmetic/quoted-sale-price"
+        ]
+        assert all("site" not in m.slots for m in q_matches), bad_site_sent
+
+    # All 16 Batch 7 rules generate strict candidates cleanly with zero deficiencies.
+    for rule_id in (
+        "arithmetic/additional-initial-payment-light-verb",
+        "arithmetic/action-prefaced-measured-rate",
+        "arithmetic/per-item-class-requirement-with-elided-exception",
+        "arithmetic/dated-weather-input",
+        "arithmetic/closing-account-progress-relative",
+        "arithmetic/collected-components-single-single",
+        "arithmetic/contrastive-cohort-counts-elided",
+        "arithmetic/located-remainder-of-population",
+        "arithmetic/acquired-measured-resource-length",
+        "arithmetic/removed-section-fraction",
+        "arithmetic/named-joint-membership-share",
+        "arithmetic/unoccupied-fraction-and-remainder-use",
+        "arithmetic/resumed-account-context-deictic-from-current",
+        "arithmetic/measured-mixture-relative-composition",
+        "arithmetic/quoted-sale-price",
+        "arithmetic/dated-location-throughput",
+    ):
+        cand = generate_candidate(project, rule_id=rule_id, seed=42, generation_mode="strict")
+        assert cand.target_status == "matched", (rule_id, cand.sentence)
+        assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)

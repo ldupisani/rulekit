@@ -12,6 +12,10 @@ categories:
     parent: material_resource
     includes: [sheet_material]
     notes: Wound, rolled, or linear materials naturally carried on a spool or roll and measured by length.
+  length_measurable_material:
+    parent: material_resource
+    includes: [linear_material, rectangular_stock_material]
+    notes: Linear, sheet, or rigid stock materials (fabric, rope, wire, wood, clay) that can be measured by length; excludes liquids, cosmetics, and produce.
   wound_linear_material:
     parent: linear_material
     notes: Cordage and ribbon materials wound on spools or rolls rather than shipped as bulk weighable packages.

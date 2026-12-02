@@ -222,21 +222,21 @@ rules:
     volume and the component share.
   match:
     sentence:
-    - {slot: who, type: entity, common_noun_cat: quantity_event_participant, referential: true, at_start: true}
+    - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
     - {slot: verb, cat: mixture_sampling_verb, finite_form: true}
-    - {slot: amount, cat: mixture_measure, counted: true}
+    - {slot: amount, cat: mixture_measure, counted: true, value_positive: true}
     - {lit: of}
     - {slot: source, cat: mixture_material, uncounted: true}
     - opt:
       - lit: in
       - slot: solvent
-        cat: mixture_component
+        cat: mixture_solvent
         uncounted: true
     - opt:
       - {lit: in}
       - {slot: container, cat: measurement_container, referential: true}
     - {lit: [that, which]}
-    - {slot: copula, cat: singular_copula}
+    - {slot: copula, cat: singular_copula, finite_form: true}
     - {slot: share, type: percent}
     - {slot: component, cat: mixture_component, uncounted: true}
     - opt:
@@ -252,6 +252,18 @@ rules:
       bound_cat: continuous_mixture_material
       slot: amount
       cat: continuous_mixture_measure
+  - measure_holder_compatible:
+      measure: component
+      holders:
+      - source
+  - bound_requires_category:
+      bound: basis
+      bound_cat: mixture_count_basis
+      slot: source
+      cat: discrete_mixture_material
+  - distinct:
+    - solvent
+    - component
   consumes:
   - amount
   - share
@@ -752,8 +764,10 @@ variants:
     - number_compatible:
       - source
       - verb
-    - bound_requires_category: {bound: source, bound_cat: gas_mixture_material, slot: component, cat: gas_mixture_component}
-    - bound_requires_category: {bound: source, bound_cat: alloy_mixture_material, slot: component, cat: metal_mixture_component}
+    - measure_holder_compatible:
+        measure: component
+        holders:
+        - source
     - bound_requires_category: {bound: basis, bound_cat: mixture_count_basis, slot: source, cat: discrete_mixture_material}
 - id: arithmetic/mixture-component-content-of-share
   template: mixture-share

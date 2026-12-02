@@ -81,6 +81,8 @@ variants:
     exception_count: exception
     extra_guards:
     - bound_requires_category: {bound: base, bound_cat: edible_quantity_object, slot: item, cat: living_agent}
+    - slot_not_category: {slot: item, cat: abstract_information_unit}
+    - distinct: [item, base]
 - id: arithmetic/all-item-requirement-with-counted-exception
   template: per-item-exception
   arguments:

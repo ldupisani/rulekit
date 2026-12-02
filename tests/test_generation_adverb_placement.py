@@ -104,7 +104,7 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
         'arithmetic/required-account-correction': ((8,), 'quality', ()),
         'arithmetic/measured-item-quote': ((1, 0), 'also', ((1,),)),
         'arithmetic/relative-measured-item-quote': ((1, 0), 'also', ((1,),)),
-        'arithmetic/removed-section-fraction': ((11, 0), 'quickly', ((11,),)),
+        'arithmetic/removed-section-fraction': ((12, 0), 'quickly', ((12,),)),
 'arithmetic/pooled-stock-shared-within-group': ((8,), 'equally', ()),
                            'arithmetic/sequenced-measured-age-comparison': ((0,), 'sequence', ()),
                            'arithmetic/container-content-scale': ((0, 0), 'sequence', ((0,),)),

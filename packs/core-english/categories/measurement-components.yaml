@@ -17,6 +17,9 @@ categories:
     parent: adjective
   measurement_change_verb:
     parent: verb
+  measured_amount_change_verb:
+    parent: measurement_change_verb
+    notes: Verbs taking a direct measured amount object ("gain 2 kg", "lose 3 lb"); excludes intransitive-by verbs such as "increase".
   measured_increase_verb:
     parent: measurement_change_verb
     polarity: 1
@@ -70,6 +73,15 @@ members:
   - gained
   - gaining
   measured_decrease_verb:
+  - lose
+  - loses
+  - losing
+  - lost
+  measured_amount_change_verb:
+  - gain
+  - gains
+  - gained
+  - gaining
   - lose
   - loses
   - losing

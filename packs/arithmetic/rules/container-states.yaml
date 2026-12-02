@@ -471,13 +471,16 @@ templates:
         sentence:
         - parameter: opener
         - {slot: share, type: fraction, fraction_positive: true, fraction_within_whole: true, fraction_proper: true, generation_explicit_unit_fraction: true, at_start: {parameter: start}}
-        - {lit: of}
+        - opt:
+          - {slot: of_prep, cat: partitive_of_preposition}
         - {slot: content, cat: volume_partitive_substance, uncounted: true, referential: true, bare: true}
         - parameter: location
         - {slot: loss, cat: {parameter: loss_category}, finite_form: true}
         - parameter: ending
         - {lit: '.', consume_skipped: true}
-      where: {parameter: constraints}
+      where:
+      - unbound_requires_category: {unbound: of_prep, slot: share, cat: bare_pre_determiner_fraction}
+      - {parameter: constraints}
       emits:
       - fact: measured_content_change
         attribution: {parameter: attribution}

@@ -1,13 +1,27 @@
 format: rulekit/categories@1
 categories:
   aqueous_mixture: {parent: noun}
-  aqueous_solvent: {parent: noun}
+  aqueous_solvent: {parent: mixture_solvent}
+  organic_solvent: {parent: mixture_solvent}
   mixture_substance: {parent: noun, includes: [mixture_material]}
   mixture_component: {parent: noun}
+  generic_mixture_material: {parent: continuous_mixture_material}
   gas_mixture_material: {parent: continuous_mixture_material}
   alloy_mixture_material: {parent: continuous_mixture_material}
+  oil_mixture_material: {parent: continuous_mixture_material}
+  resin_mixture_material: {parent: continuous_mixture_material}
+  brine_mixture_material: {parent: aqueous_mixture}
+  sugar_mixture_material: {parent: aqueous_mixture}
+  bead_mixture_material: {parent: discrete_mixture_material}
+  cereal_mixture_material: {parent: discrete_mixture_material}
   gas_mixture_component: {parent: mixture_component}
   metal_mixture_component: {parent: mixture_component}
+  oil_mixture_component: {parent: mixture_component}
+  resin_mixture_component: {parent: mixture_component}
+  salt_mixture_component: {parent: mixture_component}
+  sugar_mixture_component: {parent: mixture_component}
+  cereal_mixture_component: {parent: mixture_component}
+  mixture_solvent: {parent: mixture_component}
   mixture_sampling_verb: {parent: verb}
   solvent_removal_verb:
     parent: intransitive_process_verb
@@ -96,6 +110,7 @@ members:
   aqueous_evaporation_retained_component: [salt, sugar]
   aqueous_mixture: [brine, salt water, saltwater, seawater, sugar water]
   aqueous_solvent: [water]
+  organic_solvent: [ethanol]
   component_recovery_verb: [get, gets, got, obtain, obtained, obtains]
   discrete_mixture_component: [glass bead, plastic bead]
   evaporation_completion_adverb: [completely, fully]
@@ -105,10 +120,23 @@ members:
   mixture_blending_verb: [combine, combines, mix, mixed, mixes]
   mixture_component: [copper, ethanol, glass bead, helium, nitrogen, oil, plastic bead, raisin, resin, salt,
       sugar, sunflower oil, tin, water]
+  generic_mixture_material: [mixture, solution]
   gas_mixture_material: [gas mixture]
   alloy_mixture_material: [alloy, bronze]
+  oil_mixture_material: [oil blend]
+  resin_mixture_material: [resin solution]
+  brine_mixture_material: [brine, salt water, saltwater, seawater]
+  sugar_mixture_material: [sugar water]
+  bead_mixture_material: [bead mixture]
+  cereal_mixture_material: [cereal]
   gas_mixture_component: [helium, nitrogen]
   metal_mixture_component: [copper, tin]
+  oil_mixture_component: [oil, sunflower oil]
+  resin_mixture_component: [resin]
+  salt_mixture_component: [salt]
+  sugar_mixture_component: [sugar]
+  cereal_mixture_component: [raisin, sugar]
+  mixture_solvent: [water, ethanol, oil]
   mixture_composition_verb: [contain, contained, contains, had, has, have]
   mixture_count_basis: [count]
   mixture_count_measure: [bead]
@@ -134,3 +162,14 @@ members:
 attribute_compatibility:
   mixture_component: [container_contents_noun]
   mixture_purity: [mixture_component]
+measure_holder_compatibility:
+  gas_mixture_component: [gas_mixture_material, generic_mixture_material]
+  metal_mixture_component: [alloy_mixture_material, generic_mixture_material]
+  oil_mixture_component: [oil_mixture_material, generic_mixture_material]
+  resin_mixture_component: [resin_mixture_material, generic_mixture_material]
+  salt_mixture_component: [brine_mixture_material, aqueous_solvent, generic_mixture_material]
+  sugar_mixture_component: [sugar_mixture_material, cereal_mixture_material, aqueous_solvent, generic_mixture_material]
+  cereal_mixture_component: [cereal_mixture_material, generic_mixture_material]
+  discrete_mixture_component: [bead_mixture_material, generic_mixture_material]
+  aqueous_solvent: [aqueous_mixture, generic_mixture_material]
+  organic_solvent: [resin_mixture_material, generic_mixture_material]

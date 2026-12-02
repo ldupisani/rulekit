@@ -23,7 +23,8 @@ categories:
   travel_duration_measure:
     parent: duration_measure
     notes: Ordinary travel duration units (excluding academic semesters and similar long calendar spans).
-  journey_expletive: {parent: pronoun}
+  expletive_pronoun: {parent: pronoun}
+  journey_expletive: {parent: expletive_pronoun}
   journey_duration_ask_verb: {parent: verb}
   journey_goal_verb: {parent: verb}
   nominal_location: {parent: noun}

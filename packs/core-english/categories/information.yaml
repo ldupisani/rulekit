@@ -2,6 +2,9 @@ format: rulekit/categories@1
 categories:
   information_quantity_object:
     parent: ownable_quantity_object
+  abstract_information_unit:
+    parent: information_quantity_object
+    notes: Non-physical or purely linguistic/digital information items (text, word, song, story, program, video) that cannot themselves require physical containers or supplies.
   computing_device:
     parent: quantity_holder
   information_operator:
@@ -25,6 +28,8 @@ members:
   information_quantity_object: [advertisement, brochure, copy, diary, digit, document, drawing, file, folder,
       image, magazine, mixtape, newspaper, notebook, notepad, novel, photo, photograph, playlist, poem,
       program, record, report, scrapbook, song, story, text, textbook, tutorial, version, video, word]
+  abstract_information_unit: [advertisement, digit, file, image, mixtape, playlist, poem, program, song,
+      story, text, tutorial, version, video, word]
   computing_device: [computer, desktop, laptop, netbook, server, smartphone]
   information_deletion_verb:
   - delete

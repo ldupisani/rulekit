@@ -147,6 +147,7 @@ rules:
       - slot: site
         cat: sale_context_location
         uncounted: true
+        referential: true
       - lit: ','
         consume_skipped: true
     - slot: who
@@ -160,16 +161,19 @@ rules:
     - slot: item
       cat: purchase_item
       uncounted: true
+      referential: true
     - lit: for
     - slot: price
       cat: currency_unit
       counted: true
       bare: true
+      value_positive: true
     - lit: per
     - slot: per
       cat: purchase_item
       uncounted: true
       bare: true
+      number: singular
     - lit: .
       consume_skipped: true
   emits:
@@ -189,9 +193,15 @@ rules:
     sell:
     - subject
   where:
+  - number_compatible:
+    - who
+    - sell
   - same_lemma:
     - item
     - per
+  - slot_not_category:
+      slot: item
+      cat: mass_quantity_noun
   description: Keep quoted sale prices, actual proceeds, supplemental receipts and owned-account deposits
     distinct.
 - id: arithmetic/quoted-sale-price-each

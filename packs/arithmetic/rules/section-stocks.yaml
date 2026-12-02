@@ -61,16 +61,23 @@ rules:
     sentence:
     - slot: fraction
       type: fraction
+      fraction_proper: true
+      generation_explicit_unit_fraction: true
       at_start: true
+    - opt:
+      - slot: of_prep
+        cat: partitive_of_preposition
     - slot: item
       cat: inventory_item
       uncounted: true
-      bare: true
+      referential: true
+      number: plural
     - lit: on
       consume_skipped: true
     - slot: section
       cat: stock_section
       uncounted: true
+      referential: true
       qualified: true
       qualifier_cat: stock_section_attribute
     - lit: of
@@ -78,13 +85,17 @@ rules:
     - slot: holder
       cat: stock_source_container
       uncounted: true
+      referential: true
     - slot: be
-      cat: copula
+      cat: plural_copula
+      finite_form: true
     - slot: kind
       cat: inventory_item
       uncounted: true
+      number: plural
       qualified: true
       qualifier_cat: intrinsic_attribute
+      all_qualifiers: true
     - lit: ','
       consume_skipped: true
     - lit: which
@@ -98,6 +109,7 @@ rules:
         cat: adverb
     - slot: put
       cat: inventory_return_verb
+      finite_form: true
     - lit: back
       consume_skipped: true
     - lit: into
@@ -108,6 +120,17 @@ rules:
       bare: true
     - lit: .
       consume_skipped: true
+  where:
+  - unbound_requires_category:
+      unbound: of_prep
+      slot: fraction
+      cat: bare_pre_determiner_fraction
+  - same_lemma:
+    - item
+    - kind
+  - number_compatible:
+    - who
+    - put
   emits:
   - fact: batch_evidence
     kind: section-removed-fraction

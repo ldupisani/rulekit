@@ -74,7 +74,9 @@ categories:
   sale_context_location:
     parent: noun
     includes:
-    - purchase_context_site
+    - organization
+    - dining_venue
+    notes: Commercial, institutional, and dining venues where goods can be sold at a quoted unit price; excludes domestic rooms and storage containers.
   measured_order_verb:
     parent: verb
   exchange_verb:
@@ -172,9 +174,13 @@ members:
   account_product_attribute:
   - handmade
   sale_context_location:
+  - bookstore
+  - mall
   - market
   - shop
   - store
+  - supermarket
+  - warehouse
   measured_order_verb:
   - order
   - orders

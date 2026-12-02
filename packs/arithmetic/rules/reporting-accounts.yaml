@@ -2,20 +2,40 @@ format: rulekit/rules@1
 templates:
   resumed-account-context:
     parameters:
+      period_link:
+      - opt:
+        - slot: period_link
+          cat: reporting_period_preposition
       period_tokens:
       - slot: period
         cat: reporting_time_marker
+      prior_link:
+      - opt:
+        - slot: prior_link
+          cat: reporting_period_preposition
       prior_tokens:
       - slot: prior_period
         cat: reporting_time_marker
+      obligations:
+        continued:
+        - subject
+        working:
+        - subject
+        started:
+        - subject
+        initiating_activity:
+        - subject
+        period_link:
+        - object
+        prior_link:
+        - object
+      extra_where: []
     rule:
       description: An existing account and its reporting scope retain the optional initiating activity, prior
         period and site without requiring a text product.
       match:
         sentence:
-        - opt:
-          - slot: period_link
-            cat: reporting_period_preposition
+        - parameter: period_link
         - parameter: period_tokens
         - opt:
           - lit: at
@@ -52,9 +72,7 @@ templates:
           - slot: initiating_activity
             cat: quantity_account_activity
             present_participle: true
-        - opt:
-          - slot: prior_link
-            cat: reporting_period_preposition
+        - parameter: prior_link
         - parameter: prior_tokens
         - lit: .
           consume_skipped: true
@@ -75,18 +93,7 @@ templates:
       - started
       - initiating_activity
       satisfies:
-        continued:
-        - subject
-        working:
-        - subject
-        started:
-        - subject
-        initiating_activity:
-        - subject
-        period_link:
-        - object
-        prior_link:
-        - object
+        parameter: obligations
       references:
         subject: who
       where:
@@ -112,6 +119,7 @@ templates:
           bound_cat: consumption_account_activity
           slot: account
           cat: inventory_account
+      - parameter: extra_where
   resumed-account-activity:
     parameters:
       period_tokens:
@@ -333,6 +341,19 @@ templates:
       - number_compatible:
         - who
         - activity
+      - slot_not_category:
+          slot: who
+          cat: animal
+      - bound_requires_category:
+          bound: activity
+          bound_cat: text_creation_action
+          slot: amount
+          cat: text_output_unit
+      - bound_requires_category:
+          bound: activity
+          bound_cat: consumption_account_activity
+          slot: amount
+          cat: edible_quantity_object
   dated-account-activity:
     parameters:
       period_tokens:
@@ -897,29 +918,42 @@ variants:
 - id: arithmetic/resumed-account-context-deictic-from-deictic
   template: resumed-account-context
   arguments:
+    period_link: []
     period_tokens:
     - slot: period
       cat: reporting_time_marker
+    prior_link: []
     prior_tokens:
     - slot: prior_period
       cat: reporting_time_marker
+    obligations: &resumed_context_no_links
+      continued: [subject]
+      working: [subject]
+      started: [subject]
+      initiating_activity: [subject]
 - id: arithmetic/resumed-account-context-deictic-from-current
   template: resumed-account-context
   arguments:
+    period_link: []
     period_tokens:
     - slot: period
-      cat: reporting_time_marker
+      cat: same_day_transaction_marker
+    prior_link: []
     prior_tokens:
     - lit: this
       consume_skipped: true
     - slot: prior_period
-      cat: reporting_period_unit
+      cat: calendar_span_unit
       uncounted: true
       bare: true
       number: singular
+    obligations: *resumed_context_no_links
+    extra_where:
+    - slot_not_category: {slot: prior_period, cat: calendar_day_unit}
 - id: arithmetic/resumed-account-context-deictic-from-relative
   template: resumed-account-context
   arguments:
+    period_link: []
     period_tokens:
     - slot: period
       cat: reporting_time_marker
@@ -927,10 +961,19 @@ variants:
     - slot: prior_period
       cat: reporting_period_unit
       qualified: true
-      qualifier_cat: relative_period_attribute
+      qualifier_cat: past_relative_period_attribute
       all_qualifiers: true
       uncounted: true
       number: singular
+      referential: true
+      bare_reference_category: past_deictic_period_attribute
+      determinerless_category: past_deictic_period_attribute
+    obligations:
+      continued: [subject]
+      working: [subject]
+      started: [subject]
+      initiating_activity: [subject]
+      prior_link: [object]
 - id: arithmetic/resumed-account-context-current-from-deictic
   template: resumed-account-context
   arguments:
@@ -1161,12 +1204,15 @@ variants:
   arguments:
     period_tokens:
     - slot: period
-      cat: reporting_period_unit
+      cat: calendar_span_unit
       qualified: true
       qualifier_cat: relative_period_attribute
       all_qualifiers: true
       uncounted: true
       number: singular
+      referential: true
+      bare_reference_category: deictic_relative_period_attribute
+      determinerless_category: deictic_relative_period_attribute
 - id: arithmetic/dated-account-activity-deictic
   template: dated-account-activity
   arguments:

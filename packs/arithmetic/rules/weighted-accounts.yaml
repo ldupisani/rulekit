@@ -461,7 +461,7 @@ rules:
     sentence:
     - slot: who
       type: entity
-      common_noun_cat: collection_agent
+      common_noun_cat: intentional_agent
       referential: true
       at_start: true
     - slot: act
@@ -526,6 +526,14 @@ rules:
   - number_compatible:
     - who
     - act
+  - measure_holder_compatible:
+      measure: parts0
+      holders:
+      - host0
+  - measure_holder_compatible:
+      measure: parts1
+      holders:
+      - host1
   - verb_roles_compatible:
       verb: act
       roles:

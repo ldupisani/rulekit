@@ -1,16 +1,16 @@
 format: rulekit/rules@1
 templates:
   acquired-measured-resource:
-    parameters: {unit_category: mass_unit, quantity: mass}
+    parameters: {unit_category: mass_unit, material_category: material_resource, quantity: mass}
     rule:
       description: A measured acquisition establishes stock; a production purpose does not itself consume it.
       match:
         sentence:
           - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true, at_start: true}
           - {slot: acquire, cat: acquire, finite_form: true}
-          - {slot: amount, cat: {parameter: unit_category}, counted: true, bare: true}
+          - {slot: amount, cat: {parameter: unit_category}, counted: true, bare: true, value_positive: true}
           - {lit: of}
-          - {slot: material, cat: material_resource, uncounted: true, bare: true}
+          - {slot: material, cat: {parameter: material_category}, uncounted: true, bare: true}
           - opt:
               - {lit: to}
               - {slot: make, cat: commercial_production_verb, bare_form: true}
@@ -22,6 +22,8 @@ templates:
         - {number_compatible: [who, acquire]}
         - {same_category_membership: {slots: [material, product], cat: culinary_resource_or_product}}
         - slot_not_category: {slot: acquire, cat: measured_content_adjustment_verb}
+        - slot_not_category: {slot: acquire, cat: initiation_quantity_verb}
+        - slot_not_category: {slot: make, cat: component_depiction_activity}
       satisfies: {make: [subject]}
       emits:
         - {fact: region_evidence, stage: opening, material: '{material}', entity: '{who}', shape: '',
@@ -66,7 +68,7 @@ variants:
     arguments: {unit_category: volume_measure, quantity: volume}
   - id: arithmetic/acquired-measured-resource-length
     template: acquired-measured-resource
-    arguments: {unit_category: length_unit, quantity: length}
+    arguments: {unit_category: length_unit, material_category: length_measurable_material, quantity: length}
   - id: arithmetic/fractional-resource-use
     template: fractional-resource-use
     arguments:

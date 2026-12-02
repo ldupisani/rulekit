@@ -87,6 +87,9 @@ categories:
     parent: relative_period_attribute
     attrs:
       relative_period_offset: 1
+  deictic_relative_period_attribute:
+    parent: relative_period_attribute
+    notes: Deictic relative period modifiers ('last', 'next') idiomatic without a definite article ('last week', 'next month').
   past_tense_clause_verb:
     parent: verb
     notes: Past-tense verb forms used with `same_category_membership` to enforce tense consistency across paired clauses.
@@ -191,6 +194,9 @@ members:
   current_relative_period_attribute:
   - current
   future_relative_period_attribute:
+  - next
+  deictic_relative_period_attribute:
+  - last
   - next
   reporting_period_unit:
   - second

@@ -95,12 +95,12 @@ rules:
       cat: named_weekday
       uncounted: true
       bare: true
-    - lit: it
-      consume_skipped: true
+    - slot: dummy
+      cat: expletive_pronoun
     - slot: act1
       cat: weather_quantity_verb
     - slot: input1
-      cat: resource_measure_unit
+      cat: length_unit
       counted: true
       bare: true
     - lit: .
@@ -118,6 +118,8 @@ rules:
   - act1
   - input1
   satisfies:
+    dummy:
+    - refers
     act1:
     - subject
   disambiguates:
@@ -134,12 +136,12 @@ rules:
       cat: named_weekday
       uncounted: true
       bare: true
-    - lit: it
-      consume_skipped: true
+    - slot: dummy1
+      cat: expletive_pronoun
     - slot: act1
       cat: weather_quantity_verb
     - slot: input1
-      cat: resource_measure_unit
+      cat: length_unit
       counted: true
       bare: true
     - lit: and
@@ -150,12 +152,12 @@ rules:
       cat: named_weekday
       uncounted: true
       bare: true
-    - lit: it
-      consume_skipped: true
+    - slot: dummy2
+      cat: expletive_pronoun
     - slot: act2
       cat: weather_quantity_verb
     - slot: input2
-      cat: resource_measure_unit
+      cat: length_unit
       counted: true
       bare: true
     - lit: .
@@ -183,6 +185,10 @@ rules:
   - act2
   - input2
   satisfies:
+    dummy1:
+    - refers
+    dummy2:
+    - refers
     act1:
     - subject
     act2:

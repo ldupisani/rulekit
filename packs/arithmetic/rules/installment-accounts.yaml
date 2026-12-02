@@ -427,9 +427,12 @@ templates:
           referential: true
           at_start: true
         - parameter: light_action
+        - lit: an
+          consume_skipped: true
         - slot: amount
           cat: currency_unit
           counted: true
+          value_positive: true
           qualified: true
           qualifier_cat: supplemental_payment_descriptor
           all_qualifiers: true
@@ -437,6 +440,7 @@ templates:
           cat: initial_payment_noun
           uncounted: true
           bare: true
+          number: singular
         - lit: .
           consume_skipped: true
       emits:

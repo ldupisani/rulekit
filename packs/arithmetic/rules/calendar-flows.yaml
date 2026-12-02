@@ -309,11 +309,12 @@ rules:
     - lit: ','
       consume_skipped: true
     - slot: amount
-      cat: flowing_countable
+      cat: self_propelled_flow_unit
       counted: true
       bare: true
+      value_positive: true
     - slot: act
-      cat: quantity_flow_action
+      cat: transitive_location_flow_action
       finite_form: true
     - slot: who
       type: entity
@@ -336,7 +337,13 @@ rules:
   satisfies:
     act:
     - subject
-  where: []
+  where:
+  - number_compatible:
+    - amount
+    - act
+  - slot_not_category:
+      slot: who
+      cat: quantity_container
   description: Preserve the location, item, named days and comparison or approximation in a complete finite 
     calendar account.
 asks:

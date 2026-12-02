@@ -43,10 +43,10 @@ rules:
   question_assumption: true
   match:
     sentence:
-    - {slot: rest, cat: partition_remnant, uncounted: true, bare: true, at_start: true}
+    - {slot: rest, cat: partition_remnant, uncounted: true, bare: true, referential: true, at_start: true}
     - {slot: be, cat: plural_copula, finite_form: true}
     - {lit: in, consume_skipped: true}
-    - {slot: place, cat: activity_location, uncounted: true, bare: true}
+    - {slot: place, cat: activity_location, uncounted: true, bare: true, referential: true, bare_reference_category: activity_workplace}
     - {lit: ., consume_skipped: true}
   satisfies: {be: [subject]}
   consumes: [rest, be, place]

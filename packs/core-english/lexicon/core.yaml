@@ -5714,6 +5714,7 @@ entries:
   pass:
     senses:
     - verb
+    number: plural
   passed:
     senses:
     - verb
@@ -5723,7 +5724,7 @@ entries:
     senses:
     - noun
     plural: passengers
-  passes: {senses: [verb], verb: {lemma: pass}}
+  passes: {senses: [verb], number: singular, verb: {lemma: pass}}
   past: {senses: [preposition]}
   pastry:
     senses:

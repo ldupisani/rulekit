@@ -59,6 +59,7 @@ categories:
   measured_change_intervention: {parent: noun}
   dietary_intervention_descriptor: {parent: adjective}
   measured_change_intervention_action: {parent: verb}
+  dietary_specification_noun: {parent: specification_noun}
 members:
   specification_adoption_predicate: [be, am, is, are, was, were, go, goes, went]
   specification_bare_cause: [make, makes, made]
@@ -67,6 +68,7 @@ members:
   measured_change_intervention: [exercise, restriction]
   dietary_intervention_descriptor: [dietary]
   measured_change_intervention_action: [restrict, restricts, restricting, restricted]
+  dietary_specification_noun: [diet]
   specification_noun:
   - blueprint
   - formula
