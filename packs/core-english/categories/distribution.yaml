@@ -80,8 +80,18 @@ categories:
     parent: adverb
   material_allocation_verb:
     parent: allocation_transfer_verb
+  container_placement_verb:
+    parent: allocation_transfer_verb
+    notes: Placement/loading verbs that put items inside a container ('placed in/into'), not transferred 'to' a person.
+  recipient_transfer_verb:
+    parent: allocation_transfer_verb
+    notes: Allocation/transfer verbs that assign or distribute items 'to' an intentional recipient.
   allocation_receipt_preposition:
     parent: preposition
+  container_receipt_preposition:
+    parent: allocation_receipt_preposition
+  recipient_receipt_preposition:
+    parent: allocation_receipt_preposition
   remainder_state_verb:
     parent: verb
   residual_completion_particle:
@@ -175,10 +185,49 @@ members:
   - poured
   - pouring
   - pours
+  container_placement_verb:
+  - place
+  - placed
+  - places
+  - placing
+  - load
+  - loaded
+  - loads
+  - loading
+  recipient_transfer_verb:
+  - allocate
+  - allocated
+  - allocates
+  - assign
+  - assigned
+  - assigns
+  - distribute
+  - distributed
+  - distributes
+  - divide
+  - divided
+  - divides
+  - route
+  - routed
+  - routes
+  - send
+  - sending
+  - sends
+  - sent
+  - share
+  - shared
+  - transfer
+  - transferred
+  - transfers
   allocation_receipt_preposition:
   - to
   - in
   - into
+  container_receipt_preposition:
+  - in
+  - into
+  recipient_receipt_preposition:
+  - to
   remainder_state_verb:
   - remain
   - remains

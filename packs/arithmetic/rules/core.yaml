@@ -3893,6 +3893,7 @@ rules:
 
   - id: arithmetic/group-total-trailing
     phase: read
+    generation: reader-only
     description: >
       "Tom and Jerry have 29 apples together." / "They picked 274 apples
       total." (mining candidate group-total-phrasings) — a stated quantity

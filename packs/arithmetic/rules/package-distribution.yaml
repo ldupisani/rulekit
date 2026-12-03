@@ -421,6 +421,8 @@ templates:
       satisfies: {share: [subject]}
       references: {owner: who, other_owner: who}
       agreement: [{number_compatible: [who, have]}]
+      owner_agreement:
+      - same_surface: [owner, other_owner]
     rule:
       phase: read
       description: Keep a counted group and one named recipient attached to the stock holder.
@@ -436,7 +438,9 @@ templates:
         - {lit: ',', consume_skipped: true}
         - {slot: named, type: name}
         - {lit: '.', consume_skipped: true}
-      where: {parameter: agreement}
+      where:
+      - {parameter: agreement}
+      - {parameter: owner_agreement}
       emits:
       - {parameter: stock}
       - {fact: batch_evidence, kind: distribution-population, entity: '{who}', measure: '{peers}',
@@ -518,12 +522,12 @@ variants:
   template: mixed-recipient-roster
   arguments:
     opening:
-    - {slot: have, cat: possession_state, finite_form: true}
+    - {slot: have, cat: plain_have_state, finite_form: true}
     - {slot: stock, cat: decomposable_quantity_whole, counted: true}
     - {lit: to}
     - {slot: share, cat: allocation_verb, bare_form: true}
     peers:
-    - {slot: owner, cat: possessive_determiner}
+    - {slot: owner, cat: third_person_animate_possessive_determiner}
     - {slot: peers, cat: person, counted: true}
     stock:
     - {fact: batch_evidence, kind: distribution-stock, entity: '{who}', measure: '{stock}',
@@ -534,7 +538,7 @@ variants:
   template: mixed-recipient-roster
   arguments:
     opening:
-    - {slot: have, cat: possession_state, finite_form: true}
+    - {slot: have, cat: plain_have_state, finite_form: true}
     - {slot: stock, cat: decomposable_quantity_whole, counted: true}
     - {lit: to}
     - {slot: share, cat: allocation_verb, bare_form: true}
@@ -546,6 +550,7 @@ variants:
     consumes: [have, stock, share, peers]
     satisfies: {have: [subject], share: [subject]}
     references: {other_owner: who}
+    owner_agreement: []
 - id: arithmetic/initial-stock-for-mixed-roster
   template: mixed-recipient-roster
   arguments:
@@ -556,7 +561,7 @@ variants:
     - {lit: to}
     - {slot: share, cat: allocation_verb, bare_form: true}
     peers:
-    - {slot: owner, cat: possessive_determiner}
+    - {slot: owner, cat: third_person_animate_possessive_determiner}
     - {slot: peers, cat: person, counted: true}
     stock:
     - {fact: batch_evidence, kind: distribution-stock, entity: '{who}', measure: '{stock}',
@@ -567,14 +572,14 @@ variants:
   template: mixed-recipient-roster
   arguments:
     opening:
-    - {slot: have, cat: possession_state, finite_form: true}
+    - {slot: have, cat: plain_have_state, finite_form: true}
     - {slot: stock, cat: decomposable_quantity_whole, counted: true}
     - {lit: to}
     - {slot: share, cat: allocation_verb, bare_form: true}
     peers:
     - {slot: group_count, type: number, standalone: true, value_min: 1}
     - {lit: of}
-    - {slot: owner, cat: possessive_determiner}
+    - {slot: owner, cat: third_person_animate_possessive_determiner}
     - {slot: peers, cat: person, uncounted: true, number: plural}
     count: group_count
     position: '{group_count.span_start}'

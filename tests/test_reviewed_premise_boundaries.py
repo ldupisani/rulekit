@@ -1685,6 +1685,126 @@ def _matched_rules(sentence: str, reg) -> set[str]:
                 "13 of them are beige, and there were 25% more of them in violet.",
             ],
         ),
+        # --- Batch 9 reviewed premise boundaries (14 rules) ---
+        (
+            "arithmetic/nested-flavor-shares",
+            "Four fifths of nuts are violet and one half of violet nuts are strawberry flavoured.",
+            [
+                "Four fifths of nuts are violet and two fourths of silver nuts were strawberry flavoured.",
+                "Four fifths of nuts are violet and one half of silver nuts are strawberry flavoured.",
+                "Four fifths of nuts are violet and one half of violet nuts were strawberry flavoured.",
+            ],
+        ),
+        (
+            "arithmetic/collected-components-single",
+            "The captain collected 1 jet with 7 buttons.",
+            [
+                "The blue-gill collected 1 jet with 7 buttons.",
+            ],
+        ),
+        (
+            "arithmetic/adopted-resource-per-extent-specification",
+            "The farmer follows the procedure of 5 grams of corn per pint of water.",
+            [
+                "The bee follows the procedure of 0 grams of corn per pint of bus.",
+                "The farmer follows the procedure of 0 grams of corn per pint of water.",
+                "The farmer follows the procedure of 5 grams of corn per pint of bus.",
+            ],
+        ),
+        (
+            "arithmetic/individual-package-contents",
+            "Each bottle of jelly has 16 quarts.",
+            [
+                "Each bottle of jelly have 16 quarts.",
+                "Each bottle of jelly has 0 quarts.",
+            ],
+        ),
+        (
+            "arithmetic/single-work-activity",
+            "By washing the window.",
+            [
+                "By washing window.",
+            ],
+        ),
+        (
+            "arithmetic/material-denominated-quote",
+            "The price of pineapple is 2 cents per pound.",
+            [
+                "Price of pineapple is 2 cents per foot.",
+                "The price of pineapple is 2 cents per foot.",
+                "Price of pineapple is 2 cents per pound.",
+                "The price of fabric is 12 dollars per cup.",
+            ],
+        ),
+        (
+            "arithmetic/stated-stock-and-explicit-comparison",
+            "Dena has 28 cucumbers and Bira has seven eighths as many smartphones as Aven has businesses.",
+            [
+                "Dena has 28 cucumbers and Bira has seven eighths as many smartphones as Aven have businesses.",
+                "Dena have 28 cucumbers and Bira has seven eighths as many smartphones as Aven has businesses.",
+                "Dena had 28 cucumbers and Bira has seven eighths as many smartphones as Aven has businesses.",
+            ],
+        ),
+        (
+            "arithmetic/equal-sharing-of-combined-stock",
+            "They combined and shared all their helicopters evenly between themselves.",
+            [
+                "They combined and share all their helicopters evenly between themselves.",
+                "They combines and share all their helicopters evenly between themselves.",
+            ],
+        ),
+        (
+            "arithmetic/occasion-itemized-account-population",
+            "7 seniors had the tournament at the arena and ordered the following:",
+            [
+                "7 seniors had tournament at zoo and order the following:",
+                "7 seniors had tournament at the arena and ordered the following:",
+                "7 seniors had the tournament at zoo and ordered the following:",
+                "7 seniors had the tournament at the arena and order the following:",
+            ],
+        ),
+        (
+            "arithmetic/promotion-ends-at-paid-sale",
+            "The partner stopped after the final sale.",
+            [
+                "The partner stopped after final sales.",
+            ],
+        ),
+        (
+            "arithmetic/after-event-account-activity",
+            "After the break, the writer writes for 11 days.",
+            [
+                "After the break, the frog writes for 11 days.",
+                "After the break, the heater consumed for 28 weeks.",
+                "After Eron, the writer writes for 11 days.",
+            ],
+        ),
+        (
+            "arithmetic/recipient-content-passive-each",
+            "7 balls are assigned to every gymnast.",
+            [
+                "7 trains are placed to every gymnast.",
+                "7 balls are placed to every gymnast.",
+                "7 trains are assigned to every gymnast.",
+            ],
+        ),
+        (
+            "arithmetic/specification-ratio-counted-per-measured-output",
+            "The diet needs 6 apples per 30 grams of ice cream.",
+            [
+                "The diet needs 60 cds per 30 grams of ice cream.",
+            ],
+        ),
+        (
+            "arithmetic/stock-for-counted-and-named-recipients",
+            "The mom has 50 panels to share with her 4 kindergartners and her friend, Fia.",
+            [
+                "The mom owns 50 panels to share with his 4 kindergartners and his friend, Fia.",
+                "The mom have 50 panels to share with her 4 kindergartners and her friend, Fia.",
+                "The mom has 50 panels to share with its 4 kindergartners and her friend, Fia.",
+                "The mom has 50 panels to share with her 4 kindergartners and his friend, Fia.",
+            ],
+        ),
     ],
 )
 def test_reviewed_premise_rules_accept_valid_and_reject_defective_surfaces(
@@ -1959,3 +2079,62 @@ def test_batch8_saving_plan_obligations_and_strict_roundtrips(reg):
         cand = generate_candidate(project, rule_id=rule_id, seed=42, generation_mode="strict")
         assert cand.target_status == "matched", (rule_id, cand.sentence)
         assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)
+
+
+def test_batch9_strict_roundtrips_and_workbench_probe_reachability(reg):
+    from rulekit.generation import generate_candidate
+    from rulekit.generation.workbench import GenerationWorkbench
+
+    project = load_project(Path("projects/curated"))
+    wb = GenerationWorkbench(Path("projects/curated"))
+
+    # Reader-only Batch 9 rules stay out of standalone strict generation while still matching real clauses.
+    rules_by_id = {r.id: r for r in reg.rules}
+    for reader_only_id in (
+        "arithmetic/group-total-trailing",
+        "arithmetic/single-work-activity",
+        "arithmetic/named-installment-duration",
+    ):
+        assert rules_by_id[reader_only_id].generation == "reader-only"
+
+    # single-work-activity discharges its gerund verb subject obligation cleanly.
+    res = solve("By washing the window.", reg)
+    assert "arithmetic/single-work-activity" in {
+        r.match.rule.id for r in res.document.rule_results[0]
+    }
+    assert not res.deficiencies()
+
+    # All 14 non-reader-only Batch 9 rules generate strict candidates cleanly with zero deficiencies.
+    for rule_id in (
+        "arithmetic/nested-flavor-shares",
+        "arithmetic/collected-components-single",
+        "arithmetic/adopted-resource-per-extent-specification",
+        "arithmetic/individual-package-contents",
+        "arithmetic/material-denominated-quote",
+        "arithmetic/stated-stock-and-explicit-comparison",
+        "arithmetic/collection-four-shared-attributes",
+        "arithmetic/equal-sharing-of-combined-stock",
+        "arithmetic/occasion-itemized-account-population",
+        "arithmetic/promotion-ends-at-paid-sale",
+        "arithmetic/after-event-account-activity",
+        "arithmetic/recipient-content-passive-each",
+        "arithmetic/specification-ratio-counted-per-measured-output",
+        "arithmetic/stock-for-counted-and-named-recipients",
+    ):
+        cand = generate_candidate(project, rule_id=rule_id, seed=42, generation_mode="strict")
+        assert cand.target_status == "matched", (rule_id, cand.sentence)
+        assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)
+
+    # Probe catalog filters unreachable bare referential surfaces and role-incompatible fillers
+    # so previously failing GenerationError rules generate cleanly through the workbench.
+    for rule_id in (
+        "arithmetic/periodic-measured-increase",
+        "arithmetic/container-content-scale-by-fraction",
+        "arithmetic/return-journey-schedule",
+        "arithmetic/named-encounter",
+        "arithmetic/resumed-account-work-relative",
+        "arithmetic/bounded-completed-service",
+    ):
+        cand = wb.generate_candidate(rule_id=rule_id, seed=101, generation_mode="strict")
+        assert cand["target_status"] == "matched", (rule_id, cand["sentence"])
+        assert not cand["deficiencies"], (rule_id, cand["deficiencies"], cand["sentence"])

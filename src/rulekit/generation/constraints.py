@@ -1398,6 +1398,7 @@ def _allowed_fillers(
         | tuple[tuple[str, tuple[str, ...]], ...]
     ) = (),
     owner_match_requirements: tuple[tuple[str, str], ...] = (),
+    qualifier_match_requirements: tuple[tuple[str, str], ...] = (),
     reference_bindings: tuple[tuple[str, str], ...] = (),
     partitive_pairs: tuple[tuple[str, str], ...] = (),
     distinct_attribute_requirements: tuple[tuple[tuple[str, ...], str], ...] = (),
@@ -1521,6 +1522,18 @@ def _allowed_fillers(
                 and _filler_in_category(value(owner), "possessive_determiner", reg)
             )
             for owner, possessed in owner_match_requirements
+        )
+
+    def qualifier_matches(filler):
+        if not qualifier_match_requirements:
+            return True
+        def value(name):
+            return filler if name == token.slot else chosen.get(name)
+        return all(
+            value(qual) is None
+            or value(qualified) is None
+            or value(qualified).qualifier == value(qual).identity
+            for qual, qualified in qualifier_match_requirements
         )
 
     def references_match(filler):
@@ -2530,6 +2543,7 @@ def _allowed_fillers(
         )
         and filler.owner not in forbidden_owners
         and owner_matches(filler)
+        and qualifier_matches(filler)
         and references_match(filler)
         and _measure_key(filler) not in forbidden_measure_keys
         and all(

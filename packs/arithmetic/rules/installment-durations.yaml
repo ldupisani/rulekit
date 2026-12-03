@@ -81,12 +81,13 @@ rules:
     container: '{title}'}
 - id: arithmetic/named-installment-duration
   phase: read
+  generation: reader-only
   independent_clause: true
   match:
     sentence:
     - {slot: title, type: name, at_start: true}
     - {slot: be, cat: singular_copula}
-    - {slot: time, cat: duration_measure, counted: true, bare: true}
+    - {slot: time, cat: duration_measure, counted: true, bare: true, value_positive: true}
     - {lit: ., consume_skipped: true}
   satisfies:
     be: [subject]

@@ -5,12 +5,12 @@ categories:
   text_creation_action:
     parent: stock_increase_activity
     selectional_roles:
-      actor: collection_agent
+      actor: intentional_agent
       theme: text_output_unit
   text_correction_action:
     parent: stock_correction_action
     selectional_roles:
-      actor: collection_agent
+      actor: intentional_agent
       theme: text_output_unit
   text_account:
     parent: quantity_account

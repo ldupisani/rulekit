@@ -1210,6 +1210,19 @@ class OwnerMatchesPredicate(StrictModel):
         return self
 
 
+class QualifierMatchesPredicate(StrictModel):
+    """Require a qualified noun slot's qualifier to match another slot's lemma."""
+
+    qualifier: str
+    qualified: str
+
+    @model_validator(mode="after")
+    def _different_slots(self) -> "QualifierMatchesPredicate":
+        if self.qualifier == self.qualified:
+            raise ValueError("qualifier matching needs two different slots")
+        return self
+
+
 class PolarityCompatibilityPredicate(StrictModel):
     """Reject contradictory declared polarity within category scopes.
 
@@ -1585,6 +1598,7 @@ class WherePredicate(StrictModel):
     # its ordinary finite surface.
     bound_requires_form: BoundRequiresFormPredicate | None = None
     owner_matches: OwnerMatchesPredicate | None = None
+    qualifier_matches: QualifierMatchesPredicate | None = None
     # Compare only polarity declarations inside each slot's paired category
     # subtree. Unscoped meanings remain neutral: an explicitly directional
     # change verb must agree with its direction word, while a general event
@@ -1721,6 +1735,7 @@ class WherePredicate(StrictModel):
                 self.smaller_unit,
                 self.bound_requires_form, self.polarity_compatible,
                 self.owner_matches,
+                self.qualifier_matches,
                 self.proportional_delta_compatible,
                 self.same_presence,
                 self.mutually_exclusive,

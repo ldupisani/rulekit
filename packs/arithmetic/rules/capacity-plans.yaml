@@ -93,7 +93,7 @@ rules:
     sentence:
     - slot: who
       type: entity
-      common_noun_cat: collection_agent
+      common_noun_cat: intentional_agent
       referential: true
       at_start: true
     - slot: follow
@@ -108,9 +108,10 @@ rules:
     - lit: of
       consume_skipped: true
     - slot: amount
-      cat: measure_unit
+      cat: resource_measure_unit
       counted: true
       bare: true
+      value_positive: true
     - lit: of
       consume_skipped: true
     - slot: resource
@@ -120,9 +121,10 @@ rules:
     - lit: per
       consume_skipped: true
     - slot: unit
-      cat: measure_unit
+      cat: resource_measure_unit
       uncounted: true
       bare: true
+      number: singular
     - lit: of
       consume_skipped: true
     - slot: item
@@ -147,7 +149,12 @@ rules:
   satisfies:
     follow:
     - subject
-  where: []
+  where:
+  - number_compatible: [who, follow]
+  - bound_requires_category: {bound: amount, bound_cat: length_measure, slot: resource, cat: length_measurable_material}
+  - bound_requires_category: {bound: amount, bound_cat: volume_measure, slot: resource, cat: volume_partitive_substance}
+  - bound_requires_category: {bound: unit, bound_cat: volume_measure, slot: item, cat: volume_partitive_substance}
+  - slot_not_category: {slot: item, cat: vehicle}
   description: Preserve the holder population, ordinal scope and measured resource constraint before comparing
     whole-member capacities.
 - id: arithmetic/scoped-member-measured-sizes

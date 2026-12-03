@@ -1602,6 +1602,7 @@ entries:
   combines:
     senses:
     - verb
+    number: singular
     verb:
       lemma: combine
   come:
@@ -3633,6 +3634,7 @@ entries:
   grow:
     senses:
     - verb
+    number: plural
   growing:
     senses:
     - verb
@@ -3641,6 +3643,7 @@ entries:
   grows:
     senses:
     - verb
+    number: singular
     verb:
       lemma: grow
   guacamole:

@@ -10,6 +10,8 @@ templates:
           counted: true
           bare: true
         item: '{input}'
+        item_slot: input
+        constraints: []
       basis:
       - lit: for
       - lit: every
@@ -21,6 +23,8 @@ templates:
           counted: true
           bare: true
         item: '{output}'
+        item_slot: output
+        constraints: []
     rule:
       phase: read
       match:
@@ -41,6 +45,14 @@ templates:
           consume_skipped: true
       where:
       - number_compatible: [spec, require]
+      - measure_holder_compatible:
+          measure: spec
+          holders:
+          - {parameter: input.item_slot}
+          - {parameter: output.item_slot}
+          when_declared: true
+      - parameter: input.constraints
+      - parameter: output.constraints
       emits:
       - fact: specification_evidence
         kind: reference
@@ -253,7 +265,7 @@ variants:
 - id: arithmetic/specification-ratio-measured-every
   template: input-output-ratio
   arguments:
-    input:
+    input: &measured_input
       tokens:
       - slot: input
         value_positive: true
@@ -266,28 +278,19 @@ variants:
         uncounted: true
         bare: true
       item: '{item}'
+      item_slot: item
+      constraints:
+      - bound_requires_category: {bound: input, bound_cat: volume_measure, slot: item, cat: volume_partitive_substance}
 - id: arithmetic/specification-ratio-measured-per
   template: input-output-ratio
   arguments:
-    input:
-      tokens:
-      - slot: input
-        value_positive: true
-        cat: specification_unit
-        counted: true
-        bare: true
-      - lit: of
-      - slot: item
-        cat: specification_resource
-        uncounted: true
-        bare: true
-      item: '{item}'
+    input: *measured_input
     basis:
     - lit: per
 - id: arithmetic/specification-ratio-counted-every-measured-output
   template: input-output-ratio
   arguments:
-    output:
+    output: &measured_output
       tokens:
       - slot: output
         value_positive: true
@@ -300,84 +303,27 @@ variants:
         bare: true
         uncounted: true
       item: '{product}'
+      item_slot: product
+      constraints:
+      - bound_requires_category: {bound: output, bound_cat: volume_measure, slot: product, cat: volume_partitive_substance}
 - id: arithmetic/specification-ratio-counted-per-measured-output
   template: input-output-ratio
   arguments:
     basis:
     - lit: per
-    output:
-      tokens:
-      - slot: output
-        value_positive: true
-        cat: specification_unit
-        counted: true
-        bare: true
-      - lit: of
-      - slot: product
-        cat: specification_resource
-        bare: true
-        uncounted: true
-      item: '{product}'
+    output: *measured_output
 - id: arithmetic/specification-ratio-measured-every-measured-output
   template: input-output-ratio
   arguments:
-    input:
-      tokens:
-      - slot: input
-        value_positive: true
-        cat: specification_unit
-        counted: true
-        bare: true
-      - lit: of
-      - slot: item
-        cat: specification_resource
-        uncounted: true
-        bare: true
-      item: '{item}'
-    output:
-      tokens:
-      - slot: output
-        value_positive: true
-        cat: specification_unit
-        counted: true
-        bare: true
-      - lit: of
-      - slot: product
-        cat: specification_resource
-        bare: true
-        uncounted: true
-      item: '{product}'
+    input: *measured_input
+    output: *measured_output
 - id: arithmetic/specification-ratio-measured-per-measured-output
   template: input-output-ratio
   arguments:
-    input:
-      tokens:
-      - slot: input
-        value_positive: true
-        cat: specification_unit
-        counted: true
-        bare: true
-      - lit: of
-      - slot: item
-        cat: specification_resource
-        uncounted: true
-        bare: true
-      item: '{item}'
+    input: *measured_input
     basis:
     - lit: per
-    output:
-      tokens:
-      - slot: output
-        value_positive: true
-        cat: specification_unit
-        counted: true
-        bare: true
-      - lit: of
-      - slot: product
-        cat: specification_resource
-        bare: true
-        uncounted: true
-      item: '{product}'
+    output: *measured_output
 - id: arithmetic/specification-application
   template: specification-application
 - id: arithmetic/specification-application-measured-output

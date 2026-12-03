@@ -415,13 +415,14 @@ variants:
   arguments:
     context:
     - {slot: act, cat: activity_account_participation, finite_form: true}
-    - {slot: occasion, cat: account_activity, uncounted: true, bare: true, number: singular}
+    - {slot: occasion, cat: account_activity, uncounted: true, bare: true, number: singular, referential: true, bare_reference_category: bare_meal_occasion}
     - opt:
       - {slot: prep, cat: quantity_site_preposition}
-      - {slot: site, cat: activity_site, uncounted: true}
+      - {slot: site, cat: activity_site, uncounted: true, referential: true}
     - {lit: and}
     constraints:
     - {number_compatible: [group, act]}
+    - same_category_membership: {slots: [act, order], cat: past_tense_clause_verb}
     - verb_roles_compatible:
         verb: act
         roles: {activity: [occasion], actor: [group]}

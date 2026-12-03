@@ -22,6 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ..data.project import Project
 from .candidate import GenerationCandidate, GenerationObjective
+from .constraints import _selectional_assignment_compatible
 from .reviews import SourceLocation, premise_review_target_counts, read_reviews
 from .sample import (
     GenerationError,
@@ -463,9 +464,110 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
                 for group, category in category_membership_requirements
                 if slot_name in group
             )
-        for token_index, (_, token, optional_ancestors) in enumerate(
-            _leaf_tokens(seq)
-        ):
+        leaves = list(_leaf_tokens(seq))
+        verb_selectional_requirements = tuple(
+            pred.verb_roles_compatible
+            for pred in rule.where
+            if pred.verb_roles_compatible is not None
+        )
+        selectional_verb_domains = {
+            compat.verb: [
+                cand
+                for cand in _domain(
+                    tokens_by_slot[compat.verb], project.registry, fixtures
+                )
+                if _outside_categories(
+                    cand, absent_categories, project.registry
+                )
+                and _outside_slot_categories(
+                    cand,
+                    compat.verb,
+                    slot_category_exclusions,
+                    project.registry,
+                )
+            ]
+            for compat in verb_selectional_requirements
+            if compat.verb in tokens_by_slot
+        }
+
+        def selectional_assignment_extends(slot_name: str, filler: Any) -> bool:
+            for compat in verb_selectional_requirements:
+                mapped_slots = {
+                    slot
+                    for slots in compat.roles.values()
+                    for slot in slots
+                }
+                if slot_name == compat.verb:
+                    if not _selectional_assignment_compatible(
+                        filler, {}, compat, project.registry
+                    ):
+                        return False
+                elif slot_name in mapped_slots:
+                    verb_dom = selectional_verb_domains.get(compat.verb, ())
+                    if not any(
+                        _selectional_assignment_compatible(
+                            verb_cand, {slot_name: filler}, compat, project.registry
+                        )
+                        for verb_cand in verb_dom
+                    ):
+                        return False
+            return True
+
+        def preceding_possessive_state(idx: int) -> tuple[bool, bool]:
+            if idx <= 0:
+                return False, False
+            can_poss = False
+            must_poss = False
+            for prev_idx in range(idx - 1, -1, -1):
+                _, prev_tok, prev_anc = leaves[prev_idx]
+                is_poss = prev_tok.cat is not None and (
+                    prev_tok.cat == "possessive_determiner"
+                    or any(
+                        project.registry.word_in_category(w, "possessive_determiner")
+                        for w in project.registry.category_members.get(prev_tok.cat, ())
+                    )
+                )
+                if is_poss:
+                    can_poss = True
+                    if prev_idx == idx - 1 and not prev_anc:
+                        must_poss = True
+                if not prev_anc:
+                    break
+            return can_poss, must_poss
+
+        def reference_form_reachable(token: Any, filler: Any, can_be_poss: bool, must_be_poss: bool) -> bool:
+            if filler.reference_form is None:
+                return True
+            if filler.reference_form == "bare":
+                return bool(
+                    token.generation_bare_reference
+                    or can_be_poss
+                    or (
+                        token.blocks_skipped == "article"
+                        and filler.number == "plural"
+                    )
+                    or (
+                        token.bare_reference_category is not None
+                        and (
+                            project.registry.word_in_category(
+                                filler.identity,
+                                token.bare_reference_category,
+                            )
+                            or (
+                                filler.qualifier is not None
+                                and project.registry.word_in_category(
+                                    filler.qualifier,
+                                    token.bare_reference_category,
+                                )
+                            )
+                        )
+                    )
+                )
+            if filler.reference_form == "definite":
+                return not token.generation_bare_reference and not must_be_poss
+            return True
+
+        for token_index, (_, token, optional_ancestors) in enumerate(leaves):
             if (
                 token.slot is None
                 or any(
@@ -480,7 +582,16 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
             )
             measure = token.slot in measure_slots
             membership = token.slot in membership_slots
-            if not (absent_categories or exclusions or measure or membership):
+            selectional = any(
+                token.slot == compat.verb
+                or any(token.slot in slots for slots in compat.roles.values())
+                for compat in verb_selectional_requirements
+            )
+            needs_ref_filter = bool(token.referential)
+            can_be_poss, must_be_poss = (
+                preceding_possessive_state(token_index) if needs_ref_filter else (False, False)
+            )
+            if not (absent_categories or exclusions or measure or membership or selectional or needs_ref_filter):
                 # Hold the domain alongside its grouping so an evicted list's
                 # identity cannot be reused during this build.
                 key = id(domain)
@@ -498,6 +609,8 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
                     ))
                     and (not measure or measure_assignment_extends(token.slot, filler))
                     and (not membership or category_membership_assignment_extends(token.slot, filler))
+                    and (not selectional or selectional_assignment_extends(token.slot, filler))
+                    and (not needs_ref_filter or reference_form_reachable(token, filler, can_be_poss, must_be_poss))
                 )
             catalog_entries.extend(
                 ProbePlacement(rule.id, token.slot, token_index, identity, surfaces)

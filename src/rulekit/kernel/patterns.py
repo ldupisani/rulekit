@@ -1802,6 +1802,18 @@ def _check_where(
                 or possessed.features.get("owner") != _lemma_of(owner)
             ):
                 return False
+        if pred.qualifier_matches is not None:
+            relation = pred.qualifier_matches
+            qual = slots.get(relation.qualifier)
+            qualified = slots.get(relation.qualified)
+            if (
+                qual is None
+                or qualified is None
+                or isinstance(qual, tuple)
+                or isinstance(qualified, tuple)
+                or qualified.features.get("qualifier") != _lemma_of(qual)
+            ):
+                return False
         if pred.same_phrase is not None:
             # Unlike same_lemma, this predicate is designed for span slots:
             # compare the exact canonical value each slot would emit. Missing

@@ -204,6 +204,10 @@ def _realize(
         (p.owner_matches.owner, p.owner_matches.possessed)
         for p in _generation_predicates(rule) if p.owner_matches is not None
     )
+    qualifier_match_requirements = tuple(
+        (p.qualifier_matches.qualifier, p.qualifier_matches.qualified)
+        for p in _generation_predicates(rule) if p.qualifier_matches is not None
+    )
     partitive_pairs = tuple(
         (p.partitive_compatible.measure, p.partitive_compatible.substance)
         for p in _generation_predicates(rule) if p.partitive_compatible is not None
@@ -520,6 +524,7 @@ def _realize(
                 domain_for=domain_for,
                 same_surface_groups=same_surface_groups,
                 owner_match_requirements=owner_match_requirements,
+                qualifier_match_requirements=qualifier_match_requirements,
                 reference_bindings=tuple(rule.references.items()),
                 partitive_pairs=partitive_pairs,
                 distinct_attribute_requirements=distinct_attribute_requirements,
@@ -845,14 +850,31 @@ def _strict_round_trip_result(
         )
         for slot, value in result.match.slots.items()
     }
-    if any(
-        slot not in actual
-        or _binding_key(surface, reg,
-                        result.match.slots[slot].sense()
-                        if isinstance(result.match.slots[slot], Unit) else None) != actual[slot]
-        for slot, surface in requested_bindings.items()
-    ):
-        return False
+    def _unit_parts_with_qualifier(unit: Unit) -> tuple[str, ...]:
+        q = unit.features.get("qualifier")
+        lemma = _unit_lemma(unit, reg).casefold()
+        return (q.casefold(), lemma) if isinstance(q, str) and q else (lemma,)
+
+    actual_with_qualifiers = {
+        slot: tuple(
+            part
+            for unit in _slot_units(value)
+            if unit.sense() not in SKIPPABLE_SENSES
+            for part in _unit_parts_with_qualifier(unit)
+        )
+        for slot, value in result.match.slots.items()
+    }
+    for slot, surface in requested_bindings.items():
+        if slot not in actual:
+            return False
+        bk = _binding_key(
+            surface,
+            reg,
+            result.match.slots[slot].sense()
+            if isinstance(result.match.slots[slot], Unit) else None,
+        )
+        if bk != actual[slot] and bk != actual_with_qualifiers[slot]:
+            return False
     meaningful = {
         unit.uid
         for unit in reading.units

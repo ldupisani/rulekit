@@ -190,7 +190,7 @@ def test_curated_compatibility_domain_is_the_current_complete_domain() -> None:
         if "noun" in entry.senses and entry.plural is not None
     }
 
-    assert len(adjectives) == 381
+    assert len(adjectives) == 373
     assert adjectives >= {
         "equal", "living", "odd", "square", "rectangular", "separate", "cubic", "uncut",
         "early", "late", "long",
@@ -400,6 +400,8 @@ def test_only_reviewed_descriptor_or_pp_rules_have_compatibility_premises() -> N
         "arithmetic/fraction-delta-relation-mass",
         "arithmetic/partition-aggregate-share",
         "arithmetic/partition-rest-attribute",
+        "arithmetic/indexed-group-member-measurement",
+        "arithmetic/periodic-collection-duty",
         "arithmetic/recipient-counted-transfer-proportional-periods",
         "arithmetic/recipient-count-transfer-proportional-periods",
         "arithmetic/times-as-many",

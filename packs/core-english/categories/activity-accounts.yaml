@@ -72,10 +72,20 @@ categories:
       account_stock_effect: -1
   consumption_account_activity:
     parent: stock_decrease_activity
+    selectional_roles:
+      actor: living_agent
+  stock_discard_activity:
+    parent: stock_decrease_activity
+    selectional_roles:
+      actor: intentional_agent
   stock_collection_activity:
     parent: stock_increase_activity
+    selectional_roles:
+      actor: intentional_agent
   progress_account_activity:
     parent: quantity_account_activity
+    selectional_roles:
+      actor: intentional_agent
 members:
   stock_correction_action:
   - erase
@@ -159,6 +169,11 @@ members:
   - consumed
   - consumes
   - consuming
+  stock_discard_activity:
+  - discard
+  - discarded
+  - discarding
+  - discards
   progress_account_activity:
   - inspect
   - inspected

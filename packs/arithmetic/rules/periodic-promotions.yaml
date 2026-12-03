@@ -77,8 +77,10 @@ rules:
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
     - {slot: stop, cat: business_closing_action, finite_form: true}
     - {lit: after, consume_skipped: true}
-    - {slot: last_sale, cat: completed_sale, uncounted: true, qualified: true, qualifier_cat: last_sale_descriptor}
+    - {slot: last_sale, cat: completed_sale, uncounted: true, number: singular, referential: true, qualified: true, qualifier_cat: last_sale_descriptor}
     - {lit: ., consume_skipped: true}
+  where:
+  - {number_compatible: [who, stop]}
   satisfies: {stop: [subject]}
   consumes: [who, stop, last_sale]
   emits:

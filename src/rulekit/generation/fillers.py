@@ -465,6 +465,7 @@ def _where_blocker(rule: PatternRule) -> list[str]:
             or pred.distinct_owner is not None
             or pred.distinct_from_owner is not None
             or pred.owner_matches is not None
+            or pred.qualifier_matches is not None
             or pred.same_lemma is not None
             or pred.same_surface is not None
             or pred.same_number is not None
@@ -580,8 +581,12 @@ def _lexical_fillers(
             continue
         if sense == "noun" and surface in reg.plural_to_singular:
             continue
-        identity = reg.plural_to_singular.get(
-            surface, reg.verb_lemmas.get(surface, surface)
+        identity = (
+            reg.plural_to_singular.get(surface, surface)
+            if sense == "noun"
+            else reg.plural_to_singular.get(
+                surface, reg.verb_lemmas.get(surface, surface)
+            )
         )
         if bare_form and not is_bare_verb_form(surface, identity):
             continue

@@ -60,6 +60,10 @@ categories:
   dietary_intervention_descriptor: {parent: adjective}
   measured_change_intervention_action: {parent: verb}
   dietary_specification_noun: {parent: specification_noun}
+  consumable_specification_resource:
+    parent: specification_resource
+    includes: [food, beverage]
+    notes: Edible food and beverage resources compatible with dietary specifications.
 members:
   specification_adoption_predicate: [be, am, is, are, was, were, go, goes, went]
   specification_bare_cause: [make, makes, made]
@@ -132,3 +136,5 @@ attribute_compatibility:
 measure_holder_compatibility:
   specification_unit:
   - measured_output_container
+  dietary_specification_noun:
+  - consumable_specification_resource

@@ -609,6 +609,7 @@ def _token_reason(
 
 _WHERE_FIELDS = (
     "owner_matches",
+    "qualifier_matches",
     "same_lemma",
     "same_surface",
     "same_number",
@@ -660,6 +661,9 @@ def _where_expression(rule: PatternRule, index: int) -> tuple[str, tuple[str, ..
     elif kind == "owner_matches":
         names = (value.owner, value.possessed)
         rendered = f"owner={value.owner!r}, possessed={value.possessed!r}"
+    elif kind == "qualifier_matches":
+        names = (value.qualifier, value.qualified)
+        rendered = f"qualifier={value.qualifier!r}, qualified={value.qualified!r}"
     elif kind == "same_category_membership":
         names = tuple(value.slots)
         rendered = f"slots={value.slots!r}, cat={value.cat!r}"

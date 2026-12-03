@@ -113,15 +113,17 @@ rules:
     emits:
       - {fact: batch_evidence, kind: inactive-saving-plan, entity: '{who}', measure: '{periods}', container: '', value: 0, position: '{periods.span_start}'}
   - id: arithmetic/single-work-activity
+    generation: reader-only
     description: One offered work activity and its object; no completed task count is asserted.
     match:
       sentence:
         - {lit: by}
         - {slot: activity, cat: service_activity_verb, present_participle: true}
-        - {slot: object, cat: service_object, uncounted: true}
+        - {slot: object, cat: service_object, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun}
         - {lit: '.', consume_skipped: true}
     where:
       - verb_roles_compatible: {verb: activity, roles: {theme: [object]}, frame_categories: [service_activity_verb], require_declared_frame: true}
+    satisfies: {activity: [subject]}
     consumes: [activity]
     emits:
       - {fact: service_scope, entity: '', verb: '{activity}', item: '{object}'}

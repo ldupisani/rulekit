@@ -27,13 +27,14 @@ rules:
   match:
     sentence:
     - {slot: each, cat: distributive_quantifier, at_start: true}
-    - {slot: packages, cat: retail_package_measure, uncounted: true, bare: true}
+    - {slot: packages, cat: retail_package_measure, uncounted: true, bare: true, number: singular}
     - opt:
       - {lit: of, consume_skipped: true}
       - {slot: goods, cat: material_resource, uncounted: true, bare: true}
     - {slot: act, cat: measurement_mass_verb, finite_form: true}
-    - {slot: size, cat: mass_unit, counted: true, bare: true}
+    - {slot: size, cat: mass_unit, counted: true, bare: true, value_positive: true}
     - {lit: ., consume_skipped: true}
+  where: [{number_compatible: [packages, act]}]
   satisfies: {each: [collection], act: [subject]}
   consumes: [each, packages, goods, act, size]
   emits:
@@ -45,13 +46,18 @@ rules:
   match:
     sentence:
     - {slot: each, cat: distributive_quantifier, at_start: true}
-    - {slot: packages, cat: retail_package_measure, uncounted: true, bare: true}
+    - {slot: packages, cat: retail_package_measure, uncounted: true, bare: true, number: singular}
     - opt:
       - {lit: of, consume_skipped: true}
       - {slot: goods, cat: material_resource, uncounted: true, bare: true}
     - {slot: act, cat: container_content_state_verb, finite_form: true}
-    - {slot: size, cat: resource_measure_unit, counted: true, bare: true}
+    - {slot: size, cat: resource_measure_unit, counted: true, bare: true, value_positive: true}
     - {lit: ., consume_skipped: true}
+  where:
+  - {number_compatible: [packages, act]}
+  - bound_requires_category: {bound: size, bound_cat: length_measure, slot: goods, cat: length_measurable_material}
+  - bound_requires_category: {bound: size, bound_cat: partitive_volume_measure, slot: goods, cat: volume_partitive_substance}
+  - bound_requires_category: {bound: size, bound_cat: serving_measure, slot: goods, cat: volume_partitive_substance}
   satisfies: {each: [collection], act: [subject]}
   consumes: [each, packages, goods, act, size]
   emits:
@@ -62,14 +68,18 @@ rules:
   independent_clause: true
   match:
     sentence:
-    - {slot: price, cat: price_anaphor, uncounted: true, at_start: true}
+    - {slot: price, cat: price_anaphor, uncounted: true, number: singular, referential: true, at_start: true}
     - {lit: of, consume_skipped: true}
     - {slot: goods, cat: material_resource, uncounted: true, bare: true}
     - {slot: be, cat: singular_copula, finite_form: true}
-    - {slot: price_amount, cat: currency_unit, counted: true}
+    - {slot: price_amount, cat: currency_unit, counted: true, value_positive: true}
     - {lit: per, consume_skipped: true}
-    - {slot: unit, cat: resource_measure_unit, uncounted: true, bare: true}
+    - {slot: unit, cat: resource_measure_unit, uncounted: true, bare: true, number: singular}
     - {lit: ., consume_skipped: true}
+  where:
+  - bound_requires_category: {bound: unit, bound_cat: length_measure, slot: goods, cat: length_measurable_material}
+  - bound_requires_category: {bound: unit, bound_cat: partitive_volume_measure, slot: goods, cat: volume_partitive_substance}
+  - bound_requires_category: {bound: unit, bound_cat: serving_measure, slot: goods, cat: volume_partitive_substance}
   satisfies: {be: [subject]}
   consumes: [price, goods, be, price_amount, unit]
   emits:

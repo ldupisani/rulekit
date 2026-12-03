@@ -726,8 +726,8 @@ rules:
     - lit: after
       consume_skipped: true
     - slot: event
-      type: entity
-      common_noun_cat: interruption_event
+      cat: interruption_event
+      uncounted: true
       referential: true
     - lit: ','
       consume_skipped: true
@@ -771,6 +771,16 @@ rules:
   - number_compatible:
     - who
     - activity
+  - verb_roles_compatible:
+      verb: activity
+      roles:
+        actor:
+        - who
+      frame_categories:
+      - quantity_account_activity
+      allow_proper_name:
+      - who
+      require_declared_frame: false
   description: Preserve the actor, activity, quantity and occurrence in one scoped account; a duration does
     not imply creation.
 - id: arithmetic/account-activity-duration
@@ -811,6 +821,16 @@ rules:
   - number_compatible:
     - who
     - activity
+  - verb_roles_compatible:
+      verb: activity
+      roles:
+        actor:
+        - who
+      frame_categories:
+      - quantity_account_activity
+      allow_proper_name:
+      - who
+      require_declared_frame: false
   description: Preserve the actor, activity, quantity and occurrence in one scoped account; a duration does
     not imply creation.
 - id: arithmetic/required-account-correction

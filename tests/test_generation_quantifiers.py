@@ -362,7 +362,6 @@ def test_exploration_exposes_quantifiers_only_on_compatible_rules(curated_filler
                     ("arithmetic/periodic-output-per-unit", "freq")
                 )
         if quantifier == "all":
-            expected.add(("arithmetic/group-total-trailing", "q"))
             expected.add(("arithmetic/group-total-trailing-in-all", "q"))
         assert placements == expected
 

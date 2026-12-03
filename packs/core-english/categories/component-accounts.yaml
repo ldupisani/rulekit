@@ -39,22 +39,22 @@ categories:
   component_collection_verb:
     parent: collection_account_verb
     selectional_roles:
-      actor: collection_agent
+      actor: intentional_agent
       theme: collectible_component_bearer
   component_assembly_verb:
     parent: collection_account_verb
     selectional_roles:
-      actor: collection_agent
+      actor: intentional_agent
       theme: assembled_component_bearer
   component_depiction_activity:
     parent: component_account_activity
     selectional_roles:
-      actor: collection_agent
+      actor: intentional_agent
       theme: component_bearing_object
   component_observation_activity:
     parent: component_account_activity
     selectional_roles:
-      actor: collection_agent
+      actor: intentional_agent
       theme: component_bearing_object
 members:
   collectible_component_bearer:
