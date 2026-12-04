@@ -1,4 +1,4 @@
-"""Model Context Protocol (MCP) stdio server for RuleKit's Generate workbench."""
+"""Model Context Protocol (MCP) stdio server for the RuleKit authoring workbench."""
 
 from __future__ import annotations
 

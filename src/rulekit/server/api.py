@@ -52,6 +52,15 @@ from ..generation import (
     retest_candidate,
     update_review,
 )
+from ..generation.rule_explorer import (
+    ExploreIndex,
+    ExploreMode,
+    ExploreRoute,
+    ExploreRuleKind,
+    ExploreUseInput,
+    StaleExploration,
+    UnknownExplorationTarget,
+)
 from ..harness.bench import run_suite
 from ..generation.reviews import (
     review_attention_reasons, review_needs_attention, review_replay,
@@ -66,7 +75,6 @@ from ..kernel.model import PATTERN, Unit, _jsonable
 from ..kernel.patterns import match_ask, subsumes
 from ..lint.checks import lint_checks
 from ..lint.overlap import lint_overlaps
-from .explore import ExploreIndex, fold_form, generate_use, verify_use
 from .read_worker import ReadWorker
 
 
@@ -81,20 +89,6 @@ class DocBody(BaseModel):
 class TraceBody(BaseModel):
     text: str
     interpretation: str | None = None
-    reference_year: int | None = Field(default=None, ge=1, le=9999)
-
-
-class ExploreUseBody(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    fingerprint: str
-    rule_id: str = Field(min_length=1, max_length=256)
-    scope: Literal["sentence", "question"]
-    path: list[int] = Field(min_length=1, max_length=64)
-    word: str = Field(min_length=1, max_length=256)
-    route: Literal["literal", "boundary", "category", "type", "qualifier", "span"]
-    senses: list[str] = Field(default_factory=list, max_length=16)
-    text: str | None = Field(default=None, min_length=1, max_length=4000)
     reference_year: int | None = Field(default=None, ge=1, le=9999)
 
 
@@ -1061,11 +1055,9 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
 
     @read_route("/explore/search", explore_reads)
     def explore_search(
-        mode: Literal["category", "word"], q: str = Query(default="", max_length=256),
+        mode: ExploreMode, q: str = Query(default="", max_length=256),
     ):
-        catalog = state.explore_index()
-        query = fold_form(q).replace(" ", "_") if mode == "category" else fold_form(q)
-        return {"suggestions": catalog.suggestions(query, mode)}
+        return {"suggestions": state.explore_index().suggestions(q, mode)}
 
     @read_route("/explore/category", explore_reads)
     def explore_category(
@@ -1074,54 +1066,41 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
         offset: int = Query(default=0, ge=0),
         limit: int = Query(default=20, ge=1, le=50),
     ):
-        catalog = state.explore_index()
-        name = fold_form(name).replace(" ", "_")
-        if name not in catalog.categories:
-            raise HTTPException(404, "No category with that name in the loaded project.")
-        return {
-            **catalog.category(name, related=related, offset=offset, limit=limit),
-            "fingerprint": catalog.project.registry.fingerprint,
-        }
+        try:
+            return state.explore_index().category(name, related=related, offset=offset, limit=limit)
+        except UnknownExplorationTarget as exc:
+            raise HTTPException(404, str(exc)) from exc
 
     @read_route("/explore/word", explore_reads)
     def explore_word(
         word: str = Query(min_length=1, max_length=256),
         include_forms: bool = False,
-        kind: Literal["all", "pattern", "ask"] = "all",
-        route: Literal["all", "literal", "boundary", "category", "type", "qualifier", "span", "condition"] = "all",
+        kind: ExploreRuleKind = "all",
+        route: ExploreRoute = "all",
         offset: int = Query(default=0, ge=0),
         limit: int = Query(default=20, ge=1, le=50),
     ):
-        if not word.strip():
-            raise HTTPException(422, "Enter a word or lexical phrase.")
-        catalog = state.explore_index()
-        return {
-            **catalog.word(word, include_forms=include_forms, kind=kind, route=route, offset=offset, limit=limit),
-            "fingerprint": catalog.project.registry.fingerprint,
-        }
+        try:
+            return state.explore_index().word(
+                word, include_forms=include_forms, kind=kind, route=route, offset=offset, limit=limit,
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
 
     @router.post("/explore/verify")
-    def explore_verify(body: ExploreUseBody):
+    def explore_verify(body: ExploreUseInput):
         catalog = state.explore_index()
-        fingerprint = catalog.project.registry.fingerprint
-        if body.fingerprint != fingerprint:
-            raise HTTPException(409, "The project changed. Refresh the word results and try again.")
-        selected = catalog.selected_use(body.rule_id, body.scope, body.path, body.word, body.route, body.senses)
-        if selected is None:
-            raise HTTPException(404, "This word use does not exist in the loaded project.")
-        rule, position, hit = selected
         try:
-            if body.text is None:
-                result = generate_use(catalog, rule, position, hit, secrets.randbits(53), body.reference_year)
-            elif body.text.strip():
-                result = verify_use(catalog, rule, position, hit, body.text, body.reference_year)
-            else:
-                raise HTTPException(422, "Enter a sentence or question to verify.")
+            result = catalog.check_use(body)
+        except StaleExploration as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except UnknownExplorationTarget as exc:
+            raise HTTPException(404, str(exc)) from exc
         except (ArithmeticError, ValueError) as exc:
             raise HTTPException(422, str(exc)) from exc
-        if state.project is not catalog.project and state.registry.fingerprint != fingerprint:
+        if state.project is not catalog.project and state.registry.fingerprint != catalog.fingerprint:
             raise HTTPException(409, "The project changed during verification. Refresh the word results.")
-        return {**result, "fingerprint": fingerprint}
+        return result
 
     def _target_items(target: str) -> list[dict] | None:
         if target == "suite":

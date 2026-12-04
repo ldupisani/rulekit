@@ -477,7 +477,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser(
         "mcp",
-        help="Model Context Protocol stdio server for the Generate & review workbench",
+        help="Model Context Protocol stdio server for rule exploration, generation, and review",
     )
     p.set_defaults(fn=cmd_mcp)
 

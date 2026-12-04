@@ -60,6 +60,7 @@ from .reviews import (
     review_replay,
     update_review,
 )
+from .rule_explorer import ExploreIndex
 from .sample import (
     GenerationError,
     generate_candidate,
@@ -222,6 +223,13 @@ class GenerationWorkbench:
         self.project_root = Path(project_root).resolve()
         self.project: Project = load_project(self.project_root)
         self.lock = threading.Lock()
+        self._explore_index: ExploreIndex | None = None
+
+    def explore_index(self) -> ExploreIndex:
+        with self.lock:
+            if self._explore_index is None or self._explore_index.project is not self.project:
+                self._explore_index = ExploreIndex(self.project)
+            return self._explore_index
 
     def project_info(self) -> dict[str, Any]:
         project = self.project

@@ -38,7 +38,7 @@ that position. Shadowing and missing evidence are reported separately. Example
 generation is available for supported positions and leaves the exploration and
 review ledgers alone. An exhausted search leaves the use unconfirmed.
 
-Implementation: [explorer index and verification](../src/rulekit/server/explore.py).
+Implementation: [explorer index and verification](../src/rulekit/generation/rule_explorer.py).
 Tests: [rule explorer](../tests/test_rule_explorer.py).
 
 ## Edit YAML safely
@@ -144,13 +144,26 @@ Tests: [review boundaries](../tests/test_review_semantic_boundaries.py),
 
 ## Headless MCP service
 
-The same Generate and review pipeline is available over the Model Context
-Protocol (MCP) on stdio so agents can run generation, exploration, hypothesis
-derivation, pinned retests, and initial review triage without a web browser:
+The same rule explorer, generation, and review tools are available over the
+Model Context Protocol (MCP) on stdio.
 
 ```sh
 uv run rulekit --project projects/curated mcp
 ```
+
+| Tool | Use |
+| --- | --- |
+| `explore_search` | Find a category name or a word spelling in the loaded project. |
+| `explore_category` | Page through `relationships`, `members`, `co_uses`, or `rules`. Use `related` in the rules section to require both categories. |
+| `explore_word` | Find candidate rule positions for a written form. Filter by rule kind or lexical route. Set `include_forms` for inflections and `include_memberships` for every category path. |
+| `explore_verify_use` | Verify a candidate position with user-supplied text or generate an example where supported. |
+
+For verification, pass the result fingerprint, rule ID, and position's
+`scope`, `path`, and `route`. Copy `spelling` to `word` and
+`lexical_senses` to `senses`. Omit `text` to generate an example and
+supply `seed` to reproduce it. After `generation_reload_project`, fetch
+fresh word results if the fingerprint changed. Explorer tools are read-only
+and generated examples do not append exploration or review events.
 
 The MCP service uses the same ordinary runtime round-trip and append-only
 review ledger (`generation/reviews.jsonl`) as the Designer UI. It never exposes

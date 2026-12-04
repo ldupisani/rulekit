@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+import secrets
 from collections import defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
 
 from ..data.project import Project
 from ..data.registry import Registry
 from ..data.schemas import AskRule, MatchToken, PatternRule
 from ..data.sources import SourceRef
-from ..generation.fillers import _leaf_tokens
 from ..kernel.condense import condense_lexical_phrases
 from ..kernel.engine import analyze
 from ..kernel.model import Obligation, PATTERN, Unit
@@ -18,8 +21,50 @@ from ..kernel.numbers import annotate_numbers
 from ..kernel.patterns import _slot_ok
 from ..kernel.senses import annotate_senses, noun_form_senses
 from ..kernel.tokenize import tokenize
+from .fillers import _leaf_tokens
 
 Rule = PatternRule | AskRule
+ExploreMode = Literal["category", "word"]
+ExploreRuleKind = Literal["all", "pattern", "ask"]
+UseRoute = Literal["literal", "boundary", "category", "type", "qualifier", "span"]
+ExploreRoute = Literal[UseRoute, "all", "condition"]
+
+
+class UnknownExplorationTarget(ValueError):
+    """A category or word-use position did not appear in the loaded project."""
+
+
+class StaleExploration(ValueError):
+    """The requested position came from a different registry revision."""
+
+
+class ExploreUseInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    fingerprint: str = Field(description="Copy the full fingerprint from the word results.")
+    rule_id: str = Field(min_length=1, max_length=256, description="ID of the candidate rule or ask.")
+    scope: Literal["sentence", "question"] = Field(description="Copy the scope from the candidate position.")
+    path: list[int] = Field(
+        min_length=1, max_length=64,
+        description="Copy the zero-based token path from the candidate position, including optional groups.",
+    )
+    word: str = Field(
+        min_length=1, max_length=256,
+        description="Copy spelling from the candidate position to check that exact written form.",
+    )
+    route: UseRoute = Field(description="Copy the route from the candidate position.")
+    senses: list[str] = Field(
+        default_factory=list, max_length=16,
+        description="Copy lexical_senses from the candidate position to preserve any sense restriction.",
+    )
+    text: str | None = Field(
+        default=None, min_length=1, max_length=4000,
+        description="A sentence or question with any supporting context. Omit to generate an example.",
+    )
+    reference_year: int | None = Field(default=None, ge=1, le=9999)
+    seed: int | None = Field(default=None, description="Reproducible seed when generating an example.")
+
+
 # Fields with category semantics. Slot names and other strings are deliberately
 # absent even when their spellings coincide with category names.
 _PREDICATE_CATEGORIES = {
@@ -222,12 +267,24 @@ class ExploreIndex:
                 source=index.modifier_attachment_compatibility.get((marker, object_, host)))
         return edges
 
-    def suggestions(self, query: str, mode: str) -> list[str]:
+    @property
+    def fingerprint(self) -> str:
+        return self.project.registry.fingerprint
+
+    def suggestions(self, query: str, mode: ExploreMode) -> list[str]:
+        query = fold_form(query)
+        if mode == "category":
+            query = query.replace(" ", "_")
         values = self.categories if mode == "category" else self.surfaces
         matches = (value for value in values if query in value)
         return sorted(matches, key=lambda value: (value != query, not value.startswith(query), value))[:16]
 
     def category(self, name: str, *, related: str | None, offset: int, limit: int) -> dict:
+        name = fold_form(name).replace(" ", "_")
+        if name not in self.categories:
+            raise UnknownExplorationTarget("No category with that name in the loaded project.")
+        if related is not None:
+            related = fold_form(related).replace(" ", "_")
         reg = self.project.registry
         index = self.project.source_index
         direct_rules = self.uses.get(name, {})
@@ -260,6 +317,7 @@ class ExploreIndex:
                     })
                     break
         return {
+            "fingerprint": self.fingerprint,
             "category": name, "source": _source(index.categories.get(name)),
             "ancestry": reg.cat_ancestors(name), "relationships": self.relationships.get(name, []),
             "inherited_roles": inherited_roles,
@@ -282,12 +340,14 @@ class ExploreIndex:
         return set(reg.lexicon) | set(reg.word_categories) | set(reg.plural_to_singular)
 
     def word(
-        self, query: str, *, include_forms: bool, kind: str, offset: int, limit: int,
-        route: str = "all",
+        self, query: str, *, include_forms: bool, kind: ExploreRuleKind, offset: int, limit: int,
+        route: ExploreRoute = "all",
     ) -> dict:
         reg = self.project.registry
         index = self.project.source_index
         form = fold_form(query)
+        if not form:
+            raise ValueError("Enter a word or lexical phrase.")
         senses = _lexical_senses(form, reg)
         permitted: dict[str, set[str]] = defaultdict(set)
         for sense, lemma in senses.items():
@@ -325,6 +385,7 @@ class ExploreIndex:
                 matches.append((priority, identifier, hits))
         matches.sort(key=lambda item: (item[0], item[1]))
         return {
+            "fingerprint": self.fingerprint,
             "word": form, "known": bool(senses or words[form] or form in self.literals),
             "forms": [
                 {"word": surface,
@@ -359,6 +420,23 @@ class ExploreIndex:
         hit = next((hit for hit in self._position_hits(rule, position, form, units, memberships)
                     if hit["route"] == route), None)
         return (rule, position, hit) if hit is not None else None
+
+    def check_use(self, body: ExploreUseInput) -> dict:
+        if body.fingerprint != self.fingerprint:
+            raise StaleExploration("The project changed. Refresh the word results and try again.")
+        selected = self.selected_use(
+            body.rule_id, body.scope, body.path, body.word, body.route, body.senses,
+        )
+        if selected is None:
+            raise UnknownExplorationTarget("This word use does not exist in the loaded project.")
+        if body.text is None:
+            seed = secrets.randbits(53) if body.seed is None else body.seed
+            result = generate_use(self, *selected, seed, body.reference_year)
+        else:
+            if not body.text.strip():
+                raise ValueError("Enter a sentence or question to verify.")
+            result = verify_use(self, *selected, body.text, body.reference_year)
+        return {**result, "fingerprint": self.fingerprint}
 
     def _memberships(self, form: str, units: list[Unit]) -> dict[str, dict]:
         reg = self.project.registry
@@ -638,11 +716,9 @@ def generate_use(
     catalog: ExploreIndex, rule: Rule, position: Position, hit: dict,
     seed: int, reference_year: int | None,
 ) -> dict:
-    from ..generation import (
-        GenerationError, generate_ask_scenario, generate_candidate,
-        list_ask_availability, list_rule_availability,
-    )
-    from ..generation.fillers import _domain, _load_fixtures, _token_nodes
+    from .ask_generation import generate_ask_scenario, list_ask_availability
+    from .fillers import _domain, _load_fixtures, _token_nodes
+    from .sample import GenerationError, generate_candidate, list_rule_availability
 
     project = catalog.project
     route, form = hit["route"], hit["form"]

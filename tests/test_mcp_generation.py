@@ -386,6 +386,91 @@ def test_mcp_full_generation_and_initial_review_lifecycle(tmp_path):
     assert reloaded["structuredContent"]["registry_fingerprint"] == info_data["registry_fingerprint"]
 
 
+def test_mcp_rule_exploration_and_exact_use_verification(tmp_path):
+    project_root = _write_mini_project(tmp_path)
+    server = GenerationMCPServer(project_root)
+
+    def explore(tool, **arguments):
+        result = _call_tool(server, "explore_" + tool, arguments)
+        assert result["isError"] is False, result
+        return result["structuredContent"]
+
+    tools = {tool["name"]: tool for tool in server.tool_definitions()}
+    for name in ("search", "category", "word", "verify_use"):
+        assert tools["explore_" + name]["annotations"]["readOnlyHint"] is True
+
+    assert explore("search", mode="category", query="FRU")["suggestions"] == ["fruit"]
+    assert explore("search", mode="word", query="apple")["suggestions"] == ["apple", "apples"]
+    related = explore("category", name="Fruit")
+    assert related["counts"] == {"relationships": 1, "members": 4, "co_uses": 1, "rules": 2}
+    [parent] = related["relationships"]
+    assert parent["kind"] == "parent"
+    assert parent["source"]["path"].endswith("categories.yaml")
+    members = explore("category", name="fruit", section="members", limit=1)
+    assert (members["members"], members["direct_members"], members["next_offset"]) == (["apple"], ["apple"], 1)
+    second = explore("category", name="fruit", section="members", limit=1, offset=members["next_offset"])
+    assert second["members"] == ["apples"]
+    assert second["direct_members"] == []
+    assert explore("category", name="fruit", section="co_uses")["co_uses"] == [
+        {"category": "state", "rule_count": 1},
+    ]
+    same_rule = explore("category", name="fruit", section="rules", related="state")
+    [holding] = same_rule["rules"]
+    assert holding["id"] == "mini/holding"
+    assert [position["category"] for position in holding["related_positions"]] == ["state"]
+
+    first = explore("word", word="apples", limit=1, route="category")
+    assert first["total"] == 2
+    assert first["next_offset"] == 1
+    second = explore("word", word="apples", limit=1, route="category", offset=first["next_offset"])
+    assert second["next_offset"] is None
+    by_kind = {rule["kind"]: rule for page in (first, second) for rule in page["rules"]}
+    assert set(by_kind) == {"ask", "pattern"}
+    assert first["forms"][0]["membership_count"] >= 1
+    forms = explore("word", word="apples", kind="ask", include_forms=True, include_memberships=True)
+    assert set(form["word"] for form in forms["forms"]) == {"apple", "apples"}
+    assert any(route["category"] == "fruit" for route in forms["forms"][0]["memberships"])
+
+    [position] = by_kind["pattern"]["positions"]
+    assert position["membership"]["path"] == ("apple", "fruit")
+    assert position["source"]["path"].endswith("rules.yaml")
+    selector = {
+        "fingerprint": first["fingerprint"], "rule_id": by_kind["pattern"]["id"],
+        "scope": position["scope"], "path": position["path"], "word": position["spelling"],
+        "route": position["route"], "senses": position["lexical_senses"],
+    }
+    verified = explore("verify_use", **selector, text="Aven has three apples.")
+    assert verified["status"] == "confirmed"
+    assert verified["bindings"] == ["three apples"]
+    wrong_form = explore("verify_use", **selector, text="Aven has 1 apple. Apples.")
+    assert wrong_form["status"] == "no_match"
+    [ask_position] = by_kind["ask"]["positions"]
+    ask = explore(
+        "verify_use", fingerprint=first["fingerprint"], rule_id=by_kind["ask"]["id"],
+        scope="question", path=ask_position["path"], word=ask_position["spelling"], route="category",
+        text="Aven has three apples. How many apples does Aven have?",
+    )
+    assert ask["status"] == "confirmed"
+    generated = explore("verify_use", **selector, seed=17)
+    assert generated["status"] == "confirmed"
+    assert "apples" in generated["text"]
+    assert explore("verify_use", **selector, seed=17) == generated
+    assert not (project_root / "generation").exists()
+
+    invalid = _call_tool(server, "explore_verify_use", {**selector, "path": [99], "text": "Aven has three apples."})
+    assert invalid["isError"] is True
+    assert "word use" in invalid["content"][0]["text"]
+    lexicon = project_root / "pack" / "lexicon.yaml"
+    lexicon.write_text(lexicon.read_text() + "  plum: {senses: [noun], plural: plums}\n")
+    _call_tool(server, "generation_reload_project")
+    lookup = explore("search", mode="word", query="plum")
+    assert lookup["suggestions"] == ["plum", "plums"]
+    assert lookup["fingerprint"] != selector["fingerprint"]
+    stale = _call_tool(server, "explore_verify_use", {**selector, "text": "Aven has three apples."})
+    assert stale["isError"] is True
+    assert "Refresh the word results" in stale["content"][0]["text"]
+
+
 def test_mcp_cli_subprocess_stdio_round_trip(tmp_path):
     """Launch ``rulekit --project <tmp> mcp`` as a real subprocess and verify clean stdio framing."""
     project_root = _write_mini_project(tmp_path)
@@ -403,6 +488,12 @@ def test_mcp_cli_subprocess_stdio_round_trip(tmp_path):
             "method": "tools/call",
             "params": {"name": "generation_project_info", "arguments": {}},
         }),
+        json.dumps({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {"name": "explore_word", "arguments": {"word": "apples", "kind": "ask"}},
+        }),
     ]) + "\n"
 
     proc = subprocess.run(
@@ -414,7 +505,7 @@ def test_mcp_cli_subprocess_stdio_round_trip(tmp_path):
         check=True,
     )
     lines = [line for line in proc.stdout.splitlines() if line.strip()]
-    assert len(lines) == 2, f"expected exactly 2 JSON-RPC responses on stdout, got: {proc.stdout!r}"
+    assert len(lines) == 3, f"expected exactly 3 JSON-RPC responses on stdout, got: {proc.stdout!r}"
     first = json.loads(lines[0])
     second = json.loads(lines[1])
     assert first["id"] == 1
@@ -422,3 +513,10 @@ def test_mcp_cli_subprocess_stdio_round_trip(tmp_path):
     assert second["id"] == 2
     assert second["result"]["isError"] is False
     assert second["result"]["structuredContent"]["project"] == "mini-project"
+    third = json.loads(lines[2])
+    assert third["id"] == 3
+    assert third["result"]["isError"] is False
+    result = third["result"]["structuredContent"]
+    assert json.loads(third["result"]["content"][0]["text"]) == result
+    assert result["word"] == "apples"
+    assert [rule["id"] for rule in result["rules"]] == ["ask/mini-holding"]

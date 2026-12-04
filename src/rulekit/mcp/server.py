@@ -1,8 +1,7 @@
 """Zero-dependency MCP (Model Context Protocol) stdio server for RuleKit Generate.
 
-Exposes RuleKit's deterministic generation, exploration, hypothesis, retest,
-and append-only review workbench over JSON-RPC 2.0 stdio so agents can run
-generation and initial review workflows without a web browser.
+Exposes RuleKit's deterministic rule explorer, generation, hypotheses, retests,
+and append-only reviews over JSON-RPC 2.0 stdio.
 
 Architectural boundaries enforced here:
 - Uses the exact same ``GenerationWorkbench`` service and ordinary runtime
@@ -39,6 +38,7 @@ from ..generation.reviews import (
     ReviewDefect,
     ReviewRecord,
 )
+from ..generation.rule_explorer import ExploreMode, ExploreRoute, ExploreRuleKind, ExploreUseInput
 from ..generation.sample import GenerationError
 from ..generation.workbench import GenerationWorkbench
 
@@ -48,7 +48,9 @@ SUPPORTED_PROTOCOL_VERSIONS = ("2025-03-26", "2024-11-05")
 DEFAULT_PROTOCOL_VERSION = "2025-03-26"
 
 SERVER_INSTRUCTIONS = (
-    "RuleKit Generate & initial-review workbench. Generate seeded premise "
+    "RuleKit authoring workbench. Use the explore tools to browse category "
+    "relationships, find candidate uses of a word across loaded rules, and "
+    "verify a selected position through the ordinary reader. Generate seeded premise "
     "candidates or ask scenarios, inspect ordinary-runtime matcher bindings, "
     "facts, collisions, deficiencies, and solver answers, and record "
     "append-only reviews. Reviews are authoring evidence only: they never "
@@ -114,6 +116,46 @@ class _ExplorationStatusInput(BaseModel):
             "and a sample of unreviewed supported rules; 'workbench' and 'full' "
             "return full per-rule and filler details."
         ),
+    )
+
+
+class _ExploreSearchInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    mode: ExploreMode = Field(description="Look up category names or word and literal spellings.")
+    query: str = Field(default="", max_length=256, description="Search text for up to 16 suggestions.")
+
+
+class _ExplorePageInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    limit: int = Field(default=10, ge=1, le=50, description="Maximum number of results per page.")
+    offset: int = Field(default=0, ge=0, description="Use next_offset from the preceding page.")
+
+
+class _ExploreCategoryInput(_ExplorePageInput):
+    name: str = Field(min_length=1, max_length=256, description="Category name, such as component_measure.")
+    section: Literal["relationships", "members", "co_uses", "rules"] = Field(
+        default="relationships",
+        description=(
+            "Page through declared relationships, member surfaces, categories referenced together, "
+            "or rules and their specific references to the category."
+        ),
+    )
+    related: str | None = Field(
+        default=None, min_length=1, max_length=256,
+        description="For the rules section, require a reference to this second category in each rule.",
+    )
+
+
+class _ExploreWordInput(_ExplorePageInput):
+    word: str = Field(min_length=1, max_length=256, description="Written word or lexical phrase, such as grams.")
+    include_forms: bool = Field(default=False, description="Include declared inflections within the same sense.")
+    kind: ExploreRuleKind = Field(default="all", description="Limit results to pattern rules or asks.")
+    route: ExploreRoute = Field(default="all", description="Limit results to a kind of lexical use or condition.")
+    include_memberships: bool = Field(
+        default=False,
+        description="Include every category path for each lexical form. Positions always include their relevant paths.",
     )
 
 
@@ -328,6 +370,54 @@ class _ToolSpec:
     idempotent: bool = False
 
 
+def _explore_search_handler(wb: GenerationWorkbench, body: _ExploreSearchInput) -> dict[str, Any]:
+    index = wb.explore_index()
+    return {"suggestions": index.suggestions(body.query, body.mode), "fingerprint": index.fingerprint}
+
+
+def _explore_category_handler(wb: GenerationWorkbench, body: _ExploreCategoryInput) -> dict[str, Any]:
+    if body.related is not None and body.section != "rules":
+        raise ValueError("Use section 'rules' to filter by a second category.")
+    page_rules = body.section == "rules"
+    data = wb.explore_index().category(
+        body.name, related=body.related, offset=body.offset if page_rules else 0,
+        limit=body.limit if page_rules else 0,
+    )
+    counts = {key: len(data[key]) for key in ("relationships", "members", "co_uses")}
+    counts["rules"] = data["total"]
+    total = counts[body.section]
+    rows = data[body.section]
+    if not page_rules:
+        rows = rows[body.offset:body.offset + body.limit]
+    result = {
+        key: data[key] for key in ("category", "source", "ancestry", "fingerprint")
+    }
+    result.update(counts=counts, section=body.section, total=total, offset=body.offset)
+    end = body.offset + len(rows)
+    result["next_offset"] = end if end < total else None
+    if body.section == "relationships":
+        result["inherited_roles"] = data["inherited_roles"]
+    elif body.section == "members":
+        result["direct_members"] = sorted(set(rows).intersection(data["direct_members"]))
+    elif body.section == "co_uses":
+        rows = [{"category": category, "rule_count": count} for category, count in rows]
+    result[body.section] = rows
+    return result
+
+
+def _explore_word_handler(wb: GenerationWorkbench, body: _ExploreWordInput) -> dict[str, Any]:
+    result = wb.explore_index().word(
+        body.word, include_forms=body.include_forms, kind=body.kind, route=body.route,
+        offset=body.offset, limit=body.limit,
+    )
+    if not body.include_memberships:
+        for form in result["forms"]:
+            form["membership_count"] = len(form.pop("memberships"))
+    end = body.offset + len(result["rules"])
+    result.update(offset=body.offset, next_offset=end if end < result["total"] else None)
+    return result
+
+
 def _record_review_handler(wb: GenerationWorkbench, body: _RecordReviewInput) -> dict[str, Any]:
     if (body.candidate is None) == (body.review is None):
         raise ValueError("Provide exactly one of 'candidate' or 'review'.")
@@ -429,6 +519,48 @@ TOOLS: tuple[_ToolSpec, ...] = (
         handler=lambda wb, b: wb.exploration_status(view=b.view),
         read_only=True,
         idempotent=True,
+    ),
+    _ToolSpec(
+        name="explore_search",
+        description="Find category names or word forms in the loaded RuleKit project's packs and rules.",
+        input_model=_ExploreSearchInput,
+        handler=_explore_search_handler,
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="explore_category",
+        description=(
+            "Explore a category's taxonomy, membership unions, compatibility, roles, and rules. "
+            "Choose a section to page through related categories, members, or source-linked rule positions."
+        ),
+        input_model=_ExploreCategoryInput,
+        handler=_explore_category_handler,
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="explore_word",
+        description=(
+            "Find candidate uses of a word or lexical phrase across loaded patterns and asks, including "
+            "rules that lack generation support. Returns positions, lexical routes, conditions, and YAML "
+            "sources. Use explore_verify_use to check a position in context."
+        ),
+        input_model=_ExploreWordInput,
+        handler=_explore_word_handler,
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="explore_verify_use",
+        description=(
+            "Check a position from explore_word against the ordinary reader. Supply text or generate "
+            "an example where supported. Reports exact-form confirmation, shadowing, or missing context "
+            "without writing review or exploration events."
+        ),
+        input_model=ExploreUseInput,
+        handler=lambda wb, b: wb.explore_index().check_use(b),
+        read_only=True,
     ),
     _ToolSpec(
         name="generation_generate_candidate",

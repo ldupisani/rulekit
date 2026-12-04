@@ -11,7 +11,7 @@ from rulekit.data.schemas import MatchToken
 from rulekit.kernel.engine import analyze
 from rulekit.kernel.model import Unit, Word
 from rulekit.kernel.patterns import match_sequence, trace_pattern_positions
-from rulekit.server.explore import ExploreIndex, _uses_written_form, generate_use, verify_use
+from rulekit.generation.rule_explorer import ExploreIndex, _uses_written_form, generate_use, verify_use
 
 
 @pytest.fixture
