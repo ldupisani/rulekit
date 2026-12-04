@@ -51,6 +51,9 @@ class SourceIndex:
     rule_token_paths: dict[tuple[str, tuple[int, ...]], SourceRef] = field(
         default_factory=dict
     )
+    pattern_question_paths: dict[tuple[str, tuple[int, ...]], SourceRef] = field(
+        default_factory=dict
+    )
     rule_where: dict[tuple[str, int], SourceRef] = field(default_factory=dict)
     lexicon: dict[str, SourceRef] = field(default_factory=dict)
     morphology: dict[tuple[str, str], SourceRef] = field(default_factory=dict)
@@ -91,6 +94,7 @@ class SourceIndex:
             "asks",
             "rule_tokens",
             "rule_token_paths",
+            "pattern_question_paths",
             "rule_where",
             "lexicon",
             "morphology",
@@ -154,6 +158,7 @@ def _index_rules(index: SourceIndex, path: Path, raw: Any, doc: RulesDoc) -> Non
         raw_tokens: Any,
         token_path: tuple[int, ...] = (),
         kind: str = "rule",
+        scope: str = "sentence",
     ) -> None:
         if not isinstance(raw_tokens, list):
             return
@@ -169,11 +174,14 @@ def _index_rules(index: SourceIndex, path: Path, raw: Any, doc: RulesDoc) -> Non
                 ),
                 item=token_no,
             )
-            index.rule_token_paths[(rule_id, current_path)] = ref
-            if len(current_path) == 1:
-                index.rule_tokens[(rule_id, token_no)] = ref
+            if kind == "ask" or scope == "sentence":
+                index.rule_token_paths[(rule_id, current_path)] = ref
+                if len(current_path) == 1:
+                    index.rule_tokens[(rule_id, token_no)] = ref
+            else:
+                index.pattern_question_paths[(rule_id, current_path)] = ref
             if isinstance(raw_token, dict):
-                index_tokens(rule_id, raw_token.get("opt"), current_path, kind)
+                index_tokens(rule_id, raw_token.get("opt"), current_path, kind, scope)
 
     def index_where(rule_id: str, raw_where: Any, kind: str = "rule") -> None:
         if isinstance(raw_where, list):
@@ -191,8 +199,9 @@ def _index_rules(index: SourceIndex, path: Path, raw: Any, doc: RulesDoc) -> Non
         index.rules[rule.id] = _ref(
             path, raw_rules, kind="rule", label=rule.id, item=rule_no
         )
-        raw_sentence = raw_rule.get("match", {}).get("sentence")
-        index_tokens(rule.id, raw_sentence)
+        for scope, raw_sequence in raw_rule.get("match", {}).items():
+            if scope != "sentences":
+                index_tokens(rule.id, raw_sequence, scope=scope)
         index_where(rule.id, raw_rule.get("where", []))
 
     raw_asks = raw.get("asks", [])
@@ -203,7 +212,7 @@ def _index_rules(index: SourceIndex, path: Path, raw: Any, doc: RulesDoc) -> Non
             path, raw_asks, kind="ask", label=ask.id, item=ask_no
         )
         raw_ask = raw_asks[ask_no]
-        index_tokens(ask.id, raw_ask.get("match", {}).get("question"), kind="ask")
+        index_tokens(ask.id, raw_ask.get("match", {}).get("question"), kind="ask", scope="question")
         index_where(ask.id, raw_ask.get("where", []), kind="ask")
 
     # Expanded rules keep their variant's public identity, while token and

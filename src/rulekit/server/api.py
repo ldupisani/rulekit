@@ -13,7 +13,7 @@ import traceback
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..data.packs import PackError
@@ -66,6 +66,7 @@ from ..kernel.model import PATTERN, Unit, _jsonable
 from ..kernel.patterns import match_ask, subsumes
 from ..lint.checks import lint_checks
 from ..lint.overlap import lint_overlaps
+from .explore import ExploreIndex, fold_form, generate_use, verify_use
 from .read_worker import ReadWorker
 
 
@@ -80,6 +81,20 @@ class DocBody(BaseModel):
 class TraceBody(BaseModel):
     text: str
     interpretation: str | None = None
+    reference_year: int | None = Field(default=None, ge=1, le=9999)
+
+
+class ExploreUseBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    fingerprint: str
+    rule_id: str = Field(min_length=1, max_length=256)
+    scope: Literal["sentence", "question"]
+    path: list[int] = Field(min_length=1, max_length=64)
+    word: str = Field(min_length=1, max_length=256)
+    route: Literal["literal", "boundary", "category", "type", "qualifier", "span"]
+    senses: list[str] = Field(default_factory=list, max_length=16)
+    text: str | None = Field(default=None, min_length=1, max_length=4000)
     reference_year: int | None = Field(default=None, ge=1, le=9999)
 
 
@@ -207,6 +222,8 @@ class ServerState:
         # Generation/review I/O is independent from benchmark execution, but
         # two tabs must not interleave JSONL writes.
         self.generation_lock = threading.Lock()
+        self._explore_lock = threading.Lock()
+        self._explore_index: ExploreIndex | None = None
 
     @property
     def registry(self) -> Registry:
@@ -219,6 +236,13 @@ class ServerState:
             return None
         except (PackError, CompileError, Exception) as exc:  # noqa: BLE001
             return f"{type(exc).__name__}: {exc}"
+
+    def explore_index(self) -> ExploreIndex:
+        with self._explore_lock:
+            project = self.project
+            if self._explore_index is None or self._explore_index.project is not project:
+                self._explore_index = ExploreIndex(project)
+            return self._explore_index
 
 
 def _unit_json(unit: Unit) -> dict[str, Any]:
@@ -236,6 +260,8 @@ def _unit_json(unit: Unit) -> dict[str, Any]:
     return {
         "uid": unit.uid,
         "surface": unit.surface,
+        "written": unit.written.strip(),
+        "words": list(dict.fromkeys(word.source or word.surface for word in unit.words)),
         "senses": f.get("senses", []),
         "lemma": f.get("lemma"),
         "number": f.get("number"),
@@ -948,6 +974,7 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
     router = APIRouter(prefix="/api")
     catalog_reads = ReadWorker()
     review_reads = ReadWorker()
+    explore_reads = ReadWorker()
 
     def read_route(path, worker):
         def register(endpoint):
@@ -1031,6 +1058,70 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
     @router.post("/trace")
     def trace(body: TraceBody):
         return trace_project(state.project, body)
+
+    @read_route("/explore/search", explore_reads)
+    def explore_search(
+        mode: Literal["category", "word"], q: str = Query(default="", max_length=256),
+    ):
+        catalog = state.explore_index()
+        query = fold_form(q).replace(" ", "_") if mode == "category" else fold_form(q)
+        return {"suggestions": catalog.suggestions(query, mode)}
+
+    @read_route("/explore/category", explore_reads)
+    def explore_category(
+        name: str = Query(min_length=1, max_length=256),
+        related: str | None = Query(default=None, max_length=256),
+        offset: int = Query(default=0, ge=0),
+        limit: int = Query(default=20, ge=1, le=50),
+    ):
+        catalog = state.explore_index()
+        name = fold_form(name).replace(" ", "_")
+        if name not in catalog.categories:
+            raise HTTPException(404, "No category with that name in the loaded project.")
+        return {
+            **catalog.category(name, related=related, offset=offset, limit=limit),
+            "fingerprint": catalog.project.registry.fingerprint,
+        }
+
+    @read_route("/explore/word", explore_reads)
+    def explore_word(
+        word: str = Query(min_length=1, max_length=256),
+        include_forms: bool = False,
+        kind: Literal["all", "pattern", "ask"] = "all",
+        route: Literal["all", "literal", "boundary", "category", "type", "qualifier", "span", "condition"] = "all",
+        offset: int = Query(default=0, ge=0),
+        limit: int = Query(default=20, ge=1, le=50),
+    ):
+        if not word.strip():
+            raise HTTPException(422, "Enter a word or lexical phrase.")
+        catalog = state.explore_index()
+        return {
+            **catalog.word(word, include_forms=include_forms, kind=kind, route=route, offset=offset, limit=limit),
+            "fingerprint": catalog.project.registry.fingerprint,
+        }
+
+    @router.post("/explore/verify")
+    def explore_verify(body: ExploreUseBody):
+        catalog = state.explore_index()
+        fingerprint = catalog.project.registry.fingerprint
+        if body.fingerprint != fingerprint:
+            raise HTTPException(409, "The project changed. Refresh the word results and try again.")
+        selected = catalog.selected_use(body.rule_id, body.scope, body.path, body.word, body.route, body.senses)
+        if selected is None:
+            raise HTTPException(404, "This word use does not exist in the loaded project.")
+        rule, position, hit = selected
+        try:
+            if body.text is None:
+                result = generate_use(catalog, rule, position, hit, secrets.randbits(53), body.reference_year)
+            elif body.text.strip():
+                result = verify_use(catalog, rule, position, hit, body.text, body.reference_year)
+            else:
+                raise HTTPException(422, "Enter a sentence or question to verify.")
+        except (ArithmeticError, ValueError) as exc:
+            raise HTTPException(422, str(exc)) from exc
+        if state.project is not catalog.project and state.registry.fingerprint != fingerprint:
+            raise HTTPException(409, "The project changed during verification. Refresh the word results.")
+        return {**result, "fingerprint": fingerprint}
 
     def _target_items(target: str) -> list[dict] | None:
         if target == "suite":

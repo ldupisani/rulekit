@@ -292,6 +292,7 @@ async function saveCurrentDoc({ rerunTrace = true } = {}) {
   out.textContent = "✓ compiled";
   out.style.color = "var(--green)";
   $("fingerprint").textContent = res.fingerprint;
+  window.RulekitExplore?.reload();
   for (const f of res.lint) {
     lintBox.append(el("div", `lint-item ${f.level}`, `[${f.code}] ${f.message}`));
   }
@@ -562,6 +563,20 @@ function renderSentences(t) {
           ob.met ? `${ob.need}→${ob.target}` : `${ob.need}?${ob.optional ? " (opt)" : ""}`));
       }
       if (obs.children.length) chip.append(obs);
+      if (!u.senses.includes("punct") && u.written) {
+        const menu = el("details", "reading-explore-word");
+        menu.append(el("summary", "", "Explore word"));
+        for (const word of new Set([u.written, ...u.words])) {
+          const button = el("button", "", word);
+          button.type = "button";
+          button.onclick = () => {
+            setView("explore");
+            window.RulekitExplore?.visit("word", word);
+          };
+          menu.append(button);
+        }
+        chip.append(menu);
+      }
       ribbon.append(chip);
     }
     card.append(ribbon);
@@ -1256,12 +1271,14 @@ function renderField(t) {
 }
 
 function setView(which) {
-  for (const view of ["reading", "generate", "reviews", "semantic", "field", "proof"]) {
+  for (const view of ["reading", "generate", "reviews", "explore", "semantic", "field", "proof"]) {
     $(view).classList.toggle("hidden", which !== view);
     $(`view-${view}`).classList.toggle("on", which === view);
   }
   document.body.classList.toggle("generate-mode", which === "generate");
   document.body.classList.toggle("reviews-mode", which === "reviews");
+  document.body.classList.toggle("explore-mode", which === "explore");
+  if (which === "explore") window.RulekitExplore?.activate();
   if (which === "reviews") loadReviews();
   if (which === "generate") loadGenerationPane();
 }
@@ -3906,6 +3923,7 @@ $("baseline-btn").onclick = setBaseline;
 $("view-reading").onclick = () => setView("reading");
 $("view-generate").onclick = () => setView("generate");
 $("view-reviews").onclick = () => setView("reviews");
+$("view-explore").onclick = () => setView("explore");
 $("view-semantic").onclick = () => setView("semantic");
 $("view-field").onclick = () => setView("field");
 $("view-proof").onclick = () => setView("proof");

@@ -15,6 +15,7 @@
     <button id="view-reading" class="on">reading</button
     ><button id="view-generate">generate</button
     ><button id="view-reviews">reviews</button
+    ><button id="view-explore">explore</button
     ><button id="view-semantic">semantic field</button
     ><button id="view-field">deictic field</button
     ><button id="view-proof">proof</button>
@@ -65,6 +66,48 @@
         <div id="gaps"></div>
       </div>
     </div>
+
+    <section id="explore" class="hidden" aria-labelledby="explore-title">
+      <div class="explore-heading">
+        <h1 id="explore-title">Explore the rules</h1>
+        <div class="toggle" aria-label="Explore by">
+          <button type="button" id="explore-mode-category" class="on" aria-pressed="true">Categories</button>
+          <button type="button" id="explore-mode-word" aria-pressed="false">Word uses</button>
+        </div>
+      </div>
+      <form id="explore-search-form" class="explore-search">
+        <label>
+          <span id="explore-search-label">Category name</span>
+          <input id="explore-query" list="explore-suggestions" maxlength="256" autocomplete="off" spellcheck="false">
+          <datalist id="explore-suggestions"></datalist>
+        </label>
+        <button class="primary" type="submit">Explore</button>
+        <div id="explore-word-filters" class="explore-filters hidden">
+          <label><input id="explore-forms" type="checkbox"> Include other forms</label>
+          <label>Rules
+            <select id="explore-kind">
+              <option value="all">All rules</option>
+              <option value="pattern">Patterns</option>
+              <option value="ask">Asks</option>
+            </select>
+          </label>
+          <label>Use
+            <select id="explore-route">
+              <option value="all">All uses</option>
+              <option value="category">Category slots</option>
+              <option value="literal">Literals</option>
+              <option value="type">Typed slots</option>
+              <option value="qualifier">Qualifiers</option>
+              <option value="span">Phrase spans</option>
+              <option value="boundary">Lookahead</option>
+              <option value="condition">Condition references</option>
+            </select>
+          </label>
+        </div>
+      </form>
+      <div id="explore-status" class="dim" role="status"></div>
+      <div id="explore-results"></div>
+    </section>
 
     <!-- Designer-only generation and human review. It round-trips through the
          ordinary reader; no generation state enters the runtime kernel. -->
@@ -423,6 +466,7 @@
 </footer>
 
 <script src="/static/app.js"></script>
+<script src="/static/explore.js"></script>
 <script src="/static/editor.js"></script>
 </body>
 </html>

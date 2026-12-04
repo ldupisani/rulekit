@@ -23,7 +23,7 @@ body {
   height: 100vh; display: flex; flex-direction: column; overflow: hidden;
 }
 header {
-  display: flex; align-items: center; gap: 10px;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
   padding: 8px 14px; border-bottom: 1px solid var(--border); background: var(--panel);
 }
 .logo { font-weight: 700; font-size: 0.9375rem; color: var(--accent); }
@@ -1034,3 +1034,105 @@ button.generation-source:hover { border-color: var(--accent); }
 .res-out .verdict { font-weight: 700; font-size: 0.625rem; letter-spacing: .08em; }
 .res-out.ok .verdict { color: var(--green); }
 .res-out.no .verdict { color: var(--red); }
+
+/* ---------- rule explorer ---------- */
+.explore-mode .tracebar,
+.explore-mode #sentences,
+.explore-mode #answer-banner,
+.explore-mode #clarification,
+.explore-mode #impact-bar { display: none; }
+#explore {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  padding: 0 12px 20px 0;
+}
+.explore-heading, .explore-search, .explore-filters, .explore-node-row,
+.explore-edge, .explore-pager {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.explore-heading { justify-content: space-between; padding: 10px 0 14px; }
+.explore-heading h1 { font-size: 1.18rem; }
+.explore-search { align-items: end; padding-bottom: 12px; }
+.explore-search > label { display: grid; gap: 4px; flex: 1 1 240px; max-width: 540px; }
+.explore-search input:not([type=checkbox]), .explore-verification-form textarea {
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--panel);
+  color: var(--text);
+  padding: 6px 9px;
+}
+.explore-filters { column-gap: 13px; }
+.explore-filters label { display: flex; align-items: center; gap: 5px; }
+.explore-filters select {
+  font: inherit;
+  padding: 4px 6px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+#explore-status:not(:empty) { margin-bottom: 12px; }
+.explore-section {
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+.explore-section h2 { font-size: 0.94rem; overflow-wrap: anywhere; }
+.explore-disclosure { min-width: 0; }
+.explore-disclosure summary, .explore-verify summary, .explore-rule summary { cursor: pointer; }
+.explore-stack {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  margin: 5px 0 5px 8px;
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
+}
+.explore-relationships { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+.explore-relationships h2 { grid-column: 1 / -1; }
+.explore-edge { padding: 4px 0; overflow-wrap: anywhere; }
+.explore-edge-node { display: inline-grid; gap: 2px; }
+.explore-edge-node + .explore-edge-node { border-left: 1px solid var(--border); padding-left: 8px; }
+.explore-current, .explore-node { font-family: var(--mono); font-size: 0.72rem; overflow-wrap: anywhere; }
+.explore-node { color: var(--accent); }
+.explore-form { padding: 7px 10px; border-left: 2px solid var(--border); }
+.explore-rule { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; min-width: 0; }
+.explore-rule > summary { padding: 8px 10px; font-family: var(--mono); overflow-wrap: anywhere; }
+.explore-rule > summary .dim { margin-left: 9px; font-size: 0.69rem; white-space: nowrap; }
+.explore-rule-body { padding: 0 10px 10px; display: grid; gap: 8px; }
+.explore-position {
+  padding: 8px;
+  display: grid;
+  gap: 5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.explore-tag {
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: var(--panel2);
+  color: var(--accent);
+  font-size: 0.68rem;
+}
+.explore-condition { white-space: normal; overflow-wrap: anywhere; }
+.explore-condition button { margin-left: 5px; }
+.explore-verify { color: var(--accent); }
+.explore-verification-form { display: grid; gap: 6px; margin-top: 6px; color: var(--text); }
+.explore-verification-form label { display: grid; gap: 3px; }
+.explore-verification-form textarea { resize: vertical; }
+.explore-verification-status p { margin: 3px 0; }
+.reading-explore-word { color: var(--accent); font-size: 0.64rem; margin-top: 3px; }
+.reading-explore-word summary { cursor: pointer; }
+.reading-explore-word button { margin: 3px 4px 0 0; padding: 1px 5px; }
+#view-toggle { flex-wrap: wrap; }
+#view-toggle button { white-space: nowrap; }

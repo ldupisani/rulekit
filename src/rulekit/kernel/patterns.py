@@ -12,12 +12,14 @@ matter:
 from __future__ import annotations
 
 import re
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field, fields, replace
 from .elapsed_time import elapsed_time
 from .reference_identity import reference_from_unit
 from .model import AllocationGroup, IndexedPathEvidence, MeasuredComponent, RegionEvidence
 from .reference_bindings import project_references
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -231,6 +233,22 @@ class Match:
     slots: dict[str, Unit]
     consumed: tuple[int, ...]  # uids of consumed units (the match span)
     specificity: tuple[int, int, int] = (0, 0, 0)
+    token_units: dict[tuple[int, ...], tuple[Unit, ...]] | None = field(
+        default=None, compare=False, repr=False
+    )
+
+
+_trace_positions = ContextVar("trace_pattern_positions", default=False)
+
+
+@contextmanager
+def trace_pattern_positions() -> Iterator[None]:
+    """Keep token-to-input evidence for an authoring trace in this request."""
+    flag = _trace_positions.set(True)
+    try:
+        yield
+    finally:
+        _trace_positions.reset(flag)
 
 
 @dataclass
@@ -1027,19 +1045,27 @@ def _try_match_at(
     consumed: list[int],
     *,
     followed_by_tokens: bool = False,
+    token_units: dict[tuple[int, ...], tuple[Unit, ...]] | None = None,
+    parent_path: tuple[int, ...] = (),
+    offset: int = 0,
 ) -> int | None:
     """Match tokens against units from `start`; returns the next unit index
     after the match, or None. Skippable units may sit between tokens."""
     i = start
     for k, token in enumerate(tokens):
+        path = (*parent_path, offset + k) if token_units is not None else ()
         if token.opt is not None:
             sub_slots = dict(slots)
             sub_consumed = list(consumed)
+            sub_units = dict(token_units) if token_units is not None else None
             end = _try_match_at(units, i, token.opt, reg, sub_slots, sub_consumed,
-                                followed_by_tokens=followed_by_tokens or k + 1 < len(tokens))
+                                followed_by_tokens=followed_by_tokens or k + 1 < len(tokens),
+                                token_units=sub_units, parent_path=path)
             if end is not None:
                 slots.update(sub_slots)
                 consumed[:] = sub_consumed
+                if token_units is not None:
+                    token_units.update(sub_units)
                 i = end
             continue
         # A closed phrase owns its determiners. Starting inside the phrase
@@ -1164,13 +1190,18 @@ def _try_match_at(
                     continue
                 sub_slots = dict(slots)
                 sub_consumed = list(consumed) + [u.uid for u in captured]
+                sub_units = dict(token_units) if token_units is not None else None
                 tail = _try_match_at(units, end, rest, reg, sub_slots, sub_consumed,
-                                     followed_by_tokens=followed_by_tokens)
+                                     followed_by_tokens=followed_by_tokens, token_units=sub_units,
+                                     parent_path=parent_path, offset=offset + k + 1)
                 if tail is None:
                     continue
                 sub_slots[token.slot] = captured  # type: ignore[assignment]
                 slots.update(sub_slots)
                 consumed[:] = sub_consumed
+                if token_units is not None:
+                    token_units.update(sub_units)
+                    token_units[path] = captured
                 return tail
             return None
         unit = units[i]
@@ -1189,6 +1220,8 @@ def _try_match_at(
             ):
                 return None  # repeated slot must bind the same lemma
             slots[name] = unit
+        if token_units is not None:
+            token_units[path] = (unit,)
         if token.lookahead:
             return i if consumed else None
         consumed.append(unit.uid)
@@ -1262,18 +1295,25 @@ def match_all(
             return []
     unit_index = {unit.uid: index for index, unit in enumerate(units)}
     out: list[Match] = []
+    trace_positions = _trace_positions.get()
     start = 0
     while start < len(units) and len(out) < limit:
         matched_here = None
         for begin in range(start, len(units)):
             slots: dict[str, Unit] = {}
             consumed: list[int] = []
-            end = _try_match_at(units, begin, tokens, reg, slots, consumed)
+            token_units = {} if trace_positions else None
+            end = _try_match_at(units, begin, tokens, reg, slots, consumed,
+                                token_units=token_units, offset=len(role_tokens))
             if end is not None:
                 if role_tokens and not _context_roles(units[:unit_index[consumed[0]]], role_tokens, slots, reg):
                     continue
+                if token_units is not None:
+                    token_units.update(
+                        ((index,), (slots[token.slot],)) for index, token in enumerate(role_tokens)
+                    )
                 matched_here = (
-                    Match(rule=None, slots=slots, consumed=tuple(consumed)),
+                    Match(rule=None, slots=slots, consumed=tuple(consumed), token_units=token_units),
                     end,
                     begin,
                 )  # type: ignore[arg-type]
@@ -2920,7 +2960,8 @@ def run_rules(
 
 
 def match_ask(
-    reading: Reading, reg: Registry, *, store: FactStore | None = None
+    reading: Reading, reg: Registry, *, store: FactStore | None = None,
+    target_id: str | None = None,
 ) -> tuple[AskRule, dict[str, Any], Match] | None:
     """Match question shapes; the MOST SPECIFIC matching ask wins (max
     consumed units — a longer match read more of the question), then Σ CATEGORY
@@ -3009,6 +3050,8 @@ def match_ask(
 
     best: tuple[AskRule, dict[str, Any], Match] | None = None
     for ask in reg.asks:  # sorted by id — deterministic tie-break
+        if target_id is not None and ask.id != target_id:
+            continue
         seq = ask.match["question"]
         m = match_sequence(reading, seq, reg)
         if m is None:

@@ -19,6 +19,28 @@ Implementation: [server API](../src/rulekit/server/api.py),
 [Designer](../src/rulekit/server/static/app.js), and
 [source indexing](../src/rulekit/data/sources.py).
 
+## Explore categories and word uses
+
+Open **Explore → Categories** to browse a category's parent and children,
+membership unions, compatibility relationships, and selectional roles. **Used
+together** filters to rules that reference both categories and shows the slot
+or predicate behind each reference.
+
+Open **Word uses** to find a written form in the active project's pattern and
+ask rules. Reading's **Explore word** control opens the same view. Include other
+forms to follow declared noun or verb morphology within the same sense. A result
+can show a literal, a candidate slot or phrase position, or a reference in a
+condition. The position and membership path link to the authored YAML.
+
+Use **Verify this use** with a complete sentence or question and any supporting
+context. A confirmation means the ordinary matcher captured the written form at
+that position. Shadowing and missing evidence are reported separately. Example
+generation is available for supported positions and leaves the exploration and
+review ledgers alone. An exhausted search leaves the use unconfirmed.
+
+Implementation: [explorer index and verification](../src/rulekit/server/explore.py).
+Tests: [rule explorer](../tests/test_rule_explorer.py).
+
 ## Edit YAML safely
 
 The editor exposes existing YAML documents from loaded packs. Datasets,
