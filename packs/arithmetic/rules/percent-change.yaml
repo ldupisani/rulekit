@@ -15,7 +15,7 @@ templates:
         sentence:
           - {slot: who, type: entity, common_noun_cat: quantity_holder}
           - {slot: verb, type: verb, finite_form: true}
-          - {slot: f, type: fraction, word_fraction_within_whole: true, fraction_positive: true}
+          - {slot: f, type: fraction, fraction_positive: true}
           - {parameter: quantity}
           - opt:
               - opt:

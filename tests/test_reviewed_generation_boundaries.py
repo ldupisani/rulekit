@@ -196,7 +196,7 @@ def test_every_fraction_comparison_or_change_requires_positive_magnitude(
         assert token.fraction_positive is False
 
 
-def test_word_fraction_comparisons_stay_within_one_whole(registry) -> None:
+def test_word_fraction_comparisons_allow_improper_fractions(registry) -> None:
     rules = {rule.id: rule for rule in registry.rules}
 
     for rule_id in WORD_FRACTION_COMPARISON_RULES:
@@ -205,7 +205,7 @@ def test_word_fraction_comparisons_stay_within_one_whole(registry) -> None:
             for token in rules[rule_id].match["sentence"]
             if token.slot == "f"
         )
-        assert token.word_fraction_within_whole is True
+        assert token.word_fraction_within_whole is False
 
 @pytest.mark.parametrize(
     ("rule_id", "zero", "positive"),
@@ -300,16 +300,19 @@ def test_latest_arithmetic_review_boundaries_keep_ordinary_neighbours(
         "The teacher had three eighths as many birds in the garden as the hamster.",
         registry,
     )
+    assert "arithmetic/fraction-as-many" in _matched_rules(
+        "The teacher had nine eighths as many birds as the hamster.",
+        registry,
+    )
 
 
 @pytest.mark.parametrize(
     "text",
     [
-        "The teacher had nine eighths as many birds as the hamster.",
         "The teacher had half as many birds with the rest as the hamster.",
     ],
 )
-def test_fraction_as_many_requires_a_bounded_fraction_and_nonremnant_pp(
+def test_fraction_as_many_requires_a_nonremnant_pp(
     text: str, registry
 ) -> None:
     assert "arithmetic/fraction-as-many" not in _matched_rules(text, registry)
@@ -2071,12 +2074,12 @@ def test_complex_affine_fraction_refuses_unframed_motion_verbs(
         (
             "arithmetic/percent-change-event",
             "Animal rose forty sixths more money.",
-            False,
+            True,
         ),
         (
             "arithmetic/percent-change-event-count",
             "Animal had forty sixths more dollars.",
-            False,
+            True,
         ),
         (
             "arithmetic/percent-change-event",
@@ -2628,7 +2631,7 @@ def test_fraction_delta_keeps_compatible_mass_count_and_location_neighbours(
         ),
     ],
 )
-def test_improper_word_fractions_decline_but_percent_increases_remain_unbounded(
+def test_decreases_above_one_whole_decline_but_increases_remain_unbounded(
     rule_id: str,
     word_decrease: str,
     word_increase: str,
@@ -2637,7 +2640,7 @@ def test_improper_word_fractions_decline_but_percent_increases_remain_unbounded(
     registry,
 ) -> None:
     assert rule_id not in _matched_rules(word_decrease, registry)
-    assert rule_id not in _matched_rules(word_increase, registry)
+    assert rule_id in _matched_rules(word_increase, registry)
     assert rule_id not in _matched_rules(percent_decrease, registry)
     assert rule_id in _matched_rules(percent_increase, registry)
 
@@ -2654,7 +2657,7 @@ def test_fraction_delta_mass_generation_respects_composed_boundaries() -> None:
         )
 
         assert candidate.target_status == "matched"
-        assert 0.0 <= relation["fields"]["factor"] <= 2.0
+        assert relation["fields"]["factor"] >= 0.0
         if project.registry.word_in_category(
             bindings["verb"].casefold(), "spend_verb"
         ):

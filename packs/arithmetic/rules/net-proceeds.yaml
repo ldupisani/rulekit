@@ -10,8 +10,10 @@ rules:
     - {slot: amount, cat: currency_unit, counted: true, bare: true}
     - opt:
       - {lit: in, consume_skipped: true}
-      - {slot: source, cat: award_source, uncounted: true, bare: true}
+      - {slot: source, cat: award_source, uncounted: true, bare: true, referential: true}
     - {lit: ., consume_skipped: true}
+  where:
+  - {number_compatible: [who, receipt]}
   satisfies:
     receipt: [subject]
   consumes: [receipt, amount, source]

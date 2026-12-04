@@ -32,13 +32,13 @@ rules:
     - {slot: standard, type: name}
     - {lit: to, consume_skipped: true}
     - {slot: act, cat: care_activity}
-    - {slot: owner, cat: possessive_determiner}
+    - {slot: owner, cat: third_person_animate_possessive_determiner}
     - {slot: target, cat: routine_target, uncounted: true}
     - {slot: join, cat: routine_comparison_link}
     - {slot: other, type: name}
     - {lit: can, consume_skipped: true}
     - {slot: action, cat: care_activity}
-    - {slot: poss, cat: possessive_determiner}
+    - {slot: poss, cat: third_person_animate_possessive_determiner}
     - {slot: object, cat: routine_target, uncounted: true}
     - {slot: speed, cat: duration_measure, counted: true, bare: true}
     - {lit: more, consume_skipped: true}
@@ -46,6 +46,9 @@ rules:
     - {lit: than, consume_skipped: true}
     - {slot: previous, type: name}
     - {lit: ., consume_skipped: true}
+  where:
+  - distinct: [person, standard]
+  - distinct: [other, previous]
   references: {owner: person, poss: other}
   satisfies:
     act: [subject]

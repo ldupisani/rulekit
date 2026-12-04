@@ -25,7 +25,7 @@ templates:
           - {slot: infinitive, cat: infinitival_marker}
           - {parameter: mode_tokens}
           - {lit: to}
-          - {slot: destination, cat: journey_destination, uncounted: true, bare: true, referential: true, bare_reference_category: bare_journey_destination}
+          - {slot: destination, cat: journey_destination, uncounted: true, bare: true, referential: true, bare_reference_category: bare_journey_destination, determinerless_category: determinerless_journey_destination}
           - {parameter: tail}
           - {lit: '.', consume_skipped: true}
       where: {parameter: extra_where}
@@ -78,7 +78,7 @@ variants:
     arguments:
       mode_tokens: &vehicle_infinitive
         - {slot: action, cat: journey_vehicle_verb, bare_form: true}
-        - {slot: owner, cat: clause_subject_possessive_determiner}
+        - {slot: owner, cat: third_person_animate_possessive_determiner}
         - {slot: vehicle, cat: journey_vehicle, uncounted: true, number: singular}
       mode: '{vehicle}'
       satisfaction: {dummy: [refers], infinitive: [object], owner: [refers]}
@@ -91,10 +91,10 @@ variants:
         - {slot: span2, cat: travel_duration_measure, counted: true}
         - {slot: infinitive2, cat: infinitival_marker}
         - {slot: action2, cat: journey_vehicle_verb, bare_form: true}
-        - {slot: owner2, cat: clause_subject_possessive_determiner}
+        - {slot: owner2, cat: third_person_animate_possessive_determiner}
         - {slot: vehicle2, cat: journey_vehicle, uncounted: true, number: singular}
         - {lit: to}
-        - {slot: destination2, cat: journey_destination, uncounted: true, bare: true, referential: true, bare_reference_category: bare_journey_destination}
+        - {slot: destination2, cat: journey_destination, uncounted: true, bare: true, referential: true, bare_reference_category: bare_journey_destination, determinerless_category: determinerless_journey_destination}
       tail_emits:
         - {fact: journey_leg, entity: '{who}', mode: '{vehicle2}', destination: '{destination2}', value: span2, unit: '{span2}'}
       numeric_slots: [span, span2]
@@ -111,7 +111,7 @@ variants:
         - {slot: infinitive2, cat: infinitival_marker}
         - {slot: action2, cat: journey_activity_verb, bare_form: true}
         - {lit: to}
-        - {slot: destination2, cat: journey_destination, uncounted: true, bare: true, referential: true, bare_reference_category: bare_journey_destination}
+        - {slot: destination2, cat: journey_destination, uncounted: true, bare: true, referential: true, bare_reference_category: bare_journey_destination, determinerless_category: determinerless_journey_destination}
       tail_emits:
         - {fact: journey_leg, entity: '{who}', mode: '{action2}', destination: '{destination2}', value: span2, unit: '{span2}'}
       numeric_slots: [span, span2]

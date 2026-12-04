@@ -70,7 +70,7 @@ def test_fraction_delta_elided_keeps_percent_range_and_animate_possessives(
     assert rule_id not in _matched_rules(
         "Aven ate five sixths more than its violinist Cato.", registry
     )
-    assert rule_id not in _matched_rules(
+    assert rule_id in _matched_rules(
         "Aven ate thirty sixths more than her violinist Cato.", registry
     )
     assert rule_id in _matched_rules(

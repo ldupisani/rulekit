@@ -58,6 +58,9 @@ categories:
     parent: verb
   saving_action:
     parent: verb
+  singular_present_saving_action:
+    parent: saving_action
+    notes: Third-person singular present form ('saves') incompatible with plural or coordinated subjects.
   decision_action:
     parent: verb
   travel_event:
@@ -169,8 +172,9 @@ members:
   - likes
   saving_action:
   - save
-  - saves
   - saved
+  singular_present_saving_action:
+  - saves
   decision_action:
   - decide
   - decides

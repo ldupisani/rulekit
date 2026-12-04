@@ -249,11 +249,11 @@ templates:
           cat: projected_result_verb
           finite_form: true
         - slot: factor
-          type: multiplier
+          type: nonunit_multiplier
         - lit: the
           consume_skipped: true
         - slot: aggregate
-          cat: count_aggregate_noun
+          cat: countable_aggregate_noun
         - lit: of
         - parameter: result_objects
         - lit: as
@@ -343,11 +343,11 @@ templates:
           cat: projected_result_verb
           finite_form: true
         - slot: factor
-          type: multiplier
+          type: nonunit_multiplier
         - lit: the
           consume_skipped: true
         - slot: aggregate
-          cat: count_aggregate_noun
+          cat: countable_aggregate_noun
         - lit: of
         - parameter: result_objects
         - lit: as

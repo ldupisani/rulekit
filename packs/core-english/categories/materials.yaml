@@ -278,3 +278,6 @@ attribute_compatibility:
   - volumetric_container
   separate_region_attribute:
   - rectangular_shape
+partitive_measure_compatibility:
+  fabrication_input_unit:
+  - rectangular_stock_material

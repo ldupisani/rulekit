@@ -469,9 +469,9 @@ def _matched_rules(sentence: str, reg) -> set[str]:
         ),
         (
             "arithmetic/qualified-stock-comparison-implicit",
-            "John has half as many regular photos.",
+            "John has seven halves as many regular photos.",
             [
-                "John has seven halves as many regular photos.",
+                "John has zero halves as many regular photos.",
             ],
         ),
         (
@@ -1678,10 +1678,9 @@ def _matched_rules(sentence: str, reg) -> set[str]:
         ),
         (
             "arithmetic/partition-cardinal-proportional-delta",
-            "13 of them are beige, and there are 25% more of them in violet.",
+            "13 of them are beige, and there are ninety thirds more of them in violet.",
             [
                 "13 of them are beige, and there were ninety thirds more of them in violet.",
-                "13 of them are beige, and there are ninety thirds more of them in violet.",
                 "13 of them are beige, and there were 25% more of them in violet.",
             ],
         ),
@@ -1803,6 +1802,122 @@ def _matched_rules(sentence: str, reg) -> set[str]:
                 "The mom have 50 panels to share with her 4 kindergartners and her friend, Fia.",
                 "The mom has 50 panels to share with its 4 kindergartners and her friend, Fia.",
                 "The mom has 50 panels to share with her 4 kindergartners and his friend, Fia.",
+            ],
+        ),
+        # --- Batch 10 reviewed premise boundaries (13 fixed rules) ---
+        (
+            "arithmetic/graded-production-input-consumption",
+            "The farmer uses 18 blocks of clay for a mini animal.",
+            [
+                "The farmer uses 18 blocks of reese's for mini animal.",
+                "The farmer uses 18 blocks of clay for mini animal.",
+                "The farmer uses 18 blocks of reese's for a mini animal.",
+                "The farmer use 18 blocks of clay for a mini animal.",
+            ],
+        ),
+        (
+            "arithmetic/compared-personal-task-durations",
+            "Bira takes 17 minutes more than Fia to feed her dog while Dena can walk his turtle 5 minutes more quickly than Eron.",
+            [
+                "Bira takes 17 minutes more than Bira to feed her dog while Dena can walk his turtle 5 minutes more quickly than Eron.",
+                "Bira takes 17 minutes more than Fia to feed its dog while Dena can walk his turtle 5 minutes more quickly than Eron.",
+                "Bira takes 17 minutes more than Fia to feed her dog while Dena can walk his turtle 5 minutes more quickly than Dena.",
+            ],
+        ),
+        (
+            "arithmetic/event-multiplier-step",
+            "Each following storm had double the number of collapsing buildings as the previous one.",
+            [
+                "Each following session had once the quantity of collapsing buildings as the previous one.",
+                "Each following storm had once the number of collapsing buildings as the previous one.",
+                "Each following storm had double the quantity of collapsing buildings as the previous one.",
+            ],
+        ),
+        (
+            "arithmetic/periodic-capability-increment",
+            "Each workweek, the grandmother might read 12 more books than the workweek before.",
+            [
+                "Each workweek, the grandmother might read 12 more nugget than workweek before.",
+                "Each workweek, the grandmother might read 12 more book than the workweek before.",
+                "Each workweek, the grandmother might read 12 more nuggets than the workweek before.",
+                "Each workweek, the grandmother might read 12 more books than workweek before.",
+            ],
+        ),
+        (
+            "arithmetic/gross-receipt",
+            "The father received 6 pounds sterling in the lottery.",
+            [
+                "The father received 6 pounds sterling in lottery.",
+                "The father receive 6 pounds sterling in the lottery.",
+            ],
+        ),
+        (
+            "arithmetic/located-collection-context",
+            "His parent Dena went trick-or-treating in the subdivision.",
+            [
+                "His parent Dena went trick-or-treating in subdivision.",
+                "His parent Dena go trick-or-treating in the subdivision.",
+            ],
+        ),
+        (
+            "arithmetic/holder-content-total-bare",
+            "There are a total of 8 applications.",
+            [
+                "There are total of 8 applications.",
+            ],
+        ),
+        (
+            "arithmetic/path-immediate-exit-word-reference",
+            "At the second turn it immediately exits the tunnel.",
+            [
+                "At the second turn it immediately exit tunnel.",
+                "At the second turn it immediately exit the tunnel.",
+                "At the second turn it immediately exits tunnel.",
+            ],
+        ),
+        (
+            "arithmetic/remaining-transfer-stock",
+            "The wife has 35 sedans remaining.",
+            [
+                "The wife own 35 sedans remaining.",
+                "The wife owns 35 sedans remaining.",
+                "The wife have 35 sedans remaining.",
+            ],
+        ),
+        (
+            "arithmetic/additional-initial-payment-plan",
+            "The administration planned to pay an extra £1 for the downpayment.",
+            [
+                "The administration planned to pay extra £1 for the downpayment.",
+            ],
+        ),
+        (
+            "arithmetic/named-joint-saving-share",
+            "John and Fia save three fourths of their winnings for a trip.",
+            [
+                "John and Fia save sixteen fourths of their winnings for trip.",
+                "John and Fia save sixteen fourths of their winnings for a trip.",
+                "John and Fia save three fourths of their winnings for trip.",
+                "John and Fia saves three fourths of their winnings for a trip.",
+                "John and John save three fourths of their winnings for a trip.",
+            ],
+        ),
+        (
+            "arithmetic/budget-purpose-fraction",
+            "Aven spends three tenths on rent.",
+            [
+                "Aven pay three tenths on rent.",
+                "Aven spend three tenths on rent.",
+                "Aven pays three tenths on rent.",
+            ],
+        ),
+        (
+            "arithmetic/conjoined-vehicle-journey-durations",
+            "It took Bira 10 minutes to ride his wheelchair to work and 15 minutes to bike to school.",
+            [
+                "It took Bira 10 days to ride its wheelchair to the work and 15 minutes to bike to school.",
+                "It took Bira 10 days to ride his wheelchair to the work and 15 minutes to bike to school.",
+                "It took Bira 10 days to ride its wheelchair to work and 15 minutes to bike to school.",
             ],
         ),
     ],
@@ -2138,3 +2253,27 @@ def test_batch9_strict_roundtrips_and_workbench_probe_reachability(reg):
         cand = wb.generate_candidate(rule_id=rule_id, seed=101, generation_mode="strict")
         assert cand["target_status"] == "matched", (rule_id, cand["sentence"])
         assert not cand["deficiencies"], (rule_id, cand["deficiencies"], cand["sentence"])
+
+
+def test_batch10_fixed_rules_generate_cleanly() -> None:
+    from rulekit.generation.sample import generate_candidate
+
+    project = load_project(Path("projects/curated"))
+    for rule_id in (
+        "arithmetic/graded-production-input-consumption",
+        "arithmetic/compared-personal-task-durations",
+        "arithmetic/event-multiplier-step",
+        "arithmetic/periodic-capability-increment",
+        "arithmetic/gross-receipt",
+        "arithmetic/located-collection-context",
+        "arithmetic/holder-content-total-bare",
+        "arithmetic/path-immediate-exit-word-reference",
+        "arithmetic/remaining-transfer-stock",
+        "arithmetic/additional-initial-payment-plan",
+        "arithmetic/named-joint-saving-share",
+        "arithmetic/budget-purpose-fraction",
+        "arithmetic/conjoined-vehicle-journey-durations",
+    ):
+        cand = generate_candidate(project, rule_id=rule_id, seed=101, generation_mode="strict")
+        assert cand.target_status == "matched", (rule_id, cand.sentence)
+        assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)

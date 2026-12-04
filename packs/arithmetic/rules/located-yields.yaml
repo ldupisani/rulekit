@@ -140,7 +140,7 @@ rules:
     sentence:
     - opt:
       - slot: owner
-        cat: possessive_determiner
+        cat: animate_possessive_determiner
       - slot: kin
         cat: kinship_description
         uncounted: true
@@ -148,17 +148,25 @@ rules:
       type: name
     - slot: go
       cat: outing_motion_verb
+      finite_form: true
     - slot: activity
       cat: collection_outing
     - lit: in
     - opt:
       - slot: place_owner
-        cat: possessive_determiner
+        cat: animate_possessive_determiner
     - slot: place
       cat: local_yield_site
       uncounted: true
+      referential: true
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [who, go]
+  satisfies:
+    owner: [refers]
+    place_owner: [refers]
+    go: [subject]
   emits:
   - fact: batch_evidence
     kind: located-context

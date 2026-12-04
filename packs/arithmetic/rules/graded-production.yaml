@@ -46,8 +46,11 @@ rules:
     - {lit: of, consume_skipped: true}
     - {slot: material, cat: material_resource, uncounted: true, bare: true}
     - {lit: for, consume_skipped: true}
-    - {slot: goods, cat: graded_product, uncounted: true, qualified: true, qualifier_cat: size_attribute}
+    - {slot: goods, cat: graded_product, uncounted: true, qualified: true, qualifier_cat: size_attribute, referential: true}
     - {lit: ., consume_skipped: true}
+  where:
+  - number_compatible: [who, act]
+  - partitive_compatible: {measure: units, substance: material}
   satisfies: {act: [subject]}
   consumes: [who, act, units, material, goods]
   emits:

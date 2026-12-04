@@ -251,7 +251,7 @@ variants:
       remnant objects, and optional PPs are ordinary compatible locations rather than remnant adjuncts owned by conjunct rules.
     arguments:
       ratio:
-        token: {slot: f, type: fraction, word_fraction_within_whole: true, fraction_positive: true}
+        token: {slot: f, type: fraction, fraction_positive: true}
         value: f
         guards: []
         consumes: [f]
@@ -308,7 +308,7 @@ variants:
       `who`/`std, type: name`: unwidened, matching fraction-as-much's own slot types.
     arguments:
       ratio:
-        token: {slot: f, type: fraction, word_fraction_within_whole: true, fraction_positive: true}
+        token: {slot: f, type: fraction, fraction_positive: true}
         value: f
         guards: []
         consumes: [f]
@@ -359,7 +359,7 @@ variants:
       sibling's transfer- object and optional-PP boundaries.
     arguments:
       ratio:
-        token: {slot: f, type: fraction, word_fraction_within_whole: true, fraction_positive: true}
+        token: {slot: f, type: fraction, fraction_positive: true}
         value: f
         guards: []
         consumes: [f]

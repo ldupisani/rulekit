@@ -51,16 +51,19 @@ rules:
       type: name
       at_start: true
     - slot: spend
-      cat: spend_verb
+      cat: budget_spend_verb
       finite_form: true
     - slot: fraction
       type: fraction
+      fraction_positive: true
       fraction_within_whole: true
     - slot: on
       cat: spend_target_prep
     - slot: purpose
       cat: budget_purpose
       uncounted: true
+  where:
+  - number_compatible: [who, spend]
   emits:
   - fact: batch_evidence
     kind: budget-share

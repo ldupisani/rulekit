@@ -1387,6 +1387,9 @@ categories:
       DERIVED total, not a literal event verb — the purchase-total
       consumer's gate, kept narrower than the general 'lose' category so
       an unrelated 'sell' ask never answers from purchase data.
+  budget_spend_verb:
+    parent: spend_verb
+    notes: Allocation verbs ('spend'/'spends'/'spent') idiomatic with bare fractional shares before 'on PURPOSE'.
   sell:
     parent: lose
     notes: >
@@ -1953,6 +1956,9 @@ categories:
       Aggregate frame nouns that govern plural count nouns ("the number
       of books"). Mass frames remain outside this rule family until a
       declared mass-noun realization exists.
+  countable_aggregate_noun:
+    parent: count_aggregate_noun
+    notes: Strictly count-noun aggregate frame head ('number') for plural count complements ("the number of buildings").
   group_total_marker:
     parent: aggregate
     notes: >
@@ -2777,7 +2783,8 @@ members:
   content_progress_quantity_verb: [reading, reads]
   contribution_transfer_verb: [gave, give, gives]
   copula: [are, is, was, were]
-  count_aggregate_noun: [amount, number, quantity]
+  count_aggregate_noun: [amount, quantity]
+  countable_aggregate_noun: [number]
   count_intensifier: [more]
   count_quantity_delta: [fewer, more]
   cultivation_quantity_verb: [plant, planted, planting, plants]
@@ -3457,7 +3464,8 @@ members:
   spend_on_prep: [on]
   spend_target_prep: [for, on]
   spend_action_verb: [spend, spends, spent]
-  spend_verb: [paid, pay, paying, pays, spend, spends, spent]
+  spend_verb: [paid, pay, paying, pays]
+  budget_spend_verb: [spend, spends, spent]
   start_marker_verb: [begin, start]
   start_marker_preposition: [with]
   state: [are, had, has, have, is, own, owns, was, were]

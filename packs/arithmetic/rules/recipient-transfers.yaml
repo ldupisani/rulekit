@@ -269,7 +269,8 @@ rules:
       referential: true
       at_start: true
     - slot: have
-      cat: possession_state
+      cat: plain_have_state
+      finite_form: true
     - slot: item
       cat: inventory_item
       counted: true
@@ -278,6 +279,8 @@ rules:
       cat: remaining_quantity_descriptor
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [who, have]
   emits:
   - fact: batch_evidence
     kind: transfer-closing

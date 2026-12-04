@@ -28,12 +28,19 @@ rules:
     - {slot: act, cat: skill_performance_verb, bare_form: true}
     - {slot: delta, type: number, standalone: true, integer: true, value_min: 0}
     - {slot: direction, cat: count_quantity_delta}
-    - {slot: item, cat: skill_performance_unit, uncounted: true, bare: true}
+    - {slot: item, cat: skill_performance_unit, uncounted: true, bare: true, generation_all_numbers: true}
     - {lit: than}
-    - {slot: previous, cat: duration_measure, uncounted: true, bare: true}
+    - {slot: previous, cat: duration_measure, uncounted: true, bare: true, referential: true}
     - {slot: before, cat: temporal_before_preposition}
     - {lit: '.', consume_skipped: true}
-  where: [{same_lemma: [period, previous]}]
+  where:
+  - {same_lemma: [period, previous]}
+  - {number_compatible: [delta, item]}
+  - verb_roles_compatible:
+      verb: act
+      roles: {theme: [item]}
+      frame_categories: [skill_performance_verb]
+      require_declared_frame: true
   consumes: [can, act, delta]
   satisfies: {each: [collection], act: [subject, dobj], delta: [quantifies], before: [object]}
   emits:

@@ -85,7 +85,6 @@ rules:
       finite_form: true
     - slot: factor
       type: ratio
-      word_fraction_within_whole: true
       generation_explicit_unit_fraction: true
     - lit: that
       consume_skipped: true

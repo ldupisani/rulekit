@@ -100,7 +100,7 @@ variants:
   arguments:
     quote: &relative_activity_rate
       amount:
-      - {slot: amount, type: fraction, fraction_positive: true, word_fraction_within_whole: true}
+      - {slot: amount, type: fraction, fraction_positive: true}
       - {slot: direction, cat: mass_quantity_delta}
       kind: scoped-relative-rate
       measure: ''

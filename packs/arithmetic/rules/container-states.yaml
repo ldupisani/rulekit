@@ -230,7 +230,7 @@ templates:
   relative-axis:
     parameters:
       measurement: &relative_axis_clause
-      - {slot: first_amount, type: ratio, value_positive: true, word_fraction_within_whole: true, generation_explicit_unit_fraction: true}
+      - {slot: first_amount, type: ratio, value_positive: true, generation_explicit_unit_fraction: true}
       - {lit: as}
       - {slot: first_axis, cat: linear_axis_adjective}
       - {lit: as}
@@ -935,7 +935,7 @@ variants:
   arguments:
     second: &relative_second_axis
       tokens:
-      - {slot: second_amount, type: ratio, value_positive: true, word_fraction_within_whole: true, generation_explicit_unit_fraction: true}
+      - {slot: second_amount, type: ratio, value_positive: true, generation_explicit_unit_fraction: true}
       - {lit: as}
       - {slot: second_axis, cat: linear_axis_adjective}
       - {lit: as}
@@ -964,7 +964,7 @@ variants:
   arguments:
     third: &relative_third_axis
       tokens:
-      - {slot: third_amount, type: ratio, value_positive: true, word_fraction_within_whole: true, generation_explicit_unit_fraction: true}
+      - {slot: third_amount, type: ratio, value_positive: true, generation_explicit_unit_fraction: true}
       - {lit: as}
       - {slot: third_axis, cat: linear_axis_adjective}
       - {lit: as}

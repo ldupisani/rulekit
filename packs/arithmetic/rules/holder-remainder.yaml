@@ -298,6 +298,7 @@ rules:
     sentence:
     - {lit: there, at_start: true}
     - {slot: cop, cat: plural_copula}
+    - {lit: a, consume_skipped: true}
     - {lit: total}
     - {lit: of}
     - {slot: contents, cat: ownable_quantity_object, counted: true, bare: true}
@@ -314,6 +315,7 @@ rules:
     sentence:
     - {lit: there, at_start: true}
     - {slot: cop, cat: plural_copula}
+    - {lit: a, consume_skipped: true}
     - {lit: total}
     - {lit: of}
     - {slot: contents, cat: ownable_quantity_object, counted: true, bare: true}

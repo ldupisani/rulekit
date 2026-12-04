@@ -20,6 +20,9 @@ categories:
   bare_journey_destination:
     parent: journey_destination
     notes: Destinations idiomatic without an article after 'to' ('to school', 'to work').
+  determinerless_journey_destination:
+    parent: bare_journey_destination
+    notes: Bare journey destinations that reject a definite article after 'to' ('to work', not 'to the work').
   travel_duration_measure:
     parent: duration_measure
     notes: Ordinary travel duration units (excluding academic semesters and similar long calendar spans).
@@ -71,7 +74,8 @@ members:
   distance_separation_adverb: [away]
   journey_activity_verb: [bike, bikes, biking, traveling, walk, walked, walking, walks]
   journey_destination: [office, school, work]
-  bare_journey_destination: [school, work]
+  bare_journey_destination: [school]
+  determinerless_journey_destination: [work]
   travel_duration_measure: [second, minute, hour, day, week]
   journey_distance_measure: [kilometer, mile]
   journey_duration_ask_verb: [take]

@@ -203,7 +203,7 @@ variants:
   template: measured-component-comparison-0
   arguments:
     factor:
-    - {slot: factor, type: fraction, fraction_positive: true, word_fraction_within_whole: true}
+    - {slot: factor, type: fraction, fraction_positive: true}
     - opt:
       - {lit: times}
 - id: arithmetic/measured-component-comparison-0-multiplier

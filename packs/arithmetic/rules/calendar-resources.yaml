@@ -395,8 +395,11 @@ rules:
       type: name
     - slot: save
       cat: saving_action
+      finite_form: true
     - slot: fraction
       type: fraction
+      fraction_positive: true
+      fraction_within_whole: true
     - lit: of
       consume_skipped: true
     - slot: owner
@@ -411,8 +414,12 @@ rules:
         cat: travel_event
         uncounted: true
         bare: true
+        referential: true
     - lit: .
       consume_skipped: true
+  where:
+  - distinct: [a, b]
+  - slot_not_category: {slot: save, cat: singular_present_saving_action}
   emits:
   - fact: batch_evidence
     kind: saving-group

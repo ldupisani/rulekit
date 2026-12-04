@@ -376,6 +376,8 @@ templates:
           referential: true
           at_start: true
         - parameter: payment_action
+        - lit: an
+          consume_skipped: true
         - slot: amount
           cat: currency_unit
           counted: true

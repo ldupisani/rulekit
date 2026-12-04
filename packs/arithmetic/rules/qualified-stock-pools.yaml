@@ -73,7 +73,7 @@ templates:
         - {parameter: opening}
         - {slot: who, type: name}
         - {slot: have, cat: plain_have_state, finite_form: true}
-        - {slot: factor, type: ratio, value_positive: true, word_fraction_within_whole: true}
+        - {slot: factor, type: ratio, value_positive: true}
         - {lit: as, consume_skipped: true}
         - {lit: many, consume_skipped: true}
         - {parameter: item}

@@ -1889,7 +1889,7 @@ rules:
       sentence:
         - {slot: who, type: name}
         - {slot: verb, type: verb, finite_form: true}
-        - {slot: f, type: fraction, word_fraction_within_whole: true, fraction_positive: true}
+        - {slot: f, type: fraction, fraction_positive: true}
         - {slot: dir, cat: count_quantity_delta}
         - {slot: item, type: plural}
         - opt:
@@ -1949,7 +1949,7 @@ rules:
       sentence:
         - {slot: who, type: name}
         - {slot: verb, type: verb, finite_form: true}
-        - {slot: f, type: fraction, word_fraction_within_whole: true, fraction_positive: true}
+        - {slot: f, type: fraction, fraction_positive: true}
         - {slot: dir, cat: mass_quantity_delta}
         - {slot: item, cat: mass_quantity_noun}
         - opt:
@@ -2009,7 +2009,7 @@ rules:
       sentence:
         - {slot: who, type: name}
         - {slot: verb, type: verb, finite_form: true}
-        - {slot: f, type: fraction, word_fraction_within_whole: true, fraction_positive: true}
+        - {slot: f, type: fraction, fraction_positive: true}
         - {slot: dir, cat: delta}
         - {lit: than}
         - opt:
@@ -2542,7 +2542,7 @@ rules:
         - {slot: verb, type: verb, finite_form: true}
         - opt:
             - {slot: verb_prep, cat: destination_preposition}
-        - {slot: f, type: fraction, word_fraction_within_whole: true, fraction_positive: true}
+        - {slot: f, type: fraction, fraction_positive: true}
         - {lit: the, consume_skipped: true}
         - {slot: frame, cat: count_aggregate_noun}
         - {lit: of}
@@ -2616,7 +2616,7 @@ rules:
       sentence:
         - {slot: who, type: entity, referential: true}
         - {slot: verb, cat: motion_comparison_verb}
-        - {slot: f, type: fraction, word_fraction_within_whole: true, fraction_positive: true}
+        - {slot: f, type: fraction, fraction_positive: true}
         - {lit: as}
         - {lit: far}
         - {lit: as}
@@ -2658,7 +2658,7 @@ rules:
       sentence:
         - {slot: who, type: entity, referential: true}
         - {slot: verb, type: verb, finite_form: true}
-        - {slot: f, type: fraction, word_fraction_within_whole: true, fraction_positive: true}
+        - {slot: f, type: fraction, fraction_positive: true}
         - {lit: as}
         - {lit: many}
         - {lit: as}
@@ -2714,7 +2714,7 @@ rules:
       sentence:
         - {slot: who, type: entity, referential: true}
         - {slot: verb, type: verb, finite_form: true}
-        - {slot: f, type: fraction, word_fraction_within_whole: true, fraction_positive: true}
+        - {slot: f, type: fraction, fraction_positive: true}
         - {lit: as}
         - {lit: many}
         - {slot: item, type: plural}
@@ -4808,7 +4808,7 @@ rules:
         - {lit: and}
         - {lit: there}
         - {slot: second_verb, cat: copula, finite_form: true}
-        - {slot: f, type: fraction, fraction_positive: true, word_fraction_within_whole: true}
+        - {slot: f, type: fraction, fraction_positive: true}
         - {slot: dir, cat: count_quantity_delta}
         - {lit: of}
         - {slot: coll_again, cat: plural_object_pronoun}
@@ -5685,7 +5685,7 @@ rules:
         - {slot: have, cat: possession_state, finite_form: true}
         - opt:
             - {slot: focus, cat: restrictive_focus_adverb}
-        - {slot: f, type: fraction, word_fraction_within_whole: true, fraction_positive: true}
+        - {slot: f, type: fraction, fraction_positive: true}
         - opt:
             - {lit: of}
         - {lit: the, consume_skipped: true}
@@ -6275,7 +6275,7 @@ rules:
         - {slot: sequence, cat: narration_sequence_adverb}
         - {slot: subject_echo, cat: animate_pronoun}
         - {slot: second_verb, cat: unit_recipient_transfer_verb, finite_form: true}
-        - {slot: share, type: fraction, word_fraction_within_whole: true, fraction_positive: true}
+        - {slot: share, type: fraction, fraction_positive: true}
         - {lit: as}
         - {lit: many}
         - {slot: second_item, cat: transferable_quantity_object, number: plural}
@@ -6342,7 +6342,7 @@ rules:
         - {slot: sequence, cat: narration_sequence_adverb}
         - {slot: subject_echo, cat: animate_pronoun}
         - {slot: second_verb, cat: unit_recipient_transfer_verb, finite_form: true}
-        - {slot: share, type: fraction, word_fraction_within_whole: true, fraction_positive: true, generation_explicit_unit_fraction: true}
+        - {slot: share, type: fraction, fraction_positive: true, generation_explicit_unit_fraction: true}
         - {lit: as}
         - {lit: many}
         - {slot: second_item, cat: transferable_quantity_object, number: plural}

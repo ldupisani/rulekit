@@ -192,7 +192,7 @@ variants:
         {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true}
       verb: {slot: verb, cat: quantity_comparison_verb, finite_form: true}
       ratio: &fraction_ratio
-        tokens: [{slot: f, type: fraction, word_fraction_within_whole: true, fraction_positive: true}]
+        tokens: [{slot: f, type: fraction, fraction_positive: true}]
         factor: f
         guards: []
         consumes: [f]
@@ -377,7 +377,7 @@ variants:
       standard: *item_standard
       apposition: []
       ratio:
-        tokens: [{slot: fraction, type: fraction, word_fraction_within_whole: true, fraction_positive: true}]
+        tokens: [{slot: fraction, type: fraction, fraction_positive: true}]
         factor: fraction
         guards: []
         consumes: []
