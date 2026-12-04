@@ -21,6 +21,7 @@ rules:
       consume_skipped: true
     - slot: verb
       cat: progressive_process_verb
+      finite_form: true
     - lit: at
     - opt:
       - lit: the
@@ -60,6 +61,7 @@ rules:
     - lit: .
       consume_skipped: true
   where:
+  - number_compatible: [who, verb]
   - same_lemma:
     - total
     - rate1
@@ -111,6 +113,7 @@ rules:
       counted: true
     - slot: verb
       cat: progressive_process_verb
+      finite_form: true
     - lit: at
     - opt:
       - lit: the
@@ -150,6 +153,7 @@ rules:
     - lit: .
       consume_skipped: true
   where:
+  - number_compatible: [who, verb]
   - same_lemma:
     - total
     - rate1
@@ -191,12 +195,14 @@ rules:
     sentence:
     - opt:
       - {slot: device, cat: interruption_source_device, uncounted: true}
-    - {slot: cause, type: noun, uncounted: true}
+    - {slot: cause, cat: process_interruption_cause, uncounted: true}
     - {slot: pause, cat: process_pause_verb, finite_form: true}
     - {slot: process, cat: process_pause_reference, uncounted: true}
     - {lit: for}
     - {slot: duration, cat: duration_measure, counted: true}
     - {lit: '.', consume_skipped: true}
+  where:
+  - number_compatible: [cause, pause]
   emits:
   - fact: batch_evidence
     kind: process-interruption

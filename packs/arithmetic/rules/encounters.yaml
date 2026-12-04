@@ -46,10 +46,10 @@ variants:
     generation: reader-only
     head: &controlled_encounter
     - {slot: actor, type: entity, common_noun_cat: intentional_agent, referential: true, context_role: matrix_subject}
-    - {slot: governing, cat: verb, finite_form: true, context_role: matrix_predicate}
+    - {slot: governing, cat: quantity_comparison_verb, finite_form: true, context_role: matrix_predicate}
     - {slot: before, cat: temporal_before_preposition}
     - {slot: meet, cat: interpersonal_encounter, present_participle: true}
-    agreement: []
+    agreement: &controlled_agreement [{number_compatible: [actor, governing]}]
     links: &controlled_links {before: {anchor: governing, object: meet}, meet: {subject: actor, dobj: other}}
     order: &event_order [{fact: before, earlier: '{governing.event_id}', later: '{meet.event_id}'}]
 - id: arithmetic/before-named-encounter-with-role
@@ -59,6 +59,6 @@ variants:
     head: *controlled_encounter
     relationship: *relationship
     references: *ownership
-    agreement: []
+    agreement: *controlled_agreement
     links: *controlled_links
     order: *event_order

@@ -37,7 +37,7 @@ categories:
   stock_resource_noun:
     parent: noun
   transport_capacity_action:
-    parent: verb
+    parent: quantity_comparison_verb
   transport_predicate:
     parent: transport_capacity_action
     selectional_roles:

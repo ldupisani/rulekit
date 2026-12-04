@@ -78,16 +78,19 @@ rules:
   - id: arithmetic/removal-policy-for-either-classification
     match:
       sentence:
-      - {slot: inspector, type: entity, referential: true, at_start: true}
+      - {slot: inspector, type: entity, common_noun_cat: quantity_event_participant, referential: true, at_start: true}
       - {slot: discard, cat: batch_disposal_verb, finite_form: true}
       - {lit: every}
-      - {slot: item, type: noun, number: singular, uncounted: true}
+      - {slot: item, cat: account_quantity_unit, number: singular, uncounted: true}
       - {lit: that}
       - {slot: be, cat: singular_copula}
       - {slot: first, cat: inspection_defect_descriptor}
       - {lit: or}
       - {slot: second, cat: inspection_defect_descriptor}
       - {lit: '.', consume_skipped: true}
+    where:
+    - number_compatible: [inspector, discard]
+    - distinct: [first, second]
     emits:
     - fact: batch_evidence
       kind: overlap-removal-policy

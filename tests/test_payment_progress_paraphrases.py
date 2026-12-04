@@ -38,13 +38,12 @@ def test_service_price_word_order_and_bundle_denominators(project, activity, pas
 
 @pytest.mark.parametrize("receipt,value,assumption", [
     ("Two customers each gave her a $3 tip.", 102, None),
-    ("Two customers gave her a $3 tip.", 102, "per-client-supplement"),
     ("Two of her customers each gave her a $3 tip.", 102, None),
     ("Two of her clients each gave her a $3 gratuity.", 102, None),
     ("All of her customers each gave her a $3 tip.", 120, "one-client-per-service"),
     ("For each car she got a $3 tip.", 120, None),
     ("For every car she received a $3 gratuity.", 120, None),
-    ("For 5 cars she received an additional $3 tip.", 111, "per-service-supplement"),
+    ("For 5 cars she received an additional $3 tip each.", 111, "per-service-supplement"),
 ])
 def test_service_supplements_preserve_distribution_and_report_defaults(project, receipt, value, assumption):
     result = number(project, "Paige washes one car and charges $12. Last week she washed 8 cars. "
@@ -55,17 +54,31 @@ def test_service_supplements_preserve_distribution_and_report_defaults(project, 
         assert all(a.sentences for a in result.answer.assumptions)
 
 
-def test_implicit_per_client_receipt_also_works_in_a_coordinated_clause(project):
+@pytest.mark.parametrize("ambiguous_receipt", [
+    "Two customers gave her a $3 tip.",
+    "For 5 cars she received an additional $3 tip.",
+])
+def test_ambiguous_bare_per_client_or_service_supplements_decline(project, ambiguous_receipt):
+    result = solve(
+        "Paige washes one car and charges $12. Last week she washed 8 cars. "
+        + ambiguous_receipt
+        + " How much did Paige earn washing cars last week?",
+        project.registry,
+    )
+    assert not result.answer.committed
+
+
+def test_explicit_each_per_client_receipt_also_works_in_a_coordinated_clause(project):
     result = number(project,
-        "Paige washes one car for $12. Last week she washed 8 cars and two customers gave her a $3 tip. "
+        "Paige washes one car for $12. Last week she washed 8 cars and two customers each gave her a $3 tip. "
         "How many dollars did Paige earn washing cars last week?", 102)
-    assert [a.id for a in result.answer.assumptions] == ["per-client-supplement"]
+    assert not result.answer.assumptions
 
 
 @pytest.mark.parametrize("amount", ["additional 3 dollars", "3 extra dollars", "extra 300 cents"])
 def test_word_currency_supplements_preserve_monetary_value(project, amount):
     number(project, "Paige washes one car for $12. Last week she washed 8 cars. "
-           f"For 5 cars she received {amount} tip. "
+           f"For 5 cars she received {amount} tip each. "
            "How much did Paige earn washing cars last week?", 111)
 
 
@@ -175,8 +188,8 @@ def test_completion_paraphrases_keep_duration_and_prefix_boundaries(project, bef
 
 @pytest.mark.parametrize("rule_id", [
     "arithmetic/service-unit-price-for", "arithmetic/service-tariff-counted",
-    "arithmetic/distributed-supplemental-receipt-implicit-each",
-    "arithmetic/completed-service-with-supplement-implicit-each",
+    "arithmetic/distributed-supplemental-receipt",
+    "arithmetic/completed-service-with-supplement",
     "arithmetic/partitive-distributed-supplemental-receipt",
     "arithmetic/supplement-per-completed-service", "arithmetic/supplement-for-counted-services",
     "arithmetic/supplement-from-all-service-clients",

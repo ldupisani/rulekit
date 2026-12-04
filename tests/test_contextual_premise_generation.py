@@ -41,14 +41,15 @@ def project():
 
 def test_curated_premise_generation_inventory(curated_availability) -> None:
     rows = curated_availability.values()
-    assert len(rows) == 1228
-    assert sum(item.supported for item in rows) == 1074
+    assert len(rows) == 1232
+    assert sum(item.supported for item in rows) == 1071
     blocked = {item.id for item in rows if not item.supported}
-    assert len(blocked) == 154
+    assert len(blocked) == 161
     assert all(not item.blockers or item.id in blocked for item in rows)
     assert blocked == SAFETY_RULES | {
         "arithmetic/before-named-encounter",
         "arithmetic/before-named-encounter-with-role",
+        "arithmetic/budget-purpose-fraction-continuation",
         "arithmetic/budget-purpose-remainder",
         "arithmetic/purchase-site",
         "arithmetic/relative-purchase-target",
@@ -70,10 +71,13 @@ def test_curated_premise_generation_inventory(curated_availability) -> None:
         "arithmetic/skipped-remainder-and-further-sections-unmarked",
         "arithmetic/coordinated-relative-price-item",
         "arithmetic/coordinated-relative-price-item-total",
+        "arithmetic/itemized-participial-price-serving-single",
         "arithmetic/itemized-participial-price-serving-unit",
         "arithmetic/itemized-participial-price-serving-total",
+        "arithmetic/itemized-marked-price-serving-single",
         "arithmetic/itemized-marked-price-serving-unit",
         "arithmetic/itemized-marked-price-serving-total",
+        "arithmetic/itemized-sale-offer-price-serving-single",
         "arithmetic/itemized-sale-offer-price-serving-unit",
         "arithmetic/itemized-sale-offer-price-serving-total",
         "arithmetic/itemized-participial-price-item-unit",
@@ -82,24 +86,20 @@ def test_curated_premise_generation_inventory(curated_availability) -> None:
         "arithmetic/itemized-marked-price-item-total",
         "arithmetic/itemized-sale-offer-price-item-unit",
         "arithmetic/itemized-sale-offer-price-item-total",
+        "arithmetic/itemized-relative-price-serving-single",
         "arithmetic/itemized-relative-price-serving-unit",
         "arithmetic/itemized-relative-price-serving-total",
         "arithmetic/itemized-relative-price-item-unit",
         "arithmetic/itemized-relative-price-item-total",
         "arithmetic/absence-of-other-occupants",
-        "arithmetic/account-anaphoric-full-settlement",
         "arithmetic/account-coordinated-payment",
         "arithmetic/account-coordinated-payment-amount",
         "arithmetic/account-coordinated-repayment",
         "arithmetic/account-coordinated-repayment-amount",
-        "arithmetic/account-referenced-payment",
         "arithmetic/account-relative-full-settlement",
         "arithmetic/affiliated-recipient-groups",
         "arithmetic/affine-recipient-transfer",
         "arithmetic/collected-qualified-nested-population",
-        "arithmetic/associated-stock-comparison-named-or-implicit",
-        "arithmetic/coordinated-qualified-relative-stock-associated-fraction",
-        "arithmetic/coordinated-qualified-relative-stock-associated-multiplier",
         "arithmetic/cut-measured-region-continuation",
         "arithmetic/distributed-relative-use",
         "arithmetic/employment-bonus-context",
@@ -115,6 +115,7 @@ def test_curated_premise_generation_inventory(curated_availability) -> None:
         "arithmetic/fractional-resource-residual-use-continuation",
         "arithmetic/fractional-resource-use-continuation",
         "arithmetic/group-attendance-intention",
+        "arithmetic/group-total-trailing",
         "arithmetic/income-increase-with-expense-copula",
         "arithmetic/income-increase-with-expense-share",
         "arithmetic/indexed-completion-amount-label",
@@ -146,6 +147,8 @@ def test_curated_premise_generation_inventory(curated_availability) -> None:
         "arithmetic/named-shared-quantity",
         "arithmetic/named-unspecified-allocation-group",
         "arithmetic/one-document-per-listed-recipient",
+        "arithmetic/owned-output-scope-fraction-continuation",
+        "arithmetic/package-purchase-line-continuation",
         "arithmetic/path-gap-and-exit-numeric-numeric",
         "arithmetic/path-gap-and-exit-numeric-numeric-reference01",
         "arithmetic/path-gap-and-exit-numeric-numeric-reference10",
@@ -177,8 +180,12 @@ def test_curated_premise_generation_inventory(curated_availability) -> None:
         "arithmetic/process-relative-part-duration-numeric-index",
         "arithmetic/qualitative-location-flow-context",
         "arithmetic/relative-item-multiple-of-combined-counts",
+        "arithmetic/relative-priced-item-continuation",
+        "arithmetic/relative-priced-pair-continuation",
         "arithmetic/relative-recipient-transfer",
         "arithmetic/scheduled-unit-count",
+        "arithmetic/scoped-output-explicit-remainder",
+        "arithmetic/single-work-activity",
         "arithmetic/stock-section-counted-list",
         "arithmetic/fronted-stock-section-counted-list",
         "arithmetic/counted-stock-movement",

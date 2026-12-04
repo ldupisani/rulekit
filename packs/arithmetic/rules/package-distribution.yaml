@@ -47,6 +47,9 @@ rules:
       bare: true
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [dummy, be]
+  - number_compatible: [who, decide]
   emits:
   - fact: batch_evidence
     kind: distribution-context
@@ -237,6 +240,9 @@ rules:
       bare: true
     - lit: .
       consume_skipped: true
+  where:
+  - distinct: [who, named]
+  - number_compatible: [peers, have]
   emits:
   - fact: batch_evidence
     kind: distribution-partition
@@ -255,10 +261,6 @@ rules:
     acquisition: '{peers}'
     marker: include-owner
   question_assumption: true
-  where:
-  - number_compatible:
-    - peers
-    - have
   consumes:
   - be
   - cut

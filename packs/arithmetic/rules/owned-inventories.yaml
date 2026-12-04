@@ -38,6 +38,9 @@ rules:
     - {lit: to, consume_skipped: true}
     - {slot: recipient, type: entity, common_noun_cat: intentional_agent, referential: true}
     - {lit: ., consume_skipped: true}
+  where:
+  - number_compatible: [who, act]
+  - distinct: [who, recipient]
   satisfies:
     act: [subject]
   consumes: [act, first]
@@ -60,6 +63,8 @@ rules:
     - {slot: recipient, type: entity, common_noun_cat: intentional_agent, referential: true}
     - {lit: ., consume_skipped: true}
   where:
+  - number_compatible: [who, act]
+  - distinct: [who, recipient]
   - same_lemma: [first, second]
   - distinct_measure: [first, second]
   satisfies:

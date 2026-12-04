@@ -253,6 +253,11 @@ variants:
     - number_compatible:
       - decider
       - decide
+    - number_compatible:
+      - who
+      - decider
+    - same_surface: [decider, planner]
+    - distinct: [day, next_day]
 - id: arithmetic/fronted-completed-performance
   template: indexed-performance
   arguments:

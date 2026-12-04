@@ -9,6 +9,7 @@ rules:
       at_start: true
     - slot: have
       cat: plain_have_state
+      finite_form: true
     - slot: budget
       cat: resource_budget_noun
       uncounted: true
@@ -41,6 +42,7 @@ rules:
     amount_span: '{amount.span_start}'
     measure: '{amount}'
     value: amount
+    period: '{period.optional}'
   consumes:
   - amount
 - id: arithmetic/budget-purpose-fraction
@@ -87,6 +89,9 @@ rules:
     - slot: purpose
       cat: budget_purpose
       uncounted: true
+  where:
+  - preceding_verb_category: {slot: fraction, cat: budget_spend_verb}
+  - absent: {cat: negation}
   emits:
   - fact: batch_evidence
     kind: budget-share
@@ -116,6 +121,9 @@ rules:
       cat: budget_purpose
       uncounted: true
     - {lit: ., consume_skipped: true}
+  where:
+  - preceding_verb_category: {slot: rest, cat: budget_spend_verb}
+  - absent: {cat: negation}
   emits:
   - fact: batch_evidence
     kind: budget-remainder

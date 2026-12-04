@@ -122,6 +122,7 @@ templates:
       - same_category_membership:
           slots: [buy, buy2]
           cat: past_tense_clause_verb
+      - distinct: [who, standard]
       disambiguates:
       - buy
       - extra

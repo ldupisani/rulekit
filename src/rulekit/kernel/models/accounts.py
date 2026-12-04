@@ -394,12 +394,13 @@ class MeasuredComponent(Fact):
     reference: str = ""
     reference_measure: str = ""
     product: str = ""
+    companion: str = ""
 
     def key(self):
         return ("measured-component", self.entity, self.component, self.measure, self.provenance.sentence)
 
     def value_part(self):
-        return (self.value, self.reference, self.reference_measure, self.product)
+        return (self.value, self.reference, self.reference_measure, self.product, self.companion)
 
 
 @dataclass(frozen=True)
@@ -605,12 +606,13 @@ class ResourceAllocation(Fact):
     owner: str = ""
     qualifier: str = ""
     amount_owner: str = ""
+    period: str = ""
 
     def key(self) -> tuple:
         return ("resource-allocation", self.provenance.sentence, self.head_span)
 
     def value_part(self) -> Any:
-        return (self.account, self.owner, self.amount_owner, self.qualifier, self.measure, self.value, self.amount_span)
+        return (self.account, self.owner, self.amount_owner, self.qualifier, self.measure, self.value, self.amount_span, self.period)
 
 
 @dataclass(frozen=True)

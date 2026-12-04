@@ -112,14 +112,16 @@ rules:
 - id: arithmetic/itemized-supplementary-charge
   match:
     sentence:
-    - {slot: who, type: entity, referential: true, at_start: true}
+    - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, at_start: true}
     - {slot: add, cat: collection_addition_quantity_verb, finite_form: true}
     - {slot: amount, cat: currency_unit, counted: true}
     - {slot: fee, cat: surcharge_noun, uncounted: true, qualified: true, qualifier_cat: surcharge_type}
     - opt:
       - {slot: marker, cat: explicit_cause_preposition}
-      - {slot: reason, type: noun, uncounted: true}
+      - {slot: reason, cat: event_cause_noun, uncounted: true}
     - {lit: '.', consume_skipped: true}
+  where:
+  - number_compatible: [who, add]
   emits:
   - fact: batch_evidence
     kind: account-additional-charge
@@ -301,9 +303,8 @@ templates:
       population_operands: []
       introduction_constraints: []
       ending:
-      - opt:
-        - cat: postpositive_distributive_quantifier
-          slot: each
+      - cat: postpositive_distributive_quantifier
+        slot: each
       pricing:
         quantity: count
         total: null
@@ -789,6 +790,61 @@ variants:
     ending: *whole_line
     pricing: *line_price
     satisfaction: {cost: [subject]}
+- id: arithmetic/itemized-participial-price-serving-single
+  template: itemized-price-quote
+  arguments:
+    ending: []
+    pricing: *line_price
+    satisfaction: {cost: [subject]}
+    subject: &singular_serving
+      constraints: [{partitive_compatible: {measure: count, substance: item}}]
+      item: '{item}'
+      qualifier: '{item.qualifier}'
+      tokens:
+      - bare: true
+        cat: purchase_count_measure
+        counted: true
+        value_min: 1
+        value_max: 1
+        slot: count
+      - lit: of
+      - cat: purchase_item
+        slot: item
+        uncounted: true
+- id: arithmetic/itemized-marked-price-serving-single
+  template: itemized-price-quote
+  arguments:
+    ending: []
+    pricing: *line_price
+    quote:
+    - cat: marked_price_participle
+      past_participle: true
+      slot: cost
+    - cat: price_at_marker
+      slot: marker
+    satisfaction: {cost: [subject], marker: [object]}
+    subject: *singular_serving
+- id: arithmetic/itemized-sale-offer-price-serving-single
+  template: itemized-price-quote
+  arguments:
+    ending: []
+    pricing: *line_price
+    quote:
+    - cat: sale_offer_participle
+      present_participle: true
+      slot: cost
+    - cat: price_for_marker
+      slot: marker
+    satisfaction: {cost: [subject], marker: [object]}
+    subject: *singular_serving
+- id: arithmetic/itemized-relative-price-serving-single
+  template: itemized-price-quote
+  arguments:
+    ending: []
+    pricing: *line_price
+    quote: *relative_price_clause
+    satisfaction: {cost: [subject]}
+    subject: *singular_serving
 ask_variants:
 - id: ask/stated-equal-bill-person
   template: payer-share-question

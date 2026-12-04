@@ -7,7 +7,7 @@ categories:
   reservable_capacity_unit:
     parent: noun
   reservation_verb:
-    parent: verb
+    parent: quantity_comparison_verb
   reservation_noun: {parent: noun}
   capacity_use_or_participant: {parent: noun, includes: [occupancy_participant, reservation_noun]}
   unavailability_descriptor:

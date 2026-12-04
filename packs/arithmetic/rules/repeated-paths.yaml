@@ -13,18 +13,19 @@ rules:
     - {slot: subject, cat: anaphoric_person_subject}
     - {lit: has, consume_skipped: true}
     - {lit: to, consume_skipped: true}
-    - {slot: act, cat: journey_activity_verb}
+    - {slot: act, cat: journey_activity_verb, bare_form: true}
     - {lit: up, consume_skipped: true}
     - {slot: length, cat: route_segment_unit, counted: true, bare: true}
     - {lit: of, consume_skipped: true}
     - {slot: path, cat: pedestrian_route, uncounted: true, bare: true}
     - {lit: to, consume_skipped: true}
-    - {slot: arrive, cat: journey_goal_verb}
+    - {slot: arrive, cat: journey_goal_verb, bare_form: true}
     - {lit: to, consume_skipped: true}
     - {slot: owner, cat: possessive_determiner}
     - {slot: destination, cat: journey_destination, uncounted: true}
     - {lit: ., consume_skipped: true}
   where:
+  - number_compatible: [site, be]
   - same_lemma: [site, destination]
   satisfies:
     subject: [refers]
@@ -71,6 +72,9 @@ rules:
       - {lit: time, consume_skipped: true}
     - {lit: ., consume_skipped: true}
   where:
+  - number_compatible: [who, go]
+  - number_compatible: [who, use]
+  - distinct: [upward, downward]
   - same_lemma: [path, other]
   - same_lemma: [extent, back]
   satisfies:

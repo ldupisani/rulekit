@@ -15,6 +15,7 @@ rules:
       consume_skipped: true
     - slot: exchange
       cat: exchange_verb
+      bare_form: true
     - slot: them
       cat: discourse_referential_group_pronoun
     - lit: for
@@ -33,6 +34,7 @@ rules:
       referential: true
     - slot: go
       cat: spatial_motion_verb
+      finite_form: true
     - lit: to
       consume_skipped: true
     - slot: bank
@@ -143,10 +145,12 @@ rules:
       referential: true
     - slot: discover
       cat: discovery_action
+      finite_form: true
     - lit: that
       consume_skipped: true
     - slot: fraction
       type: fraction
+      fraction_within_whole: true
     - lit: of
       consume_skipped: true
     - slot: coin
@@ -170,6 +174,9 @@ rules:
       cat: postpositive_distributive_quantifier
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [who, discover]
+  - same_lemma: [coin, special]
   emits:
   - fact: batch_evidence
     kind: coin-subset-value

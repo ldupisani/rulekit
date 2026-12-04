@@ -138,7 +138,9 @@ rules:
         - {slot: object, cat: service_object, uncounted: true}
         - {lit: '.', consume_skipped: true}
     where:
+      - verb_roles_compatible: {verb: first, roles: {theme: [object]}, frame_categories: [service_activity_verb], require_declared_frame: true}
       - verb_roles_compatible: {verb: second, roles: {theme: [object]}, frame_categories: [service_activity_verb], require_declared_frame: true}
+      - distinct: [first, second]
     consumes: [first, second]
     emits:
       - {fact: service_scope, entity: '', verb: '{first}', item: ''}
@@ -182,7 +184,12 @@ rules:
         - {slot: object, cat: service_object, uncounted: true}
         - {lit: '.', consume_skipped: true}
     where:
+      - verb_roles_compatible: {verb: first, roles: {theme: [object]}, frame_categories: [service_activity_verb], require_declared_frame: true}
+      - verb_roles_compatible: {verb: second, roles: {theme: [object]}, frame_categories: [service_activity_verb], require_declared_frame: true}
       - verb_roles_compatible: {verb: third, roles: {theme: [object]}, frame_categories: [service_activity_verb], require_declared_frame: true}
+      - distinct: [first, second]
+      - distinct: [second, third]
+      - distinct: [first, third]
     consumes: [first, second, third]
     emits:
       - {fact: service_scope, entity: '', verb: '{first}', item: ''}

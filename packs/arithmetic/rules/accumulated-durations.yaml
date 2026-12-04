@@ -21,6 +21,8 @@ rules:
       present_participle: true
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [who, spend]
   emits:
   - fact: batch_evidence
     kind: duration-amount
@@ -65,6 +67,7 @@ templates:
       predicate:
       - {slot: act, cat: accumulated_activity_verb, finite_form: true}
       agreement: [{number_compatible: [who, act]}]
+      distinct_guard: [{distinct: [who, standard]}]
       subjects: {act: {subject: who}}
       senses: [act, amount]
       duration: [{slot: amount, cat: duration_measure, counted: true, bare: true}]
@@ -92,7 +95,9 @@ templates:
         - {parameter: duration}
         - {parameter: comparison}
         - {lit: '.', consume_skipped: true}
-      where: {parameter: agreement}
+      where:
+      - {parameter: agreement}
+      - {parameter: distinct_guard}
       bindings: {parameter: subjects}
       satisfies: {parameter: obligations}
       consumes: {parameter: consumes}
@@ -173,6 +178,7 @@ variants:
     - {lit: [a, an], consume_skipped: true}
     - {slot: role, cat: situated_role, number: singular, uncounted: true, bare: true}
     who_cat: person
+    distinct_guard: []
     role: '{role}'
     senses: [act, role, amount]
     comparison: []

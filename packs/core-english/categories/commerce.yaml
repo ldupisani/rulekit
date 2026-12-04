@@ -31,7 +31,7 @@ categories:
   audiovisual_product: {parent: commercial_product_family}
   audio_product: {parent: commercial_product_family}
   publication_product: {parent: commercial_product_family}
-  commercial_production_verb: {parent: verb}
+  commercial_production_verb: {parent: quantity_comparison_verb}
   commercial_organization: {parent: organization}
   profit_measure: {parent: noun}
   infinitival_marker: {parent: preposition}
@@ -62,7 +62,7 @@ categories:
   charge:
     parent: noun
   tender_verb:
-    parent: verb
+    parent: quantity_comparison_verb
     notes: >
       'pay'/'give' when their object is a stated currency amount ("pays
       with a $50 bill" / "gave $250 [to the cashier]" — mining candidate

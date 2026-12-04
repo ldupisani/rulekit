@@ -150,12 +150,15 @@ rules:
     - {slot: have, cat: possession_state, finite_form: true}
     - {lit: to}
     - {slot: pay, cat: payment_verb, bare_form: true}
-    - {slot: first, cat: dispatchable_document, uncounted: true, referential: true, class_only: true}
+    - {slot: first, cat: dispatchable_document, uncounted: true, number: singular, referential: true, class_only: true}
     - {lit: and}
-    - {slot: second, cat: dispatchable_document, uncounted: true, referential: true, class_only: true}
+    - {slot: second, cat: dispatchable_document, uncounted: true, number: singular, referential: true, class_only: true}
     - {lit: separately}
     - {lit: '.', consume_skipped: true}
-  where: [{same_lemma: [first, second]}]
+  where:
+  - {number_compatible: [who, have]}
+  - {same_lemma: [first, second]}
+  - {distinct_measure: [first, second]}
   consumes: [have, pay]
   satisfies: {have: [subject, dobj], pay: [subject, dobj]}
   emits:
@@ -190,7 +193,12 @@ rules:
     - {slot: dispatch_link, cat: infinitival_marker}
     - {slot: mail, cat: document_dispatch_verb, bare_form: true}
     - {lit: '.', consume_skipped: true}
-  where: [{same_lemma: [item, old]}, {distinct: [item, standard, new]}]
+  where:
+  - number_compatible: [who, want]
+  - number_compatible: [subject, auxiliary]
+  - number_compatible: [other, have]
+  - same_lemma: [item, old]
+  - distinct: [item, standard, new]
   references: {subject: who, other: who}
   consumes: [want, send, delta, auxiliary, have, factor, mail]
   satisfies: {want: [subject], send: [subject, dobj], delta: [quantifies], have: [subject, dobj],
@@ -547,6 +555,7 @@ rules:
   - number_compatible: [who, decide]
   - number_compatible: [each, hold]
   - number_compatible: [subject, need]
+  - distinct: [amount, inner]
   - same_category_membership:
       slots: [decide, need]
       cat: past_tense_clause_verb
@@ -701,7 +710,11 @@ rules:
     - subject
     need:
     - subject
-  where: []
+  where:
+  - number_compatible: [who, have]
+  - number_compatible: [service, be]
+  - number_compatible: [counting_subject, count]
+  - number_compatible: [requirement_subject, need]
   references:
     counting_subject: who
     requirement_subject: who
@@ -780,7 +793,10 @@ rules:
     - subject
     work:
     - subject
-  where: []
+  where:
+  - number_compatible: [who, found]
+  - number_compatible: [who, think]
+  - number_compatible: [it, need]
   references:
     it: object
   description: Preserve a declared object, resource, application or unit ratio in one quantity plan; the
@@ -893,6 +909,8 @@ rules:
     work2:
     - subject
   where:
+  - number_compatible: [who, need]
+  - same_lemma: [amount, extra]
   - same_lemma:
     - resource
     - resource2

@@ -110,6 +110,7 @@ rules:
       cat: quantity_container
       uncounted: true
   where:
+  - number_compatible: [buyer, buy]
   - same_lemma:
     - count
     - unit
@@ -161,6 +162,7 @@ rules:
       cat: quantity_container
       uncounted: true
   where:
+  - preceding_verb_category: {slot: count, cat: purchase}
   - same_lemma:
     - count
     - unit
@@ -212,6 +214,7 @@ rules:
       cat: quantity_container
       uncounted: true
   where:
+  - number_compatible: [buyer, buy]
   - same_lemma:
     - count
     - unit

@@ -1,7 +1,7 @@
 format: rulekit/categories@1
 categories:
   stock_correction_action:
-    parent: verb
+    parent: quantity_comparison_verb
   activity_continuation_action:
     parent: verb
   activity_continuation_marker:
@@ -17,6 +17,10 @@ categories:
     parent: noun
   interruption_event:
     parent: noun
+  process_interruption_cause:
+    parent: noun
+    includes: [event_cause_noun, interruption_event]
+    notes: Causes or operational events licensed as subjects of process-interruption clauses (e.g., failure, reboot, delay, break).
   past_obligation_auxiliary:
     parent: verb
   stock_removal_action:
@@ -133,6 +137,8 @@ members:
   interruption_event:
   - meeting
   - break
+  process_interruption_cause:
+  - reboot
   past_obligation_auxiliary:
   - had
   stock_removal_action:

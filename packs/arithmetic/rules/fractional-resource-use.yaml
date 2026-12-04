@@ -41,7 +41,8 @@ templates:
       basis: opening
       predicates: []
       satisfaction: {}
-      guards: []
+      guards:
+        - preceding_verb_category: {slot: fraction, cat: resource_usage_verb}
     rule:
       generation: {parameter: generation}
       generation_context: {parameter: context}

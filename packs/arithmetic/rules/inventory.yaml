@@ -70,6 +70,8 @@ templates:
       relative_tokens: []
       relative_emits: []
       satisfaction: {}
+      extra_where: []
+      references: {}
       counted_slots: [item]
       item_slots: [item]
       verb_tokens: [{slot: verb, cat: inventory_withdrawal_verb, finite_form:
@@ -93,6 +95,8 @@ templates:
       where:
       - number_compatible: [who, verb]
       - same_lemma: {parameter: item_slots}
+      - {parameter: extra_where}
+      references: {parameter: references}
       satisfies: {parameter: satisfaction}
       consumes: {parameter: counted_slots}
       emits:
@@ -128,7 +132,12 @@ variants:
   arguments: &proportional
     counted_slots: [item, factor]
     item_slots: [item, other, standard]
-    satisfaction: {ref: [refers], removed: [subject, object]}
+    extra_where:
+    - distinct_measure: [item, other]
+    - distinct_measure: [other, standard]
+    - number_compatible: [ref, removed]
+    references: {ref: who}
+    satisfaction: {removed: [subject, object]}
     relative_tokens:
     - {lit: and}
     - {slot: factor, type: multiplier}

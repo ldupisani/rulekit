@@ -8,7 +8,7 @@ categories:
   accomplishment_verb:
     parent: verb
     notes: A finite affirmative implicative followed by an infinitive asserts its completion.
-  collection_loading_verb: {parent: verb}
+  collection_loading_verb: {parent: quantity_comparison_verb}
   collection_loading_target: {parent: noun}
   initial_state_verb: {parent: verb}
   discrete_object_event_verb:

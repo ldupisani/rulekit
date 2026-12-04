@@ -32,7 +32,8 @@ rules:
     - opt:
       - slot: bought
         cat: purchase
-      - lit: that
+        past_participle: true
+    - lit: that
     - slot: exceed
       cat: price_threshold_verb
       finite_form: true
@@ -175,7 +176,7 @@ rules:
     - {slot: fraction, type: fraction, fraction_within_whole: true}
     - {slot: discount, cat: price_discount_noun, uncounted: true, bare: true}
     - {lit: on}
-    - {slot: item, cat: purchase_item, uncounted: true, qualified: true,
+    - {slot: item, cat: purchase_item, uncounted: true, number: plural, qualified: true,
         qualifier_cat: marginal_unit_attribute}
     - {lit: if}
     - {slot: generic, cat: generic_addressee_pronoun}
@@ -184,6 +185,10 @@ rules:
     - {lit: than}
     - {slot: threshold, type: number, standalone: true, value_positive: true}
     - {lit: ., consume_skipped: true}
+  where:
+  - same_category_membership:
+      slots: [copula, buy]
+      cat: past_tense_clause_verb
   emits:
   - fact: batch_evidence
     kind: marginal-discount-policy

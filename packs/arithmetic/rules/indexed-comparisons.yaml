@@ -122,6 +122,9 @@ rules:
       qualified: true
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [who, act]
+  - distinct: [who, standard]
   emits:
   - fact: batch_evidence
     kind: indexed-relation
@@ -373,6 +376,9 @@ templates:
         - {slot: scope, cat: temporal_interval_preposition}
         - {slot: period, cat: repeating_event, uncounted: true, qualified: true}
         - {lit: '.', consume_skipped: true}
+      where:
+      - {number_compatible: [who, act]}
+      - {distinct: [who, standard]}
       emits:
       - {fact: batch_evidence, kind: indexed-relation, entity: '{who}', measure: '{item}', value: 0,
          position: '{who.span_start}', container: '{standard}', verb: '{act}', fraction: fraction,

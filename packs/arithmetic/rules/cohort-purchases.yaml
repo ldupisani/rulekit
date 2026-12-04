@@ -139,7 +139,7 @@ rules:
   satisfies: {group: [refers], act: [subject]}
   consumes: [group, act, recipient, cash]
   emits:
-  - {fact: batch_evidence, kind: group-tender, entity: '', measure: '{cash}', value: cash, position: '{cash.span_start}'}
+  - {fact: batch_evidence, kind: group-tender, entity: '{recipient.optional}', measure: '{cash}', value: cash, position: '{cash.span_start}'}
   disambiguates: [group, act, recipient, cash]
 asks:
 - id: ask/group-purchase-change

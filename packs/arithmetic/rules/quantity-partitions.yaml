@@ -233,7 +233,8 @@ rules:
     - subject
     link:
     - object
-  where: []
+  where:
+  - number_compatible: [who, act]
   references:
     owner: who
   description: Preserve the holder, item, partition label and basis before scaling or valuing an exhaustive 
@@ -275,7 +276,8 @@ rules:
   satisfies:
     link:
     - object
-  where: []
+  where:
+  - preceding_verb_category: {slot: share, cat: scoped_quantity_predicate}
   description: Preserve the holder, item, partition label and basis before scaling or valuing an exhaustive 
     account.
 - id: arithmetic/scoped-output-explicit-remainder
@@ -307,7 +309,8 @@ rules:
   satisfies:
     link:
     - object
-  where: []
+  where:
+  - preceding_verb_category: {slot: rest, cat: scoped_quantity_predicate}
   description: Preserve the holder, item, partition label and basis before scaling or valuing an exhaustive 
     account.
 - id: arithmetic/collective-transaction-output-count

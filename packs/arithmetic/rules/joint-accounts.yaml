@@ -40,6 +40,7 @@ rules:
     measure: '{amount}'
     value: amount
     position: '{amount.span_start}'
+    container: '{period.optional}'
     members: '{people.members}'
     verb: '{earn}'
   consumes:

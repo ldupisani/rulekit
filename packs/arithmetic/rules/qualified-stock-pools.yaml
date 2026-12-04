@@ -18,8 +18,10 @@ templates:
       standard_guards: []
       references: {}
       generation: premise
+      context: null
     rule:
       phase: read
+      generation_context: {parameter: context}
       match:
         sentence:
         - {parameter: subject}
@@ -43,6 +45,7 @@ templates:
       - {parameter: standard_guards}
       - {parameter: ratio_guards}
       - number_compatible: [who, have]
+      - distinct: [who, standard]
       - same_lemma: [first, second]
       - distinct_measure: [first, second]
       consumes: [have, have2, factor, factor2]
@@ -107,7 +110,17 @@ variants:
     - opt: [{slot: have2, cat: possession_state, finite_form: true}]
     references: {standard: owner}
     base: '{standard}'
-    generation: reader-only
+    generation: contextual
+    context: &associated_stock_context
+      before:
+      - sentence:
+        - {slot: ctx_owner, type: name, at_start: true}
+        - {slot: ctx_have, cat: plain_have_state, finite_form: true}
+        - {slot: ctx_item, cat: inventory_item, counted: true, qualified: true, class_only: true}
+        - {lit: '.', consume_skipped: true}
+        where:
+        - {number_compatible: [ctx_owner, ctx_have]}
+      required_fact_counts: {batch_evidence: 2}
 - id: arithmetic/coordinated-qualified-relative-stock-associated-multiplier
   template: coordinated-relative-stock
   arguments:
@@ -119,7 +132,8 @@ variants:
     - opt: [{slot: have2, cat: possession_state, finite_form: true}]
     references: {standard: owner}
     base: '{standard}'
-    generation: reader-only
+    generation: contextual
+    context: *associated_stock_context
 - id: arithmetic/associated-stock-comparison-named-or-implicit
   template: coordinated-relative-stock
   arguments:
@@ -132,7 +146,8 @@ variants:
     standard_guards: [{slot_not_category: {slot: standard, cat: anaphoric_person_subject}}]
     ratio: &either_ratio [{slot: factor, type: ratio, value_positive: true}, {opt: [{slot: times, cat: multiplier_marker, number: plural}]}]
     ratio_guards: &fraction_marker [{bound_requires_type: {bound: times, slot: factor, type: fraction}}]
-    generation: reader-only
+    generation: contextual
+    context: *associated_stock_context
 - id: arithmetic/coordinated-stock-comparison-parallel
   template: coordinated-relative-stock
   arguments:
@@ -165,6 +180,7 @@ variants:
     - {slot: base, cat: comparable_stock_item, uncounted: true, class_only: true, number: plural}
     extra_where:
     - {number_compatible: [standard, echo]}
+    - {distinct: [who, standard]}
     - same_category_membership: {slots: [have, echo], cat: past_tense_clause_verb}
     obligations: {have: [subject], echo: [subject]}
     consumed: [have, factor, echo]
@@ -177,6 +193,7 @@ variants:
     extra_where:
     - {number_compatible: [owner, holding]}
     - {number_compatible: [standard, echo]}
+    - {distinct: [who, standard]}
     - same_category_membership: {slots: [holding, have, echo], cat: past_tense_clause_verb}
     obligations: {have: [subject], echo: [subject], holding: [subject]}
     consumed: [have, factor, echo, amount, holding]

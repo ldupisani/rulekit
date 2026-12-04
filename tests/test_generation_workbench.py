@@ -558,13 +558,14 @@ def test_boundary_mode_survives_retest_and_review_without_counting_coverage(
 def test_gsm8k_generation_fixtures_make_every_premise_rule_available() -> None:
     availability = list_rule_availability(load_project(Path("projects/gsm8k")))
 
-    assert len(availability) == 1221
+    assert len(availability) == 1225
     blocked = {
         rule.id: rule for rule in availability if not rule.supported
     }
     assert set(blocked) == {
         "arithmetic/before-named-encounter",
         "arithmetic/before-named-encounter-with-role",
+        "arithmetic/budget-purpose-fraction-continuation",
         "arithmetic/budget-purpose-remainder",
         "arithmetic/purchase-site",
         "arithmetic/relative-purchase-target",
@@ -586,10 +587,13 @@ def test_gsm8k_generation_fixtures_make_every_premise_rule_available() -> None:
         "arithmetic/skipped-remainder-and-further-sections-unmarked",
         "arithmetic/coordinated-relative-price-item",
         "arithmetic/coordinated-relative-price-item-total",
+        "arithmetic/itemized-participial-price-serving-single",
         "arithmetic/itemized-participial-price-serving-unit",
         "arithmetic/itemized-participial-price-serving-total",
+        "arithmetic/itemized-marked-price-serving-single",
         "arithmetic/itemized-marked-price-serving-unit",
         "arithmetic/itemized-marked-price-serving-total",
+        "arithmetic/itemized-sale-offer-price-serving-single",
         "arithmetic/itemized-sale-offer-price-serving-unit",
         "arithmetic/itemized-sale-offer-price-serving-total",
         "arithmetic/itemized-participial-price-item-unit",
@@ -598,6 +602,7 @@ def test_gsm8k_generation_fixtures_make_every_premise_rule_available() -> None:
         "arithmetic/itemized-marked-price-item-total",
         "arithmetic/itemized-sale-offer-price-item-unit",
         "arithmetic/itemized-sale-offer-price-item-total",
+        "arithmetic/itemized-relative-price-serving-single",
         "arithmetic/itemized-relative-price-serving-unit",
         "arithmetic/itemized-relative-price-serving-total",
         "arithmetic/itemized-relative-price-item-unit",
@@ -608,10 +613,16 @@ def test_gsm8k_generation_fixtures_make_every_premise_rule_available() -> None:
         "arithmetic/named-sales-purpose-context",
         "arithmetic/named-shared-quantity",
         "arithmetic/one-document-per-listed-recipient",
+        "arithmetic/owned-output-scope-fraction-continuation",
+        "arithmetic/package-purchase-line-continuation",
         "arithmetic/relative-item-multiple-of-combined-counts",
+        "arithmetic/relative-priced-item-continuation",
+        "arithmetic/relative-priced-pair-continuation",
         "arithmetic/material-container-service-capacity",
         "arithmetic/qualitative-location-flow-context",
         "arithmetic/scheduled-unit-count",
+        "arithmetic/scoped-output-explicit-remainder",
+        "arithmetic/single-work-activity",
         "arithmetic/affine-recipient-transfer",
         "arithmetic/employment-bonus-context",
         "arithmetic/exhaustive-section-remaining-list",
@@ -626,9 +637,6 @@ def test_gsm8k_generation_fixtures_make_every_premise_rule_available() -> None:
         "arithmetic/named-month-material-to-recipient",
         "arithmetic/year-qualified-material-to-recipient",
         "arithmetic/absence-of-other-occupants",
-        "arithmetic/associated-stock-comparison-named-or-implicit",
-        "arithmetic/coordinated-qualified-relative-stock-associated-fraction",
-        "arithmetic/coordinated-qualified-relative-stock-associated-multiplier",
         "arithmetic/affiliated-recipient-groups",
         "arithmetic/named-activity-account",
         "arithmetic/collected-qualified-nested-population",
@@ -659,6 +667,7 @@ def test_gsm8k_generation_fixtures_make_every_premise_rule_available() -> None:
             "arithmetic/periodic-purpose-expense-counted-period-leading",
             "arithmetic/periodic-purpose-expense-counted-period-trailing",
         "arithmetic/group-attendance-intention",
+        "arithmetic/group-total-trailing",
             "arithmetic/named-group-shopping-intention",
             "arithmetic/named-group-item-shopping-intention",
             "arithmetic/named-group-new-item-shopping-intention",
@@ -702,9 +711,7 @@ def test_gsm8k_generation_fixtures_make_every_premise_rule_available() -> None:
         "arithmetic/account-coordinated-payment-amount",
         "arithmetic/account-coordinated-repayment",
         "arithmetic/account-coordinated-repayment-amount",
-        "arithmetic/account-referenced-payment",
         "arithmetic/account-relative-full-settlement",
-        "arithmetic/account-anaphoric-full-settlement",
             "arithmetic/indexed-completion-amount-label",
             "arithmetic/named-individual-completion-deadline",
             "arithmetic/named-shared-completion-context",
@@ -725,7 +732,10 @@ def test_gsm8k_generation_fixtures_make_every_premise_rule_available() -> None:
     )
     assert blocked[
         "arithmetic/measured-content-resulting-total-gapped"
-    ].blockers == ("declared non-generative reader-only rule",)
+    ].blockers == (
+        "declared non-generative reader-only rule",
+        "where predicate 'preceding_verb_category' has no current realizer",
+    )
     for rule_id in {
         "arithmetic/capacity-progress-anaphoric-multiplier-safety",
         "arithmetic/partition-membership-of-mass-measure-safety",

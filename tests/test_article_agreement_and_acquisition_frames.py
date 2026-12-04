@@ -69,7 +69,8 @@ def test_price_anaphor_preserves_reviewed_reading_but_generates_agreement(
     curated,
 ) -> None:
     rule_id = "arithmetic/anaphoric-price-standard"
-    assert rule_id in _matched_rules("Area are triple that cost.", curated.registry)
+    assert rule_id in _matched_rules("Area is triple that cost.", curated.registry)
+    assert rule_id not in _matched_rules("Area are triple that cost.", curated.registry)
 
     candidate = generate_candidate(
         curated,

@@ -5,7 +5,7 @@ categories:
   liability_grant_verb: {parent: verb}
   liability_state: {parent: verb}
   liability_use_verb: {parent: verb}
-  repayment_verb: {parent: verb}
+  repayment_verb: {parent: quantity_comparison_verb}
   complete_account_attribute: {parent: adjective}
   settlement_event: {parent: noun}
   settlement_modal: {parent: modal}

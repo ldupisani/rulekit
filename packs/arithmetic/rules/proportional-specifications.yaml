@@ -119,7 +119,6 @@ templates:
       - output
   specification-output-context:
     parameters:
-      ownership_constraints: []
       scope_clause:
       - opt:
         - {lit: for}
@@ -130,8 +129,6 @@ templates:
           referential: true
     rule:
       phase: read
-      generation_where:
-        parameter: ownership_constraints
       match:
         sentence:
         - slot: who
@@ -160,7 +157,6 @@ templates:
         scope: '{scope.optional}'
   explicit-proportion-adoption:
     parameters:
-      ownership_constraints: []
       scope_clause:
       - opt:
         - {lit: for}
@@ -170,8 +166,6 @@ templates:
           uncounted: true
     rule:
       phase: read
-      generation_where:
-        parameter: ownership_constraints
       match:
         sentence:
         - slot: who
@@ -197,7 +191,6 @@ templates:
         scope: '{scope.optional}'
   population-output-demand:
     parameters:
-      ownership_constraints: []
       scope:
         slot: scope
         cat: specification_scope
@@ -206,8 +199,6 @@ templates:
         at_start: true
     rule:
       phase: read
-      generation_where:
-        parameter: ownership_constraints
       match:
         sentence:
         - parameter: scope
@@ -347,13 +338,8 @@ variants:
 - id: arithmetic/specification-output-context-owned-scope
   template: specification-output-context
   arguments:
-    ownership_constraints:
-    - unbound: [scope_determiner]
     scope_clause:
     - {lit: for}
-    - opt:
-      - slot: scope_determiner
-        cat: possessive_determiner
     - slot: scope
       cat: specification_scope
       uncounted: true
@@ -363,13 +349,8 @@ variants:
 - id: arithmetic/explicit-proportion-adoption-owned-scope
   template: explicit-proportion-adoption
   arguments:
-    ownership_constraints:
-    - unbound: [scope_determiner]
     scope_clause:
     - {lit: for}
-    - opt:
-      - slot: scope_determiner
-        cat: possessive_determiner
     - slot: scope
       cat: specification_scope
       uncounted: true
@@ -379,17 +360,12 @@ variants:
 - id: arithmetic/population-output-demand-owned-scope
   template: population-output-demand
   arguments:
-    ownership_constraints:
-    - unbound: [scope_determiner]
     scope:
-    - opt:
-      - slot: scope_determiner
-        cat: possessive_determiner
-        at_start: true
     - slot: scope
       cat: specification_scope
       uncounted: true
       possessed: true
+      at_start: true
 asks:
 - id: ask/scaled-specification-input-measure
   match:

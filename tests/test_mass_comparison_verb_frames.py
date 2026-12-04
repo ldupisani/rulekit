@@ -111,9 +111,9 @@ def test_context_recoverable_finish_stays_in_the_elided_family(curated) -> None:
     )
 
 
-def test_temporal_possessive_boundary_shapes_generation_only(curated) -> None:
+def test_temporal_possessive_boundary_holds_on_both_reader_and_generator(curated) -> None:
     sentence = "Mary had half as much water during your year as Cato."
-    assert "arithmetic/fraction-as-much" in _matched_rules(
+    assert "arithmetic/fraction-as-much" not in _matched_rules(
         sentence, curated.registry
     )
 

@@ -65,7 +65,9 @@ rules:
     - opt: [{lit: own}]
     - {slot: origin, cat: quantity_container, uncounted: true, bare: true}
     - {lit: '.', consume_skipped: true}
-  where: [{same_lemma: [item, repeated]}, {distinct: [item, standard]}]
+  where:
+  - same_lemma: [item, repeated]
+  - distinct: [item, standard]
   consumes: [join, move, fraction]
   satisfies: {join: [subject, dobj], move: [subject], owner: [refers], into: [object]}
   emits:

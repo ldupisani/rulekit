@@ -596,8 +596,7 @@ rules:
     position: '{amount.span_start}'
     container: '{item}'
 - id: arithmetic/supplement-for-counted-services
-  description: A supplemental receipt attached to a counted service subset; the per-service reading
-    is an explicit answer assumption.
+  description: A supplemental receipt attached to a counted service subset with an explicit distributive marker.
   match:
     sentence:
     - lit: for
@@ -624,8 +623,12 @@ rules:
       cat: supplemental_receipt_noun
       uncounted: true
       bare: true
+    - slot: each
+      cat: postpositive_distributive_quantifier
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [who, receipt]
   consumes:
   - receipt
   - amount
@@ -633,6 +636,8 @@ rules:
   satisfies:
     receipt:
     - subject
+    each:
+    - collection
   emits:
   - fact: batch_evidence
     kind: account-product
@@ -1259,37 +1264,8 @@ variants:
     price_agreement: []
 - id: arithmetic/completed-service-with-supplement
   template: work-and-receipt
-- id: arithmetic/completed-service-with-supplement-implicit-each
-  template: work-and-receipt
-  arguments:
-    giver_phrase:
-    - slot: givers
-      cat: service_client
-      counted: true
-      bare: true
-      value_min: 1
-    interpretation: implicit-per-client
-    satisfaction:
-      give:
-      - subject
-      act:
-      - subject
 - id: arithmetic/distributed-supplemental-receipt
   template: supplemental-receipt
-- id: arithmetic/distributed-supplemental-receipt-implicit-each
-  template: supplemental-receipt
-  arguments:
-    giver_phrase:
-    - slot: givers
-      cat: service_client
-      counted: true
-      bare: true
-      at_start: true
-      value_min: 1
-    interpretation: implicit-per-client
-    satisfaction:
-      give:
-      - subject
 - id: arithmetic/partitive-distributed-supplemental-receipt
   template: supplemental-receipt
   arguments:

@@ -17,12 +17,19 @@ def account(item, phrase, ending=''):
 
 @pytest.mark.parametrize('item', ['4 portions of cake', '4 cakes', '4 boxes of books'])
 @pytest.mark.parametrize('phrase', ['that cost', 'costing', 'priced at', 'listed at', 'selling for'])
-@pytest.mark.parametrize('ending,expected', [('', 4), (' each', 4), (' in total', 1.75)])
+@pytest.mark.parametrize('ending,expected', [(' each', 4), (' in total', 1.75)])
 def test_itemized_price_paraphrases(reg, item, phrase, ending, expected):
     result=solve(account(item, phrase, ending),reg)
     assert result.answer.kind=='number', result.answer
     assert result.answer.value==pytest.approx(expected)
     assert not result.deficiencies(),result.deficiencies()
+
+
+@pytest.mark.parametrize('item', ['4 portions of cake', '4 cakes', '4 boxes of books'])
+@pytest.mark.parametrize('phrase', ['that cost', 'costing', 'priced at', 'listed at', 'selling for'])
+def test_ambiguous_bare_plural_itemized_quotes_decline(reg, item, phrase):
+    result = solve(account(item, phrase, ''), reg)
+    assert result.answer.kind == 'decline', result.answer
 
 
 @pytest.mark.parametrize('phrase', ['costing', 'priced at', 'listed at', 'selling for'])

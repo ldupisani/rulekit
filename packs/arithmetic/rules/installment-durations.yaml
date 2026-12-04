@@ -81,7 +81,26 @@ rules:
     container: '{title}'}
 - id: arithmetic/named-installment-duration
   phase: read
-  generation: reader-only
+  generation: contextual
+  generation_context:
+    before:
+    - sentence:
+      - {slot: ctx_who, type: name, at_start: true}
+      - {slot: ctx_act, cat: content_consumption_action, finite_form: true}
+      - {slot: ctx_n, cat: counted_work_section, counted: true, bare: true}
+      - {lit: of, consume_skipped: true}
+      - {slot: ctx_title, type: name}
+      - {lit: '.', consume_skipped: true}
+      where:
+      - number_compatible: [ctx_who, ctx_act]
+      - distinct: [ctx_who, ctx_title]
+      - verb_roles_compatible:
+          verb: ctx_act
+          frame_categories: [content_consumption_action]
+          require_declared_frame: true
+          roles: {section: [ctx_n]}
+    target_identity_links: {ctx_title: title}
+    required_fact_counts: {batch_evidence: 2}
   independent_clause: true
   match:
     sentence:

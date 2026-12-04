@@ -671,3 +671,84 @@ asks:
     assert ("error", "internal-consumer-ask") in codes
     assert ("error", "batch-evidence-unknown-kind") in codes
     assert ("info", "consumer-fan-in") in codes
+
+
+def test_lint_ambiguity_checks_catch_and_spare_patterns(tmp_path):
+    from rulekit.lint.checks import lint_checks
+
+    lex = """format: rulekit/lexicon@1
+entries:
+  drive: {senses: [verb]}
+  drives: {senses: [verb], verb: {lemma: drive, number: singular}}
+  driving: {senses: [verb], verb: {lemma: drive, finite: false}}
+  has: {senses: [verb], verb: {lemma: have, number: singular}}
+  have: {senses: [verb], verb: {lemma: have, number: plural}}
+  apple: {senses: [noun], plural: apples}
+  week: {senses: [noun], plural: weeks}
+  than: {senses: [particle]}
+  per: {senses: [preposition]}
+"""
+    cats = """format: rulekit/categories@1
+categories:
+  move: {parent: verb}
+  have_v: {parent: verb}
+  fruit: {parent: noun}
+  period_u: {parent: noun}
+members:
+  move: [drive, drives, driving]
+  have_v: [has, have]
+  fruit: [apple]
+  period_u: [week]
+"""
+    rules = """format: rulekit/rules@1
+rules:
+  - id: r/violating
+    match:
+      sentence:
+        - {slot: who, type: name}
+        - {slot: act, cat: move}
+        - {slot: amt, cat: fruit, counted: true}
+        - {lit: than}
+        - {slot: standard, type: name}
+        - opt:
+            - {lit: per}
+            - {slot: period, cat: period_u}
+    generation_where:
+      - number_compatible: [who, act]
+    emits:
+      - {fact: quantity, entity: "{who}", measure: "{amt}", value: amt, verb: "{act}"}
+  - id: r/bare-verb
+    match:
+      sentence:
+        - {slot: who, type: name}
+        - {slot: v, type: verb, finite_form: true}
+        - {slot: amt, cat: fruit, counted: true}
+    emits:
+      - {fact: quantity, entity: "{who}", measure: "{amt}", value: amt, verb: "{v}"}
+  - id: r/clean
+    match:
+      sentence:
+        - {slot: who, type: name}
+        - {slot: act, cat: move, finite_form: true}
+        - {slot: amt, cat: fruit, counted: true}
+        - {lit: than}
+        - {slot: standard, type: name}
+    where:
+      - distinct: [who, standard]
+    emits:
+      - {fact: quantity, entity: "{who}", measure: "{amt}", value: amt, verb: "{act}", container: "{standard}"}
+"""
+    reg = _mk(tmp_path, lex, cats, rules)
+    findings = lint_checks(reg)
+    by_rule = {}
+    for f in findings:
+        for rid in ("r/violating", "r/bare-verb", "r/clean"):
+            if rid in f.message:
+                by_rule.setdefault(rid, set()).add(f.code)
+
+    assert "generation-where-drift" in by_rule["r/violating"]
+    assert "nonfinite-main-verb" in by_rule["r/violating"]
+    assert "silent-dropped-slot" in by_rule["r/violating"]
+    assert "missing-symmetric-distinct" in by_rule["r/violating"]
+    assert "unguarded-bare-verb" in by_rule["r/bare-verb"]
+    assert by_rule.get("r/clean", set()) == set()

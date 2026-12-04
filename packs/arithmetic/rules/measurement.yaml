@@ -127,7 +127,10 @@ variants:
       The coordinated-clause sibling of the resulting-total premise. Its actor is inherited grammatically from a preceding
       conjunct, while the content, container, dimension, and resulting total remain explicit.
     arguments:
-      actor: {tokens: [], guards: [], generation: reader-only}
+      actor:
+        tokens: []
+        guards: [{preceding_verb_category: {slot: verb, cat: measurement_placement_verb}}]
+        generation: reader-only
 
   - id: arithmetic/measured-content-multiply-total
     template: multiply-total

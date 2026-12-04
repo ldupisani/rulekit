@@ -56,6 +56,9 @@ rules:
       cat: currency_unit
       counted: true
       bare: true
+  where:
+  - preceding_verb_category: {slot: item, cat: purchase}
+  - number_compatible: [item, cost]
   emits:
   - fact: expenditure
     entity: ''
@@ -137,6 +140,9 @@ rules:
       cat: currency_unit
       counted: true
       bare: true
+  where:
+  - preceding_verb_category: {slot: lot, cat: purchase}
+  - number_compatible: [lot, cost]
   emits:
   - fact: expenditure
     entity: ''
@@ -227,6 +233,8 @@ rules:
       bare: true
     - lit: .
       consume_skipped: true
+  where:
+  - distinct: [item, other]
   emits:
   - fact: batch_evidence
     kind: shopping-intent
@@ -234,6 +242,7 @@ rules:
     measure: '{item}'
     value: 0
     position: '{people.span_start}'
+    container: '{lot}'
     attribute: '{other}'
   satisfies:
     people:
@@ -275,6 +284,8 @@ rules:
       bare: true
     - lit: .
       consume_skipped: true
+  where:
+  - distinct: [item, other]
   emits:
   - fact: batch_evidence
     kind: shopping-intent
@@ -282,6 +293,7 @@ rules:
     measure: '{item}'
     value: 0
     position: '{people.span_start}'
+    container: '{lot}'
     attribute: '{other}'
     members: '{people.members}'
     marker: '{both.optional}'
@@ -320,6 +332,8 @@ rules:
       bare: true
     - lit: .
       consume_skipped: true
+  where:
+  - distinct: [item, other]
   emits:
   - fact: batch_evidence
     kind: shopping-intent
@@ -364,6 +378,8 @@ rules:
       bare: true
     - lit: .
       consume_skipped: true
+  where:
+  - distinct: [item, other]
   emits:
   - fact: batch_evidence
     kind: shopping-intent

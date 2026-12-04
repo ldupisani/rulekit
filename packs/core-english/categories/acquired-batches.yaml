@@ -8,7 +8,7 @@ categories:
       actor: quantity_event_participant
       theme: noun
   batch_disposal_verb:
-    parent: verb
+    parent: quantity_comparison_verb
     selectional_roles:
       actor: intentional_agent
       theme: ownable_quantity_object

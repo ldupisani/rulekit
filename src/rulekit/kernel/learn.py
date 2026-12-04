@@ -62,9 +62,19 @@ def _followed_by_comparative(reading: Reading, noun: Unit, reg: Registry) -> boo
     if j >= len(units) or units[j].sense() != "comparative":
         return False
     word = units[j].features.get("lemma", units[j].features.get("fold", units[j].surface.lower()))
-    return reg.word_in_category(word, "age_comparative") or reg.word_in_category(
+    if reg.word_in_category(word, "age_comparative") or reg.word_in_category(
         word, "dimension_comparative"
-    )
+    ):
+        return True
+    # "9 apples more than Bob" — a postfix comparative difference, never an
+    # absolute holding of 9 apples.
+    if (
+        reg.word_in_category(word, "quantity_delta")
+        and j + 1 < len(units)
+        and reg.word_in_category(_lemma(units[j + 1]), "relational_marker")
+    ):
+        return True
+    return False
 
 
 def _has_distributive_determiner(reading: Reading, noun: Unit) -> bool:
@@ -1606,6 +1616,21 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
             dobj is not None and dobj.features.get("pattern_consumed")
         )
         if consumed:
+            continue
+        # An infinitival verb governed by a goal predicate ("wants to sell 9
+        # apples", "needs to lose 5 pounds") is unrealized/non-factual. If no
+        # explicit Goal rule consumed it, the generic SVO fold must not turn
+        # that desired action into an actual completed event or holding.
+        verb_idx = reading.units.index(verb)
+        if (
+            verb_idx >= 2
+            and reg.word_in_category(
+                _lemma(reading.units[verb_idx - 1]), "infinitival_marker"
+            )
+            and reg.word_in_category(
+                _lemma(reading.units[verb_idx - 2]), "goal_predicate"
+            )
+        ):
             continue
         if reg.word_in_category(verb_lemma, "interpersonal_encounter"):
             i = reading.units.index(verb)

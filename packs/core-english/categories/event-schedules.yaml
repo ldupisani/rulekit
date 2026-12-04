@@ -12,7 +12,7 @@ categories:
   scheduled_logistics_event: {parent: scheduled_event}
   preparation_activity_verb: {parent: timed_activity_verb}
   event_duration_verb: {parent: verb}
-  attendance_observation_verb: {parent: verb}
+  attendance_observation_verb: {parent: quantity_comparison_verb}
   group_affiliation_preposition: {parent: preposition}
   scheduled_cancellation_verb: {parent: verb}
 members:

@@ -20,8 +20,7 @@ rules:
       sentence:
       - opt: [{slot: scale, cat: seller_scale_attribute, at_start: true}]
       - {slot: seller, cat: packaged_offer_supplier, uncounted: true}
-      - opt: [{slot: be, cat: copula}]
-      - {slot: offer, cat: offer_action}
+      - {slot: offer, cat: offer_action, finite_form: true}
       - {slot: count, cat: offer_count_unit, counted: true, bare: true, value_positive: true}
       - {lit: of}
       - {slot: goods, cat: purchase_item, uncounted: true, class_only: true}
@@ -31,6 +30,35 @@ rules:
         - opt: [{lit: per}]
         - {slot: lot, cat: offer_purchase_lot, uncounted: true, bare: true, number: singular}
       - {lit: '.', consume_skipped: true}
+    where:
+    - {number_compatible: [seller, offer]}
+    - {distinct: [count, lot]}
+    disambiguates: [scale]
+    consumes: [offer, count, price]
+    satisfies: {offer: [subject, dobj]}
+    emits:
+    - {fact: batch_evidence, kind: packaged-offer, entity: '{seller}', measure: '{price}',
+       acquisition: '{goods}', container: '{count}', value: price, per_member: count, position: '{price.span_start}'}
+  - id: arithmetic/count-packaged-offer-progressive
+    description: A supplier quotes a complete lot price using progressive aspect ("is offering").
+    match:
+      sentence:
+      - opt: [{slot: scale, cat: seller_scale_attribute, at_start: true}]
+      - {slot: seller, cat: packaged_offer_supplier, uncounted: true}
+      - {slot: be, cat: copula}
+      - {slot: offer, cat: offer_action, present_participle: true}
+      - {slot: count, cat: offer_count_unit, counted: true, bare: true, value_positive: true}
+      - {lit: of}
+      - {slot: goods, cat: purchase_item, uncounted: true, class_only: true}
+      - {lit: for}
+      - {slot: price, cat: currency_unit, counted: true, bare: true, value_min: 0}
+      - opt:
+        - opt: [{lit: per}]
+        - {slot: lot, cat: offer_purchase_lot, uncounted: true, bare: true, number: singular}
+      - {lit: '.', consume_skipped: true}
+    where:
+    - {number_compatible: [seller, be]}
+    - {distinct: [count, lot]}
     disambiguates: [scale]
     consumes: [be, offer, count, price]
     satisfies: {be: [subject], offer: [subject, dobj]}
@@ -42,8 +70,32 @@ rules:
     match:
       sentence:
       - {slot: seller, cat: packaged_offer_supplier, uncounted: true, referential: true, at_start: true}
-      - opt: [{slot: be, cat: copula}]
-      - {slot: offer, cat: offer_action}
+      - {slot: offer, cat: offer_action, finite_form: true}
+      - {slot: goods, cat: purchase_item, uncounted: true, class_only: true, referential: true,
+         qualified: true, qualifier_cat: identity_quantity_attribute}
+      - {lit: for}
+      - {slot: price, cat: currency_unit, counted: true, bare: true, value_min: 0}
+      - {lit: and}
+      - {slot: it, cat: commercial_object_anaphor}
+      - opt: [{slot: only, cat: restrictive_focus_adverb}]
+      - {slot: has, cat: plain_have_state, finite_form: true}
+      - {slot: count, cat: offer_count_unit, counted: true, bare: true, value_positive: true}
+      - {lit: '.', consume_skipped: true}
+    where:
+    - {number_compatible: [seller, offer]}
+    references: {it: seller}
+    consumes: [offer, price, has, count]
+    satisfies: {offer: [subject, dobj], has: [subject, dobj]}
+    emits:
+    - {fact: batch_evidence, kind: packaged-offer, entity: '{seller}', measure: '{price}', marker: same,
+       acquisition: '{goods}', container: '{count}', value: price, per_member: count, position: '{price.span_start}'}
+  - id: arithmetic/packaged-offer-with-stated-lot-count-progressive
+    description: A quoted offer identifies its goods and count using progressive aspect ("is offering").
+    match:
+      sentence:
+      - {slot: seller, cat: packaged_offer_supplier, uncounted: true, referential: true, at_start: true}
+      - {slot: be, cat: copula}
+      - {slot: offer, cat: offer_action, present_participle: true}
       - {slot: goods, cat: purchase_item, uncounted: true, class_only: true, referential: true,
          qualified: true, qualifier_cat: identity_quantity_attribute}
       - {lit: for}

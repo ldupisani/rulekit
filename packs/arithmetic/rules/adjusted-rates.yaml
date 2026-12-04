@@ -11,6 +11,7 @@ rules:
       at_start: true
     - slot: work
       cat: scheduled_activity_verb
+      finite_form: true
     - slot: job
       cat: employment_noun
       uncounted: true
@@ -19,12 +20,16 @@ rules:
       consume_skipped: true
     - slot: offer
       cat: offer_action
+      finite_form: true
     - slot: bonus
       cat: bonus_noun
       uncounted: true
       qualified: true
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [who, work]
+  - number_compatible: [job, offer]
   emits:
   - fact: batch_evidence
     kind: adjusted-rate-context
@@ -57,6 +62,7 @@ rules:
       at_start: true
     - slot: earn
       cat: income_action
+      finite_form: true
     - slot: pay
       cat: currency_unit
       counted: true
@@ -74,6 +80,7 @@ rules:
       consume_skipped: true
     - slot: work
       cat: scheduled_activity_verb
+      finite_form: true
     - opt:
       - lit: for
         consume_skipped: true
@@ -83,6 +90,9 @@ rules:
       bare: true
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [who, earn]
+  - number_compatible: [who, work]
   emits:
   - fact: batch_evidence
     kind: adjusted-rate-base
@@ -138,6 +148,7 @@ rules:
       consume_skipped: true
     - slot: earn
       cat: income_action
+      bare_form: true
     - slot: bonus
       cat: bonus_noun
       uncounted: true
@@ -169,6 +180,7 @@ rules:
       referential: true
     - slot: result
       cat: consequence_verb
+      finite_form: true
     - lit: in
       consume_skipped: true
     - lit: a
@@ -188,6 +200,7 @@ rules:
       consume_skipped: true
   where:
   - number_compatible: [who, have]
+  - number_compatible: [effort, result]
   emits:
   - fact: batch_evidence
     kind: adjusted-rate-increment
@@ -243,6 +256,7 @@ rules:
       at_start: true
     - slot: earn
       cat: income_action
+      finite_form: true
     - slot: extra
       cat: currency_unit
       counted: true
@@ -260,6 +274,7 @@ rules:
       consume_skipped: true
     - slot: work
       cat: scheduled_activity_verb
+      finite_form: true
     - slot: hours
       cat: duration_measure
       counted: true

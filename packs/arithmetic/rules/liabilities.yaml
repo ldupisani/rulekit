@@ -4,9 +4,12 @@ templates:
     parameters:
       reference: [{lit: which}]
       attachment: relative
+      generation: reader-only
+      context: null
     rule:
       phase: read
-      generation: reader-only
+      generation: {parameter: generation}
+      generation_context: {parameter: context}
       description: >
         A requirement to settle the preceding account in full records a
         deadline, never an actual payment. Relative clauses attach within
@@ -39,11 +42,13 @@ templates:
       kind: repayment
       entity: '{who}'
       generation: premise
+      context: null
       guards:
         - number_compatible: [who, verb]
     rule:
       phase: read
       generation: {parameter: generation}
+      generation_context: {parameter: context}
       description: >
         A repayment has its own source position and optional named day.
         Payment verbs require an explicit debt reference; repayment verbs
@@ -99,6 +104,17 @@ variants:
   - id: arithmetic/account-anaphoric-full-settlement
     template: account-full-settlement
     arguments:
+      generation: contextual
+      context: &liability_opening_context
+        before:
+          - sentence:
+              - {slot: ctx_who, type: name, at_start: true}
+              - {slot: ctx_owe, cat: liability_state, finite_form: true}
+              - {slot: ctx_amount, cat: currency_unit, counted: true, value_min: 1}
+              - {lit: '.', consume_skipped: true}
+            where:
+              - number_compatible: [ctx_who, ctx_owe]
+        required_fact_counts: {account_entry: 2}
       reference: [{lit: it, at_start: true}]
       attachment: adjacent
   - id: arithmetic/account-repayment
@@ -106,7 +122,18 @@ variants:
   - id: arithmetic/account-referenced-payment
     template: account-repayment
     arguments:
-      generation: reader-only
+      generation: contextual
+      context:
+        before:
+          - sentence:
+              - {slot: ctx_who, type: name, at_start: true}
+              - {slot: ctx_owe, cat: liability_state, finite_form: true}
+              - {slot: ctx_amount, cat: currency_unit, counted: true, value_min: 1}
+              - {lit: '.', consume_skipped: true}
+            where:
+              - number_compatible: [ctx_who, ctx_owe]
+        target_identity_links: {ctx_who: who}
+        required_fact_counts: {account_entry: 2}
       prefix:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true}
         - {slot: verb, cat: payment_verb, finite_form: true}
@@ -137,7 +164,8 @@ variants:
         - {lit: it}
       kind: continued-repayment
       entity: ''
-      guards: []
+      guards:
+        - preceding_verb_category: {slot: amount, cat: payment_verb}
   - id: arithmetic/account-coordinated-repayment-amount
     template: account-repayment
     arguments:

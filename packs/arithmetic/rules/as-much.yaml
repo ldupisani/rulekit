@@ -63,7 +63,6 @@ templates:
         - attribute_compatible: {attribute: pp_prep, noun: pp_obj}
         - {parameter: pp_guards}
         - {distinct: [who, std]}
-      generation_where:
         - bound_rejects_category: {bound: pp_det, slot: pp_obj, cat: timeperiod}
       satisfies: {parameter: offset.satisfies}
       emits:
@@ -187,7 +186,6 @@ templates:
         - {parameter: pp_guards}
         - attribute_compatible: {attribute: pp_prep, noun: pp_obj}
         - {unbound: [std_seen]}
-      generation_where:
         - bound_rejects_category: {bound: pp_det, slot: pp_obj, cat: timeperiod}
       satisfies: {parameter: offset.satisfies}
       emits:

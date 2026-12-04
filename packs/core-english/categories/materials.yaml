@@ -76,7 +76,7 @@ categories:
     includes: [quantity_container, volumetric_container, building, area_comparison_holder, vehicle, rectangular_shape]
     notes: Physical objects, containers, structures, and spaces with measurable linear axes (length, width, height, depth).
   region_removal_verb:
-    parent: verb
+    parent: quantity_comparison_verb
   resource_remnant_verb:
     parent: verb
   quantity_dimension_noun:

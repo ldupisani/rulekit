@@ -11,7 +11,7 @@ rules:
         - {slot: item, cat: purchase_item, uncounted: true, bare: true}
         - {slot: cost, cat: price_verb, finite_form: true}
         - {slot: price, cat: currency_unit, counted: true}
-    where: [{number_compatible: [unit, cost]}]
+    where: [{number_compatible: [unit, cost]}, {absent: {cat: negation}}]
     satisfies: {cost: [subject], each: [collection]}
     consumes: [price, cost, unit]
     emits:
@@ -26,7 +26,7 @@ rules:
         - {slot: price, cat: currency_unit, counted: true}
         - {lit: per}
         - {slot: unit, cat: purchase_lot_measure, uncounted: true, bare: true, number: singular}
-    where: [{number_compatible: [item, cost]}]
+    where: [{number_compatible: [item, cost]}, {absent: {cat: negation}}]
     satisfies: {cost: [subject]}
     consumes: [price, cost]
     emits:

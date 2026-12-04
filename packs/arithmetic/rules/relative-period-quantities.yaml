@@ -8,7 +8,7 @@ rules:
       - {slot: on, cat: temporal_on_point_preposition, at_start: true}
       - {slot: journey, cat: journey, uncounted: true, qualified: true}
       - {lit: to}
-      - {slot: site, type: entity, referential: true}
+      - {slot: site, type: entity, common_noun_cat: quantity_location, referential: true}
       - {lit: ',', consume_skipped: true}
     - {slot: who, cat: discourse_subject_group_pronoun}
     - {slot: collect, cat: collection_recording_verb, finite_form: true}
@@ -36,6 +36,12 @@ rules:
     - {slot: later, cat: duration_measure, uncounted: true, qualified: true, qualifier_cat: holder_ordinal, all_qualifiers: true}
     - {lit: '.', consume_skipped: true}
   where:
+  - number_compatible: [who, collect]
+  - number_compatible: [owner, have]
+  - number_compatible: [repeat_who, repeat]
+  - number_compatible: [delta, repeated_item]
+  - distinct: [first, later]
+  - distinct: [earlier, later]
   - same_lemma: [first, earlier, later]
   - same_lemma: [collect, repeat]
   - same_lemma: [who, owner, repeat_who]

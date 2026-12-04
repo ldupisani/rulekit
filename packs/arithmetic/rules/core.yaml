@@ -58,7 +58,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: n, type: number}
         - {slot: dir, cat: delta}
         - {slot: item, type: plural}
@@ -75,7 +75,7 @@ rules:
         - opt:
             # A repeated predicate may finish a holder comparison. An overt
             # object after it belongs to the fuller item-comparison reader.
-            - {slot: standard_tail_verb, type: verb, finite_form: true}
+            - {slot: standard_tail_verb, cat: quantity_comparison_verb, finite_form: true}
             - opt:
                 - {slot: standard_tail_item, type: noun}
         - opt:
@@ -131,7 +131,6 @@ rules:
       # a TIME PERIOD is not a holder — see slot_not_category in schemas.py
       - slot_not_category: {slot: std, cat: timeperiod}
       - unbound: [conjunction_seen, standard_tail_item, scoped_period_seen]
-    generation_where:
       - same_lemma: [verb, standard_tail_verb]
     satisfies:
       n: [quantifies]
@@ -178,7 +177,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: n, type: number}
         - {slot: dir, cat: count_quantity_delta}
         - {slot: item, type: plural}
@@ -213,6 +212,7 @@ rules:
       # a TIME PERIOD is not a holder — see slot_not_category in schemas.py
       - slot_not_category: {slot: std, cat: timeperiod}
       - distinct_measure: [item2, std]
+      - distinct_measure: [item, item2]
     satisfies: {n: [quantifies], n2: [quantifies]}
     consumes: [n, n2]
     emits:
@@ -268,7 +268,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: n, type: number}
         - {slot: dir, cat: delta}
         - {slot: item, type: plural}
@@ -473,7 +473,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: n, type: number, standalone: true}
         - {slot: dir, cat: delta}
         - {lit: than}
@@ -636,7 +636,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: item, type: counted}
         - {slot: dir, cat: quantity_delta}
         - {lit: than}
@@ -1120,7 +1120,7 @@ rules:
       every increment in this file goes through.
     match:
       sentence:
-        - {slot: n, cat: age_measure, counted: true}
+        - {slot: n, cat: age_year_unit, counted: true}
         - {lit: ago}
         - {slot: who, type: name}
         - {slot: verb, cat: past_copula}
@@ -1250,7 +1250,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: k, type: nonunit_multiplier}
         - {lit: as}
         - {lit: many}
@@ -1331,7 +1331,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: k, type: nonunit_multiplier}
         - {lit: as}
         - {lit: many}
@@ -1384,7 +1384,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: k, type: nonunit_multiplier}
         - {lit: as}
         - {lit: many}
@@ -1456,7 +1456,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: item1, type: counted}
         - opt:
             - {slot: pp_prep, cat: preposition}
@@ -1537,7 +1537,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: item1, type: counted}
         - opt:
             - {slot: pp_prep, cat: preposition}
@@ -1614,7 +1614,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: item1, type: counted}
         - opt:
             - {slot: pp_prep, cat: preposition}
@@ -1705,7 +1705,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: item1, type: counted}
         - opt:
             - {slot: pp_prep, cat: preposition}
@@ -1888,7 +1888,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: name}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: f, type: fraction, fraction_positive: true}
         - {slot: dir, cat: count_quantity_delta}
         - {slot: item, type: plural}
@@ -1948,7 +1948,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: name}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: f, type: fraction, fraction_positive: true}
         - {slot: dir, cat: mass_quantity_delta}
         - {slot: item, cat: mass_quantity_noun}
@@ -2008,7 +2008,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: name}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: f, type: fraction, fraction_positive: true}
         - {slot: dir, cat: delta}
         - {lit: than}
@@ -2189,6 +2189,7 @@ rules:
       - same_lemma: [verb, echo_verb]
       - number_compatible: [who, verb]
       - number_compatible: [std, echo_verb]
+      - bound_rejects_category: {bound: echo_span, slot: echo_verb, cat: state}
       - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
       - verb_role_compatible: {verb: verb, roles: [std], verb_cat: quantity_event_verb, role_cat: quantity_event_participant, allow_plural_class: true}
       - verb_roles_compatible:
@@ -2416,6 +2417,7 @@ rules:
       - same_lemma: [verb, echo_verb]
       - number_compatible: [who, verb]
       - number_compatible: [std, echo_verb]
+      - bound_rejects_category: {bound: echo_span, slot: echo_verb, cat: state}
       - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
       - verb_role_compatible: {verb: verb, roles: [std], verb_cat: quantity_event_verb, role_cat: quantity_event_participant, allow_plural_class: true}
       - verb_role_compatible: {verb: verb, roles: [who, std], verb_cat: animate_subject_verb, role_cat: quantity_event_participant}
@@ -2433,7 +2435,6 @@ rules:
       - slot_not_category: {slot: who, cat: non_quantity_holder}
       - slot_not_category: {slot: std, cat: non_quantity_holder}
       - slot_not_category: {slot: item, cat: many_incompatible_noun}
-      - bound_rejects_category: {bound: echo_span, slot: echo_verb, cat: state}
       - distinct: [who, std]
       - category_nonoverlap: [who, std]
       - distinct: [item, std]
@@ -2499,11 +2500,11 @@ rules:
       - same_lemma: [verb, echo_verb]
       - number_compatible: [who, verb]
       - number_compatible: [std, echo_verb]
+      - bound_rejects_category: {bound: echo_span, slot: echo_verb, cat: state}
       - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
       - verb_role_compatible: {verb: verb, roles: [std], verb_cat: quantity_event_verb, role_cat: quantity_event_participant, allow_plural_class: true}
       - verb_role_compatible: {verb: verb, roles: [who, std], verb_cat: animate_subject_verb, role_cat: quantity_event_participant}
       - verb_role_compatible: {verb: verb, roles: [who, std], verb_cat: currency_quantity_verb, role_cat: animate}
-      - bound_rejects_category: {bound: echo_span, slot: echo_verb, cat: state}
       - slot_not_category: {slot: who, cat: non_quantity_holder}
       - slot_not_category: {slot: std, cat: non_quantity_holder}
       - distinct: [who, std]
@@ -2578,6 +2579,7 @@ rules:
       - same_lemma: [verb, echo_verb]
       - number_compatible: [who, verb]
       - number_compatible: [std, echo_verb]
+      - bound_rejects_category: {bound: echo_span, slot: echo_verb, cat: state}
       - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
       - verb_role_compatible: {verb: verb, roles: [std], verb_cat: quantity_event_verb, role_cat: quantity_event_participant, allow_plural_class: true}
       - verb_roles_compatible:
@@ -2615,7 +2617,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, referential: true}
-        - {slot: verb, cat: motion_comparison_verb}
+        - {slot: verb, cat: motion_comparison_verb, finite_form: true}
         - {slot: f, type: fraction, fraction_positive: true}
         - {lit: as}
         - {lit: far}
@@ -2657,7 +2659,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, referential: true}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: f, type: fraction, fraction_positive: true}
         - {lit: as}
         - {lit: many}
@@ -2713,7 +2715,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, referential: true}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: f, type: fraction, fraction_positive: true}
         - {lit: as}
         - {lit: many}
@@ -2818,7 +2820,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: k, type: multiplier}
         - {lit: [that, this], consume_skipped: true}
         - {lit: much}
@@ -2860,7 +2862,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: k, type: nonunit_multiplier}
         - {lit: as, consume_skipped: true}
         - {lit: much}
@@ -2904,7 +2906,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: k, type: multiplier}
         - {lit: [that, this], consume_skipped: true}
         - {lit: many}
@@ -2946,7 +2948,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: k, type: nonunit_multiplier}
         - {lit: as, consume_skipped: true}
         - {lit: many}
@@ -2992,7 +2994,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: k, type: multiplier}
         - {lit: [that, this, the], consume_skipped: true}
         - {slot: head, cat: quantity_anaphor}
@@ -3036,9 +3038,8 @@ rules:
         - {slot: k, type: multiplier}
         - {lit: [that, this, the], consume_skipped: true}
         - {slot: head, cat: price_anaphor}
-    generation_where:
-      - number_compatible: [who, verb]
     where:
+      - number_compatible: [who, verb]
       - absent: {cat: partitive}
     emits:
       - fact: relation
@@ -3876,6 +3877,8 @@ rules:
         - {lit: total}
         - {lit: of}
         - {slot: item, type: counted}
+    where:
+      - absent: {cat: negation}
     consumes: [item]
     emits:
       - fact: group_total
@@ -3926,6 +3929,7 @@ rules:
     where:
       - bound_requires_category: {bound: q, slot: agg, cat: quantified_group_total_marker}
       - bound_requires_category: {bound: p, slot: agg, cat: prepositional_group_total_marker}
+      - absent: {cat: negation}
     satisfies:
       q: [collection]
       p: [object]
@@ -3961,6 +3965,7 @@ rules:
             - {slot: partitive_seen, cat: partitive}
     where:
       - unbound: [collection_seen, partitive_seen]
+      - absent: {cat: negation}
     satisfies:
       p: [object]
       q: [collection]
@@ -3994,7 +3999,7 @@ rules:
         - {lit: in, at_start: true}
         - {lit: total}
         - {slot: who, type: word}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: item, type: counted}
     where:
       - number_compatible: [who, verb]
@@ -4042,7 +4047,7 @@ rules:
       sentence:
         - {slot: agg, cat: group_total_marker, at_start: true}
         - {slot: who, type: word}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: item, type: counted}
     where:
       - number_compatible: [who, verb]
@@ -4252,7 +4257,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: name}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: f, type: fraction, fraction_within_whole: true, generation_explicit_unit_fraction: true}
         - {lit: of}
         - {lit: the, consume_skipped: true}
@@ -4638,7 +4643,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: name}
-        - {slot: verb, type: verb}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: f, type: fraction, fraction_within_whole: true}
         - {lit: of}
         - {slot: ref, cat: pool_pronoun}
@@ -4662,7 +4667,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: name}
-        - {slot: verb, type: verb}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: f, type: fraction, fraction_within_whole: true}
         - {lit: of}
         - {slot: r, cat: remnant}
@@ -4687,7 +4692,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: name}
-        - {slot: verb, type: verb}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: r, cat: remnant}
     where:
       - number_compatible: [who, verb]
@@ -4774,6 +4779,7 @@ rules:
         verb: "{verb}"
         dobj: "{item}"
         dobj_unquantified: true
+        attribute_class: "{classes}"
 
   - id: arithmetic/partition-cardinal-proportional-delta
     phase: read
@@ -5243,7 +5249,10 @@ rules:
         - {slot: b, type: plural}
         - {slot: verb, cat: copula}
         - {slot: m, type: number}
+        - {lit: [':', to], consume_skipped: true}
         - {slot: n, type: number}
+    where:
+      - distinct: [a, b]
     emits:
       - fact: ratio_quantity
         attribute: "{a}"
@@ -5411,7 +5420,7 @@ rules:
       - fact: quantity
         temporal_perspective: "{verb.surface}"
         entity: "{who}"
-        measure: year
+        measure: "{n}"
         value: n
         verb: "{verb}"
 
@@ -5454,6 +5463,7 @@ rules:
         - {slot: m, cat: age_measure, counted: true}
         - {lit: old}
     where:
+      - same_lemma: [n, m]
       - absent: {cat: relational_marker}
       - absent: {cat: multiplier_marker}
     consumes: [n, m]
@@ -5461,7 +5471,7 @@ rules:
       - fact: quantity
         temporal_perspective: present
         entity: "{who}"
-        measure: year
+        measure: "{m}"
         value: "m - n"
         verb: be
 
@@ -5485,6 +5495,7 @@ rules:
         - {slot: m, cat: age_measure, counted: true}
         - {lit: old}
     where:
+      - same_lemma: [n, m]
       - number_compatible: [who, verb]
       - absent: {cat: relational_marker}
       - absent: {cat: multiplier_marker}
@@ -5493,7 +5504,7 @@ rules:
       - fact: quantity
         temporal_perspective: present
         entity: "{who}"
-        measure: year
+        measure: "{m}"
         value: "m + n"
         verb: "{verb}"
 
@@ -5524,6 +5535,7 @@ rules:
         - {lit: old}
     where:
       - same_number: [n, yr]
+      - same_lemma: [yr, m]
       - absent: {cat: relational_marker}
       - absent: {cat: multiplier_marker}
     satisfies: {n: [quantifies]}
@@ -5532,7 +5544,7 @@ rules:
       - fact: quantity
         temporal_perspective: present
         entity: "{who}"
-        measure: year
+        measure: "{m}"
         value: "m - n"
         verb: be
 
@@ -5556,12 +5568,14 @@ rules:
         - {slot: who, type: name}
         - {slot: want, cat: finite_infinitival_goal_predicate, finite_form: true}
         - {lit: to}
-        - {slot: verb, type: verb, bare_form: true}
+        - {slot: verb, cat: infinitival_goal_action, bare_form: true}
         - opt:
             - {slot: goal_prep, cat: arrival_goal_preposition}
         - {slot: item, type: counted}
     where:
       - number_compatible: [who, want]
+      - slot_not_category: {slot: verb, cat: lose}
+      - slot_not_category: {slot: verb, cat: intransitive_process_verb}
       - bound_requires_category: {bound: goal_prep, slot: verb, cat: arrival_motion_verb}
       - bound_requires_category: {bound: goal_prep, slot: item, cat: spatial_reference_noun}
       - category_requires_bound: {slot: verb, cat: arrival_motion_verb, bound: goal_prep}
@@ -5889,7 +5903,7 @@ rules:
         - {slot: who, type: entity, referential: true, bare_reference_category: bare_entity_reference}
         - {slot: span, cat: duration_measure, counted: true}
         - {lit: to}
-        - {slot: verb, type: verb, bare_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, bare_form: true}
         - {slot: item, type: counted}
     where:
       # The intervening entity controls the infinitive: in "It takes the
@@ -6053,7 +6067,7 @@ rules:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
         - opt:
             - {slot: aux, type: modal}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: item, type: counted}
         - {slot: freq, cat: frequency_quantifier}
         - {slot: span, cat: duration_measure, counted: true}
@@ -6093,7 +6107,7 @@ rules:
         - slot: aux
           type: modal
       - slot: verb
-        type: verb
+        cat: quantity_comparison_verb
         finite_form: true
       - slot: item
         type: counted
@@ -6150,7 +6164,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: production_quantity_participant, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, cat: output_production_verb, finite_form: true}
         - {lit: [a, an], consume_skipped: true}
         - {slot: product, cat: output_quantity_product, qualified: true, attributive_counted: true, qualifier_cat: output_quantity_measure}
         - {slot: freq, cat: frequency_quantifier}
@@ -6690,6 +6704,8 @@ rules:
       sentence:
         - {slot: pct, type: percent}
         - {lit: off}
+    where:
+      - absent: {cat: negation}
     consumes: [pct]
     emits:
       - fact: discount
@@ -6709,6 +6725,8 @@ rules:
       sentence:
         - {slot: pct, type: percent}
         - {lit: discount}
+    where:
+      - absent: {cat: negation}
     consumes: [pct]
     emits:
       - fact: discount
@@ -6730,6 +6748,8 @@ rules:
         - {lit: discount}
         - {lit: of}
         - {slot: pct, type: percent}
+    where:
+      - absent: {cat: negation}
     consumes: [pct]
     emits:
       - fact: discount
@@ -6752,6 +6772,8 @@ rules:
       sentence:
         - {slot: amt, cat: currency, counted: true, single_word: true}
         - {lit: discount}
+    where:
+      - absent: {cat: negation}
     consumes: [amt]
     emits:
       - fact: discount
@@ -6772,8 +6794,12 @@ rules:
       sentence:
         - {slot: amt, type: number}
         - {lit: off}
+        - opt:
+            - {slot: off_obj_seen, type: noun}
     where:
       - bound_requires_category: {bound: amt, bound_cat: noun, slot: amt, cat: currency}
+      - bound_requires_category: {bound: off_obj_seen, slot: amt, cat: currency}
+      - absent: {cat: negation}
     satisfies: {amt: [quantifies]}
     consumes: [amt]
     emits:
@@ -6802,6 +6828,7 @@ rules:
         - {slot: amt, type: number}
     where:
       - bound_requires_category: {bound: amt, bound_cat: noun, slot: amt, cat: currency}
+      - absent: {cat: negation}
     satisfies: {amt: [quantifies]}
     consumes: [amt]
     emits:
@@ -6828,6 +6855,7 @@ rules:
         - {slot: per_unit, cat: postpositive_distributive_quantifier}
     where:
       - bound_requires_category: {bound: amt, bound_cat: noun, slot: amt, cat: currency}
+      - absent: {cat: negation}
     satisfies:
       amt: [quantifies]
       per_unit: [collection]

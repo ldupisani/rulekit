@@ -20,7 +20,7 @@ categories:
   supply_decision_verb:
     parent: verb
   supply_transport_verb:
-    parent: verb
+    parent: quantity_comparison_verb
   temporary_departure_verb:
     parent: verb
   response_activity_verb:
@@ -40,6 +40,10 @@ categories:
     parent: verb
   comparison_property_noun:
     parent: noun
+  comparison_basis_noun:
+    parent: noun
+    includes: [comparison_property_noun, activity_context, activity_experience_noun]
+    notes: Measurable properties, contexts, or tenure bases licensed after 'based on' in population comparisons.
   comparison_report_verb:
     parent: verb
   activity_setting:
@@ -51,7 +55,7 @@ categories:
     parent: activity_setting
     notes: Settings idiomatically licensed without a determiner after 'at' (such as 'at recess', 'at school', 'at night'); excludes physical venues like 'workshop'.
   output_production_verb:
-    parent: verb
+    parent: quantity_comparison_verb
   stock_placement_verb:
     parent: stock_handling_action
 members:

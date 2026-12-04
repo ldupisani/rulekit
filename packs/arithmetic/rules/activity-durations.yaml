@@ -13,6 +13,7 @@ rules:
       referential: true
     - slot: verb
       cat: timed_activity_verb
+      finite_form: true
     - slot: first
       cat: timed_activity_object
       uncounted: true
@@ -42,6 +43,9 @@ rules:
     - lit: .
       consume_skipped: true
   where:
+  - number_compatible:
+    - who
+    - verb
   - distinct:
     - first
     - second
@@ -70,10 +74,6 @@ rules:
     marker: '{period}'
     container: '{first}'
     attribute: '{second}'
-  generation_where:
-  - number_compatible:
-    - who
-    - verb
 - id: arithmetic/activity-active-cadence
   phase: read
   question_assumption: true
@@ -88,6 +88,7 @@ rules:
       referential: true
     - slot: verb
       cat: timed_activity_verb
+      finite_form: true
     - slot: active
       cat: duration_measure
       counted: true
@@ -112,6 +113,9 @@ rules:
     per: '{period}'
     verb: '{verb}'
   where:
+  - number_compatible:
+    - who
+    - verb
   - verb_roles_compatible:
       verb: verb
       roles:
@@ -119,10 +123,6 @@ rules:
         - who
       allow_proper_name:
       - who
-  generation_where:
-  - number_compatible:
-    - who
-    - verb
 asks:
 - id: ask/scheduled-activity-duration-enclosing-period
   match:

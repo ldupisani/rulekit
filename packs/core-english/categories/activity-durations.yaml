@@ -2,7 +2,7 @@ format: rulekit/categories@1
 categories:
   speed_adverb: {parent: adverb}
   routine_comparison_link: {parent: conjunction}
-  care_activity: {parent: verb}
+  care_activity: {parent: quantity_comparison_verb}
   routine_target: {parent: noun, includes: [living_agent, room_location, service_object]}
   timed_activity_nominal:
     parent: noun

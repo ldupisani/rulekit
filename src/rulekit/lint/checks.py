@@ -4,12 +4,13 @@ unused categories, literal-token hygiene, and consumer/fact cross-references."""
 from __future__ import annotations
 
 import ast
+import re
 from collections import Counter
 from functools import lru_cache
 from pathlib import Path
 
 from ..data.registry import Registry
-from ..kernel.patterns import SKIPPABLE_SENSES
+from ..kernel.patterns import SKIPPABLE_SENSES, is_finite_verb_form
 from .blast_radius import _rule_gates
 from .overlap import Finding
 
@@ -187,9 +188,251 @@ def _literal_checks(reg: Registry) -> list[Finding]:
     return findings
 
 
+_IDENT_RE = re.compile(r"[a-zA-Z_][a-zA-Z0-9_]*")
+
+_PAYLOAD_TYPES = frozenset({
+    "counted",
+    "number",
+    "fraction",
+    "multiplier",
+    "nonunit_multiplier",
+    "currency",
+})
+
+_PAYLOAD_SLOT_NAMES = frozenset({
+    "period",
+    "container",
+    "lot",
+    "other",
+    "who",
+    "first",
+    "second",
+    "recipient",
+    "standard",
+    "std",
+})
+
+_SYMMETRIC_ROLE_PAIRS = (
+    ("who", "standard"),
+    ("who", "std"),
+    ("who", "recipient"),
+    ("standard", "recipient"),
+    ("item", "other"),
+    ("item", "standard"),
+    ("item", "base"),
+    ("target", "reference"),
+    ("target", "base"),
+    ("solvent", "component"),
+)
+
+
+def _referenced_slots(rule) -> set[str]:
+    used: set[str] = set()
+    for emit in rule.emits:
+        for val in emit.fields.values():
+            used.update(_IDENT_RE.findall(str(val)))
+        if getattr(emit, "attribution", None):
+            used.update(_IDENT_RE.findall(str(emit.attribution)))
+    for pred in rule.where:
+        used.update(_IDENT_RE.findall(str(pred.model_dump(exclude_none=True))))
+    for key, val in (rule.references or {}).items():
+        used.add(key)
+        used.add(val)
+    for key, val in (rule.bindings or {}).items():
+        used.add(key)
+        if isinstance(val, dict):
+            used.update(val.values())
+    for key, val in (rule.satisfies or {}).items():
+        used.add(key)
+        if isinstance(val, list):
+            used.update(val)
+    return used
+
+
+def _cat_admits_nonfinite(reg: Registry, cat: str) -> bool:
+    has_fin = False
+    has_nonfin = False
+    for member in reg.cat_members_deep(cat):
+        entry = reg.lexicon.get(member)
+        if entry is None:
+            continue
+        lemma = entry.verb.lemma if entry.verb and entry.verb.lemma else member
+        if is_finite_verb_form(member, lemma, reg):
+            has_fin = True
+        else:
+            has_nonfin = True
+        if has_fin and has_nonfin:
+            return True
+    return False
+
+
+def _has_distinct_guard(rule, a: str, b: str) -> bool:
+    for pred in rule.where:
+        dumped = pred.model_dump(exclude_none=True)
+        for key, val in dumped.items():
+            if "distinct" in key:
+                toks = set(_IDENT_RE.findall(str(val)))
+                if a in toks and b in toks:
+                    return True
+    return False
+
+
+def _ambiguity_checks(reg: Registry) -> list[Finding]:
+    """Static anti-ambiguity guards covering silent slot drops, unguarded bare
+    verbs, non-finite main-clause verbs, missing symmetric distinctness, and
+    reader/generator `generation_where` drift."""
+    findings: list[Finding] = []
+    for rule in reg.rules:
+        if rule.generation == "safety":
+            continue
+        toks = _all_tokens(rule)
+        cat_slots = {t.slot for t in toks if t.slot and t.cat}
+
+        # 1. generation_where drift
+        if rule.generation_where:
+            findings.append(
+                Finding(
+                    "error",
+                    "generation-where-drift",
+                    f"{rule.id} declares {len(rule.generation_where)} generation_where "
+                    "constraint(s) omitted from reader `where`",
+                )
+            )
+
+        # 2. unguarded bare type: verb
+        for tok in toks:
+            if not (tok.slot and tok.type == "verb" and not tok.cat):
+                continue
+            guarded = False
+            for pred in rule.where:
+                if pred.bound_requires_category and pred.bound_requires_category.slot == tok.slot:
+                    guarded = True
+                elif (
+                    pred.same_lemma
+                    and tok.slot in pred.same_lemma
+                    and any(s in cat_slots for s in pred.same_lemma if s != tok.slot)
+                ):
+                    guarded = True
+                elif (
+                    pred.verb_roles_compatible
+                    and pred.verb_roles_compatible.verb == tok.slot
+                    and pred.verb_roles_compatible.require_declared_frame
+                ):
+                    guarded = True
+            if not guarded:
+                findings.append(
+                    Finding(
+                        "error",
+                        "unguarded-bare-verb",
+                        f"{rule.id} slot {tok.slot!r} uses bare `type: verb` without a "
+                        "positive verb category or declared-frame guard",
+                    )
+                )
+
+        # 3. non-finite main-clause verb category without form flag
+        for seq in rule.match.values():
+            flat = seq if seq and not isinstance(seq[0], list) else [t for s in seq for t in s]
+            prev = None
+            for tok in flat:
+                if (
+                    tok.slot
+                    and tok.cat
+                    and (tok.cat == "verb" or "verb" in reg.cat_ancestors(tok.cat))
+                    and not (
+                        tok.finite_form
+                        or tok.bare_form
+                        or tok.present_participle
+                        or tok.past_participle
+                    )
+                ):
+                    prev_aux = False
+                    if prev is not None:
+                        if prev.lit and "to" in (
+                            prev.lit if isinstance(prev.lit, list) else [prev.lit]
+                        ):
+                            prev_aux = True
+                        if prev.cat and any(
+                            k in prev.cat
+                            for k in ("modal", "copula", "infinitival", "auxiliary", "be_")
+                        ):
+                            prev_aux = True
+                    if not prev_aux and _cat_admits_nonfinite(reg, tok.cat):
+                        form_gated = any(
+                            (p.unbound_requires_category and p.unbound_requires_category.slot == tok.slot)
+                            or (p.bound_requires_form and p.bound_requires_form.slot == tok.slot)
+                            for p in rule.where
+                        )
+                        if not form_gated:
+                            findings.append(
+                                Finding(
+                                    "error",
+                                    "nonfinite-main-verb",
+                                    f"{rule.id} slot {tok.slot!r} (cat {tok.cat!r}) admits "
+                                    "non-finite forms without `finite_form`/participle/bare_form",
+                                )
+                            )
+                prev = tok
+
+        # 4. silent dropped payload slot
+        if rule.emits:
+            used = _referenced_slots(rule)
+            for tok in toks:
+                if not tok.slot or tok.elapsed_time or tok.slot in used:
+                    continue
+                if (
+                    tok.counted
+                    or tok.type in _PAYLOAD_TYPES
+                    or tok.slot in _PAYLOAD_SLOT_NAMES
+                ):
+                    findings.append(
+                        Finding(
+                            "error",
+                            "silent-dropped-slot",
+                            f"{rule.id} matches payload slot {tok.slot!r} "
+                            f"({tok.cat or tok.type or 'slot'}) but never references it",
+                        )
+                    )
+
+        # 5. missing symmetric distinctness guard
+        by_slot = {t.slot: t for t in toks if t.slot}
+        for a, b in _SYMMETRIC_ROLE_PAIRS:
+            if a not in by_slot or b not in by_slot:
+                continue
+            ta, tb = by_slot[a], by_slot[b]
+            if ta.cat and tb.cat:
+                if ta.cat != tb.cat and not reg.category_terms_overlap(ta.cat, tb.cat):
+                    continue
+            elif ta.type != tb.type and not (
+                ta.type in ("entity", "name") and tb.type in ("entity", "name")
+            ):
+                continue
+            if not _has_distinct_guard(rule, a, b):
+                if a == "item" and b in ("base", "standard") and (
+                    _has_distinct_guard(rule, "who", "standard")
+                    or _has_distinct_guard(rule, "who", "std")
+                    or (
+                        "other" in by_slot
+                        and _has_distinct_guard(rule, "item", "other")
+                        and _has_distinct_guard(rule, "other", b)
+                    )
+                ):
+                    continue
+                findings.append(
+                    Finding(
+                        "error",
+                        "missing-symmetric-distinct",
+                        f"{rule.id} pairs symmetric slots ({a!r}, {b!r}) without a "
+                        "`distinct*` anti-reflexivity guard",
+                    )
+                )
+
+    return findings
+
+
 def lint_checks(reg: Registry) -> list[Finding]:
     findings: list[Finding] = _literal_checks(reg)
     findings.extend(_consumer_and_batch_checks(reg))
+    findings.extend(_ambiguity_checks(reg))
     rule_ids = {r.id for r in reg.rules}
 
     for rule in reg.rules:

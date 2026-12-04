@@ -66,11 +66,17 @@ rules:
     - {slot: loss, cat: lose, finite_form: true}
     - {slot: items, cat: plural_object_pronoun}
     - {lit: '.', consume_skipped: true}
-  where: [{number_compatible: [giver, give]}, {number_compatible: [owner, have]}]
+  where:
+  - number_compatible: [giver, see]
+  - number_compatible: [giver, give]
+  - number_compatible: [owner, have]
+  - number_compatible: [subject, loss]
+  - number_compatible: [owner, subject]
+  - distinct: [giver, owner]
   consumes: [see, give, have, loss, factor]
   satisfies: {see: [subject], give: [subject, dobj], have: [subject, dobj], loss: [subject, dobj],
               after: [object], items: [refers]}
-  references: {recipient: owner, subject: owner}
+  references: {seen: owner, recipient: owner, subject: owner}
   emits:
   - {fact: batch_evidence, kind: relative-balance-receipt, entity: '{owner}', measure: '', value: factor,
      position: '{factor.span_start}', container: '{giver}', marker: '{loss}', verb: '{give}'}

@@ -262,9 +262,10 @@ def _matched_rules(sentence: str, reg) -> set[str]:
         ),
         (
             "arithmetic/budget-purpose-remainder",
-            "and the rest on entertainment.",
+            "She spent $20 on food and the rest on entertainment.",
             [
                 "Rest on entertainment.",
+                "and the rest on entertainment.",
             ],
         ),
         (
@@ -714,10 +715,11 @@ def _matched_rules(sentence: str, reg) -> set[str]:
             ],
         ),
         (
-            "arithmetic/packaged-offer-with-stated-lot-count",
+            "arithmetic/packaged-offer-with-stated-lot-count-progressive",
             "The supplier was offering the same box for 35 pounds sterling and it had 90 thermoses.",
             [
                 "The supplier were offering equal box for 35 pounds sterling and it had 90 thermoses.",
+                "The supplier offering the same box for 35 pounds sterling and it had 90 thermoses.",
             ],
         ),
         (
@@ -894,9 +896,10 @@ def _matched_rules(sentence: str, reg) -> set[str]:
         ),
         (
             "arithmetic/anchored-relation-conjoined-measures",
-            "The farm delayed 12 fewer caps and 11 fewer types than the aquarium.",
+            "The farm had 12 fewer caps and 11 fewer apples than the aquarium.",
             [
                 "Camp arrange 15 more machines and 13 more marbles than cage.",
+                "The farm delayed 12 fewer caps and 11 fewer types than the aquarium.",
             ],
         ),
         (
@@ -2208,9 +2211,9 @@ def test_batch9_strict_roundtrips_and_workbench_probe_reachability(reg):
     for reader_only_id in (
         "arithmetic/group-total-trailing",
         "arithmetic/single-work-activity",
-        "arithmetic/named-installment-duration",
     ):
         assert rules_by_id[reader_only_id].generation == "reader-only"
+    assert rules_by_id["arithmetic/named-installment-duration"].generation == "contextual"
 
     # single-work-activity discharges its gerund verb subject obligation cleanly.
     res = solve("By washing the window.", reg)

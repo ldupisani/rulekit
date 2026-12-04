@@ -364,6 +364,7 @@ rules:
       referential: true
     - slot: act
       cat: measured_resource_removal_verb
+      finite_form: true
     - slot: amount
       cat: resource_measure_unit
       counted: true

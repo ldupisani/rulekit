@@ -8,7 +8,7 @@ templates:
     parameters:
       subject: &holder
         {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
-      verb: {slot: verb, type: verb, finite_form: true}
+      verb: {slot: verb, cat: quantity_comparison_verb, finite_form: true}
       ratio:
         tokens: []
         factor: 1.0
@@ -28,7 +28,7 @@ templates:
                   - {slot: pp_det, cat: possessive_determiner}
               - {slot: pp_obj, type: noun, referential: true, bare_reference_category: bare_pp_object, determinerless_category: named_calendar_period}
         ending:
-          - opt: [{slot: standard_tail_verb, type: verb, finite_form: true}]
+          - opt: [{slot: standard_tail_verb, cat: quantity_comparison_verb, finite_form: true}]
         actors: [who, std]
         themes: [item]
         proper_names: [who, std]
@@ -231,7 +231,7 @@ variants:
       Reading retains established multiplier compatibility; generation uses nonunit adverbial multipliers.
     arguments:
       subject: *referential_holder
-      verb: &finite_verb {slot: verb, type: verb, finite_form: true}
+      verb: &finite_verb {slot: verb, cat: quantity_comparison_verb, finite_form: true}
       offset: &signed_offset
         tokens:
           - {slot: n, type: number, standalone: true}
@@ -240,13 +240,11 @@ variants:
         value: n * sign(dir)
         consumes: [n]
         satisfies: {n: [quantifies]}
-      generation_guards:
-        - slot_not_category: {slot: k, cat: predeterminer_multiplier}
-        - bound_requires_type: {bound: k, slot: k, type: nonunit_multiplier}
       ratio:
-        tokens: [{slot: k, type: multiplier}]
+        tokens: [{slot: k, type: nonunit_multiplier}]
         factor: k
-        guards: []
+        guards:
+          - slot_not_category: {slot: k, cat: predeterminer_multiplier}
         consumes: []
       standard: *holder_standard
       plural_classes: [std]

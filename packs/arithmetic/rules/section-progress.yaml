@@ -26,6 +26,7 @@ templates:
         - {parameter: clock_phrase}
         - {lit: ., consume_skipped: true}
       where:
+      - number_compatible: [who, action]
       - {verb_roles_compatible: {verb: action, frame_categories: [content_consumption_action], require_declared_frame: true, roles: {work: [work], section: [sections]}}}
       satisfies: {parameter: obligations}
       consumes: [studying, owner, test, who, action, sections, work, {parameter: clock_consumes}]
@@ -67,6 +68,7 @@ templates:
       references: {parameter: references}
       where:
       - {number_compatible: [who, action]}
+      - {number_compatible: [she, be]}
       - {verb_roles_compatible: {verb: action, frame_categories: [content_consumption_action], require_declared_frame: true, roles: {work: [work], section: [section], extent: [extent]}}}
       satisfies: {parameter: obligations}
       consumes: [who, action, extent, {parameter: ordinal_slots}, section, work, {parameter: study_slots}, {parameter: clock_consumes}]
@@ -131,13 +133,16 @@ templates:
           - {slot: proceed, cat: continuation_motion_verb, finite_form: true}
           - {lit: and, consume_skipped: true}
         - {slot: continue_action, cat: content_consumption_action, finite_form: true}
-        - {slot: n, type: number}
-        - {slot: more, cat: count_quantity_delta}
+        - {slot: n, type: number, value_positive: true}
+        - {slot: more, cat: count_intensifier}
         - {slot: sections, cat: counted_work_section, uncounted: true, bare: true}
         - {lit: of, consume_skipped: true}
         - {slot: work, cat: sectioned_work, uncounted: true, bare: true}
         - {lit: ., consume_skipped: true}
       where:
+      - number_compatible: [who, proceed]
+      - number_compatible: [who, continue_action]
+      - same_lemma: [section, sections]
       - {verb_roles_compatible: {verb: action, frame_categories: [content_consumption_action], require_declared_frame: true, roles: {section: [section], extent: [remainder]}}}
       - {verb_roles_compatible: {verb: continue_action, frame_categories: [content_consumption_action], require_declared_frame: true, roles: {work: [work], section: [sections]}}}
       satisfies: {parameter: obligations}
@@ -277,7 +282,7 @@ rules:
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
     - {slot: continue_action, cat: content_consumption_action, finite_form: true}
     - {slot: n, type: number}
-    - {slot: more, cat: count_quantity_delta}
+    - {slot: more, cat: count_intensifier}
     - {slot: sections, cat: counted_work_section, uncounted: true, bare: true}
     - {lit: of, consume_skipped: true}
     - {slot: work, cat: sectioned_work, uncounted: true, bare: true}

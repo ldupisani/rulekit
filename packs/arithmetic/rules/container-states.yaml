@@ -142,10 +142,11 @@ rules:
     - {slot: container, cat: volumetric_container, uncounted: true, number: singular, at_start: true}
     - {slot: hold, cat: container_content_state_verb, finite_form: true}
     - {slot: volume, cat: volume_measure, counted: true, bare: true}
-    - opt:
-      - {lit: of}
-      - {slot: content, cat: material_resource, uncounted: true, bare: true}
+    - {lit: of}
+    - {slot: content, cat: material_resource, uncounted: true, bare: true}
     - {lit: '.', consume_skipped: true}
+  where:
+  - number_compatible: [container, hold]
   emits:
   - fact: batch_evidence
     kind: content-opening-amount
@@ -154,7 +155,7 @@ rules:
     value: volume
     position: '{volume.span_start}'
     container: '{container}'
-    attribute: '{content.optional}'
+    attribute: '{content}'
   consumes: [hold, volume]
   satisfies: {hold: [subject]}
 - id: arithmetic/container-disturbance-observation
@@ -359,6 +360,8 @@ templates:
         number: singular
       container: '{cause_container}'
       cause_constraints:
+      - number_compatible: [agent, cause_action]
+      - number_compatible: [agent, spill]
       - category_requires_bound: {slot: cause_action, cat: container_overturn_verb, bound: result_particle}
       - bound_requires_category: {bound: result_particle, slot: cause_action, cat: container_overturn_verb}
       consumes:
@@ -657,7 +660,8 @@ variants:
   template: contextual-spill
   arguments:
     cause: []
-    cause_constraints: []
+    cause_constraints:
+    - number_compatible: [agent, spill]
     container: '{object}'
     obligations: {gone: [subject], spill: [subject], clitic: [owner, owned], owner: [refers], object: [refers]}
     consumes:
@@ -668,7 +672,8 @@ variants:
   template: contextual-spill
   arguments:
     cause: []
-    cause_constraints: []
+    cause_constraints:
+    - number_compatible: [agent, spill]
     container: '{object}'
     obligations: {gone: [subject], spill: [subject], clitic: [owner, owned], owner: [refers]}
     location:

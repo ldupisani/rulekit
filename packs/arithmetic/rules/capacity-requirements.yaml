@@ -48,6 +48,8 @@ templates:
         - {lit: '.', consume_skipped: true}
       where:
       - attribute_compatible: {attribute: prep, noun: location}
+      - number_compatible: [units, be]
+      - distinct: [units, rate]
       bindings: {prep: {object: location}}
       disambiguates: [event, arrange]
       consumes: {parameter: operands}
@@ -105,7 +107,7 @@ templates:
       match:
         sentence:
         - {parameter: unit_scope}
-        - {slot: have, cat: plain_have_state, finite_form: true}
+        - {slot: have, cat: plain_have_state, finite_form: true, number: singular}
         - {slot: multiple, cat: occupancy_fitting, counted: true, class_only: true}
         - opt: [{lit: ',', consume_skipped: true}]
         - {lit: which}
@@ -123,7 +125,9 @@ templates:
         - {slot: other_fit, cat: occupancy_capacity_verb, bare_form: true}
         - {slot: other, cat: allocation_recipient, counted: true, bare: true}
         - {lit: '.', consume_skipped: true}
-      where: [{same_lemma: [shared, other]}]
+      where:
+      - same_lemma: [shared, other]
+      - distinct_measure: [multiple, single]
       disambiguates: [can, other_can]
       consumes: [have, multiple, fit, shared, other_fit, other]
       satisfies: {each_unit: [collection], have: [subject, dobj], fit: [subject, dobj], each: [collection],
@@ -181,6 +185,8 @@ rules:
         - {slot: during, cat: temporal_interval_preposition}
         - {slot: event, cat: attendance_event, uncounted: true}
     - {lit: '.', consume_skipped: true}
+  where:
+  - number_compatible: [who, be]
   disambiguates: [reserve]
   consumes: [be, reserve, people, stay]
   satisfies: {be: [subject], reserve: [subject, dobj], inf: [object], stay: [subject], at: [object], during: [object]}

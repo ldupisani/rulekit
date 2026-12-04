@@ -66,6 +66,11 @@ templates:
       - {slot: who, type: entity, common_noun_cat: quantity_event_participant, referential: true, at_start:
           true}
       - {slot: verb, cat: mixture_sampling_verb, finite_form: true}
+      container_opt:
+      - opt:
+        - {lit: in}
+        - {slot: container, cat: measurement_container, referential: true}
+      container_emit: '{container.optional}'
     rule:
       phase: read
       description: A holder acquires or has a measured sample of a substance.
@@ -80,9 +85,7 @@ templates:
           - slot: solvent
             cat: mixture_component
             uncounted: true
-        - opt:
-          - {lit: in}
-          - {slot: container, cat: measurement_container, referential: true}
+        - {parameter: container_opt}
         - {lit: ., consume_skipped: true}
       where:
       - number_compatible:
@@ -92,7 +95,7 @@ templates:
       - amount
       emits:
       - {fact: mixture_evidence, kind: sample, source: '{source}', entity: '{who}', value: amount, measure: '{amount}',
-        solvent: '{solvent.optional}'}
+        solvent: '{solvent.optional}', container: {parameter: container_emit}}
   mixture-volume-ask:
     parameters:
       head:
@@ -269,9 +272,9 @@ rules:
   - share
   emits:
   - {fact: mixture_evidence, kind: sample, source: '{source}', entity: '{who}', value: amount, measure: '{amount}',
-    solvent: '{solvent.optional}'}
+    solvent: '{solvent.optional}', container: '{container.optional}'}
   - {fact: mixture_evidence, kind: share, source: '{source}', component: '{component}', value: share, basis: '{basis.optional}',
-    entity: '{who}'}
+    entity: '{who}', container: '{container.optional}'}
 - id: arithmetic/mixture-weighed-sample
   phase: read
   match:
@@ -502,7 +505,7 @@ rules:
 - id: arithmetic/mixture-causal-separation-with-retention
   match:
     sentence:
-    - {slot: cause, type: noun, uncounted: true, at_start: true}
+    - {slot: cause, cat: cause_noun, uncounted: true, at_start: true}
     - {slot: remove, cat: solvent_removal_verb, finite_form: true}
     - {lit: all}
     - {slot: component, cat: mixture_component, uncounted: true}
@@ -513,6 +516,9 @@ rules:
     - {lit: all}
     - {slot: retained, cat: mixture_component, uncounted: true}
     - {lit: '.', consume_skipped: true}
+  where:
+  - number_compatible: [cause, remove]
+  - distinct: [component, retained]
   emits:
   - fact: mixture_evidence
     kind: recover
@@ -596,9 +602,6 @@ rules:
       - slot: solvent
         cat: mixture_component
         uncounted: true
-    - opt:
-      - {lit: in}
-      - {slot: container, cat: measurement_container, referential: true}
     - {lit: [that, which]}
     - {slot: copula, cat: singular_copula}
     - {slot: share, type: percent}
@@ -616,14 +619,17 @@ rules:
       bound_cat: continuous_mixture_material
       slot: amount
       cat: continuous_mixture_measure
+  - distinct:
+    - solvent
+    - component
   consumes:
   - amount
   - share
   emits:
   - {fact: mixture_evidence, kind: sample, source: '{source}', entity: '{who}', value: amount, measure: '{amount}',
-    solvent: '{solvent.optional}'}
+    solvent: '{solvent.optional}', container: '{who}'}
   - {fact: mixture_evidence, kind: share, source: '{source}', component: '{component}', value: share, basis: '{basis.optional}',
-    entity: '{who}'}
+    entity: '{who}', container: '{who}'}
 - id: arithmetic/mixture-volume-additivity
   phase: read
   match:
@@ -830,6 +836,8 @@ variants:
     holder:
     - {slot: who, cat: measurement_container, referential: true, at_start: true}
     - {slot: verb, cat: container_content_state_verb, finite_form: true}
+    container_opt: []
+    container_emit: ''
 ask_variants:
 - id: ask/mixture-component-after-solvent-removal
   template: mixture-recovery-ask

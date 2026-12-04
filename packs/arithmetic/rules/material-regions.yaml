@@ -716,7 +716,7 @@ templates:
       basis: length
       adjunct:
       - {slot: marker, cat: explicit_cause_preposition}
-      - {slot: explanation, type: noun, uncounted: true}
+      - {slot: explanation, cat: event_cause_noun, uncounted: true}
       attribution: {predicate: remove, actor: who, subject: material, reason: [explanation, explanation],
                     reason_entities: [explanation]}
     rule:
@@ -730,6 +730,8 @@ templates:
           - {slot: material, cat: material_resource, uncounted: true, bare: true}
         - {parameter: adjunct}
         - {lit: '.', consume_skipped: true}
+      where:
+      - number_compatible: [who, remove]
       emits:
       - fact: region_evidence
         stage: removal
@@ -804,7 +806,7 @@ variants:
   arguments:
     adjunct:
     - {slot: marker, cat: purpose_preposition}
-    - {slot: purpose, type: noun, uncounted: true}
+    - {slot: purpose, cat: material_removal_purpose, uncounted: true}
     attribution: {predicate: remove, actor: who, subject: material}
 - id: arithmetic/measured-stock-2d
   template: measured-stock

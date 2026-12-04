@@ -15,7 +15,7 @@ categories:
   person_measurement_property: {parent: measured_property_descriptor}
   employment_context: {parent: noun}
   activity_onset_verb: {parent: verb}
-  savings_retention_verb: {parent: verb}
+  savings_retention_verb: {parent: quantity_comparison_verb}
   retained_balance_verb: {parent: verb}
   elapsed_auxiliary_clitic: {parent: possessive}
 members:

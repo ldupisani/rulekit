@@ -247,6 +247,7 @@ rules:
       type: name
     - slot: make
       cat: production_quantity_verb
+      finite_form: true
     - slot: plan
       cat: plan_noun
       uncounted: true
@@ -255,6 +256,7 @@ rules:
       consume_skipped: true
     - slot: go
       cat: spatial_motion_verb
+      bare_form: true
     - lit: on
       consume_skipped: true
     - slot: event
@@ -278,7 +280,7 @@ rules:
   - fact: batch_evidence
     kind: saving-group
     entity: '{event}'
-    measure: ''
+    measure: '{period}'
     value: 0
     position: '{a.span_start}'
     container: '{a}'
@@ -310,10 +312,12 @@ rules:
         consume_skipped: true
     - slot: decide
       cat: decision_action
+      finite_form: true
     - lit: to
       consume_skipped: true
     - slot: work
       cat: scheduled_activity_verb
+      bare_form: true
     - lit: as
       consume_skipped: true
     - slot: role
@@ -324,8 +328,10 @@ rules:
       consume_skipped: true
     - slot: save
       cat: saving_action
+      bare_form: true
     - slot: fraction
       type: fraction
+      fraction_within_whole: true
     - lit: of
       consume_skipped: true
     - lit: what
@@ -334,6 +340,7 @@ rules:
       cat: discourse_subject_group_pronoun
     - slot: earn
       cat: income_action
+      finite_form: true
     - opt:
       - lit: for
         consume_skipped: true
@@ -344,6 +351,10 @@ rules:
         uncounted: true
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [group, decide]
+  - number_compatible: [group2, earn]
+  - same_surface: [group, group2]
   emits:
   - fact: batch_evidence
     kind: saving-share

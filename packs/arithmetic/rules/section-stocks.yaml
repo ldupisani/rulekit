@@ -286,6 +286,7 @@ templates:
         - {parameter: event_head}
         - slot: act
           cat: stock_placement_verb
+          finite_form: true
         - slot: remaining
           cat: inventory_item
           uncounted: true
@@ -304,7 +305,7 @@ templates:
           uncounted: true
         - lit: ','
           consume_skipped: true
-        - lit: including
+        - lit: namely
           consume_skipped: true
         - slot: items
           span: true
@@ -312,6 +313,8 @@ templates:
           enumeration_counted: true
         - lit: .
           consume_skipped: true
+      where:
+      - number_compatible: [who, act]
       emits:
       - fact: batch_evidence
         kind: section-remainder
@@ -347,6 +350,7 @@ templates:
         - {parameter: event_head}
         - slot: act
           cat: stock_placement_verb
+          finite_form: true
         - slot: items
           span: true
           enumeration_cat: inventory_item
@@ -365,6 +369,8 @@ templates:
           uncounted: true
         - lit: .
           consume_skipped: true
+      where:
+      - number_compatible: [who, act]
       emits:
       - fact: batch_evidence
         kind: section-observed

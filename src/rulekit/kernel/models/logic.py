@@ -21,6 +21,7 @@ class Predication(Fact):
     # is evidence ABOUT the same predication, not a different fact — two
     # mints differing only here must still dedupe, never quarantine.
     dobj_unquantified: bool = False
+    attribute_class: str = ""
     subject_ref: ReferenceIdentity | None = field(default=None, metadata={"reference_for": "subject"})
 
     def __post_init__(self):

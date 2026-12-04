@@ -53,12 +53,17 @@ templates:
         - {lit: through}
         - {slot: route, cat: path_route, bare: true, uncounted: true}
         - {lit: that}
-        - {slot: require, cat: path_requirement_verb}
+        - {slot: require, cat: path_requirement_verb, finite_form: true}
         - opt:
           - {lit: total}
           - {lit: of}
         - {slot: points, cat: path_checkpoint, counted: true, bare: true}
         - {lit: ., consume_skipped: true}
+      where:
+      - number_compatible: [who, travel]
+      - bound_requires_form: {bound: modal, slot: travel, form: bare}
+      - unbound_requires_category: {unbound: modal, slot: travel, cat: finite_path_travel_verb}
+      - number_compatible: [route, require]
       consumes:
       - points
       satisfies:
@@ -94,13 +99,18 @@ templates:
         - {lit: through}
         - {slot: route, cat: path_route, bare: true, uncounted: true}
         - {lit: that}
-        - {slot: require, cat: path_requirement_verb}
+        - {slot: require, cat: path_requirement_verb, finite_form: true}
         - opt:
           - {lit: total}
           - {lit: of}
         - {slot: points, cat: path_checkpoint, counted: true, qualified: true, qualifier_cat:
             path_turn_descriptor}
         - {lit: ., consume_skipped: true}
+      where:
+      - number_compatible: [who, travel]
+      - bound_requires_form: {bound: modal, slot: travel, form: bare}
+      - unbound_requires_category: {unbound: modal, slot: travel, cat: finite_path_travel_verb}
+      - number_compatible: [route, require]
       consumes:
       - points
       satisfies:
@@ -125,7 +135,7 @@ templates:
       match:
         sentence:
         - {parameter: who}
-        - {slot: travel, cat: path_travel_verb}
+        - {slot: travel, cat: path_travel_verb, finite_form: true}
         - opt:
           - {lit: total}
           - {lit: of}
@@ -133,6 +143,8 @@ templates:
         - {lit: around}
         - {slot: route, cat: path_route, bare: true, uncounted: true}
         - {lit: ., consume_skipped: true}
+      where:
+      - number_compatible: [who, travel]
       consumes:
       - distance
       satisfies:
@@ -158,9 +170,11 @@ templates:
         - {slot: point_index, type: ordinal}
         - {slot: point, cat: path_checkpoint, bare: true, uncounted: true}
         - {parameter: who}
-        - {slot: travel, cat: path_travel_verb}
+        - {slot: travel, cat: path_travel_verb, finite_form: true}
         - {slot: distance, cat: path_distance_measure, counted: true, bare: true}
         - {lit: ., consume_skipped: true}
+      where:
+      - number_compatible: [who, travel]
       consumes:
       - distance
       satisfies:
@@ -187,11 +201,13 @@ templates:
         - {slot: point_index, type: ordinal}
         - {slot: point, cat: path_checkpoint, bare: true, uncounted: true}
         - {parameter: who}
-        - {slot: travel, cat: path_travel_verb}
+        - {slot: travel, cat: path_travel_verb, finite_form: true}
         - opt:
           - {slot: small, cat: path_small_descriptor}
         - {slot: further, cat: path_further_adverb}
         - {lit: ., consume_skipped: true}
+      where:
+      - number_compatible: [who, travel]
       consumes: []
       satisfies:
         who:
@@ -238,6 +254,7 @@ templates:
       - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
       last_who:
       - {slot: last_who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+      vehicle_match: []
     rule:
       phase: read
       description: Ordered route evidence with explicit checkpoints, distances and terminal boundaries.
@@ -247,7 +264,7 @@ templates:
         - {slot: point_index, type: ordinal}
         - {slot: point, cat: path_checkpoint, bare: true, uncounted: true}
         - {parameter: who}
-        - {slot: travel, cat: path_travel_verb}
+        - {slot: travel, cat: path_travel_verb, finite_form: true}
         - opt:
           - {slot: small, cat: path_small_descriptor}
         - {slot: further, cat: path_further_adverb}
@@ -261,7 +278,12 @@ templates:
         - {slot: site, cat: path_site, bare: true, uncounted: true, referential: true}
         - {lit: ., consume_skipped: true}
       where:
+      - number_compatible: [who, travel]
       - number_compatible: [last_who, exit]
+      - same_category_membership: {slots: [travel, exit], cat: past_tense_clause_verb}
+      - same_lemma: [point, terminal]
+      - distinct: [point_index, terminal_index]
+      - parameter: vehicle_match
       consumes: []
       satisfies:
         who:
@@ -286,6 +308,7 @@ templates:
       - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
       last_who:
       - {slot: last_who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+      vehicle_match: []
     rule:
       phase: read
       description: Ordered route evidence with explicit checkpoints, distances and terminal boundaries.
@@ -295,7 +318,7 @@ templates:
         - {slot: point_index, type: ordinal}
         - {slot: point, cat: path_checkpoint, bare: true, uncounted: true}
         - {parameter: who}
-        - {slot: travel, cat: path_travel_verb}
+        - {slot: travel, cat: path_travel_verb, finite_form: true}
         - opt:
           - {slot: small, cat: path_small_descriptor}
         - {slot: further, cat: path_further_adverb}
@@ -309,7 +332,11 @@ templates:
         - {slot: site, cat: path_site, bare: true, uncounted: true, referential: true}
         - {lit: ., consume_skipped: true}
       where:
+      - number_compatible: [who, travel]
       - number_compatible: [last_who, exit]
+      - same_category_membership: {slots: [travel, exit], cat: past_tense_clause_verb}
+      - same_lemma: [point, terminal]
+      - parameter: vehicle_match
       consumes: []
       satisfies:
         who:
@@ -341,9 +368,11 @@ templates:
         - {slot: point, cat: path_checkpoint, qualified: true, qualifier_cat: holder_ordinal, uncounted: true,
             referential: true, number: singular}
         - {parameter: who}
-        - {slot: travel, cat: path_travel_verb}
+        - {slot: travel, cat: path_travel_verb, finite_form: true}
         - {slot: distance, cat: path_distance_measure, counted: true, bare: true}
         - {lit: ., consume_skipped: true}
+      where:
+      - number_compatible: [who, travel]
       consumes:
       - distance
       satisfies:
@@ -424,6 +453,7 @@ templates:
       - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
       last_who:
       - {slot: last_who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+      vehicle_match: []
     rule:
       phase: read
       description: Ordered route evidence with explicit checkpoints, distances and terminal boundaries.
@@ -433,7 +463,7 @@ templates:
         - {slot: point, cat: path_checkpoint, qualified: true, qualifier_cat: holder_ordinal, uncounted: true,
             referential: true, number: singular}
         - {parameter: who}
-        - {slot: travel, cat: path_travel_verb}
+        - {slot: travel, cat: path_travel_verb, finite_form: true}
         - opt:
           - {slot: small, cat: path_small_descriptor}
         - {slot: further, cat: path_further_adverb}
@@ -447,7 +477,11 @@ templates:
         - {slot: site, cat: path_site, bare: true, uncounted: true, referential: true}
         - {lit: ., consume_skipped: true}
       where:
+      - number_compatible: [who, travel]
       - number_compatible: [last_who, exit]
+      - same_category_membership: {slots: [travel, exit], cat: past_tense_clause_verb}
+      - same_lemma: [point, terminal]
+      - parameter: vehicle_match
       consumes: []
       satisfies:
         who:
@@ -584,6 +618,8 @@ variants:
     - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
     last_who:
     - {slot: last_who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+    vehicle_match:
+    - same_lemma: [who, last_who]
 - id: arithmetic/path-gap-and-exit-numeric-numeric-reference01
   template: path-gap-and-exit-numeric-numeric
   arguments:
@@ -612,6 +648,8 @@ variants:
     - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
     last_who:
     - {slot: last_who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+    vehicle_match:
+    - same_lemma: [who, last_who]
 - id: arithmetic/path-gap-and-exit-numeric-word-reference01
   template: path-gap-and-exit-numeric-word
   arguments:
@@ -670,6 +708,8 @@ variants:
     - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
     last_who:
     - {slot: last_who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+    vehicle_match:
+    - same_lemma: [who, last_who]
 - id: arithmetic/path-gap-and-exit-word-numeric-reference01
   template: path-gap-and-exit-word-numeric
   arguments:

@@ -2,7 +2,7 @@ format: rulekit/categories@1
 categories:
   comparable_stock_item: {parent: noun, includes: [inventory_item, animal]}
   stock_loss_time_unit: {parent: noun, includes: [duration_measure, part_of_day]}
-  stock_handling_action: {parent: verb}
+  stock_handling_action: {parent: quantity_comparison_verb}
   inventory_withdrawal_verb: {parent: stock_handling_action}
   inventory_remainder_verb: {parent: verb}
   inventory_result_verb: {parent: verb}
@@ -47,7 +47,7 @@ categories:
   stock_source_container:
     parent: quantity_container
   inventory_return_verb:
-    parent: verb
+    parent: stock_handling_action
   inventory_place_noun:
     parent: noun
   occupation_label:

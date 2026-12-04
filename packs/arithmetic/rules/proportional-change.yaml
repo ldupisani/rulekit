@@ -1,7 +1,10 @@
 format: rulekit/rules@1
 templates:
   prior-income-share:
-    parameters: {habitual: []}
+    parameters:
+      habitual: []
+      spend_token: {slot: spending, cat: spend_verb, finite_form: true}
+      agreement: [{number_compatible: [who, spending]}]
     rule:
       phase: read
       description: A prior expense share of one participant's periodic income.
@@ -9,14 +12,15 @@ templates:
         sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true, at_start: true}
         - {parameter: habitual}
-        - {slot: spending, cat: spend_verb}
-        - {slot: share, type: fraction}
+        - {parameter: spend_token}
+        - {slot: share, type: fraction, fraction_within_whole: true}
         - {lit: of}
         - {slot: owner, cat: possessive_determiner}
         - {slot: resource, cat: periodic_income_noun, possessed: true, uncounted: true}
         - {slot: prep, cat: spend_target_prep}
         - {slot: costs, span: true, enumeration_cat: expense_item}
         - {lit: ., consume_skipped: true}
+      where: {parameter: agreement}
       consumes: [share]
       emits:
       - {fact: proportional_base_evidence, kind: prior-share, entity: '{who}', resource: '{resource}', value:
@@ -48,13 +52,15 @@ templates:
         - {slot: cost_owner, cat: possessive_determiner}
         - {slot: costs, span: true, enumeration_cat: expense_item}
         - parameter: equivalence
-        - {slot: share, type: fraction}
+        - {slot: share, type: fraction, fraction_within_whole: true}
         - {lit: of}
         - {slot: later_owner, cat: possessive_determiner}
         - {slot: later_resource, cat: periodic_income_noun, possessed: true, uncounted: true}
         - {lit: ., consume_skipped: true}
       where:
       - same_surface: [owner, cost_owner, later_owner]
+      - same_lemma: [resource, later_resource]
+      - number_compatible: [resource, cop]
       consumes: [amount, share]
       emits:
       - {fact: proportional_base_evidence, kind: base-increase, entity: '{resource.owner_identity}', resource: '{resource}',
@@ -68,6 +74,8 @@ variants:
     habitual:
     - {slot: habitual, cat: previous_habitual_verb}
     - {lit: to}
+    spend_token: {slot: spending, cat: spend_verb, bare_form: true}
+    agreement: [{number_compatible: [who, habitual]}]
 - id: arithmetic/prior-income-spending-share
   template: prior-income-share
 - id: arithmetic/income-increase-with-expense-share

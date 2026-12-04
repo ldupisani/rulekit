@@ -6,7 +6,7 @@ rules:
     sentence:
     - {slot: person, type: name, at_start: true}
     - {lit: can, consume_skipped: true}
-    - {slot: act, cat: care_activity}
+    - {slot: act, cat: care_activity, bare_form: true}
     - {slot: owner, cat: possessive_determiner}
     - {slot: target, cat: routine_target, uncounted: true}
     - {lit: in, consume_skipped: true}
@@ -31,13 +31,13 @@ rules:
     - {lit: than, consume_skipped: true}
     - {slot: standard, type: name}
     - {lit: to, consume_skipped: true}
-    - {slot: act, cat: care_activity}
+    - {slot: act, cat: care_activity, bare_form: true}
     - {slot: owner, cat: third_person_animate_possessive_determiner}
     - {slot: target, cat: routine_target, uncounted: true}
     - {slot: join, cat: routine_comparison_link}
     - {slot: other, type: name}
     - {lit: can, consume_skipped: true}
-    - {slot: action, cat: care_activity}
+    - {slot: action, cat: care_activity, bare_form: true}
     - {slot: poss, cat: third_person_animate_possessive_determiner}
     - {slot: object, cat: routine_target, uncounted: true}
     - {slot: speed, cat: duration_measure, counted: true, bare: true}
@@ -72,10 +72,12 @@ rules:
     - {lit: than, consume_skipped: true}
     - {slot: standard, type: name}
     - {lit: to, consume_skipped: true}
-    - {slot: act, cat: care_activity}
+    - {slot: act, cat: care_activity, bare_form: true}
     - {slot: owner, cat: possessive_determiner}
     - {slot: target, cat: routine_target, uncounted: true}
     - {lit: ., consume_skipped: true}
+  where:
+  - distinct: [person, standard]
   references: {owner: person}
   satisfies:
     act: [subject]
@@ -91,7 +93,7 @@ rules:
     sentence:
     - {slot: other, type: name, at_start: true}
     - {lit: can, consume_skipped: true}
-    - {slot: action, cat: care_activity}
+    - {slot: action, cat: care_activity, bare_form: true}
     - {slot: poss, cat: possessive_determiner}
     - {slot: object, cat: routine_target, uncounted: true}
     - {slot: speed, cat: duration_measure, counted: true, bare: true}
@@ -100,6 +102,8 @@ rules:
     - {lit: than, consume_skipped: true}
     - {slot: previous, type: name}
     - {lit: ., consume_skipped: true}
+  where:
+  - distinct: [other, previous]
   references: {poss: other}
   satisfies:
     action: [subject]
@@ -116,7 +120,7 @@ rules:
     - {slot: people, cat: discourse_subject_group_pronoun, at_start: true}
     - {lit: have, consume_skipped: true}
     - {lit: to, consume_skipped: true}
-    - {slot: act, cat: care_activity}
+    - {slot: act, cat: care_activity, bare_form: true}
     - {slot: owner, cat: possessive_determiner}
     - {slot: target, cat: routine_target, uncounted: true}
     - {slot: repeats, type: multiplier}

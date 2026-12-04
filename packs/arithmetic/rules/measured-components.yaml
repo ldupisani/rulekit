@@ -42,6 +42,7 @@ templates:
       - number_compatible: [who, need]
       - partitive_compatible: {measure: targetunit, substance: target}
       - partitive_compatible: {measure: referenceunit, substance: reference}
+      - distinct: [target, reference]
       consumes:
       - factor
       satisfies:
@@ -58,6 +59,7 @@ templates:
         reference: '{reference}'
         reference_measure: '{referenceunit}'
         product: '{product.optional}'
+        companion: '{other.optional}'
   measured-component-comparison-1:
     parameters:
       factor:
@@ -80,7 +82,7 @@ templates:
             - {slot: other, cat: purchase_collection_noun, qualified: true, qualifier_cat:
                 component_miscellaneous_descriptor, uncounted: true}
         - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
-        - {slot: need, cat: component_requirement_verb}
+        - {slot: need, cat: component_requirement_verb, finite_form: true}
         - {slot: unit0, cat: component_measure, bare: true, counted: true}
         - {lit: of}
         - {slot: item0, cat: component_material, bare: true, uncounted: true}
@@ -88,17 +90,25 @@ templates:
         - {parameter: factor}
         - {lit: as}
         - {lit: many}
-        - {slot: targetunit, cat: component_measure, bare: true, uncounted: true}
+        - {slot: targetunit, cat: component_measure, bare: true, uncounted: true, number: plural}
         - {lit: of}
         - {slot: target, cat: component_material, bare: true, uncounted: true}
         - {lit: as}
         - opt:
+          - {lit: the, consume_skipped: true}
           - {lit: number}
           - {lit: of}
-        - {slot: referenceunit, cat: component_measure, bare: true, uncounted: true}
+        - {slot: referenceunit, cat: component_measure, bare: true, uncounted: true, number: plural}
         - {lit: of}
         - {slot: reference, cat: component_material, bare: true, uncounted: true}
         - {lit: ., consume_skipped: true}
+      where:
+      - number_compatible: [who, need]
+      - partitive_compatible: {measure: unit0, substance: item0}
+      - partitive_compatible: {measure: targetunit, substance: target}
+      - partitive_compatible: {measure: referenceunit, substance: reference}
+      - distinct: [target, reference]
+      - distinct: [item0, target]
       consumes:
       - unit0
       - factor
@@ -114,6 +124,7 @@ templates:
         measure: '{unit0}'
         value: unit0
         product: '{product.optional}'
+        companion: '{other.optional}'
       - fact: measured_component
         entity: '{who}'
         component: '{target}'
@@ -122,6 +133,7 @@ templates:
         reference: '{reference}'
         reference_measure: '{referenceunit}'
         product: '{product.optional}'
+        companion: '{other.optional}'
   measured-component-comparison-2:
     parameters:
       factor:
@@ -144,7 +156,7 @@ templates:
             - {slot: other, cat: purchase_collection_noun, qualified: true, qualifier_cat:
                 component_miscellaneous_descriptor, uncounted: true}
         - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
-        - {slot: need, cat: component_requirement_verb}
+        - {slot: need, cat: component_requirement_verb, finite_form: true}
         - {slot: unit0, cat: component_measure, bare: true, counted: true}
         - {lit: of}
         - {slot: item0, cat: component_material, bare: true, uncounted: true}
@@ -157,17 +169,28 @@ templates:
         - {parameter: factor}
         - {lit: as}
         - {lit: many}
-        - {slot: targetunit, cat: component_measure, bare: true, uncounted: true}
+        - {slot: targetunit, cat: component_measure, bare: true, uncounted: true, number: plural}
         - {lit: of}
         - {slot: target, cat: component_material, bare: true, uncounted: true}
         - {lit: as}
         - opt:
+          - {lit: the, consume_skipped: true}
           - {lit: number}
           - {lit: of}
-        - {slot: referenceunit, cat: component_measure, bare: true, uncounted: true}
+        - {slot: referenceunit, cat: component_measure, bare: true, uncounted: true, number: plural}
         - {lit: of}
         - {slot: reference, cat: component_material, bare: true, uncounted: true}
         - {lit: ., consume_skipped: true}
+      where:
+      - number_compatible: [who, need]
+      - partitive_compatible: {measure: unit0, substance: item0}
+      - partitive_compatible: {measure: unit1, substance: item1}
+      - partitive_compatible: {measure: targetunit, substance: target}
+      - partitive_compatible: {measure: referenceunit, substance: reference}
+      - distinct: [target, reference]
+      - distinct: [item0, item1]
+      - distinct: [item0, target]
+      - distinct: [item1, target]
       consumes:
       - unit0
       - unit1
@@ -184,12 +207,14 @@ templates:
         measure: '{unit0}'
         value: unit0
         product: '{product.optional}'
+        companion: '{other.optional}'
       - fact: measured_component
         entity: '{who}'
         component: '{item1}'
         measure: '{unit1}'
         value: unit1
         product: '{product.optional}'
+        companion: '{other.optional}'
       - fact: measured_component
         entity: '{who}'
         component: '{target}'
@@ -198,6 +223,7 @@ templates:
         reference: '{reference}'
         reference_measure: '{referenceunit}'
         product: '{product.optional}'
+        companion: '{other.optional}'
 variants:
 - id: arithmetic/measured-component-comparison-0-fraction
   template: measured-component-comparison-0
@@ -251,11 +277,14 @@ rules:
         - {slot: other, cat: purchase_collection_noun, qualified: true, qualifier_cat:
             component_miscellaneous_descriptor, uncounted: true}
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
-    - {slot: need, cat: component_requirement_verb}
+    - {slot: need, cat: component_requirement_verb, finite_form: true}
     - {slot: unit0, cat: component_measure, bare: true, counted: true}
     - {lit: of}
     - {slot: item0, cat: component_material, bare: true, uncounted: true}
     - {lit: ., consume_skipped: true}
+  where:
+  - number_compatible: [who, need]
+  - partitive_compatible: {measure: unit0, substance: item0}
   consumes:
   - unit0
   satisfies:
@@ -270,6 +299,7 @@ rules:
     measure: '{unit0}'
     value: unit0
     product: '{product.optional}'
+    companion: '{other.optional}'
 - id: arithmetic/measured-requirements-2
   phase: read
   description: Explicitly measured component requirements, retaining both substance and unit.
@@ -285,7 +315,7 @@ rules:
         - {slot: other, cat: purchase_collection_noun, qualified: true, qualifier_cat:
             component_miscellaneous_descriptor, uncounted: true}
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
-    - {slot: need, cat: component_requirement_verb}
+    - {slot: need, cat: component_requirement_verb, finite_form: true}
     - {slot: unit0, cat: component_measure, bare: true, counted: true}
     - {lit: of}
     - {slot: item0, cat: component_material, bare: true, uncounted: true}
@@ -294,6 +324,11 @@ rules:
     - {lit: of}
     - {slot: item1, cat: component_material, bare: true, uncounted: true}
     - {lit: ., consume_skipped: true}
+  where:
+  - number_compatible: [who, need]
+  - partitive_compatible: {measure: unit0, substance: item0}
+  - partitive_compatible: {measure: unit1, substance: item1}
+  - distinct: [item0, item1]
   consumes:
   - unit0
   - unit1
@@ -309,12 +344,14 @@ rules:
     measure: '{unit0}'
     value: unit0
     product: '{product.optional}'
+    companion: '{other.optional}'
   - fact: measured_component
     entity: '{who}'
     component: '{item1}'
     measure: '{unit1}'
     value: unit1
     product: '{product.optional}'
+    companion: '{other.optional}'
 - id: arithmetic/measured-requirements-3
   phase: read
   description: Explicitly measured component requirements, retaining both substance and unit.
@@ -330,7 +367,7 @@ rules:
         - {slot: other, cat: purchase_collection_noun, qualified: true, qualifier_cat:
             component_miscellaneous_descriptor, uncounted: true}
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
-    - {slot: need, cat: component_requirement_verb}
+    - {slot: need, cat: component_requirement_verb, finite_form: true}
     - {slot: unit0, cat: component_measure, bare: true, counted: true}
     - {lit: of}
     - {slot: item0, cat: component_material, bare: true, uncounted: true}
@@ -344,6 +381,14 @@ rules:
     - {lit: of}
     - {slot: item2, cat: component_material, bare: true, uncounted: true}
     - {lit: ., consume_skipped: true}
+  where:
+  - number_compatible: [who, need]
+  - partitive_compatible: {measure: unit0, substance: item0}
+  - partitive_compatible: {measure: unit1, substance: item1}
+  - partitive_compatible: {measure: unit2, substance: item2}
+  - distinct: [item0, item1]
+  - distinct: [item0, item2]
+  - distinct: [item1, item2]
   consumes:
   - unit0
   - unit1
@@ -360,18 +405,21 @@ rules:
     measure: '{unit0}'
     value: unit0
     product: '{product.optional}'
+    companion: '{other.optional}'
   - fact: measured_component
     entity: '{who}'
     component: '{item1}'
     measure: '{unit1}'
     value: unit1
     product: '{product.optional}'
+    companion: '{other.optional}'
   - fact: measured_component
     entity: '{who}'
     component: '{item2}'
     measure: '{unit2}'
     value: unit2
     product: '{product.optional}'
+    companion: '{other.optional}'
 asks:
 - id: ask/measured-count-total-2-imperative
   match:

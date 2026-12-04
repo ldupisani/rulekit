@@ -28,7 +28,7 @@ rules:
     - slot: owner2
       cat: plural_possessive_determiner
     - slot: basis
-      type: noun
+      cat: comparison_basis_noun
       uncounted: true
     - lit: .
       consume_skipped: true
@@ -36,6 +36,9 @@ rules:
   - number_compatible:
     - group
     - be
+  - distinct:
+    - property
+    - basis
   emits:
   - fact: batch_evidence
     kind: comparison-population
@@ -192,6 +195,9 @@ rules:
       referential: true
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [who, be]
+  - distinct: [who, standard]
   emits:
   - fact: relation
     subject: '{who}'

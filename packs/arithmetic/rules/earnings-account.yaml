@@ -151,6 +151,7 @@ rules:
       - slot_not_category: {slot: second, cat: past_service_predicate}
       - verb_roles_compatible: {verb: first, roles: {actor: [who], theme: [item]}, allow_proper_name: [who], frame_categories: [service_activity_verb], require_declared_frame: true}
       - verb_roles_compatible: {verb: second, roles: {actor: [who], theme: [other]}, allow_proper_name: [who], frame_categories: [service_activity_verb], require_declared_frame: true}
+      - distinct: [item, other]
     consumes: [first, second]
     emits:
       - {fact: service_scope, entity: '{who}', verb: '{first}', item: '{item}'}

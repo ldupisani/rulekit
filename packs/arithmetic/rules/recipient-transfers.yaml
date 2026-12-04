@@ -11,6 +11,7 @@ rules:
       at_start: true
     - slot: buy
       cat: purchase
+      finite_form: true
     - slot: holder
       cat: quantity_container
       uncounted: true
@@ -23,6 +24,8 @@ rules:
       bare: true
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [who, buy]
   emits:
   - fact: batch_evidence
     kind: transfer-opening
@@ -61,6 +64,7 @@ rules:
       referential: true
     - slot: give
       cat: contribution_transfer_verb
+      finite_form: true
     - slot: amount
       type: number
       value_min: 0
@@ -76,6 +80,9 @@ rules:
       type: entity
       common_noun_cat: allocation_recipient
       referential: true
+  where:
+  - number_compatible: [who, give]
+  - distinct: [who, recipient]
   emits:
   - fact: batch_evidence
     kind: recipient-amount
@@ -114,6 +121,7 @@ rules:
       referential: true
     - slot: give
       cat: contribution_transfer_verb
+      finite_form: true
     - slot: factor
       type: multiplier
     - lit: as
@@ -164,6 +172,10 @@ rules:
     given:
     - subject
   where:
+  - number_compatible: [who, give]
+  - distinct: [who, recipient]
+  - distinct: [who, standard]
+  - distinct: [standard, recipient]
   - same_lemma:
     - who
     - standard_actor
@@ -187,6 +199,7 @@ rules:
       referential: true
     - slot: give
       cat: contribution_transfer_verb
+      finite_form: true
     - slot: delta
       type: number
       value_min: 0
@@ -252,6 +265,10 @@ rules:
     direction:
     - standard
   where:
+  - number_compatible: [who, give]
+  - distinct: [who, recipient]
+  - distinct: [who, standard]
+  - distinct: [standard, recipient]
   - same_lemma:
     - who
     - standard_actor

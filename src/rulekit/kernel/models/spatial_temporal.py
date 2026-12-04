@@ -49,6 +49,7 @@ class MixtureEvidence(Fact):
     measure: str = ""
     basis: str = ""
     solvent: str = ""
+    container: str = ""
     other_entity: str = ""
     other_source: str = ""
     retained: str = ""

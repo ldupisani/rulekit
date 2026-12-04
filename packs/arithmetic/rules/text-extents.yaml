@@ -126,6 +126,7 @@ variants:
       standard: *elided_standard
       standard_entity: '{result.lemma}'
       standard_owner: '{standard_owner}'
+      owner_distinct_guard: [{distinct_from_owner: {entity: standard_owner, possessed: attribute}}]
       satisfies: {k: [scales], possessive: [owner, owned]}
 
   - id: arithmetic/hypothetical-text-removal-ratio-explicit
@@ -138,6 +139,7 @@ variants:
         - {slot: standard, cat: textual_attribute, possessed: true, number: singular}
       standard_entity: '{standard}'
       standard_owner: '{standard.owner}'
+      owner_distinct_guard: []
       satisfies: {k: [scales]}
 
   - id: arithmetic/hypothetical-text-remove-from-ratio-elided
@@ -235,6 +237,7 @@ templates:
         - {slot: extent, cat: text_extent_noun}
         - {lit: of}
       identity_guards: [{same_lemma: [attribute, result]}]
+      owner_distinct_guard: []
     rule:
       match:
         sentence:
@@ -253,6 +256,7 @@ templates:
       where:
         - number_compatible: [who, removal]
         - owner_matches: {owner: who, possessed: attribute}
+        - {parameter: owner_distinct_guard}
         - {parameter: identity_guards}
       references: {poss: who, outcome: who}
       satisfies: {parameter: satisfies}

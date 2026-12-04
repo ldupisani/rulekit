@@ -43,6 +43,7 @@ rules:
     sentence:
     - slot: interval
       cat: temporal_interval_preposition
+      at_start: true
     - lit: the
       consume_skipped: true
     - slot: week
@@ -116,6 +117,7 @@ rules:
       consume_skipped: true
     - slot: fraction
       type: fraction
+      fraction_within_whole: true
     - slot: less
       cat: less_dir
     - lit: than
@@ -151,6 +153,10 @@ rules:
       cat: named_weekday
     - lit: .
       consume_skipped: true
+  where:
+  - distinct: [day, base]
+  - distinct: [day2, base2]
+  - distinct: [day, day2]
   emits:
   - fact: batch_evidence
     kind: calendar-quantity-relative
@@ -186,7 +192,6 @@ rules:
     - standard
     more:
     - standard
-  where: []
   description: Preserve the location, item, named days and comparison or approximation in a complete finite 
     calendar account.
 - id: arithmetic/paired-day-count

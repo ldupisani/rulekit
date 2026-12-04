@@ -458,7 +458,7 @@ categories:
       relations. Static copular location uses the existing `copula`
       category instead of widening every verb into a spatial event.
   arrival_motion_verb:
-    parent: verb
+    parent: infinitival_goal_action
     notes: >
       Arrival predicates that license their own governed goal frames.
       Kept separate from spatial_motion_verb so the general static
@@ -597,6 +597,13 @@ categories:
   purpose_noun:
     parent: noun
     notes: Nouns independently licensed as the purpose of an event.
+  material_removal_purpose:
+    parent: noun
+    includes: [preparation_purpose, billable_service, activity_context, purpose_noun]
+    notes: Purpose nouns licensed after 'for' in measured material removal clauses (e.g., repair, project, task).
+  infinitival_goal_action:
+    parent: verb
+    notes: Positive quantity or arrival verbs licensed in infinitival goal clauses ('wants to collect N', 'intends to arrive at N').
   accompaniment_compatible_verb:
     parent: verb
     notes: Predicates that can be performed in another participant's company.
@@ -1381,7 +1388,7 @@ categories:
       contribution, so it deliberately stays outside this narrower
       category.
   spend_verb:
-    parent: verb
+    parent: quantity_comparison_verb
     notes: >
       'pay'/'spend' asks over priced purchases ("3 toys at $10 each") are a
       DERIVED total, not a literal event verb — the purchase-total
@@ -2032,7 +2039,7 @@ categories:
       A bound member conditionally requires a declared frame-
       prepositional verb; direct heads remain unaffected.
   quantity_comparison_verb:
-    parent: verb
+    parent: infinitival_goal_action
     notes: >
       Positive verb boundary for explicit quantitative comparisons. It
       unites ordinary quantity predicates and narrowly licensed motion
@@ -2562,16 +2569,16 @@ categories:
     parent: quantity_comparison_verb
     polarity: 1
   accompany:
-    parent: verb
+    parent: quantity_comparison_verb
   receive:
     parent: quantity_comparison_verb
     polarity: 1
   retain:
     parent: quantity_comparison_verb
   divide:
-    parent: verb
+    parent: quantity_comparison_verb
   attach:
-    parent: verb
+    parent: quantity_comparison_verb
   multiplier_marker:
     parent: noun
     notes: >
@@ -3532,7 +3539,7 @@ members:
   produce: [bake, baked, bakes, brew, build, builds, built, cook, cooks, create, created, creates, draw, made,
       make, makes, paint, painted, paints, sew, sews, write, writes, wrote]
   means_noun: [boat, bus, car, taxi, train, transport, tricycle, van, vehicle, wagon, wheelchair]
-  cause_noun: [accident, rain, wind, leak, heat]
+  cause_noun: [accident, rain, wind, leak, heat, sunlight]
   event_cause_noun: [damage, delay, effort, failure, holiday, storm, work]
   cause_compatible_verb: [died, dies]
   bare_entity_reference: [bill, mark]

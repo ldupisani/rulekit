@@ -8,7 +8,7 @@ categories:
   portion_acquisition_verb:
     parent: verb
   shared_lot_verb:
-    parent: verb
+    parent: quantity_comparison_verb
   portion_division_verb:
     parent: whole_partition_verb
   portion_unconsumed_attribute:

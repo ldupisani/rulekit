@@ -47,6 +47,7 @@ templates:
       consumed: []
       references: {}
       satisfaction: {collect: [subject]}
+      extra_constraints: []
     rule:
       generation: {parameter: generation}
       generation_context: {parameter: context}
@@ -72,6 +73,7 @@ templates:
             verb: collect
             roles: {theme: [amount]}
             require_declared_frame: true
+        - {parameter: extra_constraints}
       references: {parameter: references}
       emits:
         - {fact: batch_evidence, kind: {parameter: kind}, entity: '{who}', measure: '{amount}',
@@ -145,6 +147,9 @@ variants:
         - {slot: recipient, cat: allocation_recipient, uncounted: true}
         - {lit: '.', consume_skipped: true}
       references: {giver: who, items: amount, owner: who}
+      extra_constraints:
+        - number_compatible: [giver, give]
+        - distinct: [giver, recipient]
       consumed: [give, removed]
       satisfaction: {collect: [subject], give: [subject], removed: [quantifies]}
       extra:
@@ -169,9 +174,13 @@ variants:
         - {slot: buy, cat: purchase, bare_form: true}
         - {slot: product, cat: purchase_item, uncounted: true, bare: true, referential: true}
         - {lit: '.', consume_skipped: true}
-      references: {giver: who, items: amount, owner: who}
+      references: {giver: who, items: amount, owner: who, beneficiary: recipient}
+      extra_constraints:
+        - number_compatible: [giver, give]
+        - distinct: [giver, recipient]
+        - number_compatible: [recipient, beneficiary]
       consumed: [give, removed, buy]
-      satisfaction: {collect: [subject], give: [subject], removed: [quantifies], buy: [subject], beneficiary: [refers]}
+      satisfaction: {collect: [subject], give: [subject], removed: [quantifies], buy: [subject]}
       extra:
         - {fact: batch_evidence, kind: periodic-resource-transfer, entity: '{giver}', measure: '{amount}',
             container: '{recipient}', value: removed, marker: '{period.qualifier}', position: '{removed.span_start}'}

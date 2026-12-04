@@ -5,11 +5,13 @@ categories:
     includes: [planned_activity_context, scheduled_event, group_occasion, excursion_noun]
   preparation_product: {parent: noun, includes: [text_account]}
   preparation_intention_verb: {parent: verb}
+  seasonal_preparation_activity: {parent: verb}
   deliberate_intention_verb: {parent: verb}
   infinitival_requirement_predicate: {parent: direct_quantity_goal_predicate}
 members:
   preparation_purpose: [inspection]
   preparation_product: [dish, food, meal, document, supply]
   preparation_intention_verb: [prepare, prepares, prepared, preparing]
+  seasonal_preparation_activity: [compete, hibernate, perform, prepare, travel]
   deliberate_intention_verb: [decide, decided, decides]
   infinitival_requirement_predicate: [need, needed, needs]

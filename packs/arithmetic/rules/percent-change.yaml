@@ -14,7 +14,7 @@ templates:
       match:
         sentence:
           - {slot: who, type: entity, common_noun_cat: quantity_holder}
-          - {slot: verb, type: verb, finite_form: true}
+          - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
           - {slot: f, type: fraction, fraction_positive: true}
           - {parameter: quantity}
           - opt:
@@ -28,7 +28,7 @@ templates:
               - opt:
                   - {slot: appos_det, cat: possessive_determiner}
                   - {slot: appos_role, cat: animate}
-              - {slot: std_seen, type: name}
+              - {slot: std_seen, type: entity, referential: true}
       where:
         - bound_requires_type: {bound: appos_role, slot: std_seen, type: proper_name}
         - {number_compatible: [who, verb]}

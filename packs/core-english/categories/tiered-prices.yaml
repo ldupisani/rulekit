@@ -14,7 +14,7 @@ categories:
   admission_event:
     parent: noun
   benefit_receipt_verb:
-    parent: verb
+    parent: quantity_comparison_verb
     notes: Receiving or obtaining a benefit, without asserting its purchase.
 members:
   marginal_unit_attribute: [additional]

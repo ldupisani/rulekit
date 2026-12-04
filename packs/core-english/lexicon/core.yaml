@@ -901,7 +901,7 @@ entries:
     senses:
     - noun
     - adjective
-  bought: {senses: [verb], verb: {lemma: buy}}
+  bought: {senses: [verb], verb: {lemma: buy, past_participle: true}}
   boulevard:
     senses:
     - noun
@@ -6351,6 +6351,7 @@ entries:
     - verb
     verb:
       lemma: purchase
+      past_participle: true
   purchases:
     senses:
     - verb

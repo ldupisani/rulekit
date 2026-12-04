@@ -63,6 +63,7 @@ rules:
       - slot_not_category: {slot: frequency, cat: predeterminer_multiplier}
       - bound_requires_category: {bound: on, slot: verb, cat: carrier_prepositional_event_verb}
       - category_requires_bound: {slot: verb, cat: carrier_prepositional_event_verb, bound: on}
+    references: {poss: who}
     consumes: [frequency, interval]
     emits:
       - fact: event_cadence

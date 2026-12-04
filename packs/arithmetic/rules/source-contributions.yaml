@@ -335,7 +335,7 @@ variants:
     - {slot: be, cat: copula}
     - {slot: prepare, cat: preparation_intention_verb, present_participle: true}
     - {lit: to}
-    - {slot: activity, type: verb, bare_form: true}
+    - {slot: activity, cat: seasonal_preparation_activity, bare_form: true}
     - {lit: for}
     - {slot: season, cat: named_season}
     - {lit: and}
@@ -392,8 +392,14 @@ variants:
       - reference
       - need
     - number_compatible:
+      - who
+      - reference
+    - number_compatible:
       - other
       - other_change
+    - number_compatible:
+      - who
+      - other
     - same_category_membership:
         slots: [change, other_change]
         cat: financial_source_activity
