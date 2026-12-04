@@ -9,14 +9,16 @@ rules:
     - {slot: perform, cat: timed_activity_verb, finite_form: true}
     - {slot: activity, cat: timed_activity_object, uncounted: true, bare: true}
     - {slot: affiliation, cat: group_affiliation_preposition}
-    - {slot: groups, cat: scheduled_activity_group, uncounted: true, number: plural, qualified: true, qualifier_cat:
+    - {slot: groups, cat: variable_scheduled_activity_group, uncounted: true, number: plural, qualified: true, qualifier_cat:
         schedule_separation_descriptor, all_qualifiers: true}
     - {lit: ., consume_skipped: true}
   where:
   - {number_compatible: [participants, perform]}
-  - {slot_not_category: {slot: groups, cat: fixed_size_social_group}}
-  - {bound_requires_category: {bound: perform, bound_cat: study_activity_verb, slot: activity, cat: study_activity_object}}
-  - {bound_requires_category: {bound: perform, bound_cat: play_action, slot: activity, cat: playable_activity}}
+  - verb_roles_compatible:
+      verb: perform
+      roles: {theme: [activity]}
+      frame_categories: [timed_activity_verb, play_action]
+      require_declared_frame: false
   consumes: [participants, perform]
   satisfies: {perform: [subject]}
   emits:

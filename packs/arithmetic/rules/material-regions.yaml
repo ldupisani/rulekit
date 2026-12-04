@@ -27,7 +27,7 @@ rules:
   match:
     sentence:
     - opt:
-      - {slot: stock, cat: material_stock_unit, uncounted: true, number: singular, referential: true}
+      - {slot: stock, cat: flat_stock_unit, uncounted: true, number: singular, referential: true}
       - {lit: of}
     - {slot: material, cat: rectangular_stock_material, uncounted: true, bare: true}
     - {slot: be, cat: copula}
@@ -37,7 +37,6 @@ rules:
     - {lit: ., consume_skipped: true}
   where:
   - number_compatible: [material, be]
-  - slot_not_category: {slot: stock, cat: linear_stock_unit}
   satisfies: {be: [subject]}
   consumes: [first, second, be]
   emits:

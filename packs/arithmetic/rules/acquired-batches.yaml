@@ -672,12 +672,12 @@ rules:
   - number_compatible:
     - who
     - acquire
-  - bound_requires_category:
-      bound: acquire
-      bound_cat: intentional_batch_acquisition_verb
-      slot: who
-      cat: intentional_agent
-      allow_proper_name: true
+  - verb_roles_compatible:
+      verb: acquire
+      roles: {actor: [who]}
+      frame_categories: [intentional_batch_acquisition_verb]
+      allow_proper_name: [who]
+      require_declared_frame: false
   - verb_roles_compatible:
       verb: acquire
       roles:

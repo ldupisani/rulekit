@@ -66,6 +66,13 @@ categories:
     - ownable_quantity_object
     - edible_quantity_object
     notes: Goods or food named by a priced purchase line; the price remains explicit.
+  tangible_purchase_item:
+    parent: purchase_item
+    includes:
+    - tangible_ownable_object
+    - material_resource
+    - edible_quantity_object
+    notes: Physical goods, materials, or foods that can be bought in lots or packages (excludes abstract information units and vehicles).
   shared_cost_noun:
     parent: noun
   charge_record_noun:
@@ -85,6 +92,13 @@ categories:
     - quantity_interior_location
     - organization
     - nominal_location
+  shopping_venue:
+    parent: purchase_context_site
+    includes:
+    - enclosed_place_location
+    - organization
+    - nominal_location
+    notes: Places, organizations, and venues where someone can go to shop (excludes portable containers).
   clothing:
     parent: clothes
     notes: Wearable garments, separate from any particular purchase or owner.
@@ -110,7 +124,7 @@ members:
   offer_purchase_lot: [case, pack, box, lot]
   quoted_offer_noun: [deal]
   retail_price_level: [expensive]
-  purchase_item: [cereal, grocery, item]
+  tangible_purchase_item: [cereal, grocery, item]
   new_purchase_condition: [new]
   price_at_marker: [at]
   price_for_marker: [for]

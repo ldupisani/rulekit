@@ -1,6 +1,9 @@
 format: rulekit/categories@1
 categories:
   fixed_size_social_group: {parent: social_group}
+  variable_size_social_group:
+    parent: social_group
+    notes: Social collectives whose membership size is not lexically fixed (excludes couple/duo/trio).
   group_headcount_unit: {parent: person}
   assembled_group: {parent: noun}
   living_agent:
@@ -14,6 +17,10 @@ categories:
     - clothes
     - vehicle
   membership_collective: {parent: noun, includes: [organization, recipient_cohort, social_group]}
+  variable_size_collective:
+    parent: noun
+    includes: [organization, recipient_cohort, variable_size_social_group]
+    notes: Membership collectives with variable headcount (excludes fixed-size social groups like couple/duo/trio).
   payer_collective:
     parent: noun
     includes: [recipient_cohort, social_group]
@@ -60,6 +67,10 @@ categories:
   geographic_area:
     parent: quantity_holder
     notes: A geographic scope that can contain a stated institutional population.
+  settlement_or_region:
+    parent: geographic_area
+    includes: [named_city]
+    notes: Populated settlements and geographic regions (city, town, neighborhood, country, area), excluding linear roadways.
   named_city:
     parent: geographic_area
   situated_role:
@@ -83,8 +94,13 @@ categories:
     includes:
     - activity_site
     - quantity_location
+  enclosed_activity_location:
+    parent: activity_location
+    includes:
+    - enclosed_place_location
+    notes: Activity destinations and venues that admit attendance or travel (excludes bare surface locations like benches, roads, or shelves).
 members:
-  activity_location: [amusement park, museum]
+  enclosed_activity_location: [amusement park, cafe, chain, festival, pond, post office, sea, seashore, shop, work, workplace]
   fixed_size_social_group: [couple, duo, trio]
   group_headcount_unit: [person]
   assembled_group: [group, party]
@@ -92,8 +108,7 @@ members:
   cohort_membership_preposition: [in, on]
   role_location_preposition:
   - at
-  social_group:
-  - couple
+  variable_size_social_group:
   - crew
   - crowd
   - family
@@ -106,7 +121,7 @@ members:
   - high school
   - school
   - university
-  geographic_area:
+  settlement_or_region:
   - area
   - city
   - country

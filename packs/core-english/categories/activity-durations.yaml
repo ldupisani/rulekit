@@ -8,6 +8,7 @@ categories:
     parent: noun
   timed_activity_verb:
     parent: verb
+    explicit_frame_only: true
     selectional_roles:
       actor: intentional_agent
       theme: timed_activity_object
@@ -34,6 +35,8 @@ categories:
       theme: musical_instrument
   study_activity_verb:
     parent: timed_activity_verb
+    explicit_frame_only: true
+    selectional_roles: {theme: study_activity_object}
   study_activity_object:
     parent: timed_activity_object
 members:

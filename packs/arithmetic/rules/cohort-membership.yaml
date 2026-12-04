@@ -10,11 +10,10 @@ rules:
     - {slot: members, cat: cohort_member, counted: true, class_only: true, bare: true}
     - {slot: prep, cat: cohort_membership_preposition}
     - {slot: each, cat: distributive_quantifier}
-    - {slot: group, cat: membership_collective, number: singular, uncounted: true, bare: true}
+    - {slot: group, cat: variable_size_collective, number: singular, uncounted: true, bare: true}
     - {lit: '.', consume_skipped: true}
   where:
   - {number_compatible: [members, be]}
-  - {slot_not_category: {slot: group, cat: fixed_size_social_group}}
   bindings: {be: {subject: members}, each: {collection: group}, prep: {anchor: members, object: group}}
   consumes: [members]
   emits:
@@ -32,7 +31,7 @@ templates:
       description: Two contrasted groups have explicit membership counts. A repeated group or member noun must agree with its antecedent.
       match:
         sentence:
-        - {slot: group, cat: membership_collective, class_only: true, bare: true, counted: true, number: singular, value_min: 1, value_max: 1, at_start: true}
+        - {slot: group, cat: variable_size_collective, class_only: true, bare: true, counted: true, number: singular, value_min: 1, value_max: 1, at_start: true}
         - {slot: have, cat: plain_have_state, finite_form: true}
         - {slot: members, cat: cohort_member, counted: true, class_only: true, bare: true}
         - {lit: and}
@@ -44,7 +43,6 @@ templates:
       where:
       - {number_compatible: [group, have, other_have]}
       - {same_surface: [have, other_have]}
-      - {slot_not_category: {slot: group, cat: fixed_size_social_group}}
       - {parameter: agreement}
       - {parameter: same_members}
       bindings: {have: {subject: group, dobj: members}, other_have: {subject: other, dobj: count}}

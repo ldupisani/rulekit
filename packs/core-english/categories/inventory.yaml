@@ -22,6 +22,14 @@ categories:
     - ownable_quantity_object
     - edible_quantity_object
     - plantable_quantity_object
+  tangible_inventory_item:
+    parent: inventory_item
+    includes:
+    - tangible_ownable_object
+    - material_resource
+    - edible_quantity_object
+    - plantable_quantity_object
+    notes: Physical countable or bulk inventory items (excludes abstract information units and vehicles).
   packaging_availability_verb:
     parent: verb
   inventory_account_verb:

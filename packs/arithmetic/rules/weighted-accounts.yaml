@@ -1202,7 +1202,7 @@ templates:
           finite_form: true
         - slot: recipient
           type: entity
-          common_noun_cat: collection_agent
+          common_noun_cat: intentional_agent
           referential: true
         - lit: [a, an]
           consume_skipped: true
@@ -1218,7 +1218,7 @@ templates:
           number: singular
         - opt:
           - {slot: marker, cat: explicit_cause_preposition}
-          - {slot: reason, type: noun, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun}
+          - {slot: reason, cat: event_cause_noun, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun}
         - lit: .
           consume_skipped: true
       emits:
@@ -1242,12 +1242,6 @@ templates:
         parameter: satisfaction
       where:
       - parameter: giver_agreement
-      - slot_not_category:
-          slot: recipient
-          cat: animal
-      - slot_not_category:
-          slot: reason
-          cat: inventory_item
       bindings:
         parameter: role_bindings
 variants:

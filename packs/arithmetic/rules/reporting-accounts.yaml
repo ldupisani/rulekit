@@ -108,17 +108,18 @@ templates:
           bound_cat: person
           slot: subject
           cat: third_person_animate_subject_pronoun
-      - slot_not_category:
-          slot: account
-          cat: geographic_area
       - same_category_membership:
           slots: [continued, started]
           cat: past_tense_clause_verb
-      - bound_requires_category:
-          bound: initiating_activity
-          bound_cat: consumption_account_activity
-          slot: account
-          cat: inventory_account
+      - verb_roles_compatible:
+          verb: initiating_activity
+          roles:
+            actor: [who]
+            account: [account]
+          frame_categories: [quantity_account_activity]
+          allow_proper_name: [who]
+          allow_unbound_trigger: true
+          require_declared_frame: false
       - parameter: extra_where
   resumed-account-activity:
     parameters:
@@ -170,22 +171,14 @@ templates:
       - number_compatible:
         - who
         - continued
-      - slot_not_category:
-          slot: who
-          cat: animal
-      - slot_not_category:
-          slot: account
-          cat: geographic_area
-      - bound_requires_category:
-          bound: activity
-          bound_cat: text_creation_action
-          slot: account
-          cat: text_account
-      - bound_requires_category:
-          bound: activity
-          bound_cat: consumption_account_activity
-          slot: account
-          cat: inventory_account
+      - verb_roles_compatible:
+          verb: activity
+          roles:
+            actor: [who]
+            account: [account]
+          frame_categories: [quantity_account_activity]
+          allow_proper_name: [who]
+          require_declared_frame: false
       - parameter: extra_where
   resumed-account-work:
     parameters:
@@ -359,19 +352,14 @@ templates:
       - number_compatible:
         - who
         - activity
-      - slot_not_category:
-          slot: who
-          cat: animal
-      - bound_requires_category:
-          bound: activity
-          bound_cat: text_creation_action
-          slot: amount
-          cat: text_output_unit
-      - bound_requires_category:
-          bound: activity
-          bound_cat: consumption_account_activity
-          slot: amount
-          cat: edible_quantity_object
+      - verb_roles_compatible:
+          verb: activity
+          roles:
+            actor: [who]
+            theme: [amount]
+          frame_categories: [quantity_account_activity]
+          allow_proper_name: [who]
+          require_declared_frame: false
   dated-account-activity:
     parameters:
       period_tokens:

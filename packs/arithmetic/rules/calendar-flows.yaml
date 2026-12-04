@@ -18,7 +18,7 @@ rules:
       consume_skipped: true
     - slot: who
       type: entity
-      common_noun_cat: quantity_location
+      common_noun_cat: spatial_venue_location
       referential: true
     - lit: .
       consume_skipped: true
@@ -321,7 +321,7 @@ rules:
       finite_form: true
     - slot: who
       type: entity
-      common_noun_cat: quantity_location
+      common_noun_cat: spatial_venue_location
       referential: true
     - lit: .
       consume_skipped: true
@@ -344,9 +344,6 @@ rules:
   - number_compatible:
     - amount
     - act
-  - slot_not_category:
-      slot: who
-      cat: quantity_container
   description: Preserve the location, item, named days and comparison or approximation in a complete finite 
     calendar account.
 asks:
@@ -369,7 +366,7 @@ asks:
       consume_skipped: true
     - slot: who
       type: entity
-      common_noun_cat: quantity_location
+      common_noun_cat: spatial_venue_location
       referential: true
     - lit: from
       consume_skipped: true

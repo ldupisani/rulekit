@@ -64,7 +64,7 @@ rules:
       cat: possession_state
       finite_form: true
     - slot: members
-      cat: population_member
+      cat: tangible_population_member
       counted: true
       bare: true
     - lit: in
@@ -75,7 +75,6 @@ rules:
   where:
   - number_compatible: [who, have]
   - bound_requires_category: {bound: cohort, bound_cat: education_cohort, slot: members, cat: person}
-  - slot_not_category: {slot: members, cat: information_quantity_object}
   emits:
   - fact: population_evidence
     kind: population

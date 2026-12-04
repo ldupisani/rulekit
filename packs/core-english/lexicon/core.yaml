@@ -6383,6 +6383,7 @@ entries:
   quadruple:
     senses:
     - multiplier
+    - quantifier
     - verb
   quadrupled: {senses: [verb], verb: {lemma: quadruple}}
   quadruples: {senses: [verb], verb: {lemma: quadruple, number: singular}}

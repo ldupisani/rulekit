@@ -7,6 +7,7 @@ categories:
     selectional_roles:
       actor: intentional_agent
       theme: text_output_unit
+      account: text_account
   text_correction_action:
     parent: stock_correction_action
     selectional_roles:

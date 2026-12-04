@@ -3,7 +3,7 @@ categories:
   nested_content_container:
     parent: noun
     includes:
-    - quantity_container
+    - portable_quantity_container
   nested_allocation_recipient:
     parent: noun
     includes:

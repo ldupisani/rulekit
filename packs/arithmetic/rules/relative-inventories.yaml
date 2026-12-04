@@ -311,7 +311,6 @@ rules:
   where:
   - number_compatible: [who, act]
   - slot_not_category: {slot: factor, cat: predeterminer_multiplier}
-  - slot_not_category: {slot: factor, cat: non_comparative_multiplier}
   - slot_not_category: {slot: second, cat: mass_quantity_noun}
   - slot_not_category: {slot: standard, cat: mass_quantity_noun}
   - distinct: [second, standard]

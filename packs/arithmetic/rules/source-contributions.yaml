@@ -56,10 +56,7 @@ templates:
       - {distinct: [first, second]}
       - {number_compatible: [who, activity]}
       - {verb_roles_compatible: {verb: activity, roles: {actor: [who], theme: [first, second]},
-            require_declared_frame: true, allow_proper_name: [who]}}
-      - bound_requires_category: {bound: activity, bound_cat: financial_source_activity, slot: who, cat: intentional_agent, allow_proper_name: true}
-      - bound_requires_category: {bound: activity, bound_cat: financial_source_activity, slot: first, cat: funding_source}
-      - bound_requires_category: {bound: activity, bound_cat: financial_source_activity, slot: second, cat: funding_source}
+            frame_categories: [source_participation_verb], require_declared_frame: true, allow_proper_name: [who]}}
       emits:
       - {fact: batch_evidence, kind: contribution-source, entity: '{who}', measure: '', value: 0, container: '{first}',
         marker: {parameter: period}, position: '{first.span_start}'}
@@ -127,11 +124,12 @@ templates:
       constraints:
       - {number_compatible: [who, need]}
       - same_category_membership: {slots: [represent, need], cat: past_tense_clause_verb}
-      - bound_requires_category:
-          bound: change
-          bound_cat: financial_source_activity
-          slot: attribute
-          cat: currency_quantity_attribute
+      - verb_roles_compatible:
+          verb: change
+          roles: {attribute: [attribute]}
+          frame_categories: [source_participation_verb]
+          allow_unbound_trigger: true
+          require_declared_frame: false
       - bound_requires_category:
           bound: attribute
           bound_cat: currency_quantity_attribute
@@ -232,8 +230,12 @@ rules:
   where:
   - {number_compatible: [who, change]}
   - {slot_not_category: {slot: who, cat: production_device}}
-  - bound_requires_category: {bound: change, bound_cat: financial_source_activity, slot: who, cat: intentional_agent, allow_proper_name: true}
-  - bound_requires_category: {bound: change, bound_cat: financial_source_activity, slot: source, cat: funding_source}
+  - verb_roles_compatible:
+      verb: change
+      roles: {actor: [who], theme: [source]}
+      frame_categories: [source_participation_verb]
+      allow_proper_name: [who]
+      require_declared_frame: false
   emits:
   - {fact: batch_evidence, kind: contribution-multiple, entity: '{who}', measure: '', value: factor, verb: '{change}',
     container: '{source}', position: '{factor.span_start}'}
@@ -395,27 +397,17 @@ variants:
     - same_category_membership:
         slots: [change, other_change]
         cat: financial_source_activity
-    - bound_requires_category:
-        bound: change
-        bound_cat: financial_source_activity
-        slot: who
-        cat: intentional_agent
-        allow_proper_name: true
-    - bound_requires_category:
-        bound: change
-        bound_cat: financial_source_activity
-        slot: attribute
-        cat: currency_quantity_attribute
-    - bound_requires_category:
-        bound: change
-        bound_cat: financial_source_activity
-        slot: source
-        cat: funding_source
-    - bound_requires_category:
-        bound: other_change
-        bound_cat: financial_source_activity
-        slot: other_source
-        cat: funding_source
+    - verb_roles_compatible:
+        verb: change
+        roles: {actor: [who], theme: [source], attribute: [attribute]}
+        frame_categories: [source_participation_verb]
+        allow_proper_name: [who]
+        require_declared_frame: false
+    - verb_roles_compatible:
+        verb: other_change
+        roles: {theme: [other_source]}
+        frame_categories: [source_participation_verb]
+        require_declared_frame: false
     - distinct: [period, later_period]
     - distinct: [source, other_source]
 - {id: arithmetic/attributed-remainder-contribution, template: source-remainder-share}
@@ -526,11 +518,11 @@ variants:
       - who
       - change
     - same_category_membership: {slots: [represent, change], cat: past_tense_clause_verb}
-    - bound_requires_category:
-        bound: change
-        bound_cat: financial_source_activity
-        slot: attribute
-        cat: currency_quantity_attribute
+    - verb_roles_compatible:
+        verb: change
+        roles: {attribute: [attribute]}
+        frame_categories: [source_participation_verb]
+        require_declared_frame: false
     - bound_requires_category:
         bound: attribute
         bound_cat: currency_quantity_attribute

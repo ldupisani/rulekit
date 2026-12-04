@@ -83,7 +83,6 @@ templates:
       where:
         - number_compatible: [it, take]
         - slot_not_category: {slot: factor, cat: predeterminer_multiplier}
-        - slot_not_category: {slot: factor, cat: non_comparative_multiplier}
       satisfies: {it: [refers], who: [refers], take: [subject], finish: [subject]}
       consumes: [take, factor, finish]
       emits:

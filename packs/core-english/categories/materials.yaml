@@ -25,7 +25,7 @@ categories:
   rectangular_shape: {parent: noun}
   region_cutting_verb: {parent: verb}
   area_unit_modifier: {parent: spatial_unit_modifier, attrs: {measurement_power: 2}}
-  fabrication_product: {parent: ownable_quantity_object}
+  fabrication_product: {parent: tangible_ownable_object}
   mass_amount_interrogative: {parent: interrogative}
   mass_amount_quantifier: {parent: quantifier}
   bulk_goods_container:
@@ -33,11 +33,23 @@ categories:
     includes: [sized_quantity_container]
     notes: Countable units of bulk goods. This role can describe a measured drum without making it a holder of people.
   weighable_material: {parent: noun, includes: [weighable_partitive_substance, material_resource]}
+  bulk_weighable_material:
+    parent: weighable_material
+    includes: [bulk_weighable_substance, bulk_material_resource]
+    notes: Bulk materials and substances shipped in weighed containers (excludes cordage/ribbons wound on spools).
   material_resource:
     parent: ownable_quantity_object
     includes:
     - measured_content_substance
     - mixture_component
+  bulk_material_resource:
+    parent: material_resource
+    includes: [inanimate_bulk_material, food]
+    notes: Bulk materials, sheets, solids, liquids, and foods (excludes wound cordage/ribbon).
+  inanimate_bulk_material:
+    parent: bulk_material_resource
+    includes: [measured_content_substance, mixture_component, sheet_material, solid_material_resource, precipitation_resource, precipitation_output, cosmetic_material, beverage, inanimate_edible_object, food_material]
+    notes: Inanimate bulk materials and substances (excludes wound cordage/ribbon and animal-named foods).
   material_stock_state:
     parent: verb
   material_dimension_state:
@@ -53,8 +65,16 @@ categories:
     notes: Sheet or solid materials that can take 2D rectangular stock dimensions, excluding liquids.
   solid_stock_unit:
     parent: material_stock_unit
+  flat_stock_unit:
+    parent: material_stock_unit
+    includes: [solid_stock_unit]
+    notes: Sheet, panel, roll, bolt, or solid stock units that admit 2D or 3D rectangular dimensions (excludes purely linear spools).
   linear_stock_unit:
     parent: material_stock_unit
+  axis_measurable_holder:
+    parent: noun
+    includes: [quantity_container, volumetric_container, building, area_comparison_holder, vehicle, rectangular_shape]
+    notes: Physical objects, containers, structures, and spaces with measurable linear axes (length, width, height, depth).
   region_removal_verb:
     parent: verb
   resource_remnant_verb:
@@ -115,24 +135,21 @@ members:
   formable_resource: [wax, clay]
   divisible_material_whole: [panel, roll, sheet]
   sliceable_material: [clay, foam, wood]
-  linear_material: [cable, ribbon, rope, silk, string, tape, wire, yarn]
   wound_linear_material: [cable, ribbon, rope, silk, string, tape, wire, yarn]
   sheet_material: [fabric, cloth, paper, cardboard]
-  material_stock_unit:
+  flat_stock_unit:
   - bolt
   - roll
   - sheet
   - panel
   - pane
-  - spool
-  - block
   rectangular_shape: [rectangle]
   region_cutting_verb: [cut, cuts, cutting]
   area_unit_modifier: [square]
   fabrication_product: [curtain, panel, dress, model]
   mass_amount_interrogative: [much]
   mass_amount_quantifier: [much]
-  material_resource:
+  inanimate_bulk_material:
   - bamboo
   - beeswax
   - charcoal

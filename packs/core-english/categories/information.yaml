@@ -2,6 +2,9 @@ format: rulekit/categories@1
 categories:
   information_quantity_object:
     parent: ownable_quantity_object
+  physical_information_object:
+    parent: information_quantity_object
+    notes: Physical print or media items (brochure, magazine, notebook, novel, photo, textbook) that can be counted, sized, bought, or packed.
   abstract_information_unit:
     parent: information_quantity_object
     notes: Non-physical or purely linguistic/digital information items (text, word, song, story, program, video) that cannot themselves require physical containers or supplies.
@@ -25,9 +28,8 @@ categories:
 members:
   information_recall_verb: [memorize, memorized, memorizes, memorizing, memorise, memorised, memorises,
       memorising]
-  information_quantity_object: [advertisement, brochure, copy, diary, digit, document, drawing, file, folder,
-      image, magazine, mixtape, newspaper, notebook, notepad, novel, photo, photograph, playlist, poem,
-      program, record, report, scrapbook, song, story, text, textbook, tutorial, version, video, word]
+  physical_information_object: [brochure, copy, diary, document, drawing, folder, magazine, newspaper, notebook,
+      notepad, novel, photo, photograph, record, report, scrapbook, textbook]
   abstract_information_unit: [advertisement, digit, file, image, mixtape, playlist, poem, program, song,
       story, text, tutorial, version, video, word]
   computing_device: [computer, desktop, laptop, netbook, server, smartphone]

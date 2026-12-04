@@ -37,8 +37,8 @@ rules:
   where:
   - number_compatible: [first, act]
   - number_compatible: [other, also_act]
-  - bound_requires_category: {bound: act, bound_cat: biological_removal_action, slot: item, cat: biological_treatment_target}
-  - bound_requires_category: {bound: also_act, bound_cat: biological_removal_action, slot: other_item, cat: biological_treatment_target}
+  - verb_roles_compatible: {verb: act, roles: {theme: [item]}, frame_categories: [population_removal_action], require_declared_frame: false}
+  - verb_roles_compatible: {verb: also_act, roles: {theme: [other_item]}, frame_categories: [population_removal_action], require_declared_frame: false}
   - same_lemma: [first, other]
   - same_lemma: [item, other_item]
   - same_lemma: [act, also_act]
@@ -65,7 +65,7 @@ rules:
     - {lit: ., consume_skipped: true}
   where:
   - number_compatible: [agent, act]
-  - bound_requires_category: {bound: act, bound_cat: biological_removal_action, slot: item, cat: biological_treatment_target}
+  - verb_roles_compatible: {verb: act, roles: {theme: [item]}, frame_categories: [population_removal_action], require_declared_frame: false}
   satisfies:
     act: [subject]
   consumes: [agent, act, share, item]
@@ -87,7 +87,7 @@ rules:
     - {lit: ., consume_skipped: true}
   where:
   - number_compatible: [agent, act]
-  - bound_requires_category: {bound: act, bound_cat: biological_removal_action, slot: item, cat: biological_treatment_target}
+  - verb_roles_compatible: {verb: act, roles: {theme: [item]}, frame_categories: [population_removal_action], require_declared_frame: false}
   satisfies:
     act: [subject]
   consumes: [agent, act, share, item]
@@ -109,7 +109,7 @@ rules:
       - {lit: '.', consume_skipped: true}
       where:
       - number_compatible: [ctx_agent, ctx_act]
-      - bound_requires_category: {bound: ctx_act, bound_cat: biological_removal_action, slot: ctx_item, cat: biological_treatment_target}
+      - verb_roles_compatible: {verb: ctx_act, roles: {theme: [ctx_item]}, frame_categories: [population_removal_action], require_declared_frame: false}
     required_fact_counts: {batch_evidence: 1}
   match:
     sentence:

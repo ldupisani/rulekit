@@ -100,11 +100,10 @@ rules:
     - {slot: group, cat: discourse_subject_group_pronoun, at_start: true}
     - {slot: each, cat: postpositive_distributive_quantifier}
     - &purchase_action {slot: purchase, cat: purchase_transaction_verb, finite_form: true}
-    - &purchased_count {slot: items, cat: priced_offering, counted: true, value_positive: true, bare: true}
+    - &purchased_count {slot: items, cat: tangible_priced_offering, counted: true, value_positive: true, bare: true}
     - {lit: ., consume_skipped: true}
   where:
   - number_compatible: [group, purchase]
-  - slot_not_category: {slot: items, cat: information_quantity_object}
   satisfies: {group: [refers], each: [collection], purchase: [subject]}
   consumes: [group, each, purchase, items]
   disambiguates: [group, each, purchase, items]
@@ -121,7 +120,6 @@ rules:
     - {lit: ., consume_skipped: true}
   where:
   - number_compatible: [member, purchase]
-  - slot_not_category: {slot: items, cat: information_quantity_object}
   satisfies: {each: [collection], purchase: [subject]}
   consumes: [each, member, purchase, items]
   disambiguates: [each, member, purchase, items]

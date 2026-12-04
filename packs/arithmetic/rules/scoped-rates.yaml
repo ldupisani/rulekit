@@ -26,7 +26,7 @@ templates:
         standard.
       match:
         sentence:
-        - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare: true, at_start: true}
+        - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true, at_start: true}
         - {slot: verb, cat: quantity_ask_verb, finite_form: true}
         - {parameter: quote.amount}
         - {parameter: scope}
@@ -37,7 +37,6 @@ templates:
         - {lit: ., consume_skipped: true}
       where:
       - {number_compatible: [who, verb]}
-      - {slot_not_category: {slot: who, cat: animal}}
       - {unbound_requires_category: {unbound: prep, slot: scope, cat: direct_work_activity_context}}
       - {parameter: quote.constraints}
       consumes: [verb, amount]

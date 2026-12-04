@@ -141,13 +141,12 @@ rules:
   match:
     sentence:
     - opt: [{slot: owner, cat: possessive_determiner}]
-    - {slot: group, cat: allocation_recipient, uncounted: true, number: plural}
+    - {slot: group, cat: collection_agent, uncounted: true, number: plural}
     - {slot: receive, cat: allocation_receipt_verb, finite_form: true}
     - {slot: amount, cat: ownable_quantity_object, counted: true}
     - {slot: each, cat: postpositive_distributive_quantifier}
   where:
   - number_compatible: [group, receive]
-  - slot_not_category: {slot: group, cat: quantity_container}
   consumes: [receive, amount]
   satisfies: {each: [collection]}
   emits:
@@ -177,7 +176,7 @@ rules:
 - id: arithmetic/recipient-content-passive-each
   match:
     sentence:
-    - {slot: amount, cat: ownable_quantity_object, counted: true, value_positive: true}
+    - {slot: amount, cat: tangible_inventory_item, counted: true, value_positive: true}
     - {slot: be, cat: copula}
     - {slot: transfer, cat: allocation_transfer_verb, past_participle: true}
     - {slot: prep, cat: allocation_receipt_preposition}
@@ -195,34 +194,15 @@ rules:
   - number_compatible:
     - amount
     - be
-  - slot_not_category:
-      slot: amount
-      cat: vehicle
-  - bound_requires_category:
-      bound: transfer
-      bound_cat: container_placement_verb
-      slot: prep
-      cat: container_receipt_preposition
-  - bound_requires_category:
-      bound: transfer
-      bound_cat: container_placement_verb
-      slot: group
-      cat: allocation_storage
-  - bound_requires_category:
-      bound: prep
-      bound_cat: recipient_receipt_preposition
-      slot: transfer
-      cat: recipient_transfer_verb
-  - bound_requires_category:
-      bound: prep
-      bound_cat: recipient_receipt_preposition
-      slot: group
-      cat: intentional_agent
-  - bound_requires_category:
-      bound: prep
-      bound_cat: container_receipt_preposition
-      slot: group
-      cat: allocation_storage
+  - verb_roles_compatible:
+      verb: transfer
+      roles:
+        recipient: [group]
+      frame_categories: [allocation_transfer_verb]
+      require_declared_frame: true
+  - attribute_compatible:
+      attribute: prep
+      noun: group
   satisfies:
     each:
     - collection

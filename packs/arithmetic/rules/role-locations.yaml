@@ -96,11 +96,9 @@ variants:
     determiner: [{lit: the, consume_skipped: true}]
     location:
     - {lit: in}
-    - {slot: area, cat: geographic_area, uncounted: true, bare: true, referential: true,
+    - {slot: area, cat: settlement_or_region, uncounted: true, bare: true, referential: true,
         bare_reference_category: named_city, determinerless_category: named_city,
         blocks_skipped: indefinite_article}
-    constraints:
-    - slot_not_category: {slot: area, cat: roadway_site}
     predicate: '{role.qualified} {prep} {place.qualified} in {area.qualified}'
     role_article: []
     role_category: office_role
@@ -110,11 +108,9 @@ variants:
     determiner: [{lit: [a, an], consume_skipped: true}]
     location:
     - {lit: in}
-    - {slot: area, cat: geographic_area, uncounted: true, bare: true, referential: true,
+    - {slot: area, cat: settlement_or_region, uncounted: true, bare: true, referential: true,
         bare_reference_category: named_city, determinerless_category: named_city,
         blocks_skipped: indefinite_article}
-    constraints:
-    - slot_not_category: {slot: area, cat: roadway_site}
     predicate: '{role.qualified} {prep} a {place.qualified} in {area.qualified}'
     indefinite: true
     role_article: []

@@ -4,13 +4,21 @@ categories:
   completed_sale: {parent: noun}
   business_closing_action: {parent: verb}
   priced_offering: {parent: noun, includes: [purchase_item, purchasable_activity]}
+  tangible_priced_offering:
+    parent: priced_offering
+    includes: [tangible_purchase_item, purchasable_activity]
+    notes: Priced physical goods and purchasable activities (excludes abstract information units).
   promotion_recipient: {parent: person}
   payment_recipient: {parent: person}
   standard_price_adverb: {parent: adverb}
   regular_price_descriptor: {parent: adjective}
   complimentary_descriptor: {parent: adjective}
   promotion_good: {parent: purchase_item, includes: [commercial_product, edible_quantity_object]}
-  commercial_product: {parent: ownable_quantity_object}
+  commercial_product: {parent: ownable_quantity_object, includes: [tangible_commercial_product]}
+  tangible_commercial_product:
+    parent: tangible_ownable_object
+    includes: [audio_product, publication_product, visual_product]
+    notes: Physical commercial goods (excludes purely audiovisual/digital works such as video/movie).
   revenue_purpose_verb: {parent: verb}
   revenue_purpose_support_verb: {parent: verb}
   revenue_purpose_noun: {parent: noun, includes: [account_activity]}
@@ -127,7 +135,7 @@ members:
   promotion_good: [cone, ticket, coupon, book, drink]
   revenue_purpose_verb: [fund]
   revenue_purpose_support_verb: [help]
-  commercial_product: [bar, notebook, pen, pencil]
+  tangible_commercial_product: [bar, notebook, pen, pencil]
   billable_service: [repair, delivery]
   surcharge_type: [callout, delivery]
   surcharge_noun: [fee]

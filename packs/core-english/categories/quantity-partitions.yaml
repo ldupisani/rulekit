@@ -13,8 +13,10 @@ categories:
     parent: verb
   partition_input_activity:
     parent: verb
+    explicit_frame_only: true
   partition_consumption_verb:
     parent: partition_input_activity
+    selectional_roles: {theme: consumable_quantity_object}
   complementary_partition_attribute:
     parent: relative_holder_descriptor
   contrastive_counterpart:

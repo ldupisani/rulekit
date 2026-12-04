@@ -402,6 +402,7 @@ def test_only_reviewed_descriptor_or_pp_rules_have_compatibility_premises() -> N
         "arithmetic/partition-rest-attribute",
         "arithmetic/indexed-group-member-measurement",
         "arithmetic/periodic-collection-duty",
+        "arithmetic/recipient-content-passive-each",
         "arithmetic/recipient-counted-transfer-proportional-periods",
         "arithmetic/recipient-count-transfer-proportional-periods",
         "arithmetic/times-as-many",

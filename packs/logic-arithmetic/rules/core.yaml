@@ -139,10 +139,8 @@ rules:
         - {slot: modal, cat: location_impossibility_modal}
         - {slot: verb, cat: location_terminating_verb, bare_form: true, single_word: true}
         - {lit: the, consume_skipped: true}
-        - {slot: place, cat: spatial_reference_noun}
+        - {slot: place, cat: stationary_spatial_reference}
         - {lit: ".", consume_skipped: true}
-    where:
-      - slot_not_category: {slot: place, cat: vehicle}
     satisfies:
       subject: [refers]
     emits:
@@ -164,10 +162,8 @@ rules:
         - {slot: subject, cat: negative_person_pronoun, at_start: true}
         - {slot: verb, cat: location_terminating_past_verb, single_word: true}
         - {lit: the, consume_skipped: true}
-        - {slot: place, cat: spatial_reference_noun}
+        - {slot: place, cat: stationary_spatial_reference}
         - {lit: ".", consume_skipped: true}
-    where:
-      - slot_not_category: {slot: place, cat: vehicle}
     satisfies:
       subject: [refers]
     emits:

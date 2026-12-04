@@ -16,7 +16,7 @@ categories:
     includes: [edible_quantity_object, animal]
   financial_source_activity:
     parent: source_participation_verb
-    selectional_roles: {actor: intentional_agent, theme: funding_source}
+    selectional_roles: {actor: intentional_agent, theme: funding_source, attribute: currency_quantity_attribute}
   on_source_activity: {parent: dietary_source_activity}
   direct_source_activity: {parent: source_participation_verb}
   contribution_source_preposition: {parent: preposition}

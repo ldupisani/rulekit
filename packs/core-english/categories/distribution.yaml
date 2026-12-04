@@ -60,6 +60,7 @@ categories:
     - computing_device
   allocation_transfer_verb:
     parent: verb
+    explicit_frame_only: true
   allocation_receipt_verb:
     parent: verb
   allocation_target_preposition:
@@ -82,9 +83,13 @@ categories:
     parent: allocation_transfer_verb
   container_placement_verb:
     parent: allocation_transfer_verb
+    explicit_frame_only: true
+    selectional_roles: {recipient: allocation_storage}
     notes: Placement/loading verbs that put items inside a container ('placed in/into'), not transferred 'to' a person.
   recipient_transfer_verb:
     parent: allocation_transfer_verb
+    explicit_frame_only: true
+    selectional_roles: {recipient: intentional_agent}
     notes: Allocation/transfer verbs that assign or distribute items 'to' an intentional recipient.
   allocation_receipt_preposition:
     parent: preposition
@@ -102,9 +107,11 @@ categories:
     parent: preposition
   measured_outcome_predicate:
     parent: verb
+    explicit_frame_only: true
     notes: An additive measured outcome allocated among participants.
   mass_outcome_predicate:
     parent: measured_outcome_predicate
+    selectional_roles: {theme: mass_unit}
   equal_amount_attribute:
     parent: adjective
 members:
@@ -258,3 +265,5 @@ attribute_compatibility:
   uniform_quantity_attribute: [count_aggregate_noun]
   equal_amount_attribute:
   - allocation_amount_noun
+  container_receipt_preposition: [allocation_storage]
+  recipient_receipt_preposition: [intentional_agent]

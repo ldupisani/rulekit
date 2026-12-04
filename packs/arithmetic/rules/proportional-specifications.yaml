@@ -280,7 +280,7 @@ variants:
       item: '{item}'
       item_slot: item
       constraints:
-      - bound_requires_category: {bound: input, bound_cat: volume_measure, slot: item, cat: volume_partitive_substance}
+      - partitive_compatible: {measure: input, substance: item}
 - id: arithmetic/specification-ratio-measured-per
   template: input-output-ratio
   arguments:
@@ -305,7 +305,7 @@ variants:
       item: '{product}'
       item_slot: product
       constraints:
-      - bound_requires_category: {bound: output, bound_cat: volume_measure, slot: product, cat: volume_partitive_substance}
+      - partitive_compatible: {measure: output, substance: product}
 - id: arithmetic/specification-ratio-counted-per-measured-output
   template: input-output-ratio
   arguments:

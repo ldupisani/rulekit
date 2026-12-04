@@ -9,7 +9,7 @@ categories:
   price_discount_noun:
     parent: noun
   admission_product:
-    parent: ownable_quantity_object
+    parent: tangible_ownable_object
     attrs: {assumed_units_per_member: 1}
   admission_event:
     parent: noun

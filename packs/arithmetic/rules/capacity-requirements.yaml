@@ -75,7 +75,7 @@ templates:
         - {slot: need, cat: infinitival_requirement_predicate, finite_form: true}
         - {slot: inf, cat: infinitival_marker}
         - {slot: make, cat: provision_preparation_verb, bare_form: true}
-        - {slot: resource, cat: one_per_recipient_product, uncounted: true, bare: true, number: plural}
+        - {slot: resource, cat: inanimate_provision_product, uncounted: true, bare: true, number: plural}
         - {lit: for}
         - {slot: groups, cat: recipient_cohort, counted: true, class_only: true}
         - {parameter: distribution}
@@ -87,7 +87,6 @@ templates:
         - {lit: '.', consume_skipped: true}
       where:
       - {number_compatible: [who, need]}
-      - slot_not_category: {slot: resource, cat: animal}
       - {same_lemma: [shared, extra]}
       - {parameter: guards}
       consumes: [need, make, groups, shared, extra, {parameter: verbs}]

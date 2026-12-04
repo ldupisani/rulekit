@@ -13,7 +13,7 @@ templates:
         sentence:
         - {parameter: purchaser}
         - {slot: order, cat: ordering_action, finite_form: true}
-        - {slot: item, cat: weighable_material, uncounted: true}
+        - {slot: item, cat: bulk_weighable_material, uncounted: true}
         - opt:
           - {lit: ',', consume_skipped: true}
         - {lit: in, consume_skipped: true}
@@ -25,7 +25,6 @@ templates:
         - {lit: ., consume_skipped: true}
       where:
       - {number_compatible: [who, order]}
-      - slot_not_category: {slot: item, cat: wound_linear_material}
       satisfies: {parameter: obligations}
       consumes:
       - {parameter: subject_slots}

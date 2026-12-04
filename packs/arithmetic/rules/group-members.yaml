@@ -13,7 +13,7 @@ templates:
           - opt: [{lit: ',', consume_skipped: true}]
           - {slot: motion, cat: spatial_motion_verb, finite_form: true}
           - {lit: to, consume_skipped: true}
-          - {slot: site, cat: activity_location, uncounted: true, referential: true}
+          - {slot: site, cat: enclosed_activity_location, uncounted: true, referential: true}
         uses: [motion, site]
         senses: [motion, site]
         obligations: {motion: [subject]}
@@ -28,8 +28,6 @@ templates:
         - {parameter: measurements.phrase}
         - {parameter: travel.phrase}
         - {lit: ., consume_skipped: true}
-      where:
-      - slot_not_category: {slot: site, cat: quantity_surface_location}
       satisfies: {parameter: travel.obligations}
       consumes: [first, members, {parameter: measurements.uses}, {parameter: travel.uses}]
       disambiguates: [first, members, {parameter: measurements.senses}, {parameter: travel.senses}]
@@ -67,7 +65,7 @@ variants:
       - {lit: to, consume_skipped: true}
       - {slot: motion, cat: spatial_motion_verb, bare_form: true}
       - {lit: to, consume_skipped: true}
-      - {slot: site, cat: activity_location, uncounted: true, referential: true}
+      - {slot: site, cat: enclosed_activity_location, uncounted: true, referential: true}
       uses: [decision, motion, site]
       senses: [decision, motion, site]
       obligations: {decision: [subject], motion: [subject]}
@@ -83,7 +81,7 @@ variants:
       - {lit: to, consume_skipped: true}
       - {slot: motion, cat: spatial_motion_verb, bare_form: true}
       - {lit: to, consume_skipped: true}
-      - {slot: site, cat: activity_location, uncounted: true, referential: true}
+      - {slot: site, cat: enclosed_activity_location, uncounted: true, referential: true}
       uses: [decision, motion, site]
       senses: [decision, motion, site]
       obligations: {decision: [subject], motion: [subject]}

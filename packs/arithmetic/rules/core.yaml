@@ -960,7 +960,6 @@ rules:
       - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
       - number_compatible: [who, verb]
       - slot_not_category: {slot: k, cat: predeterminer_multiplier}
-      - slot_not_category: {slot: k, cat: non_comparative_multiplier}
       - distinct: [who, std]
       - absent: {cat: temporal_marker}
     emits:
@@ -1031,7 +1030,6 @@ rules:
     where:
       - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
       - slot_not_category: {slot: k, cat: predeterminer_multiplier}
-      - slot_not_category: {slot: k, cat: non_comparative_multiplier}
       - distinct: [who, std]
       - absent: {cat: temporal_marker}
     consumes: [n]
@@ -1092,7 +1090,6 @@ rules:
     where:
       - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
       - slot_not_category: {slot: k, cat: predeterminer_multiplier}
-      - slot_not_category: {slot: k, cat: non_comparative_multiplier}
       - distinct: [who, std]
     consumes: [n]
     emits:
@@ -1190,7 +1187,6 @@ rules:
         - {slot: std, cat: age_noun, possessed: true, number: singular}
     where:
       - same_number: [who, verb, std]
-      - slot_not_category: {slot: k, cat: non_comparative_multiplier}
       - distinct_from_owner: {entity: who, possessed: std}
     emits:
       - fact: relation
@@ -1354,7 +1350,6 @@ rules:
       - slot_not_category: {slot: verb, cat: intransitive_process_verb}
       - number_compatible: [who, verb]
       - slot_not_category: {slot: k, cat: predeterminer_multiplier}
-      - slot_not_category: {slot: k, cat: non_comparative_multiplier}
       - verb_roles_compatible:
           verb: verb
           roles:
@@ -2878,7 +2873,6 @@ rules:
       - slot_not_category: {slot: verb, cat: intransitive_process_verb}
       - number_compatible: [who, verb]
       - slot_not_category: {slot: k, cat: predeterminer_multiplier}
-      - slot_not_category: {slot: k, cat: non_comparative_multiplier}
       - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
       - verb_role_compatible: {verb: verb, roles: [who], verb_cat: animate_subject_verb, role_cat: quantity_event_participant}
       - slot_not_category: {slot: verb, cat: copula}
@@ -3584,13 +3578,11 @@ rules:
       sentence:
         - {slot: totality, cat: group_total_quantifier, at_start: true}
         - {lit: the, consume_skipped: true}
-        - {slot: item, type: plural}
+        - {slot: item, cat: tangible_inventory_item, uncounted: true, bare: true, number: plural}
         - {slot: verb, cat: container_fit_verb, finite_form: true}
         - {lit: ".", consume_skipped: true}
     where:
       - number_compatible: [item, verb]
-      - slot_not_category: {slot: item, cat: quantity_location}
-      - slot_not_category: {slot: item, cat: building}
     emits:
       - fact: container_capacity_observation
         content: "{item}"

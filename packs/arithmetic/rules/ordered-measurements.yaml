@@ -39,7 +39,6 @@ variants:
     - {lit: as}
     extra_guards:
     - slot_not_category: {slot: factor, cat: predeterminer_multiplier}
-    - slot_not_category: {slot: factor, cat: non_comparative_multiplier}
 - id: arithmetic/ordinal-relative-event-rate
   template: indexed-relative-observation
   arguments:

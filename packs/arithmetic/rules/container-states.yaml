@@ -243,7 +243,7 @@ templates:
       question_assumption: true
       match:
         sentence:
-        - {slot: container, cat: quantity_holder, uncounted: true, number: singular, referential: true, at_start: true}
+        - {slot: container, cat: axis_measurable_holder, uncounted: true, number: singular, referential: true, at_start: true}
         - {slot: be, cat: copula, finite_form: true}
         - {parameter: measurement}
         - {lit: '.', consume_skipped: true}
@@ -252,8 +252,6 @@ templates:
       - {number_compatible: [first_reference, first_basis_be]}
       - {same_category_membership: {slots: [be, first_basis_be], cat: past_tense_clause_verb}}
       - {distinct_attribute: {slots: [first_axis, first_basis], attr: projection_axis}}
-      - {slot_not_category: {slot: container, cat: living_agent}}
-      - {slot_not_category: {slot: container, cat: non_quantity_holder}}
       references: {first_reference: container}
       consumes: [be, first_amount, first_basis_be]
       satisfies: {be: [subject], first_basis_be: [subject]}
@@ -732,7 +730,7 @@ variants:
     connector: []
     content_bare: false
     content_prefix:
-    - {slot: owner_of_content, cat: possessive_determiner}
+    - {slot: owner_of_content, cat: impersonal_possessive_reference}
     references: {owner_of_content: cause_container}
     attribution:
       predicate: spill
@@ -744,7 +742,6 @@ variants:
       reason_predicate: cause_action
     cause_constraints:
     - number_compatible: [agent, cause_action]
-    - slot_not_category: {slot: owner_of_content, cat: animate_possessive_determiner}
     - category_requires_bound: {slot: cause_action, cat: container_overturn_verb, bound: result_particle}
     - bound_requires_category: {bound: result_particle, slot: cause_action, cat: container_overturn_verb}
     obligations: {cause_action: [subject], result_particle: [object], spill: [subject]}

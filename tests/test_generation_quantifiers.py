@@ -193,6 +193,7 @@ EXPECTED_FILLERS = {
     "every",
     "much",
     "no",
+    "quadruple",
     "some",
     "several",
     "triple",

@@ -353,7 +353,7 @@ rules:
       cat: distributive_quantifier
       at_start: true
     - slot: package
-      cat: quantity_container
+      cat: portable_quantity_container
       uncounted: true
       bare: true
     - slot: have
@@ -419,9 +419,6 @@ rules:
   - number_compatible:
     - package
     - have
-  - slot_not_category:
-      slot: package
-      cat: material_stock_unit
   description: Preserve the holder, item, partition label and basis before scaling or valuing an exhaustive 
     account.
 - id: arithmetic/repeated-item-population
@@ -475,11 +472,11 @@ rules:
     - subject
   where:
   - number_compatible: [who, act]
-  - bound_requires_category:
-      bound: act
-      bound_cat: partition_consumption_verb
-      slot: amount
-      cat: consumable_quantity_object
+  - verb_roles_compatible:
+      verb: act
+      roles: {theme: [amount]}
+      frame_categories: [partition_input_activity]
+      require_declared_frame: false
   description: A repeated, counted input population can be valued using an exhaustive price partition.
     Consumptive readings of taking require a consumable item.
 - id: arithmetic/counted-partition-price

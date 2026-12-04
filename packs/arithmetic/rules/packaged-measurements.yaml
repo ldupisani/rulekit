@@ -55,9 +55,7 @@ rules:
     - {lit: ., consume_skipped: true}
   where:
   - {number_compatible: [packages, act]}
-  - bound_requires_category: {bound: size, bound_cat: length_measure, slot: goods, cat: length_measurable_material}
-  - bound_requires_category: {bound: size, bound_cat: partitive_volume_measure, slot: goods, cat: volume_partitive_substance}
-  - bound_requires_category: {bound: size, bound_cat: serving_measure, slot: goods, cat: volume_partitive_substance}
+  - partitive_compatible: {measure: size, substance: goods}
   satisfies: {each: [collection], act: [subject]}
   consumes: [each, packages, goods, act, size]
   emits:
@@ -77,9 +75,7 @@ rules:
     - {slot: unit, cat: resource_measure_unit, uncounted: true, bare: true, number: singular}
     - {lit: ., consume_skipped: true}
   where:
-  - bound_requires_category: {bound: unit, bound_cat: length_measure, slot: goods, cat: length_measurable_material}
-  - bound_requires_category: {bound: unit, bound_cat: partitive_volume_measure, slot: goods, cat: volume_partitive_substance}
-  - bound_requires_category: {bound: unit, bound_cat: serving_measure, slot: goods, cat: volume_partitive_substance}
+  - partitive_compatible: {measure: unit, substance: goods}
   satisfies: {be: [subject]}
   consumes: [price, goods, be, price_amount, unit]
   emits:

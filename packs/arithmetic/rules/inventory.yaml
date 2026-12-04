@@ -29,7 +29,7 @@ templates:
         attribution: {predicate: act, actor: who, event_kind: stock-movement, elapsed_time: delay, elapsed_anchors: [stock-movement]}
   located-inventory:
     parameters: {middle_tokens: [], middle_emits: [], counted_slots: [first,
-          last], item_slots: [first, last], subtype_family: color_attribute, extra_where: []}
+          last], item_slots: [first, last], item_cat: ownable_quantity_object, subtype_family: color_attribute, extra_where: []}
     rule:
       phase: read
       description: >
@@ -43,11 +43,11 @@ templates:
             true}
         - {lit: there}
         - {slot: aux, cat: copula}
-        - {slot: first, cat: ownable_quantity_object, counted: true, qualified:
+        - {slot: first, cat: {parameter: item_cat}, counted: true, qualified:
             true, qualifier_cat: {parameter: subtype_family}}
         - {parameter: middle_tokens}
         - {lit: and}
-        - {slot: last, cat: ownable_quantity_object, counted: true, qualified:
+        - {slot: last, cat: {parameter: item_cat}, counted: true, qualified:
             true, qualifier_cat: {parameter: subtype_family}}
         - {lit: ., consume_skipped: true}
       where:
@@ -162,9 +162,8 @@ variants:
 - id: arithmetic/located-inventory-two-subtypes-size
   template: located-inventory
   arguments:
+    item_cat: tangible_ownable_object
     subtype_family: size_attribute
-    extra_where:
-    - slot_not_category: {slot: first, cat: information_quantity_object}
 - id: arithmetic/located-inventory-two-subtypes-ripeness
   template: located-inventory
   arguments:

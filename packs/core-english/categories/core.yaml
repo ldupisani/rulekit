@@ -202,6 +202,23 @@ categories:
       objects such as a bench or tree remain quantity locations for
       "on"/"at" but do not become containers merely because they can
       host a quantitative event nearby.
+  enclosed_place_location:
+    parent: quantity_interior_location
+    notes: >
+      Interior places, rooms, buildings, venues, and regions that admit
+      occupancy or visits (excludes portable containers and bare surfaces).
+  non_surface_quantity_location:
+    parent: quantity_location
+    includes: [enclosed_place_location, portable_quantity_container, storage_fixture_container]
+    notes: >
+      Quantity locations and containers capable of holding collected items
+      (excludes bare surface locations like highways, benches, or sidewalks).
+  spatial_venue_location:
+    parent: quantity_location
+    includes: [enclosed_place_location, quantity_surface_location]
+    notes: >
+      Geographic places, buildings, venues, and roadways that traffic or
+      activity can pass through (excludes portable containers).
   quantity_container:
     parent: quantity_holder
     notes: >
@@ -209,6 +226,12 @@ categories:
       tail in a bare existential ("30 boxes of apples"). This is narrower
       than `quantity_location`: a place can hold a quantity without its
       own counted instances licensing a container-content partitive.
+  portable_quantity_container:
+    parent: quantity_container
+    includes: [sized_quantity_container, storage_container, stock_source_container]
+    notes: >
+      Receptacle and package containers that hold counted or bulk contents
+      (excludes fixed storage furniture and flat/linear material stock units).
   sized_quantity_container:
     parent: quantity_container
     notes: >
@@ -417,6 +440,9 @@ categories:
       Common nouns independently licensed as spatial reference objects.
       Proper names remain structurally available without being guessed to
       denote places; arbitrary common nouns do not become locations.
+  stationary_spatial_reference:
+    parent: spatial_reference_noun
+    notes: Stationary spatial reference places (excludes vehicles).
   spatial_relation_verb:
     parent: verb
     notes: >
@@ -564,6 +590,10 @@ categories:
   cause_noun:
     parent: noun
     notes: Nouns independently licensed as the cause of an event.
+  event_cause_noun:
+    parent: noun
+    includes: [cause_noun]
+    notes: Event, hazard, effort, or weather nouns licensed as explicit reasons after 'because of' / 'due to'.
   purpose_noun:
     parent: noun
     notes: Nouns independently licensed as the purpose of an event.
@@ -732,6 +762,9 @@ categories:
   weighable_partitive_substance:
     parent: noun
     notes: Bulk substances conventionally quantified by weight.
+  bulk_weighable_substance:
+    parent: weighable_partitive_substance
+    notes: Bulk weighable substances (excludes cordage/fiber wound on spools such as silk/yarn).
   volume_partitive_substance:
     parent: noun
     notes: Bulk substances conventionally quantified by volume.
@@ -1036,15 +1069,25 @@ categories:
       Counted objects that can ordinarily be owned. Transferable and
       portable object categories inherit this role, so extension packs
       normally extend ownership through the existing object hierarchy.
+  tangible_ownable_object:
+    parent: ownable_quantity_object
+    includes: [musical_instrument, physical_information_object, inanimate_transferable_object]
+    notes: >
+      Physical, inanimate ownable objects (excludes vehicles, live animals,
+      and purely abstract/digital information units).
   transferable_quantity_object:
     parent: ownable_quantity_object
+    includes: [inanimate_transferable_object]
     notes: >
       Counted objects and non-count resources that can ordinarily be
       given or sold as a stated quantity without a special
       interpretation. Extension packs add their own concrete transfer
       objects or materials to this shared role.
+  inanimate_transferable_object:
+    parent: tangible_ownable_object
+    notes: Inanimate transferable physical objects and resources (excludes live animals and abstract files/images).
   droppable_quantity_object:
-    parent: transferable_quantity_object
+    parent: inanimate_transferable_object
     notes: Portable counted objects that can ordinarily be dropped.
   consumable_quantity_object:
     parent: noun
@@ -1052,6 +1095,9 @@ categories:
   edible_quantity_object:
     parent: consumable_quantity_object
     notes: Counted objects that can ordinarily be eaten.
+  inanimate_edible_object:
+    parent: edible_quantity_object
+    notes: Inanimate foods, produce, baked goods, and meals (excludes animal-named prey/seafood such as beetle, fish, rabbit, snake).
   component_quantity_measure:
     parent: noun
     notes: >
@@ -2782,6 +2828,16 @@ members:
   earning_quantity_verb: [earn, earned, earns, score, scored, scores]
   eating_quantity_verb: [ate, eat, eats]
   edible_quantity_object:
+  - beetle
+  - bird
+  - conch
+  - crab
+  - fish
+  - oyster
+  - rabbit
+  - salmon
+  - snake
+  inanimate_edible_object:
   - acorn
   - apple
   - apricot
@@ -2789,10 +2845,8 @@ members:
   - bagel
   - banana
   - bean
-  - beetle
   - beignet
   - berry
-  - bird
   - blackberry
   - blueberry
   - bread
@@ -2805,10 +2859,8 @@ members:
   - cheese
   - coffee
   - cold cut
-  - conch
   - cookie
   - corn
-  - crab
   - cream cheese
   - crepe
   - cucumber
@@ -2817,7 +2869,6 @@ members:
   - donut
   - egg
   - entree
-  - fish
   - food
   - fries
   - frozen yoghurt
@@ -2842,7 +2893,6 @@ members:
   - nut
   - olive
   - orange
-  - oyster
   - pakora
   - pancake
   - pancakes
@@ -2859,15 +2909,12 @@ members:
   - potato
   - pretzel
   - provisions
-  - rabbit
   - raspberry
   - salad
-  - salmon
   - samosa
   - sandwich
   - slice
   - snack
-  - snake
   - soda
   - spaghetti
   - steak
@@ -3057,9 +3104,9 @@ members:
   output_quantity_product: [book]
   output_quantity_verb: [write, writes, wrote]
   ownable_quantity_object:
+  - pufferfish
+  tangible_ownable_object:
   - accessory
-  - advertisement
-  - airplane
   - application
   - backpack
   - badge
@@ -3071,24 +3118,18 @@ members:
   - beanie
   - bed
   - beignet
-  - bicycle
-  - bike
   - binder
   - blanket
-  - boat
   - boot
   - bouquet
   - bracelet
-  - brochure
   - brush
   - bunch
   - burger
-  - bus
   - business
   - button
   - cabinet
   - cable
-  - caboose
   - cage
   - candle
   - canteen
@@ -3102,7 +3143,6 @@ members:
   - chest
   - clamp
   - console
-  - copy
   - costume
   - couch
   - counter
@@ -3116,13 +3156,11 @@ members:
   - deck
   - desk
   - desktop
-  - diary
   - dice
   - dodgeball
   - doll
   - donut
   - drawer
-  - drawing
   - dress
   - earring
   - elevator
@@ -3132,7 +3170,6 @@ members:
   - face-mask
   - fan
   - fertilizer
-  - folder
   - football
   - fork
   - frame
@@ -3144,7 +3181,6 @@ members:
   - handlebar
   - hard hat
   - heater
-  - helicopter
   - highlighter
   - hoop
   - hose
@@ -3152,7 +3188,6 @@ members:
   - jacket
   - jeans
   - jellybean
-  - jet
   - jewelry
   - kite
   - knife
@@ -3163,14 +3198,11 @@ members:
   - lens
   - locker
   - lollipop
-  - magazine
   - makeup
   - marker
   - match
   - matchbox
-  - minibus
   - mitten
-  - mixtape
   - money
   - monitor
   - mower
@@ -3178,10 +3210,6 @@ members:
   - nail
   - necklace
   - netbook
-  - newspaper
-  - notebook
-  - notepad
-  - novel
   - outfit
   - packet
   - pad
@@ -3202,18 +3230,14 @@ members:
   - present
   - pretzel
   - printer
-  - pufferfish
   - pyramid
   - quilt
-  - record
   - ribbon
   - rock
-  - rocket
   - rope
   - scanner
   - scarf
   - scoop
-  - scrapbook
   - seat
   - seed
   - sharpener
@@ -3305,7 +3329,7 @@ members:
   singular_possession_state: [had, has]
   possessive_determiner: [her, his, its, my, their, your]
   postpositive_distributive_quantifier: [each]
-  predeterminer_multiplier: [double, triple]
+  predeterminer_multiplier: [double, triple, quadruple]
   bare_pre_determiner_fraction: [half]
   partitive_of_preposition: [of]
   storage_fixture_container: [cabinet, drawer, locker, shelf]
@@ -3329,6 +3353,8 @@ members:
   quantity_anaphor: [amount, distance, number]
   quantity_ask_verb: [enroll, enrolled, enrolling, enrolls, had, has, have, own, owns, take, takes, took]
   quantity_container:
+  - house
+  portable_quantity_container:
   - tube
   - aquarium
   - album
@@ -3336,17 +3362,13 @@ members:
   - binder
   - box
   - bunch
-  - cabinet
   - cage
   - can
   - canteen
   - case
   - chest
   - cooler
-  - drawer
   - folder
-  - house
-  - locker
   - matchbox
   - mug
   - packet
@@ -3354,7 +3376,6 @@ members:
   - piñata
   - pot
   - scoop
-  - shelf
   - shoebox
   - thermos
   - tray
@@ -3366,15 +3387,17 @@ members:
   quantity_event_verb: [arrange, arranged, leave, leaves, leaving, meet, meets, met, repaint, repainted, repainting, repaints,
       trade, traded, trades]
   quantity_holder: [book, head, house, machine, plank, store, target, watcher, winner]
-  quantity_interior_location: [aquarium, arcade, area, arena, auditorium, backpack, backyard, bag, barrel,
-      basket, beaker, binder, bookstore, bottle, bowl, box, bucket, cabinet, cage, camp, canister, canteen,
-      case, castle, chest, church, city, class, classroom, classrooms, closet, college, container, cooler,
-      country, cupboard, drawer, factory, field, flask, forest, fridge, gallery, garage, garden, gym, hall, home,
-      house, jar, jug, kitchen, lake, library, locker, mall, market, museum, neighborhood, office, orchard,
-      packet, pail, pantry, park, party, pharmacy, plantation, playground, pool, pot, ranch, restaurant, sandbox, school,
-      schoolyard, shelter, shoebox, stadium, station, store, storeroom, studio, subdivision, supermarket, tank,
-    taxi, theater, thermos, trailer, train, treehouse, truck, university, van, vase, vessel, vial, wardrobe,
-      warehouse, well, workshop, zoo]
+  enclosed_place_location: [arcade, area, arena, auditorium, backyard, bookstore, camp, castle, church, city,
+      class, classroom, classrooms, closet, college, country, cupboard, factory, forest, fridge, gallery, garage,
+      garden, gym, hall, home, house, kitchen, lake, library, mall, market, museum, neighborhood, office, orchard,
+      pantry, park, party, pharmacy, plantation, playground, pool, ranch, restaurant, sandbox, school, schoolyard,
+      shelter, stadium, station, store, storeroom, studio, subdivision, supermarket, taxi, theater, trailer, train,
+      treehouse, truck, university, van, wardrobe, warehouse, well, workshop, zoo]
+  non_surface_quantity_location: [festival, post office, sea, seashore, waters, workplace]
+  spatial_venue_location: [festival, post office, sea, seashore, waters, workplace]
+  quantity_interior_location: [aquarium, backpack, bag, barrel, basket, beaker, binder, bottle, bowl, box,
+      bucket, cabinet, cage, canister, canteen, case, chest, container, cooler, drawer, field, flask, jar, jug,
+      locker, packet, pail, pot, shoebox, tank, thermos, vase, vessel, vial]
   quantity_location: [album, aquarium, area, bag, basket, bench, binder, bowl, box, city, class, classroom, country,
       cupboard, farm, forest, garden, jar, kitchen, mall, office, pantry, park, party, post office, school,
       sea, side, storeroom, tree, university, wardrobe, waters, wheel, zoo]
@@ -3426,7 +3449,7 @@ members:
       beside, beyond, in, inside, near, next to, on, opposite, outside, over, under, underneath, upon, within]
   spatial_motion_verb: [go, goes, going, jumped, ran, travel, traveled, traveling, travels, walked, went]
   spatial_path_preposition: [across, along, around, down, over, past, through, under, via]
-  spatial_reference_noun: [area, avenue, bench, boulevard, cupboard, garden, lane, pantry, park, road,
+  stationary_spatial_reference: [area, avenue, bench, boulevard, cupboard, garden, lane, pantry, park, road,
       storeroom, street, theater, tower, town, track, trail, tree, treehouse, underground, university,
       upstairs, wall, wardrobe, warehouse, well, west, workplace, zoo]
   spatial_relation_verb: [taught, teach, teaches]
@@ -3469,10 +3492,10 @@ members:
       sunday, thursday, tuesday, vacation, wednesday, week, weekday, weekend, workweek, year]
   topical_quantity_host: [book, course, text, textbook, tutorial, video]
   transfer_out: [gave, give, gives, sell, sells, sold]
-  transferable_quantity_object: [alpaca, animal, bar, belt, bird, box, can, cat, clay, clothes, coat, course,
-      dog, dollar, fish, flower, gnome, hamster, hat, kite, litter, money, number, orange, page, pants, paper,
-      piñata, rabbit, sand, seashell, shell, shirt, shorts, sock, sugar, suit, tennis ball, ticket, top, tree,
-      vinegar, water, wool]
+  transferable_quantity_object: [alpaca, animal, bird, cat, dog, fish, hamster, rabbit]
+  inanimate_transferable_object: [bar, belt, box, can, clay, clothes, coat, course, dollar, flower, gnome, hat,
+      kite, litter, money, number, orange, page, pants, paper, piñata, sand, seashell, shell, shirt, shorts, sock,
+      sugar, suit, tennis ball, ticket, top, tree, vinegar, water, wool]
   tree_borne_quantity: [apple, apricot, pear, plum]
   tree_quantity_surface_location: [tree]
   unit_recipient_output_product: [letter]
@@ -3484,10 +3507,11 @@ members:
       guacamole, ice, ice cream, jam, jelly, juice, lassi, lemonade, milk, oatmeal, oil, resin, rice, salad, salt,
       sand, sauce, snow, soda, soup, sugar, tea, vinegar, water]
   wage_verb: [earn, earned, earns, made, make, makes]
-  weighable_partitive_substance: [applesauce, bacon, basil, batter, beef, beeswax, bread, buttercream,
+  weighable_partitive_substance: [silk, yarn]
+  bulk_weighable_substance: [applesauce, bacon, basil, batter, beef, beeswax, bread, buttercream,
       charcoal, chicken, clay, coffee, custard, dough, flour, food, frosting, fudge, gluten, guacamole, gum,
       ice, jam, jelly, lettuce, meat, milk, oatmeal, oregano, paper, popcorn, pork, rice, salad, sand, sauce,
-      silk, snow, soup, sugar, vanilla, wheat, wool, yarn]
+      snow, soup, sugar, vanilla, wheat, wool]
   win_quantity_verb: [win, wins, won]
   winnable_quantity_object: [dollar, money]
   written_production_verb: [write, writes, wrote]
@@ -3501,6 +3525,7 @@ members:
       make, makes, paint, painted, paints, sew, sews, write, writes, wrote]
   means_noun: [boat, bus, car, taxi, train, transport, tricycle, van, vehicle, wagon, wheelchair]
   cause_noun: [accident, rain, wind, leak, heat]
+  event_cause_noun: [damage, delay, effort, failure, holiday, storm, work]
   cause_compatible_verb: [died, dies]
   bare_entity_reference: [bill, mark]
   duration_holder: [gap, journey, telethon, tour, tournament, trip, tutorial, vacation, video, wedding]
@@ -3570,12 +3595,12 @@ measure_holder_compatibility:
   output_quantity_measure: [output_quantity_product]
   student_quantity_measure: [student_quantity_holder]
 partitive_measure_compatibility:
-  length_measure: [linear_material]
+  length_measure: [length_measurable_material, animal]
   partitive_set_measure: [transferable_quantity_object, edible_quantity_object, plantable_quantity_object, clothes, musical_instrument]
   partitive_slice_measure: [sliceable_material]
   partitive_portion_measure: [material_resource]
   partitive_pair_measure: [pairable_partitive_substance]
   partitive_piece_measure: [piecewise_partitive_substance]
   partitive_volume_measure: [volume_partitive_substance]
-  partitive_weight_measure: [weighable_partitive_substance]
+  partitive_weight_measure: [weighable_partitive_substance, material_resource, edible_quantity_object, food, mixture_component]
   quantity_container: [quantity_container, transferable_quantity_object]

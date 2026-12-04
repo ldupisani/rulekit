@@ -186,7 +186,12 @@ variants:
   arguments:
     who_cat: person
     predicate: *occupation
-    agreement: [{number_compatible: [who, act]}, {slot_not_category: {slot: standard, cat: organization}}]
+    comparison:
+    - {slot: direction, cat: duration_delta_comparative}
+    - opt:
+      - {lit: than, consume_skipped: true}
+      - {slot: standard, type: entity, common_noun_cat: person, referential: true}
+    agreement: [{number_compatible: [who, act]}]
     role: '{role}'
     senses: [act, role, amount]
     consumes: [act, role, amount, direction]

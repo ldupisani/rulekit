@@ -163,7 +163,7 @@ rules:
       consume_skipped: true
   where:
   - number_compatible: [who, act]
-  - bound_requires_category: {bound: act, bound_cat: mass_outcome_predicate, slot: amount, cat: mass_unit}
+  - verb_roles_compatible: {verb: act, roles: {theme: [amount]}, frame_categories: [measured_outcome_predicate], require_declared_frame: false}
   emits:
   - fact: batch_evidence
     kind: participant-relation

@@ -97,7 +97,7 @@ rules:
     - {slot: item, cat: linear_material, uncounted: true, bare: true}
     - {slot: equal, cat: equal_division_adverb}
     - {slot: prep, cat: allocation_target_preposition}
-    - {slot: group, cat: allocation_recipient, counted: true, number: plural}
+    - {slot: group, cat: collection_agent, counted: true, number: plural}
     - {lit: ., consume_skipped: true}
   emits:
   - {fact: batch_evidence, kind: allocation-pool, entity: '{who}', measure: '{item}', value: amount, container: '',
@@ -121,9 +121,6 @@ rules:
   - partitive_compatible:
       measure: amount
       substance: item
-  - slot_not_category:
-      slot: group
-      cat: quantity_container
 - id: arithmetic/equal-resource-transfer-count
   match:
     sentence:

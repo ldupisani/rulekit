@@ -6,8 +6,10 @@ categories:
     parent: verb
   component_work_action:
     parent: verb
+    explicit_frame_only: true
   maintenance_action:
     parent: component_work_action
+    selectional_roles: {theme: mechanical_component}
   component_cleaning_action:
     parent: component_work_action
   material_sufficiency_attribute:

@@ -3,6 +3,10 @@ categories:
   scheduled_activity_group:
     parent: noun
     includes: [social_group]
+  variable_scheduled_activity_group:
+    parent: scheduled_activity_group
+    includes: [variable_size_social_group]
+    notes: Scheduled activity collectives with variable membership size (excludes couple/duo/trio).
   schedule_separation_descriptor: {parent: adjective}
   scheduled_event: {parent: noun}
   scheduled_logistics_event: {parent: scheduled_event}
@@ -13,7 +17,7 @@ categories:
   scheduled_cancellation_verb: {parent: verb}
 members:
   scheduled_cancellation_verb: [cancel, cancels, canceled, cancelled]
-  scheduled_activity_group: [class, club, band]
+  variable_scheduled_activity_group: [class, club, band]
   schedule_separation_descriptor: [different, separate]
   scheduled_logistics_event: [delivery]
   scheduled_event: [game, match, lesson, session, meeting, show, fight, race, contest]

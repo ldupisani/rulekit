@@ -9,9 +9,12 @@ categories:
   visual_perception: {parent: verb}
   identity_descriptor: {parent: adjective}
   enumeration_action: {parent: verb}
-  population_removal_action: {parent: verb}
+  population_removal_action:
+    parent: verb
+    explicit_frame_only: true
   biological_removal_action:
     parent: population_removal_action
+    selectional_roles: {theme: biological_treatment_target}
     notes: Removal verbs that apply to biological organisms such as germs rather than inanimate particles.
   treatment_agent: {parent: noun}
   treatment_target: {parent: noun}
@@ -45,6 +48,15 @@ categories:
     - edible_quantity_object
     - quantity_container
     notes: Countable members of a scoped population, including people, products and containers.
+  tangible_population_member:
+    parent: population_member
+    includes:
+    - person
+    - tangible_ownable_object
+    - material_resource
+    - edible_quantity_object
+    - quantity_container
+    notes: Physical countable members of an indexed population (excludes abstract information units and vehicles).
   inventory_classification_attribute:
     parent: adjective
   rarity_attribute:

@@ -29,7 +29,6 @@ rules:
   where:
   - number_compatible: [people, collect]
   - partitive_compatible: {measure: outer, substance: item}
-  - slot_not_category: {slot: outer, cat: material_stock_unit}
   emits:
   - fact: batch_evidence
     kind: nested-population

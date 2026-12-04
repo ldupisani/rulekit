@@ -73,7 +73,7 @@ variants:
   arguments:
     scope:
     - {slot: quantifier, cat: distributive_quantifier, at_start: true}
-    - {slot: item, cat: per_item_plan_member, uncounted: true, bare: true, number: singular}
+    - {slot: item, cat: tangible_plan_member, uncounted: true, bare: true, number: singular}
     scope_ref: '{item}'
     scope_agreement: [item, need]
     exception: {slot: exception, type: number, standalone: true, value_min: 1, value_max: 1}
@@ -81,7 +81,6 @@ variants:
     exception_count: exception
     extra_guards:
     - bound_requires_category: {bound: base, bound_cat: edible_quantity_object, slot: item, cat: living_agent}
-    - slot_not_category: {slot: item, cat: abstract_information_unit}
     - distinct: [item, base]
 - id: arithmetic/all-item-requirement-with-counted-exception
   template: per-item-exception
@@ -433,7 +432,7 @@ rules:
       cat: quantity_supply_action
       bare_form: true
     - slot: amount
-      cat: quantity_container
+      cat: portable_quantity_container
       counted: true
       bare: true
     - lit: of
@@ -454,7 +453,7 @@ rules:
       cat: content_holding_verb
       finite_form: true
     - slot: inner
-      cat: quantity_container
+      cat: portable_quantity_container
       counted: true
       bare: true
     - lit: of
@@ -548,8 +547,6 @@ rules:
   - number_compatible: [who, decide]
   - number_compatible: [each, hold]
   - number_compatible: [subject, need]
-  - slot_not_category: {slot: amount, cat: storage_fixture_container}
-  - slot_not_category: {slot: inner, cat: storage_fixture_container}
   - same_category_membership:
       slots: [decide, need]
       cat: past_tense_clause_verb
@@ -960,14 +957,14 @@ rules:
       cat: distributive_quantifier
       at_start: true
     - slot: outer
-      cat: quantity_container
+      cat: portable_quantity_container
       uncounted: true
       bare: true
     - slot: hold
       cat: content_holding_verb
       finite_form: true
     - slot: inner
-      cat: quantity_container
+      cat: portable_quantity_container
       counted: true
       bare: true
     - lit: of
@@ -1000,12 +997,6 @@ rules:
   - number_compatible:
     - outer
     - hold
-  - slot_not_category:
-      slot: outer
-      cat: material_stock_unit
-  - slot_not_category:
-      slot: inner
-      cat: material_stock_unit
   - distinct:
     - outer
     - inner
@@ -1110,7 +1101,7 @@ rules:
   where:
   - number_compatible: [who, need]
   - partitive_compatible: {measure: amount, substance: resource}
-  - bound_requires_category: {bound: work, bound_cat: maintenance_action, slot: part, cat: mechanical_component}
+  - verb_roles_compatible: {verb: work, roles: {theme: [part]}, frame_categories: [component_work_action], require_declared_frame: false}
   description: Preserve a declared object, resource, application or unit ratio in one quantity plan; the
     consumer checks identity and actual use versus capacity.
   disambiguates: [work]

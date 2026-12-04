@@ -98,7 +98,7 @@ rules:
       - lit: to
         consume_skipped: true
       - slot: site
-        cat: purchase_context_site
+        cat: shopping_venue
         uncounted: true
         bare: true
         referential: true
@@ -117,7 +117,6 @@ rules:
       consume_skipped: true
   where:
   - number_compatible: [who, go]
-  - slot_not_category: {slot: site, cat: quantity_container}
   emits: []
   consumes:
   - go
