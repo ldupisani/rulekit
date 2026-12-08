@@ -6,14 +6,18 @@ rules:
     sentence:
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
     - {slot: act, cat: purchase_transaction_verb, finite_form: true}
-    - {slot: packages, cat: retail_package_measure, counted: true, bare: true}
+    - {slot: packages, cat: retail_package_measure, counted: true, bare: true, number: plural}
     - {lit: of, consume_skipped: true}
-    - {slot: goods, cat: material_resource, uncounted: true, bare: true}
+    - {slot: goods, cat: mass_quantity_noun, uncounted: true, bare: true}
     - {lit: that, consume_skipped: true}
     - {slot: be, cat: copula, finite_form: true}
     - {slot: size, cat: resource_measure_unit, counted: true, bare: true}
     - {slot: each, cat: postpositive_distributive_quantifier}
     - {lit: ., consume_skipped: true}
+  where:
+  - {number_compatible: [who, act]}
+  - {number_compatible: [packages, be]}
+  - partitive_compatible: {measure: size, substance: goods}
   satisfies: {act: [subject], be: [subject], each: [collection]}
   consumes: [who, act, packages, goods, be, size, each]
   emits:

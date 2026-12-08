@@ -330,7 +330,9 @@
     line.append(el("span", "dim", hit.label));
     if (!wordMode) line.append(categoryLink(hit.category), el("span", "dim", humanize(hit.role)));
     if (hit.type) line.append(el("code", "", hit.type));
-    if (hit.optional) line.append(el("span", "dim", "Optional"));
+    const guard = hit.unbound_guard;
+    if (guard?.runtime) line.append(el("span", "explore-tag", "Negative lookahead"));
+    else if (hit.optional) line.append(el("span", "dim", "Optional"));
     if (hit.lexical_senses?.length) line.append(el("span", "dim", hit.lexical_senses.join(" / ")));
     addSource(line, hit.source, "Position YAML");
     row.append(line);
@@ -339,7 +341,13 @@
       row.append(el("code", "explore-condition dim", Object.entries(hit.requirements)
         .map(([key, value]) => humanize(key) + (value === true ? "" : " = " + JSON.stringify(value))).join(" · ")));
     }
-    if (wordMode && hit.path) {
+    if (guard) {
+      const note = el("div", "explore-node-row dim");
+      note.append(el("span", "", guard.detail));
+      for (const source of guard.sources) addSource(note, source, "Guard YAML");
+      row.append(note);
+    }
+    if (wordMode && hit.path && !guard?.runtime) {
       const verify = el("details", "explore-verify");
       verify.append(el("summary", "", "Verify this use"));
       verify.addEventListener("toggle", () => {
@@ -366,7 +374,7 @@
 
     const traceButton = button("Check trace", () => verify(false), "primary");
     const generateButton = button("Generate example", () => verify(true));
-    const canGenerate = (hit.route === "category" || hit.route === "type" ||
+    const canGenerate = !hit.unbound_guard && (hit.route === "category" || hit.route === "type" ||
       (hit.route === "literal" && rule.kind === "pattern")) &&
       (rule.kind === "ask" || ["premise", "contextual"].includes(rule.generation)) &&
       (rule.kind === "ask" || hit.scope === "sentence");

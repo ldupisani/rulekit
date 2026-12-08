@@ -112,7 +112,7 @@ _CACHE_LOCK = RLock()
 _StructuralValues = tuple[tuple[str, tuple[str, ...]], ...]
 _FixtureCacheKey = tuple[tuple[str, ...], _StructuralValues]
 _DOMAIN_CACHE: OrderedDict[
-    tuple[str, _FixtureCacheKey, str], list["_Filler"]
+    tuple[str, _FixtureCacheKey, bool, str], list["_Filler"]
 ] = OrderedDict()
 _BOUNDARY_DOMAIN_CACHE: OrderedDict[
     tuple[str, _FixtureCacheKey, str],
@@ -616,6 +616,15 @@ def _lexical_fillers(
     return out
 
 
+@_cache_filler_domain
+def _plural_noun_fillers(reg: Registry) -> list[_Filler]:
+    return [
+        _Filler(surface=surface, identity=singular, number="plural")
+        for surface, singular in sorted(reg.plural_to_singular.items())
+        if _is_atomic_noun_surface(surface, reg)
+    ]
+
+
 def _number_fillers(reg: Registry) -> list[_Filler]:
     values = sorted(
         {
@@ -1100,15 +1109,7 @@ def _raw_domain(
     if slot_type in {"noun", "common_noun"}:
         return _lexical_fillers(reg, sense="noun")
     if slot_type in {"plural", "bare_plural", "generic_plural"}:
-        return [
-            _Filler(
-                surface=surface,
-                identity=singular,
-                number="plural",
-            )
-            for surface, singular in sorted(reg.plural_to_singular.items())
-            if _is_atomic_noun_surface(surface, reg)
-        ]
+        return _plural_noun_fillers(reg)
     if slot_type == "counted":
         return _counted_fillers(reg)
     if slot_type == "possessed":
@@ -1458,11 +1459,17 @@ def _qualify_domain(
 
 
 def _domain(
-    token: MatchToken, reg: Registry, fixtures: _Fixtures
+    token: MatchToken,
+    reg: Registry,
+    fixtures: _Fixtures,
+    *,
+    include_entity_plurals: bool = False,
 ) -> list[_Filler]:
+    include_entity_plurals = include_entity_plurals and token.type == "entity"
     key = (
         reg.fingerprint,
         fixtures.cache_key,
+        include_entity_plurals,
         # Slot names and sentence positioning affect matching, not fillers.
         token.model_dump_json(
             exclude_none=True,
@@ -1474,7 +1481,10 @@ def _domain(
         if cached is not None:
             _DOMAIN_CACHE.move_to_end(key)
             return cached
-    domain = _qualify_domain(token, _raw_domain(token, reg, fixtures), reg)
+    fillers = _raw_domain(token, reg, fixtures)
+    if include_entity_plurals:
+        fillers = [*fillers, *(replace(filler, kind="noun") for filler in _plural_noun_fillers(reg))]
+    domain = _qualify_domain(token, fillers, reg)
     with _CACHE_LOCK:
         _DOMAIN_CACHE[key] = domain
         _DOMAIN_CACHE.move_to_end(key)

@@ -32,11 +32,18 @@ forms to follow declared noun or verb morphology within the same sense. A result
 can show a literal, a candidate slot or phrase position, or a reference in a
 condition. The position and membership path link to the authored YAML.
 
+**Negative lookahead** marks a continuation that the rule checks for and
+requires to stay unbound. The position links to its guard. When only a
+generation condition requires omission, the position can still be checked
+with your own text.
+
 Use **Verify this use** with a complete sentence or question and any supporting
 context. A confirmation means the ordinary matcher captured the written form at
 that position. Shadowing and missing evidence are reported separately. Example
 generation is available for supported positions and leaves the exploration and
-review ledgers alone. An exhausted search leaves the use unconfirmed.
+review ledgers alone. Premise generation preserves the selected form and uses
+its lemma and grammatical number when choosing fillers for linked positions.
+An exhausted search leaves the use unconfirmed.
 
 Implementation: [explorer index and verification](../src/rulekit/generation/rule_explorer.py).
 Tests: [rule explorer](../tests/test_rule_explorer.py).

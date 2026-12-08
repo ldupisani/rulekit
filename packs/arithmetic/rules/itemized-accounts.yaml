@@ -313,6 +313,7 @@ templates:
       - cat: price_quote_participle
         present_participle: true
         slot: cost
+      quote_constraints: []
       satisfaction:
         cost:
         - subject
@@ -377,6 +378,7 @@ templates:
       where:
       - {parameter: subject.constraints}
       - {parameter: introduction_constraints}
+      - {parameter: quote_constraints}
       satisfies:
         parameter: satisfaction
 variants:
@@ -705,6 +707,8 @@ variants:
     - cat: price_verb
       finite_form: true
       slot: cost
+    quote_constraints: &relative_price_agreement
+    - number_compatible: [count, cost]
     satisfaction: &relative_price_roles
       cost:
       - subject
@@ -758,6 +762,7 @@ variants:
     population_operands: [group]
     subject: *counted_purchase_item
     quote: *relative_price_clause
+    quote_constraints: *relative_price_agreement
     satisfaction: {order: [subject], cost: [subject], each: [collection]}
 - id: arithmetic/group-purchase-priced-item-total
   template: itemized-price-quote
@@ -769,6 +774,7 @@ variants:
     population_operands: [group]
     subject: *counted_purchase_item
     quote: *relative_price_clause
+    quote_constraints: *relative_price_agreement
     ending: &whole_line [{lit: in}, {lit: total}]
     pricing: &line_price {quantity: null, total: price, unit: null}
     satisfaction: {order: [subject], cost: [subject]}
@@ -779,6 +785,7 @@ variants:
     introduction_constraints: &after_price [{preceding_verb_category: {slot: count, cat: price_verb}}]
     subject: *counted_purchase_item
     quote: *relative_price_clause
+    quote_constraints: *relative_price_agreement
     satisfaction: *relative_price_roles
 - id: arithmetic/coordinated-relative-price-item-total
   template: itemized-price-quote
@@ -787,6 +794,7 @@ variants:
     introduction_constraints: *after_price
     subject: *counted_purchase_item
     quote: *relative_price_clause
+    quote_constraints: *relative_price_agreement
     ending: *whole_line
     pricing: *line_price
     satisfaction: {cost: [subject]}
@@ -843,6 +851,7 @@ variants:
     ending: []
     pricing: *line_price
     quote: *relative_price_clause
+    quote_constraints: *relative_price_agreement
     satisfaction: {cost: [subject]}
     subject: *singular_serving
 ask_variants:

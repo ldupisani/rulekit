@@ -558,7 +558,7 @@ def test_boundary_mode_survives_retest_and_review_without_counting_coverage(
 def test_gsm8k_generation_fixtures_make_every_premise_rule_available() -> None:
     availability = list_rule_availability(load_project(Path("projects/gsm8k")))
 
-    assert len(availability) == 1225
+    assert len(availability) == 1226
     blocked = {
         rule.id: rule for rule in availability if not rule.supported
     }
@@ -1587,7 +1587,8 @@ def test_aggregate_generation_respects_marker_constraints() -> None:
     assert availability["arithmetic/group-total-leading-marker"].supported
     assert availability["arithmetic/existential-premise-total"].supported
     assert availability["arithmetic/group-total-of-age"].supported
-    assert availability["arithmetic/group-total-trailing"].supported
+    assert availability["arithmetic/group-total-trailing"].generation == "reader-only"
+    assert not availability["arithmetic/group-total-trailing"].supported
 
     members = {"altogether", "combined", "together", "total"}
     for surface in sorted(members):

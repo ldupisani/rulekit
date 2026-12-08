@@ -59,6 +59,11 @@ templates:
           bound_cat: person
           slot: owner
           cat: animate_possessive_determiner
+      - bound_requires_category:
+          bound: who
+          bound_cat: organization
+          slot: owner
+          cat: impersonal_possessive_reference
       - parameter: constraints
       emits:
       - fact: batch_evidence

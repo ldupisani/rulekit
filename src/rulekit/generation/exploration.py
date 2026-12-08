@@ -513,6 +513,75 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
                         return False
             return True
 
+        required_slots = {
+            token.slot
+            for _, token, optional_ancestors in leaves
+            if token.slot is not None and not optional_ancestors
+        }
+        partitive_requirements = tuple(
+            pred.partitive_compatible
+            for pred in rule.where
+            if pred.partitive_compatible is not None
+        )
+        partitive_slots = {
+            slot
+            for compat in partitive_requirements
+            for slot in (compat.measure, compat.substance)
+        }
+        partitive_identity_domains = {
+            name: tuple(
+                dict.fromkeys(
+                    cand.identity
+                    for cand in _domain(
+                        tokens_by_slot[name], project.registry, fixtures
+                    )
+                    if _outside_categories(
+                        cand, absent_categories, project.registry
+                    )
+                    and _outside_slot_categories(
+                        cand,
+                        name,
+                        slot_category_exclusions,
+                        project.registry,
+                    )
+                )
+            )
+            for name in partitive_slots
+            if name in tokens_by_slot
+        }
+
+        def partitive_assignment_extends(slot_name: str, filler: Any) -> bool:
+            for compat in partitive_requirements:
+                if (
+                    slot_name == compat.measure
+                    and compat.substance in required_slots
+                    and compat.substance in partitive_identity_domains
+                ):
+                    if not any(
+                        project.registry.partitive_applies_to(
+                            filler.identity, substance_id
+                        )
+                        for substance_id in partitive_identity_domains[
+                            compat.substance
+                        ]
+                    ):
+                        return False
+                elif (
+                    slot_name == compat.substance
+                    and compat.measure in required_slots
+                    and compat.measure in partitive_identity_domains
+                ):
+                    if not any(
+                        project.registry.partitive_applies_to(
+                            measure_id, filler.identity
+                        )
+                        for measure_id in partitive_identity_domains[
+                            compat.measure
+                        ]
+                    ):
+                        return False
+            return True
+
         def preceding_possessive_state(idx: int) -> tuple[bool, bool]:
             if idx <= 0:
                 return False, False
@@ -587,11 +656,12 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
                 or any(token.slot in slots for slots in compat.roles.values())
                 for compat in verb_selectional_requirements
             )
+            partitive = token.slot in partitive_slots
             needs_ref_filter = bool(token.referential)
             can_be_poss, must_be_poss = (
                 preceding_possessive_state(token_index) if needs_ref_filter else (False, False)
             )
-            if not (absent_categories or exclusions or measure or membership or selectional or needs_ref_filter):
+            if not (absent_categories or exclusions or measure or membership or selectional or partitive or needs_ref_filter):
                 # Hold the domain alongside its grouping so an evicted list's
                 # identity cannot be reused during this build.
                 key = id(domain)
@@ -610,6 +680,7 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
                     and (not measure or measure_assignment_extends(token.slot, filler))
                     and (not membership or category_membership_assignment_extends(token.slot, filler))
                     and (not selectional or selectional_assignment_extends(token.slot, filler))
+                    and (not partitive or partitive_assignment_extends(token.slot, filler))
                     and (not needs_ref_filter or reference_form_reachable(token, filler, can_be_poss, must_be_poss))
                 )
             catalog_entries.extend(

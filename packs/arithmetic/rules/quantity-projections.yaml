@@ -67,17 +67,21 @@ rules:
     - opt: [{lit: up}]
     - {slot: all, cat: group_total_quantifier}
     - opt: [{lit: of}]
-    - {slot: owner, cat: possessive_determiner}
+    - {slot: owner, cat: third_person_animate_possessive_determiner}
     - {slot: money, cat: mass_currency_noun, uncounted: true}
     - {lit: because}
     - {slot: actor, cat: clause_subject_personal_pronoun}
     - {slot: want, cat: finite_infinitival_goal_predicate, finite_form: true}
     - {slot: inf, cat: infinitival_marker}
     - {slot: buy, cat: purchase_transaction_verb, bare_form: true}
-    - {slot: item, cat: inventory_item, uncounted: true}
+    - {slot: item, cat: inventory_item, uncounted: true, referential: true}
     - {lit: for}
     - {slot: price, cat: currency_unit, counted: true, bare: true}
     - {lit: '.', consume_skipped: true}
+  where:
+  - {number_compatible: [who, save]}
+  - {number_compatible: [actor, want]}
+  - {number_compatible: [who, actor]}
   references: {owner: who, actor: who}
   consumes: [save, want, buy, price]
   satisfies: {save: [subject, dobj], all: [collection], want: [subject], inf: [object], buy: [subject, dobj]}

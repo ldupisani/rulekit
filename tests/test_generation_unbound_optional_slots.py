@@ -12,6 +12,7 @@ from rulekit.generation import (
     list_rule_availability,
 )
 from rulekit.generation.exploration import exploration_status
+from rulekit.generation.rule_explorer import ExploreIndex, ExploreUseInput
 from rulekit.generation.sample import (
     _flat_sentence,
     _unbound_optional_paths,
@@ -154,6 +155,21 @@ rules:
       - fact: atom
         entity: tail
         pred: sampled
+
+  - id: invented/generation-unbound
+    phase: read
+    match:
+      sentence:
+        - {lit: sample}
+        - opt:
+            - {lit: beyond}
+            - {slot: tail, type: noun}
+    generation_where:
+      - unbound: [tail]
+    emits:
+      - fact: atom
+        entity: base
+        pred: sampled
 """
     )
 
@@ -269,14 +285,68 @@ def test_nested_unbound_omits_only_the_nearest_branch_and_filters_probes(
     assert [row.binding for row in optional_rows] == ["included", "omitted"]
     assert "negative-lookahead branch" in optional_rows[1].reason
     assert set(fillers) == {"prefix"}
-    with pytest.raises(GenerationError, match="requires 'tail' to remain unbound"):
+    with pytest.raises(GenerationError, match=r"^requested binding requires .*'tail' to remain unbound"):
         generate_candidate(
             project,
             rule_id="invented/nested-unbound",
             seed=73,
-            max_attempts=2,
             locked_bindings={"tail": "tail"},
         )
+
+
+def test_explorer_distinguishes_unbound_guard_from_a_usable_optional_position(tmp_path):
+    _write_invented_project(tmp_path)
+    explorer = ExploreIndex(load_project(tmp_path))
+
+    def find_use(word, rule_id):
+        results = explorer.word(word, include_forms=False, kind="pattern", offset=0, limit=20)
+        rule = next(rule for rule in results["rules"] if rule["id"] == rule_id)
+        [position] = rule["positions"]
+        return position, {
+            "fingerprint": results["fingerprint"], "rule_id": rule_id,
+            "scope": position["scope"], "path": position["path"],
+            "route": position["route"], "word": position["spelling"], "seed": 73,
+        }
+
+    nested = "invented/nested-unbound"
+    prefix, prefix_request = find_use("prefix", nested)
+    assert "unbound_guard" not in prefix
+    confirmed = explorer.check_use(ExploreUseInput(**prefix_request))
+    assert confirmed["status"] == "confirmed"
+    assert confirmed["bindings"] == ["prefix"]
+
+    for word in ("tail", "beyond"):
+        blocked, blocked_request = find_use(word, nested)
+        guard = blocked["unbound_guard"]
+        assert guard["slots"] == ("tail",)
+        assert guard["runtime"] is True
+        assert guard["sources"][0]["kind"] == "rule-where"
+        assert explorer.check_use(ExploreUseInput(**blocked_request)) == {
+            "status": "unavailable", "detail": guard["detail"], "fingerprint": explorer.fingerprint,
+        }
+
+    generation_only, request = find_use("tail", "invented/generation-unbound")
+    guard = generation_only["unbound_guard"]
+    assert guard["runtime"] is False
+    assert explorer.check_use(ExploreUseInput(**request))["status"] == "unavailable"
+    manual = explorer.check_use(ExploreUseInput(**request, text="Sample beyond tail."))
+    assert manual["status"] == "confirmed"
+
+
+def test_coursework_is_only_a_guard_position_in_anaphoric_multiplier_many():
+    explorer = ExploreIndex(load_project(CURATED))
+    rule_id = "arithmetic/anaphoric-multiplier-standard-many"
+    results = explorer.word("coursework", include_forms=False, kind="pattern", offset=0, limit=3000)
+    rule = next(rule for rule in results["rules"] if rule["id"] == rule_id)
+    [position] = rule["positions"]
+    assert position["slot"] == "direct_std_seen"
+    assert position["unbound_guard"]["runtime"] is True
+    result = explorer.check_use(ExploreUseInput(
+        fingerprint=results["fingerprint"], rule_id=rule_id, scope=position["scope"],
+        path=position["path"], route=position["route"], word=position["spelling"], seed=42,
+    ))
+    assert result["status"] == "unavailable"
+    assert "requires 'direct_std_seen' to remain unbound" in result["detail"]
 
 
 def test_unbound_required_slot_remains_honestly_blocked(

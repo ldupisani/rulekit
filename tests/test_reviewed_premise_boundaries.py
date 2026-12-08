@@ -2384,3 +2384,104 @@ def test_batch11_fixed_rules_boundaries_and_generation(reg) -> None:
         cand = generate_candidate(project, rule_id=rule_id, seed=111, generation_mode="strict")
         assert cand.target_status == "matched", (rule_id, cand.sentence)
         assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)
+
+
+def test_batch12_fixed_rules_boundaries_and_generation(reg) -> None:
+    from rulekit.generation.sample import generate_candidate
+
+    cases = [
+        (
+            "arithmetic/counterpart-cohort-membership",
+            "The other crowd had 1 bodyguard.",
+            ["Other crowd had 1 bodyguard."],
+        ),
+        (
+            "arithmetic/group-total-of",
+            "A total of 10 limbs.",
+            ["Total of 10 limbs."],
+        ),
+        (
+            "arithmetic/closing-account-progress-past-relative",
+            "In all, the captain sorted 17 cartridges by the end of last week.",
+            ["In all, the captain sorts 17 cartridges by the end of last week."],
+        ),
+        (
+            "arithmetic/event-entry-screening",
+            "The senior is checking id to get into the movie.",
+            [
+                "The senior is checking id to gets into the movie.",
+                "The senior is checking id to get into movie.",
+            ],
+        ),
+        (
+            "arithmetic/return-journey-schedule",
+            "The baker bikes to and from school twice a semester.",
+            ["The baker bikes to and from school quadruple a semester."],
+        ),
+        (
+            "arithmetic/all-savings-priced-intention",
+            "The seller saved all her cash because she hoped to buy a frame for 17 pounds sterling.",
+            ["The seller saved all her cash because she hoped to buy frame for 17 pounds sterling."],
+        ),
+        (
+            "arithmetic/group-purchase-priced-item",
+            "19 teachers bought 50 footballs that cost 12 pounds sterling each.",
+            ["19 teachers bought 50 footballs that costs 12 pounds sterling each."],
+        ),
+        (
+            "arithmetic/deposit-owned-proceeds",
+            "The company deposits 50 pounds sterling from its profit into its account.",
+            [
+                "The company deposit 50 pounds sterling from its profit into its account.",
+                "The company deposits 50 pounds sterling from his profit into his account.",
+            ],
+        ),
+        (
+            "arithmetic/measured-packaged-purchase",
+            "The guardian buys 70 cartons of flour that are 17 oz each.",
+            [
+                "The guardian buy 70 cartons of flour that are 17 oz each.",
+                "The guardian buys 70 cartons of pancake that are 17 oz each.",
+                "The guardian buys 1 carton of flour that is 17 oz each.",
+            ],
+        ),
+        (
+            "arithmetic/three-work-activities",
+            "By raking, mowing and shovelling the driveway.",
+            [],
+        ),
+    ]
+    for rule_id, good, bads in cases:
+        assert rule_id in _matched_rules(good, reg), (rule_id, good)
+        for bad in bads:
+            assert rule_id not in _matched_rules(bad, reg), (rule_id, bad)
+
+    project = load_project(Path("projects/curated"))
+    for rule_id in (
+        "arithmetic/counterpart-cohort-membership",
+        "arithmetic/group-total-of",
+        "arithmetic/closing-account-progress-relative",
+        "arithmetic/closing-account-progress-past-relative",
+        "arithmetic/event-entry-screening",
+        "arithmetic/return-journey-schedule",
+        "arithmetic/all-savings-priced-intention",
+        "arithmetic/group-purchase-priced-item",
+        "arithmetic/deposit-owned-proceeds",
+        "arithmetic/measured-packaged-purchase",
+        "arithmetic/three-work-activities",
+    ):
+        cand = generate_candidate(project, rule_id=rule_id, seed=122, generation_mode="strict")
+        assert cand.target_status == "matched", (rule_id, cand.sentence)
+        assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)
+
+    # Workbench exploration probe filtering respects partitive_compatible
+    from rulekit.generation.workbench import GenerationWorkbench
+
+    wb = GenerationWorkbench(Path("projects/curated"))
+    wb_cand = wb.generate_candidate(
+        rule_id="arithmetic/measured-packaged-purchase",
+        seed=77712,
+        generation_mode="strict",
+    )
+    assert wb_cand["target_status"] == "matched", wb_cand["sentence"]
+    assert not wb_cand["deficiencies"], (wb_cand["deficiencies"], wb_cand["sentence"])

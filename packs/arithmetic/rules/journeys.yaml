@@ -56,7 +56,7 @@ templates:
           - {lit: to}
           - {lit: and}
           - {lit: from}
-          - {slot: destination, cat: journey_destination, uncounted: true, bare: true}
+          - {slot: destination, cat: journey_destination, uncounted: true, bare: true, referential: true, bare_reference_category: bare_journey_destination, determinerless_category: determinerless_journey_destination}
           - {slot: count, type: multiplier}
           - {lit: a, consume_skipped: true}
           - {slot: period, cat: duration_measure, uncounted: true, bare: true}
@@ -64,6 +64,7 @@ templates:
           - {lit: '.', consume_skipped: true}
       where:
         - {number_compatible: [who, action]}
+        - {slot_not_category: {slot: count, cat: predeterminer_multiplier}}
         - {parameter: extra_where}
       satisfies: {parameter: satisfaction}
       consumes: {parameter: numeric_slots}
@@ -123,23 +124,26 @@ variants:
     arguments:
       mode_tokens: &vehicle_finite
         - {slot: action, cat: journey_vehicle_verb, finite_form: true}
-        - {slot: owner, cat: possessive_determiner}
+        - {slot: owner, cat: third_person_animate_possessive_determiner}
         - {slot: vehicle, cat: journey_vehicle, uncounted: true, number: singular}
       mode: '{vehicle}'
       satisfaction: {owner: [refers]}
   - id: arithmetic/conjoined-return-journey-schedules
     template: return-journey
     arguments:
-      extra_where: [{distinct: [action, vehicle2]}]
+      extra_where:
+        - {distinct: [action, vehicle2]}
+        - {number_compatible: [who, action2]}
+        - {slot_not_category: {slot: count2, cat: predeterminer_multiplier}}
       tail:
         - {lit: and}
         - {slot: action2, cat: journey_vehicle_verb, finite_form: true}
-        - {slot: owner2, cat: possessive_determiner}
+        - {slot: owner2, cat: third_person_animate_possessive_determiner}
         - {slot: vehicle2, cat: journey_vehicle, uncounted: true, number: singular}
         - {lit: to}
         - {lit: and}
         - {lit: from}
-        - {slot: destination2, cat: journey_destination, uncounted: true, bare: true}
+        - {slot: destination2, cat: journey_destination, uncounted: true, bare: true, referential: true, bare_reference_category: bare_journey_destination, determinerless_category: determinerless_journey_destination}
         - {slot: count2, type: multiplier}
         - {lit: a, consume_skipped: true}
         - {slot: period2, cat: duration_measure, uncounted: true, bare: true}
@@ -150,7 +154,10 @@ variants:
   - id: arithmetic/conjoined-return-vehicle-journey-schedules
     template: return-journey
     arguments:
-      extra_where: [{distinct: [vehicle, action2]}]
+      extra_where:
+        - {distinct: [vehicle, action2]}
+        - {number_compatible: [who, action2]}
+        - {slot_not_category: {slot: count2, cat: predeterminer_multiplier}}
       mode_tokens: *vehicle_finite
       mode: '{vehicle}'
       tail:
@@ -159,7 +166,7 @@ variants:
         - {lit: to}
         - {lit: and}
         - {lit: from}
-        - {slot: destination2, cat: journey_destination, uncounted: true, bare: true}
+        - {slot: destination2, cat: journey_destination, uncounted: true, bare: true, referential: true, bare_reference_category: bare_journey_destination, determinerless_category: determinerless_journey_destination}
         - {slot: count2, type: multiplier}
         - {lit: a, consume_skipped: true}
         - {slot: period2, cat: duration_measure, uncounted: true, bare: true}

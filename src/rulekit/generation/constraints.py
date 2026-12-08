@@ -20,6 +20,7 @@ from ..data.project import Project
 from ..data.registry import Registry
 from ..data.schemas import (
     AdverbVerbCompatibilityPredicate,
+    AskRule,
     AttributeCompatibilityPredicate,
     MatchToken,
     PatternRule,
@@ -148,16 +149,25 @@ def _outside_slot_categories(
 
 
 def _unbound_optional_paths(
-    rule: PatternRule,
+    rule: PatternRule | AskRule,
     tokens: list[MatchToken],
+    *,
+    include_generation: bool = True,
 ) -> dict[tuple[int, ...], tuple[str, ...]]:
     """Map each forced-omitted optional branch to its sentinel slots."""
 
+    predicates = (
+        _generation_predicates(rule)
+        if include_generation and isinstance(rule, PatternRule)
+        else rule.where
+    )
     names = {
         name
-        for pred in _generation_predicates(rule)
+        for pred in predicates
         for name in (pred.unbound or ())
     }
+    if not names:
+        return {}
     grouped: dict[tuple[int, ...], list[str]] = {}
     for _, token, optional_ancestors in _leaf_tokens(tokens):
         if token.slot not in names or not optional_ancestors:
@@ -409,7 +419,7 @@ def _resolve_locked_fillers(
             filler
             for _, token, _ in _leaf_tokens(tokens)
             if token.slot == slot_name
-            for filler in _domain(token, reg, fixtures)
+            for filler in _domain(token, reg, fixtures, include_entity_plurals=True)
             if (
                 surface is None
                 or filler.surface.casefold() == surface.casefold()
@@ -1439,12 +1449,15 @@ def _allowed_fillers(
             ],
         ]
 
+    # Exact locks are known even when their token follows this one. Reuse the
+    # lock's lemma and agreement features while leaving linked surfaces free.
+    known_bindings = locked_fillers | chosen if locked_fillers else chosen
     required_identities = {
-        chosen[name].identity
+        known_bindings[name].identity
         for group in same_groups
         if token.slot in group
         for name in group
-        if name in chosen
+        if name != token.slot and name in known_bindings
     }
     required_surfaces = {
         chosen[name].surface.casefold()
@@ -1460,22 +1473,28 @@ def _allowed_fillers(
         for name in group
         if name in chosen
     }
+    # An identity-only lock can still choose any of the lemma's inflections.
+    number_bindings = chosen
+    if locked_bindings:
+        number_bindings = {
+            name: locked_fillers[name] for name in locked_bindings.keys() & locked_fillers.keys()
+        } | chosen
     required_numbers = {
-        chosen[name].number
+        number_bindings[name].number
         for group in same_number_groups
         if token.slot in group
         for name in group
-        if name in chosen and chosen[name].number is not None
+        if name != token.slot and name in number_bindings and number_bindings[name].number is not None
     }
     needs_number = any(
         token.slot in group for group in same_number_groups
     )
     compatible_numbers = {
-        chosen[name].number
+        number_bindings[name].number
         for group in number_compatible_groups
         if token.slot in group
         for name in group
-        if name in chosen and chosen[name].number is not None
+        if name != token.slot and name in number_bindings and number_bindings[name].number is not None
     }
     preceding_is_possessive = bool(chosen) and reg.word_in_category(
         next(reversed(chosen.values())).surface.casefold(),
@@ -1564,7 +1583,12 @@ def _allowed_fillers(
             target = value(target_name)
             if target is None:
                 continue
-            forms = []
+            target_form = getattr(
+                reg.lexicon.get(target.surface.casefold()),
+                "anaphoric_form",
+                None,
+            )
+            forms = [target.surface] if target_form is not None else []
             for source, target_slot in reference_bindings:
                 if target_slot != target_name or (known := value(source)) is None:
                     continue
@@ -1573,9 +1597,43 @@ def _allowed_fillers(
                         return False
                 else:
                     forms.append(known.surface)
-            number = "singular" if target.kind == "name" else target.number
-            if forms and not anaphoric_forms_agree(forms, number, reg):
+            if target.kind == "name":
+                candidate_numbers: tuple[str | None, ...] = ("singular",)
+            elif target.number is not None:
+                candidate_numbers = (target.number,)
+            elif target_form is not None:
+                candidate_numbers = tuple(target_form.referent_numbers)
+            else:
+                candidate_numbers = (None,)
+            if forms and not any(
+                anaphoric_forms_agree(forms, num, reg)
+                for num in candidate_numbers
+            ):
                 return False
+            if token.slot == target_name and target_form is not None:
+                for source, target_slot in reference_bindings:
+                    if target_slot != target_name or value(source) is not None:
+                        continue
+                    source_token = tokens_by_slot.get(source)
+                    if source not in active_slots or source_token is None:
+                        continue
+                    if not any(
+                        any(
+                            anaphoric_forms_agree(
+                                [*forms, candidate.surface], num, reg
+                            )
+                            for num in candidate_numbers
+                        )
+                        for candidate in candidate_domain(source_token)
+                        if _outside_categories(candidate, absent_categories, reg)
+                        and _outside_slot_categories(
+                            candidate,
+                            source,
+                            slot_category_exclusions,
+                            reg,
+                        )
+                    ):
+                        return False
         return True
 
     def satisfies_required_type(
@@ -2495,7 +2553,7 @@ def _allowed_fillers(
         for filler in domain
         if (
             not required_identities
-            or filler.identity in required_identities
+            or (len(required_identities) == 1 and filler.identity in required_identities)
         )
         and (
             not required_surfaces
@@ -2503,11 +2561,11 @@ def _allowed_fillers(
         )
         and filler.identity not in forbidden_identities
         and (not needs_number or filler.number is not None)
-        and (not required_numbers or filler.number in required_numbers)
+        and (not required_numbers or (len(required_numbers) == 1 and filler.number in required_numbers))
         and (
             filler.number is None
             or not compatible_numbers
-            or filler.number in compatible_numbers
+            or (len(compatible_numbers) == 1 and filler.number in compatible_numbers)
         )
         and (
             filler.reference_form is None

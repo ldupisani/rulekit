@@ -90,6 +90,9 @@ categories:
     parent: relative_period_attribute
     attrs:
       relative_period_offset: 1
+  nonpast_relative_period_attribute:
+    parent: relative_period_attribute
+    notes: Current or future relative period modifiers ('current', 'next') compatible with non-past finite verbs.
   deictic_relative_period_attribute:
     parent: relative_period_attribute
     notes: Deictic relative period modifiers ('last', 'next') idiomatic without a definite article ('last week', 'next month').
@@ -198,6 +201,9 @@ members:
   current_relative_period_attribute:
   - current
   future_relative_period_attribute:
+  - next
+  nonpast_relative_period_attribute:
+  - current
   - next
   deictic_relative_period_attribute:
   - last

@@ -79,6 +79,7 @@ rules:
     sentence:
     - {slot: source, cat: population_enclosure, uncounted: true, referential: true, at_start: true}
     - {slot: hold, cat: container_content_state_verb, finite_form: true}
+    - {lit: a, consume_skipped: true}
     - {slot: combined, cat: prenominal_group_total_marker}
     - {slot: total, cat: aggregate}
     - {lit: of}

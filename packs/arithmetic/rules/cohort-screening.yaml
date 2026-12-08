@@ -91,10 +91,12 @@ rules:
     - {slot: check, cat: screening_activity, present_participle: true}
     - {slot: document, cat: screening_document, uncounted: true}
     - {lit: to, consume_skipped: true}
-    - {slot: enter, cat: entry_motion_action}
+    - {slot: enter, cat: entry_motion_action, bare_form: true}
     - {lit: into, consume_skipped: true}
-    - {slot: site, cat: entry_event, uncounted: true}
+    - {slot: site, cat: entry_event, uncounted: true, referential: true}
     - {lit: ., consume_skipped: true}
+  where:
+  - number_compatible: [who, be]
   satisfies:
     be: [subject]
     check: [subject]

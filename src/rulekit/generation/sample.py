@@ -150,6 +150,11 @@ from .explain import (  # noqa: F401
     _explain_candidate,
 )
 
+
+class _OptionalBindingConflict(GenerationError):
+    """Requested structure contradicts an omitted branch before sampling."""
+
+
 def _realize(
     rule: PatternRule,
     reg: Registry,
@@ -237,6 +242,16 @@ def _realize(
     locked_fillers = _resolve_locked_fillers(
         seq, reg, fixtures, locked_bindings, identity_bindings
     )
+    # The default entity sampler favors singulars. A focused lock can require
+    # a declared plural entity either directly or through number agreement.
+    plural_locks = {
+        name for name, filler in locked_fillers.items()
+        if name in locked_bindings and filler.number == "plural"
+    }
+    plural_entity_slots = set(locked_bindings) | set(identity_bindings)
+    for group in (*same_number_groups, *number_compatible_groups):
+        if group & plural_locks:
+            plural_entity_slots.update(group)
     entity_owner_distinctions = _entity_owner_distinctions(rule)
     chosen: dict[str, _Filler] = {}
     surfaces: list[str] = []
@@ -333,11 +348,12 @@ def _realize(
     conflicting_paths = forced_optional_paths & forced_omitted_paths
     if conflicting_paths:
         path = min(conflicting_paths)
-        names = ", ".join(repr(name) for name in unbound_optional_paths[path])
-        raise GenerationError(
-            f"requested binding requires optional branch {path}, but "
+        names = ", ".join(repr(name) for name in unbound_optional_paths.get(path, ()))
+        reason = (
             f"where requires {names} to remain unbound"
+            if names else "the generation constraints require the branch to be omitted"
         )
+        raise _OptionalBindingConflict(f"requested binding requires optional branch {path}, but {reason}")
 
     path_presence_group = {
         path: group_no
@@ -433,7 +449,9 @@ def _realize(
         if boundary_slot is not None and token.slot == boundary_slot:
             domain = boundary_domains[boundary_slot][0]
         else:
-            domain = _domain(token, reg, fixtures)
+            domain = _domain(
+                token, reg, fixtures, include_entity_plurals=token.slot in plural_entity_slots,
+            )
         # Exact numeric locks are structural values, not lexicon entries. Add
         # the requested scalar to the ordinary bounded domain and let the same
         # token qualifier enforce integer/range/fraction constraints. This is
@@ -1422,6 +1440,8 @@ def generate_candidate(
                 generation_mode=generation_mode,
                 structural_target=structural_target,
             )
+        except _OptionalBindingConflict:
+            raise
         except GenerationError as exc:
             last_realization_error = exc
             failure_causes[str(exc)] += 1

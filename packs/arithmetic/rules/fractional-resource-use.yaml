@@ -77,7 +77,7 @@ variants:
       context: &fractional_opening_stock_context
         before: &measured_stock_supporting_sentences
           - sentence:
-              - {slot: context_actor, type: name}
+              - {slot: context_actor, type: entity, common_noun_cat: resource_user, referential: true, bare: true}
               - {slot: context_acquire, cat: acquire, finite_form: true}
               - {slot: context_amount, cat: mass_unit, counted: true, bare: true}
               - {lit: of}

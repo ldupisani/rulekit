@@ -544,7 +544,8 @@ TOOLS: tuple[_ToolSpec, ...] = (
         description=(
             "Find candidate uses of a word or lexical phrase across loaded patterns and asks, including "
             "rules that lack generation support. Returns positions, lexical routes, conditions, and YAML "
-            "sources. Use explore_verify_use to check a position in context."
+            "sources. An unbound_guard explains why a branch must be omitted. Use explore_verify_use "
+            "to check a position in context."
         ),
         input_model=_ExploreWordInput,
         handler=_explore_word_handler,

@@ -21,6 +21,7 @@ from ..kernel.numbers import annotate_numbers
 from ..kernel.patterns import _slot_ok
 from ..kernel.senses import annotate_senses, noun_form_senses
 from ..kernel.tokenize import tokenize
+from .constraints import _unbound_optional_paths
 from .fillers import _leaf_tokens
 
 Rule = PatternRule | AskRule
@@ -100,11 +101,33 @@ def fold_form(word: str) -> str:
 
 
 @dataclass(frozen=True)
+class UnboundGuard:
+    slots: tuple[str, ...]
+    runtime: bool
+    sources: tuple[SourceRef, ...]
+
+    @property
+    def detail(self) -> str:
+        scope = "The rule" if self.runtime else "Example generation"
+        slots = ", ".join(repr(name) for name in self.slots)
+        return f"{scope} requires {slots} to remain unbound, so this branch must be omitted."
+
+    def to_json(self) -> dict:
+        return {
+            "slots": self.slots,
+            "runtime": self.runtime,
+            "detail": self.detail,
+            "sources": [source.to_json() for source in self.sources],
+        }
+
+
+@dataclass(frozen=True)
 class Position:
     scope: str
     path: tuple[int, ...]
     token: MatchToken
     optional: bool
+    unbound_guard: UnboundGuard | None = None
 
     @property
     def categories(self) -> dict[str, str | list[str]]:
@@ -128,10 +151,13 @@ class CategoryUse:
     position: Position | None = None
 
     def to_json(self) -> dict:
-        return {
+        result = {
             "category": self.category, "label": self.label, "role": self.role,
             "source": _source(self.source),
         }
+        if self.position and self.position.unbound_guard:
+            result["unbound_guard"] = self.position.unbound_guard.to_json()
+        return result
 
 
 def _position_label(position: Position) -> str:
@@ -166,8 +192,15 @@ class ExploreIndex:
         for rule in self.rules.values():
             positions = []
             for scope, tokens in rule.match.items():
+                runtime_omissions = _unbound_optional_paths(rule, tokens, include_generation=False)
+                generation_omissions = (
+                    _unbound_optional_paths(rule, tokens)
+                    if isinstance(rule, PatternRule) and rule.generation_where
+                    else runtime_omissions
+                )
                 for path, token, parents in _leaf_tokens(tokens):
-                    position = Position(scope, path, token, bool(parents))
+                    guard = self._unbound_guard(rule, parents, runtime_omissions, generation_omissions)
+                    position = Position(scope, path, token, bool(parents), guard)
                     positions.append(position)
                     self.literals.update(token.lit_options)
                     for field, values in position.categories.items():
@@ -196,6 +229,30 @@ class ExploreIndex:
             | {sense for entry in reg.lexicon.values() for sense in entry.senses}
         )
         self.relationships = self._relationships()
+
+    def _unbound_guard(
+        self, rule: Rule, parents: tuple[tuple[int, ...], ...],
+        runtime_omissions: dict[tuple[int, ...], tuple[str, ...]],
+        generation_omissions: dict[tuple[int, ...], tuple[str, ...]],
+    ) -> UnboundGuard | None:
+        runtime_slots = tuple(dict.fromkeys(
+            slot for parent in parents for slot in runtime_omissions.get(parent, ())
+        ))
+        if runtime_slots:
+            refs = (
+                self.project.source_index.rule_where.get((rule.id, number))
+                for number, predicate in enumerate(rule.where)
+                if any(slot in runtime_slots for slot in (predicate.unbound or ()))
+            )
+            return UnboundGuard(runtime_slots, True, tuple(dict.fromkeys(ref for ref in refs if ref)))
+
+        generation_slots = tuple(dict.fromkeys(
+            slot for parent in parents for slot in generation_omissions.get(parent, ())
+        ))
+        if generation_slots:
+            source = self.rule_source(rule)
+            return UnboundGuard(generation_slots, False, (source,) if source else ())
+        return None
 
     def position_source(self, rule: Rule, position: Position) -> SourceRef | None:
         sources = self.project.source_index
@@ -485,6 +542,8 @@ class ExploreIndex:
                 "slot", "cat", "type", "lit", "opt",
             }),
         }
+        if position.unbound_guard:
+            base["unbound_guard"] = position.unbound_guard.to_json()
         if token.lit is not None:
             if form in token.lit_options:
                 yield {**base, "route": "boundary" if token.lookahead else "literal",
@@ -662,6 +721,8 @@ def verify_use(
     catalog: ExploreIndex, rule: Rule, position: Position, hit: dict, text: str,
     reference_year: int | None,
 ) -> dict:
+    if position.unbound_guard and position.unbound_guard.runtime:
+        return {"status": "unavailable", "detail": position.unbound_guard.detail}
     from ..kernel.engine import solve
     from ..kernel.patterns import match_ask, subsumes, trace_pattern_positions
 
@@ -716,6 +777,8 @@ def generate_use(
     catalog: ExploreIndex, rule: Rule, position: Position, hit: dict,
     seed: int, reference_year: int | None,
 ) -> dict:
+    if position.unbound_guard:
+        return {"status": "unavailable", "detail": position.unbound_guard.detail}
     from .ask_generation import generate_ask_scenario, list_ask_availability
     from .fillers import _domain, _load_fixtures, _token_nodes
     from .sample import GenerationError, generate_candidate, list_rule_availability
@@ -745,7 +808,9 @@ def generate_use(
             structure = f"optional:{parent}:included"
     else:
         token = position.token
-        domain = _domain(token, project.registry, _load_fixtures(project.root))
+        domain = _domain(
+            token, project.registry, _load_fixtures(project.root), include_entity_plurals=not is_ask,
+        )
         lemmas = set(_lexical_senses(form, project.registry).values())
         compatible = sorted({
             filler.surface for filler in domain
@@ -768,7 +833,7 @@ def generate_use(
         else:
             candidate = generate_candidate(
                 project, rule_id=rule.id, seed=seed, locked_bindings=locks,
-                structural_target=structure, max_attempts=12,
+                structural_target=structure,
             )
             text = " ".join((*candidate.context_before, candidate.sentence, *candidate.context_after))
     except GenerationError as exc:

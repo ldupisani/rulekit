@@ -178,19 +178,20 @@ rules:
       sentence:
         - {lit: by}
         - {slot: first, cat: service_activity_verb, present_participle: true}
+        - {lit: ',', consume_skipped: true}
         - {slot: second, cat: service_activity_verb, present_participle: true}
+        - opt: [{lit: ',', consume_skipped: true}]
         - {lit: and}
         - {slot: third, cat: service_activity_verb, present_participle: true}
-        - {slot: object, cat: service_object, uncounted: true}
+        - {slot: object, cat: service_object, uncounted: true, referential: true}
         - {lit: '.', consume_skipped: true}
     where:
-      - verb_roles_compatible: {verb: first, roles: {theme: [object]}, frame_categories: [service_activity_verb], require_declared_frame: true}
-      - verb_roles_compatible: {verb: second, roles: {theme: [object]}, frame_categories: [service_activity_verb], require_declared_frame: true}
       - verb_roles_compatible: {verb: third, roles: {theme: [object]}, frame_categories: [service_activity_verb], require_declared_frame: true}
       - distinct: [first, second]
       - distinct: [second, third]
       - distinct: [first, third]
     consumes: [first, second, third]
+    satisfies: {first: [subject], second: [subject], third: [subject]}
     emits:
       - {fact: service_scope, entity: '', verb: '{first}', item: ''}
       - {fact: service_scope, entity: '', verb: '{second}', item: ''}

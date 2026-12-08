@@ -166,7 +166,7 @@ variants:
   arguments:
     subject:
     - {slot: group, cat: membership_collective, number: singular, uncounted: true, class_only: true,
-       qualified: true, qualifier_cat: contrastive_counterpart, all_qualifiers: true, at_start: true}
+       referential: true, qualified: true, qualifier_cat: contrastive_counterpart, all_qualifiers: true, at_start: true}
     distributive: false
     bindings: {have: {subject: group, dobj: members}}
 - {id: arithmetic/elided-counterpart-membership, template: elided-counterpart-count}

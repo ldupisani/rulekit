@@ -3874,6 +3874,9 @@ rules:
       it): the two match disjoint literal skeletons and never tie.
     match:
       sentence:
+        - {lit: a, consume_skipped: true}
+        - opt:
+            - {lit: combined}
         - {lit: total}
         - {lit: of}
         - {slot: item, type: counted}

@@ -147,12 +147,12 @@ rules:
     sentence:
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
     - opt: [{slot: also, cat: additive_discourse_adverb}]
-    - {slot: have, cat: possession_state, finite_form: true}
+    - {slot: have, cat: plain_have_state, finite_form: true}
     - {lit: to}
     - {slot: pay, cat: payment_verb, bare_form: true}
-    - {slot: first, cat: dispatchable_document, uncounted: true, number: singular, referential: true, class_only: true}
+    - {slot: first, cat: dispatchable_document, uncounted: true, qualified: true, number: singular, referential: true, class_only: true}
     - {lit: and}
-    - {slot: second, cat: dispatchable_document, uncounted: true, number: singular, referential: true, class_only: true}
+    - {slot: second, cat: dispatchable_document, uncounted: true, qualified: true, number: singular, referential: true, class_only: true}
     - {lit: separately}
     - {lit: '.', consume_skipped: true}
   where:

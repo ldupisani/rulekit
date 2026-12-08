@@ -15,7 +15,7 @@ rules:
     - {slot: share, type: fraction, fraction_within_whole: true}
     - {lit: as}
     - {lit: many}
-    - {slot: item, cat: inventory_item, uncounted: true, bare: true}
+    - {slot: item, cat: inventory_item, uncounted: true, bare: true, number: plural}
     - opt: [{lit: as}]
     - {slot: owner, cat: discourse_subject_group_pronoun}
     - {slot: have, cat: possession_state, finite_form: true}
@@ -26,7 +26,7 @@ rules:
     - {lit: and}
     - {slot: delta, type: number, standalone: true, integer: true, value_min: 0}
     - {slot: direction, cat: count_quantity_delta}
-    - {slot: repeated_item, cat: inventory_item, uncounted: true, bare: true}
+    - {slot: repeated_item, cat: inventory_item, uncounted: true, bare: true, number: plural}
     - {lit: than}
     - {slot: repeat_who, cat: discourse_subject_group_pronoun}
     - {slot: repeat, cat: collection_recording_verb, finite_form: true}
@@ -40,8 +40,8 @@ rules:
   - number_compatible: [owner, have]
   - number_compatible: [repeat_who, repeat]
   - number_compatible: [delta, repeated_item]
-  - distinct: [first, later]
-  - distinct: [earlier, later]
+  - distinct_measure: [first, later]
+  - distinct_measure: [earlier, later]
   - same_lemma: [first, earlier, later]
   - same_lemma: [collect, repeat]
   - same_lemma: [who, owner, repeat_who]

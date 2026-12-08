@@ -2,12 +2,14 @@
 
 import asyncio
 import json
+from pathlib import Path
 from urllib.parse import urlencode, urlsplit
 
 import pytest
 
 from rulekit.data.project import load_project
 from rulekit.data.schemas import MatchToken
+from rulekit.generation import generate_candidate
 from rulekit.kernel.engine import analyze
 from rulekit.kernel.model import Unit, Word
 from rulekit.kernel.patterns import match_sequence, trace_pattern_positions
@@ -169,6 +171,93 @@ def test_verification_tracks_exact_form_through_optional_and_literal_positions(c
     ask = lookup(catalog, "vessels", "fixture/inspect", "category", (1,), scope="question")
     assert verify_use(catalog, *ask, "Inspect vessels?", None)["status"] == "confirmed"
     assert generate_use(catalog, *target, 42, None)["status"] == "unavailable"
+
+
+@pytest.fixture
+def agreement_catalog(project_root):
+    pack = project_root / "packs" / "fixture"
+    with (pack / "lexicon.yaml").open("a") as lexicon:
+        lexicon.write("""\
+  nest: {senses: [verb], number: plural}
+  nested: {senses: [verb], verb: {lemma: nest}}
+  perch: {senses: [verb], number: plural}
+  perched: {senses: [verb], verb: {lemma: perch}}
+  finch: {senses: [noun], plural: finches}
+  wren: {senses: [noun], plural: wrens}
+  beside: {senses: [preposition]}
+""")
+    (pack / "agreement-categories.yaml").write_text("""\
+format: rulekit/categories@1
+categories:
+  bird: {parent: noun}
+  bird_action: {parent: verb}
+members:
+  bird: [finch, wren]
+  bird_action: [nest, nested, perch, perched]
+""")
+    (pack / "agreement-rules.yaml").write_text("""\
+format: rulekit/rules@1
+rules:
+  - id: fixture/agreement
+    match:
+      sentence:
+        - {slot: subject, type: entity, common_noun_cat: bird}
+        - {slot: action, cat: bird_action, finite_form: true}
+        - {lit: beside}
+        - {slot: peer, type: entity, common_noun_cat: bird}
+        - {slot: echo, cat: bird_action, finite_form: true}
+    where:
+      - same_lemma: [action, echo]
+      - number_compatible: [subject, action]
+      - number_compatible: [peer, echo]
+      - distinct: [subject, peer]
+    emits:
+      - {fact: quantity, entity: '{subject}', measure: '{action}', value: '1'}
+""")
+    return ExploreIndex(load_project(project_root))
+
+
+@pytest.mark.parametrize("path", [(1,), (4,)])
+def test_generate_exact_plural_verb_with_agreeing_entity(agreement_catalog, path):
+    target = lookup(agreement_catalog, "nest", "fixture/agreement", "category", path)
+    generated = generate_use(agreement_catalog, *target, 42, None)
+    assert generated["status"] == "confirmed", generated
+    assert generated["bindings"] == ["nest"]
+    assert "perch" not in generated["text"]
+    clauses = generated["text"].casefold().split(" beside ")
+    clause = clauses[0 if path == (1,) else 1]
+    assert clause.split()[0] in {"finches", "wrens"}
+
+    bad_agreement = "Finch nest beside wrens nest." if path == (1,) else "Finches nest beside wren nest."
+    assert verify_use(agreement_catalog, *target, bad_agreement, None)["status"] == "no_match"
+
+
+def test_generate_exact_plural_entity_from_explorer(agreement_catalog):
+    target = lookup(agreement_catalog, "wrens", "fixture/agreement", "category", (0,))
+    generated = generate_use(agreement_catalog, *target, 42, None)
+    assert generated["status"] == "confirmed", generated
+    assert [word.casefold() for word in generated["bindings"]] == ["wrens"]
+
+
+def test_identity_lock_leaves_grammatical_number_open(agreement_catalog):
+    candidate = generate_candidate(
+        agreement_catalog.project, rule_id="fixture/agreement", seed=42,
+        locked_bindings={"peer": "wren"}, identity_bindings={"echo": "nest"},
+    )
+    assert candidate.target_status == "matched"
+    assert candidate.target_bindings["echo"] == "nested"
+
+
+def test_generate_arrange_at_each_affine_verb_position():
+    project = load_project(Path(__file__).resolve().parents[1] / "projects" / "curated")
+    catalog = ExploreIndex(project)
+    rule_id = "arithmetic/affine-frame-relation"
+    positions = {position.token.slot: position.path for position in catalog.positions[rule_id]}
+    for slot, seed in (("verb", 42), ("echo_verb", 42), ("echo_verb", 1)):
+        target = lookup(catalog, "arrange", rule_id, "type", positions[slot])
+        generated = generate_use(catalog, *target, seed, None)
+        assert generated["status"] == "confirmed", generated
+        assert generated["bindings"] == ["arrange"]
 
 
 def test_trace_positions_follow_span_backtracking_and_lookahead(catalog):
