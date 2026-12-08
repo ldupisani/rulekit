@@ -359,6 +359,8 @@ variants:
     - {slot: direction, cat: count_quantity_delta}
     - {slot: second, cat: inventory_item, uncounted: true, bare: true}
     suffix: []
+    extra_guards:
+    - {number_compatible: [delta, second]}
     consumes: [act, delta]
     satisfies: {act: [subject], delta: [quantifies]}
     emits:
@@ -373,9 +375,11 @@ variants:
     - {slot: factor, type: multiplier}
     - {lit: as}
     - {lit: many}
-    - {slot: third, cat: inventory_item, uncounted: true, bare: true}
+    - {slot: third, cat: inventory_item, uncounted: true, bare: true, number: plural}
     - {lit: [as, than]}
-    - {slot: standard, cat: inventory_item, uncounted: true, bare: true}
+    - {slot: standard, cat: inventory_item, uncounted: true, bare: true, number: plural}
+    extra_guards:
+    - {distinct: [third, standard]}
     consumes: [act, factor]
     satisfies: {act: [subject]}
     emits:
@@ -394,9 +398,12 @@ variants:
     - {slot: factor, type: multiplier}
     - {lit: as}
     - {lit: many}
-    - {slot: third, cat: inventory_item, uncounted: true, bare: true}
+    - {slot: third, cat: inventory_item, uncounted: true, bare: true, number: plural}
     - {lit: [as, than]}
-    - {slot: standard, cat: inventory_item, uncounted: true, bare: true}
+    - {slot: standard, cat: inventory_item, uncounted: true, bare: true, number: plural}
+    extra_guards:
+    - {number_compatible: [delta, second]}
+    - {distinct: [third, standard]}
     consumes: [act, delta, factor]
     satisfies: {act: [subject], delta: [quantifies]}
     emits:
@@ -406,7 +413,7 @@ variants:
        position: '{factor.span_start}', container: '{standard}', fraction: factor, verb: '{act}'}
 templates:
   continued-item-comparison:
-    parameters: {difference: [], suffix: [], consumes: [], satisfies: {}, emits: []}
+    parameters: {difference: [], suffix: [], extra_guards: [], consumes: [], satisfies: {}, emits: []}
     rule:
       phase: read
       match:
@@ -419,6 +426,7 @@ templates:
       where:
       - {number_compatible: [who, act]}
       - {absent: {cat: indefinite_article}}
+      - {parameter: extra_guards}
       consumes: {parameter: consumes}
       satisfies: {parameter: satisfies}
       emits: {parameter: emits}

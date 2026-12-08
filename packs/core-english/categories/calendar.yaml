@@ -211,61 +211,130 @@ members:
   - yesterday
   past_tense_clause_verb:
   - added
+  - arranged
+  - assembled
   - ate
   - attended
+  - baked
   - began
+  - biked
+  - booked
   - bought
+  - brought
+  - built
   - came
+  - caught
+  - cleaned
   - collected
   - combined
+  - completed
+  - consumed
+  - contained
   - continued
+  - covered
+  - created
   - decided
   - deleted
+  - delivered
   - destroyed
   - discarded
   - doubled
   - downloaded
+  - drank
+  - dropped
+  - drove
   - earned
   - eliminated
+  - enrolled
+  - erased
   - finished
+  - flew
   - found
   - gained
   - gathered
+  - gave
   - got
   - had
   - halved
+  - held
+  - inspected
+  - invited
+  - jogged
+  - jumped
+  - kept
   - killed
   - knocked
+  - loaded
   - lost
+  - made
   - made up
+  - memorised
+  - memorized
+  - met
+  - mowed
   - multiplied
   - needed
+  - observed
+  - obtained
   - ordered
   - owned
+  - paid
+  - painted
   - picked
+  - placed
+  - planted
   - poured
+  - printed
+  - produced
   - purchased
   - put
+  - raised
+  - raked
+  - ran
   - received
   - rejected
   - removed
+  - repaid
+  - repainted
+  - repaired
   - required
   - resumed
+  - rode
+  - saved
   - scaled
+  - scored
   - shared
+  - shelved
+  - shoveled
+  - shovelled
   - shredded
+  - shucked
+  - skipped
   - sold
+  - sorted
+  - spent
   - spilled
   - started
   - stole
+  - swam
+  - taught
+  - threw
   - took
+  - traded
+  - traveled
   - tripled
+  - typed
   - used
+  - walked
   - wanted
   - was
+  - washed
+  - watched
+  - went
   - were
   - won
   - worked
+  - wrote
 attribute_compatibility:
   daily_frequency_attribute: [cash_proceeds_noun]
   relative_period_attribute:

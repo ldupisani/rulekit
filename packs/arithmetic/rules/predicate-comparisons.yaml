@@ -5,6 +5,10 @@ templates:
       introduction: []
       comparison: []
       ending: {}
+      tense_guards:
+        - same_category_membership:
+            slots: [verb, tail]
+            cat: past_tense_clause_verb
       guards: []
       operands: []
       satisfaction: {}
@@ -29,6 +33,7 @@ templates:
         - distinct: [who, std]
         - number_compatible: [who, verb]
         - number_compatible: [std, tail]
+        - {parameter: tense_guards}
         - {parameter: guards}
       consumes: {parameter: operands}
       satisfies: {parameter: satisfaction}
@@ -48,7 +53,7 @@ variants:
       introduction: []
       comparison:
         - {slot: n, type: number}
-        - {slot: dir, cat: quantity_delta}
+        - {slot: dir, cat: count_quantity_delta}
         - {slot: item, type: plural}
         - {lit: than}
       ending: {slot: tail, type: verb, finite_form: true}
@@ -123,10 +128,13 @@ variants:
       introduction: []
       comparison:
         - {slot: n, type: number}
-        - {slot: dir, cat: quantity_delta}
+        - {slot: dir, cat: count_quantity_delta}
         - {slot: item, type: plural}
         - {lit: than}
       ending: {slot: tail, cat: do_support_auxiliary}
+      tense_guards:
+        - bound_requires_category: {bound: verb, bound_cat: past_tense_clause_verb, slot: tail, cat: past_factual_auxiliary}
+        - bound_requires_category: {bound: tail, bound_cat: past_factual_auxiliary, slot: verb, cat: past_tense_clause_verb}
       guards:
         - slot_not_category: {slot: item, cat: many_incompatible_noun}
         - verb_roles_compatible:
@@ -153,6 +161,9 @@ variants:
         - {slot: item, type: plural}
         - {lit: as}
       ending: {slot: tail, cat: do_support_auxiliary}
+      tense_guards:
+        - bound_requires_category: {bound: verb, bound_cat: past_tense_clause_verb, slot: tail, cat: past_factual_auxiliary}
+        - bound_requires_category: {bound: tail, bound_cat: past_factual_auxiliary, slot: verb, cat: past_tense_clause_verb}
       guards:
         - slot_not_category: {slot: item, cat: many_incompatible_noun}
         - verb_roles_compatible:
@@ -182,6 +193,9 @@ variants:
         - {lit: of}
         - {lit: what}
       ending: {slot: tail, cat: do_support_auxiliary}
+      tense_guards:
+        - bound_requires_category: {bound: verb, bound_cat: past_tense_clause_verb, slot: tail, cat: past_factual_auxiliary}
+        - bound_requires_category: {bound: tail, bound_cat: past_factual_auxiliary, slot: verb, cat: past_tense_clause_verb}
       guards: []
       operands: [share]
       satisfaction: {}
@@ -195,7 +209,7 @@ variants:
       introduction: []
       comparison:
         - {slot: n, type: number}
-        - {slot: dir, cat: quantity_delta}
+        - {slot: dir, cat: count_quantity_delta}
         - {slot: item, type: plural}
         - {lit: of}
         - {slot: topic, cat: bare_pp_object, uncounted: true}
@@ -255,12 +269,15 @@ variants:
       introduction: []
       comparison:
         - {slot: n, type: number}
-        - {slot: dir, cat: quantity_delta}
+        - {slot: dir, cat: count_quantity_delta}
         - {slot: item, type: plural}
         - {lit: of}
         - {slot: topic, cat: bare_pp_object, uncounted: true}
         - {lit: than}
       ending: {slot: tail, cat: do_support_auxiliary}
+      tense_guards:
+        - bound_requires_category: {bound: verb, bound_cat: past_tense_clause_verb, slot: tail, cat: past_factual_auxiliary}
+        - bound_requires_category: {bound: tail, bound_cat: past_factual_auxiliary, slot: verb, cat: past_tense_clause_verb}
       guards:
         - slot_not_category: {slot: item, cat: many_incompatible_noun}
         - verb_roles_compatible:
@@ -289,6 +306,9 @@ variants:
         - {slot: topic, cat: bare_pp_object, uncounted: true}
         - {lit: as}
       ending: {slot: tail, cat: do_support_auxiliary}
+      tense_guards:
+        - bound_requires_category: {bound: verb, bound_cat: past_tense_clause_verb, slot: tail, cat: past_factual_auxiliary}
+        - bound_requires_category: {bound: tail, bound_cat: past_factual_auxiliary, slot: verb, cat: past_tense_clause_verb}
       guards:
         - slot_not_category: {slot: item, cat: many_incompatible_noun}
         - verb_roles_compatible:

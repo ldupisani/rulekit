@@ -2280,3 +2280,107 @@ def test_batch10_fixed_rules_generate_cleanly() -> None:
         cand = generate_candidate(project, rule_id=rule_id, seed=101, generation_mode="strict")
         assert cand.target_status == "matched", (rule_id, cand.sentence)
         assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)
+
+
+def test_batch11_fixed_rules_boundaries_and_generation(reg) -> None:
+    from rulekit.generation.sample import generate_candidate
+
+    cases = [
+        (
+            "arithmetic/continued-relative-item-difference",
+            "The tractor produced 30 fewer handlebars.",
+            [
+                "The tractor produced 30 fewer handlebar.",
+                "The tractor produced 1 more sweets.",
+            ],
+        ),
+        (
+            "arithmetic/fraction-of-owned-holding-spent",
+            "The mother uses seven ninths of her fertilizers for the paintbrush.",
+            [
+                "The mother uses seven ninths of my Aven's fertilizers for the paintbrush.",
+            ],
+        ),
+        (
+            "arithmetic/comparison-repeated-predicate-difference-auxiliary",
+            "Eron added 40 fewer fights than Bira did.",
+            [
+                "Eron added 40 less fights than Bira does.",
+                "Eron added 40 fewer fights than Bira does.",
+                "Eron adds 40 fewer fights than Bira did.",
+            ],
+        ),
+        (
+            "arithmetic/relative-holder-capacity",
+            "The first tank is twice the size of the second tank.",
+            [
+                "The tower are triple the size of the sidewalk.",
+                "The tower is once the size of the sidewalk.",
+                "The tower is triple the size of the tower.",
+                "The first tank is twice the size of the first tank.",
+            ],
+        ),
+        (
+            "arithmetic/nested-content-remainder",
+            "The remaining folders have 50 cartons with each carton having 14 notebooks.",
+            [
+                "Remaining folder have 50 cartons with a carton having 14 notebooks.",
+                "The remaining folder have 50 cartons with each carton having 14 notebooks.",
+                "The remaining folders have 50 cartons with a carton having 14 notebooks.",
+            ],
+        ),
+        (
+            "arithmetic/postpositive-unit-price",
+            "Bracelets cost 14 pounds sterling each.",
+            [
+                "Bracelet costs 14 pounds sterling each.",
+                "Bracelets costs 14 pounds sterling each.",
+            ],
+        ),
+        (
+            "arithmetic/periodic-measured-increase",
+            "The tree grew at a rate of 20 inches every second.",
+            [
+                "The tree grew at rate of 20 inches every second.",
+            ],
+        ),
+        (
+            "arithmetic/machine-batch-capacity",
+            "The washer can hold 7 towels per batch.",
+            [
+                "Washer can hold 7 towels per batch.",
+            ],
+        ),
+        (
+            "arithmetic/reduced-personal-task-duration",
+            "Cato can clean his dolphin 9 minutes more quickly than Fia.",
+            [
+                "Cato can clean its dolphin 9 minutes more quickly than Fia.",
+            ],
+        ),
+    ]
+    for rule_id, good, bads in cases:
+        assert rule_id in _matched_rules(good, reg), (rule_id, good)
+        for bad in bads:
+            assert rule_id not in _matched_rules(bad, reg), (rule_id, bad)
+
+    # group-total-sum-of-age discharges 'their' refers obligation cleanly
+    age_res = solve("Aven is 8 years older than Cato. The sum of their ages is 70.", reg)
+    assert not age_res.document.gaps
+
+    project = load_project(Path("projects/curated"))
+    for rule_id in (
+        "arithmetic/continued-relative-item-difference",
+        "arithmetic/fraction-of-owned-holding-spent",
+        "arithmetic/comparison-repeated-predicate-difference-auxiliary",
+        "arithmetic/relative-holder-capacity",
+        "arithmetic/nested-content-remainder",
+        "arithmetic/group-total-sum-of-age",
+        "arithmetic/postpositive-unit-price",
+        "arithmetic/periodic-measured-increase",
+        "arithmetic/machine-batch-capacity",
+        "arithmetic/reduced-personal-task-duration",
+    ):
+        cand = generate_candidate(project, rule_id=rule_id, seed=111, generation_mode="strict")
+        assert cand.target_status == "matched", (rule_id, cand.sentence)
+        assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)

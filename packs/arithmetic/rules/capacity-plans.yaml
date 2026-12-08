@@ -10,8 +10,9 @@ rules:
       at_start: true
     - slot: be
       cat: copula
+      finite_form: true
     - slot: factor
-      type: multiplier
+      type: nonunit_multiplier
     - lit: the
       consume_skipped: true
     - slot: size
@@ -42,7 +43,9 @@ rules:
     - subject
     factor:
     - quantifies
-  where: []
+  where:
+  - number_compatible: [left, be]
+  - distinct_measure: [left, right]
   description: Preserve the holder population, ordinal scope and measured resource constraint before comparing
     whole-member capacities.
 - id: arithmetic/measured-resource-in-scoped-holder

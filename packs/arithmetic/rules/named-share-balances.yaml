@@ -585,7 +585,7 @@ rules:
     - lit: of
     - opt:
       - slot: owner
-        cat: possessive_determiner
+        cat: third_person_animate_possessive_determiner
     - slot: item
       cat: ownable_quantity_object
       uncounted: true
@@ -619,6 +619,9 @@ rules:
   - number_compatible:
     - who
     - spend
+  - owner_matches:
+      owner: owner
+      possessed: item
   question_assumption: true
   description: A fractional withdrawal explicitly names the same holder’s possessed resource.
 asks:

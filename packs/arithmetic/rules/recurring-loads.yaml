@@ -79,7 +79,7 @@ rules:
   independent_clause: true
   match:
     sentence:
-    - {slot: machine, cat: batch_processing_device, uncounted: true, at_start: true}
+    - {slot: machine, cat: batch_processing_device, uncounted: true, referential: true, at_start: true}
     - {lit: can, consume_skipped: true}
     - {slot: hold, cat: occupancy_capacity_verb, bare_form: true}
     - {slot: amount, cat: consumable_supply, counted: true}

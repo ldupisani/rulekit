@@ -1834,10 +1834,10 @@ def _check_where(
             relation = pred.owner_matches
             owner = slots.get(relation.owner)
             possessed = slots.get(relation.possessed)
+            if owner is None or possessed is None:
+                continue
             if (
-                owner is None
-                or possessed is None
-                or isinstance(owner, tuple)
+                isinstance(owner, tuple)
                 or isinstance(possessed, tuple)
                 or possessed.features.get("owner") != _lemma_of(owner)
             ):

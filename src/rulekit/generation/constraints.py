@@ -1487,11 +1487,29 @@ def _allowed_fillers(
     if preceding_is_possessive and token.possessed:
         owners = {chosen[owner].identity for owner, possessed in owner_match_requirements
                   if possessed == token.slot and owner in chosen}
-        if owners:
-            domain = [replace(filler, surface=(
+        matched_domain = [
+            replace(filler, surface=(
                 reg.singular_to_plural.get(filler.identity, filler.identity)
                 if filler.number == "plural" else filler.identity
-            )) for filler in domain if filler.owner in owners]
+            ))
+            for filler in domain
+            if filler.owner in owners
+        ] if owners else []
+        if matched_domain:
+            domain = matched_domain
+        else:
+            seen_heads: set[tuple[str, str | None, str]] = set()
+            stripped = []
+            for filler in domain:
+                head_surface = (
+                    reg.singular_to_plural.get(filler.identity, filler.identity)
+                    if filler.number == "plural" else filler.identity
+                )
+                key = (filler.identity, filler.number, head_surface)
+                if key not in seen_heads:
+                    seen_heads.add(key)
+                    stripped.append(replace(filler, surface=head_surface, owner=None))
+            domain = stripped
     forbidden_owners = {
         chosen[name].owner
         for group in distinct_owner_groups

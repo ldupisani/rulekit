@@ -91,7 +91,7 @@ rules:
     - {slot: verb, cat: measured_change_verb, finite_form: true}
     - opt:
       - {lit: at}
-      - {slot: rate, cat: rate_frame_noun}
+      - {slot: rate, cat: rate_frame_noun, uncounted: true, number: singular, referential: true}
       - {lit: of}
     - {slot: amount, cat: length_measure, counted: true, bare: true}
     - {lit: [every, per]}

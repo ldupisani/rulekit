@@ -125,9 +125,8 @@ rules:
   match:
     sentence:
     - opt:
-      - lit: while
-    - opt:
-      - lit: and
+      - slot: coordinator
+        cat: population_partition_coordinator
     - slot: outer
       cat: nested_content_container
       counted: true
@@ -183,14 +182,14 @@ rules:
   match:
     sentence:
     - opt:
-      - lit: while
-    - opt:
-      - lit: and
+      - slot: coordinator
+        cat: population_partition_coordinator
     - slot: outer
       cat: nested_content_container
       qualified: true
       qualifier_cat: remaining_partition_attribute
       uncounted: true
+      referential: true
     - slot: have
       cat: nested_container_relation_verb
       finite_form: true
@@ -199,8 +198,8 @@ rules:
       counted: true
       bare: true
     - lit: with
-    # A generic singular container gives a per-container rate in this clause.
-    - lit: [each, every, a, an]
+    # Distributive singular container gives a per-container rate in this clause.
+    - lit: [each, every]
       consume_skipped: true
     - slot: unit
       cat: nested_content_container
@@ -232,6 +231,7 @@ rules:
     having:
     - subject
   where:
+  - number_compatible: [outer, have]
   - same_lemma:
     - inner
     - unit

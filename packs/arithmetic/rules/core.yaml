@@ -4136,7 +4136,7 @@ rules:
       before:
         - sentence:
             - {slot: first_person, type: name}
-            - {lit: is}
+            - {slot: ctx_verb, cat: copula, number: singular}
             - {slot: diff_years, cat: age_year_unit, counted: true, bare: true}
             - {slot: age_dir, cat: age_comparative}
             - {lit: than}
@@ -4144,6 +4144,8 @@ rules:
             - {lit: '.', consume_skipped: true}
           where:
             - {distinct: [first_person, second_person]}
+      target_category_membership_links:
+        - {context_slot: ctx_verb, target_slot: verb, cat: past_tense_clause_verb}
       required_fact_counts: {relation: 1}
     description: >
       "Rachel is 4 years older than Leah. If the sum of their ages is 34,
@@ -4178,7 +4180,7 @@ rules:
         - {slot: verb, cat: copula, number: singular}
         - {slot: n, type: number}
     # The age noun precedes the value, beyond local count attachment.
-    satisfies: {n: [quantifies]}
+    satisfies: {poss: [refers], n: [quantifies]}
     consumes: [n]
     emits:
       - fact: group_total

@@ -115,7 +115,7 @@ rules:
   phase: read
   match:
     sentence:
-    - {slot: item, cat: purchase_item, uncounted: true, class_only: true, at_start: true}
+    - {slot: item, cat: purchase_item, uncounted: true, number: plural, class_only: true, at_start: true}
     - {slot: cost, cat: price_verb, finite_form: true}
     - {slot: amount, cat: currency_unit, counted: true, bare: true}
     - {slot: each, cat: postpositive_distributive_quantifier}
