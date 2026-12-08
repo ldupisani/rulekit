@@ -693,6 +693,7 @@ rules:
     - slot: source
       cat: mixture_material
       uncounted: true
+      referential: true
       at_start: true
     - opt:
       - lit: in

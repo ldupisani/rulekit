@@ -3,7 +3,7 @@ templates:
   coordinated-relative-stock:
     parameters:
       subject: [{slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}]
-      ratio: [{slot: factor, type: fraction, fraction_positive: true}, {opt: [{lit: times, consume_skipped: true}]}]
+      ratio: [{slot: factor, type: fraction, fraction_positive: true, explicit_unit_fraction: true}, {opt: [{lit: times, consume_skipped: true}]}]
       comparison:
       - opt:
         - {lit: as, consume_skipped: true}
@@ -32,7 +32,7 @@ templates:
         - {slot: first, cat: inventory_item, uncounted: true, class_only: true, qualified: true, number: plural}
         - {parameter: comparison}
         - {lit: and, consume_skipped: true}
-        - {slot: factor2, type: ratio, value_positive: true}
+        - {slot: factor2, type: ratio, value_positive: true, explicit_unit_fraction: true}
         - {parameter: second_head}
         - {slot: second, cat: inventory_item, uncounted: true, class_only: true, qualified: true, number: plural}
         - {lit: ., consume_skipped: true}
@@ -144,7 +144,7 @@ variants:
       - {slot: standard, type: name}
       - opt: [{slot: have2, cat: possession_state, finite_form: true}]
     standard_guards: [{slot_not_category: {slot: standard, cat: anaphoric_person_subject}}]
-    ratio: &either_ratio [{slot: factor, type: ratio, value_positive: true}, {opt: [{slot: times, cat: multiplier_marker, number: plural}]}]
+    ratio: &either_ratio [{slot: factor, type: ratio, value_positive: true, explicit_unit_fraction: true}, {opt: [{slot: times, cat: multiplier_marker, number: plural}]}]
     ratio_guards: &fraction_marker [{bound_requires_type: {bound: times, slot: factor, type: fraction}}]
     generation: contextual
     context: *associated_stock_context

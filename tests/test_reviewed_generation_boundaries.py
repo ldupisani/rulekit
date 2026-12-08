@@ -2073,7 +2073,7 @@ def test_complex_affine_fraction_refuses_unframed_motion_verbs(
         ),
         (
             "arithmetic/percent-change-event",
-            "Animal rose forty sixths more money.",
+            "Animal had forty sixths more money.",
             True,
         ),
         (
@@ -2083,7 +2083,7 @@ def test_complex_affine_fraction_refuses_unframed_motion_verbs(
         ),
         (
             "arithmetic/percent-change-event",
-            "Animal rose 667 percent more money.",
+            "Animal had 667 percent more money.",
             True,
         ),
         (
@@ -2726,7 +2726,7 @@ def test_stated_need_generation_refuses_locked_agreement_mismatch() -> None:
     project = load_project(Path("projects/curated"))
     rule_id = "arithmetic/goal-need-quantity"
 
-    with pytest.raises(GenerationError, match="no filler for need"):
+    with pytest.raises(GenerationError, match="no filler for (who|need)"):
         generate_candidate(
             project,
             rule_id=rule_id,
@@ -3214,42 +3214,8 @@ def test_trailing_group_total_generation_respects_marker_compatibility() -> None
     project = load_project(Path("projects/curated"))
     rule_id = "arithmetic/group-total-trailing"
 
-    for seed in range(32):
-        candidate = generate_candidate(project, rule_id=rule_id, seed=seed)
-        bindings = candidate.requested_bindings
-
-        assert candidate.target_status == "matched"
-        if "q" in bindings:
-            assert bindings["agg"] == "together"
-        if "p" in bindings:
-            assert bindings["agg"] == "total"
-
-    quantified = generate_candidate(
-        project,
-        rule_id=rule_id,
-        seed=0,
-        locked_bindings={"q": "all", "agg": "together"},
-    )
-    quantified_requirement = next(
-        row
-        for row in quantified.premises
-        if row.kind == "where"
-        and row.expression.startswith("bound_requires_category(")
-        and "bound='q'" in row.expression
-    )
-
-    assert quantified.target_status == "matched"
-    assert quantified.sentence.endswith("all together.")
-    assert quantified_requirement.status == "passed"
-    assert "quantified_group_total_marker" in quantified_requirement.expression
-
-    with pytest.raises(GenerationError):
-        generate_candidate(
-            project,
-            rule_id=rule_id,
-            seed=0,
-            locked_bindings={"q": "all", "agg": "total"},
-        )
+    with pytest.raises(GenerationError, match="reader-only"):
+        generate_candidate(project, rule_id=rule_id, seed=0)
 
 
 def test_latest_group_total_review_retests_absent() -> None:
@@ -3739,13 +3705,13 @@ def test_demonstrative_quantity_proforms_exclude_predeterminers() -> None:
     [
         (
             "arithmetic/anaphoric-multiplier-standard-many",
-            "Bira wanted triple this many.",
-            "Bira wanted thrice this many.",
+            "Bira had triple this many.",
+            "Bira had thrice this many.",
         ),
         (
             "arithmetic/anaphoric-multiplier-standard-much",
-            "Bira wanted double that much.",
-            "Bira wanted twice that much.",
+            "Bira had double that much.",
+            "Bira had twice that much.",
         ),
         (
             "arithmetic/anaphoric-multiplier-conjunct-many",
@@ -3769,7 +3735,7 @@ def test_reviewed_predeterminer_proform_cannot_be_regenerated() -> None:
             seed=907190546063107,
             locked_bindings={
                 "who": "storeroom",
-                "verb": "wanted",
+                "verb": "had",
                 "k": "triple",
             },
         )
@@ -4113,8 +4079,11 @@ def test_new_guard_reviews_cannot_be_regenerated() -> None:
 def test_affine_count_keeps_established_predeterminer_compatibility(
     registry,
 ) -> None:
-    assert "arithmetic/affine-times-as-many" in _matched_rules(
+    assert "arithmetic/affine-times-as-many" not in _matched_rules(
         "Cato has 2 more than triple as many apples as Eron.", registry
+    )
+    assert "arithmetic/affine-times-as-many" in _matched_rules(
+        "Cato has 2 more than thrice as many apples as Eron.", registry
     )
 
 
@@ -4338,13 +4307,13 @@ def test_periodic_rate_requires_a_referential_subject(registry) -> None:
     rule_id = "arithmetic/periodic-rate-every-span"
 
     assert rule_id not in _matched_rules(
-        "Teacher might need 17 hamsters every 18 years.", registry
+        "Teacher buys 17 hamsters every 18 years.", registry
     )
     assert rule_id in _matched_rules(
-        "The teacher might need 17 hamsters every 18 years.", registry
+        "The teacher buys 17 hamsters every 18 years.", registry
     )
     assert rule_id in _matched_rules(
-        "Dena might need 17 hamsters every 18 years.", registry
+        "Dena buys 17 hamsters every 18 years.", registry
     )
 
 

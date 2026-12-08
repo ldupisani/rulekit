@@ -1118,6 +1118,17 @@ def _try_match_at(
             return None
         if not _referential_slot_ok(units, i, units[i], token, reg):
             return None
+        if (
+            token.explicit_unit_fraction
+            and units[i].features.get("value_kind") == "fraction"
+            and units[i].features.get("fraction_lemma") is not None
+            and units[i].features.get("fold") == units[i].features.get("fraction_lemma")
+            and not reg.word_in_category(
+                units[i].features.get("fold", ""), "bare_pre_determiner_fraction"
+            )
+            and not (i > 0 and units[i - 1].sense() == "article")
+        ):
+            return None
         if token.span:
             # OPT-IN phrase capture (schemas.MatchToken.span): bind a RUN of
             # units, GREEDY-LONGEST with backtracking — the longest capture
@@ -1428,13 +1439,20 @@ def _check_where(
                         # standalone lexical unit a fallback number, but that
                         # fallback is not morphological agreement evidence.
                         number = None
+                token_def = declared_match_tokens(rule.match).get(name)
+                is_verb_slot = token_def is not None and (
+                    token_def.type == "verb"
+                    or (
+                        token_def.cat is not None
+                        and reg.root_sense(token_def.cat) == "verb"
+                    )
+                )
                 entry = reg.lexicon.get(unit.surface.casefold())
                 if entry is not None and "verb" in entry.senses and (
-                    unit.sense() == "verb" or name in rule.disambiguates
-                    and reg.root_sense(declared_match_tokens(rule.match)[name].cat) == "verb"
+                    unit.sense() == "verb" or is_verb_slot
                 ):
                     # Use lexical verb agreement even when a construction selects
-                    # the verb reading of a plural noun. Past forms can be number-neutral.
+                    # the verb reading of a dual noun/verb. Past forms can be number-neutral.
                     number = entry.number_for_sense('verb')
                 if unit.features.get("value_kind") == "count":
                     value = unit.features.get("value")

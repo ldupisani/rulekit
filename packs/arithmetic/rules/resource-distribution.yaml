@@ -32,7 +32,7 @@ rules:
     - {slot: transfer, cat: allocation_transfer_verb, finite_form: true}
     - {slot: amount, cat: volume_measure, counted: true}
     - {lit: of}
-    - {slot: item, cat: material_resource, uncounted: true, bare: true}
+    - {slot: item, cat: mass_quantity_noun, uncounted: true, bare: true}
     - {slot: equal, cat: equal_division_adverb}
     - {slot: prep, cat: allocation_target_preposition}
     - {slot: group, cat: allocation_recipient, counted: true, number: plural}
@@ -50,12 +50,15 @@ rules:
   - number_compatible:
     - who
     - transfer
+  - partitive_compatible:
+      measure: amount
+      substance: item
   - verb_role_compatible:
       verb: transfer
       roles:
       - item
       verb_cat: material_allocation_verb
-      role_cat: material_resource
+      role_cat: volume_partitive_substance
 - id: arithmetic/equal-resource-transfer-mass
   match:
     sentence:
@@ -63,7 +66,7 @@ rules:
     - {slot: transfer, cat: allocation_transfer_verb, finite_form: true}
     - {slot: amount, cat: mass_unit, counted: true}
     - {lit: of}
-    - {slot: item, cat: material_resource, uncounted: true, bare: true}
+    - {slot: item, cat: mass_quantity_noun, uncounted: true, bare: true}
     - {slot: equal, cat: equal_division_adverb}
     - {slot: prep, cat: allocation_target_preposition}
     - {slot: group, cat: allocation_recipient, counted: true, number: plural}
@@ -81,12 +84,15 @@ rules:
   - number_compatible:
     - who
     - transfer
+  - partitive_compatible:
+      measure: amount
+      substance: item
   - verb_role_compatible:
       verb: transfer
       roles:
       - item
       verb_cat: material_allocation_verb
-      role_cat: material_resource
+      role_cat: volume_partitive_substance
 - id: arithmetic/equal-resource-transfer-length
   match:
     sentence:
@@ -222,7 +228,7 @@ rules:
     sentence:
     - {slot: amount, cat: mass_unit, counted: true}
     - {lit: of}
-    - {slot: item, cat: material_resource, uncounted: true, bare: true}
+    - {slot: item, cat: mass_quantity_noun, uncounted: true, bare: true}
     - {slot: be, cat: copula}
     - {slot: transfer, cat: allocation_transfer_verb, past_participle: true}
     - {slot: equal, cat: equal_division_adverb}
@@ -243,12 +249,15 @@ rules:
   - number_compatible:
     - amount
     - be
+  - partitive_compatible:
+      measure: amount
+      substance: item
   - verb_role_compatible:
       verb: transfer
       roles:
       - item
       verb_cat: material_allocation_verb
-      role_cat: material_resource
+      role_cat: volume_partitive_substance
   satisfies:
     be:
     - subject

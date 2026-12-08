@@ -3302,6 +3302,9 @@ entries:
   fly:
     senses:
     - verb
+    verb:
+      lemma: fly
+      number: plural
   foam:
     senses:
     - noun
@@ -8938,11 +8941,16 @@ entries:
     senses:
     - noun
     - verb
-    - verb
     plural: types
     verb:
       lemma: type
       number: plural
+  types:
+    senses:
+    - verb
+    verb:
+      lemma: type
+      number: singular
   typed: {senses: [verb], verb: {lemma: type}}
   typing: {senses: [verb], verb: {lemma: type}}
   umbrella:

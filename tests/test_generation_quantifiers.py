@@ -155,7 +155,7 @@ EXPECTED_OCCURRENCES = {
     "arithmetic/group-purchase-priced-item": ((6,), "each"),
     "arithmetic/itemized-relative-price-item-unit": ((6,), "each"),
     "arithmetic/itemized-relative-price-serving-unit": ((8,), "each"),
-    "arithmetic/supplement-for-counted-services": ((6,), "each"),
+    "arithmetic/supplement-for-counted-services": ((7,), "each"),
     "arithmetic/holder-prefix-subtotal-trailing": ((4, 0), "total_quantifier"),
     "arithmetic/collection-nominal-attribute": ((0,), "subset"),
     "arithmetic/collection-two-nominal-attributes": ((6,), "subset2"),

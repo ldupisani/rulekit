@@ -467,6 +467,7 @@ variants:
     period: '{period}'
     time:
     - {lit: at, at_start: true}
+    - {lit: the, consume_skipped: true}
     - {slot: boundary, cat: period_boundary_noun}
     - {lit: of}
     - {slot: period, cat: named_season}
@@ -477,6 +478,7 @@ variants:
     period: '{period}'
     time:
     - {lit: at, at_start: true}
+    - {lit: the, consume_skipped: true}
     - {slot: boundary, cat: period_boundary_noun}
     - {lit: of}
     - {slot: period, cat: named_season}
@@ -492,6 +494,7 @@ variants:
     period: '{period}'
     time:
     - {lit: at, at_start: true}
+    - {lit: the, consume_skipped: true}
     - {slot: boundary, cat: period_boundary_noun}
     - {lit: of}
     - {slot: period, cat: named_season}

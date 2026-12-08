@@ -691,6 +691,10 @@ class MatchToken(StrictModel):
     # contexts where an explicit numerator is clearer ("one third" rather
     # than bare "third"). Matcher acceptance remains unchanged.
     generation_explicit_unit_fraction: bool = False
+    # OPT-IN: a single-word unit fraction outside `bare_pre_determiner_fraction`
+    # ("half") requires an explicit numerator ("one eighth") or immediately
+    # preceding article ("an eighth") at both match and generation time.
+    explicit_unit_fraction: bool = False
     # GENERATION-ONLY: expose both the singular lexicon entry and its declared
     # plural surfaces for an otherwise number-neutral noun category slot.
     # Matcher acceptance remains unchanged. This is for constructions whose
@@ -916,6 +920,7 @@ class MatchToken(StrictModel):
                 or self.word_fraction_within_whole
                 or self.fraction_positive
                 or self.generation_explicit_unit_fraction
+                or self.explicit_unit_fraction
                 or self.generation_all_numbers
                 or self.referential
                 or self.generation_bare_reference
@@ -1015,6 +1020,11 @@ class MatchToken(StrictModel):
         if self.generation_explicit_unit_fraction and self.type not in {"fraction", "ratio"}:
             raise ValueError(
                 "`generation_explicit_unit_fraction` only qualifies a "
+                "`type: fraction` or `type: ratio` slot"
+            )
+        if self.explicit_unit_fraction and self.type not in {"fraction", "ratio"}:
+            raise ValueError(
+                "`explicit_unit_fraction` only qualifies a "
                 "`type: fraction` or `type: ratio` slot"
             )
         if self.generation_all_numbers and (

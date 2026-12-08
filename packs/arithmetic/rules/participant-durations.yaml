@@ -6,12 +6,14 @@ rules:
     sentence:
     - {slot: person, type: name, at_start: true}
     - {lit: can, consume_skipped: true}
-    - {slot: act, cat: care_activity, bare_form: true}
+    - {slot: act, cat: transitive_care_activity, bare_form: true}
     - {slot: owner, cat: third_person_animate_possessive_determiner}
     - {slot: target, cat: routine_target, uncounted: true}
     - {lit: in, consume_skipped: true}
     - {slot: time, cat: duration_measure, counted: true, bare: true}
     - {lit: ., consume_skipped: true}
+  where:
+  - verb_roles_compatible: {verb: act, roles: {theme: [target]}, frame_categories: [transitive_care_activity]}
   references: {owner: person}
   satisfies:
     act: [subject]
@@ -31,13 +33,13 @@ rules:
     - {lit: than, consume_skipped: true}
     - {slot: standard, type: name}
     - {lit: to, consume_skipped: true}
-    - {slot: act, cat: care_activity, bare_form: true}
+    - {slot: act, cat: transitive_care_activity, bare_form: true}
     - {slot: owner, cat: third_person_animate_possessive_determiner}
     - {slot: target, cat: routine_target, uncounted: true}
     - {slot: join, cat: routine_comparison_link}
     - {slot: other, type: name}
     - {lit: can, consume_skipped: true}
-    - {slot: action, cat: care_activity, bare_form: true}
+    - {slot: action, cat: transitive_care_activity, bare_form: true}
     - {slot: poss, cat: third_person_animate_possessive_determiner}
     - {slot: object, cat: routine_target, uncounted: true}
     - {slot: speed, cat: duration_measure, counted: true, bare: true}
@@ -49,6 +51,8 @@ rules:
   where:
   - distinct: [person, standard]
   - distinct: [other, previous]
+  - verb_roles_compatible: {verb: act, roles: {theme: [target]}, frame_categories: [transitive_care_activity]}
+  - verb_roles_compatible: {verb: action, roles: {theme: [object]}, frame_categories: [transitive_care_activity]}
   references: {owner: person, poss: other}
   satisfies:
     act: [subject]
@@ -72,12 +76,13 @@ rules:
     - {lit: than, consume_skipped: true}
     - {slot: standard, type: name}
     - {lit: to, consume_skipped: true}
-    - {slot: act, cat: care_activity, bare_form: true}
+    - {slot: act, cat: transitive_care_activity, bare_form: true}
     - {slot: owner, cat: third_person_animate_possessive_determiner}
     - {slot: target, cat: routine_target, uncounted: true}
     - {lit: ., consume_skipped: true}
   where:
   - distinct: [person, standard]
+  - verb_roles_compatible: {verb: act, roles: {theme: [target]}, frame_categories: [transitive_care_activity]}
   references: {owner: person}
   satisfies:
     act: [subject]
@@ -93,7 +98,7 @@ rules:
     sentence:
     - {slot: other, type: name, at_start: true}
     - {lit: can, consume_skipped: true}
-    - {slot: action, cat: care_activity, bare_form: true}
+    - {slot: action, cat: transitive_care_activity, bare_form: true}
     - {slot: poss, cat: third_person_animate_possessive_determiner}
     - {slot: object, cat: routine_target, uncounted: true}
     - {slot: speed, cat: duration_measure, counted: true, bare: true}
@@ -104,6 +109,7 @@ rules:
     - {lit: ., consume_skipped: true}
   where:
   - distinct: [other, previous]
+  - verb_roles_compatible: {verb: action, roles: {theme: [object]}, frame_categories: [transitive_care_activity]}
   references: {poss: other}
   satisfies:
     action: [subject]
@@ -120,13 +126,15 @@ rules:
     - {slot: people, cat: discourse_subject_group_pronoun, at_start: true}
     - {lit: have, consume_skipped: true}
     - {lit: to, consume_skipped: true}
-    - {slot: act, cat: care_activity, bare_form: true}
+    - {slot: act, cat: transitive_care_activity, bare_form: true}
     - {slot: owner, cat: third_person_animate_possessive_determiner}
     - {slot: target, cat: routine_target, uncounted: true}
     - {slot: repeats, type: multiplier}
     - {lit: a, consume_skipped: true}
     - {slot: period, cat: reporting_period_unit, uncounted: true, bare: true}
     - {lit: ., consume_skipped: true}
+  where:
+  - verb_roles_compatible: {verb: act, roles: {theme: [target]}, frame_categories: [transitive_care_activity]}
   satisfies:
     people: [refers]
     act: [subject]
@@ -147,12 +155,14 @@ asks:
     - {slot: all, cat: group_total_quantifier}
     - {slot: participants, type: number, standalone: true}
     - {slot: spend, cat: spend_verb}
-    - {slot: activity, cat: care_activity, present_participle: true}
+    - {slot: activity, cat: transitive_care_activity, present_participle: true}
     - {slot: owner, cat: plural_possessive_determiner}
     - {slot: target, cat: routine_target, uncounted: true}
     - {slot: each, cat: distributive_quantifier}
     - {slot: period, cat: reporting_period_unit, uncounted: true, bare: true}
     - {lit: '?', consume_skipped: true}
+  where:
+  - verb_roles_compatible: {verb: activity, roles: {theme: [target]}, frame_categories: [transitive_care_activity]}
   satisfies:
     all: [collection]
     participants: [quantifies]

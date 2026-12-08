@@ -75,7 +75,7 @@ def test_explicit_each_per_client_receipt_also_works_in_a_coordinated_clause(pro
     assert not result.answer.assumptions
 
 
-@pytest.mark.parametrize("amount", ["additional 3 dollars", "3 extra dollars", "extra 300 cents"])
+@pytest.mark.parametrize("amount", ["an additional 3 dollars", "an extra 3 dollars", "an extra 300 cents"])
 def test_word_currency_supplements_preserve_monetary_value(project, amount):
     number(project, "Paige washes one car for $12. Last week she washed 8 cars. "
            f"For 5 cars she received {amount} tip each. "

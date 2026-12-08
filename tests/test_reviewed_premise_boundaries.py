@@ -2485,3 +2485,110 @@ def test_batch12_fixed_rules_boundaries_and_generation(reg) -> None:
     )
     assert wb_cand["target_status"] == "matched", wb_cand["sentence"]
     assert not wb_cand["deficiencies"], (wb_cand["deficiencies"], wb_cand["sentence"])
+
+
+def test_batch13_fixed_rules_boundaries_and_generation(reg) -> None:
+    from rulekit.generation.sample import generate_candidate
+    from rulekit.generation.workbench import GenerationWorkbench
+
+    cases = [
+        (
+            "arithmetic/mixture-counted-sample",
+            "The alloy had 18 beads.",
+            ["Alloy had 18 beads."],
+        ),
+        (
+            "arithmetic/supplement-for-counted-services",
+            "For 15 gates the student got an additional £35 tip each.",
+            ["For 15 gates the student got additional £35 tip each."],
+        ),
+        (
+            "arithmetic/equal-resource-transfer-mass",
+            "The grandkid poured 3 pounds of flour equally amongst 8 packs.",
+            [
+                "The grandkid poured 3 pounds of olive equally amongst 8 packs.",
+                "The grandkid poured 3 pounds of clay equally amongst 8 packs.",
+            ],
+        ),
+        (
+            "arithmetic/personal-task-duration",
+            "Aven can clean his alligator in 28 months.",
+            [
+                "Aven can play his alligator in 28 months.",
+                "Aven can walk his bedroom in 28 months.",
+            ],
+        ),
+        (
+            "arithmetic/measured-content-pour",
+            "The baker poured 7 quarts of frosting into the box.",
+            [
+                "The couch poured 7 quarts of frosting into the box.",
+                "The baker pour 7 quarts of frosting into the box.",
+            ],
+        ),
+        (
+            "arithmetic/after-event-account-activity",
+            "After the break, the teachers type for 9 minutes.",
+            [
+                "After the break, the sea star produced for 15 minutes more.",
+            ],
+        ),
+        (
+            "arithmetic/coordinated-qualified-relative-stock-named-fraction",
+            "The clerk has fourteen ninths as many normal forks as the client has and one eighth the quantity of usual forks.",
+            [
+                "The clerk has fourteen ninths as many normal forks as the client has and eighth the quantity of usual forks.",
+            ],
+        ),
+        (
+            "arithmetic/affine-times-as-much-possessive-standard",
+            "Cato has 14 more than twice Mary's money.",
+            [
+                "Cato has 14 more than twice Mary's music.",
+            ],
+        ),
+        (
+            "arithmetic/boundary-source-inventory",
+            "At the end of autumn, the chicken eats the jelly bean and the burger.",
+            [
+                "At end of autumn, the chicken eats the jelly bean and the burger.",
+            ],
+        ),
+    ]
+    for rule_id, good, bads in cases:
+        assert rule_id in _matched_rules(good, reg), (rule_id, good)
+        for bad in bads:
+            assert rule_id not in _matched_rules(bad, reg), (rule_id, bad)
+
+    # Explicit unit fraction also admits article-preceded unit fractions and bare 'half'
+    assert "arithmetic/coordinated-qualified-relative-stock-named-fraction" in _matched_rules(
+        "The clerk has half as many normal forks as the client has and an eighth the quantity of usual forks.",
+        reg,
+    )
+
+    project = load_project(Path("projects/curated"))
+    for rule_id in (
+        "arithmetic/mixture-counted-sample",
+        "arithmetic/supplement-for-counted-services",
+        "arithmetic/equal-resource-transfer-mass",
+        "arithmetic/personal-task-duration",
+        "arithmetic/measured-content-pour",
+        "arithmetic/after-event-account-activity",
+        "arithmetic/coordinated-qualified-relative-stock-named-fraction",
+        "arithmetic/affine-times-as-much-possessive-standard",
+        "arithmetic/boundary-source-inventory",
+    ):
+        cand = generate_candidate(project, rule_id=rule_id, seed=133, generation_mode="strict")
+        assert cand.target_status == "matched", (rule_id, cand.sentence)
+        assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)
+
+    # Workbench exploration probe filtering handles number_compatible, bound_requires_category, and same_lemma
+    wb = GenerationWorkbench(Path("projects/curated"))
+    for skipped_rule in ("arithmetic/fraction-of-pronoun", "arithmetic/affine-frame-relation"):
+        wb_cand = wb.generate_candidate(
+            rule_id=skipped_rule,
+            seed=130820265,
+            generation_mode="strict",
+            objective="least_attempted_rule",
+        )
+        assert wb_cand["target_status"] in {"matched", "shadowed"}, (skipped_rule, wb_cand["sentence"])

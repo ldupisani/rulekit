@@ -582,6 +582,143 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
                         return False
             return True
 
+        bound_cat_reqs = tuple(
+            (pred.bound_requires_category.slot, pred.bound_requires_category.cat)
+            for pred in rule.where
+            if pred.bound_requires_category is not None
+            and pred.bound_requires_category.bound_cat is None
+            and (
+                pred.bound_requires_category.bound == pred.bound_requires_category.slot
+                or pred.bound_requires_category.bound in required_slots
+            )
+        )
+        bound_cat_rejects = tuple(
+            (pred.bound_rejects_category.slot, pred.bound_rejects_category.cat)
+            for pred in rule.where
+            if pred.bound_rejects_category is not None
+            and (
+                pred.bound_rejects_category.bound == pred.bound_rejects_category.slot
+                or pred.bound_rejects_category.bound in required_slots
+            )
+        )
+        bound_cat_slots = {
+            slot for slot, _ in (*bound_cat_reqs, *bound_cat_rejects)
+        }
+
+        def bound_category_ok(slot_name: str, filler: Any) -> bool:
+            for req_slot, cat in bound_cat_reqs:
+                if req_slot == slot_name and not _filler_in_category(
+                    filler, cat, project.registry
+                ):
+                    return False
+            for rej_slot, cat in bound_cat_rejects:
+                if rej_slot == slot_name and _filler_in_category(
+                    filler, cat, project.registry
+                ):
+                    return False
+            return True
+
+        number_compatible_groups = tuple(
+            tuple(pred.number_compatible)
+            for pred in rule.where
+            if pred.number_compatible
+        )
+        same_number_groups = tuple(
+            tuple(pred.same_number)
+            for pred in rule.where
+            if pred.same_number
+        )
+        number_slots = {
+            name
+            for group in (*number_compatible_groups, *same_number_groups)
+            for name in group
+        }
+        required_slot_numbers = {
+            name: {
+                cand.number
+                for cand in _domain(tokens_by_slot[name], project.registry, fixtures)
+                if _outside_categories(cand, absent_categories, project.registry)
+                and _outside_slot_categories(
+                    cand, name, slot_category_exclusions, project.registry
+                )
+                and bound_category_ok(name, cand)
+            }
+            for name in number_slots
+            if name in required_slots and name in tokens_by_slot
+        }
+
+        def number_assignment_extends(slot_name: str, filler: Any) -> bool:
+            for group in number_compatible_groups:
+                if slot_name not in group or filler.number is None:
+                    continue
+                for other in group:
+                    if other == slot_name or other not in required_slot_numbers:
+                        continue
+                    other_nums = required_slot_numbers[other]
+                    if filler.number not in other_nums and None not in other_nums:
+                        return False
+            for group in same_number_groups:
+                if slot_name not in group:
+                    continue
+                if filler.number is None:
+                    return False
+                for other in group:
+                    if other == slot_name or other not in required_slot_numbers:
+                        continue
+                    if filler.number not in required_slot_numbers[other]:
+                        return False
+            return True
+
+        same_lemma_groups = tuple(
+            tuple(pred.same_lemma)
+            for pred in rule.where
+            if pred.same_lemma
+        )
+        same_lemma_slots = {
+            name for group in same_lemma_groups for name in group
+        }
+        same_lemma_identities = {
+            name: {
+                cand.identity
+                for cand in _domain(tokens_by_slot[name], project.registry, fixtures)
+                if _outside_categories(cand, absent_categories, project.registry)
+                and _outside_slot_categories(
+                    cand, name, slot_category_exclusions, project.registry
+                )
+                and bound_category_ok(name, cand)
+                and selectional_assignment_extends(name, cand)
+            }
+            for name in same_lemma_slots
+            if name in tokens_by_slot
+        }
+        same_lemma_allowed: dict[str, set[str]] = {}
+        for group in same_lemma_groups:
+            req_members = [
+                name
+                for name in group
+                if name in required_slots and name in same_lemma_identities
+            ]
+            if not req_members:
+                continue
+            for name in group:
+                if name not in same_lemma_identities:
+                    continue
+                others = [other for other in req_members if other != name]
+                if not others:
+                    continue
+                target = set.intersection(
+                    *(same_lemma_identities[other] for other in others)
+                )
+                if target & same_lemma_identities[name]:
+                    if name in same_lemma_allowed:
+                        same_lemma_allowed[name] &= target
+                    else:
+                        same_lemma_allowed[name] = set(target)
+
+        def same_lemma_extends(slot_name: str, filler: Any) -> bool:
+            allowed = same_lemma_allowed.get(slot_name)
+            return allowed is None or filler.identity in allowed
+
         def preceding_possessive_state(idx: int) -> tuple[bool, bool]:
             if idx <= 0:
                 return False, False
@@ -657,11 +794,14 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
                 for compat in verb_selectional_requirements
             )
             partitive = token.slot in partitive_slots
+            bound_cat = token.slot in bound_cat_slots
+            num_compat = token.slot in number_slots
+            same_lem = token.slot in same_lemma_slots
             needs_ref_filter = bool(token.referential)
             can_be_poss, must_be_poss = (
                 preceding_possessive_state(token_index) if needs_ref_filter else (False, False)
             )
-            if not (absent_categories or exclusions or measure or membership or selectional or partitive or needs_ref_filter):
+            if not (absent_categories or exclusions or measure or membership or selectional or partitive or bound_cat or num_compat or same_lem or needs_ref_filter):
                 # Hold the domain alongside its grouping so an evicted list's
                 # identity cannot be reused during this build.
                 key = id(domain)
@@ -681,6 +821,9 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
                     and (not membership or category_membership_assignment_extends(token.slot, filler))
                     and (not selectional or selectional_assignment_extends(token.slot, filler))
                     and (not partitive or partitive_assignment_extends(token.slot, filler))
+                    and (not bound_cat or bound_category_ok(token.slot, filler))
+                    and (not num_compat or number_assignment_extends(token.slot, filler))
+                    and (not same_lem or same_lemma_extends(token.slot, filler))
                     and (not needs_ref_filter or reference_form_reachable(token, filler, can_be_poss, must_be_poss))
                 )
             catalog_entries.extend(

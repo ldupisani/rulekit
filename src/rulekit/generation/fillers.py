@@ -1361,7 +1361,7 @@ def _qualify_domain(
             if isinstance(filler.value, (int, float))
             and float(filler.value) <= token.value_max
         ]
-    if token.generation_explicit_unit_fraction:
+    if token.generation_explicit_unit_fraction or token.explicit_unit_fraction:
         unit_surface = min(
             surface
             for surface, value in reg.numbers.items()

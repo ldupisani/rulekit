@@ -726,7 +726,7 @@ rules:
       common_noun_cat: collection_agent
       referential: true
     - slot: activity
-      cat: quantity_account_activity
+      cat: intransitive_account_activity
       finite_form: true
     - lit: for
       consume_skipped: true

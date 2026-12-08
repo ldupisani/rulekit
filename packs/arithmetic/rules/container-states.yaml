@@ -423,13 +423,14 @@ templates:
       opener:
       - opt:
         - {slot: owner, cat: possessive_determiner}
-      - {slot: actor, type: entity, referential: true}
+      - {slot: actor, type: entity, common_noun_cat: living_agent, referential: true}
       - {slot: action, cat: content_spill_verb, finite_form: true}
       location: {lit: from}
       ending: []
       operation: remove_quantity
       attribution: {predicate: action, actor: actor, subject: content}
-      constraints: []
+      constraints:
+      - number_compatible: [actor, action]
       obligations: {action: [subject]}
     rule:
       phase: read
@@ -802,7 +803,7 @@ variants:
   template: measured-content-transfer
   arguments:
     opener:
-    - {slot: actor, type: entity, referential: true, at_start: true}
+    - {slot: actor, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
     - {slot: action, cat: content_addition_verb, finite_form: true}
     location:
     - opt:

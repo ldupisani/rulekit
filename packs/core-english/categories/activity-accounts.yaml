@@ -67,6 +67,12 @@ categories:
     parent: account_quantity_unit
   quantity_account_activity:
     parent: quantity_event_verb
+  intransitive_account_activity:
+    parent: quantity_account_activity
+    notes: >
+      Account activities that can stand intransitively before a duration
+      ("typed for 18 minutes", "wrote for 11 days", "cleaned for 15 minutes"),
+      excluding strictly transitive verbs ("produced", "discarded", "inspected").
   stock_increase_activity:
     parent: quantity_account_activity
     attrs:
@@ -206,3 +212,16 @@ members:
   - sorted
   - sorts
   - sorting
+  intransitive_account_activity:
+  - clean
+  - cleaned
+  - cleaning
+  - cleans
+  - type
+  - typed
+  - types
+  - typing
+  - write
+  - writes
+  - writing
+  - wrote

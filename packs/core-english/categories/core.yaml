@@ -750,6 +750,13 @@ categories:
       Non-count quantity heads licensed by "much". Kept separate from
       `mass_measure`, which denotes physical weight units rather than
       mass-noun countability.
+  scalar_mass_quantity_noun:
+    parent: mass_quantity_noun
+    notes: >
+      Mass nouns whose quantity can carry a bare numeric offset without an
+      explicit physical unit ("50 less than twice Ana's money", "40 less than
+      twice Fia's rest"), excluding physical substances and unquantized mass
+      abstracts such as "music" or "traffic".
   partitive_weight_measure:
     parent: noun
     notes: Weight units licensed before an 'of SUBSTANCE' complement.
@@ -3019,6 +3026,7 @@ members:
       silk, snow, soup, storage, string, sugar, talent, tape, traffic, trash, tuition, vanilla,
       vinegar, water, wheat, windfall, winnings, wire, wool, yarn, yield, yoghurt, yogurt, corn,
       cereal, fertilizer, salt, soda, tea]
+  scalar_mass_quantity_noun: [cash, money, rest, tuition, windfall, yield]
   mass_unit: [gram, kilogram, ounce, pound]
   material_addition_quantity_verb: [add, added, adding, adds]
   means_compatible_verb: [jumped, ran, travel, traveled, travels, walked]
