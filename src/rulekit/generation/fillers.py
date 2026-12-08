@@ -1493,6 +1493,22 @@ def _domain(
     return domain
 
 
+def _locked_number_fillers(
+    token: MatchToken, surface: str | None, reg: Registry,
+) -> list[_Filler]:
+    """Supply an explicit numeric lock beyond the bounded sampling fixtures."""
+    if token.type != "number" or surface is None:
+        return []
+    try:
+        value = float(surface)
+    except ValueError:
+        return []
+    rendered = str(int(value)) if value.is_integer() else str(value)
+    return _qualify_domain(token, [
+        _Filler(rendered, rendered, number="singular" if value == 1.0 else "plural", value=value)
+    ], reg)
+
+
 def _broader_lexical_domain(
     token: MatchToken,
     reg: Registry,

@@ -28,22 +28,22 @@ or predicate behind each reference.
 
 Open **Word uses** to find a written form in the active project's pattern and
 ask rules. Reading's **Explore word** control opens the same view. Include other
-forms to follow declared noun or verb morphology within the same sense. A result
-can show a literal, a candidate slot or phrase position, or a reference in a
-condition. The position and membership path link to the authored YAML.
-
-**Negative lookahead** marks a continuation that the rule checks for and
-requires to stay unbound. The position links to its guard. When only a
-generation condition requires omission, the position can still be checked
-with your own text.
+forms to follow declared noun or verb morphology within the same sense.
+**Focused uses** shows positions confirmed by a trace first, then literals and
+specific category matches. **Broad matches** holds open slots and spans.
+**Rule conditions** shows category references, exclusions, and lookaheads,
+including optional continuations that must stay unbound. Each tab counts
+rules with a position in that group. Position, membership, and condition
+links open the authored YAML.
 
 Use **Verify this use** with a complete sentence or question and any supporting
 context. A confirmation means the ordinary matcher captured the written form at
-that position. Shadowing and missing evidence are reported separately. Example
-generation is available for supported positions and leaves the exploration and
-review ledgers alone. Premise generation preserves the selected form and uses
-its lemma and grammatical number when choosing fillers for linked positions.
-An exhausted search leaves the use unconfirmed.
+that position. Explorer remembers confirmed traces in the running session for
+the loaded project revision and reference year. The position explains when
+example generation cannot use the written form. **Check trace** remains
+available for possible reader uses. **Generate example** searches on demand
+and returns a confirmation only after the ordinary reader captures the form
+at the chosen position. Neither action writes exploration or review events.
 
 Implementation: [explorer index and verification](../src/rulekit/generation/rule_explorer.py).
 Tests: [rule explorer](../tests/test_rule_explorer.py).
@@ -162,7 +162,7 @@ uv run rulekit --project projects/curated mcp
 | --- | --- |
 | `explore_search` | Find a category name or a word spelling in the loaded project. |
 | `explore_category` | Page through `relationships`, `members`, `co_uses`, or `rules`. Use `related` in the rules section to require both categories. |
-| `explore_word` | Find candidate rule positions for a written form. Filter by rule kind or lexical route. Set `include_forms` for inflections and `include_memberships` for every category path. |
+| `explore_word` | Find evidence-ranked rule positions for a written form. Use `view` to select `focused`, `broad`, `conditions`, or `all`. The default shows focused uses when no route is specified. Results include per-view counts and generation preflight. Set `include_forms` for inflections and `include_memberships` for every category path. |
 | `explore_verify_use` | Verify a candidate position with user-supplied text or generate an example where supported. |
 
 For verification, pass the result fingerprint, rule ID, and position's

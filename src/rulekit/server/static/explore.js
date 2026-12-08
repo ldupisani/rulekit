@@ -5,6 +5,7 @@
   const results = $("explore-results");
   const savedQueries = { category: "", word: "" };
   let mode = "category";
+  let wordView = "focused";
   let related = null;
   let offset = 0;
   let request = 0;
@@ -30,6 +31,11 @@
     boundary: "Lookahead",
     condition: "Condition reference",
   };
+  const wordViews = {
+    focused: "Focused uses",
+    broad: "Broad matches",
+    conditions: "Rule conditions",
+  };
   const verificationLabels = {
     confirmed: "Confirmed by trace",
     safety_match: "Safety pattern matched",
@@ -43,6 +49,7 @@
   const humanize = (value) => value.replaceAll("_", " ");
   const isActive = () => !$("explore").classList.contains("hidden");
   const currentQuery = () => search.value.trim();
+  const referenceYear = () => new Date().getFullYear();
 
   function button(label, action, cls = "") {
     const node = el("button", cls, label);
@@ -56,6 +63,7 @@
   }
 
   function visit(nextMode, query) {
+    if (nextMode === "word" && query !== savedQueries.word) resetWordView();
     savedQueries[mode] = currentQuery();
     mode = nextMode;
     related = null;
@@ -121,6 +129,8 @@
       params.set("include_forms", String($("explore-forms").checked));
       params.set("kind", $("explore-kind").value);
       params.set("route", $("explore-route").value);
+      params.set("view", wordView);
+      params.set("reference_year", String(referenceYear()));
     }
     try {
       const payload = await api("GET", "/api/explore/" + mode + "?" + params);
@@ -275,9 +285,26 @@
       }
       detail.append(row);
     }
-    const rules = section("Candidate uses");
-    if (payload.total) {
-      rules.append(el("p", "dim", "Each position shows a lexical route or a condition. Try text to check a particular use."));
+    const rules = section("Uses in rules");
+    const views = el("div", "explore-node-row explore-word-views");
+    views.setAttribute("role", "group");
+    views.setAttribute("aria-label", "Use evidence");
+    for (const [view, label] of Object.entries(wordViews)) {
+      const control = button(label + " (" + payload.counts[view] + ")", () => {
+        if (wordView === view) return;
+        wordView = view;
+        offset = 0;
+        load();
+      });
+      control.classList.toggle("on", payload.view === view);
+      control.setAttribute("aria-pressed", String(payload.view === view));
+      views.append(control);
+    }
+    rules.append(views);
+    if (payload.view === "broad") {
+      rules.append(el("p", "dim", "These open slots accept many words. Use a complete sentence or question to check the fit."));
+    } else if (payload.view === "conditions") {
+      rules.append(el("p", "dim", "These rules test for, exclude, or refer to the word or one of its categories."));
     }
     renderRules(rules, payload, true);
     results.append(detail, rules);
@@ -296,7 +323,7 @@
     for (const rule of payload.rules) {
       const card = el("details", "explore-rule");
       const summary = el("summary", "", rule.id);
-      summary.append(el("span", "dim", rule.kind + " · " + rule.positions.length +
+      summary.append(el("span", "dim", " · " + rule.kind + " · " + rule.positions.length +
         (rule.positions.length === 1 ? " position" : " positions")));
       const body = el("div", "explore-rule-body");
       card.append(summary, body);
@@ -327,6 +354,8 @@
     const row = el("div", "explore-position");
     const line = el("div", "explore-node-row");
     if (wordMode) line.append(el("b", "", hit.form), el("span", "explore-tag", routeLabels[hit.route]));
+    const evidenceTag = el("span", "explore-tag", "Confirmed by trace");
+    if (hit.confirmation) line.append(evidenceTag);
     line.append(el("span", "dim", hit.label));
     if (!wordMode) line.append(categoryLink(hit.category), el("span", "dim", humanize(hit.role)));
     if (hit.type) line.append(el("code", "", hit.type));
@@ -347,12 +376,23 @@
       for (const source of guard.sources) addSource(note, source, "Guard YAML");
       row.append(note);
     }
-    if (wordMode && hit.path && !guard?.runtime) {
+    for (const constraint of hit.constraints || []) {
+      const note = el("div", "explore-node-row dim");
+      note.append(el("span", "", constraint.detail));
+      for (const source of constraint.sources || [constraint.source]) {
+        addSource(note, source, "Condition YAML");
+      }
+      row.append(note);
+    }
+    if (hit.example?.status === "unavailable" && !guard) {
+      row.append(el("p", "dim", hit.example.detail));
+    }
+    if (wordMode && hit.path && hit.evidence !== "condition") {
       const verify = el("details", "explore-verify");
       verify.append(el("summary", "", "Verify this use"));
       verify.addEventListener("toggle", () => {
         if (verify.open && verify.children.length === 1) {
-          verify.append(verificationForm(rule, hit, fingerprint));
+          verify.append(verificationForm(rule, hit, fingerprint, () => line.append(evidenceTag)));
         }
       });
       row.append(verify);
@@ -360,13 +400,13 @@
     return row;
   }
 
-  function verificationForm(rule, hit, fingerprint) {
+  function verificationForm(rule, hit, fingerprint, confirmed) {
     const wrap = el("div", "explore-verification-form");
     const field = el("label", "", "Sentence or question with context");
     const input = el("textarea");
     input.rows = 3;
     input.maxLength = 4000;
-    input.value = $("trace-input").value;
+    input.value = hit.confirmation?.text ?? "";
     field.append(input);
     const actions = el("div", "explore-node-row");
     const output = el("div", "explore-verification-status");
@@ -374,12 +414,8 @@
 
     const traceButton = button("Check trace", () => verify(false), "primary");
     const generateButton = button("Generate example", () => verify(true));
-    const canGenerate = !hit.unbound_guard && (hit.route === "category" || hit.route === "type" ||
-      (hit.route === "literal" && rule.kind === "pattern")) &&
-      (rule.kind === "ask" || ["premise", "contextual"].includes(rule.generation)) &&
-      (rule.kind === "ask" || hit.scope === "sentence");
     actions.append(traceButton);
-    if (canGenerate) actions.append(generateButton);
+    if (hit.example?.status === "can_try") actions.append(generateButton);
     wrap.append(field, actions, output);
 
     async function verify(generate) {
@@ -395,10 +431,11 @@
         const payload = await api("POST", "/api/explore/verify", {
           fingerprint, rule_id: rule.id, word: hit.spelling, route: hit.route, scope: hit.scope,
           path: hit.path, senses: hit.lexical_senses, text: generate ? null : input.value.trim(),
-          reference_year: new Date().getFullYear(),
+          reference_year: referenceYear(),
         });
         if (id !== request) return;
         if (payload.detail && !payload.status) throw new Error(errorMessage(payload.detail));
+        if (payload.status === "confirmed") confirmed();
         if (payload.text) input.value = payload.text;
         output.replaceChildren(el("b", "", verificationLabels[payload.status]));
         if (payload.bindings?.length) output.append(el("p", "", payload.bindings.join(" · ")));
@@ -425,6 +462,7 @@
   $("explore-search-form").onsubmit = (event) => {
     event.preventDefault();
     related = null;
+    if (currentQuery() !== renderedQuery) resetWordView();
     offset = 0;
     load();
   };
@@ -432,11 +470,23 @@
   search.onchange = () => {
     if (currentQuery() !== renderedQuery) {
       related = null;
+      resetWordView();
       offset = 0;
       load();
     }
   };
-  for (const id of ["explore-kind", "explore-route", "explore-forms"]) {
+  function resetWordView() {
+    const route = $("explore-route").value;
+    wordView = ["boundary", "condition"].includes(route) ? "conditions" :
+      ["type", "span"].includes(route) ? "broad" : "focused";
+  }
+
+  $("explore-route").onchange = () => {
+    resetWordView();
+    offset = 0;
+    load();
+  };
+  for (const id of ["explore-kind", "explore-forms"]) {
     $(id).onchange = () => { offset = 0; load(); };
   }
   window.RulekitExplore = {

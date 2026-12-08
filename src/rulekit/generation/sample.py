@@ -51,6 +51,7 @@ from .candidate import (
     reading_context_requirements,
     reading_grammar_deficiencies,
 )
+from .modifier_frames import ModifierFrames
 
 
 from .fillers import (  # noqa: F401
@@ -101,6 +102,7 @@ from .fillers import (  # noqa: F401
     _expected_indefinite_article,
     _qualify_domain,
     _domain,
+    _locked_number_fillers,
     _broader_lexical_domain,
 )
 from .constraints import (  # noqa: F401
@@ -457,36 +459,34 @@ def _realize(
         # token qualifier enforce integer/range/fraction constraints. This is
         # needed for replaying a caller-supplied calendar reference year; it
         # does not widen unlocked random generation beyond declared values.
-        locked_number = locked_bindings.get(token.slot or "")
-        if token.type == "number" and locked_number is not None:
-            try:
-                value = float(locked_number)
-            except ValueError:
-                pass
-            else:
-                rendered = (
-                    str(int(value)) if value.is_integer() else str(value)
-                )
-                domain = [
-                    *domain,
-                    *_qualify_domain(
-                        token,
-                        [
-                            _Filler(
-                                rendered,
-                                rendered,
-                                number=(
-                                    "singular" if value == 1.0 else "plural"
-                                ),
-                                value=value,
-                            )
-                        ],
-                        reg,
-                    ),
-                ]
+        if numeric := _locked_number_fillers(token, locked_bindings.get(token.slot or ""), reg):
+            domain = [*domain, *numeric]
         if token.slot in name_required_before_count:
             return [filler for filler in domain if filler.kind == "name"]
         return domain
+
+    # An exact modifier lock is known before its host is sampled. Require a
+    # common object across its frames as each related role is chosen.
+    locked_modifiers = {
+        marker for marker, *_ in modifier_host_pairs
+        if marker in locked_bindings and marker in locked_fillers
+        and generation_mode == "strict"
+    }
+    modifier_joins = {
+        marker: ModifierFrames(marker, modifier_host_pairs, attribute_pairs)
+        for marker in sorted(locked_modifiers)
+    }
+    other_modifier_pairs = [pair for pair in modifier_host_pairs if pair[0] not in locked_modifiers]
+
+    @lru_cache(maxsize=None)
+    def modifier_domain(marker: str, slot: str) -> tuple[_Filler, ...]:
+        if slot not in active_slots:
+            return ()
+        return modifier_joins[marker].distinct_domain(slot, (
+            filler for filler in domain_for(tokens_by_slot[slot])
+            if _outside_categories(filler, absent_categories, reg)
+            and _outside_slot_categories(filler, slot, slot_category_exclusions, reg)
+        ))
 
     def realize_tokens(
         tokens: list[MatchToken],
@@ -520,7 +520,7 @@ def _realize(
                 active_slots,
                 slot_category_exclusions,
                 absent_categories,
-                modifier_host_pairs,
+                other_modifier_pairs,
                 proportional_delta_requirements,
                 number_compatible_groups,
                 polarity_compatible_groups,
@@ -582,6 +582,17 @@ def _realize(
                         filler
                         for filler in domain
                         if _filler_in_category(filler, cat, reg) == desired
+                    ]
+            for marker, join in modifier_joins.items():
+                if token.slot in join.slots:
+                    known = {name: locked_fillers[name] for name in locked_bindings.keys() & locked_fillers.keys()}
+                    known.update(chosen)
+                    domain = [
+                        filler for filler in domain
+                        if join.supports(
+                            reg, {**known, token.slot: filler},
+                            lambda slot: modifier_domain(marker, slot),
+                        ) is not False
                     ]
             if not domain:
                 label = token.slot or repr(token.lit)

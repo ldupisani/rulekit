@@ -10,10 +10,14 @@ import pytest
 from rulekit.data.project import load_project
 from rulekit.data.schemas import MatchToken
 from rulekit.generation import generate_candidate
+from rulekit.generation.fillers import _Filler
+from rulekit.generation.modifier_frames import ModifierFrames
 from rulekit.kernel.engine import analyze
 from rulekit.kernel.model import Unit, Word
 from rulekit.kernel.patterns import match_sequence, trace_pattern_positions
-from rulekit.generation.rule_explorer import ExploreIndex, _uses_written_form, generate_use, verify_use
+from rulekit.generation.rule_explorer import (
+    ExploreIndex, ExploreUseInput, _uses_written_form, generate_use, verify_use,
+)
 
 
 @pytest.fixture
@@ -93,6 +97,13 @@ rules:
         - {lit: remain}
     emits:
       - {fact: quantity, entity: '{item}', measure: '{item}', value: '1'}
+  - id: fixture/broad
+    match:
+      sentence:
+        - {slot: item, type: noun}
+        - {lit: inspect}
+    emits:
+      - {fact: quantity, entity: '{item}', measure: '{item}', value: '1'}
 asks:
   - id: fixture/inspect
     match:
@@ -153,6 +164,46 @@ def test_word_forms_absence_guards_and_specific_routes(catalog):
     assert [hit["form"] for hit in verb["positions"]] == ["vessel"]
 
 
+def test_broad_trace_is_promoted_even_when_exact_example_generation_is_unavailable(catalog):
+    options = dict(include_forms=False, kind="pattern", offset=0, limit=20)
+    broad = catalog.word("urns", **options, view="broad", reference_year=2026)
+    [rule] = broad["rules"]
+    assert rule["id"] == "fixture/broad"
+    [position] = rule["positions"]
+    assert position["evidence"] == "broad"
+    assert position["example"]["status"] == "unavailable"
+    assert "'urns'" in position["example"]["detail"]
+    selector = ExploreUseInput(
+        fingerprint=broad["fingerprint"], rule_id=rule["id"], scope=position["scope"],
+        path=position["path"], word=position["spelling"], route=position["route"],
+        senses=position["lexical_senses"], reference_year=2026,
+    )
+    result = catalog.check_use(selector)
+    assert result["detail"] == position["example"]["detail"]
+    verified = catalog.check_use(selector.model_copy(update={"text": "Urns inspect."}))
+    assert verified["status"] == "confirmed"
+    focused = catalog.word("urns", **options, view="focused", reference_year=2026)
+    assert focused["rules"][0]["id"] == "fixture/broad"
+    [confirmed] = focused["rules"][0]["positions"]
+    assert confirmed["evidence"] == "confirmed"
+    assert confirmed["confirmation"] == {"text": "Urns inspect.", "bindings": ["Urns"]}
+    assert focused["counts"]["broad"] == broad["counts"]["broad"] - 1
+    assert catalog.word("urns", **options, view="broad", reference_year=2025)["total"] == broad["total"]
+
+
+def test_category_exclusion_only_appears_under_rule_conditions(catalog):
+    options = dict(include_forms=False, kind="pattern", offset=0, limit=20)
+    broad = catalog.word("vessels", **options, view="broad")
+    assert "fixture/guarded" not in {rule["id"] for rule in broad["rules"]}
+    conditions = catalog.word("vessels", **options, view="conditions")
+    rule = next(rule for rule in conditions["rules"] if rule["id"] == "fixture/guarded")
+    excluded = next(hit for hit in rule["positions"] if hit["route"] == "type")
+    [reason] = excluded["constraints"]
+    assert excluded["evidence"] == "condition"
+    assert (reason["name"], reason["status"]) == ("slot_not_category", "excluded")
+    assert reason["source"]["kind"] == "rule-where"
+
+
 def test_verification_tracks_exact_form_through_optional_and_literal_positions(catalog):
     target = lookup(catalog, "vessels", "fixture/rest", "category", (0,))
     assert verify_use(catalog, *target, "Vessels still remain urn.", None)["status"] == "confirmed"
@@ -191,9 +242,19 @@ format: rulekit/categories@1
 categories:
   bird: {parent: noun}
   bird_action: {parent: verb}
+  resting_action: {parent: bird_action}
+  wren_kind: {parent: bird}
+  perch_marker: {parent: preposition}
 members:
   bird: [finch, wren]
   bird_action: [nest, nested, perch, perched]
+  resting_action: [perch, perched]
+  wren_kind: [wren]
+  perch_marker: [beside]
+attribute_compatibility:
+  perch_marker: [wren_kind]
+modifier_attachment_compatibility:
+  - {preposition_category: perch_marker, object_category: wren_kind, host_category: container_form}
 """)
     (pack / "agreement-rules.yaml").write_text("""\
 format: rulekit/rules@1
@@ -211,6 +272,19 @@ rules:
       - number_compatible: [subject, action]
       - number_compatible: [peer, echo]
       - distinct: [subject, peer]
+    emits:
+      - {fact: quantity, entity: '{subject}', measure: '{action}', value: '1'}
+  - id: fixture/fixed-agreement
+    generation: reader-only
+    match:
+      sentence:
+        - {slot: subject, cat: bird, number: singular}
+        - {slot: action, cat: bird_action, finite_form: true}
+        - {lit: beside}
+        - {slot: echo, cat: resting_action, finite_form: true}
+    where:
+      - number_compatible: [subject, action]
+      - same_lemma: [action, echo]
     emits:
       - {fact: quantity, entity: '{subject}', measure: '{action}', value: '1'}
 """)
@@ -239,6 +313,32 @@ def test_generate_exact_plural_entity_from_explorer(agreement_catalog):
     assert [word.casefold() for word in generated["bindings"]] == ["wrens"]
 
 
+@pytest.mark.parametrize(("word", "predicate"), [("nest", "number_compatible"), ("nested", "same_lemma")])
+def test_fixed_agreement_excludes_incompatible_forms(agreement_catalog, word, predicate):
+    result = agreement_catalog.word(word, include_forms=False, kind="pattern", offset=0, limit=20)
+    rule = next(rule for rule in result["rules"] if rule["id"] == "fixture/fixed-agreement")
+    [position] = rule["positions"]
+    assert position["evidence"] == "condition"
+    assert [reason["name"] for reason in position["constraints"]] == [predicate]
+    assert result["rules"][0]["id"] == "fixture/agreement"
+
+
+def test_modifier_predicates_must_use_the_same_object(agreement_catalog):
+    reg = agreement_catalog.project.registry
+    assert reg.modifier_frame_compatible("beside", "finch", "finch")
+    assert reg.attribute_applies_to("beside", "wren")
+    frames = ModifierFrames(
+        "prep", [("prep", "host", "object", "noun", None)], [("prep", "object", False)],
+    )
+    known = {"prep": _Filler("beside", "beside"), "host": _Filler("finch", "finch")}
+
+    def domain(slot):
+        return (_Filler("finch", "finch"), _Filler("wren", "wren"))
+
+    assert frames.supports(reg, known, domain) is False
+    assert frames.supports(reg, {**known, "host": _Filler("urn", "urn")}, domain) is True
+
+
 def test_identity_lock_leaves_grammatical_number_open(agreement_catalog):
     candidate = generate_candidate(
         agreement_catalog.project, rule_id="fixture/agreement", seed=42,
@@ -258,6 +358,30 @@ def test_generate_arrange_at_each_affine_verb_position():
         generated = generate_use(catalog, *target, seed, None)
         assert generated["status"] == "confirmed", generated
         assert generated["bindings"] == ["arrange"]
+
+
+def test_affine_modifier_preflight_distinguishes_exclusion_and_missing_joint_fillers():
+    project = load_project(Path(__file__).resolve().parents[1] / "projects" / "curated")
+    catalog = ExploreIndex(project)
+    identifier = "arithmetic/affine-times-as-many"
+    path = next(position.path for position in catalog.positions[identifier] if position.token.slot == "pp_prep")
+    for word, view in (("with", "conditions"), ("of", "broad"), ("in", "broad")):
+        page = catalog.word(word, include_forms=False, kind="pattern", offset=0, limit=50, view=view)
+        rule = next(rule for rule in page["rules"] if rule["id"] == identifier)
+        hit = next(hit for hit in rule["positions"] if hit["path"] == path)
+        if word == "with":
+            assert hit["constraints"][0]["name"] == "slot_not_category"
+        elif word == "of":
+            assert hit["example"]["status"] == "unavailable"
+            assert "modifier conditions for 'of'" in hit["example"]["detail"]
+            assert generate_use(catalog, *lookup(catalog, word, identifier, "category", path), 42, None) == {
+                "status": "unavailable", "detail": hit["example"]["detail"],
+            }
+        else:
+            assert hit["example"]["status"] == "can_try"
+            generated = generate_use(catalog, *lookup(catalog, word, identifier, "category", path), 42, None)
+            assert generated["status"] == "confirmed", generated
+            assert generated["bindings"] == ["in"]
 
 
 def test_trace_positions_follow_span_backtracking_and_lookahead(catalog):

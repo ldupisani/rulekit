@@ -38,7 +38,7 @@ from ..generation.reviews import (
     ReviewDefect,
     ReviewRecord,
 )
-from ..generation.rule_explorer import ExploreMode, ExploreRoute, ExploreRuleKind, ExploreUseInput
+from ..generation.rule_explorer import ExploreMode, ExploreRoute, ExploreRuleKind, ExploreUseInput, ExploreWordView
 from ..generation.sample import GenerationError
 from ..generation.workbench import GenerationWorkbench
 
@@ -153,6 +153,18 @@ class _ExploreWordInput(_ExplorePageInput):
     include_forms: bool = Field(default=False, description="Include declared inflections within the same sense.")
     kind: ExploreRuleKind = Field(default="all", description="Limit results to pattern rules or asks.")
     route: ExploreRoute = Field(default="all", description="Limit results to a kind of lexical use or condition.")
+    view: ExploreWordView | None = Field(
+        default=None,
+        description=(
+            "focused returns confirmed positions and specific lexical matches; broad returns open slots "
+            "and spans; conditions returns lookaheads, exclusions, and condition references. all returns "
+            "every group. Defaults to focused when no route is selected."
+        ),
+    )
+    reference_year: int | None = Field(
+        default=None, ge=1, le=9999,
+        description="Use the same reference year as explore_verify_use to retrieve saved trace evidence.",
+    )
     include_memberships: bool = Field(
         default=False,
         description="Include every category path for each lexical form. Positions always include their relevant paths.",
@@ -408,7 +420,8 @@ def _explore_category_handler(wb: GenerationWorkbench, body: _ExploreCategoryInp
 def _explore_word_handler(wb: GenerationWorkbench, body: _ExploreWordInput) -> dict[str, Any]:
     result = wb.explore_index().word(
         body.word, include_forms=body.include_forms, kind=body.kind, route=body.route,
-        offset=body.offset, limit=body.limit,
+        view=body.view or ("focused" if body.route == "all" else "all"),
+        offset=body.offset, limit=body.limit, reference_year=body.reference_year,
     )
     if not body.include_memberships:
         for form in result["forms"]:
@@ -542,10 +555,10 @@ TOOLS: tuple[_ToolSpec, ...] = (
     _ToolSpec(
         name="explore_word",
         description=(
-            "Find candidate uses of a word or lexical phrase across loaded patterns and asks, including "
-            "rules that lack generation support. Returns positions, lexical routes, conditions, and YAML "
-            "sources. An unbound_guard explains why a branch must be omitted. Use explore_verify_use "
-            "to check a position in context."
+            "Find evidence-ranked uses of a written word or phrase across patterns and asks. "
+            "Returns rule counts for focused matches, broad slots and spans, and rule conditions. "
+            "Positions include YAML links, reader constraints, and example generation availability. "
+            "Use explore_verify_use to check a position in context."
         ),
         input_model=_ExploreWordInput,
         handler=_explore_word_handler,

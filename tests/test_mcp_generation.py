@@ -442,6 +442,12 @@ def test_mcp_rule_exploration_and_exact_use_verification(tmp_path):
     verified = explore("verify_use", **selector, text="Aven has three apples.")
     assert verified["status"] == "confirmed"
     assert verified["bindings"] == ["three apples"]
+    focused = explore("word", word="apples")
+    assert focused["view"] == "focused"
+    assert focused["counts"]["focused"] == focused["total"]
+    assert focused["rules"][0]["positions"][0]["evidence"] == "confirmed"
+    assert focused["rules"][0]["positions"][0]["example"]["status"] == "can_try"
+    assert explore("word", word="apples", view="broad")["total"] == focused["counts"]["broad"]
     wrong_form = explore("verify_use", **selector, text="Aven has 1 apple. Apples.")
     assert wrong_form["status"] == "no_match"
     [ask_position] = by_kind["ask"]["positions"]

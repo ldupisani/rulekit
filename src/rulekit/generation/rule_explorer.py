@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import secrets
-from collections import defaultdict
+from collections import OrderedDict, defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass
+from functools import lru_cache
+from threading import Lock
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -22,13 +24,14 @@ from ..kernel.patterns import _slot_ok
 from ..kernel.senses import annotate_senses, noun_form_senses
 from ..kernel.tokenize import tokenize
 from .constraints import _unbound_optional_paths
-from .fillers import _leaf_tokens
+from .fillers import _FixtureCacheKey, _Fixtures, _leaf_tokens
 
 Rule = PatternRule | AskRule
 ExploreMode = Literal["category", "word"]
 ExploreRuleKind = Literal["all", "pattern", "ask"]
 UseRoute = Literal["literal", "boundary", "category", "type", "qualifier", "span"]
 ExploreRoute = Literal[UseRoute, "all", "condition"]
+ExploreWordView = Literal["focused", "broad", "conditions", "all"]
 
 
 class UnknownExplorationTarget(ValueError):
@@ -160,6 +163,18 @@ class CategoryUse:
         return result
 
 
+@dataclass(frozen=True)
+class ExamplePlan:
+    detail: str | None = None
+    surfaces: tuple[str, ...] = ()
+    structure: str | None = None
+
+    def status_json(self) -> dict:
+        if self.detail:
+            return {"status": "unavailable", "detail": self.detail}
+        return {"status": "can_try"}
+
+
 def _position_label(position: Position) -> str:
     location = ".".join(str(part + 1) for part in position.path)
     return f"{position.token.slot or 'literal'} · {position.scope} {location}"
@@ -178,6 +193,11 @@ class ExploreIndex:
         self.uses: dict[str, dict[str, list[CategoryUse]]] = defaultdict(dict)
         self.rule_categories: dict[str, set[str]] = defaultdict(set)
         self.predicates: dict[str, list[dict]] = {}
+        self.agreement_peers: dict[tuple[str, str, tuple[int, ...]], tuple[Position, ...]] = {}
+        self.confirmed: OrderedDict[tuple, dict] = OrderedDict()
+        self._evidence_lock = Lock()
+        self._cached_example = lru_cache(maxsize=512)(self._example)
+        self._cached_example_blockers = lru_cache(maxsize=128)(self._example_blockers)
         self.literals: set[str] = set()
         self.forms_by_lemma: dict[tuple[str, str], set[str]] = defaultdict(set)
         for form in set(reg.lexicon) | set(reg.plural_to_singular):
@@ -210,6 +230,11 @@ class ExploreIndex:
                             self.uses[cat].setdefault(rule.id, []).append(use)
                             self.rule_categories[rule.id].add(cat)
             self.positions[rule.id] = positions
+            for position in positions:
+                self.agreement_peers[rule.id, position.scope, position.path] = tuple(
+                    peer for peer in positions if peer.token.slot and peer.scope == position.scope
+                    and (not peer.optional or position.path[:len(peer.path) - 1] == peer.path[:-1])
+                )
             predicates = []
             for number, predicate in enumerate(rule.where):
                 data = predicate.model_dump(exclude_none=True)
@@ -398,7 +423,8 @@ class ExploreIndex:
 
     def word(
         self, query: str, *, include_forms: bool, kind: ExploreRuleKind, offset: int, limit: int,
-        route: ExploreRoute = "all",
+        route: ExploreRoute = "all", view: ExploreWordView = "all",
+        reference_year: int | None = None,
     ) -> dict:
         reg = self.project.registry
         index = self.project.source_index
@@ -417,6 +443,9 @@ class ExploreIndex:
                  for surface, allowed in permitted.items()}
         memberships = {surface: self._memberships(surface, units) for surface, units in words.items()}
         matches = []
+        counts = dict.fromkeys(("focused", "broad", "conditions"), 0)
+        with self._evidence_lock:
+            confirmed = dict(self.confirmed)
         for identifier, positions in self.positions.items():
             rule = self.rules[identifier]
             rule_kind = "ask" if isinstance(rule, AskRule) else "pattern"
@@ -433,14 +462,34 @@ class ExploreIndex:
                         if use.position is None:
                             hits.append({
                                 **use.to_json(), "form": surface, "route": "condition",
-                                "membership": paths[cat], "lexical_senses": [],
+                                "membership": paths[cat], "lexical_senses": [], "evidence": "condition",
                             })
             if route != "all":
                 hits = [hit for hit in hits if hit["route"] == route]
+            for hit in hits:
+                if hit["evidence"] == "condition":
+                    continue
+                key = self._evidence_key(identifier, hit, hit["spelling"], reference_year)
+                if example := confirmed.get(key):
+                    hit.update(evidence="confirmed", confirmation=example)
+            for group in {_EVIDENCE_VIEW[hit["evidence"]] for hit in hits}:
+                counts[group] += 1
+            if view != "all":
+                hits = [hit for hit in hits if _EVIDENCE_VIEW[hit["evidence"]] == view]
             if hits:
-                priority = min(_ROUTE_ORDER[hit["route"]] for hit in hits)
+                hits.sort(key=lambda hit: _hit_rank(hit, form))
+                priority = _hit_rank(hits[0], form)[:3]
                 matches.append((priority, identifier, hits))
         matches.sort(key=lambda item: (item[0], item[1]))
+        page = matches[offset:offset + limit]
+        if any(hit["evidence"] != "condition" for _, _, hits in page for hit in hits):
+            from .fillers import _load_fixtures
+
+            fixtures = _load_fixtures(self.project.root)
+            for _, identifier, hits in page:
+                for hit in hits:
+                    if hit["evidence"] != "condition":
+                        hit["example"] = self._example_for(identifier, hit, fixtures).status_json()
         return {
             "fingerprint": self.fingerprint,
             "word": form, "known": bool(senses or words[form] or form in self.literals),
@@ -452,12 +501,11 @@ class ExploreIndex:
                  "memberships": list(memberships[surface].values())}
                 for surface in words
             ],
+            "view": view, "counts": counts,
             "total": len(matches),
             "rules": [
-                {**self._rule_json(identifier), "positions": sorted(
-                    hits, key=lambda hit: (_ROUTE_ORDER[hit["route"]], hit["form"], hit["label"])
-                )}
-                for _, identifier, hits in matches[offset:offset + limit]
+                {**self._rule_json(identifier), "positions": hits}
+                for _, identifier, hits in page
             ],
         }
 
@@ -493,7 +541,162 @@ class ExploreIndex:
             if not body.text.strip():
                 raise ValueError("Enter a sentence or question to verify.")
             result = verify_use(self, *selected, body.text, body.reference_year)
+        if result["status"] == "confirmed":
+            hit = selected[2]
+            key = self._evidence_key(body.rule_id, hit, body.word, body.reference_year)
+            with self._evidence_lock:
+                self.confirmed[key] = {
+                    "text": result.get("text") or body.text,
+                    "bindings": result["bindings"],
+                }
+                self.confirmed.move_to_end(key)
+                if len(self.confirmed) > 512:
+                    self.confirmed.popitem(last=False)
         return {**result, "fingerprint": self.fingerprint}
+
+    @staticmethod
+    def _evidence_key(identifier: str, hit: dict, spelling: str, reference_year: int | None) -> tuple:
+        return (
+            identifier, hit["scope"], hit["path"], hit["route"], tuple(hit["lexical_senses"]),
+            " ".join(spelling.replace("’", "'").split()), reference_year,
+        )
+
+    def _example_for(self, identifier: str, hit: dict, fixtures: _Fixtures) -> ExamplePlan:
+        if hit["evidence"] == "condition":
+            return ExamplePlan(_condition_detail(hit))
+        return self._cached_example(
+            identifier, hit["scope"], hit["path"], hit["route"], hit["form"],
+            tuple(hit["lexical_senses"]), fixtures.cache_key,
+        )
+
+    def _example_blockers(self, identifier: str, fixture_key: _FixtureCacheKey) -> tuple[str, ...]:
+        from .ask_generation import _ask_mode_blockers
+        from .constraints import _rule_blockers
+
+        rule = self.rules[identifier]
+        if isinstance(rule, AskRule):
+            return _ask_mode_blockers(self.project, rule, "ask_only")
+        fixtures = _Fixtures(fixture_key[0], {}, fixture_key[1])
+        return _rule_blockers(rule, self.project.registry, fixtures)
+
+    def _example(
+        self, identifier: str, scope: str, path: tuple[int, ...], route: UseRoute,
+        form: str, senses: tuple[str, ...], fixture_key: _FixtureCacheKey,
+    ) -> ExamplePlan:
+        from .ask_generation import _ask_token_domain
+        from .constraints import (
+            _absent_categories,
+            _agreement_domain,
+            _outside_categories,
+            _outside_slot_categories,
+            _slot_category_exclusions,
+        )
+        from .fillers import _domain, _generation_predicates, _locked_number_fillers, _token_nodes
+        from .modifier_frames import ModifierFrames
+
+        rule = self.rules[identifier]
+        position = next(pos for pos in self.positions[identifier] if (pos.scope, pos.path) == (scope, path))
+        if position.unbound_guard:
+            return ExamplePlan(position.unbound_guard.detail)
+        is_ask = isinstance(rule, AskRule)
+        if (route not in {"literal", "category", "type"} or is_ask and route == "literal"
+                or not is_ask and scope != "sentence"):
+            return ExamplePlan("Example generation does not target this kind of position.")
+        if isinstance(rule, PatternRule) and rule.generation in {"safety", "reader-only"}:
+            return ExamplePlan(f"The rule is marked {rule.generation!r} for generation.")
+
+        reg = self.project.registry
+        token = position.token
+        fixtures = _Fixtures(fixture_key[0], {}, fixture_key[1])
+        if is_ask:
+            domain = _ask_token_domain(self.project, rule, token)
+            predicates = rule.where
+            absent = tuple(p.absent["cat"] for p in predicates if p.absent)
+            exclusions = tuple((p.slot_not_category["slot"], p.slot_not_category["cat"])
+                               for p in predicates if p.slot_not_category)
+        else:
+            predicates = _generation_predicates(rule)
+            domain = _agreement_domain(
+                token, _domain(token, reg, fixtures, include_entity_plurals=True), reg,
+                (set(predicate.same_number) for predicate in predicates if predicate.same_number),
+            )
+            domain = [*domain, *_locked_number_fillers(token, form, reg)]
+            absent = _absent_categories(rule)
+            exclusions = _slot_category_exclusions(rule)
+        compatible = []
+        if route != "literal":
+            lexical = _lexical_senses(form, reg)
+            lemmas = {lemma for sense, lemma in lexical.items() if sense in senses}
+            compatible = [
+                filler for filler in domain
+                if (fold_form(filler.surface) == form or (
+                    filler.identity in lemmas and fold_form(filler.surface).endswith(" " + form)
+                )) and (filler.kind not in lexical or filler.kind in senses)
+            ]
+            if not compatible:
+                return ExamplePlan(
+                    f"The generator has no filler for {form!r} with this position’s form requirements."
+                )
+            compatible = [
+                filler for filler in compatible
+                if _outside_categories(filler, absent, reg)
+                and _outside_slot_categories(filler, token.slot, exclusions, reg)
+            ]
+            if not compatible:
+                return ExamplePlan(f"The generator’s category restrictions exclude {form!r} at {token.slot}.")
+
+        if isinstance(rule, PatternRule) and token.slot and compatible:
+            frames = [
+                (p.modifier, p.host, p.object, p.host_type, p.nominal_host)
+                for predicate in predicates
+                if (p := predicate.modifier_host_compatible) is not None and p.modifier == token.slot
+            ]
+            if frames:
+                attributes = [
+                    (p.attribute, p.noun, p.when_declared)
+                    for predicate in predicates
+                    if (p := predicate.attribute_compatible) is not None
+                ]
+                join = ModifierFrames(token.slot, frames, attributes)
+
+                @lru_cache(maxsize=None)
+                def peer_domain(slot: str):
+                    return join.distinct_domain(slot, (
+                        filler for peer in self.positions[identifier]
+                        if peer.scope == scope and peer.token.slot == slot and peer.unbound_guard is None
+                        for filler in _domain(peer.token, reg, fixtures, include_entity_plurals=True)
+                        if _outside_categories(filler, absent, reg)
+                        and _outside_slot_categories(filler, slot, exclusions, reg)
+                    ))
+
+                compatible = [
+                    filler for filler in compatible
+                    if join.supports(reg, {token.slot: filler}, peer_domain) is not False
+                ]
+                if not compatible:
+                    related = ", ".join(join.slots[1:])
+                    return ExamplePlan(
+                        f"The generator found no combination of {related} that satisfies "
+                        f"the modifier conditions for {form!r}."
+                    )
+
+        if blockers := self._cached_example_blockers(identifier, fixture_key):
+            return ExamplePlan("Example generation is unavailable. " + ". ".join(blockers[:2]) + ".")
+        structure = None
+        if route == "literal":
+            nodes = list(_token_nodes(rule.match["sentence"]))
+            number = next(number for number, (node_path, _, _) in enumerate(nodes) if node_path == path)
+            _, token, ancestors = nodes[number]
+            if len(token.lit_options) > 1:
+                structure = f"literal:{number}:{form}"
+            elif ancestors:
+                parent = next(number for number, (node_path, _, _) in enumerate(nodes) if node_path == ancestors[-1])
+                structure = f"optional:{parent}:included"
+        surfaces = tuple(sorted(
+            {filler.surface for filler in compatible},
+            key=lambda surface: (fold_form(surface) != form, len(surface), surface),
+        ))
+        return ExamplePlan(surfaces=surfaces, structure=structure)
 
     def _memberships(self, form: str, units: list[Unit]) -> dict[str, dict]:
         reg = self.project.registry
@@ -545,9 +748,10 @@ class ExploreIndex:
         if position.unbound_guard:
             base["unbound_guard"] = position.unbound_guard.to_json()
         if token.lit is not None:
-            if form in token.lit_options:
-                yield {**base, "route": "boundary" if token.lookahead else "literal",
-                       "membership": None, "lexical_senses": []}
+            condition = token.lookahead or (position.unbound_guard and position.unbound_guard.runtime)
+            yield {**base, "route": "boundary" if token.lookahead else "literal",
+                   "evidence": "condition" if condition else "specific",
+                   "membership": None, "lexical_senses": []}
             return
 
         accepted = defaultdict(set)
@@ -571,11 +775,138 @@ class ExploreIndex:
                 unit.sense() for unit in units if _member(unit, token.qualifier_cat, self.project.registry)
             )
         for (route, gate), senses in accepted.items():
-            yield {**base, "route": route, "membership": memberships.get(gate),
-                   "lexical_senses": sorted(sense for sense in senses if sense)}
+            viable, blocked = self._screen_senses(rule, position, route, units, senses)
+            context = self._context_conditions(rule, position)
+            common = {**base, "route": route, "membership": memberships.get(gate)}
+            if viable:
+                condition = token.lookahead or (position.unbound_guard and position.unbound_guard.runtime)
+                narrow = gate and gate != self.project.registry.root_sense(gate)
+                yield {**common, "lexical_senses": sorted(viable), "constraints": context,
+                       "evidence": "condition" if condition else "specific" if narrow else "broad"}
+            if blocked:
+                yield {**common, "lexical_senses": sorted(blocked), "evidence": "condition",
+                       "constraints": list({(item["name"], item["detail"]): item
+                                            for item in blocked.values()}.values())}
 
-_ROUTE_ORDER = {"literal": 0, "category": 1, "qualifier": 2, "boundary": 3,
-                "type": 4, "span": 5, "condition": 6}
+    def _screen_senses(
+        self, rule: Rule, position: Position, route: str, units: list[Unit], senses: set[str],
+    ) -> tuple[set[str], dict[str, dict]]:
+        # The word can appear inside a span or as a qualifier without becoming
+        # the lemma of the bound unit. Leave those checks to a complete trace.
+        if (route in {"span", "qualifier"} or position.token.context_role
+                or position.unbound_guard and position.unbound_guard.runtime):
+            return senses, {}
+        reg = self.project.registry
+        token = position.token
+        slot = token.slot
+        relevant = [
+            pred for pred in self.predicates[rule.id]
+            if pred["name"] in {"absent", "slot_not_category", "same_number", "number_compatible", "same_lemma"}
+        ]
+        if not relevant:
+            return senses, {}
+        peers = self.agreement_peers[rule.id, position.scope, position.path]
+
+        def blocker(unit: Unit, pred: dict) -> str | None:
+            name, args = pred["name"], pred["arguments"]
+            lemma, fold = unit.features["lemma"], unit.features.get("fold", "")
+            if name == "slot_not_category" and args["slot"] == slot:
+                cat = args["cat"]
+                if reg.word_in_category(lemma, cat) or (
+                    token.bare and reg.word_in_category(fold, cat)
+                ):
+                    return f"{slot} excludes members of {cat}."
+            if name == "absent" and unit.sense() not in {"name", "pronoun"}:
+                cat = args["cat"]
+                if reg.word_in_category(lemma, cat):
+                    return f"The rule excludes {cat} from this reading."
+            if name in {"same_number", "number_compatible"} and slot in args:
+                number = _overt_number(unit, reg)
+                if number and slot not in rule.disambiguates:
+                    for peer in peers:
+                        other = peer.token
+                        expected = other.number or (
+                            "plural" if other.type in {"plural", "bare_plural", "generic_plural"} else None
+                        )
+                        if other.slot != slot and other.slot in args and expected and number != expected:
+                            return f"{slot} is {number} and {other.slot} requires {expected} agreement."
+            if name == "same_lemma" and slot in args and unit.sense() not in {"name", "pronoun"}:
+                for peer in peers:
+                    other = peer.token
+                    if other.slot == slot or other.slot not in args or not other.cat:
+                        continue
+                    forms = self.forms_by_lemma.get((reg.root_sense(other.cat), lemma), ())
+                    if not any(reg.word_in_category(form, other.cat) for form in (*forms, lemma)):
+                        return f"{lemma!r} has no form in {other.cat} with the same lemma for {other.slot}."
+            return None
+
+        blocked = {}
+        for unit in units:
+            if unit.sense() in senses:
+                for pred in relevant:
+                    if detail := blocker(unit, pred):
+                        blocked[unit.sense()] = {**pred, "detail": detail, "status": "excluded"}
+                        break
+        return senses - blocked.keys(), blocked
+
+    def _context_conditions(self, rule: Rule, position: Position) -> list[dict]:
+        slot = position.token.slot
+        context: dict[str, dict] = {}
+        for pred in self.predicates[rule.id]:
+            name, args = pred["name"], pred["arguments"]
+            if name == "modifier_host_compatible" and slot in (
+                args["modifier"], args["host"], args.get("object"), args.get("nominal_host"),
+            ):
+                parts = f"{args['modifier']} must fit {args['host']}"
+                if obj := args.get("object"):
+                    parts += f" with the same object in {obj}"
+                if nominal := args.get("nominal_host"):
+                    parts += f" (with {nominal} as a possible nominal host)"
+                detail = parts + "."
+            elif name == "attribute_compatible" and slot in (args["attribute"], args["noun"]):
+                detail = f"{args['attribute']} must be compatible with {args['noun']} when both bind."
+            elif name in {"same_lemma", "same_surface", "same_number", "number_compatible"} and slot in args:
+                detail = f"{name.replace('_', ' ').capitalize()} applies to {', '.join(args)}."
+            else:
+                continue
+            note = context.setdefault(detail, {**pred, "detail": detail, "status": "needs_context", "sources": []})
+            if pred["source"] and pred["source"] not in note["sources"]:
+                note["sources"].append(pred["source"])
+        return list(context.values())
+
+_ROUTE_ORDER = {"literal": 0, "category": 1, "qualifier": 2, "type": 3,
+                "span": 4, "boundary": 5, "condition": 6}
+_EVIDENCE_ORDER = {"confirmed": 0, "specific": 1, "broad": 2, "condition": 3}
+_EVIDENCE_VIEW = {"confirmed": "focused", "specific": "focused", "broad": "broad",
+                  "condition": "conditions"}
+
+
+def _hit_rank(hit: dict, queried_form: str) -> tuple:
+    return (_EVIDENCE_ORDER[hit["evidence"]], hit["form"] != queried_form,
+            _ROUTE_ORDER[hit["route"]], hit["form"], hit["label"])
+
+
+def _condition_detail(hit: dict) -> str:
+    if guard := hit.get("unbound_guard"):
+        return guard["detail"]
+    if constraints := hit.get("constraints"):
+        return constraints[0]["detail"]
+    return "This position checks a boundary in the rule."
+
+
+def _overt_number(unit: Unit, reg: Registry) -> str | None:
+    if unit.features.get("value_kind") == "count":
+        return "singular" if unit.features.get("value") == 1 else "plural"
+    form = unit.features.get("fold", "")
+    sense = unit.sense()
+    if sense == "noun" and form in reg.plural_to_singular:
+        return "plural"
+    entry = reg.lexicon.get(form)
+    if entry and sense == "noun":
+        return entry.number or "singular"
+    if entry and sense in {"verb", "auxiliary", "modal", "pronoun", "determiner"}:
+        return entry.number_for_sense(sense)
+    return None
 
 
 def _lexical_senses(form: str, reg: Registry) -> dict[str, str]:
@@ -721,8 +1052,8 @@ def verify_use(
     catalog: ExploreIndex, rule: Rule, position: Position, hit: dict, text: str,
     reference_year: int | None,
 ) -> dict:
-    if position.unbound_guard and position.unbound_guard.runtime:
-        return {"status": "unavailable", "detail": position.unbound_guard.detail}
+    if hit["evidence"] == "condition":
+        return {"status": "unavailable", "detail": _condition_detail(hit)}
     from ..kernel.engine import solve
     from ..kernel.patterns import match_ask, subsumes, trace_pattern_positions
 
@@ -777,51 +1108,18 @@ def generate_use(
     catalog: ExploreIndex, rule: Rule, position: Position, hit: dict,
     seed: int, reference_year: int | None,
 ) -> dict:
-    if position.unbound_guard:
-        return {"status": "unavailable", "detail": position.unbound_guard.detail}
-    from .ask_generation import generate_ask_scenario, list_ask_availability
-    from .fillers import _domain, _load_fixtures, _token_nodes
-    from .sample import GenerationError, generate_candidate, list_rule_availability
+    from .ask_generation import generate_ask_scenario
+    from .fillers import _load_fixtures
+    from .sample import GenerationError, generate_candidate
 
     project = catalog.project
-    route, form = hit["route"], hit["form"]
+    plan = catalog._example_for(rule.id, hit, _load_fixtures(project.root))
+    if plan.detail:
+        return {"status": "unavailable", "detail": plan.detail}
     is_ask = isinstance(rule, AskRule)
-    if (route not in {"literal", "category", "type"} or (is_ask and route == "literal")
-            or (not is_ask and position.scope != "sentence")):
-        return {"status": "unavailable", "detail": "Try a sentence or question for this position."}
-    availability = list_ask_availability(project) if is_ask else list_rule_availability(project)
-    target = next(item for item in availability if item.id == rule.id)
-    supported = target.supports("ask_only") if is_ask else target.supported
-    if not supported:
-        return {"status": "unavailable", "detail": "Example generation is unavailable for this rule. Try your own text."}
-
     locks = {}
-    structure = None
-    if route == "literal":
-        nodes = list(_token_nodes(rule.match["sentence"]))
-        number = next(number for number, (path, _, _) in enumerate(nodes) if path == position.path)
-        _, token, ancestors = nodes[number]
-        if len(token.lit_options) > 1:
-            structure = f"literal:{number}:{form}"
-        elif ancestors:
-            parent = next(number for number, (path, _, _) in enumerate(nodes) if path == ancestors[-1])
-            structure = f"optional:{parent}:included"
-    else:
-        token = position.token
-        domain = _domain(
-            token, project.registry, _load_fixtures(project.root), include_entity_plurals=not is_ask,
-        )
-        lemmas = set(_lexical_senses(form, project.registry).values())
-        compatible = sorted({
-            filler.surface for filler in domain
-            if fold_form(filler.surface) == form or (
-                filler.identity in lemmas
-                and fold_form(filler.surface).endswith(" " + form)
-            )
-        }, key=lambda surface: (fold_form(surface) != form, len(surface), surface))
-        if not compatible:
-            return {"status": "unavailable", "detail": "The generator has no filler for this exact form at this position."}
-        locks = {token.slot: compatible[seed % min(len(compatible), 4)]}
+    if plan.surfaces:
+        locks = {position.token.slot: plan.surfaces[seed % min(len(plan.surfaces), 4)]}
 
     try:
         if is_ask:
@@ -833,7 +1131,7 @@ def generate_use(
         else:
             candidate = generate_candidate(
                 project, rule_id=rule.id, seed=seed, locked_bindings=locks,
-                structural_target=structure,
+                structural_target=plan.structure,
             )
             text = " ".join((*candidate.context_before, candidate.sentence, *candidate.context_after))
     except GenerationError as exc:

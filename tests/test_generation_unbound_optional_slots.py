@@ -336,10 +336,12 @@ def test_explorer_distinguishes_unbound_guard_from_a_usable_optional_position(tm
 def test_coursework_is_only_a_guard_position_in_anaphoric_multiplier_many():
     explorer = ExploreIndex(load_project(CURATED))
     rule_id = "arithmetic/anaphoric-multiplier-standard-many"
-    results = explorer.word("coursework", include_forms=False, kind="pattern", offset=0, limit=3000)
+    results = explorer.word("coursework", include_forms=False, kind="pattern", offset=0, limit=50,
+                            view="conditions")
     rule = next(rule for rule in results["rules"] if rule["id"] == rule_id)
     [position] = rule["positions"]
     assert position["slot"] == "direct_std_seen"
+    assert position["evidence"] == "condition"
     assert position["unbound_guard"]["runtime"] is True
     result = explorer.check_use(ExploreUseInput(
         fingerprint=results["fingerprint"], rule_id=rule_id, scope=position["scope"],

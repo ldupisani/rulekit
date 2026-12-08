@@ -7,6 +7,7 @@ import random
 import re
 import secrets
 from collections import Counter, OrderedDict
+from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from functools import lru_cache, wraps
 from itertools import product
@@ -400,6 +401,25 @@ def _measure_key_assignment_exists(
         return False
 
     return assign(0)
+
+
+def _agreement_domain(
+    token: MatchToken, domain: list[_Filler], reg: Registry, groups: Iterable[set[str]],
+) -> list[_Filler]:
+    if token.cat is None or token.number == "singular" or reg.root_sense(token.cat) != "noun" or not any(
+        token.slot in group for group in groups
+    ):
+        return domain
+    existing = {(filler.surface, filler.identity) for filler in domain}
+    return [
+        *domain,
+        *(
+            _Filler(plural, filler.identity, number="plural", kind=filler.kind)
+            for filler in domain
+            if (plural := reg.singular_to_plural.get(filler.identity)) is not None
+            and (plural, filler.identity) not in existing
+        ),
+    ]
 
 
 def _resolve_locked_fillers(
@@ -1427,27 +1447,7 @@ def _allowed_fillers(
         return domain
     if token.slot in chosen:
         return [chosen[token.slot]]
-    if (
-        token.cat is not None
-        and reg.root_sense(token.cat) == "noun"
-        and any(token.slot in group for group in same_number_groups)
-    ):
-        existing = {(filler.surface, filler.identity) for filler in domain}
-        domain = [
-            *domain,
-            *[
-                _Filler(
-                    surface=plural,
-                    identity=filler.identity,
-                    number="plural",
-                    kind=filler.kind,
-                )
-                for filler in domain
-                if (plural := reg.singular_to_plural.get(filler.identity))
-                is not None
-                and (plural, filler.identity) not in existing
-            ],
-        ]
+    domain = _agreement_domain(token, domain, reg, same_number_groups)
 
     # Exact locks are known even when their token follows this one. Reuse the
     # lock's lemma and agreement features while leaving linked surfaces free.

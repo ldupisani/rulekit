@@ -58,6 +58,7 @@ from ..generation.rule_explorer import (
     ExploreRoute,
     ExploreRuleKind,
     ExploreUseInput,
+    ExploreWordView,
     StaleExploration,
     UnknownExplorationTarget,
 )
@@ -1077,12 +1078,15 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
         include_forms: bool = False,
         kind: ExploreRuleKind = "all",
         route: ExploreRoute = "all",
+        view: ExploreWordView = "all",
+        reference_year: int | None = Query(default=None, ge=1, le=9999),
         offset: int = Query(default=0, ge=0),
         limit: int = Query(default=20, ge=1, le=50),
     ):
         try:
             return state.explore_index().word(
-                word, include_forms=include_forms, kind=kind, route=route, offset=offset, limit=limit,
+                word, include_forms=include_forms, kind=kind, route=route, view=view,
+                offset=offset, limit=limit, reference_year=reference_year,
             )
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc

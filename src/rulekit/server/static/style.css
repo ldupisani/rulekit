@@ -1087,6 +1087,11 @@ button.generation-source:hover { border-color: var(--accent); }
   border-top: 1px solid var(--border);
 }
 .explore-section h2 { font-size: 0.94rem; overflow-wrap: anywhere; }
+.explore-word-views button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--panel2);
+}
 .explore-disclosure { min-width: 0; }
 .explore-disclosure summary, .explore-verify summary, .explore-rule summary { cursor: pointer; }
 .explore-stack {
