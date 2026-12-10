@@ -569,7 +569,8 @@ TOOLS: tuple[_ToolSpec, ...] = (
         name="explore_verify_use",
         description=(
             "Check a position from explore_word against the ordinary reader. Supply text or generate "
-            "an example where supported. Reports exact-form confirmation, shadowing, or missing context "
+            "an example where supported. Reports exact-form confirmation, the matched question form "
+            "for asks with multiple forms, shadowing, or missing context "
             "without writing review or exploration events."
         ),
         input_model=ExploreUseInput,

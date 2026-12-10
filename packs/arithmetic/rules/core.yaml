@@ -9425,6 +9425,21 @@ asks:
       entity: "{who}"
       measure: "{item}"
       verb: "{verb}"
+    alternate_forms:
+      weigh:
+        # The fronted mass unit supplies the object of the measurement verb.
+        prefer_for_generation: true
+        question:
+          - {lit: how, at_start: true}
+          - {lit: many}
+          - {slot: item, cat: mass_unit, number: plural, uncounted: true}
+          - {slot: aux, cat: do_support_auxiliary, number: singular}
+          - {slot: who, type: name}
+          - {slot: verb, cat: measurement_mass_verb, bare_form: true}
+          - {lit: '?', consume_skipped: true}
+        where:
+          - number_compatible: [aux, who]
+        satisfies: {verb: [subject, dobj]}
 
   - id: ask/is-membership
     # `at_start` marks this 'is' as the FRONTED AUXILIARY, and it is load-bearing

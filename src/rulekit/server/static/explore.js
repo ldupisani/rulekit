@@ -341,6 +341,7 @@
         if (rule.conditions.length) body.append(disclosure("Runtime conditions", rule.conditions.map(
           (condition) => () => {
             const note = el("div", "explore-condition");
+            if (condition.ask_form) note.append(el("span", "dim", condition.ask_form + " · "));
             note.append(el("code", "", condition.name + " " + JSON.stringify(condition.arguments)));
             addSource(note, condition.source);
             return note;
@@ -357,6 +358,7 @@
     const evidenceTag = el("span", "explore-tag", "Confirmed by trace");
     if (hit.confirmation) line.append(evidenceTag);
     line.append(el("span", "dim", hit.label));
+    if (hit.ask_form) line.append(el("span", "dim", "Question form · " + hit.ask_form));
     if (!wordMode) line.append(categoryLink(hit.category), el("span", "dim", humanize(hit.role)));
     if (hit.type) line.append(el("code", "", hit.type));
     const guard = hit.unbound_guard;
@@ -430,7 +432,7 @@
       try {
         const payload = await api("POST", "/api/explore/verify", {
           fingerprint, rule_id: rule.id, word: hit.spelling, route: hit.route, scope: hit.scope,
-          path: hit.path, senses: hit.lexical_senses, text: generate ? null : input.value.trim(),
+          path: hit.path, senses: hit.lexical_senses, ask_form: hit.ask_form, text: generate ? null : input.value.trim(),
           reference_year: referenceYear(),
         });
         if (id !== request) return;
@@ -438,6 +440,7 @@
         if (payload.status === "confirmed") confirmed();
         if (payload.text) input.value = payload.text;
         output.replaceChildren(el("b", "", verificationLabels[payload.status]));
+        if (payload.ask_form) output.append(el("p", "dim", "Matched question form · " + payload.ask_form));
         if (payload.bindings?.length) output.append(el("p", "", payload.bindings.join(" · ")));
         if (payload.detail) output.append(el("p", "dim", payload.detail));
         if (payload.text || ["confirmed", "safety_match", "shadowed"].includes(payload.status)) {

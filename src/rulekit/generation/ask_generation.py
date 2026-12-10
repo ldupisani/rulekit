@@ -544,11 +544,14 @@ def list_ask_availability(project: Project) -> list[AskAvailability]:
 
     availability: list[AskAvailability] = []
     for ask in project.registry.asks:
-        blockers = _ask_blockers(project, ask)
+        forms = [(form, _ask_blockers(project, form)) for form in ask.question_forms()]
         supported_modes = tuple(
             mode
             for mode in _ASK_SCENARIO_MODES
-            if not _ask_mode_blockers(project, ask, mode, surface_blockers=blockers)
+            if any(
+                not _ask_mode_blockers(project, form, mode, surface_blockers=form_blockers)
+                for form, form_blockers in forms
+            )
         )
         availability.append(
             AskAvailability(
@@ -559,11 +562,36 @@ def list_ask_availability(project: Project) -> list[AskAvailability]:
                     else None
                 ),
                 supported="ask_only" in supported_modes,
-                blockers=blockers,
+                blockers=() if "ask_only" in supported_modes else forms[0][1],
                 supported_modes=supported_modes,
             )
         )
     return availability
+
+
+def _candidate_ask_forms(
+    project: Project, ask: AskRule, mode: AskScenarioMode, locks: dict[str, str], ask_form: str | None,
+) -> list[AskRule]:
+    if not ask.alternate_forms and ask_form is None:
+        return [ask]
+    preferred = {name for name, form in ask.alternate_forms.items() if form.prefer_for_generation}
+    forms = sorted(ask.question_forms(), key=lambda form: form.question_form not in preferred)
+    candidates = []
+    for form in forms:
+        if ask_form is not None and form.question_form != ask_form:
+            continue
+        if _ask_mode_blockers(project, form, mode):
+            continue
+        tokens = {token.slot: token for _, token, _ in _leaf_tokens(form.match["question"]) if token.slot}
+        if all(
+            slot in tokens and slot not in form.generation.omit_slots and any(
+                value.casefold() in {filler.surface.casefold(), filler.identity.casefold()}
+                for filler in _ask_token_domain(project, form, tokens[slot])
+            )
+            for slot, value in locks.items()
+        ):
+            candidates.append(form)
+    return candidates
 
 
 def _optional_choices(
@@ -864,7 +892,7 @@ def _match_generated_ask(
     matched = match_ask(reading, project.registry)
     contracts = _span_contracts(ask)
     if (
-        (matched is not None and matched[0].id == ask.id)
+        (matched is not None and (matched[0].id, matched[0].question_form) == (ask.id, ask.question_form))
         or "group_members" not in contracts.values()
         or scenario_mode not in {"answerable", "validated_premises"}
     ):
@@ -942,7 +970,7 @@ def _generate_ask_surface(
             last_error = "no declared ask matched the realized surface"
             continue
         actual_ask, query, match = matched
-        if actual_ask.id != ask.id:
+        if (actual_ask.id, actual_ask.question_form) != (ask.id, ask.question_form):
             last_error = f"{actual_ask.id} won the ask specificity tie"
             continue
         if (
@@ -1877,6 +1905,7 @@ def generate_ask_scenario(
     locked_bindings: dict[str, str] | None = None,
     max_attempts: int = 64,
     max_search_attempts: int = 48,
+    ask_form: str | None = None,
 ) -> AskScenarioCandidate:
     """Generate one exact ask and optionally its smallest found evidence set."""
 
@@ -1884,8 +1913,11 @@ def generate_ask_scenario(
         "ask_only", "answerable", "validated_premises", "missing_evidence"
     }:
         raise GenerationError(f"unknown ask scenario mode {scenario_mode!r}")
+    if ask_form is not None and ask_id is None:
+        raise GenerationError("Selecting a question form requires an ask rule ID.")
     seed = secrets.randbits(63) if seed is None else seed
     rng = random.Random(seed)
+    locks = dict(locked_bindings or {})
     asks = {ask.id: ask for ask in project.registry.asks}
     reviewed_surfaces = ask_review_surface_counts(project)
     validated_pool = (
@@ -1945,15 +1977,21 @@ def generate_ask_scenario(
         ask = asks.get(ask_id)
         if ask is None:
             raise GenerationError(f"unknown ask rule {ask_id!r}")
-        if mode_blockers := _ask_mode_blockers(project, ask, scenario_mode):
+        if not ask.alternate_forms and (mode_blockers := _ask_mode_blockers(project, ask, scenario_mode)):
             raise GenerationError(
                 f"{ask.id} is blocked in {scenario_mode}: "
                 f"{'; '.join(mode_blockers)}"
             )
         ask_candidates = [ask]
 
+    forms = [
+        form for ask in ask_candidates
+        for form in _candidate_ask_forms(project, ask, scenario_mode, locks, ask_form)
+    ]
+    if not forms:
+        raise GenerationError(f"No question form for {ask_id!r} supports the requested generation bindings.")
     last_error: Exception | None = None
-    for ask in ask_candidates:
+    for index, ask in enumerate(forms):
         try:
             if scenario_mode == "validated_premises":
                 (
@@ -1970,7 +2008,7 @@ def generate_ask_scenario(
                     project,
                     ask,
                     seed=seed,
-                    locked_bindings=dict(locked_bindings or {}),
+                    locked_bindings=locks,
                     max_attempts=max_attempts,
                     max_search_attempts=(
                         max_search_attempts
@@ -1994,7 +2032,7 @@ def generate_ask_scenario(
                     project,
                     ask,
                     seed=seed,
-                    locked_bindings=dict(locked_bindings or {}),
+                    locked_bindings=locks,
                     max_attempts=max_attempts,
                     scenario_mode=scenario_mode,
                     reviewed_surfaces=reviewed_surfaces,
@@ -2035,7 +2073,9 @@ def generate_ask_scenario(
                         "generated contextual scenario lost its question"
                     )
                 final_match = match_ask(result.question, project.registry, store=result.store)
-                if final_match is None or final_match[0].id != ask.id:
+                if final_match is None or (final_match[0].id, final_match[0].question_form) != (
+                    ask.id, ask.question_form,
+                ):
                     winner = None if final_match is None else final_match[0].id
                     raise GenerationError(
                         f"generated context did not activate {ask.id}; "
@@ -2046,6 +2086,8 @@ def generate_ask_scenario(
                 actual = _match_bindings(final_binding)
         except (GenerationError, ArithmeticError) as exc:
             last_error = exc
+            if index + 1 < len(forms) and forms[index + 1].id == ask.id:
+                continue
             if ask_id is not None or scenario_mode not in {
                 "answerable", "validated_premises"
             }:
@@ -2061,7 +2103,10 @@ def generate_ask_scenario(
                 f"{reference_year}\0{ask.id}\0{text}"
             ).encode()
         ).hexdigest()[:20]
-        source = project.source_index.asks.get(ask.id)
+        source = (
+            project.source_index.ask_forms.get((ask.id, ask.question_form))
+            or project.source_index.asks.get(ask.id)
+        )
         return AskScenarioCandidate(
             id=f"askgen-{digest}",
             project=project.doc.name,
@@ -2071,6 +2116,7 @@ def generate_ask_scenario(
             seed=seed,
             reference_year=reference_year,
             target_ask=ask.id,
+            ask_form=ask.question_form if asks[ask.id].alternate_forms else None,
             consumer=(
                 str(query.get("consumer"))
                 if query.get("consumer") is not None

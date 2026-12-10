@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from ..data.registry import Registry
-from ..data.schemas import PatternRule
+from ..data.schemas import AskRule, PatternRule
 
 
 @dataclass
@@ -47,7 +47,7 @@ class BlastReport:
         return "\n".join(lines)
 
 
-def _rule_gates(rule: PatternRule) -> list[str]:
+def _rule_gates(rule: PatternRule | AskRule) -> list[str]:
     gates = []
     for seq in rule.match.values():
         flat = seq if seq and not isinstance(seq[0], list) else [t for s in seq for t in s]
@@ -72,12 +72,11 @@ def blast_radius(reg: Registry, category: str) -> BlastReport:
         polarity=reg.category_polarity.get(category),
         antonym=reg.category_antonyms.get(category),
     )
-    for rule in list(reg.rules) + list(reg.asks):
-        gates = _rule_gates(rule)
-        # a gate on the category itself, any ancestor (member words satisfy
-        # broader gates), or any descendant (narrower gates inside the subtree)
-        if any(g in hierarchy for g in gates):
-            report.gating_rules.append(rule.id)
+    # Any form can bring its rule into scope for these category changes.
+    report.gating_rules = list(dict.fromkeys(
+        rule.id for rule in (*reg.rules, *reg.ask_forms)
+        if hierarchy.intersection(_rule_gates(rule))
+    ))
     for concept, (gate, _forms) in sorted(reg.context_synonyms.items()):
         if gate in hierarchy:
             report.context_synonyms.append(concept)

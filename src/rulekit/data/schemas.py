@@ -2184,6 +2184,17 @@ class AskGenerationDef(StrictModel):
         return self
 
 
+class AskForm(StrictModel):
+    """An independently matched question pattern with a shared resolution."""
+
+    question: list[MatchToken] = Field(min_length=1)
+    where: list[WherePredicate] = Field(default_factory=list)
+    satisfies: dict[str, list[str]] = Field(default_factory=dict)
+    disambiguates: list[str] = Field(default_factory=list)
+    generation: AskGenerationDef | None = None
+    prefer_for_generation: bool = False
+
+
 class AskRule(StrictModel):
     id: str
     match: dict[Literal["question"], list[MatchToken]]
@@ -2201,6 +2212,25 @@ class AskRule(StrictModel):
     clarification: str | None = None
     interpretations: list[AskInterpretation] = Field(default_factory=list)
     generation: AskGenerationDef = Field(default_factory=AskGenerationDef)
+    alternate_forms: dict[str, AskForm] = Field(default_factory=dict)
+    _question_form: str = PrivateAttr(default="default")
+
+    @property
+    def question_form(self) -> str:
+        return self._question_form
+
+    def question_forms(self) -> tuple["AskRule", ...]:
+        forms = [self]
+        for name, spec in self.alternate_forms.items():
+            form = AskRule(
+                id=self.id, match={"question": spec.question}, where=spec.where,
+                satisfies=spec.satisfies, disambiguates=spec.disambiguates,
+                resolves=self.resolves, clarification=self.clarification,
+                interpretations=self.interpretations, generation=spec.generation or self.generation,
+            )
+            form._question_form = name
+            forms.append(form)
+        return tuple(forms)
 
     @model_validator(mode="after")
     def _anchor_is_first(self) -> "AskRule":
@@ -2240,6 +2270,10 @@ class AskRule(StrictModel):
         declared_tokens = declared_match_tokens(self.match)
         declared_slots = set(declared_tokens)
         _validate_sense_selection(self.disambiguates, declared_tokens)
+        if any(not name or name == "default" for name in self.alternate_forms):
+            raise ValueError(f"ask {self.id!r}: alternate form names must be non-empty and cannot be 'default'")
+        if self.alternate_forms:
+            self.question_forms()  # Apply the ordinary question validation to every form.
         for predicate in self.generation.where:
             slots = predicate.number_compatible or predicate.same_lemma
             if category := predicate.bound_requires_category:

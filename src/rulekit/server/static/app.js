@@ -394,12 +394,13 @@ function renderAnswer(t) {
   const confirmed = clarification?.selected
     ? `   ·   confirmed ${clarification.selected}`
     : "";
+  const askLabel = t.ask && [t.ask.id, t.ask.ask_form].filter(Boolean).join(" · ");
   const reason = el(
     "span",
     "reason",
     t.answer.reason +
       confirmed +
-      (t.ask ? `   ·   ask ${t.ask.id} → ${JSON.stringify(t.ask.query)}` : ""),
+      (t.ask ? `   ·   ask ${askLabel} → ${JSON.stringify(t.ask.query)}` : ""),
   );
   if (t.ask?.source_ref) {
     reason.append(
@@ -2347,7 +2348,7 @@ function renderAskGenerationCandidate(candidate) {
   $("generation-candidate").classList.add("hidden");
   const box = $("generation-ask-candidate");
   box.classList.remove("hidden");
-  $("generation-ask-target").textContent = candidate.target_ask;
+  $("generation-ask-target").textContent = [candidate.target_ask, candidate.ask_form].filter(Boolean).join(" · ");
   $("generation-ask-consumer").textContent = candidate.consumer
     ? `consumer: ${candidate.consumer}`
     : "consumer selected by ask interpretation";

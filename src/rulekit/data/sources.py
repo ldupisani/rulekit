@@ -46,6 +46,9 @@ class SourceIndex:
 
     rules: dict[str, SourceRef] = field(default_factory=dict)
     asks: dict[str, SourceRef] = field(default_factory=dict)
+    ask_forms: dict[tuple[str, str], SourceRef] = field(default_factory=dict)
+    ask_form_tokens: dict[tuple[str, str, tuple[int, ...]], SourceRef] = field(default_factory=dict)
+    ask_form_where: dict[tuple[str, str, int], SourceRef] = field(default_factory=dict)
     # Both premise and ask IDs use the token/predicate lookup tables.
     rule_tokens: dict[tuple[str, int], SourceRef] = field(default_factory=dict)
     rule_token_paths: dict[tuple[str, tuple[int, ...]], SourceRef] = field(
@@ -92,6 +95,9 @@ class SourceIndex:
         for name in (
             "rules",
             "asks",
+            "ask_forms",
+            "ask_form_tokens",
+            "ask_form_where",
             "rule_tokens",
             "rule_token_paths",
             "pattern_question_paths",
@@ -159,6 +165,7 @@ def _index_rules(index: SourceIndex, path: Path, raw: Any, doc: RulesDoc) -> Non
         token_path: tuple[int, ...] = (),
         kind: str = "rule",
         scope: str = "sentence",
+        form: str | None = None,
     ) -> None:
         if not isinstance(raw_tokens, list):
             return
@@ -174,22 +181,28 @@ def _index_rules(index: SourceIndex, path: Path, raw: Any, doc: RulesDoc) -> Non
                 ),
                 item=token_no,
             )
-            if kind == "ask" or scope == "sentence":
+            if form is not None:
+                index.ask_form_tokens[(rule_id, form, current_path)] = ref
+            elif kind == "ask" or scope == "sentence":
                 index.rule_token_paths[(rule_id, current_path)] = ref
                 if len(current_path) == 1:
                     index.rule_tokens[(rule_id, token_no)] = ref
             else:
                 index.pattern_question_paths[(rule_id, current_path)] = ref
             if isinstance(raw_token, dict):
-                index_tokens(rule_id, raw_token.get("opt"), current_path, kind, scope)
+                index_tokens(rule_id, raw_token.get("opt"), current_path, kind, scope, form)
 
-    def index_where(rule_id: str, raw_where: Any, kind: str = "rule") -> None:
+    def index_where(rule_id: str, raw_where: Any, kind: str = "rule", form: str | None = None) -> None:
         if isinstance(raw_where, list):
             for where_no in range(len(raw_where)):
-                index.rule_where[(rule_id, where_no)] = _ref(
+                ref = _ref(
                     path, raw_where, kind=f"{kind}-where",
                     label=f"{rule_id} where {where_no + 1}", item=where_no,
                 )
+                if form is None:
+                    index.rule_where[(rule_id, where_no)] = ref
+                else:
+                    index.ask_form_where[(rule_id, form, where_no)] = ref
 
     raw_rules = raw.get("rules", [])
     for rule_no, rule in enumerate(doc.rules):
@@ -214,6 +227,10 @@ def _index_rules(index: SourceIndex, path: Path, raw: Any, doc: RulesDoc) -> Non
         raw_ask = raw_asks[ask_no]
         index_tokens(ask.id, raw_ask.get("match", {}).get("question"), kind="ask", scope="question")
         index_where(ask.id, raw_ask.get("where", []), kind="ask")
+        for name, form in raw_ask.get("alternate_forms", {}).items():
+            index.ask_forms[(ask.id, name)] = _ref(path, form, kind="ask", label=f"{ask.id} · {name}")
+            index_tokens(ask.id, form.get("question"), kind="ask", scope="question", form=name)
+            index_where(ask.id, form.get("where", []), kind="ask", form=name)
 
     # Expanded rules keep their variant's public identity, while token and
     # predicate links open the actual shared template or argument declaration.
@@ -228,7 +245,7 @@ def _index_rules(index: SourceIndex, path: Path, raw: Any, doc: RulesDoc) -> Non
         declarations = index.asks if kind == "ask" else index.rules
         declarations[rule_id] = _ref(path, raw_variant, kind=kind, label=rule_id)
 
-        def expanded_tokens(tokens, token_path=(), raw_path=None):
+        def expanded_tokens(tokens, token_path=(), raw_path=None, form=None):
             if raw_path is None:
                 raw_path = ("match", sequence)
             for number, token in enumerate(tokens):
@@ -236,11 +253,14 @@ def _index_rules(index: SourceIndex, path: Path, raw: Any, doc: RulesDoc) -> Non
                 origin_path = (*raw_path, number)
                 ref = _ref(path, origins[origin_path], kind=f"{kind}-token",
                            label=f"{rule_id} token " + ".".join(str(i + 1) for i in current))
-                index.rule_token_paths[(rule_id, current)] = ref
-                if len(current) == 1:
-                    index.rule_tokens[(rule_id, number)] = ref
+                if form is not None:
+                    index.ask_form_tokens[(rule_id, form, current)] = ref
+                else:
+                    index.rule_token_paths[(rule_id, current)] = ref
+                    if len(current) == 1:
+                        index.rule_tokens[(rule_id, number)] = ref
                 if isinstance(token, dict) and "opt" in token:
-                    expanded_tokens(token["opt"], current, (*origin_path, "opt"))
+                    expanded_tokens(token["opt"], current, (*origin_path, "opt"), form)
 
         expanded_tokens(expanded.get("match", {}).get(sequence, []))
         for number, _ in enumerate(expanded.get("where", [])):
@@ -248,6 +268,17 @@ def _index_rules(index: SourceIndex, path: Path, raw: Any, doc: RulesDoc) -> Non
                 path, origins[("where", number)], kind=f"{kind}-where",
                 label=f"{rule_id} where {number + 1}",
             )
+        for name, form in expanded.get("alternate_forms", {}).items():
+            origin = ("alternate_forms", name)
+            index.ask_forms[(rule_id, name)] = _ref(
+                path, origins[origin], kind="ask", label=f"{rule_id} · {name}",
+            )
+            expanded_tokens(form["question"], raw_path=(*origin, "question"), form=name)
+            for number, _ in enumerate(form.get("where", [])):
+                index.ask_form_where[(rule_id, name, number)] = _ref(
+                    path, origins[(*origin, "where", number)], kind="ask-where",
+                    label=f"{rule_id} · {name} where {number + 1}",
+                )
 
     for raw_variant in raw.get("variants", []):
         index_variant(raw_variant, kind="rule", variant_model=RuleVariant, sequence="sentence")

@@ -144,7 +144,7 @@ def _literal_checks(reg: Registry) -> list[Finding]:
       carry). The check forces the author to state which case they are in.
     """
     findings: list[Finding] = []
-    for rule in list(reg.rules) + list(reg.asks):
+    for rule in (*reg.rules, *reg.ask_forms):
         for tok in _all_tokens(rule):
             opts = tok.lit_options
             if not opts or tok.consume_skipped:
@@ -456,7 +456,7 @@ def lint_checks(reg: Registry) -> list[Finding]:
                 )
 
     used_gates: set[str] = set()
-    for rule in list(reg.rules) + list(reg.asks):
+    for rule in (*reg.rules, *reg.ask_forms):
         used_gates.update(_rule_gates(rule))
     for cat in sorted(reg.category_parents):
         in_hierarchy_of_used = any(

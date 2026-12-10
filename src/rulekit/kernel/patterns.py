@@ -2979,7 +2979,7 @@ def run_rules(
 
 def match_ask(
     reading: Reading, reg: Registry, *, store: FactStore | None = None,
-    target_id: str | None = None,
+    target_id: str | None = None, target_form: str | None = None,
 ) -> tuple[AskRule, dict[str, Any], Match] | None:
     """Match question shapes; the MOST SPECIFIC matching ask wins (max
     consumed units — a longer match read more of the question), then Σ CATEGORY
@@ -3067,8 +3067,10 @@ def match_ask(
         return resolved_fields
 
     best: tuple[AskRule, dict[str, Any], Match] | None = None
-    for ask in reg.asks:  # sorted by id — deterministic tie-break
+    for ask in reg.ask_forms:  # rule order also breaks ties between forms
         if target_id is not None and ask.id != target_id:
+            continue
+        if target_form is not None and ask.question_form != target_form:
             continue
         seq = ask.match["question"]
         m = match_sequence(reading, seq, reg)

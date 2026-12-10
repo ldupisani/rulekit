@@ -32,6 +32,7 @@ ExploreRuleKind = Literal["all", "pattern", "ask"]
 UseRoute = Literal["literal", "boundary", "category", "type", "qualifier", "span"]
 ExploreRoute = Literal[UseRoute, "all", "condition"]
 ExploreWordView = Literal["focused", "broad", "conditions", "all"]
+PositionKey = tuple[str, str | None, str, tuple[int, ...]]
 
 
 class UnknownExplorationTarget(ValueError):
@@ -51,6 +52,10 @@ class ExploreUseInput(BaseModel):
     path: list[int] = Field(
         min_length=1, max_length=64,
         description="Copy the zero-based token path from the candidate position, including optional groups.",
+    )
+    ask_form: str | None = Field(
+        default=None, min_length=1, max_length=256,
+        description="Copy ask_form from a form-specific question position, when present.",
     )
     word: str = Field(
         min_length=1, max_length=256,
@@ -131,6 +136,7 @@ class Position:
     token: MatchToken
     optional: bool
     unbound_guard: UnboundGuard | None = None
+    ask_form: str | None = None
 
     @property
     def categories(self) -> dict[str, str | list[str]]:
@@ -160,6 +166,8 @@ class CategoryUse:
         }
         if self.position and self.position.unbound_guard:
             result["unbound_guard"] = self.position.unbound_guard.to_json()
+        if self.position and self.position.ask_form:
+            result["ask_form"] = self.position.ask_form
         return result
 
 
@@ -168,11 +176,12 @@ class ExamplePlan:
     detail: str | None = None
     surfaces: tuple[str, ...] = ()
     structure: str | None = None
+    ask_form: str | None = None
 
     def status_json(self) -> dict:
         if self.detail:
             return {"status": "unavailable", "detail": self.detail}
-        return {"status": "can_try"}
+        return {"status": "can_try", **({"ask_form": self.ask_form} if self.ask_form else {})}
 
 
 def _position_label(position: Position) -> str:
@@ -189,11 +198,15 @@ class ExploreIndex:
         self.project = project
         reg = project.registry
         self.rules = {rule.id: rule for rule in (*reg.rules, *reg.asks)}
+        self.ask_forms = {
+            (ask.id, ask.question_form): ask for ask in reg.ask_forms if ask.question_form != "default"
+        }
         self.positions: dict[str, list[Position]] = {}
+        self.form_positions: dict[PositionKey, Position] = {}
         self.uses: dict[str, dict[str, list[CategoryUse]]] = defaultdict(dict)
         self.rule_categories: dict[str, set[str]] = defaultdict(set)
-        self.predicates: dict[str, list[dict]] = {}
-        self.agreement_peers: dict[tuple[str, str, tuple[int, ...]], tuple[Position, ...]] = {}
+        self.predicates: dict[tuple[str, str | None], list[dict]] = {}
+        self.agreement_peers: dict[PositionKey, tuple[Position, ...]] = {}
         self.confirmed: OrderedDict[tuple, dict] = OrderedDict()
         self._evidence_lock = Lock()
         self._cached_example = lru_cache(maxsize=512)(self._example)
@@ -209,7 +222,8 @@ class ExploreIndex:
             | set(reg.multipliers) | set(reg.percents)
         )
 
-        for rule in self.rules.values():
+        for rule in (*reg.rules, *reg.ask_forms):
+            ask_form = rule.question_form if isinstance(rule, AskRule) and rule.question_form != "default" else None
             positions = []
             for scope, tokens in rule.match.items():
                 runtime_omissions = _unbound_optional_paths(rule, tokens, include_generation=False)
@@ -220,8 +234,9 @@ class ExploreIndex:
                 )
                 for path, token, parents in _leaf_tokens(tokens):
                     guard = self._unbound_guard(rule, parents, runtime_omissions, generation_omissions)
-                    position = Position(scope, path, token, bool(parents), guard)
+                    position = Position(scope, path, token, bool(parents), guard, ask_form)
                     positions.append(position)
+                    self.form_positions[rule.id, ask_form, scope, path] = position
                     self.literals.update(token.lit_options)
                     for field, values in position.categories.items():
                         for cat in _as_values(values):
@@ -229,9 +244,9 @@ class ExploreIndex:
                                               self.position_source(rule, position), position)
                             self.uses[cat].setdefault(rule.id, []).append(use)
                             self.rule_categories[rule.id].add(cat)
-            self.positions[rule.id] = positions
+            self.positions.setdefault(rule.id, []).extend(positions)
             for position in positions:
-                self.agreement_peers[rule.id, position.scope, position.path] = tuple(
+                self.agreement_peers[rule.id, ask_form, position.scope, position.path] = tuple(
                     peer for peer in positions if peer.token.slot and peer.scope == position.scope
                     and (not peer.optional or position.path[:len(peer.path) - 1] == peer.path[:-1])
                 )
@@ -239,14 +254,17 @@ class ExploreIndex:
             for number, predicate in enumerate(rule.where):
                 data = predicate.model_dump(exclude_none=True)
                 name, body = next(iter(data.items()))
-                source = project.source_index.rule_where.get((rule.id, number))
-                predicates.append({"name": name, "arguments": body, "source": _source(source)})
+                source = self._predicate_source(rule, number)
+                info = {"name": name, "arguments": body, "source": _source(source)}
+                if ask_form:
+                    info["ask_form"] = ask_form
+                predicates.append(info)
                 for key in _PREDICATE_CATEGORIES.get(name, ()):
                     for cat in _as_values(body.get(key)):
                         use = CategoryUse(cat, f"{name} · where {number + 1}", key, source)
                         self.uses[cat].setdefault(rule.id, []).append(use)
                         self.rule_categories[rule.id].add(cat)
-            self.predicates[rule.id] = predicates
+            self.predicates[rule.id, ask_form] = predicates
         self.surfaces = sorted(set(self.surfaces) | self.literals)
         self.categories = sorted(
             set(reg.category_parents) | set(reg.category_parents.values())
@@ -265,7 +283,7 @@ class ExploreIndex:
         ))
         if runtime_slots:
             refs = (
-                self.project.source_index.rule_where.get((rule.id, number))
+                self._predicate_source(rule, number)
                 for number, predicate in enumerate(rule.where)
                 if any(slot in runtime_slots for slot in (predicate.unbound or ()))
             )
@@ -281,13 +299,28 @@ class ExploreIndex:
 
     def position_source(self, rule: Rule, position: Position) -> SourceRef | None:
         sources = self.project.source_index
+        if position.ask_form:
+            return sources.ask_form_tokens.get((rule.id, position.ask_form, position.path)) or self.rule_source(rule)
         paths = (sources.pattern_question_paths if isinstance(rule, PatternRule)
                  and position.scope == "question" else sources.rule_token_paths)
         return paths.get((rule.id, position.path)) or self.rule_source(rule)
 
     def rule_source(self, rule: Rule) -> SourceRef | None:
         sources = self.project.source_index
-        return (sources.asks if isinstance(rule, AskRule) else sources.rules).get(rule.id)
+        if isinstance(rule, AskRule):
+            return sources.ask_forms.get((rule.id, rule.question_form)) or sources.asks.get(rule.id)
+        return sources.rules.get(rule.id)
+
+    def _predicate_source(self, rule: Rule, number: int) -> SourceRef | None:
+        sources = self.project.source_index
+        if isinstance(rule, AskRule) and rule.question_form != "default":
+            return sources.ask_form_where.get((rule.id, rule.question_form, number))
+        return sources.rule_where.get((rule.id, number))
+
+    def _rule_for_form(self, identifier: str, ask_form: str | None) -> Rule:
+        if ask_form is None or ask_form == "default":
+            return self.rules[identifier]
+        return self.ask_forms[identifier, ask_form]
 
     def _rule_json(self, identifier: str) -> dict:
         rule = self.rules[identifier]
@@ -297,7 +330,10 @@ class ExploreIndex:
             "description": getattr(rule, "description", None),
             "generation": getattr(rule, "generation", None) if isinstance(rule, PatternRule) else None,
             "source": _source(self.rule_source(rule)),
-            "conditions": self.predicates[identifier],
+            "conditions": self.predicates[identifier, None] + (
+                [predicate for name in rule.alternate_forms for predicate in self.predicates[identifier, name]]
+                if isinstance(rule, AskRule) else []
+            ),
         }
 
     def _relationships(self) -> dict[str, list[dict]]:
@@ -452,9 +488,18 @@ class ExploreIndex:
             if kind != "all" and kind != rule_kind:
                 continue
             hits = []
+            primary = set()
             for position in positions:
+                form_rule = self._rule_for_form(identifier, position.ask_form)
                 for surface, units in words.items():
-                    for hit in self._position_hits(rule, position, surface, units, memberships[surface]):
+                    for hit in self._position_hits(form_rule, position, surface, units, memberships[surface]):
+                        if isinstance(rule, AskRule) and rule.alternate_forms and hit["evidence"] != "condition":
+                            key = (position.scope, position.path, hit["slot"], surface,
+                                   hit["route"], tuple(hit["lexical_senses"]))
+                            if not position.ask_form:
+                                primary.add(key)
+                            elif key in primary:
+                                continue
                         hits.append({**hit, "spelling": query.strip() if surface == form else surface})
             for surface, paths in memberships.items():
                 for cat in sorted(paths.keys() & self.rule_categories.get(identifier, set())):
@@ -511,26 +556,46 @@ class ExploreIndex:
 
     def selected_use(
         self, identifier: str, scope: str, path: list[int] | tuple[int, ...],
-        query: str, route: str, senses: list[str] | None = None,
+        query: str, route: str, senses: list[str] | None = None, ask_form: str | None = None,
     ) -> tuple[Rule, Position, dict] | None:
-        position = next((pos for pos in self.positions.get(identifier, ())
-                         if (pos.scope, pos.path) == (scope, tuple(path))), None)
-        if position is None:
+        rule = self.rules.get(identifier)
+        if rule is None or (ask_form is not None and not isinstance(rule, AskRule)):
             return None
-        rule = self.rules[identifier]
+        if ask_form is not None:
+            names = (None if ask_form == "default" else ask_form,)
+        elif isinstance(rule, AskRule):
+            names = (None, *rule.alternate_forms)
+        else:
+            names = (None,)
+        positions = [
+            position for name in names
+            if (position := self.form_positions.get((identifier, name, scope, tuple(path)))) is not None
+        ]
+        if not positions:
+            return None
         reg = self.project.registry
         form = fold_form(query)
         units = _word_units(query, reg, set(senses) if senses else None)
         memberships = self._memberships(form, units)
-        hit = next((hit for hit in self._position_hits(rule, position, form, units, memberships)
-                    if hit["route"] == route), None)
-        return (rule, position, hit) if hit is not None else None
+        condition = None
+        for position in positions:
+            form_rule = self._rule_for_form(identifier, position.ask_form)
+            for hit in self._position_hits(form_rule, position, form, units, memberships):
+                if hit["route"] != route:
+                    continue
+                if ask_form is not None:
+                    hit["ask_form"] = ask_form
+                if hit["evidence"] != "condition":
+                    return form_rule, position, hit
+                if condition is None:
+                    condition = (form_rule, position, hit)
+        return condition
 
     def check_use(self, body: ExploreUseInput) -> dict:
         if body.fingerprint != self.fingerprint:
             raise StaleExploration("The project changed. Refresh the word results and try again.")
         selected = self.selected_use(
-            body.rule_id, body.scope, body.path, body.word, body.route, body.senses,
+            body.rule_id, body.scope, body.path, body.word, body.route, body.senses, body.ask_form,
         )
         if selected is None:
             raise UnknownExplorationTarget("This word use does not exist in the loaded project.")
@@ -544,11 +609,11 @@ class ExploreIndex:
         if result["status"] == "confirmed":
             hit = selected[2]
             key = self._evidence_key(body.rule_id, hit, body.word, body.reference_year)
+            confirmation = {"text": result.get("text") or body.text, "bindings": result["bindings"]}
+            if "ask_form" in result:
+                confirmation["ask_form"] = result["ask_form"]
             with self._evidence_lock:
-                self.confirmed[key] = {
-                    "text": result.get("text") or body.text,
-                    "bindings": result["bindings"],
-                }
+                self.confirmed[key] = confirmation
                 self.confirmed.move_to_end(key)
                 if len(self.confirmed) > 512:
                     self.confirmed.popitem(last=False)
@@ -557,30 +622,59 @@ class ExploreIndex:
     @staticmethod
     def _evidence_key(identifier: str, hit: dict, spelling: str, reference_year: int | None) -> tuple:
         return (
-            identifier, hit["scope"], hit["path"], hit["route"], tuple(hit["lexical_senses"]),
+            identifier, hit.get("ask_form"), hit["scope"], hit["path"], hit["route"], tuple(hit["lexical_senses"]),
             " ".join(spelling.replace("’", "'").split()), reference_year,
         )
 
     def _example_for(self, identifier: str, hit: dict, fixtures: _Fixtures) -> ExamplePlan:
         if hit["evidence"] == "condition":
             return ExamplePlan(_condition_detail(hit))
-        return self._cached_example(
-            identifier, hit["scope"], hit["path"], hit["route"], hit["form"],
-            tuple(hit["lexical_senses"]), fixtures.cache_key,
-        )
+        scope, path, route, form = (hit[key] for key in ("scope", "path", "route", "form"))
+        senses = tuple(hit["lexical_senses"])
 
-    def _example_blockers(self, identifier: str, fixture_key: _FixtureCacheKey) -> tuple[str, ...]:
+        def plan(name: str | None) -> ExamplePlan:
+            return self._cached_example(identifier, name, scope, path, route, form, senses, fixtures.cache_key)
+
+        if name := hit.get("ask_form"):
+            return plan(None if name == "default" else name)
+        rule = self.rules[identifier]
+        if not isinstance(rule, AskRule) or not rule.alternate_forms:
+            return plan(None)
+        for name, alternate in rule.alternate_forms.items():
+            if alternate.prefer_for_generation and self._shares_ask_use(identifier, name, hit):
+                if not (example := plan(name)).detail:
+                    return example
+        primary = plan(None)
+        if primary.detail:
+            for name, alternate in rule.alternate_forms.items():
+                if not alternate.prefer_for_generation and self._shares_ask_use(identifier, name, hit):
+                    if not (example := plan(name)).detail:
+                        return example
+        return primary
+
+    def _shares_ask_use(self, identifier: str, name: str, hit: dict) -> bool:
+        position = self.form_positions.get((identifier, name, hit["scope"], hit["path"]))
+        if position is None or position.token.slot != hit["slot"]:
+            return False
+        selected = self.selected_use(
+            identifier, hit["scope"], hit["path"], hit["form"], hit["route"], hit["lexical_senses"], name,
+        )
+        return selected is not None and selected[2]["evidence"] != "condition"
+
+    def _example_blockers(
+        self, identifier: str, ask_form: str | None, fixture_key: _FixtureCacheKey,
+    ) -> tuple[str, ...]:
         from .ask_generation import _ask_mode_blockers
         from .constraints import _rule_blockers
 
-        rule = self.rules[identifier]
+        rule = self._rule_for_form(identifier, ask_form)
         if isinstance(rule, AskRule):
             return _ask_mode_blockers(self.project, rule, "ask_only")
         fixtures = _Fixtures(fixture_key[0], {}, fixture_key[1])
         return _rule_blockers(rule, self.project.registry, fixtures)
 
     def _example(
-        self, identifier: str, scope: str, path: tuple[int, ...], route: UseRoute,
+        self, identifier: str, ask_form: str | None, scope: str, path: tuple[int, ...], route: UseRoute,
         form: str, senses: tuple[str, ...], fixture_key: _FixtureCacheKey,
     ) -> ExamplePlan:
         from .ask_generation import _ask_token_domain
@@ -597,8 +691,8 @@ class ExploreIndex:
         from .fillers import _domain, _generation_predicates, _locked_number_fillers, _token_nodes
         from .modifier_frames import ModifierBudget, ModifierFrames
 
-        rule = self.rules[identifier]
-        position = next(pos for pos in self.positions[identifier] if (pos.scope, pos.path) == (scope, path))
+        rule = self._rule_for_form(identifier, ask_form)
+        position = self.form_positions[identifier, ask_form, scope, path]
         if position.unbound_guard:
             return ExamplePlan(position.unbound_guard.detail)
         is_ask = isinstance(rule, AskRule)
@@ -651,7 +745,10 @@ class ExploreIndex:
                 return ExamplePlan(f"The generator’s category restrictions exclude {form!r} at {token.slot}.")
 
         if token.slot and compatible:
-            guarded = {p.path for p in self.positions[identifier] if p.scope == scope and p.unbound_guard}
+            guarded = {
+                p.path for p in self.positions[identifier]
+                if p.scope == scope and p.ask_form == ask_form and p.unbound_guard
+            }
             leaves = [
                 (leaf_path, leaf, parents)
                 for leaf_path, leaf, parents in _leaf_tokens(rule.match[scope])
@@ -758,7 +855,7 @@ class ExploreIndex:
                         f"the modifier conditions for {form!r}."
                     )
 
-        if blockers := self._cached_example_blockers(identifier, fixture_key):
+        if blockers := self._cached_example_blockers(identifier, ask_form, fixture_key):
             return ExamplePlan("Example generation is unavailable. " + ". ".join(blockers[:2]) + ".")
         structure = None
         if route == "literal":
@@ -774,7 +871,9 @@ class ExploreIndex:
             {filler.surface for filler in compatible},
             key=lambda surface: (fold_form(surface) != form, len(surface), surface),
         ))
-        return ExamplePlan(surfaces=surfaces, structure=structure)
+        family = self.rules[identifier]
+        selected_form = rule.question_form if is_ask and isinstance(family, AskRule) and family.alternate_forms else None
+        return ExamplePlan(surfaces=surfaces, structure=structure, ask_form=selected_form)
 
     def _memberships(self, form: str, units: list[Unit]) -> dict[str, dict]:
         reg = self.project.registry
@@ -823,6 +922,8 @@ class ExploreIndex:
                 "slot", "cat", "type", "lit", "opt",
             }),
         }
+        if position.ask_form:
+            base["ask_form"] = position.ask_form
         if position.unbound_guard:
             base["unbound_guard"] = position.unbound_guard.to_json()
         if token.lit is not None:
@@ -878,12 +979,12 @@ class ExploreIndex:
         token = position.token
         slot = token.slot
         relevant = [
-            pred for pred in self.predicates[rule.id]
+            pred for pred in self.predicates[rule.id, position.ask_form]
             if pred["name"] in {"absent", "slot_not_category", "same_number", "number_compatible", "same_lemma"}
         ]
         if not relevant:
             return senses, {}
-        peers = self.agreement_peers[rule.id, position.scope, position.path]
+        peers = self.agreement_peers[rule.id, position.ask_form, position.scope, position.path]
 
         def blocker(unit: Unit, pred: dict) -> str | None:
             name, args = pred["name"], pred["arguments"]
@@ -930,7 +1031,7 @@ class ExploreIndex:
     def _context_conditions(self, rule: Rule, position: Position) -> list[dict]:
         slot = position.token.slot
         context: dict[str, dict] = {}
-        for pred in self.predicates[rule.id]:
+        for pred in self.predicates[rule.id, position.ask_form]:
             name, args = pred["name"], pred["arguments"]
             if name == "modifier_host_compatible" and slot in (
                 args["modifier"], args["host"], args.get("object"), args.get("nominal_host"),
@@ -1139,9 +1240,9 @@ def verify_use(
     form, route = hit["form"], hit["route"]
     senses = set(hit["lexical_senses"])
 
-    def evidence(match):
-        units = (match.token_units or {}).get(position.path, ())
-        evidence_route = "category" if position.token.enumeration_cat and route == "span" else route
+    def evidence(match, matched_position=position):
+        units = (match.token_units or {}).get(matched_position.path, ())
+        evidence_route = "category" if matched_position.token.enumeration_cat and route == "span" else route
         return [
             unit.written.strip() for unit in units
             if _uses_written_form(unit, evidence_route, form, senses, reg)
@@ -1152,16 +1253,36 @@ def verify_use(
         if isinstance(rule, AskRule):
             if result.question is None:
                 return {"status": "needs_context", "detail": "Enter a complete question."}
+            requested_form = hit.get("ask_form")
+            family = catalog.rules[rule.id]
+
+            def ask_evidence(match_result):
+                ask, _, matched = match_result
+                if ask.question_form == rule.question_form:
+                    return evidence(matched)
+                if requested_form is None and catalog._shares_ask_use(ask.id, ask.question_form, hit):
+                    matched_position = catalog.form_positions[ask.id, ask.question_form, position.scope, position.path]
+                    return evidence(matched, matched_position)
+                return []
+
             selected = match_ask(result.question, reg, store=result.store)
-            if selected is not None and selected[0].id == rule.id:
-                if written := evidence(selected[2]):
-                    return {"status": "confirmed", "bindings": written}
+            if selected is not None and selected[0].id == rule.id and (
+                requested_form is None or selected[0].question_form == requested_form
+            ):
+                if written := ask_evidence(selected):
+                    confirmed = {"status": "confirmed", "bindings": written}
+                    if isinstance(family, AskRule) and family.alternate_forms:
+                        confirmed["ask_form"] = selected[0].question_form
+                    return confirmed
             else:
-                target = match_ask(result.question, reg, store=result.store, target_id=rule.id)
-                if selected is not None and target is not None and evidence(target[2]):
-                    return {"status": "shadowed", "detail": f"Selected {selected[0].id}."}
-                target = match_ask(result.question, reg, target_id=rule.id)
-                if target is not None and evidence(target[2]):
+                target = match_ask(result.question, reg, store=result.store,
+                                   target_id=rule.id, target_form=requested_form)
+                if selected is not None and target is not None and ask_evidence(target):
+                    winner = selected[0]
+                    detail = winner.id if winner.id != rule.id else f"{winner.id} ({winner.question_form})"
+                    return {"status": "shadowed", "detail": f"Selected {detail}."}
+                target = match_ask(result.question, reg, target_id=rule.id, target_form=requested_form)
+                if target is not None and ask_evidence(target):
                     return {"status": "needs_context", "detail": "The ask shape matched. Its consumer needs supporting facts."}
         elif position.scope == "sentence" and result.document is not None:
             shadowed = False
@@ -1210,7 +1331,7 @@ def generate_use(
         try:
             if is_ask:
                 candidate = generate_ask_scenario(
-                    project, ask_id=rule.id, seed=seed, locked_bindings=locks,
+                    project, ask_id=rule.id, ask_form=plan.ask_form, seed=seed, locked_bindings=locks,
                     reference_year=reference_year, max_attempts=max_attempts,
                 )
                 text = candidate.text

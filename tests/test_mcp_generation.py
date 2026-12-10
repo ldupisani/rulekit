@@ -477,6 +477,84 @@ def test_mcp_rule_exploration_and_exact_use_verification(tmp_path):
     assert "Refresh the word results" in stale["content"][0]["text"]
 
 
+def test_mcp_dimension_question_forms_keep_the_exact_unit_position():
+    from rulekit.data.project import load_project
+    from rulekit.server.api import TraceBody, trace_project
+
+    root = Path(__file__).resolve().parents[1] / "projects" / "curated"
+    server = GenerationMCPServer(root)
+    project = load_project(root)
+    rule_id = "ask/how-many-unit-dimension-is"
+
+    def call(tool, **arguments):
+        result = _call_tool(server, tool, arguments)
+        assert result["isError"] is False, result
+        return result["structuredContent"]
+
+    def use(word, path):
+        found = call("explore_word", word=word, kind="ask", route="category", limit=50)
+        [rule] = [rule for rule in found["rules"] if rule["id"] == rule_id]
+        [position] = [pos for pos in rule["positions"] if list(pos["path"]) == path]
+        selector = {
+            "fingerprint": found["fingerprint"], "rule_id": rule_id, "scope": position["scope"],
+            "path": position["path"], "word": position["spelling"], "route": position["route"],
+            "senses": position["lexical_senses"],
+        }
+        if "ask_form" in position:
+            selector["ask_form"] = position["ask_form"]
+        return selector
+
+    grams = use("grams", [2])
+    assert "ask_form" not in grams
+    generated = call("explore_verify_use", **grams, seed=42)
+    assert generated["status"] == "confirmed"
+    assert generated["bindings"] == ["grams"]
+    assert generated["ask_form"] == "weigh"
+    assert generated["text"].startswith("How many grams does ")
+    assert generated["text"].endswith(" weigh?")
+    assert call("explore_verify_use", **grams, seed=42) == generated
+    direct = call("generation_generate_ask", ask_id=rule_id, seed=42, locked_bindings={"item": "grams"})
+    assert direct["ask_form"] == "weigh"
+    assert direct["question"] == generated["text"]
+    assert direct["target_source"]["label"] == f"{rule_id} · weigh"
+
+    natural = "How many grams does Cato weigh?"
+    legacy = "How many grams heavy is Cato?"
+    assert call("explore_verify_use", **grams, text=natural)["ask_form"] == "weigh"
+    assert call("explore_verify_use", **grams, text=legacy)["ask_form"] == "default"
+    other_unit = "Cato weighs 230 grams. How many kilograms does Cato weigh?"
+    assert call("explore_verify_use", **grams, text=other_unit)["status"] == "no_match"
+    assert call("explore_verify_use", **grams, text=natural.replace("grams", "gram"))["status"] == "no_match"
+    assert call("explore_verify_use", **grams, ask_form="weigh", text=legacy)["status"] == "no_match"
+    weigh = use("weigh", [5])
+    assert weigh["ask_form"] == "weigh"
+    assert call("explore_verify_use", **weigh, text=natural)["bindings"] == ["weigh"]
+    assert call("explore_verify_use", **weigh, text=legacy)["status"] == "no_match"
+
+    centimeters = use("centimeters", [2])
+    length = call("explore_verify_use", **centimeters, seed=42)
+    assert length["status"] == "confirmed"
+    assert length["bindings"] == ["centimeters"]
+    assert length["ask_form"] == "default"
+
+    for text, form, answer in (
+        ("Cato weighs 230 grams. " + natural, "weigh", 230),
+        ("Nora weighs 2 pounds. How many pounds does Nora weigh?", "weigh", 2),
+        ("Cato is 23 centimeters tall. How many centimeters tall is Cato?", "default", 23),
+    ):
+        trace = trace_project(project, TraceBody(text=text))
+        assert trace["ask"]["id"] == rule_id
+        assert trace["ask"]["ask_form"] == form
+        assert trace["ask"]["source_ref"]["path"].endswith("arithmetic/rules/core.yaml")
+        assert trace["answer"]["value"] == answer
+    possession = trace_project(project, TraceBody(text="Cato has 230 grams of flour. " + natural))
+    assert possession["ask"]["ask_form"] == "weigh"
+    assert possession["answer"]["committed"] is False
+    for question in ("How many grams do Cato weigh?", "How many centimeters does Cato weigh?"):
+        trace = trace_project(project, TraceBody(text="Cato weighs 230 grams. " + question))
+        assert trace["ask"] is None or trace["ask"]["id"] != rule_id
+
+
 def test_mcp_cli_subprocess_stdio_round_trip(tmp_path):
     """Launch ``rulekit --project <tmp> mcp`` as a real subprocess and verify clean stdio framing."""
     project_root = _write_mini_project(tmp_path)

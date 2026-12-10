@@ -44,9 +44,11 @@ example generation cannot use the written form, including when agreement or
 a required determiner rules out its available renderings. **Check trace**
 remains available for possible reader uses. **Generate example** searches on
 demand and returns a confirmation only after the ordinary reader captures the
-form at the chosen position. A modifier search that reaches its work budget
-reports that separately from finding incompatible fillers. Neither action
-writes exploration or review events.
+form at the chosen position. When multiple question forms share the slot and
+position, Explorer can generate the preferred compatible form and reports
+which form matched. A modifier search that reaches its work budget reports
+that separately from finding incompatible fillers. Neither action writes
+exploration or review events.
 
 Implementation: [explorer index and verification](../src/rulekit/generation/rule_explorer.py).
 Tests: [rule explorer](../tests/test_rule_explorer.py).
@@ -170,7 +172,9 @@ uv run rulekit --project projects/curated mcp
 
 For verification, pass the result fingerprint, rule ID, and position's
 `scope`, `path`, and `route`. Copy `spelling` to `word` and
-`lexical_senses` to `senses`. Omit `text` to generate an example and
+`lexical_senses` to `senses`. Copy `ask_form` when present to select a
+form-specific question position. A confirmation for a rule with multiple
+forms reports the matched `ask_form`. Omit `text` to generate an example and
 supply `seed` to reproduce it. After `generation_reload_project`, fetch
 fresh word results if the fingerprint changed. Explorer tools are read-only
 and generated examples do not append exploration or review events.

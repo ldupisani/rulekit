@@ -206,6 +206,11 @@ class Registry:
     formula_constants: Mapping[str, float] = field(default_factory=lambda: MappingProxyType({}))
 
     @cached_property
+    def ask_forms(self) -> tuple[AskRule, ...]:
+        """Concrete question patterns in public rule order."""
+        return tuple(form for ask in self.asks for form in ask.question_forms())
+
+    @cached_property
     def elapsed_time_max_units(self) -> int:
         # The interval head is one condensed unit. An adjective may already
         # be part of that unit, so the uncondensed frame supplies an upper bound.
@@ -2427,7 +2432,8 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
     # Ask rules use the same closed where-predicate model as premise rules.
     # Validate the cross-slot predicate introduced for partitive questions at
     # compile time so an authoring typo cannot become a silently dead ask.
-    for ask in asks:
+    ask_forms = tuple(form for ask in asks for form in ask.question_forms())
+    for ask in ask_forms:
         for token in _walk_match_tokens(ask.match["question"]):
             if token.enumeration_cat and token.enumeration_cat not in valid_gates:
                 raise CompileError(
@@ -2722,7 +2728,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
             walk(flat)
         return out
 
-    for rule in list(rules) + list(asks):
+    for rule in (*rules, *ask_forms):
         for tok in _every_token(rule):
             qualifier_cat = getattr(tok, "qualifier_cat", None)
             if qualifier_cat and qualifier_cat not in valid_gates:

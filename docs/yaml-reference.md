@@ -728,6 +728,14 @@ Consult an existing ask for that consumer before adding a new surface.
 The example is intentionally narrow and does not replace the richer
 agreement/role boundaries of production asks.
 
+Use `alternate_forms` to name additional question patterns with the same rule
+ID and resolution. Each form has its own `question` token sequence and
+optional `where`, `satisfies`, and `disambiguates` fields. Bind the slots
+the shared resolution needs. Forms inherit the rule's `generation` settings
+unless they supply their own. Set `prefer_for_generation: true` to try a
+form first when generation can use it with the requested bindings. Traces
+identify the matched form by name and use `default` for the main pattern.
+
 Exactly one of `resolves` or `interpretations` is required. Alternatives
 need a `clarification` prompt and unique interpretation ids, labels, kinds,
 and resolutions. `satisfies` can discharge explicitly identified
@@ -745,8 +753,9 @@ The material-area ask uses this for the interrogative amount word, remainder
 adjective, and square-unit modifier in a complete area question.
 
 Only one ask is selected. It wins by consumed units, category depth, and a
-stable id tie-break. Test near neighbours and malformed suffixes: a valid
-prefix must not silently hide a different or nonsensical question.
+stable id tie-break. Forms of the same rule break ties in declaration order,
+starting with the main pattern. Test near neighbours and malformed suffixes
+so a valid prefix cannot hide a different or nonsensical question.
 
 ## Templates and variants
 

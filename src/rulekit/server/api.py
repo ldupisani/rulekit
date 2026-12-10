@@ -863,6 +863,8 @@ def trace_project(project: Project, body: TraceBody) -> dict[str, Any]:
         "ask": (
             {
                 "id": ask[0].id,
+                **({"ask_form": ask[0].question_form}
+                   if ask[0].alternate_forms or ask[0].question_form != "default" else {}),
                 "query": (
                     {
                         key: value
@@ -871,7 +873,11 @@ def trace_project(project: Project, body: TraceBody) -> dict[str, Any]:
                     }
                     or None
                 ),
-                "source_ref": _identifier_source_json(source_index, ask[0].id),
+                "source_ref": (
+                    form_source.to_json()
+                    if (form_source := source_index.ask_forms.get((ask[0].id, ask[0].question_form)))
+                    else _identifier_source_json(source_index, ask[0].id)
+                ),
             }
             if ask is not None
             else None

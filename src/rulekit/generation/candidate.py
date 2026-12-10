@@ -235,6 +235,10 @@ class AskScenarioCandidate:
     minimal: bool
     attempts: int
     search_attempts: int
+    ask_form: str | None = None
 
     def to_json(self) -> dict[str, Any]:
-        return asdict(self)
+        data = asdict(self)
+        if self.ask_form is None:
+            del data["ask_form"]
+        return data
