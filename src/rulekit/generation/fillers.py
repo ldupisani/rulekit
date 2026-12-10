@@ -20,6 +20,7 @@ from ..data.project import Project
 from ..data.registry import Registry
 from ..data.schemas import (
     AdverbVerbCompatibilityPredicate,
+    AskRule,
     AttributeCompatibilityPredicate,
     MatchToken,
     PatternRule,
@@ -449,10 +450,11 @@ def _token_blockers(token: MatchToken, reg: Registry) -> list[str]:
     return blockers
 
 
-def _generation_predicates(rule: PatternRule) -> tuple[WherePredicate, ...]:
+def _generation_predicates(rule: PatternRule | AskRule) -> tuple[WherePredicate, ...]:
     """Reader predicates plus generator-only surface-quality constraints."""
 
-    return (*rule.where, *rule.generation_where)
+    extra = rule.generation.where if isinstance(rule, AskRule) else rule.generation_where
+    return (*rule.where, *extra)
 
 
 def _where_blocker(rule: PatternRule) -> list[str]:
@@ -607,7 +609,8 @@ def _lexical_fillers(
             number = number or "singular"
         out.append(
             _Filler(
-                surface=surface,
+                surface=(surface.title() if sense == "noun"
+                         and reg.word_in_category(surface, "named_calendar_period") else surface),
                 identity=identity,
                 number=number,
                 kind=sense,
@@ -1388,7 +1391,7 @@ def _qualify_domain(
             else:
                 expanded.append(filler)
         fillers = expanded
-    if token.referential:
+    if token.referential or token.generation_referential:
         articles = [
             filler.surface
             for filler in _lexical_fillers(

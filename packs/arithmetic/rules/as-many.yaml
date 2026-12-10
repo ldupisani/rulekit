@@ -153,6 +153,9 @@ rules:
           theme: [item]
         allow_proper_name: [who, std]
     - measure_holder_compatible: {measure: item, holders: [who, std], allow_proper_name: true, when_declared: true}
+    generation_where:
+    - bound_requires_category: {bound: who, bound_cat: quantity_container, slot: std, cat: quantity_container}
+    - bound_requires_category: {bound: who, bound_cat: quantity_container, slot: item, cat: small_container_item}
     consumes: [n, verb, echo]
     satisfies: {n: [quantifies], verb: [subject, dobj], echo: [subject, dobj]}
     emits:
@@ -232,6 +235,12 @@ variants:
     arguments:
       subject: *referential_holder
       verb: &finite_verb {slot: verb, cat: quantity_comparison_verb, finite_form: true}
+      generation_guards:
+        - bound_requires_category: {bound: pp_prep, slot: verb, cat: physical_stock_comparison_verb}
+        - bound_requires_category: {bound: pp_prep, bound_cat: spatial_goal_preposition, slot: pp_obj, cat: portable_quantity_container}
+        - bound_requires_category: {bound: pp_prep, slot: who, cat: intentional_agent, allow_proper_name: true}
+        - bound_requires_category: {bound: pp_prep, slot: std, cat: intentional_agent, allow_proper_name: true}
+        - bound_requires_category: {bound: pp_prep, slot: item, cat: inanimate_transferable_object}
       offset: &signed_offset
         tokens:
           - {slot: n, type: number, standalone: true}

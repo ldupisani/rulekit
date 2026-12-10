@@ -3,6 +3,7 @@ templates:
   acquired-batch-counted-discard:
     parameters:
       ending: []
+      generation_guards: []
       attribution: {predicate: verb, actor: who, subject: item}
       attribute: ''
       sign: '0'
@@ -11,6 +12,7 @@ templates:
         - refers
     rule:
       phase: read
+      generation_where: {parameter: generation_guards}
       match:
         sentence:
         - slot: who
@@ -418,7 +420,9 @@ templates:
       body: []
       tail: []
       mode: retained
+      generation: {}
     rule:
+      generation: {parameter: generation}
       match:
         question:
         - lit: how
@@ -455,7 +459,9 @@ templates:
       body: []
       tail: []
       mode: retained
+      generation: {}
     rule:
+      generation: {parameter: generation}
       match:
         question:
         - lit: how
@@ -509,6 +515,8 @@ variants:
 - id: arithmetic/acquired-batch-counted-discard-negative-reason
   template: acquired-batch-counted-discard
   arguments:
+    generation_guards:
+      - bound_requires_category: {bound: quality, slot: quality, cat: batch_relevance_positive}
     attribution: {predicate: verb, actor: who, subject: item, reason: [they, quality]}
     ending:
     - lit: because
@@ -971,6 +979,10 @@ ask_variants:
 - id: ask/acquired-batch-qualified-left-with-after-removal
   template: acquired-batch-ask
   arguments:
+    generation: &same_disposal_item
+      where:
+        - &same_removed_item {same_lemma: [item, removed]}
+        - &match_disposal_to_item {verb_roles_compatible: {verb: disposal, roles: {theme: [removed]}}}
     body: *remaining_with_question_tail
     tail: &after_disposal_clause
     - lit: after
@@ -1011,6 +1023,9 @@ ask_variants:
 - id: ask/acquired-batch-qualified-have-left-plain
   template: acquired-batch-ask
   arguments:
+    generation:
+      slot_categories: {aux: do_support_auxiliary}
+      where: [{number_compatible: [aux, who]}]
     body: &remaining_have_question_tail
     - slot: aux
       type: auxiliary
@@ -1028,6 +1043,13 @@ ask_variants:
 - id: ask/acquired-batch-qualified-have-left-after-removal
   template: acquired-batch-ask
   arguments:
+    generation: &have_left_disposal_generation
+      slot_categories: {aux: do_support_auxiliary}
+      where:
+        - {number_compatible: [aux, who]}
+        - bound_requires_category: {bound: who, slot: who, cat: person, allow_proper_name: true}
+        - *same_removed_item
+        - *match_disposal_to_item
     body: *remaining_have_question_tail
     tail: *after_disposal_clause
 - id: ask/acquired-batch-qualified-have-left-round-removal
@@ -1099,6 +1121,7 @@ ask_variants:
 - id: ask/acquired-batch-bare-left-with-after-removal
   template: acquired-batch-bare-ask
   arguments:
+    generation: *same_disposal_item
     body: *remaining_with_question_tail
     tail: *after_disposal_clause
 - id: ask/acquired-batch-bare-left-with-round-removal
@@ -1128,6 +1151,7 @@ ask_variants:
 - id: ask/acquired-batch-bare-have-left-after-removal
   template: acquired-batch-bare-ask
   arguments:
+    generation: *have_left_disposal_generation
     body: *remaining_have_question_tail
     tail: *after_disposal_clause
 - id: ask/acquired-batch-bare-have-left-round-removal

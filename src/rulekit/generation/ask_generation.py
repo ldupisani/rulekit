@@ -26,6 +26,8 @@ from .candidate import (
     AskScenarioCandidate,
     AskScenarioMode,
 )
+from .constraints import _reference_form_allowed
+from .fillers import _generation_predicates
 from .reviews import (
     ask_review_consumer_counts,
     ask_review_surface_counts,
@@ -351,7 +353,7 @@ def _ask_filler_satisfies_known_where(
     def value(name: str) -> _Filler | None:
         return filler if name == slot else chosen.get(name)
 
-    for predicate in ask.where:
+    for predicate in _generation_predicates(ask):
         exclusion = predicate.slot_not_category
         if (
             exclusion is not None
@@ -371,6 +373,13 @@ def _ask_filler_satisfies_known_where(
                 and known.number in {"singular", "plural"}
             }
             if len(numbers) > 1:
+                return False
+
+        if predicate.same_lemma and slot in predicate.same_lemma:
+            if any(
+                linked.identity != filler.identity
+                for name in predicate.same_lemma if (linked := value(name)) is not None
+            ):
                 return False
 
         owner_match = predicate.owner_matches
@@ -423,6 +432,10 @@ def _ask_filler_satisfies_known_where(
             if (
                 bound is not None
                 and target is not None
+                and (
+                    conditional.bound_cat is None
+                    or _filler_in_category(bound, conditional.bound_cat, reg)
+                )
                 and not (
                     conditional.allow_proper_name and target.kind == "name"
                 )
@@ -712,50 +725,19 @@ def _realize_ask(
                     for candidate in _ask_token_domain(project, ask, bare_token)
                     if candidate.kind == "noun"
                 ]
-            if token.generation_bare_reference:
-                domain = [
-                    candidate
-                    for candidate in domain
-                    if candidate.reference_form in {None, "bare"}
-                ]
             # A generated possessive determiner supplies the following noun's
             # definiteness itself. Keep only the bare common-noun rendering;
             # otherwise an optional branch can realize "his the book". Names
             # are also excluded here because a possessive + proper-name shape
             # needs an appositive contract rather than this ordinary NP slot.
-            if (
-                token.referential
-                and previous_filler is not None
-                and project.registry.word_in_category(
-                    previous_filler.identity, "possessive_determiner"
-                )
-            ):
-                domain = [
-                    filler
-                    for filler in domain
-                    if filler.reference_form == "bare"
-                ]
-            elif token.referential and not token.generation_bare_reference:
-                # `_domain` exposes a bare common-noun alternative because a
-                # preceding possessive may license it.  Once the surrounding
-                # branch is known not to contain that determiner, keep only a
-                # definite rendering (or an independently declared bare
-                # reference).  Besides avoiding wasted retries, this lets a
-                # semantic identity lock such as `guardian` realize as `the
-                # guardian` instead of forcing an invalid bare surface.
-                domain = [
-                    filler
-                    for filler in domain
-                    if filler.reference_form != "bare"
-                    or (
-                        token.bare_reference_category is not None
-                        and _filler_in_category(
-                            filler,
-                            token.bare_reference_category,
-                            project.registry,
-                        )
-                    )
-                ]
+            possessive = previous_filler is not None and project.registry.word_in_category(
+                previous_filler.identity, "possessive_determiner"
+            )
+            domain = [
+                filler for filler in domain
+                if (not token.referential or not possessive or filler.reference_form == "bare")
+                and _reference_form_allowed(token, filler, project.registry, possessive=possessive)
+            ]
             domain = [
                 candidate
                 for candidate in domain
@@ -1905,9 +1887,6 @@ def generate_ask_scenario(
     seed = secrets.randbits(63) if seed is None else seed
     rng = random.Random(seed)
     asks = {ask.id: ask for ask in project.registry.asks}
-    availability = {
-        item.id: item for item in list_ask_availability(project)
-    }
     reviewed_surfaces = ask_review_surface_counts(project)
     validated_pool = (
         validated_premise_candidates(project)
@@ -1919,7 +1898,7 @@ def generate_ask_scenario(
     if ask_id is None:
         supported = [
             asks[item.id]
-            for item in availability.values()
+            for item in list_ask_availability(project)
             if item.supports(scenario_mode)
         ]
         if not supported:
@@ -1966,12 +1945,10 @@ def generate_ask_scenario(
         ask = asks.get(ask_id)
         if ask is None:
             raise GenerationError(f"unknown ask rule {ask_id!r}")
-        item = availability[ask.id]
-        if not item.supports(scenario_mode):
-            mode_blockers = _ask_mode_blockers(project, ask, scenario_mode)
+        if mode_blockers := _ask_mode_blockers(project, ask, scenario_mode):
             raise GenerationError(
                 f"{ask.id} is blocked in {scenario_mode}: "
-                f"{'; '.join(mode_blockers or item.blockers)}"
+                f"{'; '.join(mode_blockers)}"
             )
         ask_candidates = [ask]
 

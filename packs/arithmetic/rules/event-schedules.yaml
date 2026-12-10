@@ -90,6 +90,8 @@ rules:
   independent_clause: true
 asks:
 - id: ask/combined-schedule-attendance-duration
+  generation:
+    slot_categories: {spend: budget_spend_verb}
   match:
     question:
     - {lit: how, at_start: true}

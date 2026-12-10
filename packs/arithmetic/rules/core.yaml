@@ -2246,7 +2246,7 @@ rules:
       not a complete relative clause.
     match:
       sentence:
-        - {slot: who, type: entity, common_noun_cat: quantity_holder}
+        - {slot: who, type: entity, common_noun_cat: quantity_holder, generation_referential: true}
         - {slot: verb, type: verb, finite_form: true}
         - {slot: n, type: number}
         - {slot: dir, cat: count_quantity_delta}
@@ -2262,7 +2262,7 @@ rules:
         - opt:
             - {slot: appos_det, cat: animate_possessive_determiner}
             - {slot: appos_role, cat: animate}
-        - {slot: std, type: entity, common_noun_cat: quantity_holder}
+        - {slot: std, type: entity, common_noun_cat: quantity_holder, generation_referential: true}
         - {slot: echo_verb, type: verb, finite_form: true}
         - opt:
             - {slot: echo_span_prep, cat: span_preposition}
@@ -2300,6 +2300,11 @@ rules:
       - distinct: [who, std]
       - category_nonoverlap: [who, std]
       - distinct: [item, std]
+    generation_where:
+      - bound_requires_category: {bound: frame, slot: frame, cat: countable_aggregate_noun}
+      - bound_requires_category: {bound: verb, bound_cat: arrangement_quantity_verb, slot: who, cat: person, allow_proper_name: true}
+      - bound_requires_category: {bound: verb, bound_cat: arrangement_quantity_verb, slot: std, cat: person, allow_proper_name: true}
+      - verb_role_compatible: {verb: verb, roles: [item], verb_cat: arrangement_quantity_verb, role_cat: arrangeable_quantity_object}
     satisfies: {n: [quantifies]}
     consumes: [n, echo_span]
     emits:

@@ -40,10 +40,13 @@ Use **Verify this use** with a complete sentence or question and any supporting
 context. A confirmation means the ordinary matcher captured the written form at
 that position. Explorer remembers confirmed traces in the running session for
 the loaded project revision and reference year. The position explains when
-example generation cannot use the written form. **Check trace** remains
-available for possible reader uses. **Generate example** searches on demand
-and returns a confirmation only after the ordinary reader captures the form
-at the chosen position. Neither action writes exploration or review events.
+example generation cannot use the written form, including when agreement or
+a required determiner rules out its available renderings. **Check trace**
+remains available for possible reader uses. **Generate example** searches on
+demand and returns a confirmation only after the ordinary reader captures the
+form at the chosen position. A modifier search that reaches its work budget
+reports that separately from finding incompatible fillers. Neither action
+writes exploration or review events.
 
 Implementation: [explorer index and verification](../src/rulekit/generation/rule_explorer.py).
 Tests: [rule explorer](../tests/test_rule_explorer.py).

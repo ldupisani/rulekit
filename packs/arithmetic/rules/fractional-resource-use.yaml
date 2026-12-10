@@ -1,7 +1,7 @@
 format: rulekit/rules@1
 templates:
   acquired-measured-resource:
-    parameters: {unit_category: mass_unit, material_category: material_resource, quantity: mass}
+    parameters: {unit_category: mass_unit, material_category: material_resource, quantity: mass, generation_guards: []}
     rule:
       description: A measured acquisition establishes stock; a production purpose does not itself consume it.
       match:
@@ -25,6 +25,7 @@ templates:
         - slot_not_category: {slot: acquire, cat: initiation_quantity_verb}
         - slot_not_category: {slot: make, cat: component_depiction_activity}
       satisfies: {make: [subject]}
+      generation_where: {parameter: generation_guards}
       emits:
         - {fact: region_evidence, stage: opening, material: '{material}', entity: '{who}', shape: '',
             dimension: '', value: amount, unit: '{amount}', quantity: {parameter: quantity}, position: '{amount.span_start}'}
@@ -69,7 +70,12 @@ variants:
     arguments: {unit_category: volume_measure, quantity: volume}
   - id: arithmetic/acquired-measured-resource-length
     template: acquired-measured-resource
-    arguments: {unit_category: length_unit, material_category: length_measurable_material, quantity: length}
+    arguments:
+      unit_category: length_unit
+      material_category: length_measurable_material
+      quantity: length
+      generation_guards:
+        - bound_requires_category: {bound: material, slot: material, cat: linear_material}
   - id: arithmetic/fractional-resource-use
     template: fractional-resource-use
     arguments:

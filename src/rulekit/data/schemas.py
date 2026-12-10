@@ -707,6 +707,8 @@ class MatchToken(StrictModel):
     # pack-declared definite article / possessive determiner immediately to
     # its left. Defaults False so existing slots are unchanged.
     referential: bool = False
+    # Prefer a complete noun phrase when generating an entity or noun slot.
+    generation_referential: bool = False
     # GENERATION-ONLY rendering choice for a referential noun whose required
     # determiner is already an explicit preceding literal in the rule. The
     # matcher still enforces `referential`; realization selects the bare head
@@ -923,6 +925,7 @@ class MatchToken(StrictModel):
                 or self.explicit_unit_fraction
                 or self.generation_all_numbers
                 or self.referential
+                or self.generation_referential
                 or self.generation_bare_reference
                 or self.bare_reference_category is not None
                 or self.determinerless_category is not None
@@ -1036,6 +1039,8 @@ class MatchToken(StrictModel):
             )
         if self.referential and self.slot is None:
             raise ValueError("`referential` only qualifies a slot")
+        if self.generation_referential and self.slot is None:
+            raise ValueError("`generation_referential` only qualifies a slot")
         if self.generation_bare_reference and not self.referential:
             raise ValueError(
                 "`generation_bare_reference` requires `referential: true`"
@@ -2139,6 +2144,7 @@ class AskGenerationDef(StrictModel):
         str, Literal["reference_group", "reference_year"]
     ] = Field(default_factory=dict)
     slot_categories: dict[str, str | list[str]] = Field(default_factory=dict)
+    where: list[WherePredicate] = Field(default_factory=list)
     validated_slot_bindings: dict[str, AskValidatedSlotBinding] = Field(
         default_factory=dict
     )
@@ -2234,6 +2240,16 @@ class AskRule(StrictModel):
         declared_tokens = declared_match_tokens(self.match)
         declared_slots = set(declared_tokens)
         _validate_sense_selection(self.disambiguates, declared_tokens)
+        for predicate in self.generation.where:
+            slots = predicate.number_compatible or predicate.same_lemma
+            if category := predicate.bound_requires_category:
+                slots = [category.bound, category.slot]
+            if frame := predicate.verb_roles_compatible:
+                slots = [frame.verb, *(slot for roles in frame.roles.values() for slot in roles)]
+            if not slots:
+                raise ValueError(f"ask {self.id!r}: unsupported predicate in generation.where")
+            if set(slots) - declared_slots:
+                raise ValueError(f"ask {self.id!r}: generation.where names unknown slots")
         for slot, needs in self.satisfies.items():
             if slot not in declared_slots:
                 raise ValueError(

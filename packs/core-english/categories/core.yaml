@@ -262,6 +262,9 @@ categories:
     notes: >
       Nouns denoting what is inside a package or container, rather than
       the container instance itself.
+  small_container_item:
+    parent: noun
+    notes: Countable goods commonly stored in portable containers.
   container_content_state_verb:
     parent: state
     notes: >
@@ -1973,6 +1976,15 @@ categories:
   countable_aggregate_noun:
     parent: count_aggregate_noun
     notes: Strictly count-noun aggregate frame head ('number') for plural count complements ("the number of buildings").
+  arrangement_quantity_verb:
+    parent: quantity_event_verb
+    notes: Physically arranging countable objects.
+  arrangeable_quantity_object:
+    parent: noun
+    notes: Objects people commonly set out or arrange in a group.
+  physical_stock_comparison_verb:
+    parent: verb
+    notes: Verbs that can compare quantities of physical goods at a location or time.
   group_total_marker:
     parent: aggregate
     notes: >
@@ -2789,6 +2801,7 @@ members:
   container_capacity_transitive_placement_verb: [fit, fits, fitting]
   container_content_state_verb: [contain, contained, containing, contains, had, has, have, held, hold, holding, holds]
   container_contents_noun: [content]
+  small_container_item: [apple, bead, berry, button, coin, cookie, eraser, marble, nail, pin]
   container_fill_participle: [fill, filled, filling, fills]
   container_totality_transfer_verb: [put, puts, putting]
   content_progress_measure: [page]
@@ -2799,6 +2812,11 @@ members:
   copula: [are, is, was, were]
   count_aggregate_noun: [amount, quantity]
   countable_aggregate_noun: [number]
+  arrangement_quantity_verb: [arrange, arranged]
+  arrangeable_quantity_object: [basket, bench, book, bottle, box, chair, desk, flower, plate, table]
+  physical_stock_comparison_verb: [bought, buy, buys, contribute, contributed,
+      deliver, delivered, delivers, gave, give, gives, had, has, have, place, placed, places,
+      put, puts, receive, received, receives, sell, sells, sold]
   count_intensifier: [more]
   count_quantity_delta: [fewer, more]
   cultivation_quantity_verb: [plant, planted, planting, plants]

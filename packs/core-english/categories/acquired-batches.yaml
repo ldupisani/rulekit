@@ -16,6 +16,9 @@ categories:
     parent: verb
   batch_quality:
     parent: adjective
+  batch_produce_spoilage:
+    parent: batch_quality
+    notes: Spoilage is a reason to discard a portion of edible produce.
   batch_round_noun:
     parent: noun
   batch_round_ordinal:
@@ -70,6 +73,7 @@ members:
   batch_realization_verb: [realize, realized, realizes]
   batch_relevance_negative: [irrelevant, unhelpful, unrelated, useless]
   batch_relevance_positive: [helpful, relevant, useful, valuable]
+  batch_produce_spoilage: [rotten]
   batch_repetition_adverb: [again]
   batch_round_noun: [batch, round]
   batch_round_ordinal: [first, last, second, third]
@@ -91,4 +95,5 @@ members:
   - deleting
 attribute_compatibility:
   batch_quality: [reviewable_quantity_object]
+  batch_produce_spoilage: [fruit, vegetable]
   batch_round_ordinal: [batch_round_noun]

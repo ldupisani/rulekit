@@ -22,7 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ..data.project import Project
 from .candidate import GenerationCandidate, GenerationObjective
-from .constraints import _selectional_assignment_compatible
+from .constraints import _reference_form_allowed, _selectional_assignment_compatible
 from .reviews import SourceLocation, premise_review_target_counts, read_reviews
 from .sample import (
     GenerationError,
@@ -741,37 +741,11 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
                     break
             return can_poss, must_poss
 
-        def reference_form_reachable(token: Any, filler: Any, can_be_poss: bool, must_be_poss: bool) -> bool:
-            if filler.reference_form is None:
-                return True
-            if filler.reference_form == "bare":
-                return bool(
-                    token.generation_bare_reference
-                    or can_be_poss
-                    or (
-                        token.blocks_skipped == "article"
-                        and filler.number == "plural"
-                    )
-                    or (
-                        token.bare_reference_category is not None
-                        and (
-                            project.registry.word_in_category(
-                                filler.identity,
-                                token.bare_reference_category,
-                            )
-                            or (
-                                filler.qualifier is not None
-                                and project.registry.word_in_category(
-                                    filler.qualifier,
-                                    token.bare_reference_category,
-                                )
-                            )
-                        )
-                    )
-                )
-            if filler.reference_form == "definite":
-                return not token.generation_bare_reference and not must_be_poss
-            return True
+        def reference_form_reachable(token, filler, can_be_poss, must_be_poss):
+            return (
+                not must_be_poss and _reference_form_allowed(token, filler, project.registry, possessive=False)
+                or can_be_poss and _reference_form_allowed(token, filler, project.registry, possessive=True)
+            )
 
         for token_index, (_, token, optional_ancestors) in enumerate(leaves):
             if (

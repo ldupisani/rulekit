@@ -422,6 +422,102 @@ def _agreement_domain(
     ]
 
 
+def _reference_form_allowed(
+    token: MatchToken, filler: _Filler, reg: Registry, *, possessive: bool,
+) -> bool:
+    """Whether the preceding realization licenses the filler’s determiner."""
+    if possessive and token.determinerless_category and (
+        _filler_in_category(filler, token.determinerless_category, reg)
+        or filler.qualifier and reg.word_in_category(filler.qualifier, token.determinerless_category)
+    ):
+        return False
+    if filler.reference_form == "definite":
+        return not possessive and not token.generation_bare_reference
+    if filler.reference_form == "bare":
+        return bool(
+            possessive or token.generation_bare_reference
+            or token.blocks_skipped == "article" and filler.number == "plural"
+            or token.bare_reference_category and any(
+                reg.word_in_category(form, token.bare_reference_category)
+                for form in (filler.identity, filler.qualifier) if form
+            )
+        )
+    return True
+
+
+def _known_category_requirements_allow(
+    filler: _Filler, slot: str, active: set[str], known: dict[str, _Filler],
+    predicates: Iterable[WherePredicate], reg: Registry,
+) -> bool:
+    """Evaluate slot category guards whose triggers bind in this branch."""
+    for predicate in predicates:
+        if (spec := predicate.bound_requires_category) and spec.slot == slot and spec.bound in active:
+            trigger = filler if spec.bound == slot else known.get(spec.bound)
+            if spec.bound_cat is None or trigger and _filler_in_category(trigger, spec.bound_cat, reg):
+                if not (spec.allow_proper_name and filler.kind == "name"
+                        or _filler_in_category(filler, spec.cat, reg)):
+                    return False
+        if (exclusion := predicate.bound_rejects_category) and exclusion.slot == slot:
+            if exclusion.bound in active and _filler_in_category(filler, exclusion.cat, reg):
+                return False
+    return True
+
+
+def _locked_agreement_conflict(
+    predicates: Iterable[WherePredicate], slot: str, filler: _Filler,
+    required: set[str], domain_for: Callable[[str], Iterable[_Filler]],
+    reg: Registry,
+) -> str | None:
+    """Propagate a surface lock through the equality groups it can constrain."""
+    constraints = []
+    for pred in predicates:
+        for field, feature, neutral in (
+            ("same_lemma", "identity", False), ("same_surface", "surface", False),
+            ("same_number", "number", False), ("number_compatible", "number", True),
+        ):
+            if group := getattr(pred, field):
+                peers = tuple(name for name in group if name in required)
+                if len(peers) > 1:
+                    constraints.append((field, feature, neutral, peers))
+    linked = {slot}
+    groups = []
+    while any(linked.intersection(group[-1]) for group in constraints):
+        for group in constraints[:]:
+            if linked.intersection(group[-1]):
+                linked.update(group[-1])
+                constraints.remove(group)
+                groups.append(group)
+    if not groups:
+        return None
+    domains = {name: tuple(domain_for(name)) for name in linked - {slot}}
+    domains[slot] = (filler,)
+    # An empty raw peer domain may reflect a structural realizer outside the
+    # lexical inventory. Availability and the branch realizer diagnose it.
+    groups = [group for group in groups if all(domains[name] for name in group[-1])]
+    changed = True
+    while changed:
+        changed = False
+        for field, feature, neutral, peers in groups:
+            def value(candidate: _Filler):
+                result = getattr(candidate, feature)
+                return result.casefold() if feature == "surface" else result
+
+            values = [{value(candidate) for candidate in domains[name]} for name in peers]
+            restricted = [options - {None} for options in values if not neutral or None not in options]
+            if not restricted:
+                continue
+            common = set.intersection(*restricted)
+            if not common:
+                return f"{filler.surface!r} cannot satisfy {field.replace('_', ' ')} across {', '.join(peers)}."
+            if neutral:
+                common.add(None)
+            for name in peers:
+                remaining = tuple(candidate for candidate in domains[name] if value(candidate) in common)
+                changed |= len(remaining) != len(domains[name])
+                domains[name] = remaining
+    return None
+
+
 def _resolve_locked_fillers(
     tokens: list[MatchToken],
     reg: Registry,
@@ -1434,6 +1530,7 @@ def _allowed_fillers(
     distinct_attribute_requirements: tuple[tuple[tuple[str, ...], str], ...] = (),
     smaller_unit_pairs: tuple[tuple[str, str], ...] = (),
     unbound_category_requirements: tuple[tuple[str, str, str], ...] = (),
+    preceding_is_possessive: bool = False,
 ) -> list[_Filler]:
     candidate_domain = domain_for or (
         lambda candidate: _domain(candidate, reg, fixtures)
@@ -1496,10 +1593,6 @@ def _allowed_fillers(
         for name in group
         if name != token.slot and name in number_bindings and number_bindings[name].number is not None
     }
-    preceding_is_possessive = bool(chosen) and reg.word_in_category(
-        next(reversed(chosen.values())).surface.casefold(),
-        "possessive_determiner",
-    )
     # The determiner is already realized by its own slot. Preserve the
     # required owner's identity while rendering just the owned noun head.
     # Otherwise a matched-owner filler would produce "her Aven's noun".
@@ -2567,56 +2660,7 @@ def _allowed_fillers(
             or not compatible_numbers
             or (len(compatible_numbers) == 1 and filler.number in compatible_numbers)
         )
-        and (
-            filler.reference_form is None
-            or (
-                filler.reference_form == "bare"
-                and (
-                    token.generation_bare_reference
-                    or preceding_is_possessive
-                    or (
-                        token.blocks_skipped == "article"
-                        and filler.number == "plural"
-                    )
-                    or (
-                        token.bare_reference_category is not None
-                        and (
-                            reg.word_in_category(
-                                filler.identity,
-                                token.bare_reference_category,
-                            )
-                            or (
-                                filler.qualifier is not None
-                                and reg.word_in_category(
-                                    filler.qualifier,
-                                    token.bare_reference_category,
-                                )
-                            )
-                        )
-                    )
-                )
-            )
-            or (
-                filler.reference_form == "definite"
-                and not token.generation_bare_reference
-                and not preceding_is_possessive
-            )
-        )
-        and not (
-            preceding_is_possessive
-            and token.determinerless_category is not None
-            and (
-                _filler_in_category(
-                    filler, token.determinerless_category, reg
-                )
-                or (
-                    filler.qualifier is not None
-                    and reg.word_in_category(
-                        filler.qualifier, token.determinerless_category
-                    )
-                )
-            )
-        )
+        and _reference_form_allowed(token, filler, reg, possessive=preceding_is_possessive)
         and filler.owner not in forbidden_owners
         and owner_matches(filler)
         and qualifier_matches(filler)

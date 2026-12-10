@@ -550,7 +550,9 @@ with a `qualifier_cat` under `grammatical_noun_modifier`. For example,
 modifier. Descriptive qualifiers still use `attribute_compatibility`.
 
 Generation-only token options are `generation_bare_reference`,
-`generation_all_numbers`, and `generation_explicit_unit_fraction`.
+`generation_referential`, `generation_all_numbers`, and
+`generation_explicit_unit_fraction`. Use `generation_referential` when generated
+common nouns should carry a determiner but the reader accepts a bare form.
 They shape realization without silently narrowing reader acceptance.
 Field combinations are validated; a list of field names is not permission
 to combine incompatible token forms.
@@ -828,6 +830,7 @@ An ask's `generation` is a mapping, not the premise enum:
 | `evidence_rules` | Ordinary premise rule ids and slot → normalized-query-path bindings |
 | `slot_sources` | Project reference groups or reference years |
 | `slot_categories` | Narrow generated vocabulary while preserving reader structure |
+| `where` | Apply `number_compatible`, `same_lemma`, `bound_requires_category`, or `verb_roles_compatible` during ask generation |
 | `validated_slot_bindings` | Bind generated slots from normalized reviewed fact fields |
 | `validated_source_bindings` | Preserve reviewed source-slot wording, including tense/modality |
 | `omit_slots` | Do not realize optional rejection-only capture branches |

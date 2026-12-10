@@ -51,7 +51,7 @@ from .candidate import (
     reading_context_requirements,
     reading_grammar_deficiencies,
 )
-from .modifier_frames import ModifierFrames
+from .modifier_frames import ModifierBudget, ModifierFrames, ModifierSearchLimit
 
 
 from .fillers import (  # noqa: F401
@@ -108,6 +108,7 @@ from .fillers import (  # noqa: F401
 from .constraints import (  # noqa: F401
     _absent_categories,
     _outside_categories,
+    _known_category_requirements_allow,
     _slot_category_exclusions,
     _entity_owner_distinctions,
     _outside_slot_categories,
@@ -169,6 +170,8 @@ def _realize(
     category_membership_bindings: dict[str, list[tuple[str, bool]]] | None = None,
     generation_mode: GenerationMode = "strict",
     structural_target: str | None = None,
+    modifier_search: dict[str, ModifierFrames] | None = None,
+    modifier_budget: ModifierBudget | None = None,
 ) -> tuple[
     str,
     dict[str, str],
@@ -472,11 +475,17 @@ def _realize(
         if marker in locked_bindings and marker in locked_fillers
         and generation_mode == "strict"
     }
-    modifier_joins = {
-        marker: ModifierFrames(marker, modifier_host_pairs, attribute_pairs)
-        for marker in sorted(locked_modifiers)
-    }
+    if modifier_search is None:
+        modifier_search = {}
+    for marker in sorted(locked_modifiers):
+        if marker not in modifier_search:
+            modifier_search[marker] = ModifierFrames(marker, modifier_host_pairs, attribute_pairs, modifier_budget)
+    modifier_joins = {marker: modifier_search[marker] for marker in sorted(locked_modifiers)}
     other_modifier_pairs = [pair for pair in modifier_host_pairs if pair[0] not in locked_modifiers]
+    category_predicates = tuple(
+        p for p in _generation_predicates(rule) if p.bound_requires_category or p.bound_rejects_category
+    )
+    exact_filler_locks = {name: locked_fillers[name] for name in locked_bindings.keys() & locked_fillers.keys()}
 
     @lru_cache(maxsize=None)
     def modifier_domain(marker: str, slot: str) -> tuple[_Filler, ...]:
@@ -486,6 +495,9 @@ def _realize(
             filler for filler in domain_for(tokens_by_slot[slot])
             if _outside_categories(filler, absent_categories, reg)
             and _outside_slot_categories(filler, slot, slot_category_exclusions, reg)
+            and _known_category_requirements_allow(
+                filler, slot, active_slots, exact_filler_locks, category_predicates, reg,
+            )
         ))
 
     def realize_tokens(
@@ -548,6 +560,9 @@ def _realize(
                 distinct_attribute_requirements=distinct_attribute_requirements,
                 smaller_unit_pairs=smaller_unit_pairs,
                 unbound_category_requirements=unbound_category_requirements,
+                preceding_is_possessive=bool(realized) and reg.word_in_category(
+                    realized[-1][1].identity, "possessive_determiner",
+                ),
             )
             if path == structural_literal_path:
                 domain = [
@@ -585,15 +600,18 @@ def _realize(
                     ]
             for marker, join in modifier_joins.items():
                 if token.slot in join.slots:
-                    known = {name: locked_fillers[name] for name in locked_bindings.keys() & locked_fillers.keys()}
-                    known.update(chosen)
-                    domain = [
-                        filler for filler in domain
-                        if join.supports(
+                    known = exact_filler_locks | chosen
+                    supported = []
+                    for filler in domain:
+                        fits = join.supports(
                             reg, {**known, token.slot: filler},
                             lambda slot: modifier_domain(marker, slot),
-                        ) is not False
-                    ]
+                        )
+                        if fits is None:
+                            raise ModifierSearchLimit("Modifier compatibility search reached its work budget.")
+                        if fits:
+                            supported.append(filler)
+                    domain = supported
             if not domain:
                 label = token.slot or repr(token.lit)
                 raise GenerationError(
@@ -1379,6 +1397,7 @@ def generate_candidate(
     excluded_bindings: dict[str, str] | None = None,
     generation_mode: GenerationMode = "strict",
     structural_target: str | None = None,
+    modifier_budget: ModifierBudget | None = None,
 ) -> GenerationCandidate:
     """Generate and round-trip one supported rule with a reproducible seed."""
 
@@ -1392,14 +1411,10 @@ def generate_candidate(
     rng = random.Random(seed)
     fixtures = _load_fixtures(project.root)
     rules = {rule.id: rule for rule in project.registry.rules}
-    availability = {
-        item.id: item for item in list_rule_availability(project)
-    }
-
     if rule_id is None:
         supported = [
             rules[item.id]
-            for item in availability.values()
+            for item in list_rule_availability(project)
             if (
                 item.generation == "safety"
                 if generation_mode == "safety_boundary"
@@ -1413,13 +1428,12 @@ def generate_candidate(
         rule = rules.get(rule_id)
         if rule is None:
             raise GenerationError(f"unknown premise rule {rule_id!r}")
-        item = availability[rule.id]
-        if not item.supported and not (
+        if (blockers := _rule_blockers(rule, project.registry, fixtures)) and not (
             generation_mode == "safety_boundary"
             and rule.generation == "safety"
         ):
             raise GenerationError(
-                f"{rule.id} is blocked: {'; '.join(item.blockers)}"
+                f"{rule.id} is blocked: {'; '.join(blockers)}"
             )
 
     last_sentence = ""
@@ -1433,6 +1447,9 @@ def generate_candidate(
     last_context_after: tuple[str, ...] = ()
     last_realization_error: GenerationError | None = None
     failure_causes: Counter[str] = Counter()
+    modifier_search: dict[str, ModifierFrames] = {}
+    if modifier_budget is None:
+        modifier_budget = ModifierBudget()
     for attempt in range(1, max_attempts + 1):
         try:
             (
@@ -1450,8 +1467,10 @@ def generate_candidate(
                 excluded_bindings=excluded_bindings,
                 generation_mode=generation_mode,
                 structural_target=structural_target,
+                modifier_search=modifier_search,
+                modifier_budget=modifier_budget,
             )
-        except _OptionalBindingConflict:
+        except (_OptionalBindingConflict, ModifierSearchLimit):
             raise
         except GenerationError as exc:
             last_realization_error = exc

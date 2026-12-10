@@ -11,7 +11,7 @@ from rulekit.data.project import load_project
 from rulekit.data.schemas import MatchToken
 from rulekit.generation import generate_candidate
 from rulekit.generation.fillers import _Filler
-from rulekit.generation.modifier_frames import ModifierFrames
+from rulekit.generation.modifier_frames import ModifierBudget, ModifierFrames
 from rulekit.kernel.engine import analyze
 from rulekit.kernel.model import Unit, Word
 from rulekit.kernel.patterns import match_sequence, trace_pattern_positions
@@ -339,6 +339,20 @@ def test_modifier_predicates_must_use_the_same_object(agreement_catalog):
     assert frames.supports(reg, {**known, "host": _Filler("urn", "urn")}, domain) is True
 
 
+def test_modifier_budget_distinguishes_unknown_from_incompatibility(agreement_catalog):
+    reg = agreement_catalog.project.registry
+    budget = ModifierBudget(1)
+    frames = ModifierFrames("prep", [("prep", "host", "object", "noun", None)], [], budget)
+    known = {
+        "prep": _Filler("beside", "beside"),
+        "host": _Filler("urn", "urn"),
+        "object": _Filler("finch", "finch"),
+    }
+    assert frames.supports(reg, known, lambda slot: ()) is None
+    assert budget.remaining == 0
+    assert frames.supports(reg, known, lambda slot: ()) is None
+
+
 def test_identity_lock_leaves_grammatical_number_open(agreement_catalog):
     candidate = generate_candidate(
         agreement_catalog.project, rule_id="fixture/agreement", seed=42,
@@ -358,6 +372,42 @@ def test_generate_arrange_at_each_affine_verb_position():
         generated = generate_use(catalog, *target, seed, None)
         assert generated["status"] == "confirmed", generated
         assert generated["bindings"] == ["arrange"]
+        assert "the number of " in generated["text"]
+
+
+def test_preflight_uses_branch_agreement_and_determiner_domains():
+    project = load_project(Path(__file__).resolve().parents[1] / "projects" / "curated")
+    catalog = ExploreIndex(project)
+    rule_id = "arithmetic/comparison-repeated-predicate-difference"
+    tail = next(pos.path for pos in catalog.positions[rule_id] if pos.token.slot == "tail")
+    rule, position, hit = lookup(catalog, "arrange", rule_id, "type", tail)
+    result = generate_use(catalog, rule, position, hit, 17, None)
+    assert result["status"] == "unavailable"
+    assert "number compatible across std, tail" in result["detail"]
+
+    rule_id = "arithmetic/account-activity-duration"
+    target = lookup(catalog, "brother", rule_id, "category", (0,))
+    result = generate_use(catalog, *target, 42, None)
+    assert result["status"] == "confirmed", result
+    assert result["text"].casefold().startswith("the brother ")
+
+
+def test_generated_asks_agree_and_choose_words_for_their_roles():
+    project = load_project(Path(__file__).resolve().parents[1] / "projects" / "curated")
+    catalog = ExploreIndex(project)
+    ask_id = "ask/acquired-batch-bare-have-left-after-removal"
+    target = lookup(catalog, "apples", ask_id, "category", (2,), scope="question")
+    result = generate_use(catalog, *target, 17, None)
+    assert result["status"] == "confirmed", result
+    assert result["text"].startswith(("How many apples does ", "How many apples did "))
+    assert "rotten apples" in result["text"]
+    assert "deleting" not in result["text"]
+
+    ask_id = "ask/combined-schedule-attendance-duration"
+    target = lookup(catalog, "minutes", ask_id, "category", (2,), scope="question")
+    result = generate_use(catalog, *target, 42, None)
+    assert result["status"] == "confirmed", result
+    assert " spend " in result["text"]
 
 
 def test_affine_modifier_preflight_distinguishes_exclusion_and_missing_joint_fillers():
@@ -365,7 +415,7 @@ def test_affine_modifier_preflight_distinguishes_exclusion_and_missing_joint_fil
     catalog = ExploreIndex(project)
     identifier = "arithmetic/affine-times-as-many"
     path = next(position.path for position in catalog.positions[identifier] if position.token.slot == "pp_prep")
-    for word, view in (("with", "conditions"), ("of", "broad"), ("in", "broad")):
+    for word, view in (("with", "conditions"), ("of", "broad"), ("in", "broad"), ("into", "broad")):
         page = catalog.word(word, include_forms=False, kind="pattern", offset=0, limit=50, view=view)
         rule = next(rule for rule in page["rules"] if rule["id"] == identifier)
         hit = next(hit for hit in rule["positions"] if hit["path"] == path)
@@ -379,9 +429,10 @@ def test_affine_modifier_preflight_distinguishes_exclusion_and_missing_joint_fil
             }
         else:
             assert hit["example"]["status"] == "can_try"
-            generated = generate_use(catalog, *lookup(catalog, word, identifier, "category", path), 42, None)
+            seed = 7 if word == "into" else 42
+            generated = generate_use(catalog, *lookup(catalog, word, identifier, "category", path), seed, None)
             assert generated["status"] == "confirmed", generated
-            assert generated["bindings"] == ["in"]
+            assert generated["bindings"] == [word]
 
 
 def test_trace_positions_follow_span_backtracking_and_lookahead(catalog):

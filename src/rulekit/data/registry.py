@@ -2450,7 +2450,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                     f"ask {ask.id!r} pattern satisfaction slot "
                     f"{slot_name!r} is a span, not one obligation-bearing unit"
                 )
-        for predicate in ask.where:
+        for predicate in (*ask.where, *ask.generation.where):
             _validate_text_prefix_split(predicate, ask_slots, ask.id)
             _validate_preceding_verb(predicate, ask_slots, ask.id)
             if predicate.number_compatible is not None:

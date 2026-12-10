@@ -587,12 +587,15 @@ class ExploreIndex:
         from .constraints import (
             _absent_categories,
             _agreement_domain,
+            _known_category_requirements_allow,
+            _locked_agreement_conflict,
             _outside_categories,
             _outside_slot_categories,
+            _reference_form_allowed,
             _slot_category_exclusions,
         )
         from .fillers import _domain, _generation_predicates, _locked_number_fillers, _token_nodes
-        from .modifier_frames import ModifierFrames
+        from .modifier_frames import ModifierBudget, ModifierFrames
 
         rule = self.rules[identifier]
         position = next(pos for pos in self.positions[identifier] if (pos.scope, pos.path) == (scope, path))
@@ -608,14 +611,16 @@ class ExploreIndex:
         reg = self.project.registry
         token = position.token
         fixtures = _Fixtures(fixture_key[0], {}, fixture_key[1])
+        predicates = _generation_predicates(rule)
+        category_predicates = tuple(
+            p for p in predicates if p.bound_requires_category or p.bound_rejects_category
+        )
         if is_ask:
             domain = _ask_token_domain(self.project, rule, token)
-            predicates = rule.where
             absent = tuple(p.absent["cat"] for p in predicates if p.absent)
             exclusions = tuple((p.slot_not_category["slot"], p.slot_not_category["cat"])
                                for p in predicates if p.slot_not_category)
         else:
-            predicates = _generation_predicates(rule)
             domain = _agreement_domain(
                 token, _domain(token, reg, fixtures, include_entity_plurals=True), reg,
                 (set(predicate.same_number) for predicate in predicates if predicate.same_number),
@@ -645,6 +650,74 @@ class ExploreIndex:
             if not compatible:
                 return ExamplePlan(f"The generator’s category restrictions exclude {form!r} at {token.slot}.")
 
+        if token.slot and compatible:
+            guarded = {p.path for p in self.positions[identifier] if p.scope == scope and p.unbound_guard}
+            leaves = [
+                (leaf_path, leaf, parents)
+                for leaf_path, leaf, parents in _leaf_tokens(rule.match[scope])
+                if leaf_path not in guarded
+                and (not is_ask or leaf.slot not in rule.generation.omit_slots)
+            ]
+            forced = next((parents for leaf_path, _, parents in leaves if leaf_path == path), None)
+            if forced is None:
+                return ExamplePlan(f"Example generation omits {token.slot}.")
+            required = {
+                leaf.slot: leaf for _, leaf, parents in leaves
+                if leaf.slot and all(parent in forced for parent in parents)
+            }
+            active = set(required)
+            compatible = [
+                filler for filler in compatible
+                if _known_category_requirements_allow(filler, token.slot, active, {}, category_predicates, reg)
+            ]
+            if not compatible:
+                return ExamplePlan(f"The branch’s category requirements exclude {form!r} at {token.slot}.")
+            if token.determinerless_category or any(filler.reference_form for filler in compatible):
+                preceding = set()
+                for leaf_path, prev, parents in reversed(leaves):
+                    if leaf_path >= path:
+                        continue
+                    candidates = _ask_token_domain(self.project, rule, prev) if is_ask else _domain(prev, reg, fixtures)
+                    preceding.update(reg.word_in_category(filler.identity, "possessive_determiner")
+                                     for filler in candidates)
+                    if all(parent in forced for parent in parents):
+                        break
+                else:
+                    preceding.add(False)
+                compatible = [
+                    filler for filler in compatible
+                    if any(_reference_form_allowed(token, filler, reg, possessive=possessive)
+                           for possessive in preceding or {False})
+                ]
+                if not compatible:
+                    return ExamplePlan(f"{form!r} has no rendering with the determiner required for {token.slot}.")
+
+            @lru_cache(maxsize=None)
+            def agreement_domain(slot: str):
+                peer = required[slot]
+                fillers = (_ask_token_domain(self.project, rule, peer) if is_ask else
+                           _agreement_domain(
+                               peer, _domain(peer, reg, fixtures, include_entity_plurals=True), reg,
+                               (set(p.same_number) for p in predicates if p.same_number),
+                           ))
+                return tuple(filler for filler in fillers
+                             if _outside_categories(filler, absent, reg)
+                             and _outside_slot_categories(filler, slot, exclusions, reg)
+                             and _known_category_requirements_allow(filler, slot, active, {}, category_predicates, reg))
+
+            viable = []
+            conflict = None
+            for filler in compatible:
+                if reason := _locked_agreement_conflict(
+                    predicates, token.slot, filler, active, agreement_domain, reg,
+                ):
+                    conflict = reason
+                else:
+                    viable.append(filler)
+            if not viable:
+                return ExamplePlan(conflict)
+            compatible = viable
+
         if isinstance(rule, PatternRule) and token.slot and compatible:
             frames = [
                 (p.modifier, p.host, p.object, p.host_type, p.nominal_host)
@@ -657,21 +730,26 @@ class ExploreIndex:
                     for predicate in predicates
                     if (p := predicate.attribute_compatible) is not None
                 ]
-                join = ModifierFrames(token.slot, frames, attributes)
+                join = ModifierFrames(token.slot, frames, attributes, ModifierBudget(8_192))
 
                 @lru_cache(maxsize=None)
-                def peer_domain(slot: str):
+                def peer_domain(slot: str, modifier):
                     return join.distinct_domain(slot, (
                         filler for peer in self.positions[identifier]
                         if peer.scope == scope and peer.token.slot == slot and peer.unbound_guard is None
                         for filler in _domain(peer.token, reg, fixtures, include_entity_plurals=True)
                         if _outside_categories(filler, absent, reg)
                         and _outside_slot_categories(filler, slot, exclusions, reg)
+                        and _known_category_requirements_allow(
+                            filler, slot, active, {token.slot: modifier}, category_predicates, reg,
+                        )
                     ))
 
                 compatible = [
                     filler for filler in compatible
-                    if join.supports(reg, {token.slot: filler}, peer_domain) is not False
+                    if join.supports(
+                        reg, {token.slot: filler}, lambda slot: peer_domain(slot, filler),
+                    ) is not False
                 ]
                 if not compatible:
                     related = ", ".join(join.slots[1:])
@@ -1110,6 +1188,7 @@ def generate_use(
 ) -> dict:
     from .ask_generation import generate_ask_scenario
     from .fillers import _load_fixtures
+    from .modifier_frames import ModifierBudget, ModifierSearchLimit
     from .sample import GenerationError, generate_candidate
 
     project = catalog.project
@@ -1117,26 +1196,43 @@ def generate_use(
     if plan.detail:
         return {"status": "unavailable", "detail": plan.detail}
     is_ask = isinstance(rule, AskRule)
-    locks = {}
-    if plan.surfaces:
-        locks = {position.token.slot: plan.surfaces[seed % min(len(plan.surfaces), 4)]}
-
-    try:
-        if is_ask:
-            candidate = generate_ask_scenario(
-                project, ask_id=rule.id, seed=seed, locked_bindings=locks,
-                reference_year=reference_year, max_attempts=12,
-            )
-            text = candidate.text
-        else:
-            candidate = generate_candidate(
-                project, rule_id=rule.id, seed=seed, locked_bindings=locks,
-                structural_target=plan.structure,
-            )
-            text = " ".join((*candidate.context_before, candidate.sentence, *candidate.context_after))
-    except GenerationError as exc:
-        return {"status": "search_exhausted", "detail": str(exc), "seed": seed}
-    verification = verify_use(catalog, rule, position, hit, text, reference_year)
-    if verification["status"] == "no_match":
-        verification["status"] = "search_exhausted"
-    return {**verification, "text": text, "seed": seed}
+    # An exact word can have several valid counted or referential renderings.
+    # The seed picks the starting rendering and they share one retry budget.
+    surfaces = plan.surfaces[:4] or (None,)
+    start = seed % len(surfaces)
+    surfaces = surfaces[start:] + surfaces[:start]
+    attempts, extra = divmod(12 if is_ask else 64, len(surfaces))
+    modifier_budget = ModifierBudget()
+    failure = {}
+    for index, surface in enumerate(surfaces):
+        locks = {position.token.slot: surface} if surface is not None else {}
+        max_attempts = attempts + (index < extra)
+        try:
+            if is_ask:
+                candidate = generate_ask_scenario(
+                    project, ask_id=rule.id, seed=seed, locked_bindings=locks,
+                    reference_year=reference_year, max_attempts=max_attempts,
+                )
+                text = candidate.text
+            else:
+                candidate = generate_candidate(
+                    project, rule_id=rule.id, seed=seed, locked_bindings=locks,
+                    structural_target=plan.structure, max_attempts=max_attempts,
+                    modifier_budget=modifier_budget,
+                )
+                text = " ".join((*candidate.context_before, candidate.sentence, *candidate.context_after))
+        except ModifierSearchLimit as exc:
+            return {"status": "search_exhausted", "reason": "modifier_work_budget",
+                    "detail": str(exc), "seed": seed}
+        except GenerationError as exc:
+            if not failure:
+                failure = {"status": "search_exhausted", "detail": str(exc)}
+            continue
+        verification = verify_use(catalog, rule, position, hit, text, reference_year)
+        if verification["status"] == "confirmed":
+            return {**verification, "text": text, "seed": seed}
+        if verification["status"] == "no_match":
+            verification["status"] = "search_exhausted"
+        if not failure or "text" not in failure:
+            failure = {**verification, "text": text}
+    return {**failure, "seed": seed}
