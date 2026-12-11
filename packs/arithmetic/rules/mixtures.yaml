@@ -282,12 +282,14 @@ rules:
     - slot: source
       cat: mixture_substance
       uncounted: true
+      referential: true
+      bare_reference_category: mass_quantity_noun
       at_start: true
     - slot: verb
       cat: mixture_weight_verb
       finite_form: true
     - slot: amount
-      cat: mass_measure
+      cat: mass_unit
       counted: true
     - lit: .
       consume_skipped: true
@@ -780,13 +782,14 @@ variants:
   template: mixture-share
   arguments:
     body:
-    - {slot: source, cat: mixture_substance, uncounted: true, at_start: true}
+    - {slot: source, cat: mixture_substance, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun, at_start: true}
     - opt:
       - lit: in
       - slot: holder
         cat: measurement_container
         referential: true
     - {slot: verb, cat: plain_have_state, finite_form: true}
+    - {lit: [a, an], consume_skipped: true}
     - {slot: composition, cat: container_contents_noun, uncounted: true, qualified: true, qualifier_cat:
         mixture_component}
     - {lit: of}

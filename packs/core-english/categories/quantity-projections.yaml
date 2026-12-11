@@ -13,6 +13,7 @@ categories:
   member_measurement_label: {parent: noun, includes: [age_noun, projected_dimension_noun]}
   projected_dimension_adjective: {parent: measured_property_descriptor}
   person_measurement_property: {parent: measured_property_descriptor}
+  age_measurement_property: {parent: person_measurement_property}
   employment_context: {parent: noun}
   activity_onset_verb: {parent: verb}
   savings_retention_verb: {parent: quantity_comparison_verb}
@@ -26,7 +27,8 @@ members:
   measured_change_verb: [grow, grows, growing, grew]
   projected_dimension_noun: [height, length, width]
   projected_dimension_adjective: [high, tall, long, wide]
-  person_measurement_property: [tall, old]
+  person_measurement_property: [tall]
+  age_measurement_property: [old]
   employment_context: [job, work]
   activity_onset_verb: [start, started, starts]
   savings_retention_verb: [save, saved, saves]
@@ -34,6 +36,7 @@ members:
   elapsed_auxiliary_clitic: ["'s"]
 attribute_compatibility:
   projected_dimension_adjective: [length_unit]
+  age_measurement_property: [age_measure]
 attrs:
   height: {projection_axis: 1}
   tall: {projection_axis: 1}

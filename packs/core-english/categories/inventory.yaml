@@ -40,6 +40,8 @@ categories:
     parent: inventory_account_verb
   inventory_cultivation_action:
     parent: inventory_production_action
+    selectional_roles:
+      theme: plantable_quantity_object
   stock_section:
     parent: noun
   stock_section_attribute:

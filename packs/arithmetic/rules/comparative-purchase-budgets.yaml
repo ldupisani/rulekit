@@ -13,6 +13,8 @@ rules:
     - slot: item
       cat: purchase_item
       uncounted: true
+      referential: true
+      bare_reference_category: mass_quantity_noun
       bare: true
     - lit:
       - which
@@ -24,6 +26,9 @@ rules:
       cat: currency_unit
       counted: true
       bare: true
+  where:
+  - number_compatible: [who, buy]
+  - number_compatible: [item, cost]
   emits:
   - fact: expenditure
     entity: '{who}'

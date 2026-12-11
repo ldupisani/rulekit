@@ -60,6 +60,9 @@ rules:
       - same_lemma: [who, subject]
       - number_compatible: [who, activity]
       - number_compatible: [subject, copula]
+    satisfies:
+      activity: [subject]
+      copula: [subject]
     consumes: [threshold]
     emits:
       - fact: rate_threshold

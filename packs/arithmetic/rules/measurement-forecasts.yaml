@@ -201,7 +201,7 @@ variants:
     frame:
     - {slot: be, cat: specification_adoption_predicate, finite_form: true}
     - {slot: link, cat: specification_adoption_preposition}
-    - {slot: plan, cat: specification_noun, uncounted: true, bare: true}
+    - {slot: plan, cat: specification_noun, uncounted: true, referential: true}
     - {lit: that}
     - {slot: cause, cat: specification_result_predicate, finite_form: true}
     - {lit: in}
@@ -213,7 +213,9 @@ variants:
     satisfies: {be: [subject], cause: [subject], change: [subject]}
     bindings: {link: {object: plan}}
     references: {recipient: who}
-    where: [{number_compatible: [who, be]}]
+    where:
+    - number_compatible: [who, be]
+    - number_compatible: [plan, cause]
     disambiguates: [change, plan]
 - id: arithmetic/adopted-specification-and-measured-rate
   template: measured-rate-to-event

@@ -4,6 +4,7 @@ templates:
     parameters:
       reference: [{lit: which}]
       attachment: relative
+      poss_cat: animate_possessive_determiner
       generation: reader-only
       context: null
     rule:
@@ -24,7 +25,7 @@ templates:
           - {lit: in}
           - {slot: entirety, cat: complete_account_attribute}
           - {lit: before}
-          - {slot: poss, cat: animate_possessive_determiner}
+          - {slot: poss, cat: {parameter: poss_cat}}
           - {slot: deadline, cat: settlement_event, qualified: true}
       emits:
         - fact: account_entry
@@ -117,6 +118,7 @@ variants:
         required_fact_counts: {account_entry: 2}
       reference: [{lit: it, at_start: true}]
       attachment: adjacent
+      poss_cat: third_person_animate_possessive_determiner
   - id: arithmetic/account-repayment
     template: account-repayment
   - id: arithmetic/account-referenced-payment

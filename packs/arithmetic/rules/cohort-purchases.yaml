@@ -51,12 +51,14 @@ variants:
         - {lit: at, consume_skipped: true}
         - {slot: inclusive, cat: inclusive_boundary_marker}
       - {slot: comparison, cat: threshold_operator}
-      - {slot: boundary, cat: member_measurement_unit, counted: true, bare: true}
-      - {slot: property, cat: measured_property_descriptor}
+      - {slot: boundary, cat: member_measurement_unit, counted: true, value_positive: true, bare: true}
+      - {slot: property, cat: person_measurement_property}
       uses: [inclusive, comparison, boundary, property]
       offer: {fact: cohort_discount, kind: cohort-discount, entity: '{item.optional}', container: '{eligible_group}',
               measure: '{saving}', value: saving, position: '{saving.span_start}', attribute: '{property}',
               operator: '{comparison}', boundary_value: boundary, boundary_unit: '{boundary}', inclusive_marker: '{inclusive.optional}'}
+    agreement:
+    - attribute_compatible: {attribute: property, noun: boundary}
 - id: arithmetic/unit-price-with-cohort-discount
   template: cohort-discount
   arguments:
@@ -79,7 +81,13 @@ variants:
     - same_lemma: [offering, item]
 - id: arithmetic/unit-price-with-measured-cohort-discount
   template: cohort-discount
-  arguments: {prefix: *regular_quote, criterion: *measurement_criterion, agreement: *regular_quote_agreement}
+  arguments:
+    prefix: *regular_quote
+    criterion: *measurement_criterion
+    agreement:
+    - number_compatible: [offering, cost]
+    - same_lemma: [offering, item]
+    - attribute_compatible: {attribute: property, noun: boundary}
 rules:
 - id: arithmetic/regular-unit-price
   independent_clause: true

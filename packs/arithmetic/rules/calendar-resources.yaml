@@ -324,6 +324,7 @@ rules:
       cat: person
       uncounted: true
       bare: true
+      number: plural
     - lit: and
       consume_skipped: true
     - slot: save

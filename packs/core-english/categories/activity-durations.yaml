@@ -20,7 +20,7 @@ categories:
   timed_activity_nominal:
     parent: noun
   timed_activity_verb:
-    parent: verb
+    parent: activity_engagement_verb
     explicit_frame_only: true
     selectional_roles:
       actor: intentional_agent
@@ -110,7 +110,7 @@ members:
   - plays
   - playing
   study_activity_verb: [study, studies, studying]
-  study_activity_object: [book, poem, writing]
+  study_activity_object: [book, history, music, poem, science, writing]
 context_synonyms:
   study_duration:
     gate: duration_measure

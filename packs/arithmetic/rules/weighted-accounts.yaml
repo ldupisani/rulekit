@@ -568,6 +568,8 @@ rules:
     - slot: receipt
       cat: completed_income_receipt
       finite_form: true
+    - lit: [a, an]
+      consume_skipped: true
     - slot: amount
       cat: currency_unit
       counted: true

@@ -1277,6 +1277,29 @@ def _expected_indefinite_article(
         (char.casefold() for char in following.surface if char.isalpha()),
         None,
     )
+    if initial is None and isinstance(following.value, (int, float)):
+        val = abs(int(following.value)) if float(following.value).is_integer() else None
+        if val is not None:
+            word = next(
+                (
+                    surf
+                    for surf, num in sorted(reg.numbers.items())
+                    if float(num) == float(val) and surf.isalpha()
+                ),
+                None,
+            )
+            if word is None and val >= 20:
+                lead = (val // 10) * 10 if val < 100 else int(str(val)[0])
+                word = next(
+                    (
+                        surf
+                        for surf, num in sorted(reg.numbers.items())
+                        if float(num) == float(lead) and surf.isalpha()
+                    ),
+                    None,
+                )
+            if word:
+                initial = word[0].casefold()
     if initial is None:
         return None
     return "an" if initial in "aeiou" else "a"

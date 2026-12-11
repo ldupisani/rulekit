@@ -65,7 +65,7 @@ categories:
     includes: [food, beverage]
     notes: Edible food and beverage resources compatible with dietary specifications.
 members:
-  specification_adoption_predicate: [be, am, is, are, was, were, go, goes, went]
+  specification_adoption_predicate: [be, is, are, was, were, go, goes, went]
   specification_bare_cause: [make, makes, made]
   specification_result_predicate: [result, results, resulted]
   intervention_means_preposition: [by, through]

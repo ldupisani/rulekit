@@ -1028,9 +1028,10 @@ def _matched_rules(sentence: str, reg) -> set[str]:
         ),
         (
             "arithmetic/relative-item-multiple",
-            "The fox grows 16 trees, thrice as many sofas as pufferfish.",
+            "The fox grows 16 trees, thrice as many roses as tulips.",
             [
                 "Bill sells 60 treadmills and thrice as many beetle as jewelry.",
+                "The fox grows 16 trees, thrice as many sofas as pufferfish.",
             ],
         ),
         (
@@ -2592,3 +2593,199 @@ def test_batch13_fixed_rules_boundaries_and_generation(reg) -> None:
             objective="least_attempted_rule",
         )
         assert wb_cand["target_status"] in {"matched", "shadowed"}, (skipped_rule, wb_cand["sentence"])
+
+
+def test_batch14_fixed_rules_boundaries_and_generation(reg) -> None:
+    from rulekit.generation.fillers import _Filler, _expected_indefinite_article
+    from rulekit.generation.sample import generate_candidate
+
+    cases = [
+        (
+            "arithmetic/joint-saving-policy",
+            "They decided to work as spectators and save four tenths of what they make for their holiday.",
+            ["They decided to work as spectator and save four tenths of what they make for their holiday."],
+        ),
+        (
+            "arithmetic/preparation-with-contribution-target",
+            "The bear is preparing to compete for summer and needs to gain 3 cents.",
+            [
+                "The mower is preparing to compete for summer and needs to gain 3 cents.",
+                "The bear is preparing to compete for summer and needed to gain 3 cents.",
+            ],
+        ),
+        (
+            "arithmetic/measured-cohort-discount",
+            "Siblings at or under 5 feet tall receive a £13 discount on each spoon.",
+            [
+                "Siblings at or under 0 mm long receive an £13 discount on each spoon.",
+                "Siblings at or under 5 feet long receive a £13 discount on each spoon.",
+            ],
+        ),
+        (
+            "arithmetic/threshold-share-numeric",
+            "Half of level 16 films get the rating over 7.",
+            ["Half of level 16 film get the rating over 7."],
+        ),
+        (
+            "arithmetic/measured-length-removal-with-purpose",
+            "The buyer uses 3 inches of cheese for the assignment.",
+            ["The buyer uses 3 inches of cheese for assignment."],
+        ),
+        (
+            "arithmetic/mixture-component-content-of-share",
+            "The bead mixture has a helium content of 60%.",
+            ["Bead mixture has helium content of 60%."],
+        ),
+        (
+            "arithmetic/inactive-period-saving-plan-explicit-copula",
+            "The pal wants to use workweeks she is not playing baseball to save.",
+            ["The pal wants to use workweeks she is not playing yoga to save."],
+        ),
+        (
+            "arithmetic/coordinated-source-relative-contribution",
+            "The mother gains two ninths of the money she requires from cloth in spring, and she gains double that amount from the soda.",
+            ["The mother gains two ninths of the money he requires from cloth in spring, and he gains double that amount from the soda."],
+        ),
+        (
+            "arithmetic/supplement-per-completed-service",
+            "For every window the hen got a $10 gratuity.",
+            ["For every window the hen got 10 cents gratuity."],
+        ),
+        (
+            "arithmetic/periodic-rate-every-span",
+            "The baker completes 9 fans every 60 minutes.",
+            ["The bucket completes 9 fans every 60 minutes."],
+        ),
+        (
+            "arithmetic/group-entry-rejections-single",
+            "The employee denies two ninths of 18 ladies from Fia.",
+            [
+                "The employee deny two ninths of 18 ladies from Fia.",
+                "The employee denies two ninths of 0 ladies from Fia.",
+            ],
+        ),
+        (
+            "arithmetic/sequential-percent-remainder-partition",
+            "In a university with 5 students, one sixth enrolled in business courses, three-fourths of the remaining enrolled in humanities courses, and the rest enrolled in science courses.",
+            ["In a university with 5 students one sixth enrolled in business courses three-fourths of the remaining enrolled in humanities courses and the rest enroll in science courses."],
+        ),
+        (
+            "arithmetic/resulting-measured-rate-until-event",
+            "The grandfather is on a formula that results in him losing 4 kilograms per semester until the game.",
+            [
+                "The grandfather am on formula that result in him losing 4 kilograms per semester until the game.",
+                "The grandfather is on a formula that result in him losing 4 kilograms per semester until the game.",
+            ],
+        ),
+        (
+            "arithmetic/inventory-subtype-withdrawal-and-proportion",
+            "The mason removes 19 violet potatoes and twice as many black-and-white potatoes as the quantity of grey potatoes that he removes.",
+            ["And the mason removes 19 violet potatoes and quadruple as many black-and-white potatoes as quantity of grey potatoes that he removes."],
+        ),
+        (
+            "arithmetic/resumed-account-context-relative-from-relative",
+            "Last minute at the apartment, the guest continued working on the task she began inspecting last week.",
+            ["Last minute at the apartment, the guest continued working on the task she began inspecting in last week."],
+        ),
+        (
+            "arithmetic/budget-purpose-fraction-owned-money",
+            "Dena spent one seventh of Dena's money on clothing.",
+            [
+                "Dena pay one seventh of Dena's pounds on clothing.",
+                "Dena paid one seventh of Dena's pounds on clothing.",
+            ],
+        ),
+        (
+            "arithmetic/owned-area-anchor",
+            "Bira's plot is 2 square millimeters.",
+            ["Bira's plot is 2 square millimeter."],
+        ),
+        (
+            "arithmetic/individual-companions",
+            "The shopper and 1 person ran to the backyard.",
+            ["Shopper and 1 person ran to the backyard."],
+        ),
+        (
+            "arithmetic/mixture-weighed-sample",
+            "The mixture weighs 40 oz.",
+            ["Mixture weighs 40 oz."],
+        ),
+        (
+            "arithmetic/relative-priced-item",
+            "Dena buys a hoop which costs $4.",
+            ["Dena buys hoop which costs $4."],
+        ),
+        (
+            "arithmetic/affine-frame-relation",
+            "The baker booked 1 more pile than triple the number of piles that my mother Aven booked.",
+            [
+                "The target booked 1 more pile than triple the number of piles that my mother Aven books.",
+                "The baker booked 1 more pile than triple the number of piles that my mother Aven books.",
+            ],
+        ),
+        (
+            "arithmetic/relative-item-multiple",
+            "The bookstore grew 40 daffodils, twice as many roses as tulips.",
+            ["The bookstore grew 40 daffodils, twice as many applications as taxis."],
+        ),
+    ]
+    for rule_id, good, bads in cases:
+        assert rule_id in _matched_rules(good, reg), (rule_id, good)
+        for bad in bads:
+            assert rule_id not in _matched_rules(bad, reg), (rule_id, bad)
+
+    # Past-to-present conditional eligibility stays valid with zero deficiencies
+    elig = solve(
+        "If John worked more than 6 hours per shift, John is eligible for overtime.",
+        reg,
+    )
+    assert not elig.document.gaps
+
+    # Office role ('president') resolves third-person possessive appositive cleanly
+    pres = solve(
+        "The president earned 30 more than thrice the number of pounds that his father Bira earned.",
+        reg,
+    )
+    assert not pres.document.gaps
+
+    # Present perfect + simple past pairs grammatically across comparison clauses
+    assert "arithmetic/times-frame-relation-clause" in _matched_rules(
+        "Aven has traveled to twice the number of islands Bira traveled to.",
+        reg,
+    )
+
+    # Spoken-number indefinite article selection for currency symbols
+    assert _expected_indefinite_article(_Filler(surface="£13", identity="pound sterling", value=13), reg) == "a"
+    assert _expected_indefinite_article(_Filler(surface="£18", identity="pound sterling", value=18), reg) == "an"
+    assert _expected_indefinite_article(_Filler(surface="$8", identity="dollar", value=8), reg) == "an"
+
+    project = load_project(Path("projects/curated"))
+    for rule_id in (
+        "arithmetic/joint-saving-policy",
+        "arithmetic/preparation-with-contribution-target",
+        "arithmetic/measured-cohort-discount",
+        "arithmetic/threshold-share-numeric",
+        "arithmetic/measured-length-removal-with-purpose",
+        "arithmetic/mixture-component-content-of-share",
+        "arithmetic/inactive-period-saving-plan-explicit-copula",
+        "arithmetic/coordinated-source-relative-contribution",
+        "arithmetic/supplement-per-completed-service",
+        "arithmetic/periodic-rate-every-span",
+        "arithmetic/group-entry-rejections-single",
+        "arithmetic/sequential-percent-remainder-partition",
+        "arithmetic/resulting-measured-rate-until-event",
+        "arithmetic/inventory-subtype-withdrawal-and-proportion",
+        "arithmetic/resumed-account-context-relative-from-relative",
+        "arithmetic/budget-purpose-fraction-owned-money",
+        "arithmetic/owned-area-anchor",
+        "arithmetic/individual-companions",
+        "arithmetic/activity-threshold-eligibility",
+        "arithmetic/mixture-weighed-sample",
+        "arithmetic/relative-priced-item",
+        "arithmetic/account-anaphoric-full-settlement",
+        "arithmetic/affine-frame-relation",
+        "arithmetic/relative-item-multiple",
+    ):
+        cand = generate_candidate(project, rule_id=rule_id, seed=42, generation_mode="strict")
+        assert cand.target_status == "matched", (rule_id, cand.sentence)
+        assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)

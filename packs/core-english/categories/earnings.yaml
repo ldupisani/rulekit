@@ -1,9 +1,15 @@
 format: rulekit/categories@1
 categories:
   recurring_expense_target: {parent: noun, includes: [purchase_collection_noun, material_resource]}
-  recurring_activity_noun: {parent: noun}
+  recurring_activity_noun: {parent: noun, includes: [playable_activity]}
   sports_activity_noun: {parent: recurring_activity_noun}
   recurring_activity_verb: {parent: verb}
+  activity_engagement_verb:
+    parent: verb
+    notes: Verbs denoting ongoing engagement in an activity, either transitive (playing, practicing, studying) or intransitive (working, competing).
+  intransitive_activity_engagement_verb:
+    parent: activity_engagement_verb
+    notes: Activity engagement verbs used without a direct object noun (e.g. working, competing).
   annual_activity_period: {parent: noun}
   averaging_verb: {parent: verb}
   resource_funding_verb: {parent: verb}
@@ -64,9 +70,10 @@ context_synonyms:
     forms: [earn, make]
 members:
   recurring_expense_target: [supply]
-  recurring_activity_noun: [gardening, yoga]
+  recurring_activity_noun: [gardening, music, writing, yoga]
   sports_activity_noun: [baseball, tennis, volleyball]
   recurring_activity_verb: [play, plays, playing, work, working]
+  intransitive_activity_engagement_verb: [compete, competes, competed, competing, work, works, worked, working]
   annual_activity_period: [season]
   averaging_verb:
   - average

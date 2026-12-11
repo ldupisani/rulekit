@@ -85,17 +85,27 @@ templates:
           - {slot: subject, cat: animate_pronoun}
           - {parameter: copula_tokens}
           - {lit: not}
-          - {slot: playing, cat: recurring_activity_verb, present_participle: true}
-          - {slot: activity, cat: recurring_activity_noun, uncounted: true}
+          - {slot: engagement, cat: activity_engagement_verb, present_participle: true}
+          - opt:
+              - {slot: activity, cat: recurring_activity_noun, uncounted: true}
           - {slot: save_inf, cat: infinitival_marker}
           - {slot: save, cat: resource_accumulation_verb, bare_form: true}
           - opt: [{slot: up, cat: accumulation_particle}]
-      where: [{number_compatible: [who, want]}, {number_compatible: [subject, copula]}]
-      consumes: [want, use, playing, save, copula]
+      where:
+        - {number_compatible: [who, want]}
+        - {number_compatible: [subject, copula]}
+        - bound_rejects_category: {bound: activity, slot: engagement, cat: intransitive_activity_engagement_verb}
+        - verb_roles_compatible:
+            verb: engagement
+            roles: {theme: [activity]}
+            frame_categories: [timed_activity_verb, play_action]
+            require_declared_frame: false
+      consumes: [want, use, engagement, save, copula]
+      disambiguates: [engagement, activity]
       references: {subject: who}
       satisfies: {parameter: satisfaction}
       emits:
-        - {fact: batch_evidence, kind: inactive-saving-plan, entity: '{who}', measure: '{periods}', container: '{activity}', value: 0, position: '{periods.uid}'}
+        - {fact: batch_evidence, kind: inactive-saving-plan, entity: '{who}', measure: '{periods}', container: '{activity.optional}', value: 0, position: '{periods.uid}'}
 rules:
   - id: arithmetic/remainder-period-saving-plan
     description: A saving intention explicitly selects the remaining periods of the stated activity cycle.

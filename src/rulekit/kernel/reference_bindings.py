@@ -12,12 +12,35 @@ from .model import Obligation, Unit
 from .reference_identity import reference_from_unit
 
 
-def anaphoric_forms_agree(surfaces: list[str], number: str | None, reg: Registry) -> bool:
+def _noun_referent_paradigm(lemma: str, reg: Registry) -> str | None:
+    if reg.word_in_category(lemma, "feminine_referent_noun"):
+        return "third-person-feminine"
+    if reg.word_in_category(lemma, "masculine_referent_noun"):
+        return "third-person-masculine"
+    return None
+
+
+def anaphoric_forms_agree(
+    surfaces: list[str],
+    number: str | None,
+    reg: Registry,
+    *,
+    required_paradigm: str | None = None,
+) -> bool:
     forms = [getattr(reg.lexicon.get(surface.casefold()), "anaphoric_form", None)
              for surface in surfaces]
-    return bool(forms) and all(
-        form is not None and number in form.referent_numbers for form in forms
-    ) and len({form.paradigm for form in forms if form is not None}) == 1
+    if not (
+        bool(forms)
+        and all(form is not None and number in form.referent_numbers for form in forms)
+        and len({form.paradigm for form in forms if form is not None}) == 1
+    ):
+        return False
+    if required_paradigm is not None and number == "singular":
+        return all(
+            form is not None and form.paradigm == required_paradigm
+            for form in forms
+        )
+    return True
 
 
 def referenced_forms_agree(readings, identity, reg: Registry, number: str = 'singular', *, additional=()) -> bool:
@@ -86,8 +109,19 @@ def project_references(
                        if ob.need == "refers" else ob for ob in obligations]
             projected[source] = Unit(unit.uid, unit.words, {**unit.features, "obligations": updated})
             bound[unit.uid] = target_ref
-        if pronouns and not anaphoric_forms_agree(pronouns, number, reg):
-            return None
+        if pronouns:
+            target_paradigm = (
+                None
+                if target.sense() in {"name", "pronoun"}
+                else _noun_referent_paradigm(
+                    target.features.get("lemma") or target.surface.casefold(),
+                    reg,
+                )
+            )
+            if not anaphoric_forms_agree(
+                pronouns, number, reg, required_paradigm=target_paradigm
+            ):
+                return None
     # Project the same identity onto nouns governed by a bound possessive.
     for name, unit in slots.items():
         if not isinstance(unit, Unit):

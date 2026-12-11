@@ -320,6 +320,10 @@ rules:
   - slot_not_category: {slot: second, cat: mass_quantity_noun}
   - slot_not_category: {slot: standard, cat: mass_quantity_noun}
   - distinct: [second, standard]
+  - verb_roles_compatible:
+      verb: act
+      roles:
+        theme: [first, second, standard]
   emits:
   - fact: batch_evidence
     kind: item-amount

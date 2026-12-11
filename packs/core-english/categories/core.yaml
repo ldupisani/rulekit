@@ -817,6 +817,12 @@ categories:
       fallback would bind 'it' to a person noun. Excludes 'it' (already
       `pool_pronoun`) and every plural (`_bind_discourse` refuses plurals
       outright — group referents are unbuilt).
+  feminine_referent_noun:
+    parent: person
+    notes: Lexically feminine human common nouns requiring third-person-feminine singular anaphora.
+  masculine_referent_noun:
+    parent: person
+    notes: Lexically masculine human common nouns requiring third-person-masculine singular anaphora.
   animate_object_pronoun:
     parent: third_person_object_pronoun
     notes: >
@@ -1221,6 +1227,7 @@ categories:
       production relationship.
   plantable_quantity_object:
     parent: producible_quantity_object
+    includes: [fruit, vegetable]
   output_quantity_verb:
     parent: quantity_ask_verb
     selectional_roles:
@@ -2748,15 +2755,20 @@ members:
     fisherman, friend, gardener, girl, goalkeeper, granddaughter, grandfather, grandkid, grandma, grandmother,
       grandpa, grandparent, guardian, guest, gymnast, housewife, hunter, kid, kindergartner, lady, librarian,
       magician, man, manager, mason, merchandiser, mom, mother, mum, neighbor, nurse, painter, pal, parent,
-      partner, person, roommate, salesman, scientist, seller, senior, shopkeeper, shopper, sister, soldier,
+      partner, person, president, roommate, salesman, scientist, seller, senior, shopkeeper, shopper, sister, soldier,
       son, spectator, student, tailor, teacher, uncle, vet, violinist, waitress, wife, woman, worker, writer]
   animate_object_pronoun: [her, him, them]
   animate_object_verb: [meet, meets, met, taught, teach, teaches]
   animate_possessive_determiner: [her, his, my, their, your]
   animate_pronoun: [he, she]
-  animate_subject_verb: [cough, coughed, coughs, enroll, enrolled, enrolling, enrolls, figure, knew, know, knowing,
+  animate_subject_verb: [book, booked, booking, books, cough,
+      coughed, coughs, enroll, enrolled, enrolling, enrolls, figure, knew, know, knowing,
       knows, own, owns, take, takes, taste, taught, teach, teaches, tell, telling, think, thinking, thinks,
       thought, took, volunteer, volunteers, wait, waiting, wish, wishes]
+  feminine_referent_noun: [aunt, cowgirl, daughter, girl, granddaughter, grandma, grandmother, housewife, lady, mom,
+      mother, mum, sister, waitress, wife, woman]
+  masculine_referent_noun: [boy, boyfriend, brother, dad, father, grandpa, grandfather, husband, king, man,
+      nephew, son, uncle]
   arrival_goal_preposition: [at]
   arrival_motion_verb: [arrive, arrived, arrives]
   attribute_class_diversity_adjective: [different]
@@ -3356,7 +3368,7 @@ members:
   piecewise_partitive_substance: [candy, hamburger, litter, paper]
   plain_have_state: [had, has, have]
   planned_progress_modal: [should]
-  plantable_quantity_object: [flower, plant]
+  plantable_quantity_object: [flower, plant, tree]
   plural_auxiliary: [did, do]
   plural_copula: [are, were]
   plural_object_pronoun: [them, those]

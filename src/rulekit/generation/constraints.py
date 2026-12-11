@@ -1669,7 +1669,10 @@ def _allowed_fillers(
     def references_match(filler):
         if not reference_bindings:
             return True
-        from ..kernel.reference_bindings import anaphoric_forms_agree
+        from ..kernel.reference_bindings import (
+            _noun_referent_paradigm,
+            anaphoric_forms_agree,
+        )
         def value(name):
             return filler if name == token.slot else chosen.get(name)
         for target_name in {target for _, target in reference_bindings}:
@@ -1698,12 +1701,21 @@ def _allowed_fillers(
                 candidate_numbers = tuple(target_form.referent_numbers)
             else:
                 candidate_numbers = (None,)
+            required_paradigm = (
+                None
+                if target.kind == "name" or target_form is not None
+                else _noun_referent_paradigm(target.identity, reg)
+            )
             if forms and not any(
-                anaphoric_forms_agree(forms, num, reg)
+                anaphoric_forms_agree(
+                    forms, num, reg, required_paradigm=required_paradigm
+                )
                 for num in candidate_numbers
             ):
                 return False
-            if token.slot == target_name and target_form is not None:
+            if token.slot == target_name and (
+                target_form is not None or required_paradigm is not None
+            ):
                 for source, target_slot in reference_bindings:
                     if target_slot != target_name or value(source) is not None:
                         continue
@@ -1713,7 +1725,10 @@ def _allowed_fillers(
                     if not any(
                         any(
                             anaphoric_forms_agree(
-                                [*forms, candidate.surface], num, reg
+                                [*forms, candidate.surface],
+                                num,
+                                reg,
+                                required_paradigm=required_paradigm,
                             )
                             for num in candidate_numbers
                         )

@@ -57,8 +57,10 @@ rules:
     - {slot: be, cat: singular_copula, finite_form: true}
     - {slot: amount, type: number}
     - {slot: power, cat: area_unit_modifier}
-    - {slot: unit, cat: length_unit, uncounted: true, bare: true}
+    - {slot: unit, cat: length_unit, uncounted: true, bare: true, generation_all_numbers: true}
     - {lit: ., consume_skipped: true}
+  where:
+  - number_compatible: [amount, unit]
   satisfies: {be: [subject], amount: [quantifies]}
   consumes: [site, be, amount, power, unit]
   emits:

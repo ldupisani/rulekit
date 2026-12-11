@@ -2274,6 +2274,7 @@ rules:
       - number_compatible: [n, item_echo]
       - number_compatible: [who, verb]
       - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
+      - bound_requires_category: {bound: appos_det, bound_cat: third_person_animate_possessive_determiner, slot: who, cat: animate, allow_proper_name: true}
       - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
       - verb_role_compatible: {verb: verb, roles: [std], verb_cat: quantity_event_verb, role_cat: quantity_event_participant, allow_plural_class: true}
       - verb_role_compatible: {verb: verb, roles: [who, std], verb_cat: animate_subject_verb, role_cat: quantity_event_participant}
@@ -2289,6 +2290,7 @@ rules:
       - verb_role_compatible: {verb: verb, roles: [item], verb_cat: past_departure_quantity_verb, role_cat: transferable_quantity_object}
       - verb_role_compatible: {verb: verb, roles: [item], verb_cat: state, excluded_role_cat: motion_comparison_measure}
       - same_lemma: [verb, echo_verb]
+      - bound_requires_category: {bound: verb, bound_cat: past_tense_clause_verb, slot: echo_verb, cat: past_tense_clause_verb}
       - number_compatible: [who, verb]
       - number_compatible: [std, echo_verb]
       - bound_rejects_category: {bound: echo_span, slot: echo_verb, cat: state}
@@ -4310,10 +4312,12 @@ rules:
         - {slot: context, cat: sequential_partition_context}
         - {lit: with}
         - {slot: total, cat: sequential_partition_population, counted: true}
+        - opt: [{lit: ',', consume_skipped: true}]
         - {slot: first_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_explicit_unit_fraction: true}
         - {slot: first_verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: first_prep, cat: sequential_partition_preposition}
         - {slot: first_destination, cat: sequential_partition_destination, qualified: true, number: plural}
+        - {lit: ',', consume_skipped: true}
         - {slot: second_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_explicit_unit_fraction: true}
         - {lit: of}
         - {lit: the, consume_skipped: true}
@@ -4321,6 +4325,7 @@ rules:
         - {slot: second_verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: second_prep, cat: sequential_partition_preposition}
         - {slot: second_destination, cat: sequential_partition_destination, qualified: true, number: plural}
+        - opt: [{lit: ',', consume_skipped: true}]
         - {lit: and}
         - {lit: the, consume_skipped: true}
         - {slot: rest, cat: partition_remnant, referential: true, generation_bare_reference: true}
@@ -4329,6 +4334,7 @@ rules:
         - {slot: rest_destination, cat: sequential_partition_destination, qualified: true, number: plural}
     where:
       - same_lemma: [first_verb, second_verb, rest_verb]
+      - same_category_membership: {slots: [first_verb, second_verb, rest_verb], cat: past_tense_clause_verb}
       - number_compatible: [first_share, first_verb]
       - number_compatible: [second_share, second_verb]
       - same_lemma: [first_prep, second_prep, rest_prep]
@@ -6084,6 +6090,8 @@ rules:
     where:
       - bound_requires_form: {bound: aux, slot: verb, form: bare}
       - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
+      - verb_role_compatible: {verb: verb, roles: [who], verb_cat: animate_subject_verb, role_cat: quantity_event_participant}
+      - verb_role_compatible: {verb: verb, roles: [who], verb_cat: repetition_completion_verb, role_cat: recurring_event_source}
       - verb_roles_compatible:
           verb: verb
           roles:

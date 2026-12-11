@@ -136,16 +136,19 @@ variants:
     - distinct_measure: [item, other]
     - distinct_measure: [other, standard]
     - number_compatible: [ref, removed]
+    - slot_not_category: {slot: factor, cat: predeterminer_multiplier}
+    - bound_requires_category: {bound: verb, bound_cat: past_tense_clause_verb, slot: removed, cat: past_tense_clause_verb}
     references: {ref: who}
     satisfaction: {removed: [subject, object]}
     relative_tokens:
     - {lit: and}
-    - {slot: factor, type: multiplier}
+    - {slot: factor, type: nonunit_multiplier}
     - {lit: as}
     - {lit: many}
     - {slot: other, cat: ownable_quantity_object, qualified: true, uncounted:
         true, number: plural, qualifier_cat: intrinsic_attribute}
     - {lit: as}
+    - {lit: the, consume_skipped: true}
     - {slot: frame, cat: count_aggregate_noun}
     - {lit: of}
     - {slot: standard, cat: ownable_quantity_object, qualified: true, uncounted:

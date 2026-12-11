@@ -1415,7 +1415,12 @@ def _check_where(
                     return False
                 in_cat = _unit_in_category(unit, agreement.cat, reg)
                 if not in_cat and (perfect_aux := unit.features.get("perfect_auxiliary")):
-                    in_cat = reg.word_in_category(perfect_aux, agreement.cat)
+                    if reg.word_in_category(perfect_aux, agreement.cat):
+                        in_cat = True
+                    else:
+                        # Present perfect (e.g. "has traveled") spans past-to-present
+                        # and pairs grammatically with both simple past and present clauses.
+                        continue
                 memberships.append(in_cat)
             if len(memberships) >= 2 and len(set(memberships)) > 1:
                 return False

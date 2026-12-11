@@ -806,7 +806,7 @@ variants:
   arguments:
     adjunct:
     - {slot: marker, cat: purpose_preposition}
-    - {slot: purpose, cat: material_removal_purpose, uncounted: true}
+    - {slot: purpose, cat: material_removal_purpose, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun}
     attribution: {predicate: remove, actor: who, subject: material}
 - id: arithmetic/measured-stock-2d
   template: measured-stock

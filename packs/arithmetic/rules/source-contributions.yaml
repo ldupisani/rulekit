@@ -340,7 +340,10 @@ variants:
     - {slot: season, cat: named_season}
     - {lit: and}
     consumed: [be, prepare, activity]
-    constraints: [number_compatible: [who, be]]
+    constraints:
+    - number_compatible: [who, be]
+    - slot_not_category: {slot: who, cat: production_device}
+    - same_category_membership: {slots: [be, need], cat: past_tense_clause_verb}
     satisfaction: {be: [subject], prepare: [subject], activity: [subject], need: [subject], change: [subject]}
 - {id: arithmetic/single-source-fraction, template: source-fraction}
 - id: arithmetic/single-source-target-fraction

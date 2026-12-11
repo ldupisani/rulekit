@@ -1099,6 +1099,13 @@ variants:
 - id: arithmetic/resumed-account-context-relative-from-relative
   template: resumed-account-context
   arguments:
+    period_link: []
+    prior_link: []
+    obligations:
+      continued: [subject]
+      working: [subject]
+      started: [subject]
+      initiating_activity: [subject]
     period_tokens:
     - slot: period
       cat: reporting_period_unit

@@ -16,11 +16,13 @@ templates:
         - {slot: fraction1, type: fraction, fraction_positive: true, fraction_within_whole: true}
         - opt:
           - {lit: of, consume_skipped: true}
-        - {slot: group1, cat: cohort_member, counted: true, bare: true}
+        - {slot: group1, cat: cohort_member, counted: true, value_min: 1, bare: true}
         - {lit: from, consume_skipped: true}
         - {slot: source1, type: name}
         - {parameter: continuation}
         - {lit: ., consume_skipped: true}
+      where:
+      - number_compatible: [who, denied]
       satisfies:
         denied: [subject]
       consumes:
@@ -46,7 +48,7 @@ variants:
     - {slot: fraction2, type: fraction, fraction_positive: true, fraction_within_whole: true}
     - opt:
       - {lit: of, consume_skipped: true}
-    - {slot: group2, cat: cohort_member, counted: true, bare: true}
+    - {slot: group2, cat: cohort_member, counted: true, value_min: 1, bare: true}
     - {lit: from, consume_skipped: true}
     - {slot: source2, type: name}
     extra_quantities: [fraction2, group2]
@@ -62,7 +64,7 @@ variants:
     - {slot: fraction2, type: fraction, fraction_positive: true, fraction_within_whole: true}
     - opt:
       - {lit: of, consume_skipped: true}
-    - {slot: group2, cat: cohort_member, counted: true, bare: true}
+    - {slot: group2, cat: cohort_member, counted: true, value_min: 1, bare: true}
     - {lit: from, consume_skipped: true}
     - {slot: source2, type: name}
     - opt:

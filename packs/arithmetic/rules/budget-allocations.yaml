@@ -172,6 +172,9 @@ rules:
   consumes:
   - fraction
   where:
+  - number_compatible: [who, spend]
+  - bound_requires_category: {bound: spend, bound_cat: budget_spend_verb, slot: on, cat: spend_on_prep}
+  - bound_requires_category: {bound: on, bound_cat: spend_on_prep, slot: spend, cat: budget_spend_verb}
   - owner_matches:
       owner: who
       possessed: money

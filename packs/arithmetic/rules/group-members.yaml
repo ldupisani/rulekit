@@ -90,7 +90,7 @@ variants:
   template: group-members
   arguments:
     leader: &single_person
-      slot: {slot: first, cat: cohort_member, uncounted: true, number: singular, bare: true, at_start: true}
+      slot: {slot: first, cat: cohort_member, uncounted: true, number: singular, bare: true, referential: true, at_start: true}
       count: 1
       source: singular
 - id: arithmetic/individual-companions-measurements
