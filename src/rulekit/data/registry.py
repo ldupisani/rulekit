@@ -1943,6 +1943,14 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                             f"rule {rule.id!r} smaller_unit predicate "
                             f"names unknown slot {slot_name!r}"
                         )
+            less_than = predicate.less_than
+            if less_than is not None:
+                for slot_name in less_than:
+                    if slot_name not in slots:
+                        raise CompileError(
+                            f"rule {rule.id!r} less_than predicate "
+                            f"names unknown slot {slot_name!r}"
+                        )
             unbound_cat = predicate.unbound_requires_category
             if unbound_cat is not None:
                 for slot_name in (unbound_cat.unbound, unbound_cat.slot):

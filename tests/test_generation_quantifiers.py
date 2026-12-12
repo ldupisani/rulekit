@@ -103,7 +103,6 @@ EXPECTED_OCCURRENCES = {
     'arithmetic/uniform-indexed-performance': ((4,), 'each'),
     'arithmetic/uniform-repetition-frequency': ((4,), 'each'),
     "arithmetic/declared-package-unit-quote": ((6, 0), "each"),
-    "arithmetic/counted-single-package-unit-quote": ((5, 0), "each"),
     "arithmetic/explicit-per-recipient-unit-count": ((0,), "each"),
     "arithmetic/partitioned-stock-served-to-mixed-roster": ((16,), "all"),
     "arithmetic/collected-components-each": ((5,), "each0"),

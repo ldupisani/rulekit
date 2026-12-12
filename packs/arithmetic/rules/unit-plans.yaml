@@ -9,6 +9,7 @@ templates:
       exception: {slot: exception, cat: per_item_plan_member, uncounted: true, referential: true, number: singular}
       exception_ref: '{exception}'
       exception_count: 0
+      quantifier_satisfaction: [collection, refers]
       extra_guards: []
     rule:
       description: State an itemwise resource requirement and an override for one item.
@@ -33,7 +34,7 @@ templates:
       - slot_not_category: {slot: base, cat: mass_quantity_noun}
       - {parameter: extra_guards}
       consumes: [need, base, exception, needs, override]
-      satisfies: {quantifier: [collection], need: [subject, dobj], exception: [quantifies],
+      satisfies: {quantifier: {parameter: quantifier_satisfaction}, need: [subject, dobj], exception: [quantifies],
                   needs: [subject, dobj], override: [quantifies]}
       emits:
       - {fact: batch_evidence, kind: unit-plan-item-exception, entity: '', measure: '{base}',
@@ -55,6 +56,7 @@ variants:
     - {slot: item, cat: per_item_plan_member, uncounted: true, bare: true, number: singular}
     scope_ref: '{item}'
     scope_agreement: [item, need]
+    quantifier_satisfaction: [collection]
 - id: arithmetic/per-item-class-requirement-with-counted-exception
   template: per-item-exception
   arguments:
@@ -63,11 +65,11 @@ variants:
     - {slot: item, cat: per_item_plan_member, uncounted: true, bare: true, number: singular}
     scope_ref: '{item}'
     scope_agreement: [item, need]
+    quantifier_satisfaction: [collection]
     exception: {slot: exception, cat: per_item_plan_member, counted: true, class_only: true, value_min: 1, value_max: 1}
     exception_count: exception
     extra_guards:
     - same_lemma: [item, exception]
-    - bound_requires_category: {bound: base, bound_cat: edible_quantity_object, slot: item, cat: living_agent}
 - id: arithmetic/per-item-class-requirement-with-elided-exception
   template: per-item-exception
   arguments:
@@ -76,11 +78,11 @@ variants:
     - {slot: item, cat: tangible_plan_member, uncounted: true, bare: true, number: singular}
     scope_ref: '{item}'
     scope_agreement: [item, need]
+    quantifier_satisfaction: [collection]
     exception: {slot: exception, type: number, standalone: true, value_min: 1, value_max: 1}
     exception_ref: '{item}'
     exception_count: exception
     extra_guards:
-    - bound_requires_category: {bound: base, bound_cat: edible_quantity_object, slot: item, cat: living_agent}
     - distinct: [item, base]
 - id: arithmetic/all-item-requirement-with-counted-exception
   template: per-item-exception
@@ -90,11 +92,11 @@ variants:
     - {slot: item, cat: per_item_plan_member, uncounted: true, bare: true, number: plural}
     scope_ref: '{item}'
     scope_agreement: [item, need]
+    quantifier_satisfaction: [collection]
     exception: {slot: exception, cat: per_item_plan_member, counted: true, class_only: true, value_min: 1, value_max: 1}
     exception_count: exception
     extra_guards:
     - same_lemma: [item, exception]
-    - bound_requires_category: {bound: base, bound_cat: edible_quantity_object, slot: item, cat: living_agent}
 rules:
 - id: arithmetic/dispatch-material-context
   match:

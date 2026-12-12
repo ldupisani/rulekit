@@ -8,12 +8,14 @@ rules:
     sentence:
     - slot: who
       type: noun
+      referential: true
       at_start: true
     - lit: ','
       consume_skipped: true
     - slot: total
       cat: progress_measure
       counted: true
+      value_min: 2
     - lit: in
     - slot: extent
       cat: process_extent_attribute
@@ -43,8 +45,11 @@ rules:
     - slot: first
       cat: progress_measure
       counted: true
+      value_positive: true
       qualified: true
       qualifier_cat: initial_sequence_ordinal
+      referential: true
+      blocks_skipped: indefinite_article
     - lit: ','
       consume_skipped: true
     - lit: and
@@ -62,6 +67,7 @@ rules:
       consume_skipped: true
   where:
   - number_compatible: [who, verb]
+  - less_than: [first, total]
   - same_lemma:
     - total
     - rate1
@@ -106,11 +112,13 @@ rules:
     sentence:
     - slot: who
       type: noun
+      referential: true
       at_start: true
     - lit: of
     - slot: total
       cat: progress_measure
       counted: true
+      value_min: 2
     - slot: verb
       cat: progressive_process_verb
       finite_form: true
@@ -135,8 +143,11 @@ rules:
     - slot: first
       cat: progress_measure
       counted: true
+      value_positive: true
       qualified: true
       qualifier_cat: initial_sequence_ordinal
+      referential: true
+      blocks_skipped: indefinite_article
     - lit: ','
       consume_skipped: true
     - lit: and
@@ -154,6 +165,7 @@ rules:
       consume_skipped: true
   where:
   - number_compatible: [who, verb]
+  - less_than: [first, total]
   - same_lemma:
     - total
     - rate1

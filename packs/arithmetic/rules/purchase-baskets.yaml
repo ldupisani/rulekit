@@ -97,18 +97,25 @@ rules:
     - slot: count
       cat: quantity_container
       counted: true
+      value_min: 1
     - lit: of
     - slot: item
       cat: purchase_item
       uncounted: true
+      referential: true
+      generation_all_numbers: true
+      bare_reference_category: mass_quantity_noun
+      blocks_skipped: article
     - lit: for
     - slot: price
       cat: currency_unit
       counted: true
+      value_positive: true
     - lit: per
     - slot: unit
       cat: quantity_container
       uncounted: true
+      number: singular
   where:
   - number_compatible: [buyer, buy]
   - same_lemma:
@@ -149,18 +156,25 @@ rules:
     - slot: count
       cat: quantity_container
       counted: true
+      value_min: 1
     - lit: of
     - slot: item
       cat: purchase_item
       uncounted: true
+      referential: true
+      generation_all_numbers: true
+      bare_reference_category: mass_quantity_noun
+      blocks_skipped: article
     - lit: for
     - slot: price
       cat: currency_unit
       counted: true
+      value_positive: true
     - lit: per
     - slot: unit
       cat: quantity_container
       uncounted: true
+      number: singular
   where:
   - preceding_verb_category: {slot: count, cat: purchase}
   - same_lemma:
@@ -201,18 +215,25 @@ rules:
     - slot: count
       cat: quantity_container
       counted: true
+      value_min: 1
     - lit: of
     - slot: item
       cat: purchase_item
       uncounted: true
+      referential: true
+      generation_all_numbers: true
+      bare_reference_category: mass_quantity_noun
+      blocks_skipped: article
     - lit: for
     - slot: price
       cat: currency_unit
       counted: true
+      value_positive: true
     - lit: per
     - slot: unit
       cat: quantity_container
       uncounted: true
+      number: singular
   where:
   - number_compatible: [buyer, buy]
   - same_lemma:

@@ -20,12 +20,31 @@ def _noun_referent_paradigm(lemma: str, reg: Registry) -> str | None:
     return None
 
 
+def _noun_allowed_paradigms(lemma: str, reg: Registry) -> frozenset[str] | None:
+    required = _noun_referent_paradigm(lemma, reg)
+    if required is not None:
+        return frozenset({required})
+    if reg.word_in_category(lemma, "person"):
+        return frozenset({
+            "third-person-masculine",
+            "third-person-feminine",
+            "third-person-neutral",
+        })
+    if not reg.word_in_category(lemma, "animate"):
+        return frozenset({
+            "third-person-impersonal",
+            "third-person-neutral",
+        })
+    return None
+
+
 def anaphoric_forms_agree(
     surfaces: list[str],
     number: str | None,
     reg: Registry,
     *,
     required_paradigm: str | None = None,
+    allowed_paradigms: frozenset[str] | None = None,
 ) -> bool:
     forms = [getattr(reg.lexicon.get(surface.casefold()), "anaphoric_form", None)
              for surface in surfaces]
@@ -38,6 +57,11 @@ def anaphoric_forms_agree(
     if required_paradigm is not None and number == "singular":
         return all(
             form is not None and form.paradigm == required_paradigm
+            for form in forms
+        )
+    if allowed_paradigms is not None and number == "singular":
+        return all(
+            form is not None and form.paradigm in allowed_paradigms
             for form in forms
         )
     return True
@@ -110,16 +134,16 @@ def project_references(
             projected[source] = Unit(unit.uid, unit.words, {**unit.features, "obligations": updated})
             bound[unit.uid] = target_ref
         if pronouns:
-            target_paradigm = (
+            target_paradigms = (
                 None
                 if target.sense() in {"name", "pronoun"}
-                else _noun_referent_paradigm(
+                else _noun_allowed_paradigms(
                     target.features.get("lemma") or target.surface.casefold(),
                     reg,
                 )
             )
             if not anaphoric_forms_agree(
-                pronouns, number, reg, required_paradigm=target_paradigm
+                pronouns, number, reg, allowed_paradigms=target_paradigms
             ):
                 return None
     # Project the same identity onto nouns governed by a bound possessive.

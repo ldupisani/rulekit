@@ -299,6 +299,10 @@ templates:
           consume_skipped: true
       where:
       - number_compatible: [who, fill]
+      - number_compatible: [who, go]
+      - same_category_membership:
+          slots: [fill, go]
+          cat: past_tense_clause_verb
       emits:
       - fact: batch_evidence
         kind: content-opening-fraction

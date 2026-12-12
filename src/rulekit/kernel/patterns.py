@@ -1839,6 +1839,36 @@ def _check_where(
                 )
                 if factor is None or factor <= 1.0:
                     return False
+                smaller_val = smaller_unit.features.get("value")
+                if isinstance(smaller_val, (int, float)) and float(smaller_val) > factor:
+                    return False
+        if pred.less_than is not None:
+            left_slot, right_slot = pred.less_than
+            left_unit = slots.get(left_slot)
+            right_unit = slots.get(right_slot)
+            if left_unit is not None and right_unit is not None:
+                if isinstance(left_unit, tuple) or isinstance(right_unit, tuple):
+                    return False
+
+                def _order_value(unit: Unit) -> float | None:
+                    raw = unit.features.get("value")
+                    if isinstance(raw, (int, float)):
+                        return float(raw)
+                    for key in (
+                        unit.features.get("qualifier"),
+                        _lemma_of(unit),
+                        unit.features.get("fold"),
+                    ):
+                        if key:
+                            idx = reg.attrs.get(key, {}).get("ordinal_index")
+                            if isinstance(idx, (int, float)):
+                                return float(idx)
+                    return None
+
+                left_val = _order_value(left_unit)
+                right_val = _order_value(right_unit)
+                if left_val is None or right_val is None or not (left_val < right_val):
+                    return False
         if pred.bound_requires_form is not None:
             requirement = pred.bound_requires_form
             if requirement.bound not in slots:

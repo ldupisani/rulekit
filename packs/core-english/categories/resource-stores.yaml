@@ -6,8 +6,12 @@ categories:
   remainder_placement_verb: {parent: verb}
   resource_loss_verb: {parent: verb}
   destructive_loss_verb: {parent: resource_loss_verb}
-  resource_consumption_loss_verb: {parent: resource_loss_verb}
-  resource_theft_verb: {parent: resource_loss_verb}
+  resource_consumption_loss_verb:
+    parent: resource_loss_verb
+    selectional_roles: {actor: living_agent}
+  resource_theft_verb:
+    parent: resource_loss_verb
+    selectional_roles: {actor: living_agent}
   nonfinite_resource_loss_form: {parent: verb}
   resource_loss_state_verb: {parent: resource_loss_verb}
   resource_store_location_preposition: {parent: preposition}

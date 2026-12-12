@@ -961,6 +961,22 @@ categories:
       Verbs whose direct object must denote an animate participant. This
       keeps a quantitative object frame such as "met half of the group"
       without admitting times, units, or arbitrary physical objects.
+  encounter_quantity_verb:
+    parent: animate_object_verb
+    selectional_roles:
+      actor: living_agent
+      theme: living_agent
+    notes: >
+      Interpersonal encounter predicates whose participant and direct object
+      must be living agents rather than inanimate artifacts.
+  culinary_preparation_verb:
+    parent: produce
+    selectional_roles:
+      actor: intentional_agent
+      theme: edible_quantity_object
+    notes: >
+      Culinary preparation predicates (bake, cook) whose produced object must
+      be an edible food rather than an arbitrary artifact or abstract measure.
   currency_quantity_verb:
     parent: quantity_ask_verb
     notes: >
@@ -2111,6 +2127,12 @@ categories:
       forms such as "pages left" remain in the parent only.
   more_dir: {parent: delta, antonym: less_dir, polarity: 1}
   less_dir: {parent: delta, antonym: more_dir, polarity: -1}
+  quantity_more_dir:
+    parent: more_dir
+    notes: Quantity-comparing positive direction ('more'), excluding age comparatives ('older').
+  quantity_less_dir:
+    parent: less_dir
+    notes: Quantity-comparing negative direction ('fewer', 'less'), excluding age comparatives ('younger').
   count_quantity_delta:
     parent: quantity_delta
     notes: >
@@ -2766,6 +2788,8 @@ members:
       son, spectator, student, tailor, teacher, uncle, vet, violinist, waitress, wife, woman, worker, writer]
   animate_object_pronoun: [her, him, them]
   animate_object_verb: [meet, meets, met, taught, teach, teaches]
+  encounter_quantity_verb: [meet, meets, met]
+  culinary_preparation_verb: [bake, baked, bakes, baking, cook, cooks]
   animate_possessive_determiner: [her, his, my, their, your]
   animate_pronoun: [he, she]
   animate_subject_verb: [book, booked, booking, books, cough,
@@ -3029,6 +3053,7 @@ members:
   length_measure: [centimeter, distance, foot, inch, kilometer, meter, mile, yard]
   length_unit: [centimeter, foot, inch, meter, millimeter, yard]
   less_dir: [fewer, less, younger]
+  quantity_less_dir: [fewer, less]
   linear_dimension_comparative: [farther, higher, larger, longer, shorter, smaller, taller, wider]
   linear_dimension_holder: [book, box, cable, gift, hose, pipe, plank, pyramid, ribbon, rope, snake, string,
       table, tape, tooth, toothpick, towel, track, trail, tree, wall, wavelength, whisker, yarn]
@@ -3055,14 +3080,17 @@ members:
   mass_measure: [gram, kilogram, ounce, pound, weight]
   mass_quantity_delta: [less, more]
   mass_quantity_noun: [air, airflow, applesauce, bacon, bamboo, basil, batter, beef, beeswax, blood,
-      bread, buttercream, cake, cardboard, charcoal, chicken, clay, cloth, coffee, custard, data,
-      dough, electricity, fabric, flour, foam, food, frosting, frozen yoghurt, frozen yogurt, fudge,
-      fur, garbage, gas, glass, gluten, grass, guacamole, gum, ice, ice cream, jam, jelly, jewelry,
-      juice, junk, land, lassi, laundry, lemonade, lettuce, litter, makeup, meat, milk, money,
-      music, oatmeal, oil, oregano, paper, pizza, popcorn, pork, rain, rainfall, rest, rice, salmon, sand, sauce,
-      silk, snow, soup, storage, string, sugar, talent, tape, traffic, trash, tuition, vanilla,
-      vinegar, water, wheat, windfall, winnings, wire, wool, yarn, yield, yoghurt, yogurt, corn,
-      cereal, fertilizer, salt, soda, tea]
+      bread, brine, bronze, butter, buttercream, cake, cardboard, cereal, charcoal, charcuterie,
+      cheddar cheese, cheese, chicken, clay, cloth, clothing, coffee, copper, corn, cream cheese, custard,
+      cutlery, data, dough, electricity, ethanol, fabric, fertilizer, flour, foam, food, frosting,
+      frozen yoghurt, frozen yogurt, fudge, fuel, fur, garbage, gas, glass, gloss, gluten, grass,
+      guacamole, gum, helium, ice, ice cream, iron, jam, jelly, jewelry, juice, junk, land, lassi,
+      laundry, lemonade, lettuce, lip gloss, litter, makeup, meat, merchandise, metal, milk, money, music,
+      nitrogen, oatmeal, oil, oregano, paper, pizza, popcorn, pork, rain, rainfall, rainwater, "reese's",
+      resin, rest, rice, rubber, salmon, salt, salt water, saltwater, sand, sauce, seawater, silk, snow,
+      soda, soup, spaghetti, stationery, storage, string, stuff, sugar, sugar water, sunflower oil,
+      talent, tape, tea, tin, toast, traffic, trail mix, trash, tuition, vanilla, vinegar, water, wax,
+      wheat, windfall, winnings, wire, wood, wool, yarn, yield, yoghurt, yogurt]
   scalar_mass_quantity_noun: [cash, money, rest, tuition, windfall, yield]
   mass_unit: [gram, kilogram, ounce, pound]
   material_addition_quantity_verb: [add, added, adding, adds]
@@ -3139,6 +3167,7 @@ members:
   membership_collection_noun: [animal]
   membership_predicate_incompatible_noun: [time]
   more_dir: [more, older]
+  quantity_more_dir: [more]
   motion_comparison_measure: [centimeter, distance, foot, inch, kilometer, meter, mile, time, yard]
   motion_comparison_verb: [travel, traveled, travels]
   named_calendar_period: [april, august, december, february, friday, january, july, june, march, may, monday,

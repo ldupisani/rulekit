@@ -286,6 +286,7 @@ rules:
     - slot: item
       cat: purchase_item
       counted: true
+      value_min: 1
       bare: true
     - lit: and
     - slot: be
@@ -296,13 +297,17 @@ rules:
     - slot: amount
       cat: currency_unit
       counted: true
+      value_positive: true
       qualified: true
       qualifier_cat: supplemental_amount_attribute
       all_qualifiers: true
+      referential: true
+      blocks_skipped: definite_article
     - lit: from
     - slot: giver
       cat: person
       uncounted: true
+      referential: true
     - lit: .
       consume_skipped: true
   emits:
@@ -324,7 +329,11 @@ rules:
     position: '{amount.span_start}'
     container: '{giver}'
     marker: '{today.optional}'
-  where: [{mutually_exclusive: [today, delay]}]
+  where:
+  - {mutually_exclusive: [today, delay]}
+  - {number_compatible: [who, sell]}
+  - {number_compatible: [who, be]}
+  - {same_category_membership: {slots: [sell, be], cat: past_tense_clause_verb}}
   consumes:
   - sell
   - item

@@ -105,6 +105,9 @@ templates:
   package-unit-quote:
     parameters:
       basis: []
+      each_tail:
+      - opt: [{slot: each, cat: postpositive_distributive_quantifier}]
+      satisfaction: {cost: [subject], each: [collection]}
       consumes: [cost, amount]
     rule:
       phase: read
@@ -114,10 +117,11 @@ templates:
         sentence:
         - {parameter: basis}
         - {lit: of}
-        - {slot: item, cat: purchase_item, uncounted: true, bare: true}
+        - {slot: item, cat: purchase_item, uncounted: true, bare: true, referential: true,
+           generation_all_numbers: true, bare_reference_category: mass_quantity_noun, blocks_skipped: article}
         - {slot: cost, cat: price_verb, finite_form: true}
-        - {slot: amount, cat: currency_unit, counted: true, bare: true}
-        - opt: [{slot: each, cat: postpositive_distributive_quantifier}]
+        - {slot: amount, cat: currency_unit, counted: true, bare: true, value_positive: true}
+        - {parameter: each_tail}
         - {lit: '.', consume_skipped: true}
       where:
       - {number_compatible: [package, cost]}
@@ -125,7 +129,7 @@ templates:
       emits:
       - {fact: price, item: '{item}', value: amount, measure: '{amount}', per: '{package}', verb: buy}
       consumes: {parameter: consumes}
-      satisfies: {cost: [subject], each: [collection]}
+      satisfies: {parameter: satisfaction}
 variants:
 - id: arithmetic/declared-package-unit-quote
   template: package-unit-quote
@@ -139,4 +143,6 @@ variants:
     basis:
     - {slot: package, cat: purchase_count_measure, counted: true, value_min: 1, value_max: 1,
        at_start: true, bare: true, number: singular}
+    each_tail: []
+    satisfaction: {cost: [subject]}
     consumes: [package, cost, amount]

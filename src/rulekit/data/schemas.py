@@ -1608,6 +1608,10 @@ class WherePredicate(StrictModel):
     # Require the first slot's unit lemma to convert strictly inside the second
     # slot's unit lemma using pack-declared conversions (e.g. day < week).
     smaller_unit: list[str] | None = None
+    # Require the first slot's numeric or pack-declared ordinal value to be
+    # strictly less than the second slot's (e.g. initial segment < whole size,
+    # earlier checkpoint ordinal < later checkpoint ordinal).
+    less_than: list[str] | None = None
     # Morphology-qualified sibling. A modal auxiliary, for example, requires
     # the following verb to be bare while the auxiliary-free clause retains
     # its ordinary finite surface.
@@ -1748,6 +1752,7 @@ class WherePredicate(StrictModel):
                 self.unbound_requires_category,
                 self.distinct_attribute,
                 self.smaller_unit,
+                self.less_than,
                 self.bound_requires_form, self.polarity_compatible,
                 self.owner_matches,
                 self.qualifier_matches,
@@ -1776,6 +1781,8 @@ class WherePredicate(StrictModel):
             raise ValueError("exactly one predicate per where item")
         if self.smaller_unit is not None and len(self.smaller_unit) != 2:
             raise ValueError("`smaller_unit` needs exactly 2 slots [smaller, larger]")
+        if self.less_than is not None and len(self.less_than) != 2:
+            raise ValueError("`less_than` needs exactly 2 slots [left, right]")
         return self
 
 

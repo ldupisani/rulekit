@@ -491,8 +491,13 @@ rules:
       cat: specification_resource
       bare: true
       uncounted: true
+      referential: true
+      generation_all_numbers: true
+      bare_reference_category: mass_quantity_noun
+      blocks_skipped: article
     - slot: use
       cat: specification_requirement_verb
+      finite_form: true
     - slot: input
       cat: specification_unit
       counted: true
@@ -502,8 +507,15 @@ rules:
       cat: specification_resource
       bare: true
       uncounted: true
+      referential: true
+      generation_all_numbers: true
+      bare_reference_category: mass_quantity_noun
+      blocks_skipped: article
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [output, use]
+  - partitive_compatible: {measure: input, substance: input_item}
   emits:
   - fact: specification_evidence
     kind: reference

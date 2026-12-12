@@ -283,6 +283,7 @@ templates:
       - same_category_membership: {slots: [travel, exit], cat: past_tense_clause_verb}
       - same_lemma: [point, terminal]
       - distinct: [point_index, terminal_index]
+      - less_than: [point_index, terminal_index]
       - parameter: vehicle_match
       consumes: []
       satisfies:
@@ -336,6 +337,7 @@ templates:
       - number_compatible: [last_who, exit]
       - same_category_membership: {slots: [travel, exit], cat: past_tense_clause_verb}
       - same_lemma: [point, terminal]
+      - less_than: [point_index, terminal]
       - parameter: vehicle_match
       consumes: []
       satisfies:
@@ -481,6 +483,7 @@ templates:
       - number_compatible: [last_who, exit]
       - same_category_membership: {slots: [travel, exit], cat: past_tense_clause_verb}
       - same_lemma: [point, terminal]
+      - less_than: [point, terminal_index]
       - parameter: vehicle_match
       consumes: []
       satisfies:
@@ -536,6 +539,7 @@ templates:
       - same_category_membership: {slots: [travel, exit], cat: past_tense_clause_verb}
       - same_lemma: [point, terminal]
       - distinct_measure: [point, terminal]
+      - less_than: [point, terminal]
       - parameter: vehicle_match
       consumes: []
       satisfies:

@@ -117,9 +117,10 @@ rules:
       consume_skipped: true
     - slot: fraction
       type: fraction
+      fraction_positive: true
       fraction_within_whole: true
     - slot: less
-      cat: less_dir
+      cat: quantity_less_dir
     - lit: than
       consume_skipped: true
     - lit: on
@@ -138,8 +139,9 @@ rules:
       consume_skipped: true
     - slot: offset
       type: number
+      value_positive: true
     - slot: more
-      cat: more_dir
+      cat: quantity_more_dir
     - slot: item
       cat: flowing_countable
       uncounted: true

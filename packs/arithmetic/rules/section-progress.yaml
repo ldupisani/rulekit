@@ -22,7 +22,7 @@ templates:
         - {slot: action, cat: content_consumption_action, finite_form: true}
         - {slot: sections, cat: counted_work_section, counted: true, bare: true}
         - {lit: of, consume_skipped: true}
-        - {slot: work, cat: sectioned_work, uncounted: true, bare: true}
+        - {slot: work, cat: sectioned_work, uncounted: true, bare: true, number: singular, referential: true}
         - {parameter: clock_phrase}
         - {lit: ., consume_skipped: true}
       where:
@@ -187,7 +187,7 @@ variants:
   arguments:
     clock_phrase:
     - {lit: before, consume_skipped: true}
-    - {slot: clock, type: number}
+    - {slot: clock, type: number, integer: true, value_min: 1, value_max: 12}
     - {slot: time, cat: clock_point_marker}
     clock_consumes: [clock, time]
     clock_senses: [time]

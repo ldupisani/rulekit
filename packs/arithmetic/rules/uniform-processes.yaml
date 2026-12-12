@@ -6,7 +6,7 @@ rules:
       sentence:
         - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true, at_start: true}
         - {slot: activity, cat: partition_progress_activity_verb, finite_form: true}
-        - {slot: whole, cat: partitioned_activity_whole, uncounted: true, number: singular}
+        - {slot: whole, cat: partitioned_activity_whole, uncounted: true, number: singular, referential: true, bare_reference_category: mass_quantity_noun}
         - {slot: divide, cat: whole_partition_verb, past_participle: true}
         - {lit: into}
         - {slot: parts, cat: partition_component_measure, counted: true, class_only: true}

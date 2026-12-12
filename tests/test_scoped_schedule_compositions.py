@@ -349,8 +349,8 @@ def test_closed_source_partitions_keep_original_relative_and_unassigned_bases(re
 
 
 def test_financial_source_partition_and_simplified_separate_statements(reg):
-    text = ('Nora needs to earn 120 dollars. Nora receives from donations and grants. '
-            'Nora receives from sales and fees. Nora earned a quarter of the money from donations. '
+    text = ('Nora needs to earn 120 dollars. Nora receives money from donations and grants. '
+            'Nora receives money from sales and fees. Nora earned a quarter of the money from donations. '
             'Nora earned twice that amount from sales. Fees accounted for half of the remaining money. '
             'How many dollars did Nora earn from grants?')
     number(reg, text, 15)

@@ -16,7 +16,7 @@ templates:
       match:
         sentence:
           - {slot: partitive, cat: batch_partitive_preposition, at_start: true}
-          - {slot: batch, cat: ownable_quantity_object, counted: true, qualified: true, qualifier_cat: batch_order, value_min: 1}
+          - {slot: batch, cat: ownable_quantity_object, counted: true, qualified: true, qualifier_cat: batch_order, referential: true, blocks_skipped: indefinite_article, value_min: 1}
           - {slot: who, type: entity, common_noun_cat: quantity_event_participant, referential: true}
           - {parameter: accomplishment}
           - {slot: verb, cat: quantity_ask_verb, finite_form: {parameter: finite}, bare_form: {parameter: bare}}

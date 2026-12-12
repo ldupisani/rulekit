@@ -435,7 +435,7 @@ variants:
 - {id: arithmetic/participant-on-source-inventory, template: source-inventory, arguments: {activity_frame: {
         category: on_source_activity, link: [{slot: source_prep, cat: on_source_preposition}]}}}
 - {id: arithmetic/participant-from-source-inventory, template: source-inventory, arguments: {activity_frame: {
-        category: financial_source_activity, link: [{slot: source_prep, cat: from_source_preposition}]}}}
+        category: financial_source_activity, link: [{slot: resource_obj, cat: uncountable_currency_noun, uncounted: true, bare: true}, {slot: source_prep, cat: from_source_preposition}]}}}
 - id: arithmetic/seasonal-source-inventory
   template: source-inventory
   arguments:
@@ -462,6 +462,10 @@ variants:
     activity_frame:
       category: financial_source_activity
       link:
+      - slot: resource_obj
+        cat: uncountable_currency_noun
+        uncounted: true
+        bare: true
       - slot: source_prep
         cat: from_source_preposition
 - id: arithmetic/boundary-source-inventory
@@ -505,6 +509,10 @@ variants:
     activity_frame:
       category: financial_source_activity
       link:
+      - slot: resource_obj
+        cat: uncountable_currency_noun
+        uncounted: true
+        bare: true
       - slot: source_prep
         cat: from_source_preposition
 - id: arithmetic/observed-remainder-contribution

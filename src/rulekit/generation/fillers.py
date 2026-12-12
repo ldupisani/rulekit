@@ -480,6 +480,7 @@ def _where_blocker(rule: PatternRule) -> list[str]:
             or pred.unbound_requires_category is not None
             or pred.distinct_attribute is not None
             or pred.smaller_unit is not None
+            or pred.less_than is not None
             or pred.bound_requires_form is not None
             or pred.polarity_compatible is not None
             or pred.proportional_delta_compatible is not None
@@ -1444,7 +1445,24 @@ def _qualify_domain(
                     value=filler.value,
                 )
             )
-            if token.blocks_skipped != "article":
+            if token.blocks_skipped == "definite_article":
+                if filler.surface[:1].isalpha():
+                    indef = _expected_indefinite_article(filler, reg)
+                    if indef is not None:
+                        referential.append(
+                            _Filler(
+                                surface=f"{indef} {filler.surface}",
+                                identity=filler.identity,
+                                owner=filler.owner,
+                                number=filler.number,
+                                label=filler.label,
+                                qualifier=filler.qualifier,
+                                reference_form="definite",
+                                kind=filler.kind,
+                                value=filler.value,
+                            )
+                        )
+            elif token.blocks_skipped != "article":
                 referential.extend(
                     _Filler(
                         surface=f"{article} {filler.surface}",

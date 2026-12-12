@@ -8,7 +8,7 @@ templates:
         - {slot: subject, cat: anaphoric_person_subject}
         - {slot: work, cat: scheduled_activity_verb, finite_form: true}
         - {lit: for, consume_skipped: true}
-        - {slot: threshold, cat: duration_measure, counted: true, bare: true}
+        - {slot: threshold, cat: duration_measure, counted: true, bare: true, value_positive: true}
         - {lit: a, consume_skipped: true}
         - {slot: period, cat: duration_measure, uncounted: true, bare: true}
         references: {subject: who}
@@ -21,7 +21,7 @@ templates:
       receipt:
       - {slot: get, cat: periodic_income_verb, finite_form: true}
       amount: &modified_amount
-      - {slot: rate, cat: currency_unit, counted: true, class_only: true, qualified: true, qualifier_cat: supplemental_amount_attribute, all_qualifiers: true, referential: true}
+      - {slot: rate, cat: currency_unit, counted: true, value_positive: true, class_only: true, qualified: true, qualifier_cat: supplemental_amount_attribute, all_qualifiers: true, referential: true, blocks_skipped: definite_article}
       pricing: &excess_pricing
         phrase:
         - {lit: for, consume_skipped: true}
@@ -49,7 +49,7 @@ templates:
         sentence:
         - &participant {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
         - {slot: earn, cat: threshold_tariff_verb, finite_form: true}
-        - {slot: base, cat: currency_unit, counted: true, bare: true}
+        - {slot: base, cat: currency_unit, counted: true, bare: true, value_positive: true}
         - {parameter: schedule.phrase}
         - {parameter: link}
         - {parameter: receipt}

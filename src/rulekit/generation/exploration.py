@@ -12,7 +12,7 @@ import random
 import uuid
 from collections import Counter, OrderedDict, defaultdict
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from threading import RLock
@@ -878,6 +878,59 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
             allowed = same_lemma_allowed.get(slot_name)
             return allowed is None or filler.identity in allowed
 
+        less_than_pairs = tuple(
+            (pred.less_than[0], pred.less_than[1])
+            for pred in rule.where
+            if pred.less_than is not None
+        )
+        less_than_slots = {
+            name for pair in less_than_pairs for name in pair
+        }
+
+        def _probe_order_value(item: Any) -> float | None:
+            if item.value is not None:
+                return float(item.value)
+            for key in (item.qualifier, item.identity, item.surface.casefold()):
+                if key:
+                    idx = project.registry.attrs.get(key, {}).get("ordinal_index")
+                    if isinstance(idx, (int, float)):
+                        return float(idx)
+            return None
+
+        less_than_bounds: dict[str, tuple[float | None, float | None]] = {}
+        for left_slot, right_slot in less_than_pairs:
+            if left_slot in required_slots and right_slot in required_slots:
+                left_vals = [
+                    v for cand in _domain(tokens_by_slot[left_slot], project.registry, fixtures)
+                    if (v := _probe_order_value(cand)) is not None
+                ] if left_slot in tokens_by_slot else []
+                right_vals = [
+                    v for cand in _domain(tokens_by_slot[right_slot], project.registry, fixtures)
+                    if (v := _probe_order_value(cand)) is not None
+                ] if right_slot in tokens_by_slot else []
+                if right_vals:
+                    lo, hi = less_than_bounds.get(left_slot, (None, None))
+                    max_r = max(right_vals)
+                    less_than_bounds[left_slot] = (lo, max_r if hi is None else min(hi, max_r))
+                if left_vals:
+                    lo, hi = less_than_bounds.get(right_slot, (None, None))
+                    min_l = min(left_vals)
+                    less_than_bounds[right_slot] = (min_l if lo is None else max(lo, min_l), hi)
+
+        def less_than_extends(slot_name: str, filler: Any) -> bool:
+            bounds = less_than_bounds.get(slot_name)
+            if bounds is None:
+                return True
+            val = _probe_order_value(filler)
+            if val is None:
+                return False
+            lo, hi = bounds
+            if lo is not None and not (val > lo):
+                return False
+            if hi is not None and not (val < hi):
+                return False
+            return True
+
         def preceding_possessive_state(idx: int) -> tuple[bool, bool]:
             if idx <= 0:
                 return False, False
@@ -935,11 +988,30 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
             bound_cat = token.slot in bound_cat_slots
             num_compat = token.slot in number_slots
             same_lem = token.slot in same_lemma_slots
+            lt_compat = token.slot in less_than_slots
             needs_ref_filter = bool(token.referential)
             can_be_poss, must_be_poss = (
-                preceding_possessive_state(token_index) if needs_ref_filter else (False, False)
+                preceding_possessive_state(token_index)
+                if (needs_ref_filter or token.possessed)
+                else (False, False)
             )
-            if not (absent_categories or exclusions or measure or membership or selectional or partitive or attr_compat or mod_host or bound_cat or num_compat or same_lem or needs_ref_filter):
+            if token.possessed and must_be_poss:
+                # Mirror constraints.py: when a possessive determiner unconditionally
+                # precedes a possessed noun slot, only the bare head surface is realized.
+                domain = tuple(
+                    replace(
+                        filler,
+                        surface=(
+                            project.registry.singular_to_plural.get(
+                                filler.identity, filler.identity
+                            )
+                            if filler.number == "plural"
+                            else filler.identity
+                        ),
+                    )
+                    for filler in domain
+                )
+            if not (absent_categories or exclusions or measure or membership or selectional or partitive or attr_compat or mod_host or bound_cat or num_compat or same_lem or lt_compat or needs_ref_filter):
                 # Hold the domain alongside its grouping so an evicted list's
                 # identity cannot be reused during this build.
                 key = id(domain)
@@ -964,6 +1036,7 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
                     and (not bound_cat or bound_category_ok(token.slot, filler))
                     and (not num_compat or number_assignment_extends(token.slot, filler))
                     and (not same_lem or same_lemma_extends(token.slot, filler))
+                    and (not lt_compat or less_than_extends(token.slot, filler))
                     and (not needs_ref_filter or reference_form_reachable(token, filler, can_be_poss, must_be_poss))
                 )
             catalog_entries.extend(

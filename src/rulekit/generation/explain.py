@@ -622,6 +622,7 @@ _WHERE_FIELDS = (
     "unbound_requires_category",
     "distinct_attribute",
     "smaller_unit",
+    "less_than",
     "bound_requires_form",
     "polarity_compatible",
     "proportional_delta_compatible",
@@ -673,6 +674,9 @@ def _where_expression(rule: PatternRule, index: int) -> tuple[str, tuple[str, ..
     elif kind == "smaller_unit":
         names = tuple(value)
         rendered = f"smaller={value[0]!r}, larger={value[1]!r}"
+    elif kind == "less_than":
+        names = tuple(value)
+        rendered = f"left={value[0]!r}, right={value[1]!r}"
     elif kind == "unbound_requires_category":
         names = (value.unbound, value.slot)
         rendered = f"unbound={value.unbound!r}, slot={value.slot!r}, cat={value.cat!r}"
@@ -839,6 +843,11 @@ def _where_reason(
         return (
             f"{pred.smaller_unit[0]!r} converted strictly within "
             f"{pred.smaller_unit[1]!r} via pack unit conversions"
+        )
+    if pred.less_than is not None:
+        return (
+            f"{pred.less_than[0]!r} was strictly less than "
+            f"{pred.less_than[1]!r}"
         )
     if pred.unbound_requires_category is not None:
         req = pred.unbound_requires_category

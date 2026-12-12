@@ -106,12 +106,13 @@ rules:
     sentence:
     - {slot: title, type: name, at_start: true}
     - {slot: be, cat: singular_copula}
-    - {slot: time, cat: duration_measure, counted: true, bare: true, value_positive: true}
+    - {slot: time, cat: playback_duration_unit, counted: true, bare: true, value_positive: true}
+    - opt: [{slot: long, cat: elapsed_extent_adjective}]
     - {lit: ., consume_skipped: true}
   satisfies:
     be: [subject]
-  consumes: [be, time]
-  disambiguates: [be, time]
+  consumes: [be, time, long]
+  disambiguates: [be, time, long]
   emits:
   - {fact: batch_evidence, kind: installment-duration, entity: '{title}', measure: '{time}', value: time, position: '{time.span_start}'}
 - id: arithmetic/relative-named-installment-duration

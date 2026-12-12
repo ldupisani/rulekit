@@ -8,7 +8,9 @@ templates:
       tail_emits: []
       numeric_slots: [span]
       extra_where: []
-      satisfaction: {dummy: [refers], infinitive: [object]}
+      references: {}
+      tail_disambiguates: []
+      satisfaction: {dummy: [refers], infinitive: [object], dest_prep: [object]}
     rule:
       phase: read
       description: >
@@ -21,16 +23,18 @@ templates:
           - {slot: dummy, cat: journey_expletive, at_start: true}
           - {slot: took, cat: duration_verb}
           - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true}
-          - {slot: span, cat: travel_duration_measure, counted: true}
+          - {slot: span, cat: travel_duration_measure, counted: true, value_positive: true}
           - {slot: infinitive, cat: infinitival_marker}
           - {parameter: mode_tokens}
-          - {lit: to}
+          - {slot: dest_prep, cat: locative_goal_preposition}
           - {slot: destination, cat: journey_destination, uncounted: true, bare: true, referential: true, bare_reference_category: bare_journey_destination, determinerless_category: determinerless_journey_destination}
           - {parameter: tail}
           - {lit: '.', consume_skipped: true}
       where: {parameter: extra_where}
+      references: {parameter: references}
       satisfies: {parameter: satisfaction}
       consumes: {parameter: numeric_slots}
+      disambiguates: [action, destination, {parameter: tail_disambiguates}]
       emits:
         - {fact: journey_leg, entity: '{who}', mode: {parameter: mode}, destination: '{destination}', value: span, unit: '{span}'}
         - {parameter: tail_emits}
@@ -82,41 +86,46 @@ variants:
         - {slot: owner, cat: third_person_animate_possessive_determiner}
         - {slot: vehicle, cat: journey_vehicle, uncounted: true, number: singular}
       mode: '{vehicle}'
-      satisfaction: {dummy: [refers], infinitive: [object], owner: [refers]}
+      references: {owner: who}
+      satisfaction: {dummy: [refers], infinitive: [object], dest_prep: [object]}
   - id: arithmetic/conjoined-journey-durations
     template: journey-duration
     arguments:
       extra_where: [{distinct: [action, vehicle2]}]
+      references: {owner2: who}
       tail: &vehicle_duration_tail
         - {lit: and}
-        - {slot: span2, cat: travel_duration_measure, counted: true}
+        - {slot: span2, cat: travel_duration_measure, counted: true, value_positive: true}
         - {slot: infinitive2, cat: infinitival_marker}
         - {slot: action2, cat: journey_vehicle_verb, bare_form: true}
         - {slot: owner2, cat: third_person_animate_possessive_determiner}
         - {slot: vehicle2, cat: journey_vehicle, uncounted: true, number: singular}
-        - {lit: to}
+        - {slot: dest_prep2, cat: locative_goal_preposition}
         - {slot: destination2, cat: journey_destination, uncounted: true, bare: true, referential: true, bare_reference_category: bare_journey_destination, determinerless_category: determinerless_journey_destination}
       tail_emits:
         - {fact: journey_leg, entity: '{who}', mode: '{vehicle2}', destination: '{destination2}', value: span2, unit: '{span2}'}
       numeric_slots: [span, span2]
-      satisfaction: {dummy: [refers], infinitive: [object], infinitive2: [object], owner2: [refers]}
+      tail_disambiguates: [action2, destination2]
+      satisfaction: {dummy: [refers], infinitive: [object], dest_prep: [object], infinitive2: [object], dest_prep2: [object]}
   - id: arithmetic/conjoined-vehicle-journey-durations
     template: journey-duration
     arguments:
       extra_where: [{distinct: [vehicle, action2]}]
+      references: {owner: who}
       mode_tokens: *vehicle_infinitive
       mode: '{vehicle}'
       tail:
         - {lit: and}
-        - {slot: span2, cat: travel_duration_measure, counted: true}
+        - {slot: span2, cat: travel_duration_measure, counted: true, value_positive: true}
         - {slot: infinitive2, cat: infinitival_marker}
         - {slot: action2, cat: journey_activity_verb, bare_form: true}
-        - {lit: to}
+        - {slot: dest_prep2, cat: locative_goal_preposition}
         - {slot: destination2, cat: journey_destination, uncounted: true, bare: true, referential: true, bare_reference_category: bare_journey_destination, determinerless_category: determinerless_journey_destination}
       tail_emits:
         - {fact: journey_leg, entity: '{who}', mode: '{action2}', destination: '{destination2}', value: span2, unit: '{span2}'}
       numeric_slots: [span, span2]
-      satisfaction: {dummy: [refers], infinitive: [object], infinitive2: [object], owner: [refers]}
+      tail_disambiguates: [action2, destination2]
+      satisfaction: {dummy: [refers], infinitive: [object], dest_prep: [object], infinitive2: [object], dest_prep2: [object]}
   - id: arithmetic/return-journey-schedule
     template: return-journey
   - id: arithmetic/return-vehicle-journey-schedule

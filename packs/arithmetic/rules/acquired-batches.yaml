@@ -139,6 +139,12 @@ templates:
       - number_compatible:
         - who
         - acquire
+      - number_compatible:
+        - who
+        - realize
+      - same_category_membership:
+          slots: [acquire, realize, copula]
+          cat: past_tense_clause_verb
       - verb_roles_compatible:
           verb: acquire
           roles:
@@ -314,6 +320,12 @@ templates:
       - number_compatible:
         - who
         - acquire
+      - number_compatible:
+        - who
+        - realize
+      - same_category_membership:
+          slots: [acquire, realize, copula]
+          cat: past_tense_clause_verb
       - verb_roles_compatible:
           verb: acquire
           roles:

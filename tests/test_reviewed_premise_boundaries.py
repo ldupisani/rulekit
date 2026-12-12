@@ -3110,3 +3110,253 @@ def test_batch15_fixed_rules_boundaries_and_generation(reg) -> None:
             skipped_rule,
             wb_cand.sentence,
         )
+
+
+def test_batch16_fixed_rules_boundaries_and_generation(reg):
+    """Batch 16 reviewed-premise boundaries, skip probe, and strict regeneration."""
+    cases = [
+        (
+            "arithmetic/package-purchase-line",
+            "They order 5 barrels of oil for 30 pounds sterling per barrel.",
+            ["They order 5 barrels of charm for 30 pounds sterling per barrel."],
+        ),
+        (
+            "arithmetic/possessed-location-collection-context",
+            "The principal owns a school with seashells.",
+            ["The one-tenth has a festival with first names."],
+        ),
+        (
+            "arithmetic/bounded-process-rates",
+            "The file, 20 kilobytes in size, downloads at the rate of 7 kilobytes per second for the first 4 kilobytes, and then 9 kilobytes per second thereafter.",
+            [
+                "Song, 6 kilobytes in size, downloads at the rate of 7 kilobytes per workweek for first 36 kilobytes, and then 70 kilobytes per workweek thereafter.",
+                "The file, 6 kilobytes in size, downloads at the rate of 7 kilobytes per second for the first 36 kilobytes, and then 9 kilobytes per second thereafter.",
+            ],
+        ),
+        (
+            "arithmetic/named-installment-duration",
+            "Aven is 14 minutes long.",
+            ["Aven is 14 workweeks."],
+        ),
+        (
+            "arithmetic/partitioned-activity-opening",
+            "The magician finishes the test split into 2 pieces.",
+            ["The magician finishes test split into 2 pieces."],
+        ),
+        (
+            "arithmetic/conjoined-journey-durations",
+            "It took John 5 minutes to walk to work and 7 days to ride his boat to the office.",
+            ["It took John 0 minutes to walk to work and 7 days to ride her boat to the office."],
+        ),
+        (
+            "arithmetic/elliptic-relative-day-quantities",
+            "On Tuesday, eight ninths fewer than on Sunday, and on Thursday, 90 more outfits than on Sunday.",
+            ["On Tuesday, eight ninths younger than on Sunday, and on Thursday, 90 more outfits than on Sunday."],
+        ),
+        (
+            "arithmetic/path-gap-and-exit-word-word-reference11",
+            "After the first turn it drives a little further and at the second turn it immediately exits the tunnel.",
+            ["After the second turn it drives a little further and at the first turn it immediately exits the tunnel."],
+        ),
+        (
+            "arithmetic/ordered-batch-event-share",
+            "Of the first 40 models the tailor collected two-fifths of them.",
+            [
+                "Of first 40 crafts the duck met two-fifths of them.",
+                "Of the first 40 crafts the duck met two-fifths of them.",
+            ],
+        ),
+        (
+            "arithmetic/acquired-batch-counted-classify",
+            "The lion downloaded 20 files and again realized that two-fifths of those were irrelevant.",
+            [
+                "The lion downloaded 20 files and again realize that six sixths of those were irrelevant.",
+                "The lion downloaded 20 files and again realizes that two-fifths of those were irrelevant.",
+            ],
+        ),
+        (
+            "arithmetic/goal-desire-quantity",
+            "Dena wants to bake 13 cakes.",
+            ["Dena wants to bake 13 initial payments."],
+        ),
+        (
+            "arithmetic/order-purpose-context",
+            "The brunette ordered clothes for the restaurant.",
+            [
+                "The brunette order clothes for restaurant.",
+                "The brunette ordered clothes for restaurant.",
+            ],
+        ),
+        (
+            "arithmetic/fraction-of-personal-holding-spent",
+            "The friend used one-eighth of what she had for the mitten.",
+            ["The friend used one-eighth of what it had for the mitten."],
+        ),
+        (
+            "arithmetic/counted-single-package-unit-quote",
+            "1 serving of carrots costs £5.",
+            [
+                "1 serving of carrot costs £0 each.",
+                "1 serving of carrot costs £5.",
+                "1 serving of carrots costs £0.",
+            ],
+        ),
+        (
+            "arithmetic/measured-requirements-1",
+            "To make a pear together with other items the mom needs 80 cups of salt.",
+            [],
+        ),
+        (
+            "arithmetic/referential-stored-resource-loss-except-for",
+            "Their dog ate all the money in the savings except for £1.",
+            ["Their desktop eats all the money in the savings except for £1."],
+        ),
+        (
+            "arithmetic/group-entry-rejections-pair",
+            "The merchandiser denies one-fifth of 11 travelers from Bira and six ninths of 40 scientists from Bira.",
+            ["The merchandiser denies one-fifth 11 travelers from Bira and six ninths 40 scientists from Bira."],
+        ),
+        (
+            "arithmetic/fixed-block-with-excess-rate",
+            "The butcher earns $7 if he works for 8 months a year and receives an additional $70 for each month of overtime.",
+            [
+                "The butcher earns $7 if he works for 90 months a year and receives the additional $70 for each month of overtime.",
+                "The butcher earns $7 if he works for 90 months a year and receives an additional $70 for each month of overtime.",
+                "The butcher earns $7 if he works for 8 months a year and receives the additional $70 for each month of overtime.",
+            ],
+        ),
+        (
+            "arithmetic/dated-account-activity-relative",
+            "The cow sorted for 4 months during the previous year.",
+            [
+                "The cow sorted for 19 years during current second.",
+                "The cow sorted for 19 years during the previous second.",
+            ],
+        ),
+        (
+            "arithmetic/whole-sections-completed",
+            "Studying for his project, the clerk listened to 28 sections of the podcast before 8 o'clock.",
+            [
+                "Studying for his project, the clerk listened to 28 sections of podcast before 28 o'clock.",
+                "Studying for his project, the clerk listened to 28 sections of the podcast before 28 o'clock.",
+            ],
+        ),
+        (
+            "arithmetic/fractional-container-fill-with-departure",
+            "The partner filled them halfway and went to answer the phone.",
+            ["The partner filled them halfway and goes to answer the phone."],
+        ),
+        (
+            "arithmetic/participant-from-source-inventory",
+            "The dog-walker received money from the grant and the fee.",
+            ["The dog-walker received from the grant and the fee."],
+        ),
+        (
+            "arithmetic/sale-with-supplemental-receipt",
+            "Within 50 days, the father sold 13 poems and was given 14 additional cents from a coworker.",
+            [
+                "Within 50 days, the father sell 13 poems and was given 14 additional cents from coworker.",
+                "Within 50 days, the father sold 13 poems and was given 14 additional cents from coworker.",
+            ],
+        ),
+        (
+            "arithmetic/mixture-blending",
+            "The conveyor combines sugar water with a gas mixture in the drum.",
+            ["The conveyor combines sugar water with gas mixture in the drum."],
+        ),
+        (
+            "arithmetic/measured-output-input-requirement",
+            "12-quart vessels of oil use 20 litres of milk.",
+            [
+                "12-quart vessels of gem use 20 litres of crayon.",
+                "12-quart vessels of oil use 20 litres of crayon.",
+            ],
+        ),
+    ]
+    for rule_id, good, bads in cases:
+        assert rule_id in _matched_rules(good, reg), (rule_id, good)
+        for bad in bads:
+            assert rule_id not in _matched_rules(bad, reg), (rule_id, bad)
+
+    # Optional purpose prefix in measured-requirements-1 rejects bare singular count product / non-generic companion
+    good_req = solve("To make a pear together with other items the mom needs 80 cups of salt.", reg)
+    assert not good_req.document.gaps
+    assert any(
+        getattr(f, "product", None) == "pear"
+        for f in good_req.store.facts
+    )
+    for bad_req_sent in (
+        "To make pear together with other stationery the mom needs 80 cups of salt.",
+        "To make a pear together with other stationery the mom needs 80 cups of salt.",
+    ):
+        bad_req = solve(bad_req_sent, reg)
+        assert not any(
+            getattr(f, "product", None) == "pear"
+            for f in bad_req.store.facts
+        ), bad_req_sent
+
+    # Zero deficiencies on fixed pronoun/preposition obligation rules
+    for clean_sent in (
+        "Everything needs 14 tortillas except for 1 rebate which needs 1.",
+        "Their dog ate all the money in the savings except for £1.",
+        "It took John 70 weeks to bike to the office and 15 days to ride his scooter to work.",
+    ):
+        res = solve(clean_sent, reg)
+        assert not res.document.gaps, (clean_sent, res.document.gaps)
+
+    from rulekit.generation import generate_candidate
+
+    project = load_project(Path("projects/curated"))
+    for rule_id in (
+        "arithmetic/package-purchase-line",
+        "arithmetic/possessed-location-collection-context",
+        "arithmetic/bounded-process-rates",
+        "arithmetic/named-installment-duration",
+        "arithmetic/partitioned-activity-opening",
+        "arithmetic/conjoined-journey-durations",
+        "arithmetic/elliptic-relative-day-quantities",
+        "arithmetic/path-gap-and-exit-word-word-reference11",
+        "arithmetic/ordered-batch-event-share",
+        "arithmetic/acquired-batch-counted-classify",
+        "arithmetic/goal-desire-quantity",
+        "arithmetic/order-purpose-context",
+        "arithmetic/fraction-of-personal-holding-spent",
+        "arithmetic/counted-single-package-unit-quote",
+        "arithmetic/measured-requirements-1",
+        "arithmetic/referential-stored-resource-loss-except-for",
+        "arithmetic/group-entry-rejections-pair",
+        "arithmetic/fixed-block-with-excess-rate",
+        "arithmetic/dated-account-activity-relative",
+        "arithmetic/whole-sections-completed",
+        "arithmetic/fractional-container-fill-with-departure",
+        "arithmetic/participant-from-source-inventory",
+        "arithmetic/sale-with-supplemental-receipt",
+        "arithmetic/mixture-blending",
+        "arithmetic/measured-output-input-requirement",
+        "arithmetic/container-package-groups-totality-transfer",
+        "arithmetic/per-item-requirement-with-counted-exception",
+        "arithmetic/hypothetical-text-remove-from-ratio-elided",
+    ):
+        cand = generate_candidate(project, rule_id=rule_id, seed=101, generation_mode="strict")
+        assert cand.target_status == "matched", (rule_id, cand.sentence)
+        assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)
+
+    # Read-only exploration probe check for previously skipped possessed-after-possessive rule
+    from rulekit.generation.exploration import choose_exploration_target
+
+    sel = choose_exploration_target(
+        project,
+        rule_id="arithmetic/hypothetical-text-remove-from-ratio-elided",
+        seed=161220279,
+        objective="least_attempted_rule",
+    )
+    wb_cand = generate_candidate(
+        project,
+        rule_id=sel.rule_id,
+        seed=161220279,
+        locked_bindings=sel.locked_bindings,
+        generation_mode="strict",
+    )
+    assert wb_cand.target_status == "matched", wb_cand.sentence
+    assert not wb_cand.deficiencies, (wb_cand.deficiencies, wb_cand.sentence)
+

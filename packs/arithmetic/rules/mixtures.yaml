@@ -346,6 +346,8 @@ rules:
     - slot: source
       cat: mixture_substance
       uncounted: true
+      referential: true
+      bare_reference_category: mass_quantity_noun
     - opt:
       - lit: in
       - slot: holder
@@ -355,6 +357,8 @@ rules:
     - slot: other
       cat: mixture_substance
       uncounted: true
+      referential: true
+      bare_reference_category: mass_quantity_noun
     - opt:
       - lit: in
       - slot: other_holder

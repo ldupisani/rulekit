@@ -3470,13 +3470,13 @@ rules:
         - sentence:
             - {slot: context_holder, type: name, at_start: true}
             - {slot: context_verb, cat: acquire, finite_form: true}
-            - {slot: context_package_a, cat: sized_quantity_container, counted: true, qualified: true, qualifier_cat: size_attribute}
+            - {slot: context_package_a, cat: sized_quantity_container, counted: true, value_min: 2, qualified: true, qualifier_cat: size_attribute}
             - {slot: context_prep_a, cat: package_content_preposition}
-            - {slot: context_content_a, type: counted}
+            - {slot: context_content_a, type: counted, value_min: 1}
             - {lit: and}
-            - {slot: context_package_b, cat: sized_quantity_container, counted: true, qualified: true, qualifier_cat: size_attribute}
+            - {slot: context_package_b, cat: sized_quantity_container, counted: true, value_min: 2, qualified: true, qualifier_cat: size_attribute}
             - {slot: context_prep_b, cat: package_content_preposition}
-            - {slot: context_content_b, type: counted}
+            - {slot: context_content_b, type: counted, value_min: 1}
             - {lit: ".", consume_skipped: true}
           where:
             - number_compatible: [context_holder, context_verb]
@@ -3488,6 +3488,8 @@ rules:
         context_package_b: packages
         context_content_a: item
         context_content_b: item
+      target_category_membership_links:
+        - {context_slot: context_verb, target_slot: verb, cat: past_tense_clause_verb}
       required_fact_counts: {quantity: 5}
     question_assumption: true
     description: >
@@ -4730,12 +4732,12 @@ rules:
       about another owner's pantry remain distinct.
     match:
       sentence:
-        - {slot: owner, type: entity, referential: true, bare_reference_category: bare_entity_reference}
+        - {slot: owner, type: entity, common_noun_cat: collection_agent, referential: true, bare_reference_category: bare_entity_reference}
         - {slot: verb, cat: possession_state, finite_form: true}
         - {lit: [a, an], consume_skipped: true}
         - {slot: place, cat: quantity_location, number: singular}
         - {lit: with}
-        - {slot: item, type: plural}
+        - {slot: item, cat: containable_quantity_object, uncounted: true, number: plural}
     where:
       - number_compatible: [owner, verb]
       - slot_not_category: {slot: item, cat: many_incompatible_noun}

@@ -437,6 +437,9 @@ def _reference_form_allowed(
         return bool(
             possessive or token.generation_bare_reference
             or token.blocks_skipped == "article" and filler.number == "plural"
+            or token.blocks_skipped == "definite_article"
+            and filler.value is not None
+            and filler.surface[:1].isdigit()
             or token.bare_reference_category and any(
                 reg.word_in_category(form, token.bare_reference_category)
                 for form in (filler.identity, filler.qualifier) if form
@@ -1529,6 +1532,7 @@ def _allowed_fillers(
     partitive_pairs: tuple[tuple[str, str], ...] = (),
     distinct_attribute_requirements: tuple[tuple[tuple[str, ...], str], ...] = (),
     smaller_unit_pairs: tuple[tuple[str, str], ...] = (),
+    less_than_pairs: tuple[tuple[str, str], ...] = (),
     unbound_category_requirements: tuple[tuple[str, str, str], ...] = (),
     preceding_is_possessive: bool = False,
 ) -> list[_Filler]:
@@ -1670,7 +1674,7 @@ def _allowed_fillers(
         if not reference_bindings:
             return True
         from ..kernel.reference_bindings import (
-            _noun_referent_paradigm,
+            _noun_allowed_paradigms,
             anaphoric_forms_agree,
         )
         def value(name):
@@ -1701,20 +1705,20 @@ def _allowed_fillers(
                 candidate_numbers = tuple(target_form.referent_numbers)
             else:
                 candidate_numbers = (None,)
-            required_paradigm = (
+            allowed_paradigms = (
                 None
                 if target.kind == "name" or target_form is not None
-                else _noun_referent_paradigm(target.identity, reg)
+                else _noun_allowed_paradigms(target.identity, reg)
             )
             if forms and not any(
                 anaphoric_forms_agree(
-                    forms, num, reg, required_paradigm=required_paradigm
+                    forms, num, reg, allowed_paradigms=allowed_paradigms
                 )
                 for num in candidate_numbers
             ):
                 return False
             if token.slot == target_name and (
-                target_form is not None or required_paradigm is not None
+                target_form is not None or allowed_paradigms is not None
             ):
                 for source, target_slot in reference_bindings:
                     if target_slot != target_name or value(source) is not None:
@@ -1728,7 +1732,7 @@ def _allowed_fillers(
                                 [*forms, candidate.surface],
                                 num,
                                 reg,
-                                required_paradigm=required_paradigm,
+                                allowed_paradigms=allowed_paradigms,
                             )
                             for num in candidate_numbers
                         )
@@ -1934,6 +1938,8 @@ def _allowed_fillers(
                     )
                     if factor is None or factor <= 1.0:
                         return False
+                    if filler.value is not None and filler.value > factor:
+                        return False
                 elif (larger_token := tokens_by_slot.get(larger_slot)) is not None:
                     larger_domain = candidate_domain(larger_token)
                     if larger_domain and not any(
@@ -1944,6 +1950,7 @@ def _allowed_fillers(
                         )
                         is not None
                         and f > 1.0
+                        and (filler.value is None or filler.value <= f)
                         for cand in larger_domain
                     ):
                         return False
@@ -1955,6 +1962,53 @@ def _allowed_fillers(
                     )
                     if factor is None or factor <= 1.0:
                         return False
+                    if other.value is not None and other.value > factor:
+                        return False
+
+        if less_than_pairs:
+            def _filler_order_value(item: _Filler) -> float | None:
+                if item.value is not None:
+                    return float(item.value)
+                for key in (item.qualifier, item.identity, item.surface.casefold()):
+                    if key:
+                        idx = reg.attrs.get(key, {}).get("ordinal_index")
+                        if isinstance(idx, (int, float)):
+                            return float(idx)
+                return None
+
+            for left_slot, right_slot in less_than_pairs:
+                if token.slot == left_slot:
+                    left_val = _filler_order_value(filler)
+                    if left_val is None:
+                        return False
+                    other = known_filler(right_slot)
+                    if other is not None:
+                        right_val = _filler_order_value(other)
+                        if right_val is None or not (left_val < right_val):
+                            return False
+                    elif (right_token := tokens_by_slot.get(right_slot)) is not None:
+                        right_vals = [
+                            v for cand in candidate_domain(right_token)
+                            if (v := _filler_order_value(cand)) is not None
+                        ]
+                        if right_vals and not any(left_val < v for v in right_vals):
+                            return False
+                elif token.slot == right_slot:
+                    right_val = _filler_order_value(filler)
+                    if right_val is None:
+                        return False
+                    other = known_filler(left_slot)
+                    if other is not None:
+                        left_val = _filler_order_value(other)
+                        if left_val is None or not (left_val < right_val):
+                            return False
+                    elif (left_token := tokens_by_slot.get(left_slot)) is not None:
+                        left_vals = [
+                            v for cand in candidate_domain(left_token)
+                            if (v := _filler_order_value(cand)) is not None
+                        ]
+                        if left_vals and not any(v < right_val for v in left_vals):
+                            return False
 
         for group in category_nonoverlap_groups:
             if token.slot not in group:

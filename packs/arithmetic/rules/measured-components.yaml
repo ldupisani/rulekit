@@ -270,12 +270,14 @@ rules:
     - opt:
       - {lit: to}
       - {slot: make, cat: component_production_verb, bare_form: true}
-      - {slot: product, cat: component_product, bare: true, uncounted: true}
+      - {slot: product, cat: component_product, bare: true, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun}
       - opt:
         - {lit: together}
         - {lit: with}
-        - {slot: other, cat: purchase_collection_noun, qualified: true, qualifier_cat:
-            component_miscellaneous_descriptor, uncounted: true}
+        - {slot: other, cat: generic_purchase_collection_noun, qualified: true, qualifier_cat:
+            component_miscellaneous_descriptor, uncounted: true, referential: true,
+            generation_all_numbers: true, bare_reference_category: mass_purchase_collection_noun,
+            blocks_skipped: article}
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
     - {slot: need, cat: component_requirement_verb, finite_form: true}
     - {slot: unit0, cat: component_measure, bare: true, counted: true}
@@ -308,12 +310,14 @@ rules:
     - opt:
       - {lit: to}
       - {slot: make, cat: component_production_verb, bare_form: true}
-      - {slot: product, cat: component_product, bare: true, uncounted: true}
+      - {slot: product, cat: component_product, bare: true, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun}
       - opt:
         - {lit: together}
         - {lit: with}
-        - {slot: other, cat: purchase_collection_noun, qualified: true, qualifier_cat:
-            component_miscellaneous_descriptor, uncounted: true}
+        - {slot: other, cat: generic_purchase_collection_noun, qualified: true, qualifier_cat:
+            component_miscellaneous_descriptor, uncounted: true, referential: true,
+            generation_all_numbers: true, bare_reference_category: mass_purchase_collection_noun,
+            blocks_skipped: article}
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
     - {slot: need, cat: component_requirement_verb, finite_form: true}
     - {slot: unit0, cat: component_measure, bare: true, counted: true}
@@ -360,12 +364,14 @@ rules:
     - opt:
       - {lit: to}
       - {slot: make, cat: component_production_verb, bare_form: true}
-      - {slot: product, cat: component_product, bare: true, uncounted: true}
+      - {slot: product, cat: component_product, bare: true, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun}
       - opt:
         - {lit: together}
         - {lit: with}
-        - {slot: other, cat: purchase_collection_noun, qualified: true, qualifier_cat:
-            component_miscellaneous_descriptor, uncounted: true}
+        - {slot: other, cat: generic_purchase_collection_noun, qualified: true, qualifier_cat:
+            component_miscellaneous_descriptor, uncounted: true, referential: true,
+            generation_all_numbers: true, bare_reference_category: mass_purchase_collection_noun,
+            blocks_skipped: article}
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
     - {slot: need, cat: component_requirement_verb, finite_form: true}
     - {slot: unit0, cat: component_measure, bare: true, counted: true}

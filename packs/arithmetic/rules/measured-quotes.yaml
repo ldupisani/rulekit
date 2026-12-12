@@ -156,13 +156,19 @@ rules:
       cat: purchase_item
       uncounted: true
       bare: true
+      referential: true
+      generation_all_numbers: true
+      bare_reference_category: mass_quantity_noun
     - lit: for
       consume_skipped: true
     - slot: site
       cat: purchase_context_site
       uncounted: true
+      referential: true
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [who, act]
   emits:
   - fact: batch_evidence
     kind: order-purpose

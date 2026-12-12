@@ -203,7 +203,10 @@ variants:
         - {slot: store, cat: resource_store, uncounted: true, bare: true, referential: true, blocks_skipped: indefinite_article}
       marker: referential-store
       container: '{store}'
-      agreement: [{number_compatible: [actor, loss]}]
+      satisfaction: {actor_owner: [refers]}
+      agreement:
+        - {number_compatible: [actor, loss]}
+        - {verb_roles_compatible: {verb: loss, roles: {actor: [actor]}, allow_proper_name: [actor]}}
   - id: arithmetic/referential-stored-resource-loss-except-for
     template: stored-resource-loss
     arguments:
@@ -215,7 +218,10 @@ variants:
         - {slot: store, cat: resource_store, uncounted: true, bare: true, referential: true, blocks_skipped: indefinite_article}
       marker: referential-store
       container: '{store}'
-      agreement: [{number_compatible: [actor, loss]}]
+      satisfaction: {actor_owner: [refers]}
+      agreement:
+        - {number_compatible: [actor, loss]}
+        - {verb_roles_compatible: {verb: loss, roles: {actor: [actor]}, allow_proper_name: [actor]}}
       exception: [{lit: except}, {lit: for}]
 asks:
   - id: ask/stored-resource-loss

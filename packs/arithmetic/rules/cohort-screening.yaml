@@ -3,6 +3,7 @@ templates:
   named-group-rejections:
     parameters:
       continuation: []
+      extra_where: []
       extra_quantities: []
       extra_senses: []
       extra_evidence: []
@@ -15,7 +16,7 @@ templates:
         - {slot: denied, cat: entry_denial_action, finite_form: true}
         - {slot: fraction1, type: fraction, fraction_positive: true, fraction_within_whole: true}
         - opt:
-          - {lit: of, consume_skipped: true}
+          - {slot: of1, cat: partitive_of_preposition}
         - {slot: group1, cat: cohort_member, counted: true, value_min: 1, bare: true}
         - {lit: from, consume_skipped: true}
         - {slot: source1, type: name}
@@ -23,6 +24,8 @@ templates:
         - {lit: ., consume_skipped: true}
       where:
       - number_compatible: [who, denied]
+      - unbound_requires_category: {unbound: of1, slot: fraction1, cat: bare_pre_determiner_fraction}
+      - {parameter: extra_where}
       satisfies:
         denied: [subject]
       consumes:
@@ -47,10 +50,12 @@ variants:
     - {lit: and, consume_skipped: true}
     - {slot: fraction2, type: fraction, fraction_positive: true, fraction_within_whole: true}
     - opt:
-      - {lit: of, consume_skipped: true}
+      - {slot: of2, cat: partitive_of_preposition}
     - {slot: group2, cat: cohort_member, counted: true, value_min: 1, bare: true}
     - {lit: from, consume_skipped: true}
     - {slot: source2, type: name}
+    extra_where:
+    - unbound_requires_category: {unbound: of2, slot: fraction2, cat: bare_pre_determiner_fraction}
     extra_quantities: [fraction2, group2]
     extra_senses: [group2]
     extra_evidence:
@@ -63,7 +68,7 @@ variants:
     - {lit: ',', consume_skipped: true}
     - {slot: fraction2, type: fraction, fraction_positive: true, fraction_within_whole: true}
     - opt:
-      - {lit: of, consume_skipped: true}
+      - {slot: of2, cat: partitive_of_preposition}
     - {slot: group2, cat: cohort_member, counted: true, value_min: 1, bare: true}
     - {lit: from, consume_skipped: true}
     - {slot: source2, type: name}
@@ -72,10 +77,13 @@ variants:
     - {lit: and, consume_skipped: true}
     - {slot: fraction3, type: fraction, fraction_positive: true, fraction_within_whole: true}
     - opt:
-      - {lit: of, consume_skipped: true}
-    - {slot: group3, cat: cohort_member, counted: true, bare: true}
+      - {slot: of3, cat: partitive_of_preposition}
+    - {slot: group3, cat: cohort_member, counted: true, value_min: 1, bare: true}
     - {lit: from, consume_skipped: true}
     - {slot: source3, type: name}
+    extra_where:
+    - unbound_requires_category: {unbound: of2, slot: fraction2, cat: bare_pre_determiner_fraction}
+    - unbound_requires_category: {unbound: of3, slot: fraction3, cat: bare_pre_determiner_fraction}
     extra_quantities: [fraction2, group2, fraction3, group3]
     extra_senses: [group2, group3]
     extra_evidence:
