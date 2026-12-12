@@ -224,7 +224,7 @@ templates:
               singular}
           - {slot: verb, cat: container_content_state_verb, finite_form: true}
           - {parameter: comparison.tokens}
-          - {slot: item, type: plural}
+          - {slot: item, cat: containable_quantity_object, uncounted: true, number: plural}
           - {parameter: comparison.join}
           - {slot: previous, cat: sequence_carrier, qualified: true, qualifier_cat: sequence_previous_descriptor, number:
               singular, referential: true}

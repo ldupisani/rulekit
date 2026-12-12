@@ -3,6 +3,9 @@ categories:
   award_receipt_action: {parent: verb}
   award_source: {parent: noun}
   assessed_charge: {parent: noun}
+  bare_assessed_charge:
+    parent: assessed_charge
+    notes: Uncountable charge nouns ('tax') licensed bare after 'for' ('for tax'), unlike singular count charges ('for processing fee').
   monetary_amount_head:
     parent: noun
     includes: [resource_budget_noun]
@@ -99,7 +102,8 @@ adposition_roles:
 members:
   award_receipt_action: [win, wins, won, receive, receives, received]
   award_source: [lottery, contest, tournament]
-  assessed_charge: [tax, fee, processing fee]
+  assessed_charge: [fee, processing fee]
+  bare_assessed_charge: [tax]
   purchasable_activity: [rental]
   activity_account_participation: [have, has, had, share, shares, shared]
   purchase_transaction_verb: [buy, buys, bought, purchase, purchases, purchased]

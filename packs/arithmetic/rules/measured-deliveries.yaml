@@ -136,6 +136,7 @@ rules:
       - {lit: at, consume_skipped: true}
       - {slot: time, cat: delivery_arrival_time, uncounted: true, bare: true}
     - {lit: ., consume_skipped: true}
+  where: [{number_compatible: [shipment, arrive]}]
   satisfies:
     arrive: [subject]
   consumes: [marker, shipment, arrive, time]

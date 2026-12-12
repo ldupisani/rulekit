@@ -123,8 +123,9 @@ rules:
       qualified: true
       qualifier_cat: holder_ordinal
       uncounted: true
+      referential: true
     - slot: have
-      cat: possession_state
+      cat: plain_have_state
       finite_form: true
     - slot: stations
       cat: local_yield_station

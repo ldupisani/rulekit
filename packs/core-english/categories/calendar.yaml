@@ -253,6 +253,7 @@ members:
   - eliminated
   - enrolled
   - erased
+  - evaporated
   - finished
   - flew
   - found
@@ -270,6 +271,8 @@ members:
   - kept
   - killed
   - knocked
+  - leaked
+  - left
   - loaded
   - lost
   - made

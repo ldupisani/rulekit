@@ -47,14 +47,19 @@ the supplied question's general capability.
    relevant ambiguity/decline boundaries. Keep benchmark prose out of tests.
 3. After implementation, review every new or changed rule for unnecessary
    specificity: its ID, file placement, category gates, facts and consumer.
-   Apply the [literal review](docs/methodology.md#reviewing-literals) to its match tokens.
+   Apply the [literal review](docs/methodology.md#reviewing-literals) to its match tokens
+   and the [negative-exclusion review](docs/methodology.md#reviewing-negative-category-exclusions)
+   before using `slot_not_category`.
    Name the general language/reasoning capability, reuse existing machinery,
    and keep domain vocabulary in subcategories. For domain-neutral behavior,
    verify invented examples from at least two distinct contexts, plus cases
    where broadening would infer an unstated relationship. Fix avoidable
    example-specific restrictions before reporting completion; explain any
    domain restriction that remains necessary.
-4. Run focused affected tests, the curated suite, and relevant lint. Expand
+4. Run focused affected tests, the curated suite, and relevant lint. Verify
+   [clean generation](docs/methodology.md#verifying-clean-generation) for every
+   new or changed rule, and use the MCP explore tools when adding or changing
+   lexicon entries. Expand
    validation according to the change's reach: shared kernel changes warrant
    the full synthetic suite and relevant DEV regression comparisons. Do not
    automatically run every corpus gate or repeat unchanged gates.

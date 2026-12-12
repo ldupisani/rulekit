@@ -10,6 +10,7 @@ templates:
         - attribute_compatible: {attribute: attribute, noun: item}
         - attribute_compatible: {attribute: detail, noun: item}
         - distinct: [attribute, detail]
+        - distinct_attribute: {slots: [attribute, detail], attr: attribute_dimension}
       kind: subset-nested-attribute-share
     rule:
       description: State the share with a parent attribute and the share within it with a second attribute.
@@ -78,6 +79,7 @@ templates:
       obligations: {item: [quantifies], be: [subject], both: [collection]}
       guards:
       - distinct: [first, second]
+      - distinct_attribute: {slots: [first, second], attr: attribute_dimension}
       - attribute_compatible: {attribute: first, noun: item}
       - attribute_compatible: {attribute: second, noun: item}
     rule:

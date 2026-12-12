@@ -15,7 +15,7 @@ templates:
         - opt:
           - {lit: to}
           - {slot: make, cat: component_production_verb, bare_form: true}
-          - {slot: product, cat: component_product, bare: true, uncounted: true, referential: true}
+          - {slot: product, cat: component_product, bare: true, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun}
           - opt:
             - {lit: together}
             - {lit: with}
@@ -75,7 +75,7 @@ templates:
         - opt:
           - {lit: to}
           - {slot: make, cat: component_production_verb, bare_form: true}
-          - {slot: product, cat: component_product, bare: true, uncounted: true}
+          - {slot: product, cat: component_product, bare: true, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun}
           - opt:
             - {lit: together}
             - {lit: with}
@@ -149,7 +149,7 @@ templates:
         - opt:
           - {lit: to}
           - {slot: make, cat: component_production_verb, bare_form: true}
-          - {slot: product, cat: component_product, bare: true, uncounted: true}
+          - {slot: product, cat: component_product, bare: true, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun}
           - opt:
             - {lit: together}
             - {lit: with}

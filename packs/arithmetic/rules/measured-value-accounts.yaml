@@ -292,6 +292,7 @@ templates:
       where:
       - number_compatible: [who, bring]
       - number_compatible: [who, leave]
+      - same_category_membership: {slots: [bring, leave], cat: past_tense_clause_verb}
       - same_lemma: [start, end]
       emits:
       - fact: batch_evidence

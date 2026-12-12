@@ -5,6 +5,7 @@ categories:
     parent: inventory_item
   book_topic:
     parent: intrinsic_attribute
+    attrs: {attribute_dimension: 4}
 members:
   media_channel: [television, tv]
   book:

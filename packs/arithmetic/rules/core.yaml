@@ -2404,7 +2404,7 @@ rules:
         - {lit: than}
         - {slot: k, type: nonunit_multiplier}
         - {lit: the, consume_skipped: true}
-        - {slot: frame, cat: count_aggregate_noun}
+        - {slot: frame, cat: countable_aggregate_noun}
         - {lit: of}
         - {slot: item, type: plural}
         - opt:
@@ -3857,6 +3857,7 @@ rules:
       - slot_not_category: {slot: item, cat: existential_incompatible_noun}
       - slot_not_category: {slot: item, cat: many_incompatible_noun}
       - bound_requires_category: {bound: p, slot: agg, cat: prepositional_group_total_marker}
+    satisfies: {verb: [subject]}
     consumes: [item]
     emits:
       - fact: group_total
@@ -4131,6 +4132,7 @@ rules:
         - {slot: item, type: counted}
     where:
       - same_number: [verb, item]
+      - slot_not_category: {slot: agg, cat: prepositional_group_total_marker}
     satisfies: {verb: [subject]}
     consumes: [item]
     emits:
@@ -5595,6 +5597,10 @@ rules:
       - bound_requires_category: {bound: goal_prep, slot: verb, cat: arrival_motion_verb}
       - bound_requires_category: {bound: goal_prep, slot: item, cat: spatial_reference_noun}
       - category_requires_bound: {slot: verb, cat: arrival_motion_verb, bound: goal_prep}
+      - verb_roles_compatible:
+          verb: verb
+          roles:
+            theme: [item]
     consumes: [item]
     emits:
       - fact: goal

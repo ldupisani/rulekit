@@ -518,6 +518,165 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
             for _, token, optional_ancestors in leaves
             if token.slot is not None and not optional_ancestors
         }
+        slot_optional_ancestors = {
+            token.slot: set(optional_ancestors)
+            for _, token, optional_ancestors in leaves
+            if token.slot is not None
+        }
+
+        def _partner_active(slot_name: str, partner_name: str) -> bool:
+            if partner_name in required_slots:
+                return True
+            partner_anc = slot_optional_ancestors.get(partner_name)
+            slot_anc = slot_optional_ancestors.get(slot_name)
+            return bool(partner_anc and slot_anc and partner_anc <= slot_anc)
+
+        reg = project.registry
+        attr_compat_keys = set(reg.attribute_compatibility)
+        mod_host_keys = set(reg.modifier_host_compatibility)
+
+        def _word_ancestors(identity: str) -> set[str]:
+            return {
+                cat
+                for direct in reg.word_categories.get(identity, ())
+                for cat in reg.cat_ancestors(direct)
+            }
+
+        attribute_requirements = tuple(
+            pred.attribute_compatible
+            for pred in rule.where
+            if pred.attribute_compatible is not None
+        )
+        attribute_slots = {
+            slot
+            for compat in attribute_requirements
+            for slot in (compat.attribute, compat.noun)
+        }
+        attribute_identity_domains = {
+            name: tuple(
+                dict.fromkeys(
+                    cand.identity
+                    for cand in _domain(tokens_by_slot[name], reg, fixtures)
+                    if _outside_categories(cand, absent_categories, reg)
+                    and _outside_slot_categories(
+                        cand, name, slot_category_exclusions, reg
+                    )
+                )
+            )
+            for name in attribute_slots
+            if name in tokens_by_slot
+        }
+        attribute_domain_ancestors = {
+            name: {
+                cat
+                for identity in ids
+                for direct in reg.word_categories.get(identity, ())
+                for cat in reg.cat_ancestors(direct)
+            }
+            for name, ids in attribute_identity_domains.items()
+        }
+        attribute_has_undeclared = {
+            name: any(
+                not (_word_ancestors(identity) & attr_compat_keys)
+                for identity in ids
+            )
+            for name, ids in attribute_identity_domains.items()
+        }
+        attr_allowed_noun_cats = [
+            {
+                nc
+                for ac in (
+                    attribute_domain_ancestors.get(compat.attribute, set())
+                    & attr_compat_keys
+                )
+                for nc in reg.attribute_compatibility[ac]
+            }
+            for compat in attribute_requirements
+        ]
+        attr_allowed_attr_cats = [
+            {
+                ac
+                for ac, ncs in reg.attribute_compatibility.items()
+                if any(
+                    nc in attribute_domain_ancestors.get(compat.noun, set())
+                    for nc in ncs
+                )
+            }
+            for compat in attribute_requirements
+        ]
+
+        def attribute_assignment_extends(slot_name: str, filler: Any) -> bool:
+            ancs = _word_ancestors(filler.identity)
+            for idx, compat in enumerate(attribute_requirements):
+                if (
+                    slot_name == compat.attribute
+                    and _partner_active(slot_name, compat.noun)
+                    and compat.noun in attribute_domain_ancestors
+                ):
+                    if compat.when_declared and not (ancs & attr_compat_keys):
+                        continue
+                    if not (ancs & attr_allowed_attr_cats[idx]):
+                        return False
+                elif (
+                    slot_name == compat.noun
+                    and _partner_active(slot_name, compat.attribute)
+                    and compat.attribute in attribute_domain_ancestors
+                ):
+                    if compat.when_declared and attribute_has_undeclared.get(
+                        compat.attribute, False
+                    ):
+                        continue
+                    if not (ancs & attr_allowed_noun_cats[idx]):
+                        return False
+            return True
+
+        modifier_host_requirements = tuple(
+            pred.modifier_host_compatible
+            for pred in rule.where
+            if pred.modifier_host_compatible is not None
+            and pred.modifier_host_compatible.host_type == "noun"
+            and pred.modifier_host_compatible.nominal_host is None
+        )
+        modifier_host_slots = {
+            compat.modifier for compat in modifier_host_requirements
+        }
+        modifier_host_ancestors = {
+            compat.host: {
+                cat
+                for cand in _domain(tokens_by_slot[compat.host], reg, fixtures)
+                if _outside_categories(cand, absent_categories, reg)
+                and _outside_slot_categories(
+                    cand, compat.host, slot_category_exclusions, reg
+                )
+                for direct in reg.word_categories.get(cand.identity, ())
+                for cat in reg.cat_ancestors(direct)
+            }
+            for compat in modifier_host_requirements
+            if compat.host in tokens_by_slot
+        }
+        mod_allowed_cats = [
+            {
+                mc
+                for mc, hcs in reg.modifier_host_compatibility.items()
+                if any(
+                    hc in modifier_host_ancestors.get(compat.host, set())
+                    for hc in hcs
+                )
+            }
+            for compat in modifier_host_requirements
+        ]
+
+        def modifier_host_extends(slot_name: str, filler: Any) -> bool:
+            ancs = _word_ancestors(filler.identity)
+            for idx, compat in enumerate(modifier_host_requirements):
+                if (
+                    slot_name == compat.modifier
+                    and _partner_active(slot_name, compat.host)
+                    and compat.host in modifier_host_ancestors
+                ):
+                    if not (ancs & mod_allowed_cats[idx]):
+                        return False
+            return True
         partitive_requirements = tuple(
             pred.partitive_compatible
             for pred in rule.where
@@ -724,21 +883,24 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
                 return False, False
             can_poss = False
             must_poss = False
+            blocked_branches: set[tuple[int, ...]] = set()
             for prev_idx in range(idx - 1, -1, -1):
                 _, prev_tok, prev_anc = leaves[prev_idx]
-                is_poss = prev_tok.cat is not None and (
-                    prev_tok.cat == "possessive_determiner"
-                    or any(
-                        project.registry.word_in_category(w, "possessive_determiner")
-                        for w in project.registry.category_members.get(prev_tok.cat, ())
+                if not any(anc in blocked_branches for anc in prev_anc):
+                    is_poss = prev_tok.cat is not None and (
+                        prev_tok.cat == "possessive_determiner"
+                        or any(
+                            project.registry.word_in_category(w, "possessive_determiner")
+                            for w in project.registry.category_members.get(prev_tok.cat, ())
+                        )
                     )
-                )
-                if is_poss:
-                    can_poss = True
-                    if prev_idx == idx - 1 and not prev_anc:
-                        must_poss = True
+                    if is_poss:
+                        can_poss = True
+                        if prev_idx == idx - 1 and not prev_anc:
+                            must_poss = True
                 if not prev_anc:
                     break
+                blocked_branches.add(prev_anc[-1])
             return can_poss, must_poss
 
         def reference_form_reachable(token, filler, can_be_poss, must_be_poss):
@@ -768,6 +930,8 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
                 for compat in verb_selectional_requirements
             )
             partitive = token.slot in partitive_slots
+            attr_compat = token.slot in attribute_slots
+            mod_host = token.slot in modifier_host_slots
             bound_cat = token.slot in bound_cat_slots
             num_compat = token.slot in number_slots
             same_lem = token.slot in same_lemma_slots
@@ -775,7 +939,7 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
             can_be_poss, must_be_poss = (
                 preceding_possessive_state(token_index) if needs_ref_filter else (False, False)
             )
-            if not (absent_categories or exclusions or measure or membership or selectional or partitive or bound_cat or num_compat or same_lem or needs_ref_filter):
+            if not (absent_categories or exclusions or measure or membership or selectional or partitive or attr_compat or mod_host or bound_cat or num_compat or same_lem or needs_ref_filter):
                 # Hold the domain alongside its grouping so an evicted list's
                 # identity cannot be reused during this build.
                 key = id(domain)
@@ -795,6 +959,8 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
                     and (not membership or category_membership_assignment_extends(token.slot, filler))
                     and (not selectional or selectional_assignment_extends(token.slot, filler))
                     and (not partitive or partitive_assignment_extends(token.slot, filler))
+                    and (not attr_compat or attribute_assignment_extends(token.slot, filler))
+                    and (not mod_host or modifier_host_extends(token.slot, filler))
                     and (not bound_cat or bound_category_ok(token.slot, filler))
                     and (not num_compat or number_assignment_extends(token.slot, filler))
                     and (not same_lem or same_lemma_extends(token.slot, filler))

@@ -265,6 +265,10 @@ categories:
   small_container_item:
     parent: noun
     notes: Countable goods commonly stored in portable containers.
+  containable_quantity_object:
+    parent: noun
+    includes: [countable_event_object, quantity_container]
+    notes: Countable goods, living beings, and nested containers that a physical carrier or container can hold.
   container_content_state_verb:
     parent: state
     notes: >
@@ -1502,6 +1506,7 @@ categories:
     parent: unit_dimension_adjective
   size_attribute:
     parent: dimension_adjective
+    attrs: {attribute_dimension: 2}
     notes: >
       Base adjectives that may describe the size or magnitude of a noun.
       Compatibility remains separately declared: a size adjective can apply
@@ -1509,12 +1514,14 @@ categories:
       interchangeable.
   color_attribute:
     parent: intrinsic_attribute
+    attrs: {attribute_dimension: 1}
     notes: >
       Color adjectives used in explicit-noun partition predicates. Membership
       is extensible by packs; applicability is licensed independently through
       `attribute_compatibility`.
   ripeness_attribute:
     parent: intrinsic_attribute
+    attrs: {attribute_dimension: 3}
     notes: >
       Ripeness predicates. Core owns common states; extension packs may add
       more specific states and compatible produce.
@@ -3052,7 +3059,7 @@ members:
       dough, electricity, fabric, flour, foam, food, frosting, frozen yoghurt, frozen yogurt, fudge,
       fur, garbage, gas, glass, gluten, grass, guacamole, gum, ice, ice cream, jam, jelly, jewelry,
       juice, junk, land, lassi, laundry, lemonade, lettuce, litter, makeup, meat, milk, money,
-      music, oatmeal, oil, oregano, paper, popcorn, pork, rain, rainfall, rest, rice, salmon, sand, sauce,
+      music, oatmeal, oil, oregano, paper, pizza, popcorn, pork, rain, rainfall, rest, rice, salmon, sand, sauce,
       silk, snow, soup, storage, string, sugar, talent, tape, traffic, trash, tuition, vanilla,
       vinegar, water, wheat, windfall, winnings, wire, wool, yarn, yield, yoghurt, yogurt, corn,
       cereal, fertilizer, salt, soda, tea]
@@ -3503,7 +3510,7 @@ members:
   spatial_path_preposition: [across, along, around, down, over, past, through, under, via]
   stationary_spatial_reference: [area, avenue, bench, boulevard, cupboard, garden, lane, pantry, park, road,
       storeroom, street, theater, tower, town, track, trail, tree, treehouse, underground, university,
-      upstairs, wall, wardrobe, warehouse, well, west, workplace, zoo]
+      wall, wardrobe, warehouse, well, west, workplace, zoo]
   spatial_relation_verb: [taught, teach, teaches]
   spatial_source_preposition: [from, off, out of]
   spend_on_prep: [on]
@@ -3557,7 +3564,7 @@ members:
   volume_convertible_measured_content: [water]
   volume_measure: [gallon, liter, milliliter, ml, pint, quart]
   volume_partitive_substance: [applesauce, batter, coffee, custard, dough, ethanol, flour, frosting, fuel, gas,
-      guacamole, ice, ice cream, jam, jelly, juice, lassi, lemonade, milk, oatmeal, oil, resin, rice, salad, salt,
+      guacamole, ice cream, jam, jelly, juice, lassi, lemonade, milk, oatmeal, oil, resin, rice, salad, salt,
       sand, sauce, snow, soda, soup, sugar, tea, vinegar, water]
   wage_verb: [earn, earned, earns, made, make, makes]
   weighable_partitive_substance: [silk, yarn]

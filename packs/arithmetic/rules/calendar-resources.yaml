@@ -17,9 +17,13 @@ rules:
     - slot: site
       cat: quantity_location
       uncounted: true
+      referential: true
+      bare_reference_category: bare_pp_object
       bare: true
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [who, work]
   emits:
   - fact: batch_evidence
     kind: schedule-site

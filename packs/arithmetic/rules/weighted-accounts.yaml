@@ -6,9 +6,13 @@ rules:
     - slot: period
       cat: duration_measure
       uncounted: true
+      number: singular
       qualified: true
-      qualifier_cat: relative_period_attribute
+      qualifier_cat: past_relative_period_attribute
       all_qualifiers: true
+      referential: true
+      bare_reference_category: past_deictic_period_attribute
+      determinerless_category: past_deictic_period_attribute
     - slot: who
       type: entity
       common_noun_cat: collection_agent

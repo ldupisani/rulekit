@@ -1025,7 +1025,7 @@ rules:
     sentence:
     - slot: who
       type: entity
-      common_noun_cat: collection_agent
+      common_noun_cat: intentional_agent
       referential: true
       at_start: true
     - slot: be
@@ -1056,7 +1056,8 @@ rules:
     - subject
     work:
     - subject
-  where: []
+  where:
+  - number_compatible: [who, be]
   description: Preserve a declared object, resource, application or unit ratio in one quantity plan; the
     consumer checks identity and actual use versus capacity.
   disambiguates: [work]

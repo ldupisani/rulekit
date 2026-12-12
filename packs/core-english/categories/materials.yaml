@@ -57,7 +57,7 @@ categories:
     notes: Copula and dimension verbs stating linear extent ("is 4 by 5 cm", "measures 4 by 5 cm"), excluding capacity verbs such as hold/have.
   solid_material_resource:
     parent: material_resource
-    includes: [sliceable_material, formable_resource]
+    includes: [formable_resource]
     notes: Rigid or solid bulk materials that can form a 3D block or cuboid, excluding liquids and discrete snacks.
   rectangular_stock_material:
     parent: material_resource

@@ -91,10 +91,11 @@ rules:
         - {slot: transfer, cat: resource_transfer_verb, finite_form: true}
         - {slot: fraction, type: fraction, fraction_within_whole: true}
         - {lit: of}
+        - {lit: the, consume_skipped: true}
         - {slot: rest, cat: remnant}
         - {slot: prep, cat: resource_store_transfer_preposition}
         - opt: [{slot: owner, cat: possessive_determiner}]
-        - {slot: store, cat: resource_store, uncounted: true}
+        - {slot: store, cat: resource_store, uncounted: true, referential: true}
     consumes: [transfer, fraction]
     satisfies: {transfer: [subject]}
     emits:
@@ -105,12 +106,13 @@ rules:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true, at_start: true}
         - {slot: place, cat: remainder_placement_verb, finite_form: true}
-        - {slot: resource, cat: mass_currency_noun, qualified: true, qualifier_cat: prenominal_remnant_adj, uncounted: true}
+        - {slot: resource, cat: mass_currency_noun, qualified: true, qualifier_cat: prenominal_remnant_adj, uncounted: true, referential: true}
         - {lit: in}
-        - {slot: owner, cat: possessive_determiner}
+        - {slot: owner, cat: third_person_animate_possessive_determiner}
         - {slot: store, cat: resource_store, uncounted: true}
         - {lit: '.', consume_skipped: true}
     where: [{number_compatible: [who, place]}]
+    references: {owner: who}
     consumes: [place]
     emits:
       - {fact: batch_evidence, kind: resource-remainder-store, entity: '{who}', attribute: '{owner}', measure: '{resource}', container: '{store}', value: 0, position: '{store.span_start}'}

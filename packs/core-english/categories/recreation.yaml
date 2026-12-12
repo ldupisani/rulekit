@@ -1,6 +1,14 @@
 format: rulekit/categories@1
 categories:
   playable_activity: {parent: timed_activity_object, includes: [sport, board_game, musical_instrument]}
+  playable_quantity_object:
+    parent: noun
+    includes: [playable_activity, playable_class_name]
+    notes: Countable games, performances, tracks, sports, and instruments that can serve as direct objects of 'play' in quantity premises.
+  play_quantity_verb:
+    parent: quantity_comparison_verb
+    selectional_roles: {actor: living_agent, theme: playable_quantity_object}
+    notes: General quantity-frame contract for 'play', separate from explicit-only membership/schedule frames.
   play_action:
     parent: membership_predicate
     explicit_frame_only: true
@@ -18,6 +26,8 @@ categories:
   product_style_attribute:
     parent: adjective
 members:
+  play_quantity_verb: [play, plays, played, playing]
+  playable_quantity_object: [album, card, concert, game, match, puzzle, round, song, track]
   play_action: [play, plays, played, playing]
   sport:
   - softball

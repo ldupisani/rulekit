@@ -51,7 +51,7 @@ templates:
           - {slot: modal, type: modal}
         - {slot: travel, cat: path_travel_verb}
         - {lit: through}
-        - {slot: route, cat: path_route, bare: true, uncounted: true}
+        - {slot: route, cat: path_route, bare: true, uncounted: true, referential: true}
         - {lit: that}
         - {slot: require, cat: path_requirement_verb, finite_form: true}
         - opt:
@@ -97,7 +97,7 @@ templates:
           - {slot: modal, type: modal}
         - {slot: travel, cat: path_travel_verb}
         - {lit: through}
-        - {slot: route, cat: path_route, bare: true, uncounted: true}
+        - {slot: route, cat: path_route, bare: true, uncounted: true, referential: true}
         - {lit: that}
         - {slot: require, cat: path_requirement_verb, finite_form: true}
         - opt:
@@ -141,7 +141,7 @@ templates:
           - {lit: of}
         - {slot: distance, cat: path_distance_measure, counted: true, bare: true}
         - {lit: around}
-        - {slot: route, cat: path_route, bare: true, uncounted: true}
+        - {slot: route, cat: path_route, bare: true, uncounted: true, referential: true}
         - {lit: ., consume_skipped: true}
       where:
       - number_compatible: [who, travel]

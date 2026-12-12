@@ -275,7 +275,6 @@ def test_budget_balance_cannot_be_ignored_by_an_older_consumer(registry):
 
 
 @pytest.mark.parametrize("rule,kind", [
-    ("resource-budget-opening", "ResourceAllocation"),
     ("resource-budget-amount-first", "ResourceAllocation"),
     ("resource-budget-remainder", "ResourceBalance"),
 ])
@@ -289,6 +288,25 @@ def test_budget_premises_generate_and_round_trip(rule, kind):
     if kind == "ResourceBalance":
         assert facts[0]["stage"] == "closing"
     assert facts[0]["value"] >= 0
+
+
+def test_resource_budget_opening_requires_governing_clause_and_is_reader_only(registry):
+    rule = next(r for r in registry.rules if r.id == "arithmetic/resource-budget-opening")
+    assert rule.generation == "reader-only"
+    bare = solve("The budget of 60 pounds sterling.", registry)
+    bare_rules = {
+        m.match.rule.id for ms in bare.document.rule_results.values() for m in ms
+    }
+    assert "arithmetic/resource-budget-opening" not in bare_rules
+    governed = solve("Mira has a budget of $150.", registry)
+    governed_rules = {
+        m.match.rule.id for ms in governed.document.rule_results.values() for m in ms
+    }
+    assert "arithmetic/resource-budget-opening" in governed_rules
+    assert any(
+        type(f).__name__ == "ResourceAllocation" and f.value == 150
+        for f in governed.facts()
+    )
 
 
 def test_item_cost_ask_generates_but_does_not_invent_budget_evidence():

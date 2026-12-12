@@ -53,6 +53,8 @@ rules:
     - slot: who
       cat: person
       uncounted: true
+      number: singular
+      referential: true
       qualified: true
       qualifier_cat: holder_ordinal
       all_qualifiers: true
@@ -70,6 +72,8 @@ rules:
       - {slot: property, cat: mass_dimension_noun, uncounted: true, bare: true}
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [who, act]
   emits:
   - fact: batch_evidence
     kind: participant-amount

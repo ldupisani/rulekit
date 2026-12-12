@@ -16,7 +16,7 @@ categories:
       theme: transferable_quantity_object
       destination: delivery_destination
 members:
-  delivery_arrival_time: [dusk, morning, evening]
+  delivery_arrival_time: [dusk, midnight, noon]
   ordering_action: [order, ordered, orders]
   delivery_supplier: [supplier, butcher, farmer]
   purchasing_role: [owner, manager]

@@ -2052,6 +2052,8 @@ def test_contextual_batch5_premise_boundaries(reg):
         cand = generate_candidate(project, rule_id=rule_id, seed=42, generation_mode="strict")
         assert cand.target_status == "matched", (rule_id, cand.sentence)
         assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)
+
+
         assert cand.context_before, (rule_id, cand.sentence)
 
     # Standalone Batch 5 rules that previously failed strict generation or context checks.
@@ -2064,6 +2066,8 @@ def test_contextual_batch5_premise_boundaries(reg):
         cand = generate_candidate(project, rule_id=rule_id, seed=42, generation_mode="strict")
         assert cand.target_status == "matched", (rule_id, cand.sentence)
         assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)
+
+
 
 
 def test_contextual_batch6_premise_boundaries(reg):
@@ -2089,6 +2093,8 @@ def test_contextual_batch6_premise_boundaries(reg):
         cand = generate_candidate(project, rule_id=rule_id, seed=42, generation_mode="strict")
         assert cand.target_status == "matched", (rule_id, cand.sentence)
         assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)
+
+
         assert cand.context_before, (rule_id, cand.sentence)
 
 
@@ -2140,6 +2146,8 @@ def test_batch7_dated_weather_expletive_it_and_strict_roundtrips(reg):
         cand = generate_candidate(project, rule_id=rule_id, seed=42, generation_mode="strict")
         assert cand.target_status == "matched", (rule_id, cand.sentence)
         assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)
+
+
 
 
 def test_batch8_saving_plan_obligations_and_strict_roundtrips(reg):
@@ -2200,6 +2208,8 @@ def test_batch8_saving_plan_obligations_and_strict_roundtrips(reg):
         assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)
 
 
+
+
 def test_batch9_strict_roundtrips_and_workbench_probe_reachability(reg):
     from rulekit.generation import generate_candidate
     from rulekit.generation.workbench import GenerationWorkbench
@@ -2243,6 +2253,8 @@ def test_batch9_strict_roundtrips_and_workbench_probe_reachability(reg):
         cand = generate_candidate(project, rule_id=rule_id, seed=42, generation_mode="strict")
         assert cand.target_status == "matched", (rule_id, cand.sentence)
         assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)
+
+
 
     # Probe catalog filters unreachable bare referential surfaces and role-incompatible fillers
     # so previously failing GenerationError rules generate cleanly through the workbench.
@@ -2583,16 +2595,24 @@ def test_batch13_fixed_rules_boundaries_and_generation(reg) -> None:
         assert cand.target_status == "matched", (rule_id, cand.sentence)
         assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)
 
-    # Workbench exploration probe filtering handles number_compatible, bound_requires_category, and same_lemma
-    wb = GenerationWorkbench(Path("projects/curated"))
+    # Exploration probe filtering handles number_compatible, bound_requires_category, and same_lemma
+    from rulekit.generation.exploration import choose_exploration_target
+
     for skipped_rule in ("arithmetic/fraction-of-pronoun", "arithmetic/affine-frame-relation"):
-        wb_cand = wb.generate_candidate(
+        sel = choose_exploration_target(
+            project,
             rule_id=skipped_rule,
             seed=130820265,
-            generation_mode="strict",
             objective="least_attempted_rule",
         )
-        assert wb_cand["target_status"] in {"matched", "shadowed"}, (skipped_rule, wb_cand["sentence"])
+        wb_cand = generate_candidate(
+            project,
+            rule_id=sel.rule_id,
+            seed=130820265,
+            locked_bindings=sel.locked_bindings,
+            generation_mode="strict",
+        )
+        assert wb_cand.target_status in {"matched", "shadowed"}, (skipped_rule, wb_cand.sentence)
 
 
 def test_batch14_fixed_rules_boundaries_and_generation(reg) -> None:
@@ -2789,3 +2809,304 @@ def test_batch14_fixed_rules_boundaries_and_generation(reg) -> None:
         cand = generate_candidate(project, rule_id=rule_id, seed=42, generation_mode="strict")
         assert cand.target_status == "matched", (rule_id, cand.sentence)
         assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)
+
+
+def test_batch15_fixed_rules_boundaries_and_generation(reg) -> None:
+    from rulekit.generation.sample import generate_candidate
+    from rulekit.generation.workbench import GenerationWorkbench
+
+    cases = [
+        (
+            "arithmetic/path-checkpoint-count-qualified",
+            "After a while the bike drove through the ring that requires 9 left-hand turns.",
+            ["After a while the bike drove through ring that requires 9 left-hand turns."],
+        ),
+        (
+            "arithmetic/coordinated-fraction-of-remainder-transfer",
+            "And put three fourths of the remainder into the piggy bank.",
+            ["And put three fourths of remainder into piggy bank."],
+        ),
+        (
+            "arithmetic/prior-basket-sales-2-front",
+            "Last hour the sister sold 3 prints and 28 notebooks.",
+            [
+                "Previous hours the sister sell 0 prints and 28 notebooks.",
+                "Last hour the sister sold 0 prints and 28 notebooks.",
+            ],
+        ),
+        (
+            "arithmetic/anaphoric-price-standard",
+            "Competitions cost double the price.",
+            ["Competitions costs double the price."],
+        ),
+        (
+            "arithmetic/acquired-batch-counted-discard-negative-reason",
+            "The man collects 14 guitars and again rejects seven ninths of them because they are not helpful.",
+            ["The man collects 14 guitars and again rejects seven ninths of them because they were not helpful."],
+        ),
+        (
+            "arithmetic/measured-ordinal-participant",
+            "The second mum gains 50 millilitres.",
+            ["Second mums gain 50 millilitres."],
+        ),
+        (
+            "arithmetic/fractional-content-loss-as-stated-result",
+            "The dog knocks the box over, so half the frosting spills.",
+            [
+                "Her light knocks box over, so half the frosting spill.",
+                "The dog knocks the box over, so half the frosting spill.",
+            ],
+        ),
+        (
+            "arithmetic/scoped-account-projection-span",
+            "The clerk works 15 years.",
+            ["The closet works 15 years."],
+        ),
+        (
+            "arithmetic/work-location-context",
+            "The customer works in the classroom.",
+            [
+                "The customer works in classroom.",
+                "The customer work in the classroom.",
+            ],
+        ),
+        (
+            "arithmetic/adjacent-carrier-fraction",
+            "Each next basket held seven eighths as many marbles as the previous basket.",
+            ["Each next basket held thirty sixths as many bike rides as the previous basket."],
+        ),
+        (
+            "logic-arithmetic/dated-location-arrival",
+            "Bira arrived at the garden yesterday.",
+            ["Bira arrived at the upstairs yesterday."],
+        ),
+        (
+            "arithmetic/remainder-to-owned-store",
+            "The hunter puts the remaining earnings in his purse.",
+            [
+                "The hunter puts remaining earnings in its purse.",
+                "The hunter puts the remaining earnings in its purse.",
+            ],
+        ),
+        (
+            "arithmetic/measured-component-comparison-2-fraction",
+            "The gardener needed 10 teaspoons of salt, 13 yards of wire and three halves as many inches of ribbon as the number of pounds of butter.",
+            [
+                "To make berry together with other juices the gardener needed 10 teaspoons of salt, 13 yards of wire and eighteen halves as many inches of pizza as the number of pounds of snickers.",
+            ],
+        ),
+        (
+            "arithmetic/nested-attribute-shares",
+            "Two fifths of thermoses are purple and three fourths of purple thermoses are giant.",
+            ["Two fifths of caps are gold and three fourths of gold caps are silver."],
+        ),
+        (
+            "arithmetic/affine-frame-relation-clause",
+            "The horse catches 13 fewer than twice the number of spheres your boyfriend John catches.",
+            ["The horse catches 13 fewer than twice the quantity of spheres your boyfriend John catches."],
+        ),
+        (
+            "arithmetic/active-component-work-context",
+            "The captain was fixing the shoebox.",
+            [
+                "The laptop were fixing the shoebox.",
+                "The captain were fixing the shoebox.",
+            ],
+        ),
+        (
+            "arithmetic/per-measured-input-calibration",
+            "For each kilogram of flour the grandmother collects 90 gallons.",
+            ["For each kilogram of nachos the grandmother collect 90 gallons."],
+        ),
+        (
+            "arithmetic/group-total-leading-marker-existential",
+            "Altogether there were 19 leaks.",
+            ["Total there were 19 leaks."],
+        ),
+        (
+            "arithmetic/fractional-session-distributive",
+            "The mason spends nine tenths of an hour every day washing and cleaning his fish.",
+            [
+                "The mason pay nine tenths of seconds every day washing and cleaning their blue-gill.",
+                "The mason spends nine tenths of seconds every day washing and cleaning his fish.",
+            ],
+        ),
+        (
+            "arithmetic/fixed-block-with-excess-rate",
+            "The worker earns $35 if he works for 8 hours a day, and receives an additional $11 for each hour of overtime.",
+            [
+                "The company earns $35 if they work for 11 hours a minute, and received additional £11 for each month of overtime.",
+            ],
+        ),
+        (
+            "arithmetic/resource-budget-opening",
+            "Mira has a budget of 60 pounds sterling.",
+            ["The budget of 60 pounds sterling."],
+        ),
+        (
+            "arithmetic/equal-resource-transfer-length",
+            "The sister transferred 11 cm of rope equally to 60 birds.",
+            ["The sister transferred 11 cm of rope equally into 60 birds."],
+        ),
+        (
+            "arithmetic/arrival-of-indexed-delivery",
+            "Then, Fia's trucks arrive at dusk.",
+            [
+                "Then, Fia's trucks arrives at morning.",
+                "Then, Fia's trucks arrive at morning.",
+            ],
+        ),
+        (
+            "arithmetic/measured-resource-removal-mass-counted-purpose",
+            "The partner uses 15 oz of spaghetti for 17 models.",
+            ["The partner use 15 oz of spaghetti for 17 models."],
+        ),
+        (
+            "arithmetic/measured-length-removal-with-cause",
+            "The cashier discarded 5 cm of ribbon due to rain.",
+            [
+                "The cashier discarded 0 cm of cream cheese due to rain.",
+                "The cashier discarded 5 cm of cream cheese due to rain.",
+            ],
+        ),
+        (
+            "arithmetic/cash-carried-and-returned",
+            "The friend brought 8 cents with him and left with 9 cents.",
+            ["The friend brought 8 cents with him and leaves with 9 cents."],
+        ),
+        (
+            "arithmetic/bounded-completed-service",
+            "Last day the boy mowed 35 lawns.",
+            ["Current days the boy mowed 35 lawns."],
+        ),
+        (
+            "arithmetic/goal-desire-quantity",
+            "Mary hoped to earn 11 grants.",
+            [
+                "Mary hoped to play 11 diaries.",
+                "Aven wants to earn 13 elephants.",
+                "Mary hoped to plant 5 diaries.",
+            ],
+        ),
+        (
+            "arithmetic/goal-desire-quantity",
+            "Mary hoped to play 5 games.",
+            ["Mary hoped to play 5 diaries."],
+        ),
+        (
+            "arithmetic/measured-content-spill",
+            "The turtle spills 9 millilitres of milk from the aquarium.",
+            ["The turtle spills 9 millilitres of ice from the aquarium."],
+        ),
+        (
+            "arithmetic/stated-monetary-deduction",
+            "The customer paid 6 pounds sterling for the processing fee.",
+            [
+                "The customer pay 6 pounds sterling for processing fee.",
+                "The customer paid 6 pounds sterling for processing fee.",
+            ],
+        ),
+        (
+            "arithmetic/ordinal-event-rate",
+            "The first jaguar jumps once per semester.",
+            [
+                "The first blowfish jump once per semester.",
+                "The first jaguar jump once per semester.",
+            ],
+        ),
+        (
+            "arithmetic/stock-with-absent-subtype",
+            "John has 18 regular newspapers and no normal newspapers.",
+            ["John have 18 regular newspapers and no normal newspapers."],
+        ),
+        (
+            "arithmetic/indexed-site-population",
+            "The second road has 13 shops.",
+            [
+                "Second road owns 13 shops.",
+                "The second road owns 13 shops.",
+            ],
+        ),
+        (
+            "arithmetic/regular-price-of-offering",
+            "The normal cost of the crayon is $40.",
+            ["The normal costs of the crayon is $40."],
+        ),
+    ]
+    for rule_id, good, bads in cases:
+        assert rule_id in _matched_rules(good, reg), (rule_id, good)
+        for bad in bads:
+            assert rule_id not in _matched_rules(bad, reg), (rule_id, bad)
+
+    # Existential premise total discharges copula subject obligation with zero deficiencies
+    exist = solve("There were 28 episodes total.", reg)
+    assert "arithmetic/existential-premise-total" in _matched_rules(
+        "There were 28 episodes total.", reg
+    )
+    assert not exist.document.gaps
+
+    project = load_project(Path("projects/curated"))
+    for rule_id in (
+        "arithmetic/path-checkpoint-count-qualified",
+        "arithmetic/coordinated-fraction-of-remainder-transfer",
+        "arithmetic/prior-basket-sales-2-front",
+        "arithmetic/anaphoric-price-standard",
+        "arithmetic/acquired-batch-counted-discard-negative-reason",
+        "arithmetic/measured-ordinal-participant",
+        "arithmetic/fractional-content-loss-as-stated-result",
+        "arithmetic/scoped-account-projection-span",
+        "arithmetic/work-location-context",
+        "arithmetic/adjacent-carrier-fraction",
+        "arithmetic/existential-premise-total",
+        "logic-arithmetic/dated-location-arrival",
+        "arithmetic/remainder-to-owned-store",
+        "arithmetic/measured-component-comparison-2-fraction",
+        "arithmetic/nested-attribute-shares",
+        "arithmetic/affine-frame-relation-clause",
+        "arithmetic/active-component-work-context",
+        "arithmetic/per-measured-input-calibration",
+        "arithmetic/group-total-leading-marker-existential",
+        "arithmetic/fractional-session-distributive",
+        "arithmetic/fixed-block-with-excess-rate",
+        "arithmetic/equal-resource-transfer-length",
+        "arithmetic/arrival-of-indexed-delivery",
+        "arithmetic/measured-resource-removal-mass-counted-purpose",
+        "arithmetic/measured-length-removal-with-cause",
+        "arithmetic/cash-carried-and-returned",
+        "arithmetic/bounded-completed-service",
+        "arithmetic/goal-desire-quantity",
+        "arithmetic/measured-content-spill",
+        "arithmetic/stated-monetary-deduction",
+        "arithmetic/ordinal-event-rate",
+        "arithmetic/stock-with-absent-subtype",
+        "arithmetic/indexed-site-population",
+        "arithmetic/regular-price-of-offering",
+    ):
+        cand = generate_candidate(project, rule_id=rule_id, seed=42, generation_mode="strict")
+        assert cand.target_status == "matched", (rule_id, cand.sentence)
+        assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)
+
+    # Exploration probe filtering handles attribute_compatible, modifier_host_compatible, and preceding_possessive_state
+    from rulekit.generation.exploration import choose_exploration_target
+
+    for skipped_rule in (
+        "arithmetic/anchored-relation",
+        "arithmetic/partition-attribute-of-noun",
+    ):
+        sel = choose_exploration_target(
+            project,
+            rule_id=skipped_rule,
+            seed=150820261,
+            objective="least_attempted_rule",
+        )
+        wb_cand = generate_candidate(
+            project,
+            rule_id=sel.rule_id,
+            seed=150820261,
+            locked_bindings=sel.locked_bindings,
+            generation_mode="strict",
+        )
+        assert wb_cand.target_status in {"matched", "shadowed"}, (
+            skipped_rule,
+            wb_cand.sentence,
+        )

@@ -37,7 +37,7 @@ categories:
   return_direction_adverb: {parent: adverb}
   working_day_unit: {parent: noun}
   weekly_leisure_period: {parent: adjective}
-  cycling_journey_noun: {parent: noun}
+  cycling_journey_noun: {parent: travel_event}
   journey_distance_measure: {parent: noun}
   distance_separation_adverb: {parent: adverb}
   miles_per_hour_unit: {parent: noun}

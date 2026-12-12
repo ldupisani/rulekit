@@ -65,6 +65,9 @@ categories:
     parent: verb
   allocation_target_preposition:
     parent: preposition
+  container_allocation_preposition:
+    parent: allocation_target_preposition
+    notes: Container-entry preposition ('into') requiring a container/storage recipient rather than an animate recipient.
   allocation_destination_verb:
     parent: verb
   nonpersonal_resource_actor:
@@ -174,11 +177,12 @@ members:
   - receives
   allocation_target_preposition:
   - to
-  - into
   - among
   - amongst
   - between
   - across
+  container_allocation_preposition:
+  - into
   allocation_destination_verb:
   - go
   - goes

@@ -223,6 +223,7 @@ rules:
     - {slot: absent, cat: comparable_stock_item, uncounted: true, qualified: true, class_only: true, number: plural}
     - {lit: ., consume_skipped: true}
   where:
+  - number_compatible: [who, have]
   - same_lemma: [amount, absent]
   - distinct_measure: [amount, absent]
   emits:

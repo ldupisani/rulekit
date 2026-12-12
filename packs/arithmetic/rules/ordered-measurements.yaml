@@ -130,12 +130,14 @@ rules:
 - id: arithmetic/ordinal-event-rate
   match:
     sentence:
-    - {slot: item, cat: recurring_event_source, uncounted: true, qualified: true, qualifier_cat: holder_ordinal, referential: true, at_start: true}
+    - {slot: item, cat: recurring_event_source, uncounted: true, qualified: true, qualifier_cat: holder_ordinal, number: singular, referential: true, at_start: true}
     - {slot: verb, cat: recurring_event_verb, finite_form: true}
     - {slot: amount, type: multiplier}
     - {lit: per}
     - {slot: time, cat: duration_measure, uncounted: true, bare: true}
     - {lit: '.', consume_skipped: true}
+  where:
+  - {number_compatible: [item, verb]}
   consumes: [verb, amount]
   satisfies: {verb: [subject]}
   emits:

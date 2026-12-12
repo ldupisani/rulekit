@@ -124,6 +124,8 @@ rules:
         - {slot: be, cat: singular_copula, finite_form: true}
         - {slot: price, cat: currency_unit, counted: true, bare: true}
         - {lit: '.', consume_skipped: true}
+    where:
+      - {number_compatible: [label, be]}
     satisfies: {be: [subject]}
     consumes: [label, item, be, price]
     disambiguates: [label, item, be, price]

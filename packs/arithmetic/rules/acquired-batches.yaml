@@ -3,6 +3,7 @@ templates:
   acquired-batch-counted-discard:
     parameters:
       ending: []
+      extra_guards: []
       generation_guards: []
       attribution: {predicate: verb, actor: who, subject: item}
       attribute: ''
@@ -58,6 +59,7 @@ templates:
       - same_category_membership:
           slots: [acquire, verb]
           cat: past_tense_clause_verb
+      - parameter: extra_guards
       - verb_roles_compatible:
           verb: acquire
           roles:
@@ -497,6 +499,8 @@ variants:
 - id: arithmetic/acquired-batch-counted-discard-reason
   template: acquired-batch-counted-discard
   arguments:
+    extra_guards:
+    - same_category_membership: {slots: [acquire, verb, copula], cat: past_tense_clause_verb}
     attribution: {predicate: verb, actor: who, subject: item, reason: [they, quality]}
     ending:
     - lit: because
@@ -515,6 +519,8 @@ variants:
 - id: arithmetic/acquired-batch-counted-discard-negative-reason
   template: acquired-batch-counted-discard
   arguments:
+    extra_guards:
+    - same_category_membership: {slots: [acquire, verb, copula], cat: past_tense_clause_verb}
     generation_guards:
       - bound_requires_category: {bound: quality, slot: quality, cat: batch_relevance_positive}
     attribution: {predicate: verb, actor: who, subject: item, reason: [they, quality]}

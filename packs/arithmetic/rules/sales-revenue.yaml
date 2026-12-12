@@ -12,9 +12,11 @@ templates:
         - {parameter: opening}
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true}
         - {slot: sale, cat: sell, finite_form: true}
-        - {slot: item0, cat: commercial_product, counted: true}
+        - {slot: item0, cat: commercial_product, counted: true, value_min: 1}
         - {parameter: closing}
         - {lit: ., consume_skipped: true}
+      where:
+      - number_compatible: [who, sale]
       consumes:
       - item0
       emits:
@@ -38,11 +40,13 @@ templates:
         - {parameter: opening}
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true}
         - {slot: sale, cat: sell, finite_form: true}
-        - {slot: item0, cat: commercial_product, counted: true}
+        - {slot: item0, cat: commercial_product, counted: true, value_min: 1}
         - {lit: and}
-        - {slot: item1, cat: commercial_product, counted: true}
+        - {slot: item1, cat: commercial_product, counted: true, value_min: 1}
         - {parameter: closing}
         - {lit: ., consume_skipped: true}
+      where:
+      - number_compatible: [who, sale]
       consumes:
       - item0
       - item1
@@ -68,26 +72,30 @@ variants:
   template: prior-basket-sales-1
   arguments:
     opening:
-    - {slot: period, cat: duration_measure, uncounted: true, qualified: true, qualifier_cat:
-        sequence_previous_descriptor}
+    - {slot: period, cat: duration_measure, uncounted: true, number: singular, qualified: true, qualifier_cat:
+        past_relative_period_attribute, referential: true, bare_reference_category: past_deictic_period_attribute,
+        determinerless_category: past_deictic_period_attribute}
 - id: arithmetic/prior-basket-sales-1-end
   template: prior-basket-sales-1
   arguments:
     closing:
-    - {slot: period, cat: duration_measure, uncounted: true, qualified: true, qualifier_cat:
-        sequence_previous_descriptor}
+    - {slot: period, cat: duration_measure, uncounted: true, number: singular, qualified: true, qualifier_cat:
+        past_relative_period_attribute, referential: true, bare_reference_category: past_deictic_period_attribute,
+        determinerless_category: past_deictic_period_attribute}
 - id: arithmetic/prior-basket-sales-2-front
   template: prior-basket-sales-2
   arguments:
     opening:
-    - {slot: period, cat: duration_measure, uncounted: true, qualified: true, qualifier_cat:
-        sequence_previous_descriptor}
+    - {slot: period, cat: duration_measure, uncounted: true, number: singular, qualified: true, qualifier_cat:
+        past_relative_period_attribute, referential: true, bare_reference_category: past_deictic_period_attribute,
+        determinerless_category: past_deictic_period_attribute}
 - id: arithmetic/prior-basket-sales-2-end
   template: prior-basket-sales-2
   arguments:
     closing:
-    - {slot: period, cat: duration_measure, uncounted: true, qualified: true, qualifier_cat:
-        sequence_previous_descriptor}
+    - {slot: period, cat: duration_measure, uncounted: true, number: singular, qualified: true, qualifier_cat:
+        past_relative_period_attribute, referential: true, bare_reference_category: past_deictic_period_attribute,
+        determinerless_category: past_deictic_period_attribute}
 rules:
 - id: arithmetic/named-sales-purpose-context
   match:

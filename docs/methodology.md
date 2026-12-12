@@ -86,6 +86,56 @@ evidence licenses the intended reading.
 Test the original wording, a paraphrase that produces the same evidence,
 and a nearby wording where that inference would be wrong.
 
+## Reviewing negative category exclusions
+
+Use `slot_not_category` sparingly, and prefer generic grammatical or
+structural exclusions over domain-specific blocklists.
+
+When a slot admits invalid fillers (for example, activities or events inside a
+physical container slot), first check whether the slot should carry a positive
+category (such as `containable_quantity_object` or `inventory_item`) or a
+category-owned `selectional_roles` frame via `verb_roles_compatible`. Positive
+categories define the licensed class once in the vocabulary and automatically
+exclude unrelated domains without rule-local whack-a-mole blocklists.
+
+Reserve `slot_not_category` for broad, reusable grammatical boundaries that
+apply across an otherwise open slot — for example, excluding
+`many_incompatible_noun` after `as many`, excluding `prepositional_group_total_marker`
+in a bare sentence-initial slot, or keeping `intransitive_process_verb` out of
+a transitive frame. Stacking narrow domain exclusions (such as excluding
+individual activity or event subcategories one by one) is a review flag: replace
+them with the positive category the construction actually licenses.
+
+## Verifying clean generation
+
+Whenever a rule is added or changed, verify that it generates cleanly in strict
+mode (`generate_candidate(..., generation_mode="strict")`) across multiple seeds,
+not only that hand-written test sentences parse:
+
+- **Clean round-trip**: every generative rule must realize with
+  `target_status == "matched"`, `clean_reading == True`, and zero reader
+  deficiencies (discharged subject, object, preposition, and pronoun
+  obligations).
+- **Inspect generated surfaces**: read several generated sentences directly to
+  catch missing determiners, subject–verb or tense mismatches across clauses,
+  incompatible partitive/unit combinations, selectional mismatches, or
+  degenerate zero values that a narrow unit test can miss.
+- **Keep reader-only fragments explicit**: embedded sub-clause or phrase rules
+  that cannot stand alone as complete sentences should declare
+  `generation: reader-only` (and guard against matching standalone verbless
+  fragments) rather than emitting ungrammatical standalone fragments.
+- **Keep exploration checks deterministic**: when testing exploration probe
+  selection on new or changed rules, pair `choose_exploration_target` with
+  `generate_candidate` rather than mutating checked-in `exploration.jsonl`.
+- **Explore new or changed lexicon words via the MCP service**: when a word is
+  added to or changed in the lexicon (senses, plurals, number, verb forms, or
+  category memberships), use the RuleKit MCP explore tools
+  ([authoring workbench](authoring-workbench.md#headless-mcp-service)) — `explore_word`
+  (with `include_forms` and `include_memberships`), `explore_category`, and
+  `explore_verify_use` — to inspect the rule positions it reaches, generate or
+  check concrete uses against the ordinary reader, and catch unintended
+  ambiguity, agreement conflicts, or category reach early.
+
 ## Regression comparisons
 
 Where the change's reach warrants corpus comparisons:

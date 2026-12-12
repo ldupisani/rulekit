@@ -73,6 +73,7 @@ rules:
 
   - id: arithmetic/resource-budget-opening
     phase: read
+    generation: reader-only
     description: >
       "A budget of $150" records an allocation phrase, independently of
       shopping, movement, or a separately stated holding. Grammatical
@@ -82,6 +83,8 @@ rules:
         - {slot: account, cat: resource_budget_noun, referential: true}
         - {lit: of}
         - {slot: amount, cat: currency_unit, counted: true}
+    where:
+      - preceding_verb_category: {slot: account, cat: verb}
     consumes: [amount]
     emits:
       - fact: resource_allocation

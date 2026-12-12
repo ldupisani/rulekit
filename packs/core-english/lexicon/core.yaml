@@ -962,6 +962,7 @@ entries:
   breaks:
     senses:
     - noun
+    number: plural
   breeding:
     senses:
     - adjective
@@ -1059,6 +1060,7 @@ entries:
   burrows:
     senses:
     - noun
+    number: plural
   bus:
     senses:
     - noun
@@ -1216,6 +1218,7 @@ entries:
   caravans:
     senses:
     - noun
+    number: plural
   card: {senses: [noun], plural: cards}
   cardboard: {"senses": ["noun"]}
   cardinal:
@@ -1504,6 +1507,7 @@ entries:
   classrooms:
     senses:
     - noun
+    number: plural
   clay: {senses: [noun]}
   clean:
     senses:
@@ -1722,9 +1726,11 @@ entries:
   competition:
     senses:
     - noun
+    plural: competitions
   competitions:
     senses:
     - noun
+    number: plural
   complete:
     senses:
     - verb
@@ -1881,6 +1887,7 @@ entries:
   convertibles:
     senses:
     - noun
+    number: plural
   conveyor: {senses: [noun], plural: conveyors}
   cook:
     senses:
@@ -2239,6 +2246,7 @@ entries:
   degrees:
     senses:
     - noun
+    number: plural
   delay: {senses: [noun, verb], plural: delays, verb: {lemma: delay, number: plural}}
   delayed: {senses: [verb], verb: {lemma: delay}}
   delays: {senses: [verb], verb: {lemma: delay, number: singular}}
@@ -2537,6 +2545,7 @@ entries:
   double-flips:
     senses:
     - noun
+    number: plural
   doubled:
     senses:
     - verb
@@ -3560,6 +3569,7 @@ entries:
   gigs:
     senses:
     - noun
+    number: plural
   gingerbread:
     senses:
     - adjective
@@ -3669,6 +3679,7 @@ entries:
   grapes:
     senses:
     - noun
+    number: plural
   grass:
     senses:
     - noun
@@ -3834,6 +3845,7 @@ entries:
   hearts:
     senses:
     - noun
+    number: plural
   heat: {senses: [noun]}
   heater:
     senses:
@@ -4113,6 +4125,7 @@ entries:
   incomes:
     senses:
     - noun
+    number: plural
   incorrectly: {senses: [adverb]}
   increase:
     senses:
@@ -4418,6 +4431,7 @@ entries:
   kinds:
     senses:
     - noun
+    number: plural
   kinetic:
     senses:
     - adjective
@@ -4740,6 +4754,7 @@ entries:
   lists:
     senses:
     - noun
+    number: plural
   liter: {senses: [noun], plural: [liters, litres]}
   litter: {senses: [noun], plural: litter}
   little:
@@ -4817,6 +4832,7 @@ entries:
   lots:
     senses:
     - noun
+    number: plural
   lottery: {senses: [noun], plural: lotteries}
   loves:
     senses:
@@ -5135,6 +5151,7 @@ entries:
   missions:
     senses:
     - noun
+    number: plural
   mistake:
     senses:
     - noun
@@ -5195,6 +5212,7 @@ entries:
   models:
     senses:
     - noun
+    number: plural
   moles: {senses: [noun], plural: moles}
   mom: {"senses": ["noun"], "plural": "moms"}
   moment:
@@ -6378,6 +6396,7 @@ entries:
   profits:
     senses:
     - noun
+    number: plural
   program:
     senses:
     - noun
@@ -6484,6 +6503,7 @@ entries:
   pushups:
     senses:
     - noun
+    number: plural
   put: {senses: [verb], verb: {lemma: put}}
   puts: {senses: [verb], number: singular, verb: {lemma: put}}
   putting: {senses: [verb], verb: {lemma: put}}
@@ -7001,6 +7021,7 @@ entries:
   reviews:
     senses:
     - noun
+    number: plural
   ribbon:
     senses:
     - noun
@@ -7179,6 +7200,7 @@ entries:
   sales:
     senses:
     - noun
+    number: plural
   salesman:
     senses:
     - noun
@@ -7452,6 +7474,7 @@ entries:
   shapes:
     senses:
     - noun
+    number: plural
   share: {senses: [noun, verb], verb: {lemma: share, number: plural}}
   shared: {senses: [verb], verb: {lemma: share, past_participle: true}}
   shares:
@@ -7935,6 +7958,7 @@ entries:
   spools:
     senses:
     - noun
+    number: plural
   spoon:
     senses:
     - noun
@@ -7946,6 +7970,7 @@ entries:
   spots:
     senses:
     - noun
+    number: plural
   spray:
     senses:
     - noun

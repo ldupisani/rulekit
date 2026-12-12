@@ -12,14 +12,16 @@ templates:
         - {lit: a, consume_skipped: true}
         - {slot: period, cat: duration_measure, uncounted: true, bare: true}
         references: {subject: who}
-        guards: [{number_compatible: [subject, work]}]
+        guards:
+        - {number_compatible: [subject, work]}
+        - {same_category_membership: {slots: [earn, work], cat: past_tense_clause_verb}}
       link:
       - opt: [{lit: ',', consume_skipped: true}]
       - {lit: and, consume_skipped: true}
       receipt:
       - {slot: get, cat: periodic_income_verb, finite_form: true}
       amount: &modified_amount
-      - {slot: rate, cat: currency_unit, counted: true, class_only: true, qualified: true, qualifier_cat: supplemental_amount_attribute, all_qualifiers: true}
+      - {slot: rate, cat: currency_unit, counted: true, class_only: true, qualified: true, qualifier_cat: supplemental_amount_attribute, all_qualifiers: true, referential: true}
       pricing: &excess_pricing
         phrase:
         - {lit: for, consume_skipped: true}
@@ -35,6 +37,10 @@ templates:
         senses: [rate, unit, tier, activity]
         consumes: [rate]
       receipt_slots: [get]
+      excess_guards:
+      - {same_category_membership: {slots: [earn, get], cat: past_tense_clause_verb}}
+      - {same_lemma: [base, rate]}
+      - {same_lemma: [threshold, unit]}
       obligations: {earn: [subject], work: [subject], get: [subject], every: [collection]}
     rule:
       independent_clause: true
@@ -54,7 +60,9 @@ templates:
       - number_compatible: [who, earn]
       - number_compatible: [who, get]
       - distinct: [threshold, period]
+      - smaller_unit: [threshold, period]
       - {parameter: schedule.guards}
+      - {parameter: excess_guards}
       emits:
       - {fact: batch_evidence, kind: tariff-base, entity: '{who}', measure: '{base}', value: base,
          position: '{who.span_start}', marker: '{period}', container: '{work}', verb: '{earn}'}
@@ -139,6 +147,7 @@ variants:
     receipt: []
     amount: []
     receipt_slots: []
+    excess_guards: []
     pricing: &no_excess_quote {phrase: [], facts: [], tier: '', senses: [], consumes: []}
     obligations: {earn: [subject], work: [subject]}
 - id: arithmetic/fixed-block-for-work-duration
@@ -149,6 +158,7 @@ variants:
     receipt: []
     amount: []
     receipt_slots: []
+    excess_guards: []
     pricing: *no_excess_quote
     obligations: {earn: [subject]}
 - {id: arithmetic/qualified-excess-rate, template: excess-rate}

@@ -854,15 +854,19 @@ variants:
     opener:
     - opt:
       - {slot: reason_owner, cat: possessive_determiner}
-    - {slot: reason_actor, type: entity, referential: true}
+    - {slot: reason_actor, type: entity, common_noun_cat: living_agent, referential: true}
     - {slot: reason_action, cat: container_overturn_verb, finite_form: true}
-    - {slot: container, cat: volumetric_container, uncounted: true, number: singular}
+    - {slot: container, cat: volumetric_container, uncounted: true, number: singular, referential: true}
     - {slot: result, cat: overturn_result_particle}
     - {lit: ',', consume_skipped: true}
     - {lit: so}
     location: []
     attribution: {predicate: loss, subject: content, reason: [reason_actor, result],
                   reason_actor: reason_actor, reason_predicate: reason_action}
+    constraints:
+    - number_compatible: [content, loss]
+    - number_compatible: [reason_actor, reason_action]
+    - same_category_membership: {slots: [loss, reason_action], cat: past_tense_clause_verb}
     obligations: {loss: [subject, dobj], reason_action: [subject, dobj], result: [object]}
 - id: arithmetic/container-content-scale
   template: container-content-scaling

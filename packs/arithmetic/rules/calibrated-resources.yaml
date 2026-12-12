@@ -57,12 +57,15 @@ rules:
       referential: true
     - slot: act
       cat: calibrated_collection_verb
+      finite_form: true
     - slot: output
       cat: resource_measure_unit
       counted: true
       bare: true
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [who, act]
   emits:
   - fact: batch_evidence
     kind: measured-calibration

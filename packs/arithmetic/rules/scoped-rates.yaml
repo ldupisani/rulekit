@@ -363,7 +363,7 @@ rules:
       bare: true
       at_start: true
       type: entity
-      common_noun_cat: quantity_holder
+      common_noun_cat: collection_agent
     - slot: work
       cat: scheduled_activity_verb
       finite_form: true
