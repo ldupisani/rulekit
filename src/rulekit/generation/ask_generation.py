@@ -599,6 +599,7 @@ def _optional_choices(
     rng: random.Random,
     forced_slots: set[str],
     omitted_slots: set[str],
+    prefer_omit_slots: set[str],
 ) -> dict[tuple[int, ...], bool]:
     choices: dict[tuple[int, ...], bool] = {}
 
@@ -617,10 +618,12 @@ def _optional_choices(
             }
             if nested_slots & omitted_slots:
                 include = False
+            elif nested_slots & forced_slots:
+                include = True
+            elif any(child.slot in prefer_omit_slots for child in token.opt):
+                include = False
             else:
-                include = bool(nested_slots & forced_slots) or bool(
-                    rng.randrange(2)
-                )
+                include = bool(rng.randrange(2))
             choices[path] = include
             if include:
                 choose(token.opt, path)
@@ -707,6 +710,7 @@ def _realize_ask(
         rng,
         set(locked_bindings),
         omitted_slots,
+        set(ask.generation.prefer_omit_slots),
     )
     # A holder may precede its unit. Keep one compatible future unit available
     # for all chosen holders instead of relying on repeated random retries.

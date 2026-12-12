@@ -843,6 +843,7 @@ An ask's `generation` is a mapping, not the premise enum:
 | `validated_slot_bindings` | Bind generated slots from normalized reviewed fact fields |
 | `validated_source_bindings` | Preserve reviewed source-slot wording, including tense/modality |
 | `omit_slots` | Do not realize optional rejection-only capture branches |
+| `prefer_omit_slots` | Skip the named slot's own optional group unless a binding inside the group is requested |
 | `requires_committed_answer` | Require answer evidence for the declared generation contract |
 
 Context-required asks must declare the strategy and evidence rules together.

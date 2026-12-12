@@ -247,15 +247,23 @@ def _realize(
     locked_fillers = _resolve_locked_fillers(
         seq, reg, fixtures, locked_bindings, identity_bindings
     )
-    # The default entity sampler favors singulars. A focused lock can require
-    # a declared plural entity either directly or through number agreement.
+    # A locked plural verb can leave another use of the same lemma with only
+    # plural fillers after tense constraints apply. Keep plural subjects
+    # available for both verbs and let their agreement checks choose the form.
     plural_locks = {
         name for name, filler in locked_fillers.items()
         if name in locked_bindings and filler.number == "plural"
     }
+    linked_slots = {name for name in plural_locks if locked_fillers[name].kind == "verb"}
+    lexical_links = (*same_groups, *same_surface_groups)
+    while linked := {
+        name for group in lexical_links if group & linked_slots for name in group
+    } - linked_slots:
+        linked_slots.update(linked)
     plural_entity_slots = set(locked_bindings) | set(identity_bindings)
+    agreement_seeds = plural_locks | linked_slots
     for group in (*same_number_groups, *number_compatible_groups):
-        if group & plural_locks:
+        if group & agreement_seeds:
             plural_entity_slots.update(group)
     entity_owner_distinctions = _entity_owner_distinctions(rule)
     chosen: dict[str, _Filler] = {}

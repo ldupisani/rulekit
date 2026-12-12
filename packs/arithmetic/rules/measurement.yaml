@@ -256,6 +256,8 @@ asks:
       target_measure: '{unit}'
     satisfies:
       copula: [subject]
+    generation:
+      prefer_omit_slots: [contents]
 
   - id: ask/final-instrument-measurement-reading
     match:

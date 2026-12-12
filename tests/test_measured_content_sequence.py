@@ -141,14 +141,30 @@ def test_measurement_paraphrases_generate_and_round_trip(project, rule_id):
     assert "jelly beans" in candidate.sentence
 
 
-def test_generated_container_ask_preserves_singular_dimension(project):
+@pytest.mark.parametrize("seed", [17, 42, 281])
+def test_generated_container_ask_prefers_the_short_question(project, seed):
     candidate = generate_ask_scenario(
-        project, ask_id="ask/final-container-measurement-reading", seed=281,
+        project, ask_id="ask/final-container-measurement-reading", seed=seed,
+        locked_bindings={"unit": "grams"},
     )
     assert candidate.target_ask == "ask/final-container-measurement-reading"
     assert "final weight " in candidate.question
     assert "final weights" not in candidate.question
-    assert match_ask(analyze(candidate.question, project.registry), project.registry)[0].id == candidate.target_ask
+    assert "contents" not in candidate.target_bindings
+    ask, query, _ = match_ask(analyze(candidate.question, project.registry), project.registry)
+    assert ask.id == candidate.target_ask
+    assert query["target_measure"] == "gram"
+    assert candidate.target_bindings["unit"] == "grams"
+
+
+@pytest.mark.parametrize("word", ["contents", "goodies"])
+def test_generated_container_ask_keeps_a_requested_contents_branch(project, word):
+    candidate = generate_ask_scenario(
+        project, ask_id="ask/final-container-measurement-reading", seed=17,
+        locked_bindings={"unit": "grams", "contents": word},
+    )
+    assert f"of {word} in grams?" in candidate.question
+    assert candidate.target_bindings["contents"] == word
 
 
 def test_ordered_content_changes_derive_the_final_instrument_reading(registry) -> None:

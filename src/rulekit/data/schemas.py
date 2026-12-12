@@ -2161,6 +2161,9 @@ class AskGenerationDef(StrictModel):
     # grammar so a malformed continuation cannot be ignored as an accepted
     # prefix. Ask generation must never realize those capture-only branches.
     omit_slots: list[str] = Field(default_factory=list)
+    # Keep optional phrases out of examples by default. A caller can still
+    # request a binding anywhere in the phrase.
+    prefer_omit_slots: list[str] = Field(default_factory=list)
     requires_committed_answer: bool = False
     property_bindings: PropertyGenerationDef | None = None
 
@@ -2308,6 +2311,7 @@ class AskRule(StrictModel):
             | set(self.generation.validated_slot_bindings)
             | set(self.generation.validated_source_bindings)
             | set(self.generation.omit_slots)
+            | set(self.generation.prefer_omit_slots)
         ) - declared_slots
         if unknown_generation_slots:
             raise ValueError(
@@ -2320,6 +2324,13 @@ class AskRule(StrictModel):
             raise ValueError(
                 f"ask {self.id!r}: generation omit_slots repeats a slot"
             )
+        preferred = set(self.generation.prefer_omit_slots)
+        if len(preferred) != len(self.generation.prefer_omit_slots):
+            raise ValueError(f"ask {self.id!r}: generation prefer_omit_slots repeats a slot")
+        if any(token.slot in preferred for token in self.match.get("question", [])):
+            raise ValueError(f"ask {self.id!r}: generation prefer_omit_slots requires optional slots")
+        if preferred.intersection(self.generation.omit_slots):
+            raise ValueError(f"ask {self.id!r}: generation omit_slots already omits a preferred slot")
         locked_generation_slots = (
             set(self.generation.slot_sources)
             | set(self.generation.slot_categories)
