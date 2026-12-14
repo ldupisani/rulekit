@@ -299,18 +299,22 @@ asks:
 - id: ask/completed-extent-total
   match:
     question:
-    - {lit: calculate, consume_skipped: true, at_start: true}
+    - {slot: command, cat: compute_verb, bare_form: true, at_start: true}
     - {lit: the, consume_skipped: true}
     - {lit: total, consume_skipped: true}
     - {slot: number, cat: count_aggregate_noun}
     - {lit: of, consume_skipped: true}
-    - {slot: extent, cat: section_extent_unit, uncounted: true}
+    - {slot: extent, cat: section_extent_unit, uncounted: true, number: plural}
     - {lit: that, consume_skipped: true}
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
     - {slot: action, cat: content_consumption_action, finite_form: true}
     - opt:
       - {lit: altogether, consume_skipped: true}
     - {lit: '?', consume_skipped: true}
+  where:
+  - number_compatible: [who, action]
+  - verb_roles_compatible: {verb: action, frame_categories: [content_consumption_action],
+      require_declared_frame: true, roles: {extent: [extent]}}
   satisfies: {action: [subject]}
   resolves: {consumer: completed-section-extent, entity: '{who}', measure: '{extent}', activity: '{action}'}
   disambiguates: [number, extent, action]

@@ -112,7 +112,7 @@ rules:
     - lit: the
       consume_skipped: true
     - slot: rest
-      cat: partition_remnant
+      cat: remnant
       uncounted: true
       bare: true
     - slot: on

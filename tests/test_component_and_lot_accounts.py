@@ -205,6 +205,16 @@ def test_missing_or_conflicting_component_evidence(reg, text, old, new):
     assert not solve(text.replace(old, new), reg).answer.committed
 
 
+@pytest.mark.parametrize("command", ["Calculate", "Compute", "Determine"])
+def test_completed_extent_directives_count_only_read_pages(reg, command):
+    text = PROGRESS.replace("How many pages did Iris read in total?",
+                            f"{command} the total number of pages that Iris read altogether?")
+    result = solve(text, reg)
+    assert result.value == 108 and not result.deficiencies()
+    assert not solve(text.replace(command, "Estimate"), reg).answer.committed
+    assert not solve(text.replace("that Iris", "that Nora"), reg).answer.committed
+
+
 def test_reported_promotion_assumptions(reg):
     result = solve(PROMOTION, reg)
     assert {a.id for a in result.answer.assumptions} == {

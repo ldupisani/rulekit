@@ -21,13 +21,24 @@ def test_role_and_full_location_survive(reg, role, place, article, suffix):
     assert not any(m.collection == place for m in result.store.by_kind(Membership))
 
 @pytest.mark.parametrize("role,place", [("student", "school"), ("worker", "company"), ("painter", "park"), ("gardener", "garden")])
-def test_role_context_composes_with_budget(reg, role, place):
+@pytest.mark.parametrize("balance", ["rest", "remainder"])
+def test_role_context_composes_with_budget(reg, role, place, balance):
     text = (f"Mira is a {role} at a {place} in Chicago. "
-            "Mira has a budget of $900. She spends 20% on food, 10% on rent, and the rest on books. "
+            f"Mira has a budget of $900. She spends 20% on food, 10% on rent, and the {balance} on books. "
             "How much money does she spend on books?")
     result = solve(text, reg)
     assert result.answer.value == 630, result.answer
     assert not result.deficiencies(), result.deficiencies()
+
+
+@pytest.mark.parametrize("allocation", [
+    "The remainder on books.",
+    "She does not spend 20% on food and the remainder on books.",
+    "She spends 80% on food, 30% on rent, and the remainder on books.",
+])
+def test_remainder_needs_an_affirmative_allocation_within_the_budget(reg, allocation):
+    text = f"Mira has a budget of $900. {allocation} How much money does she spend on books?"
+    assert not solve(text, reg).answer.committed
 
 @pytest.mark.parametrize("description", ["a university", "the school", "the university in Chicago"])
 def test_restricted_role_does_not_inherit_a_different_class(reg, description):

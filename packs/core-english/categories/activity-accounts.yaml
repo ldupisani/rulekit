@@ -7,7 +7,7 @@ categories:
   activity_continuation_marker:
     parent: comparative
   stock_start_action:
-    parent: verb
+    parent: initial_state_verb
   past_stock_start_action:
     parent: stock_start_action
     notes: Past-tense initiation verbs required when an activity is being resumed from a prior reporting period.

@@ -78,6 +78,41 @@ def test_component_comparisons(reg, factor, expected, prefix, split):
     check(reg, recipe(factor, prefix, split), expected)
 
 
+@pytest.mark.parametrize("verb,unit,base,other,n", [
+    ("requires", "cups", "water", "flour", 5),
+    ("required", "kilograms", "clay", "sand", 6),
+])
+def test_direct_requirements_preserve_measures_and_reference_roles(reg, verb, unit, base, other, n):
+    text = (f"Mira {verb} {n} {unit} of {base} and twice as many {unit} of {other} as {unit} of {base}. "
+            f"What is the total number of {unit} of {base} and {unit} of {other}?")
+    check(reg, text, 3 * n)
+    for invalid in ("wants", "uses", "require", "might require", "does not require"):
+        assert not solve(text.replace(verb, invalid), reg).answer.committed
+
+
+@pytest.mark.parametrize("split", [True, False])
+def test_requirement_and_question_can_use_different_verbs(reg, split):
+    text = recipe(split=split)
+    check(reg, text.replace("Mira needs", "Mira requires"), 24)
+    check(reg, text.replace("she needs", "she requires"), 24)
+    for invalid in ("she require", "Tess requires", "she wants"):
+        assert not solve(text.replace("she needs", invalid), reg).answer.committed
+
+
+@pytest.mark.parametrize("variant", [
+    "2-imperative", "2-interrogative", "3-imperative", "3-interrogative",
+    "3-imperative-elliptical", "3-interrogative-elliptical",
+])
+def test_component_questions_generate_with_require(variant):
+    from rulekit.generation import generate_ask_scenario
+
+    target = f"ask/measured-count-total-{variant}"
+    candidate = generate_ask_scenario(load_project("projects/curated"), ask_id=target,
+                                      locked_bindings={"need": "requires"}, seed=11)
+    assert candidate.target_ask == target
+    assert " requires" in candidate.question
+
+
 @pytest.mark.parametrize("ask", [
     "What is the total number of cups of water, cups of flour, and teaspoons of salt?",
     "Calculate the total number of cups of water, cups of flour, and teaspoons of salt.",

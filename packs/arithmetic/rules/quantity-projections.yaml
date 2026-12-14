@@ -3,6 +3,7 @@ templates:
   activity-tenure:
     parameters:
       duration:
+      - {lit: [a, an], consume_skipped: true}
       - {slot: span, cat: duration_measure, uncounted: true, bare: true, number: singular}
       value: 1
       count_kind: implicit
@@ -15,7 +16,7 @@ templates:
         - {parameter: duration}
         - {lit: since}
         - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
-        - {slot: start, cat: activity_onset_verb, finite_form: true}
+        - {slot: start, cat: past_stock_start_action, finite_form: true}
         - {slot: work, cat: crew_activity, present_participle: true}
         - opt: [{lit: there}]
         - {lit: '.', consume_skipped: true}

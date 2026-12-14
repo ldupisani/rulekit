@@ -22,6 +22,5 @@ members:
   collection_loading_target: [bag, basket, box, machine, truck]
   collection_loading_verb: [load, loaded, loads]
   discrete_object_event_verb: [hit, hits, inspect, inspected, inspects]
-  initial_state_verb: [start, started, starts]
 attribute_compatibility:
   batch_order: [ownable_quantity_object]

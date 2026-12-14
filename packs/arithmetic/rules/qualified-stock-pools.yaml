@@ -92,7 +92,58 @@ templates:
       - {parameter: extra_where}
       satisfies: {parameter: obligations}
       consumes: {parameter: consumed}
+  equal-sharing-of-stock:
+    parameters:
+      opening: []
+      modifier: [{opt: [{slot: combined, cat: quantity_combination_verb, past_participle: true}]}]
+      agreement: []
+      actions: [share, combined]
+      obligations: {group: [refers], share: [subject], combined: [subject], owner: [refers], self: [refers], all: [collection]}
+    rule:
+      phase: read
+      question_assumption: true
+      match:
+        sentence:
+        - {slot: group, cat: discourse_subject_group_pronoun, at_start: true}
+        - {parameter: opening}
+        - {slot: share, cat: equal_division_action, finite_form: true}
+        - {slot: all, cat: group_total_quantifier}
+        - opt: [{lit: of, consume_skipped: true}]
+        - opt: [{slot: owner, cat: group_possessive_determiner}]
+        - {slot: item, cat: inventory_item, uncounted: true, number: plural, referential: true}
+        - {parameter: modifier}
+        - {slot: equally, cat: equal_division_adverb}
+        - {lit: between, consume_skipped: true}
+        - {slot: self, cat: plural_reflexive_reference}
+        - {lit: ., consume_skipped: true}
+      where:
+      - {number_compatible: [group, share]}
+      - adverb_verb_compatible: {adverb: equally, verb: share}
+      - {parameter: agreement}
+      emits:
+      - {fact: batch_evidence, kind: qualified-pool, entity: '', measure: '{item}', attribute: '{item.qualifier}',
+         marker: '{item.label}', value: 0, position: '{item.span_start}'}
+      consumes: {parameter: actions}
+      satisfies: {parameter: obligations}
+      disambiguates: [item, equally, {parameter: actions}]
 variants:
+- id: arithmetic/equal-sharing-of-combined-stock
+  template: equal-sharing-of-stock
+  arguments:
+    opening:
+    - {slot: combine, cat: quantity_combination_verb, finite_form: true}
+    - {lit: and, consume_skipped: true}
+    modifier: []
+    # Only unambiguously past forms force a past reading of the other verb.
+    agreement:
+    - {number_compatible: [group, combine]}
+    - &past_combination
+      bound_requires_category: {bound: combine, bound_cat: past_tense_clause_verb, slot: share, cat: past_equal_division_action}
+    - &past_division
+      bound_requires_category: {bound: share, bound_cat: past_tense_clause_verb, slot: combine, cat: past_tense_clause_verb}
+    actions: [combine, share]
+    obligations: {group: [refers], combine: [subject], share: [subject], owner: [refers], self: [refers], all: [collection]}
+- {id: arithmetic/equal-sharing-of-all-stock, template: equal-sharing-of-stock}
 - {id: arithmetic/coordinated-qualified-relative-stock-named-fraction, template: coordinated-relative-stock}
 - id: arithmetic/coordinated-qualified-relative-stock-named-multiplier
   template: coordinated-relative-stock
@@ -255,7 +306,7 @@ rules:
     - lit: and
       consume_skipped: true
     - slot: share
-      cat: allocation_verb
+      cat: equal_division_action
       finite_form: true
     - slot: object
       cat: plural_object_pronoun
@@ -270,9 +321,9 @@ rules:
   where:
   - {number_compatible: [group, combine]}
   - {number_compatible: [group, share]}
-  - same_category_membership:
-      slots: [combine, share]
-      cat: past_tense_clause_verb
+  - adverb_verb_compatible: {adverb: equally, verb: share}
+  - *past_combination
+  - *past_division
   emits:
   - fact: batch_evidence
     kind: qualified-pool
@@ -301,37 +352,7 @@ rules:
   - combine
   - item
   - share
-- id: arithmetic/equal-sharing-of-combined-stock
-  phase: read
-  question_assumption: true
-  match:
-    sentence:
-    - {slot: group, cat: discourse_subject_group_pronoun, at_start: true}
-    - opt:
-      - {slot: combine, cat: quantity_combination_verb, finite_form: true}
-      - {lit: and, consume_skipped: true}
-    - {slot: share, cat: allocation_verb, finite_form: true}
-    - {slot: all, cat: group_total_quantifier}
-    - opt: [{lit: of, consume_skipped: true}]
-    - opt: [{slot: owner, cat: group_possessive_determiner}]
-    - {slot: item, cat: inventory_item, uncounted: true, number: plural}
-    - opt: [{slot: combined, cat: quantity_combination_verb, past_participle: true}]
-    - {slot: equally, cat: equal_division_adverb}
-    - {lit: between, consume_skipped: true}
-    - {slot: self, cat: plural_reflexive_reference}
-    - {lit: ., consume_skipped: true}
-  where:
-  - {mutually_exclusive: [combine, combined]}
-  - {number_compatible: [group, combine]}
-  - {number_compatible: [group, share]}
-  - same_category_membership:
-      slots: [combine, share]
-      cat: past_tense_clause_verb
-  emits:
-  - {fact: batch_evidence, kind: qualified-pool, entity: '', measure: '{item}', attribute: '{item.qualifier}', marker: '{item.label}', value: 0, position: '{item.span_start}'}
-  consumes: [combine, share, combined]
-  satisfies: {group: [refers], combine: [subject], share: [subject], combined: [subject], owner: [refers], self: [refers], all: [collection]}
-  disambiguates: [combine, share, item, combined]
+  - equally
 
 asks:
 - id: ask/equal-pooled-stock-imperative

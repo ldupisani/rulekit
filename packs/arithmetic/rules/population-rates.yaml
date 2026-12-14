@@ -114,12 +114,14 @@ templates:
         tokens:
           - {slot: want, cat: finite_infinitival_goal_predicate, finite_form: true}
           - {lit: to}
-          - {slot: find, cat: discovery_verb, bare_form: true}
+          - {slot: find, cat: statistic_inquiry_verb, bare_form: true}
           - opt: [{slot: particle, cat: discovery_particle}]
         consumed: [want, find]
         selection: [want, find, particle]
         satisfaction: {want: [subject], find: [subject]}
-        constraints: []
+        constraints:
+          - number_compatible: [who, want]
+          - bound_requires_category: {bound: particle, slot: find, cat: discovery_verb}
       specification:
         - {lit: the, consume_skipped: true}
         - {slot: average, cat: mean_aggregate}

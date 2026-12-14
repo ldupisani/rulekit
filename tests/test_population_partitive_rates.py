@@ -34,7 +34,8 @@ def inquiry(activity='is calculating', frequency='daily '):
             'If she surveyed 36 workers, what is the total amount of money those 36 workers get per day?')
 
 
-@pytest.mark.parametrize('activity', ['wants to find out', 'is calculating', 'was calculating', 'calculates', 'calculated',
+@pytest.mark.parametrize('activity', ['wants to find out', 'wants to find', 'wants to calculate', 'wants to determine',
+                                     'is calculating', 'was calculating', 'calculates', 'calculated',
                                      'is determining', 'was determining', 'determines', 'determined'])
 @pytest.mark.parametrize('frequency', ['daily ', ''])
 def test_assessment_activity_is_context_not_an_extra_receipt(project, activity, frequency):
@@ -139,9 +140,16 @@ def test_a_detached_conditional_must_be_adjacent_and_complete(project):
 
 
 @pytest.mark.parametrize('activity', ['might calculate', 'is not calculating', 'was calculated',
-                                     'calculate', 'are calculating'])
+                                     'calculate', 'are calculating', 'want to determine', 'wants to calculate out',
+                                     'wants to determine out', 'wants to calculates', 'does not want to calculate'])
 def test_inquiry_activity_cannot_hide_negation_modality_or_bad_agreement(project, activity):
     assert not solve(inquiry(activity), project.registry).answer.committed
+
+
+def test_inquiry_alone_does_not_supply_the_rates(project):
+    text = ('A teacher wants to determine the average daily allowance of farm workers. '
+            'If she surveyed 36 workers, what is the total amount of money those 36 workers get per day?')
+    assert not solve(text, project.registry).answer.committed
 
 
 @pytest.mark.parametrize('rule_id', ['arithmetic/population-rate-assessment-progressive',

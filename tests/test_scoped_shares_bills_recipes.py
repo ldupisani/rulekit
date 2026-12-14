@@ -56,6 +56,35 @@ def test_threshold_labels_are_scoped_not_quantities(reg,label,head,assessment):
 def test_threshold_fraction_variants(reg,percent,total,expected):
     check(reg,threshold(percent=percent,total=total),expected)
 
+
+@pytest.mark.parametrize('report', ['found', 'finds out', 'discovered', 'discovers', 'noticed',
+                                    'learned', 'verified', 'confirmed', 'observed', 'saw',
+                                    'realized', 'determined'])
+def test_reported_share_preserves_the_scale_and_population(reg, report):
+    check(reg, threshold().replace('found out', report), 36)
+    check(reg, f'Nora {report} that 25% of her Batch 4 apples received a rating below 80. '
+          'How many of her apples received a rating of 80 and above if she has 64 apples in Batch 4?', 48)
+
+
+def test_reported_share_can_omit_the_possessive(reg):
+    check(reg, threshold().replace('found out', 'verified').replace('her Grade', 'Grade'), 36)
+
+
+@pytest.mark.parametrize('report', ['believed', 'suspected', 'assumed', 'might discover',
+                                    'did not verify', 'will confirm', 'verified out', 'discover'])
+def test_uncertain_or_malformed_report_cannot_establish_a_share(reg, report):
+    text = threshold().replace('found out', report)
+    assert not solve(text, reg).answer.committed
+
+
+@pytest.mark.parametrize('old,new', [
+    ('her Grade', 'his Grade'), ('her Grade', 'your Grade'), ('Grade 4 students', 'Grade 5 students'),
+    ('grade of C', 'grade of B'), ('students received', 'students receives'),
+])
+def test_verified_share_still_needs_matching_scope_and_agreement(reg, old, new):
+    text = threshold().replace('found out', 'verified').replace(old, new, 1)
+    assert not solve(text, reg).answer.committed
+
 @pytest.mark.parametrize('edit',[
  lambda q:q.replace('grade of C and above','grade above C'),
  lambda q:q.replace('grade of C and above','grade of B and above'),
@@ -309,16 +338,18 @@ def test_specification_application_can_follow_a_method(reg):
           'How many pages does Nora need?', 12)
 
 
-def test_specification_measured_output_preserves_material_and_unit(reg):
+@pytest.mark.parametrize('verb', ['need', 'require'])
+def test_specification_measured_output_preserves_material_and_unit(reg, verb):
     check(reg, 'A formula requires 3 grams of salt for every 2 liters of water. '
           'Nora uses the formula to make 8 liters of water. '
-          'How many grams of salt does Nora need?', 12)
+          f'How many grams of salt does Nora {verb}?', 12)
 
 
-def test_specification_counted_input_for_measured_output(reg):
+@pytest.mark.parametrize('verb', ['need', 'require'])
+def test_specification_counted_input_for_measured_output(reg, verb):
     check(reg, 'A procedure requires 3 bottles per 2 liters of water. '
           'Nora follows that procedure to make 8 liters of water. '
-          'How many bottles does Nora need?', 12)
+          f'How many bottles does Nora {verb}?', 12)
 
 
 @pytest.mark.parametrize('member', ['apples', 'books', 'workers'])

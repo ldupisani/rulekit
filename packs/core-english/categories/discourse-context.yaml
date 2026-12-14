@@ -14,8 +14,14 @@ categories:
     notes: Contrasts two asserted clauses rather than offering alternatives.
   conditional_subordinator: {parent: conjunction}
   conditional_consequent_marker: {parent: adverb}
-  discovery_verb:
+  factive_observation_verb:
     parent: verb
+    notes: >
+      In an affirmative finite report, the that-clause establishes the
+      observed fact. Beliefs, guesses and intentions do not qualify.
+  discovery_verb:
+    parent: factive_observation_verb
+    notes: Discovery predicates that also license the particle "out".
   discovery_particle:
     parent: adverb
   contrast_discourse_adverb:
@@ -36,9 +42,11 @@ members:
   conditional_subordinator: [if, unless]
   conditional_consequent_marker: [then]
   contrastive_conjunction: [but]
-  discovery_verb:
-  - find
-  - found
+  factive_observation_verb: [confirm, confirmed, confirms, determine, determined, determines,
+      discover, discovered, discovers, learn, learned, learns, notice, noticed,
+      notices, observe, observed, observes, realize, realized, realizes, saw, see, sees, verified,
+      verifies, verify]
+  discovery_verb: [find, finds, found]
   discovery_particle:
   - out
   contrast_discourse_adverb:

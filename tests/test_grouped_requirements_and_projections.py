@@ -113,6 +113,41 @@ def test_composed_questions(registry, case):
     assert [item.id for item in result.answer.assumptions] == ([assumption] if assumption else [])
 
 
+@pytest.mark.parametrize("command", ["calculate", "compute", "determine"])
+def test_attendance_directives_preserve_the_occupancy_assumption(registry, command):
+    text, expected, assumption = CASES["occupied-benches"]
+    text = text.replace("how many members attended", f"{command} the number of members who attended")
+    result = solve(text, registry)
+    assert result.value == expected and not result.deficiencies()
+    assert [item.id for item in result.answer.assumptions] == [assumption]
+
+
+@pytest.mark.parametrize("command", ["estimate", "computes"])
+def test_attendance_requires_an_exact_directive(registry, command):
+    text = CASES["occupied-benches"][0]
+    text = text.replace("how many members attended", f"{command} the number of members who attended")
+    assert not solve(text, registry).answer.committed
+
+
+@pytest.mark.parametrize("old,new", [("needs to", "requires to"), ("need to", "require to")])
+def test_direct_requirement_does_not_license_an_infinitive(registry, old, new):
+    text = CASES["mixed-cohorts"][0]
+    assert not solve(text.replace(old, new), registry).answer.committed
+
+
+@pytest.mark.parametrize("span, expected", [("a month", 500), ("2 weeks", 200)])
+def test_elapsed_work_from_a_past_start(registry, span, expected):
+    text = CASES["undated-budget"][0].replace("a month", span).replace("started", "began")
+    result = solve(text, registry)
+    assert result.value == expected and not result.deficiencies(), result.answer
+
+
+@pytest.mark.parametrize("verb", ["stopped", "resumed", "begins", "will begin"])
+def test_work_budget_needs_a_past_start(registry, verb):
+    text = CASES["undated-budget"][0].replace("started", verb)
+    assert not solve(text, registry).answer.committed
+
+
 @pytest.mark.parametrize("prefix, site", [
     ("In a conference room", "conference room"),
     ("In the school gym", "school gym"),

@@ -376,6 +376,7 @@ asks:
     - slot: unit
       cat: specification_unit
       uncounted: true
+      number: plural
       bare: true
     - lit: of
     - slot: ingredient
@@ -387,9 +388,13 @@ asks:
     - slot: who
       type: name
     - slot: need
-      cat: component_requirement_verb
+      cat: direct_quantity_goal_predicate
+      bare_form: true
     - lit: '?'
       consume_skipped: true
+  where:
+  - number_compatible: [who, aux]
+  - partitive_compatible: {measure: unit, substance: ingredient}
   resolves:
     consumer: specification-scale
     entity: '{who}'
@@ -404,15 +409,18 @@ asks:
     - slot: input
       cat: specification_resource
       uncounted: true
+      number: plural
       bare: true
     - slot: aux
       type: auxiliary
     - slot: who
       type: name
     - slot: need
-      cat: component_requirement_verb
+      cat: direct_quantity_goal_predicate
+      bare_form: true
     - lit: '?'
       consume_skipped: true
+  where: [{number_compatible: [who, aux]}]
   resolves:
     consumer: specification-scale
     entity: '{who}'

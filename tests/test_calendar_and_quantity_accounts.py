@@ -55,21 +55,23 @@ def test_weekday_boundaries(reg, old, new):
     assert not solve(text.replace(old, new), reg).answer.committed
 
 
+@pytest.mark.parametrize("verb", ["need", "require"])
 @pytest.mark.parametrize("recipient", ["cats", "birds"])
 @pytest.mark.parametrize(
     "year,expected", [("", 59), (" of 2028", 60), (" of 2027", 59)]
 )
-def test_named_calendar_months(reg, recipient, year, expected):
+def test_named_calendar_months(reg, recipient, year, expected, verb):
     r = number(
         reg,
         f"Nora feeds the {recipient} in January and February{year}. "
         "She feeds them 1/4 cup in the morning and 3/4 cup in the afternoon. "
-        "How many cups of food will she need for all two months?",
+        f"How many cups of food will she {verb} for all two months?",
         expected,
     )
     assert ("non-leap" in r.answer.reason) if not year else ("202" in r.answer.reason)
 
 
+@pytest.mark.parametrize("verb", ["need", "require"])
 @pytest.mark.parametrize("schedule,portions,unit,material,year,expected", [
     ("gives water to the workers", "gives them", "liter", "water", "", 59),
     ("provides the tanks with oil", "provides them with", "liter", "oil", " of 2028", 60),
@@ -78,12 +80,12 @@ def test_named_calendar_months(reg, recipient, year, expected):
 ])
 @pytest.mark.parametrize("boundary", [" and ", ". She "])
 def test_scheduled_provision_preserves_recipient_and_resource(reg, schedule, portions, unit, material,
-                                                             year, expected, boundary):
+                                                             year, expected, boundary, verb):
     second = (portions + " ") if boundary == ". She " else ""
     text = (f"Nora {schedule} in January and February{year}. "
             f"She {portions} 1/4 {unit} of {material} in the morning"
             f"{boundary}{second}3/4 {unit} of {material} in the afternoon. "
-            f"How many {unit}s of {material} will she need for both months?")
+            f"How many {unit}s of {material} will she {verb} for both months?")
     result = number(reg, text, expected)
     assert {a.id for a in result.answer.assumptions} == (set() if year else {"non-leap-calendar"})
 

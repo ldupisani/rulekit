@@ -20,6 +20,10 @@ def registry():
     ("How many books are there in total?", 26),
     ("If they share all of the books combined equally between themselves, how many books will they each get?", 13),
     ("If they combine and share all of their books equally between themselves, calculate the number of books each gets.", 13),
+    ("If they combine and divide all of their books evenly between themselves, calculate the number of books each gets.", 13),
+    ("If they split all of the books combined equally between themselves, how many books will they each get?", 13),
+    ("If they combined and split all their books equally between themselves, how many books will they each get?", 13),
+    ("If they divided all their books evenly between themselves, how many books will they each get?", 13),
 ])
 def test_relative_stocks_total_and_equal_shares(registry, comparison, ending, expected):
     result = solve(f"Nora has 8 green books and 4 red books. {comparison} {ending}", registry)

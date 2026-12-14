@@ -8,28 +8,34 @@ rules:
       type: name
       at_start: true
     - slot: discover
-      cat: discovery_verb
+      cat: factive_observation_verb
+      finite_form: true
     - opt:
       - slot: particle
         cat: discovery_particle
     - lit: that
     - slot: share
       type: fraction
+      fraction_within_whole: true
+      generation_explicit_unit_fraction: true
     - lit: of
     - opt:
       - slot: owner
-        cat: possessive_determiner
+        cat: third_person_animate_possessive_determiner
     - slot: cohort
       cat: population_cohort
       uncounted: true
     - slot: members
       cat: population_member
+      number: plural
       uncounted: true
       bare: true
     - slot: get
       cat: assessment_receipt_verb
+      finite_form: true
     - slot: assessment
       cat: ordered_assessment
+      referential: true
       uncounted: true
     - slot: bound
       cat: threshold_operator
@@ -37,6 +43,11 @@ rules:
       type: scale_label
     - lit: .
       consume_skipped: true
+  where: &reported_share_conditions
+  - number_compatible: [who, discover]
+  - bound_requires_category: {bound: particle, slot: discover, cat: discovery_verb}
+  - bound_requires_category: {bound: cohort, bound_cat: education_cohort, slot: members, cat: person}
+  - number_compatible: [members, get]
   emits:
   - fact: population_evidence
     kind: share
@@ -50,9 +61,6 @@ rules:
     operator: '{bound}'
   consumes:
   - share
-  satisfies:
-    owner:
-    - refers
 - id: arithmetic/indexed-population-count
   phase: read
   match:
@@ -93,28 +101,34 @@ rules:
       type: name
       at_start: true
     - slot: discover
-      cat: discovery_verb
+      cat: factive_observation_verb
+      finite_form: true
     - opt:
       - slot: particle
         cat: discovery_particle
     - lit: that
     - slot: share
       type: fraction
+      fraction_within_whole: true
+      generation_explicit_unit_fraction: true
     - lit: of
     - opt:
       - slot: owner
-        cat: possessive_determiner
+        cat: third_person_animate_possessive_determiner
     - slot: cohort
       cat: population_cohort
       uncounted: true
     - slot: members
       cat: population_member
+      number: plural
       uncounted: true
       bare: true
     - slot: get
       cat: assessment_receipt_verb
+      finite_form: true
     - slot: assessment
       cat: ordered_assessment
+      referential: true
       uncounted: true
     - slot: bound
       cat: threshold_operator
@@ -123,6 +137,7 @@ rules:
       standalone: true
     - lit: .
       consume_skipped: true
+  where: *reported_share_conditions
   emits:
   - fact: population_evidence
     kind: share
@@ -138,8 +153,6 @@ rules:
   - share
   - label
   satisfies:
-    owner:
-    - refers
     label:
     - quantifies
 asks:

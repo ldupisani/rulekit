@@ -7,6 +7,8 @@ from ..answer import Answer
 from ..evaluate import evaluate
 from ..model import PopulationEvidence, Quantity
 from ..numeric_evidence import audit_numeric_mentions
+from ..reference_bindings import referenced_forms_agree
+from ..reference_identity import flat_reference
 from ..source_coverage import uncovered_document_units
 
 
@@ -39,6 +41,10 @@ def consume(ctx):
             or ctx.store.collisions or ctx.store.quarantined):
         return decline('one threshold share and one scoped population are required')
     share, total = shares[0], totals[0]
+    # A common antecedent alone cannot reconcile incompatible possessives
+    # across the report, a conditional count and the question.
+    if not referenced_forms_agree((*ctx.premises, ctx.question), flat_reference(share.entity), ctx.reg):
+        return decline('the population owner has conflicting references')
     numeric = share.boundary_value is not None
     requested_numeric = ctx.query.get('boundary_value')
     if (numeric != (requested_numeric is not None)

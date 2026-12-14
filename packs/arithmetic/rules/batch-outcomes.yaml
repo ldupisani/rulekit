@@ -149,12 +149,13 @@ rules:
         - {lit: with}
         - {slot: item, cat: ownable_quantity_object, counted: true, value_min: 1}
         - opt:
-            - {lit: to}
-            - {slot: start, cat: initial_state_verb, bare_form: true}
-            - {lit: with}
+            - {slot: marker_link, cat: infinitival_marker}
+            - {slot: start, cat: start_marker_verb, bare_form: true}
+            - {slot: marker_prep, cat: start_marker_preposition}
         - {lit: '.', consume_skipped: true}
     where:
       - number_compatible: [who, verb]
+    satisfies: {marker_link: [object], marker_prep: [object]}
     consumes: [item]
     emits:
       - {fact: batch_evidence, kind: population, entity: '{who}', measure: '{item}', value: item, position: '{item.span_start}', container: '{container.qualified}'}

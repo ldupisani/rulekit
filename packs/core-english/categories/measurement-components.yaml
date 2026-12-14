@@ -6,11 +6,13 @@ categories:
   component_material:
     parent: noun
     includes: [material_resource, recipe_ingredient]
+  component_companion:
+    parent: noun
+    includes: [generic_purchase_collection_noun]
+    notes: Other inputs mentioned alongside a measured requirement, without assigning them amounts.
   component_product:
     parent: noun
     includes: [producible_quantity_object, fabrication_product, recipe_product]
-  component_requirement_verb:
-    parent: verb
   component_production_verb:
     parent: verb
   component_miscellaneous_descriptor:
@@ -40,6 +42,7 @@ categories:
   measurement_origin_participle:
     parent: verb
 members:
+  component_companion: [ingredient]
   component_measure:
   - cup
   - teaspoon
@@ -47,10 +50,6 @@ members:
   - milliliter
   - gram
   - kilogram
-  component_requirement_verb:
-  - need
-  - needs
-  - needed
   component_production_verb:
   - make
   - makes

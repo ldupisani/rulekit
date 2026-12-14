@@ -41,10 +41,10 @@ def project():
 
 def test_curated_premise_generation_inventory(curated_availability) -> None:
     rows = curated_availability.values()
-    assert len(rows) == 1233
-    assert sum(item.supported for item in rows) == 1072
+    assert len(rows) == 1237
+    assert sum(item.supported for item in rows) == 1075
     blocked = {item.id for item in rows if not item.supported}
-    assert len(blocked) == 161
+    assert len(blocked) == 162
     assert all(not item.blockers or item.id in blocked for item in rows)
     assert blocked == SAFETY_RULES | {
         "arithmetic/before-named-encounter",
@@ -183,6 +183,7 @@ def test_curated_premise_generation_inventory(curated_availability) -> None:
         "arithmetic/relative-priced-item-continuation",
         "arithmetic/relative-priced-pair-continuation",
         "arithmetic/relative-recipient-transfer",
+        "arithmetic/resource-budget-opening",
         "arithmetic/scheduled-unit-count",
         "arithmetic/scoped-output-explicit-remainder",
         "arithmetic/single-work-activity",

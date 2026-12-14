@@ -767,7 +767,7 @@ templates:
           common_noun_cat: intentional_agent
           referential: true
         - slot: need
-          cat: component_requirement_verb
+          cat: direct_quantity_goal_predicate
           bare_form: true
         - lit: for
           consume_skipped: true

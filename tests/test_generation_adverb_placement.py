@@ -77,6 +77,7 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
 
     assert occurrences == {
         "arithmetic/equal-sharing-of-combined-stock": ((8,), "equally", ()),
+        "arithmetic/equal-sharing-of-all-stock": ((7,), "equally", ()),
         "arithmetic/arrival-of-indexed-delivery": ((0, 0), "marker", ((0,),)),
         "arithmetic/compared-personal-task-durations": ((18,), "quickly", ()),
         "arithmetic/periodic-directed-traversals": ((5,), "upward", ()),

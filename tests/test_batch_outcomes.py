@@ -24,9 +24,12 @@ def story(opening="Mira starts with 150 tennis balls.",
 @pytest.mark.parametrize("opening", [
     "Mira starts with 150 tennis balls.",
     "Mira started with 150 tennis balls.",
+    "Mira began with 150 tennis balls.",
+    "Mira begins with 150 tennis balls.",
     "Mira has 150 tennis balls.",
     "Mira loads the machine with 150 tennis balls.",
     "Mira loads up the machine with 150 tennis balls to start with.",
+    "Mira loads up the machine with 150 tennis balls to begin with.",
     "Mira loaded a basket with 150 tennis balls.",
     "Mira is going to practice playing tennis with a tennis ball machine that shoots out tennis balls for Mira to hit. "
     "She loads up the machine with 150 tennis balls to start with.",
@@ -91,6 +94,10 @@ def test_zero_and_complete_outcomes(reg, fraction, value):
     {"opening": ""},
     {"opening": "Mira starts with 160 tennis balls."},
     {"opening": "Mira starts with 140 tennis balls."},
+    {"opening": "Mira began with 140 tennis balls."},
+    {"opening": "Mira ended with 150 tennis balls."},
+    {"opening": "Mira will begin with 150 tennis balls."},
+    {"opening": "Mira loads the machine with 150 tennis balls to began with."},
     {"opening": "Mira starts with 150 tennis balls. Tova starts with 20 tennis balls."},
     {"opening": "If Mira starts with 150 tennis balls."},
     {"opening": "Mira has 3 boxes. Mira starts with 150 tennis balls."},
@@ -155,3 +162,4 @@ def test_new_premises_generate_and_round_trip(rule, seed):
     from rulekit.generation import generate_candidate
     result = generate_candidate(load_project(Path("projects/curated")), rule_id=rule, seed=seed)
     assert result.target_status == "matched", result
+    assert not result.deficiencies

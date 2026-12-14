@@ -15,7 +15,6 @@ categories:
   person_measurement_property: {parent: measured_property_descriptor}
   age_measurement_property: {parent: person_measurement_property}
   employment_context: {parent: noun}
-  activity_onset_verb: {parent: verb}
   savings_retention_verb: {parent: quantity_comparison_verb}
   retained_balance_verb: {parent: verb}
   elapsed_auxiliary_clitic: {parent: possessive}
@@ -30,7 +29,6 @@ members:
   person_measurement_property: [tall]
   age_measurement_property: [old]
   employment_context: [job, work]
-  activity_onset_verb: [start, started, starts]
   savings_retention_verb: [save, saved, saves]
   retained_balance_verb: [left]
   elapsed_auxiliary_clitic: ["'s"]

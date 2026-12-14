@@ -19,10 +19,12 @@ templates:
           - opt:
             - {lit: together}
             - {lit: with}
-            - {slot: other, cat: purchase_collection_noun, qualified: true, qualifier_cat:
-                component_miscellaneous_descriptor, uncounted: true}
+            - {slot: other, cat: component_companion, qualified: true, qualifier_cat:
+                component_miscellaneous_descriptor, uncounted: true, referential: true,
+                generation_all_numbers: true, bare_reference_category: mass_purchase_collection_noun,
+                blocks_skipped: article}
         - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
-        - {slot: need, cat: component_requirement_verb, finite_form: true}
+        - {slot: need, cat: direct_quantity_goal_predicate, finite_form: true}
         - {parameter: factor}
         - {lit: as}
         - {lit: many}
@@ -79,10 +81,12 @@ templates:
           - opt:
             - {lit: together}
             - {lit: with}
-            - {slot: other, cat: purchase_collection_noun, qualified: true, qualifier_cat:
-                component_miscellaneous_descriptor, uncounted: true}
+            - {slot: other, cat: component_companion, qualified: true, qualifier_cat:
+                component_miscellaneous_descriptor, uncounted: true, referential: true,
+                generation_all_numbers: true, bare_reference_category: mass_purchase_collection_noun,
+                blocks_skipped: article}
         - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
-        - {slot: need, cat: component_requirement_verb, finite_form: true}
+        - {slot: need, cat: direct_quantity_goal_predicate, finite_form: true}
         - {slot: unit0, cat: component_measure, bare: true, counted: true}
         - {lit: of}
         - {slot: item0, cat: component_material, bare: true, uncounted: true}
@@ -153,10 +157,12 @@ templates:
           - opt:
             - {lit: together}
             - {lit: with}
-            - {slot: other, cat: purchase_collection_noun, qualified: true, qualifier_cat:
-                component_miscellaneous_descriptor, uncounted: true}
+            - {slot: other, cat: component_companion, qualified: true, qualifier_cat:
+                component_miscellaneous_descriptor, uncounted: true, referential: true,
+                generation_all_numbers: true, bare_reference_category: mass_purchase_collection_noun,
+                blocks_skipped: article}
         - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
-        - {slot: need, cat: component_requirement_verb, finite_form: true}
+        - {slot: need, cat: direct_quantity_goal_predicate, finite_form: true}
         - {slot: unit0, cat: component_measure, bare: true, counted: true}
         - {lit: of}
         - {slot: item0, cat: component_material, bare: true, uncounted: true}
@@ -224,6 +230,56 @@ templates:
         reference_measure: '{referenceunit}'
         product: '{product.optional}'
         companion: '{other.optional}'
+  measured-count-total:
+    parameters:
+      question:
+        opening: [{slot: directive, cat: compute_verb, bare_form: true, at_start: true}]
+        ending: [{lit: ., consume_skipped: true}]
+        obligations: {}
+      listing:
+        tokens:
+        - {lit: and}
+        - {slot: unit1, cat: component_measure, bare: true, uncounted: true, number: plural}
+        - {lit: of}
+        - {slot: item1, cat: component_material, bare: true, uncounted: true}
+        components: ['{item0}', '{item1}']
+        measures: ['{unit0}', '{unit1}']
+        checks:
+        - partitive_compatible: {measure: unit1, substance: item1}
+    rule:
+      match:
+        question:
+        - {parameter: question.opening}
+        - {lit: the, consume_skipped: true}
+        - opt: [{lit: combined}]
+        - {lit: total}
+        - {lit: number}
+        - {lit: of}
+        - {slot: unit0, cat: component_measure, bare: true, uncounted: true, number: plural}
+        - {lit: of}
+        - {slot: item0, cat: component_material, bare: true, uncounted: true}
+        - {parameter: listing.tokens}
+        - opt:
+          - {lit: that}
+          - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
+          - {slot: need, cat: direct_quantity_goal_predicate, finite_form: true}
+          - opt:
+            - {lit: to}
+            - {slot: make, cat: component_production_verb, bare_form: true}
+            - {slot: product, cat: component_product, bare: true, uncounted: true, referential: true,
+               bare_reference_category: mass_quantity_noun}
+        - {parameter: question.ending}
+      where:
+      - number_compatible: [who, need]
+      - partitive_compatible: {measure: unit0, substance: item0}
+      - {parameter: listing.checks}
+      satisfies: {parameter: question.obligations}
+      resolves:
+        consumer: component-tally
+        components: {parameter: listing.components}
+        measures: {parameter: listing.measures}
+        entity: '{who}'
+        product: '{product.optional}'
 variants:
 - id: arithmetic/measured-component-comparison-0-fraction
   template: measured-component-comparison-0
@@ -274,12 +330,12 @@ rules:
       - opt:
         - {lit: together}
         - {lit: with}
-        - {slot: other, cat: generic_purchase_collection_noun, qualified: true, qualifier_cat:
+        - {slot: other, cat: component_companion, qualified: true, qualifier_cat:
             component_miscellaneous_descriptor, uncounted: true, referential: true,
             generation_all_numbers: true, bare_reference_category: mass_purchase_collection_noun,
             blocks_skipped: article}
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
-    - {slot: need, cat: component_requirement_verb, finite_form: true}
+    - {slot: need, cat: direct_quantity_goal_predicate, finite_form: true}
     - {slot: unit0, cat: component_measure, bare: true, counted: true}
     - {lit: of}
     - {slot: item0, cat: component_material, bare: true, uncounted: true}
@@ -314,12 +370,12 @@ rules:
       - opt:
         - {lit: together}
         - {lit: with}
-        - {slot: other, cat: generic_purchase_collection_noun, qualified: true, qualifier_cat:
+        - {slot: other, cat: component_companion, qualified: true, qualifier_cat:
             component_miscellaneous_descriptor, uncounted: true, referential: true,
             generation_all_numbers: true, bare_reference_category: mass_purchase_collection_noun,
             blocks_skipped: article}
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
-    - {slot: need, cat: component_requirement_verb, finite_form: true}
+    - {slot: need, cat: direct_quantity_goal_predicate, finite_form: true}
     - {slot: unit0, cat: component_measure, bare: true, counted: true}
     - {lit: of}
     - {slot: item0, cat: component_material, bare: true, uncounted: true}
@@ -368,12 +424,12 @@ rules:
       - opt:
         - {lit: together}
         - {lit: with}
-        - {slot: other, cat: generic_purchase_collection_noun, qualified: true, qualifier_cat:
+        - {slot: other, cat: component_companion, qualified: true, qualifier_cat:
             component_miscellaneous_descriptor, uncounted: true, referential: true,
             generation_all_numbers: true, bare_reference_category: mass_purchase_collection_noun,
             blocks_skipped: article}
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
-    - {slot: need, cat: component_requirement_verb, finite_form: true}
+    - {slot: need, cat: direct_quantity_goal_predicate, finite_form: true}
     - {slot: unit0, cat: component_measure, bare: true, counted: true}
     - {lit: of}
     - {slot: item0, cat: component_material, bare: true, uncounted: true}
@@ -426,245 +482,52 @@ rules:
     value: unit2
     product: '{product.optional}'
     companion: '{other.optional}'
-asks:
-- id: ask/measured-count-total-2-imperative
-  match:
-    question:
-    - {slot: directive, cat: compute_verb, at_start: true}
-    - opt:
-      - {lit: combined}
-    - {lit: total}
-    - {lit: number}
-    - {lit: of}
-    - {slot: unit0, cat: component_measure, bare: true, uncounted: true}
-    - {lit: of}
-    - {slot: item0, cat: component_material, bare: true, uncounted: true}
-    - {lit: and}
-    - {slot: unit1, cat: component_measure, bare: true, uncounted: true}
-    - {lit: of}
-    - {slot: item1, cat: component_material, bare: true, uncounted: true}
-    - opt:
-      - {lit: that}
-      - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
-      - {slot: need, cat: component_requirement_verb}
-      - opt:
-        - {lit: to}
-        - {slot: make, cat: component_production_verb, bare_form: true}
-        - {slot: product, cat: component_product, bare: true, uncounted: true}
-    - {lit: ., consume_skipped: true}
-  satisfies: {}
-  resolves:
-    consumer: component-tally
-    components:
-    - '{item0}'
-    - '{item1}'
-    measures:
-    - '{unit0}'
-    - '{unit1}'
-    entity: '{who}'
-    product: '{product.optional}'
+ask_variants:
+- {id: ask/measured-count-total-2-imperative, template: measured-count-total}
 - id: ask/measured-count-total-2-interrogative
-  match:
-    question:
-    - {lit: what, at_start: true}
-    - {slot: cop, cat: copula}
-    - opt:
-      - {lit: combined}
-    - {lit: total}
-    - {lit: number}
-    - {lit: of}
-    - {slot: unit0, cat: component_measure, bare: true, uncounted: true}
-    - {lit: of}
-    - {slot: item0, cat: component_material, bare: true, uncounted: true}
-    - {lit: and}
-    - {slot: unit1, cat: component_measure, bare: true, uncounted: true}
-    - {lit: of}
-    - {slot: item1, cat: component_material, bare: true, uncounted: true}
-    - opt:
-      - {lit: that}
-      - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
-      - {slot: need, cat: component_requirement_verb}
-      - opt:
-        - {lit: to}
-        - {slot: make, cat: component_production_verb, bare_form: true}
-        - {slot: product, cat: component_product, bare: true, uncounted: true}
-    - {lit: '?', consume_skipped: true}
-  satisfies:
-    cop:
-    - subject
-  resolves:
-    consumer: component-tally
-    components:
-    - '{item0}'
-    - '{item1}'
-    measures:
-    - '{unit0}'
-    - '{unit1}'
-    entity: '{who}'
-    product: '{product.optional}'
+  template: measured-count-total
+  arguments:
+    question: &component_question
+      opening: [{lit: what, at_start: true}, {slot: cop, cat: singular_copula}]
+      ending: [{lit: '?', consume_skipped: true}]
+      obligations: {cop: [subject]}
 - id: ask/measured-count-total-3-imperative
-  match:
-    question:
-    - {slot: directive, cat: compute_verb, at_start: true}
-    - opt:
-      - {lit: combined}
-    - {lit: total}
-    - {lit: number}
-    - {lit: of}
-    - {slot: unit0, cat: component_measure, bare: true, uncounted: true}
-    - {lit: of}
-    - {slot: item0, cat: component_material, bare: true, uncounted: true}
-    - {slot: unit1, cat: component_measure, bare: true, uncounted: true}
-    - {lit: of}
-    - {slot: item1, cat: component_material, bare: true, uncounted: true}
-    - {lit: and}
-    - {slot: unit2, cat: component_measure, bare: true, uncounted: true}
-    - {lit: of}
-    - {slot: item2, cat: component_material, bare: true, uncounted: true}
-    - opt:
-      - {lit: that}
-      - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
-      - {slot: need, cat: component_requirement_verb}
-      - opt:
-        - {lit: to}
-        - {slot: make, cat: component_production_verb, bare_form: true}
-        - {slot: product, cat: component_product, bare: true, uncounted: true}
-    - {lit: ., consume_skipped: true}
-  satisfies: {}
-  resolves:
-    consumer: component-tally
-    components:
-    - '{item0}'
-    - '{item1}'
-    - '{item2}'
-    measures:
-    - '{unit0}'
-    - '{unit1}'
-    - '{unit2}'
-    entity: '{who}'
-    product: '{product.optional}'
+  template: measured-count-total
+  arguments:
+    listing: &three_components
+      tokens:
+      - {lit: ',', consume_skipped: true}
+      - {slot: unit1, cat: component_measure, bare: true, uncounted: true, number: plural}
+      - {lit: of}
+      - {slot: item1, cat: component_material, bare: true, uncounted: true}
+      - {lit: and}
+      - {slot: unit2, cat: component_measure, bare: true, uncounted: true, number: plural}
+      - {lit: of}
+      - {slot: item2, cat: component_material, bare: true, uncounted: true}
+      components: ['{item0}', '{item1}', '{item2}']
+      measures: ['{unit0}', '{unit1}', '{unit2}']
+      checks:
+      - partitive_compatible: {measure: unit1, substance: item1}
+      - partitive_compatible: {measure: unit2, substance: item2}
 - id: ask/measured-count-total-3-interrogative
-  match:
-    question:
-    - {lit: what, at_start: true}
-    - {slot: cop, cat: copula}
-    - opt:
-      - {lit: combined}
-    - {lit: total}
-    - {lit: number}
-    - {lit: of}
-    - {slot: unit0, cat: component_measure, bare: true, uncounted: true}
-    - {lit: of}
-    - {slot: item0, cat: component_material, bare: true, uncounted: true}
-    - {slot: unit1, cat: component_measure, bare: true, uncounted: true}
-    - {lit: of}
-    - {slot: item1, cat: component_material, bare: true, uncounted: true}
-    - {lit: and}
-    - {slot: unit2, cat: component_measure, bare: true, uncounted: true}
-    - {lit: of}
-    - {slot: item2, cat: component_material, bare: true, uncounted: true}
-    - opt:
-      - {lit: that}
-      - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
-      - {slot: need, cat: component_requirement_verb}
-      - opt:
-        - {lit: to}
-        - {slot: make, cat: component_production_verb, bare_form: true}
-        - {slot: product, cat: component_product, bare: true, uncounted: true}
-    - {lit: '?', consume_skipped: true}
-  satisfies:
-    cop:
-    - subject
-  resolves:
-    consumer: component-tally
-    components:
-    - '{item0}'
-    - '{item1}'
-    - '{item2}'
-    measures:
-    - '{unit0}'
-    - '{unit1}'
-    - '{unit2}'
-    entity: '{who}'
-    product: '{product.optional}'
+  template: measured-count-total
+  arguments: {question: *component_question, listing: *three_components}
 - id: ask/measured-count-total-3-imperative-elliptical
-  match:
-    question:
-    - {slot: directive, cat: compute_verb, at_start: true}
-    - opt:
-      - {lit: combined}
-    - {lit: total}
-    - {lit: number}
-    - {lit: of}
-    - {slot: unit0, cat: component_measure, bare: true, uncounted: true}
-    - {lit: of}
-    - {slot: item0, cat: component_material, bare: true, uncounted: true}
-    - {slot: item1, cat: component_material, bare: true, uncounted: true}
-    - {lit: and}
-    - {slot: unit2, cat: component_measure, bare: true, uncounted: true}
-    - {lit: of}
-    - {slot: item2, cat: component_material, bare: true, uncounted: true}
-    - opt:
-      - {lit: that}
-      - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
-      - {slot: need, cat: component_requirement_verb}
-      - opt:
-        - {lit: to}
-        - {slot: make, cat: component_production_verb, bare_form: true}
-        - {slot: product, cat: component_product, bare: true, uncounted: true}
-    - {lit: ., consume_skipped: true}
-  satisfies: {}
-  resolves:
-    consumer: component-tally
-    components:
-    - '{item0}'
-    - '{item1}'
-    - '{item2}'
-    measures:
-    - '{unit0}'
-    - '{unit0}'
-    - '{unit2}'
-    entity: '{who}'
-    product: '{product.optional}'
+  template: measured-count-total
+  arguments:
+    listing: &shared_first_measure
+      tokens:
+      - {lit: ',', consume_skipped: true}
+      - {slot: item1, cat: component_material, bare: true, uncounted: true}
+      - {lit: and}
+      - {slot: unit2, cat: component_measure, bare: true, uncounted: true, number: plural}
+      - {lit: of}
+      - {slot: item2, cat: component_material, bare: true, uncounted: true}
+      components: ['{item0}', '{item1}', '{item2}']
+      measures: ['{unit0}', '{unit0}', '{unit2}']
+      checks:
+      - partitive_compatible: {measure: unit0, substance: item1}
+      - partitive_compatible: {measure: unit2, substance: item2}
 - id: ask/measured-count-total-3-interrogative-elliptical
-  match:
-    question:
-    - {lit: what, at_start: true}
-    - {slot: cop, cat: copula}
-    - opt:
-      - {lit: combined}
-    - {lit: total}
-    - {lit: number}
-    - {lit: of}
-    - {slot: unit0, cat: component_measure, bare: true, uncounted: true}
-    - {lit: of}
-    - {slot: item0, cat: component_material, bare: true, uncounted: true}
-    - {slot: item1, cat: component_material, bare: true, uncounted: true}
-    - {lit: and}
-    - {slot: unit2, cat: component_measure, bare: true, uncounted: true}
-    - {lit: of}
-    - {slot: item2, cat: component_material, bare: true, uncounted: true}
-    - opt:
-      - {lit: that}
-      - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
-      - {slot: need, cat: component_requirement_verb}
-      - opt:
-        - {lit: to}
-        - {slot: make, cat: component_production_verb, bare_form: true}
-        - {slot: product, cat: component_product, bare: true, uncounted: true}
-    - {lit: '?', consume_skipped: true}
-  satisfies:
-    cop:
-    - subject
-  resolves:
-    consumer: component-tally
-    components:
-    - '{item0}'
-    - '{item1}'
-    - '{item2}'
-    measures:
-    - '{unit0}'
-    - '{unit0}'
-    - '{unit2}'
-    entity: '{who}'
-    product: '{product.optional}'
+  template: measured-count-total
+  arguments: {question: *component_question, listing: *shared_first_measure}

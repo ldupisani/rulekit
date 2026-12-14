@@ -449,11 +449,29 @@ def test_qualified_stock_pool(reg):
     number(reg, pool(), 60)
 
 
+@pytest.mark.parametrize("rule, verb", [
+    ("pooled-stock-shared-within-group", "split"),
+    ("equal-sharing-of-combined-stock", "divide"),
+    ("equal-sharing-of-all-stock", "divided"),
+])
+def test_qualified_pool_generation_preserves_explicit_division(rule, verb):
+    from rulekit.generation import generate_candidate
+
+    result = generate_candidate(load_project("projects/curated"), rule_id=f"arithmetic/{rule}",
+                                locked_bindings={"share": verb}, seed=44, generation_mode="strict")
+    assert result.target_status == "matched" and result.clean_reading
+    assert not result.deficiencies
+
+
 @pytest.mark.parametrize(
     "old,new",
     [
         ("one-half times", "1/2 times"),
         ("Her friend Iris", "Her classmate Iris"),
+        ("share them equally", "split them equally"),
+        ("share them equally", "divide them evenly"),
+        ("combine all the books together and share", "combined all the books together and divided"),
+        ("combine all the books together and share", "combined all the books together and split"),
     ],
 )
 def test_qualified_pool_paraphrases(reg, old, new):
@@ -481,6 +499,12 @@ def test_possessive_comparison_standard_requires_compatible_reference_forms(reg)
         ("30 blue books", "31 blue books"),
         ("books each gets", "hats each gets"),
         ("share them equally", "share them"),
+        ("share them equally", "divide them"),
+        ("share them equally", "split them unevenly"),
+        ("share them equally", "divides them evenly"),
+        ("share them equally", "divided them evenly"),
+        ("combine all the books together and share", "combined all the books together and divide"),
+        ("share them equally between themselves", "divide them evenly between their friends"),
     ],
 )
 def test_qualified_pool_scope_boundaries(reg, old, new):

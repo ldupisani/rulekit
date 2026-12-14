@@ -263,15 +263,20 @@ asks:
 - id: ask/attendance-from-occupied-capacity
   match:
     question:
-    - {lit: calculate, at_start: true}
-    - {slot: number, cat: nominal_count_comparison_head, uncounted: true, bare: true}
+    - {slot: command, cat: compute_verb, bare_form: true, at_start: true}
+    - {slot: number, cat: nominal_count_comparison_head, uncounted: true, bare: true, referential: true}
     - {lit: of}
     - {slot: members, cat: membership_group_role, uncounted: true, number: plural}
     - {lit: who}
     - opt: [{slot: aux, cat: do_support_auxiliary}]
-    - {slot: attend, cat: attendance_action}
-    - {slot: event, cat: attendance_event, uncounted: true}
+    - {slot: attend, cat: attendance_action, finite_form: true}
+    - {slot: event, cat: attendance_event, uncounted: true, referential: true}
     - opt: [{lit: '?', consume_skipped: true}]
+  generation:
+    slot_categories: {members: [person]}
+  where:
+  - number_compatible: [members, aux, attend]
+  - bound_requires_form: {bound: aux, slot: attend, form: bare}
   resolves: {consumer: cohort-capacity, mode: attendance, measure: '{members}', event: '{event.surface}'}
   satisfies: {attend: [subject, dobj]}
 - id: ask/member-attendance-count
