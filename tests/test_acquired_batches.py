@@ -161,3 +161,61 @@ def test_unnumbered_removal_cannot_choose_between_classified_batches(reg):
                  "She downloaded 200 files and realized that half of them were irrelevant. "
                  "How many files remain after deleting the irrelevant files?",reg)
     assert not result.answer.committed,result.answer
+
+
+@pytest.mark.parametrize(
+    "verb",
+    ["realized", "found", "discovered", "noticed", "saw", "observed", "determined", "learned", "confirmed", "verified"],
+)
+def test_factive_observation_verbs_classify_batch_shares(reg, verb):
+    text = (
+        f"Nora downloaded 200 files and {verb} that 75% of them were irrelevant. "
+        "How many useful files remain after deleting the irrelevant files?"
+    )
+    result = solve(text, reg)
+    assert result.answer.value == 50, (verb, result.answer)
+
+
+@pytest.mark.parametrize("verb", ["classified", "categorized", "identified", "designated"])
+def test_batch_classification_verbs_categorize_shares_predicatively(reg, verb):
+    for second in (
+        f"She downloaded 200 more files and {verb} 3/4 of them as irrelevant.",
+        f"She downloaded 200 more files. She {verb} three fourths of them as unrelated.",
+    ):
+        result = solve(f"{FIRST[1]} {second} {ASKS[0]}", reg)
+        assert result.answer.value == 170, (verb, second, result.answer)
+
+
+@pytest.mark.parametrize("verb", ["thought", "believed", "assumed", "guessed"])
+def test_non_factive_belief_verbs_do_not_classify_batch_shares(reg, verb):
+    text = (
+        f"Nora downloaded 200 files and {verb} that 75% of them were irrelevant. "
+        "How many useful files remain after deleting the irrelevant files?"
+    )
+    result = solve(text, reg)
+    assert not result.answer.committed, (verb, result.answer)
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        "arithmetic/acquired-batch-counted-categorize",
+        "arithmetic/acquired-batch-more-categorize",
+        "arithmetic/acquired-batch-categorization",
+        "arithmetic/acquired-batch-classification",
+        "arithmetic/acquired-batch-classification-negative",
+    ],
+)
+@pytest.mark.parametrize("seed", [11, 22, 44])
+def test_classification_and_categorization_rules_generate_cleanly(rule, seed):
+    from rulekit.generation import generate_candidate
+
+    cand = generate_candidate(
+        load_project(Path("projects/curated")),
+        rule_id=rule,
+        seed=seed,
+        generation_mode="strict",
+    )
+    assert cand.target_status == "matched", (rule, seed, cand.sentence)
+    assert cand.clean_reading and not cand.deficiencies, (rule, seed, cand.deficiencies, cand.sentence)
+

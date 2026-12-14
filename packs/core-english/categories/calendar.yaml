@@ -229,11 +229,14 @@ members:
   - brought
   - built
   - came
+  - categorized
   - caught
+  - classified
   - cleaned
   - collected
   - combined
   - completed
+  - confirmed
   - consumed
   - contained
   - continued
@@ -242,8 +245,11 @@ members:
   - decided
   - deleted
   - delivered
+  - designated
   - destroyed
+  - determined
   - discarded
+  - discovered
   - doubled
   - downloaded
   - drank
@@ -265,6 +271,7 @@ members:
   - had
   - halved
   - held
+  - identified
   - inspected
   - invited
   - jogged
@@ -273,6 +280,7 @@ members:
   - killed
   - knocked
   - leaked
+  - learned
   - left
   - loaded
   - lost
@@ -284,6 +292,7 @@ members:
   - mowed
   - multiplied
   - needed
+  - noticed
   - observed
   - obtained
   - ordered
@@ -312,6 +321,7 @@ members:
   - resumed
   - rode
   - saved
+  - saw
   - scaled
   - scored
   - shared
@@ -336,6 +346,7 @@ members:
   - tripled
   - typed
   - used
+  - verified
   - walked
   - wanted
   - was

@@ -1293,6 +1293,9 @@ entries:
   catching:
     senses:
     - verb
+  categorize: {senses: [verb], number: plural, verb: {lemma: categorize}}
+  categorized: {senses: [verb], verb: {lemma: categorize}}
+  categorizes: {senses: [verb], number: singular, verb: {lemma: categorize}}
   catering:
     senses:
     - verb
@@ -1497,6 +1500,9 @@ entries:
   classical:
     senses:
     - adjective
+  classified: {senses: [verb], verb: {lemma: classify}}
+  classifies: {senses: [verb], number: singular, verb: {lemma: classify}}
+  classify: {senses: [verb], number: plural, verb: {lemma: classify}}
   classmate:
     senses:
     - noun
@@ -1783,6 +1789,9 @@ entries:
     - noun
     plural: cones
   conference: {senses: [noun], plural: conferences}
+  confirm: {senses: [verb], number: plural, verb: {lemma: confirm}}
+  confirmed: {senses: [verb], verb: {lemma: confirm}}
+  confirms: {senses: [verb], number: singular, verb: {lemma: confirm}}
   connects:
     senses:
     - verb
@@ -2318,6 +2327,9 @@ entries:
     - noun
     plural: deserts
   design: {senses: [noun, verb], plural: designs, verb: {lemma: design, number: plural}}
+  designate: {senses: [verb], number: plural, verb: {lemma: designate}}
+  designated: {senses: [verb], verb: {lemma: designate}}
+  designates: {senses: [verb], number: singular, verb: {lemma: designate}}
   designed: {senses: [verb], verb: {lemma: design}}
   designs: {senses: [noun, verb], verb: {lemma: design, number: singular}}
   desk:
@@ -2416,14 +2428,20 @@ entries:
   discover:
     senses:
     - verb
+    number: plural
     verb:
       lemma: discover
   discovered:
     senses:
     - verb
+    verb:
+      lemma: discover
   discovers:
     senses:
     - verb
+    number: singular
+    verb:
+      lemma: discover
   disease:
     senses:
     - noun
@@ -4086,6 +4104,9 @@ entries:
   identical:
     senses:
     - adjective
+  identified: {senses: [verb], verb: {lemma: identify}}
+  identifies: {senses: [verb], number: singular, verb: {lemma: identify}}
+  identify: {senses: [verb], number: plural, verb: {lemma: identify}}
   if: {senses: [conjunction]}
   iguana:
     senses:
@@ -4601,9 +4622,13 @@ entries:
   leak: {senses: [noun, verb], plural: leaks, verb: {lemma: leak, number: plural}}
   leaked: {senses: [verb], verb: {lemma: leak}}
   leaks: {senses: [verb], verb: {lemma: leak, number: singular}}
+  learn: {senses: [verb], number: plural, verb: {lemma: learn}}
   learned:
     senses:
     - verb
+    verb:
+      lemma: learn
+  learns: {senses: [verb], number: singular, verb: {lemma: learn}}
   least:
     senses:
     - adjective
@@ -5460,9 +5485,14 @@ entries:
   nothing:
     senses:
     - noun
+  notice: {senses: [verb], number: plural, verb: {lemma: notice}}
+  noticed: {senses: [verb], verb: {lemma: notice}}
   notices:
     senses:
     - verb
+    number: singular
+    verb:
+      lemma: notice
   notwithstanding: {senses: [preposition]}
   novel:
     senses:
@@ -9145,6 +9175,9 @@ entries:
   vending:
     senses:
     - adjective
+  verified: {senses: [verb], verb: {lemma: verify}}
+  verifies: {senses: [verb], number: singular, verb: {lemma: verify}}
+  verify: {senses: [verb], number: plural, verb: {lemma: verify}}
   version:
     senses:
     - noun

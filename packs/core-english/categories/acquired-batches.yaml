@@ -12,8 +12,17 @@ categories:
     selectional_roles:
       actor: intentional_agent
       theme: ownable_quantity_object
-  batch_realization_verb:
+  factive_observation_verb:
     parent: verb
+    notes: >
+      Factive observation, discovery, and verification verbs whose finite
+      'that'-clause establishes the observed partition as fact. Non-factive
+      belief or hedge verbs (think, believe, assume, suspect) stay excluded.
+  batch_classification_verb:
+    parent: verb
+    notes: >
+      Transitive classification and subcategorization verbs taking a predicative
+      'as <quality>' complement (e.g. 'classified 3/4 of them as irrelevant').
   batch_quality:
     parent: adjective
   batch_produce_spoilage:
@@ -70,7 +79,12 @@ members:
   batch_disposal_verb: [delete, deleted, deletes, deleting, discard, discarded,
       discarding, discards, reject, rejected, rejecting, rejects]
   batch_left_verb: [left]
-  batch_realization_verb: [realize, realized, realizes]
+  factive_observation_verb: [confirm, confirmed, confirms, determine, determined, determines,
+      discover, discovered, discovers, find, finds, found, learn, learned, learns, notice, noticed,
+      notices, observe, observed, observes, realize, realized, realizes, saw, see, sees, verified,
+      verifies, verify]
+  batch_classification_verb: [categorize, categorized, categorizes, classified, classifies, classify,
+      designate, designated, designates, identified, identifies, identify]
   batch_relevance_negative: [irrelevant, unhelpful, unrelated, useless]
   batch_relevance_positive: [helpful, relevant, useful, valuable]
   batch_produce_spoilage: [rotten]
