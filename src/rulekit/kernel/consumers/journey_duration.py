@@ -20,11 +20,16 @@ def consume(ctx):
     schedules = list(ctx.store.by_kind(JourneySchedule))
     named = [ctx.query[key] for key in ("first_mode", "second_mode") if ctx.query.get(key)]
     modes = set(named) if named else {leg.mode for leg in legs}
+    selected = ctx.query.get("mode")
+    if selected and selected not in modes:
+        return decline("the requested travel mode needs a stated schedule")
     if (not modes or len(set(named)) != len(named)
             or len(legs) != len(modes) or len(schedules) != len(modes)):
         return decline("each requested mode needs one one-way duration and one return schedule")
+    destination = ctx.query.get("destination", legs[0].destination)
+    unit = ctx.query.get("unit") or next(f.unit for f in legs if f.mode == selected)
     if ({f.mode for f in legs} != modes or {f.mode for f in schedules} != modes
-            or any(f.entity != ctx.query["entity"] or f.destination != ctx.query["destination"]
+            or any(f.entity != ctx.query["entity"] or f.destination != destination
                    or f.provenance.assumption for f in (*legs, *schedules))):
         return decline("journeys must identify the same participant, destination and requested modes")
     if any(not isfinite(f.value) or f.value <= 0 for f in (*legs, *schedules)):
@@ -45,23 +50,25 @@ def consume(ctx):
     totals = []
     details = []
     for schedule in schedules:
+        if selected and schedule.mode != selected:
+            continue
         leg = next(f for f in legs if f.mode == schedule.mode)
         if not ctx.reg.word_in_category(leg.unit, "duration_measure"):
             return decline("a one-way journey needs a duration unit")
         occurrences = apply_rate(schedule, schedule.legs, ctx.log, source="journey-directions")
         elapsed = apply_rate(leg, occurrences, ctx.log, source="repeated-journey-duration")
-        converted = convert_duration(elapsed, leg.unit, ctx.query["unit"], ctx.reg, ctx.log,
+        converted = convert_duration(elapsed, leg.unit, unit, ctx.reg, ctx.log,
                                      source="journey-duration-unit")
         if converted is None:
             return decline("the journey duration cannot be converted to the asked unit")
         totals.append(converted)
-        details.append(f"{schedule.mode}: {occurrences:g} one-way legs, {converted:g} {ctx.query['unit']}")
+        details.append(f"{schedule.mode}: {occurrences:g} one-way legs, {converted:g} {unit}")
     total = resource_residual(totals, [], ctx.log, source="combined-journey-duration")
     ctx.log.consumed_journey_keys.update(f.key() for f in (*legs, *schedules))
     detail = "; ".join(details) + ". Uses each stated one-way duration for both legs of its explicit return trip."
     node = SemanticNode("journey-duration", (("entity", ctx.query["entity"]),
-                         ("destination", ctx.query["destination"]), ("period", ctx.query["period"]),
-                         ("unit", ctx.query["unit"])))
+                         ("destination", destination), ("period", ctx.query["period"]),
+                         ("unit", unit)))
     return Answer("number", total, detail, proof=AnswerProof(node, (
         ProofStep("mode-scoped-return-schedules", node, tuple(legs + schedules), detail),)),
         assumptions=(AnswerAssumption("equal-return-leg-duration",

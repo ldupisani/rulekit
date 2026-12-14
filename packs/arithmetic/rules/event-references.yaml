@@ -1,0 +1,199 @@
+format: rulekit/rules@1
+# The interrogative selects a field of a uniquely grounded event.
+# Attachments on a question are restrictions, never new premises.
+asks:
+- id: ask/where-state
+  match:
+    question:
+    - &where {lit: where, at_start: true}
+    - {slot: be, cat: singular_copula, finite_form: true}
+    - &actor {slot: actor, type: name}
+    - &day
+      opt: [{slot: day, cat: day_deictic_marker}]
+    - &end {lit: '?', consume_skipped: true}
+  generation: {slot_categories: {be: [present_copula], day: [current_day_marker]}}
+  satisfies: {be: [subject]}
+  resolves: {consumer: event-reference, field: place, mode: state, actor: '{actor}', tense: '{be.surface}', day: '{day.optional}'}
+- id: ask/where-motion
+  match:
+    question:
+    - *where
+    - &did {slot: aux, cat: past_factual_auxiliary}
+    - *actor
+    - &motion {slot: action, cat: spatial_lookup_action, bare_form: true}
+    - opt: [{slot: prep, cat: spatial_preposition}]
+    - *day
+    - *end
+  generation: {slot_categories: {day: [past_day_marker, current_day_marker], prep: [spatial_source_preposition, destination_preposition]}}
+  satisfies: {action: [subject], prep: [object]}
+  resolves: {consumer: event-reference, field: place, mode: motion, actor: '{actor}', verb: '{action}', prep: '{prep.optional}', day: '{day.optional}'}
+- id: ask/when-motion
+  match:
+    question:
+    - &when {lit: when, at_start: true}
+    - *did
+    - *actor
+    - *motion
+    - &frame
+      opt:
+      - {slot: prep, cat: spatial_preposition}
+      - {slot: site, cat: spatial_reference_noun, number: singular, uncounted: true, bare: true, generation_referential: true}
+    - *end
+  satisfies: &motion_roles {action: [subject], prep: [object]}
+  resolves: {consumer: event-reference, field: time, mode: motion, actor: '{actor}', verb: '{action}', prep: '{prep.optional}', place: '{site.optional}'}
+- id: ask/who-motion-on-day
+  match:
+    question:
+    - &who {lit: who, at_start: true}
+    - &action {slot: action, cat: spatial_lookup_past, finite_form: true}
+    - *frame
+    - &at_day {slot: day, cat: day_deictic_marker}
+    - *end
+  satisfies: *motion_roles
+  generation: {slot_categories: {day: [past_day_marker, current_day_marker]}}
+  resolves: {consumer: event-reference, field: actor, mode: motion, verb: '{action}', prep: '{prep.optional}', place: '{site.optional}', day: '{day}'}
+- id: ask/who-relative-event
+  match:
+    question:
+    - *who
+    - *action
+    - *frame
+    - {slot: order, cat: event_order_marker}
+    - {slot: reference, type: name}
+    - *end
+  satisfies: {<<: *motion_roles, order: [object]}
+  resolves: {consumer: event-reference, field: actor, mode: motion, verb: '{action}', prep: '{prep.optional}', place: '{site.optional}', order: '{order}', reference: '{reference}'}
+- id: ask/which-group-arrived-on-day
+  match:
+    question:
+    - {lit: which, at_start: true}
+    - {lit: of}
+    - {slot: group, cat: discourse_group_pronoun}
+    - {slot: action, cat: location_initiating_past_verb, finite_form: true}
+    - {slot: prep, cat: arrival_goal_preposition}
+    - {lit: the, consume_skipped: true}
+    - {slot: place, cat: spatial_reference_noun, uncounted: true, bare: true}
+    - {slot: when, cat: day_deictic_marker}
+    - *end
+  satisfies: *motion_roles
+  resolves: {consumer: event-reference, field: actor, mode: motion, verb: '{action}', prep: '{prep}', place: '{place}', day: '{when}', when: '{when}', candidates: '{group.group_members}'}
+  generation:
+    context_required: true
+    context_strategy: evidence
+    slot_categories:
+      when: [past_day_marker, current_day_marker]
+    evidence_rules:
+    - rule: logic-arithmetic/dated-location-arrival
+      bindings: {who: candidates.0, place: place, when: when}
+    - rule: logic-arithmetic/dated-location-arrival
+      bindings: {who: candidates.1, place: place, when: when}
+- id: ask/when-counted-event
+  match:
+    question:
+    - *when
+    - *did
+    - *actor
+    - &trade {slot: action, cat: count_lookup_action, bare_form: true}
+    - &items {slot: item, cat: countable_event_object, counted: true, bare: true}
+    - *end
+  satisfies: &trade_roles {action: [subject, dobj]}
+  generation: &trade_generation {slot_categories: {item: [purchase_item]}}
+  resolves: &timed {consumer: event-reference, field: time, mode: counted, actor: '{actor}', verb: '{action}', measure: '{item}', amount: '{item.value}'}
+- id: ask/day-of-counted-event
+  match:
+    question:
+    - {lit: on, at_start: true}
+    - {lit: which}
+    - {slot: period, cat: calendar_day_unit, bare: true, uncounted: true, number: singular}
+    - *did
+    - *actor
+    - *trade
+    - *items
+    - *end
+  satisfies: *trade_roles
+  generation: *trade_generation
+  resolves: {<<: *timed, period: day}
+- id: ask/month-of-counted-event
+  match:
+    question:
+    - {lit: in, at_start: true}
+    - {lit: which}
+    - {slot: period, cat: calendar_month_unit, bare: true, uncounted: true, number: singular}
+    - *did
+    - *actor
+    - *trade
+    - *items
+    - *end
+  satisfies: *trade_roles
+  generation: *trade_generation
+  resolves: {<<: *timed, period: month}
+- id: ask/where-counted-event
+  match:
+    question:
+    - *where
+    - *did
+    - *actor
+    - *trade
+    - *items
+    - *day
+    - *end
+  satisfies: *trade_roles
+  generation: &past_day {slot_categories: {day: [past_day_marker, current_day_marker], item: [purchase_item]}}
+  resolves: {<<: *timed, field: place, day: '{day.optional}'}
+- id: ask/where-activity
+  match:
+    question:
+    - *where
+    - *did
+    - *actor
+    - *trade
+    - {slot: item, cat: countable_event_object, uncounted: true, bare: true, number: plural}
+    - *day
+    - *end
+  satisfies: *trade_roles
+  generation: *past_day
+  resolves: {consumer: event-reference, field: place, mode: counted, actor: '{actor}', verb: '{action}', measure: '{item}', day: '{day.optional}'}
+- id: ask/site-of-counted-event
+  match:
+    question:
+    - {lit: at, at_start: true}
+    - {lit: which}
+    - {slot: site, cat: event_site_noun, uncounted: true, bare: true}
+    - *did
+    - *actor
+    - *trade
+    - *items
+    - *day
+    - *end
+  satisfies: *trade_roles
+  generation: *past_day
+  resolves: {<<: *timed, field: place, day: '{day.optional}'}
+- id: ask/city-of-role-location
+  match:
+    question:
+    - {lit: in, at_start: true}
+    - {lit: which}
+    - {slot: area, cat: city_area_noun, uncounted: true, bare: true, number: singular}
+    - {slot: be, cat: singular_copula}
+    - {lit: the, consume_skipped: true}
+    - {slot: site, cat: role_location, uncounted: true, bare: true, number: singular}
+    - {lit: where}
+    - *actor
+    - {slot: holds, cat: singular_copula}
+    - {lit: [a, an], consume_skipped: true}
+    - {slot: role, cat: situated_role, uncounted: true, bare: true, number: singular}
+    - *end
+  where: [{same_surface: [be, holds]}]
+  satisfies: {be: [subject], holds: [subject]}
+  resolves: {consumer: event-reference, field: place, mode: role-area, actor: '{actor}', site: '{site}', role: '{role}', tense: '{be.surface}'}
+- id: ask/where-fittings-placed
+  match:
+    question:
+    - *where
+    - {slot: be, cat: plural_copula}
+    - {lit: the, consume_skipped: true}
+    - {slot: units, cat: occupancy_fitting, uncounted: true, number: plural, bare: true}
+    - {slot: action, cat: seating_arrangement_verb, past_participle: true}
+    - *end
+  satisfies: {be: [subject], action: [subject]}
+  resolves: {consumer: event-reference, field: place, mode: placement, measure: '{units}', verb: '{action}', tense: '{be.surface}'}

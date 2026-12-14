@@ -198,7 +198,7 @@ def _question_reference_time(
 
 
 def _explicit_time_evidence_store(
-    store: FactStore, reference_time: str,
+    store: FactStore, reference_time: str, premises,
 ) -> FactStore:
     """A point-in-time lookup needs a dated fact, not merely a timeless one.
 
@@ -206,9 +206,11 @@ def _explicit_time_evidence_store(
     object identify this exact quantity assertion. This is an equality
     lookup, never an assumption that a container's contents persist.
     """
-    from .model import EventTime, Quantity
+    from .event_evidence import quantity_events
+    from .model import Quantity
 
-    times = store.by_kind(EventTime)
+    times = {id(row.quantity): {e.marker for e in row.times if e.obj == row.quantity.measure}
+             for row in quantity_events(premises, store)}
     scoped = []
     for fact in store.facts:
         if not hasattr(fact, "measure"):
@@ -216,13 +218,7 @@ def _explicit_time_evidence_store(
             continue
         label = getattr(fact, "time", None)
         if label is None and isinstance(fact, Quantity):
-            markers = {
-                event.marker for event in times
-                if event.provenance.sentence == fact.provenance.sentence
-                and event.entity == fact.entity
-                and event.verb == fact.verb
-                and event.obj == fact.measure
-            }
+            markers = times.get(id(fact), set())
             if len(markers) == 1:
                 label = next(iter(markers))
         if label == reference_time:
@@ -296,6 +292,8 @@ def answer(
             f"({c.a_value} vs {c.b_value})",
         )
 
+    log.reference_time = log.event_scope = None
+    log.event_links.clear()
     matched = match_ask(question, reg, store=store)
     if matched is None:
         return Answer("decline", None, "no ask shape recognizes this question")
@@ -399,21 +397,19 @@ def answer(
             return finish(early)
 
     # ------------------------------------------------------------------
-    # THE TEMPORAL ORIGO (docs/deixis.md phase 2).
-    #
-    # Applied ONCE, here, before any consumer runs — not bolted onto individual ask
-    # shapes. The moment a question asks about is a property of the QUESTION, not of
-    # whichever ask happened to match it, so a per-ask `{slot: when}` would be exactly
-    # the per-problem parsing the constitution forbids. One scan; every consumer, every
-    # ask shape, for free.
-    #
-    # The scope rule: a fact stamped with a DIFFERENT moment is not evidence about this
-    # one and is dropped. An UNTIMED fact (time=None) is kept — it asserts nothing about
-    # when, so it is not contrary evidence, and dropping it would lose the base state
-    # that a timed event modifies ("Sam has 10 apples. In March he ate 3.").
-    # ------------------------------------------------------------------
+    # THE TEMPORAL ORIGO (docs/deixis.md).
+    # Event restrictions must select one coherent set of occurrences before
+    # either folding or accounting. State questions retain their own time lens.
+    from .event_scope import select_events
+    scope = select_events(query, question, _match, premises or (), store, reg, log)
+    if scope is not None:
+        log.event_scope = scope
+        if scope.failure:
+            return finish(Answer("decline", None, scope.failure))
+        store = scope.project(store)
+
     strict_time = query.get("evidence_reference_time_required") == "true"
-    time_candidates = _question_reference_time(
+    time_candidates = [] if scope is not None else _question_reference_time(
         question, reg, _match, include_deictic=strict_time,
     )
     explicit_reference_time = query.get("reference_time")
@@ -442,9 +438,9 @@ def answer(
                 "decline", None,
                 "the question names more than one time, and time arbitration is unbuilt",
             ))
-        reference_time = origo.key
+        reference_time = log.reference_time = origo.key
         if strict_time:
-            store = _explicit_time_evidence_store(store, reference_time)
+            store = _explicit_time_evidence_store(store, reference_time, premises or ())
         store = FactStore(facts=[
             f for f in store.facts
             if getattr(f, "time", None) in (None, reference_time)

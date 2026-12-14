@@ -34,28 +34,6 @@ asks:
       formula: "{f.components}"
       amount: "{g.value}"
 
-  - id: ask/chem-cost-of-moles
-    match:
-      question:
-        - {lit: what}
-        - {lit: is}
-        - {lit: the, consume_skipped: true}
-        - {lit: cost}
-        - {lit: of}
-        - {slot: n, cat: amount_of_substance_unit, counted: true, number: plural}
-        - {lit: of}
-        - {slot: f, type: formula}
-        - {lit: at}
-        - {slot: rate, cat: currency, counted: true}
-        - {lit: per}
-        - {slot: runit, cat: molar_mass_base_unit}
-    resolves:
-      consumer: molar-mass
-      op: cost_of_moles
-      formula: "{f.components}"
-      amount: "{n.value}"
-      rate: "{rate.value}"
-
   - id: ask/chem-weight-of-moles
     match:
       question:
@@ -72,3 +50,41 @@ asks:
       op: weight_of_moles
       formula: "{f.components}"
       amount: "{n.value}"
+
+# Both openings require the same formula, amount of substance and per-mass price.
+templates:
+  chemical-cost:
+    parameters:
+      priced_amount:
+        - {lit: the, consume_skipped: true}
+        - {slot: price, cat: price_anaphor, bare: true, uncounted: true, number: singular}
+        - {lit: of}
+        - {slot: n, cat: amount_of_substance_unit, counted: true, number: plural}
+        - {lit: of}
+        - {slot: f, type: formula}
+        - {lit: at}
+        - {slot: rate, cat: currency, counted: true}
+        - {lit: per}
+        - {slot: runit, cat: molar_mass_base_unit}
+    rule:
+      match:
+        question:
+          - {lit: what}
+          - {slot: be, cat: present_copula, number: singular}
+          - {parameter: priced_amount}
+      satisfies: {be: [subject]}
+      disambiguates: [price]
+      alternate_forms:
+        imperative:
+          question:
+            - {slot: command, cat: compute_verb, bare_form: true, at_start: true}
+            - {parameter: priced_amount}
+          disambiguates: [price]
+      resolves:
+        consumer: molar-mass
+        op: cost_of_moles
+        formula: "{f.components}"
+        amount: "{n.value}"
+        rate: "{rate.value}"
+ask_variants:
+  - {id: ask/chem-cost-of-moles, template: chemical-cost}

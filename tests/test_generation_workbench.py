@@ -558,7 +558,7 @@ def test_boundary_mode_survives_retest_and_review_without_counting_coverage(
 def test_gsm8k_generation_fixtures_make_every_premise_rule_available() -> None:
     availability = list_rule_availability(load_project(Path("projects/gsm8k")))
 
-    assert len(availability) == 1232
+    assert len(availability) == 1264
     blocked = {
         rule.id: rule for rule in availability if not rule.supported
     }
@@ -608,7 +608,6 @@ def test_gsm8k_generation_fixtures_make_every_premise_rule_available() -> None:
         "arithmetic/itemized-relative-price-serving-total",
         "arithmetic/itemized-relative-price-item-unit",
         "arithmetic/itemized-relative-price-item-total",
-        "arithmetic/event-capacity-matching-membership",
         "arithmetic/member-rated-capacity-work",
         "arithmetic/distributed-relative-use",
         "arithmetic/named-sales-purpose-context",

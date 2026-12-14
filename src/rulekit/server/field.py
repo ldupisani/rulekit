@@ -1,0 +1,81 @@
+"""Read-only projection of reference evidence for the Designer."""
+from __future__ import annotations
+
+from ..kernel.event_evidence import quantity_events
+from ..kernel.model import (
+    Atom, BatchEvidence, IndexedPathEvidence, JourneyLeg, JourneySchedule,
+    LocationEvent, SpatialPlacement, VerbalRelation,
+)
+
+
+def field_evidence(result):
+    """Keep source coordinates, explicit facts and question selection distinct."""
+    loci, groups, periods, counts = [], [], [], []
+
+    def add(target, f, role, subject, relation, obj, event=None):
+        target.append({
+            "sentence": f.provenance.sentence, "source": f.provenance.source,
+            "assumed": f.provenance.assumption, "role": role, "subject": subject,
+            "relation": relation, "object": obj, "event": event,
+        })
+
+    for f in result.store.facts:
+        if isinstance(f, VerbalRelation) and f.role.startswith("spatial-"):
+            add(loci, f, f.role, f.entity, f"{f.verb} {f.prep}", f.obj, f.event)
+            loci[-1].update(polarity=f.polarity, indefinite=f.indef_obj)
+        elif isinstance(f, LocationEvent):
+            add(loci, f, "location-event", f.entity, f.effect, f.place, f.event)
+        elif isinstance(f, Atom) and f.site and f.polarity:
+            add(loci, f, "role-site", f"{f.entity} ({f.role})", f.site_relation, f.site)
+            if f.area:
+                add(loci, f, "site-area", f.site, "in", f.area)
+        elif isinstance(f, SpatialPlacement):
+            add(loci, f, "placement", f.entity, f.relation, f.reference)
+        elif isinstance(f, (JourneyLeg, JourneySchedule)):
+            add(loci, f, "journey-destination", f.entity, f.mode, f.destination)
+        elif isinstance(f, IndexedPathEvidence):
+            if f.site or f.route:
+                add(loci, f, "route", f.entity, f.kind, f.site or f.route)
+            if f.index:
+                add(periods, f, "checkpoint", f.entity, f.kind, f"{f.index} {f.checkpoint}")
+        elif isinstance(f, BatchEvidence):
+            if f.kind == "census-context":
+                add(loci, f, "counting-site", f.entity, f.measure, f.container)
+            elif f.kind == "capacity-attendance-plan" and f.site:
+                add(loci, f, "placement", f.container, f.site_relation, f.site)
+            elif f.kind == "visibility-partition":
+                labels = (f.attribute, f.marker)
+                for side, label in enumerate(labels):
+                    if not label:
+                        continue
+                    share = 1 - f.value if side else f.value
+                    add(groups, f, "remainder" if side else "share", f.measure,
+                        f"{share:.6g}", label)
+                    groups[-1].update(observer=f.entity, fraction=share, boundary=f.container,
+                                      visibility=f.sign * (-1 if side else 1))
+                    if f.container:
+                        add(loci, f, "boundary", f.measure, label, f.container)
+            elif f.kind in {"indexed-relation", "indexed-performance"}:
+                label = f.attribute if f.kind == "indexed-relation" else f.marker
+                add(periods, f, "period", f.entity, f.verb, label)
+            elif f.kind == "share" and f.marker:
+                add(groups, f, "group", f.entity, f.marker, f.measure)
+
+    scope = result.log.event_scope
+    for row in quantity_events(result.premises, result.store):
+        q = row.quantity
+        if not row.event and not q.time:
+            continue
+        decision = next((d for d in scope.decisions if d.row.quantity == q), None) if scope else None
+        counts.append({
+            "sentence": q.provenance.sentence, "event": row.event, "segment": q.segment,
+            "assumed": q.provenance.assumption, "source": q.provenance.source,
+            "entity": q.entity, "verb": q.verb, "measure": q.measure, "value": q.value,
+            "times": sorted(row.moments),
+            "places": [f"{r.prep} {r.obj}" for r in row.relations
+                       if r.role.startswith("spatial-") and r.polarity],
+            "outcome": decision.outcome if decision else None,
+            "reason": decision.reason if decision else "",
+        })
+    return {"loci": loci, "groups": groups, "periods": periods, "counts": counts,
+            "failure": scope.failure if scope else ""}

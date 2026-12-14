@@ -123,6 +123,39 @@ def test_explicit_blending_of_distinct_samples(reg, action, ask, expected):
 BASE = "Nora has 2 kilograms of brine. The brine contains 20% salt by mass. "
 
 
+@pytest.mark.parametrize("action,expected", [
+    ("The brine is uniform. Nora withdraws 1 kilogram of brine.", 200),
+    ("Nora adds 2 kilograms of pure water to the brine. The brine is homogeneous. "
+     "Nora withdrew 1 kilogram of brine.", 300),
+])
+def test_withdrawal_uses_current_homogeneous_composition(reg, action, expected):
+    result = solve(BASE + action + " How many grams of salt remain in the brine?", reg)
+    assert result.value == pytest.approx(expected)
+    assert not result.deficiencies()
+
+
+def test_withdrawal_can_preserve_a_mole_fraction(reg):
+    text = ("Mira has 8 moles of gas mixture. The gas mixture is 25% helium by moles. "
+            "The gas mixture is homogeneous. Mira withdraws 4 moles of gas mixture. "
+            "How many moles of helium remain in the gas mixture?")
+    result = solve(text, reg)
+    assert result.value == pytest.approx(1)
+    assert not result.deficiencies()
+
+
+@pytest.mark.parametrize("action", [
+    "Nora withdraws 1 kilogram of brine.",
+    "The brine is homogeneous. Nora withdraws 3 kilograms of brine.",
+    "The brine is homogeneous. Nora withdraws 100 grams of salt.",
+    "The brine is homogeneous. Nora withdraw 1 kilogram of brine.",
+    "The brine is homogeneous. Nora adds 2 kilograms of pure water to the brine. "
+    "Nora withdraws 1 kilogram of brine.",
+])
+def test_withdrawal_requires_a_valid_whole_mixture_sample(reg, action):
+    result = solve(BASE + action + " How many grams of salt remain in the brine?", reg)
+    assert not result.answer.committed
+
+
 @pytest.mark.parametrize("action,ask,expected", [
     ("Nora adds 2 kilograms of pure water to the brine.", "What percentage of the brine is salt?", 10),
     ("Nora added 500 grams of pure salt to the brine.", "What percentage of the brine is salt?", 36),

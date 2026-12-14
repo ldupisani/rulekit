@@ -41,6 +41,16 @@ def test_opening_and_closing_cash(reg, separate):
     assert opening.provenance.sentence < closing.provenance.sentence
 
 
+@pytest.mark.parametrize("text", [
+    "The teacher has 40 dollars. How much money does the teacher have?",
+    "A business has $180. How much money does the business have?",
+    "John had 12 pounds sterling. How much money did John have?",
+])
+def test_bare_holding_does_not_open_a_purchase(reg, text):
+    result = solve(text, reg)
+    assert not any(row.kind == "purchase-cash-opening" for row in result.store.by_kind(BatchEvidence))
+
+
 @pytest.mark.parametrize("cash", [
     "Nora leaves with $1. Nora brought $5 with her.",
     "Nora brought $5 with her. Mira leaves with $1.",

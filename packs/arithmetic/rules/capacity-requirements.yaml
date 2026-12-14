@@ -9,9 +9,17 @@ templates:
       - {lit: of}
       - {slot: members, cat: membership_group_role, uncounted: true, number: plural}
       - {slot: equivalence, cat: singular_copula}
-      - {slot: same, cat: uniform_quantity_attribute}
+      - {lit: the, consume_skipped: true}
+      - {slot: same, cat: identity_quantity_attribute}
       - {lit: as}
-      - {slot: standard, cat: container_capacity_noun, uncounted: true, qualified: true, qualifier_cat: occupancy_fitting}
+      - {slot: standard, cat: container_capacity_noun, uncounted: true, qualified: true, qualifier_cat: occupancy_fitting, number: singular, generation_referential: true}
+      membership_frame: [{qualifier_matches: {qualifier: units, qualified: standard}}]
+      generation_membership:
+      - {bound_requires_category: {bound: members, slot: members, cat: generic_membership_role}}
+      - {bound_requires_category: {bound: number, slot: number, cat: countable_aggregate_noun}}
+      generation_examples:
+      - 20 chairs with a capacity of 2 guests each were arranged for the meeting of a club, whose number of guests was the same as the chair capacity.
+      - 10 benches with a capacity of 3 students each were placed in buildings for a game of a school, whose amount of members was the same as the bench capacity.
       member_role: '{members}'
       capacity_standard: '{standard.qualifier}'
       operands: [units, rate, be, arrange, equivalence]
@@ -24,11 +32,11 @@ templates:
           - {slot: prep, cat: spatial_location_preposition, at_start: true}
           - {slot: location, cat: activity_site, uncounted: true, number: singular, referential: true}
           - {lit: ',', consume_skipped: true}
-        - {slot: units, cat: occupancy_fitting, counted: true, class_only: true}
+        - {slot: units, cat: occupancy_fitting, counted: true, value_positive: true, class_only: true}
         - {lit: with}
-        - {slot: capacity, cat: container_capacity_noun, uncounted: true, bare: true}
+        - {slot: capacity, cat: container_capacity_noun, uncounted: true, bare: true, number: singular, generation_referential: true}
         - {lit: of}
-        - {slot: rate, cat: allocation_recipient, counted: true, bare: true}
+        - {slot: rate, cat: allocation_recipient, counted: true, value_positive: true, bare: true}
         - {slot: each, cat: postpositive_distributive_quantifier}
         - {slot: be, cat: plural_copula}
         - {slot: arrange, cat: seating_arrangement_verb, past_participle: true}
@@ -39,17 +47,25 @@ templates:
           - {lit: in}
           - {slot: prepare, cat: event_arrangement_purpose, uncounted: true, bare: true}
         - {lit: for}
+        - {lit: [a, an, the], consume_skipped: true}
         - opt: [{slot: group_type, cat: governance_group}]
         - {slot: event, cat: attendance_event, uncounted: true}
         - opt:
           - {lit: of}
-          - {slot: organization, cat: attendance_organization, uncounted: true}
+          - {slot: organization, cat: attendance_organization, uncounted: true, number: singular, generation_referential: true}
         - {parameter: membership}
         - {lit: '.', consume_skipped: true}
       where:
+      - {parameter: membership_frame}
       - attribute_compatible: {attribute: prep, noun: location}
       - number_compatible: [units, be]
       - distinct: [units, rate]
+      generation_where:
+      - {bound_requires_category: {bound: rate, slot: rate, cat: group_headcount_unit}}
+      - {bound_requires_category: {bound: layout, slot: layout, cat: seating_layout}}
+      - {bound_requires_category: {bound: event, slot: event, cat: group_occasion}}
+      - {parameter: generation_membership}
+      generation_where_examples: {parameter: generation_examples}
       bindings: {prep: {object: location}}
       disambiguates: [event, arrange]
       consumes: {parameter: operands}
@@ -57,6 +73,7 @@ templates:
       emits:
       - {fact: batch_evidence, kind: capacity-attendance-plan, entity: '{organization.optional}', measure: {parameter: member_role},
          container: '{units}', attribute: '{group_type.optional}{event.qualifier}', acquisition: '{event.surface}', marker: {parameter: capacity_standard},
+         site: '{location.optional}', site_relation: '{prep.optional}', placement: '{arrange}',
          verb: '{rate}', value: units, per_member: rate, position: '{units.span_start}'}
   provision-for-cohorts:
     parameters:
@@ -142,6 +159,10 @@ variants:
   template: meeting-capacity
   arguments:
     membership: []
+    membership_frame: []
+    generation_membership: []
+    generation_examples:
+    - 20 benches with a capacity of 3 students each were arranged in buildings for a game.
     member_role: ''
     capacity_standard: ''
     operands: [units, rate, be, arrange]

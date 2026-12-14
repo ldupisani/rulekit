@@ -14,8 +14,11 @@ categories:
     notes: Contrasts two asserted clauses rather than offering alternatives.
   conditional_subordinator: {parent: conjunction}
   conditional_consequent_marker: {parent: adverb}
-  factive_observation_verb:
+  factive_report_verb:
     parent: verb
+    notes: A finite affirmative report of knowledge or observation establishes its that-clause.
+  factive_observation_verb:
+    parent: factive_report_verb
     notes: >
       In an affirmative finite report, the that-clause establishes the
       observed fact. Beliefs, guesses and intentions do not qualify.
@@ -27,7 +30,7 @@ categories:
   contrast_discourse_adverb:
     parent: adverb
   knowledge_verb:
-    parent: verb
+    parent: factive_report_verb
   past_factual_auxiliary: {parent: auxiliary}
 members:
   do_support_auxiliary:

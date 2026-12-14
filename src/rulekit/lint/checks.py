@@ -13,7 +13,7 @@ from ..data.registry import Registry
 from ..data.schemas import PatternRule
 from ..kernel.engine import solve
 from ..kernel.patterns import SKIPPABLE_SENSES, _check_where, is_finite_verb_form
-from ..kernel.reference_bindings import project_references
+from ..kernel.reference_bindings import construction_references, project_references
 from .blast_radius import _rule_gates
 from .overlap import Finding
 
@@ -294,7 +294,8 @@ def _excluded_preferences(rule: PatternRule, reg: Registry, text: str) -> set[in
         if hit.match.rule.id != rule.id or not hit.facts:
             continue
         slots = project_references(
-            rule.references, hit.match.slots, reg, sentence_index=reading.sentence_index
+            construction_references(rule, hit.match.slots), hit.match.slots, reg,
+            sentence_index=reading.sentence_index,
         )
         if slots is None:
             continue

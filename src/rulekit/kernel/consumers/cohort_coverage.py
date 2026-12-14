@@ -39,31 +39,116 @@ def admitted(ctx):
                                assumptions=(outcomes,))
 
 
+def _distinct_classes(reg, conditions):
+    """Only compare disjoint labels on one property of the same population."""
+    labels = {r.attribute for r in conditions}
+    return (len(labels) == len(conditions) and all(labels)
+            and reg.share_attribute_family(labels)
+            and all(reg.attribute_applies_to(r.attribute, r.measure) for r in conditions))
+
+
+@consumer("visibility-verdict")
+def visibility_verdict(ctx):
+    """Decide only the stated subject, with the same modifiers and copula."""
+    rows = closed_batch_rows(ctx, {"visibility-condition": ()})
+    target = ctx.reg.attribute_value(ctx.query["state"], "visibility")
+    if not rows or not target:
+        return Answer("decline", None, "a complete visibility statement is required")
+    matches = [r for r in rows if r.entity == ctx.query["subject"]]
+    if (len(matches) != 1 or (len(rows) > 1 and not _distinct_classes(ctx.reg, rows))
+            or any(r.measure != matches[0].measure
+                   or r.verb.casefold() != ctx.query["copula"].casefold() for r in rows)):
+        return Answer("decline", None, "the subject and observation must identify one visibility state")
+    return Answer("verdict", "yes" if matches[0].sign == target else "no",
+                  "the stated visibility condition applies to the requested subject")
+
+
+def _observation_sides(ctx, partition, count, conditions):
+    """Return whether the count and query each describe the fraction's side.
+
+    A position is a usable group label without implying visibility. For a
+    property split, require explicit opposite visibility for both classes.
+    """
+    place = ctx.query.get("place")
+    target = ctx.reg.attribute_value(ctx.query.get("state", ""), "visibility")
+    if target and ctx.query.get("polarity") == "negative":
+        target = -target
+    observed = count.sign or ctx.reg.attribute_value(count.attribute, "visibility")
+    if partition.container:
+        if conditions or (place and place != partition.container):
+            return None
+        if count.container and count.container != partition.container:
+            return None
+        positions = {partition.attribute: True, partition.marker: False}
+        counted = positions.get(count.attribute) if count.container else None
+        requested = positions.get(ctx.query.get("position")) if place else None
+        # The sight-limit construction explicitly assigns the second position
+        # to the unseen remainder. Ordinary position statements do not.
+        if partition.sign:
+            if not count.container and (observed or not count.attribute):
+                counted = (observed or 1) == partition.sign
+            if target:
+                requested = target == partition.sign
+        if counted is None or requested is None:
+            return None
+        return counted, requested
+
+    if place or count.container or not target:
+        return None
+    first = partition.sign
+    if first:
+        if conditions:
+            return None
+    else:
+        states = {r.attribute: r.sign for r in conditions}
+        if (len(conditions) != 2 or not _distinct_classes(ctx.reg, conditions)
+                or set(states) != {partition.attribute, partition.marker}
+                or set(states.values()) != {-1, 1}
+                or any(r.measure != partition.measure or r.verb != partition.verb for r in conditions)):
+            return None
+        first = states[partition.attribute]
+        if not observed:
+            observed = states.get(count.attribute)
+    if not observed:
+        return None
+    return observed == first, target == first
+
+
 @consumer("unseen-population")
 def unseen(ctx):
-    rows = closed_batch_rows(ctx, {"census-context": (), "visibility-partition": ("value",), "census-count": ("value",)})
+    rows = closed_batch_rows(ctx, {
+        "census-context": (), "visibility-partition": ("value",),
+        "visibility-condition": (), "census-count": ("value",),
+    })
     if not rows:
-        return Answer("decline", None, "a complete visible share and its observed count are required")
+        return Answer("decline", None, "a complete population share and its observed count are required")
     partitions = [r for r in rows if r.kind == "visibility-partition"]
     counts = [r for r in rows if r.kind == "census-count"]
     contexts = [r for r in rows if r.kind == "census-context"]
+    conditions = [r for r in rows if r.kind == "visibility-condition"]
     if len(partitions) != 1 or len(counts) != 1 or len(contexts) > 1:
         return Answer("decline", None, "the observation must identify one partition and one count")
     p, count = partitions[0], counts[0]
-    if (not 0 < p.value <= 1 or not _whole(count.value) or p.measure != count.measure
+    sides = _observation_sides(ctx, p, count, conditions)
+    if (not sides or not 0 < p.value <= 1 or not _whole(count.value) or p.measure != count.measure
+            or p.verb != ctx.query["copula"]
             or (p.entity and p.entity != count.entity)
-            or ctx.query.get("measure", "") not in ("", p.measure) or ctx.query["place"] != p.marker
-            or (count.container and count.container != p.container)
-            or not (p.attribute or count.container)
+            or ctx.query.get("measure", "") not in ("", p.measure)
             or any(r.entity_ref != count.entity_ref or r.measure != p.measure for r in contexts)):
         return Answer("decline", None, "the count and the question must identify the same population and boundary")
-    total = apply_ratio(1, p.value, count.value, ctx.log, source="observed-share-to-whole")
+    counted_first, requested_first = sides
+    share = p.value if counted_first else resource_residual([1], [p.value], ctx.log, source="complement-share")
+    if not share:
+        return Answer("decline", None, "an empty share cannot determine the population")
+    total = apply_ratio(1, share, count.value, ctx.log, source="observed-share-to-whole")
     if not _whole(total):
         return Answer("decline", None, "the observed share implies a fractional population")
-    hidden = resource_residual([round(total)], [count.value], ctx.log, source="unseen-complement")
-    assumption = AnswerAssumption("complete-visible-count", "The observer counted all the visible members.",
+    value = count.value
+    if counted_first != requested_first:
+        value = resource_residual([round(total)], [count.value], ctx.log, source="unseen-complement")
+    assumption = AnswerAssumption("complete-visible-count", "The observer counted every member of the stated group.",
                                   (count.provenance.sentence,))
-    return finish_batch_answer(ctx, rows, hidden, "recover the whole from the visible share and subtract the visible count",
+    return finish_batch_answer(ctx, rows, value, "recover the whole from the counted share and select the requested group",
                                assumptions=(assumption,))
 
 

@@ -330,6 +330,21 @@ asks:
   where: [{number_compatible: [who, aux]}]
   resolves: *indexed_mean
   satisfies: {average: [subject]}
+- id: ask/indexed-period-performance
+  match:
+    question:
+    - {lit: how, at_start: true}
+    - {lit: many}
+    - *performance_item
+    - {slot: aux, cat: past_factual_auxiliary}
+    - *performer
+    - {slot: complete, cat: repetition_completion_verb, bare_form: true}
+    - {slot: scope, cat: reporting_period_preposition}
+    - {slot: period, cat: indexed_activity_period, qualified: true, qualifier_cat: activity_position, uncounted: true, number: singular, referential: true}
+    - {lit: '?', consume_skipped: true}
+  satisfies: {complete: [subject], scope: [object]}
+  generation: {slot_categories: {item: [exercise_repetition]}}
+  resolves: {<<: *indexed_mean, operation: indexed-position, index: '{period.qualifier}'}
 templates:
   indexed-activity-range:
     parameters:
@@ -339,13 +354,16 @@ templates:
         - {lit: of, consume_skipped: true}
         - &event_periods {slot: periods, cat: indexed_activity_period, counted: true, bare: true}
       agreement: event
+      restrictions: []
     rule:
       phase: read
       match:
         sentence:
         - {parameter: clause}
         - {lit: '.', consume_skipped: true}
-      where: [{number_compatible: [{parameter: agreement}, verb]}]
+      where:
+      - number_compatible: [{parameter: agreement}, verb]
+      - {parameter: restrictions}
       emits: *indexed_range
       consumes: [verb, periods]
       satisfies: {verb: [subject]}
@@ -389,6 +407,14 @@ templates:
 
 variants:
 - {id: arithmetic/indexed-activity-consists-of-periods, template: indexed-activity-range}
+- id: arithmetic/indexed-activity-has-periods
+  template: indexed-activity-range
+  arguments:
+    restrictions: [{distinct: [event, periods]}]
+    clause:
+    - *event_subject
+    - {slot: verb, cat: plain_have_state, finite_form: true}
+    - *event_periods
 - id: arithmetic/indexed-activity-lasts-periods
   template: indexed-activity-range
   arguments:

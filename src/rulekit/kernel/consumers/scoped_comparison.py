@@ -169,7 +169,7 @@ def consume(ctx):
         if sign not in (-1, 1):
             return decline("the directed comparison needs an explicit age direction")
         requested = [(a, sign), (b, -sign)]
-    elif mode == "indexed-mean":
+    elif mode in {"indexed-mean", "indexed-position"}:
         participants = [r for r in rows if r.kind == "indexed-participants"]
         ranges = [r for r in rows if r.kind == "indexed-range"]
         uniform = [r for r in rows if r.kind == "indexed-uniform"]
@@ -196,7 +196,7 @@ def consume(ctx):
             or any(r.marker != span.measure for r in relations)
         ):
             return decline(
-                "the comparisons and requested average must cover the same complete period range"
+                "the comparisons and requested performance must cover the same complete period range"
             )
 
         def measure(row):
@@ -253,12 +253,19 @@ def consume(ctx):
             return decline("each indexed position needs exactly one comparison")
         anchors = [((base.entity_ref, i), base.value) for i in range(1, n + 1)]
         operands += [(span, [span.value]), (base, [base.value])]
-        requested = [((target, i), 1.0 / n) for i in range(1, n + 1)]
+        if mode == "indexed-position":
+            label = ctx.query["index"]
+            index = n if ctx.reg.word_in_category(label, "holder_terminal_order") else ordinal_index(label, ctx.reg)
+            if index not in positions:
+                return decline("the requested position must be in the complete period range")
+            requested = [((target, index), 1.0)]
+        else:
+            requested = [((target, i), 1.0 / n) for i in range(1, n + 1)]
     else:
         return decline("the comparison aggregation is not declared")
     if (
         any(r.provenance.assumption for r in rows if not isinstance(r, Quantity))
-        and mode != "indexed-mean"
+        and mode not in {"indexed-mean", "indexed-position"}
     ):
         return decline("the comparisons must be asserted in the supplied account")
     if not closed_evidence(ctx, rows, operands):
@@ -272,7 +279,7 @@ def consume(ctx):
                 value = graph.value(node)
                 if (
                     value < 0
-                    or mode == "indexed-mean"
+                    or mode in {"indexed-mean", "indexed-position"}
                     and not float(value).is_integer()
                 ):
                     return decline(
@@ -287,5 +294,5 @@ def consume(ctx):
         ctx,
         rows,
         value,
-        "resolve the scoped comparisons before applying the requested aggregate",
+        "resolve the scoped comparisons within the requested period or aggregate",
     )

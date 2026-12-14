@@ -111,3 +111,50 @@ Unindexed observations, gaps and competing subjects keep their ambiguity.
 
 The Designer exposes this evidence through its deictic field and semantic
 views. See [the workbench reference](authoring-workbench.md).
+
+## Event questions
+
+An activity count belongs to a predicate occurrence. The reader connects the
+predicate's token offset to the corresponding verb unit in its sentence.
+Parallel counted objects get separate occurrences when the reader establishes
+their boundaries. A single trailing modifier leaves its scope unresolved.
+A state can receive a date through a directly bound subject and counted
+object without becoming an additive event.
+
+For example, consider these two statements.
+
+> Nora bought 8 books at the store yesterday. Nora bought 5 books at the market today.
+
+The unqualified total is 13. The store purchase accounts for 8. The question
+about the store *today* has no supported answer. The store and today belong
+to different events. This also holds for two parallel purchases under one
+verb when each has its own explicit site and day.
+
+[Event selection](../src/rulekit/kernel/event_scope.py) evaluates each
+restriction against the [same occurrence](../src/rulekit/kernel/event_evidence.py).
+The calculation and the final accounting guard share that selection. One
+contradicted restriction excludes a candidate. Missing evidence on a remaining
+candidate prevents a definite answer. A unique compatible antecedent can
+resolve *then* or *there*. A tie stays unresolved. A relative-day comparison
+requires declared offsets on both sides. Weekday and month labels alone
+cannot establish an interval.
+
+[Reference questions](../src/rulekit/kernel/consumers/event_reference.py)
+can select a person, place or time directly. An arrival can establish presence
+on its stated day. Continuing presence on a later day needs independent
+support. The people who arrived today can therefore differ from the people
+present today. A role can locate an institution in a city, a schedule can
+identify a destination, and an arrangement can locate furniture. Each
+assertion stays attached to its own subject.
+
+A session index belongs to its activity, a checkpoint to its route and a
+daily shortfall to its goal. A comparison between two sessions can yield
+one session's result or an average across the complete range. A question
+about a journey mode selects the corresponding return trips and retains
+the equal-return-duration assumption in the proof.
+
+The Designer's [field projection](../src/rulekit/server/field.py) links
+observations, period labels, groups and selected or excluded counts to the
+sentences that supplied them. The projection reads the stored evidence and
+the selection recorded during answering. The [regression examples](../tests/test_event_evidence.py)
+cover ambiguous references, incompatible restrictions and supported lookups.

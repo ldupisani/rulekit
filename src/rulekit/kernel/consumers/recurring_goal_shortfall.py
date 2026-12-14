@@ -119,6 +119,31 @@ def consume(ctx):
         row.acquisition_ref is None or row.acquisition_ref == ReferenceIdentity(row.marker)
         for row in history
     )
+    if ctx.query.get("mode") in {"observation", "daily-deficit", "compare-days"}:
+        compare = ctx.query["mode"] == "compare-days"
+        selected = history if compare else [r for r in history if r.marker == ctx.query["day"]]
+        if (not daily or not named_day_history or cumulative or plans or len(selected) != (2 if compare else 1)
+                or len({r.marker for r in history}) != len(history)
+                or ctx.query.get("goal", goal.container) != goal.container):
+            return decline("a daily observation needs one matching day and goal")
+        expected = defaultdict(Counter)
+        for row in rows:
+            expected[row.provenance.sentence][row.value] += 1
+        if (uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed)
+                or audit_numeric_mentions((*ctx.premises, ctx.question), expected,
+                                          missing="missing", duplicate="duplicate")):
+            return decline("every observation must be fully accounted for")
+        ctx.log.consumed_batch_keys.update(r.key() for r in rows)
+        if compare:
+            from .event_reference import choose_reference
+            extreme = max if ctx.reg.word_in_category(ctx.query["direction"], "quantity_more_dir") else min
+            boundary = extreme(r.value for r in selected)
+            return choose_reference(ctx, ((r.marker, tuple(history)) for r in selected if r.value == boundary))
+        value = selected[0].value
+        if ctx.query["mode"] == "observation":
+            return Answer("number", value, "the recorded performance for the requested day")
+        deficit = resource_residual([goal.value], [value], ctx.log, source="daily-goal-shortfall")
+        return Answer("number", max(0, deficit), "the unmet portion of that day's goal")
     if cycle and ctx.reg.word_in_category(cadence, "calendar_week_unit"):
         if plans or cumulative and (history or len(cumulative) != 1):
             return decline(

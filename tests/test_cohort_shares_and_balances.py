@@ -3,6 +3,7 @@
 import pytest
 
 from rulekit.kernel.engine import solve
+from rulekit.kernel.model import BatchEvidence
 
 
 def check(text, registry, expected, **options):
@@ -13,6 +14,41 @@ def check(text, registry, expected, **options):
         assert result.answer.value == pytest.approx(expected), result.answer.reason
         assert not result.deficiencies()
     return result.answer
+
+
+OBSERVATION = (
+    "Nora is counting frogs in a pond. "
+    "She noticed that 20% of frogs are at the surface and the rest are below the surface. "
+    "Nora counts 11 frogs at the surface. How many frogs are below the surface?"
+)
+
+
+@pytest.mark.parametrize("report", ["knows", "noticed", "verified", "observes", "found"])
+def test_reported_partition_uses_the_observers_count(registry, report):
+    text = OBSERVATION.replace("noticed", report)
+    answer = check(text, registry, 44)
+    assert {a.id for a in answer.assumptions} == {"complete-visible-count"}
+    check(text.replace("that 20%", "that only 20%"), registry, 44)
+
+
+def test_direct_visibility_partition_with_only(registry):
+    check(OBSERVATION.replace("She noticed that ", "Only "), registry, 44)
+
+
+@pytest.mark.parametrize("report", ["believes", "might notice", "did not notice", "notice"])
+def test_unlicensed_report_cannot_be_read_as_a_direct_partition(registry, report):
+    result = solve(OBSERVATION.replace("noticed", report), registry)
+    assert not result.answer.committed
+    assert not any(f.kind == "visibility-partition" for f in result.store.by_kind(BatchEvidence))
+
+
+@pytest.mark.parametrize("old,new", [
+    ("Nora counts", "Iris counts"),
+    ("11 frogs", "11 fish"),
+    ("Nora counts 11 frogs at the surface. ", ""),
+])
+def test_partition_requires_the_same_observer_and_species(registry, old, new):
+    check(OBSERVATION.replace(old, new), registry, None)
 
 
 def test_complement_per_named_group(registry):

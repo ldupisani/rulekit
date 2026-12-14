@@ -169,6 +169,7 @@ def test_modal_occurrence_and_core_ownership_maps_are_complete() -> None:
         "membership_object",
         "nested_content_container",
         "non_surface_quantity_location",
+        "observable_object",
         "offer_count_unit",
         "one_per_recipient_product",
         "ordinal_quantity_holder",

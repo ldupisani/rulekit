@@ -18,7 +18,7 @@ from dataclasses import dataclass, field, fields, replace
 from .elapsed_time import elapsed_time
 from .reference_identity import reference_from_unit
 from .model import AllocationGroup, IndexedPathEvidence, MeasuredComponent, RegionEvidence
-from .reference_bindings import project_references
+from .reference_bindings import construction_references, project_references
 from collections.abc import Iterable, Iterator, Mapping
 from typing import TYPE_CHECKING, Any
 
@@ -2905,7 +2905,9 @@ def run_rules(
         for m in match_all(reading, seq, reg, overlapping=rule.overlapping):
             m.rule = rule
             m.specificity = specificity(m, reg)
-            effective_slots = project_references(rule.references, m.slots, reg, sentence_index=reading.sentence_index)
+            effective_slots = project_references(
+                construction_references(rule, m.slots), m.slots, reg, sentence_index=reading.sentence_index
+            )
             if effective_slots is None or not _check_where(rule, effective_slots, reading, reg):
                 continue
             provenance = Provenance(

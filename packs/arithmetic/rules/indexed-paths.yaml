@@ -925,3 +925,16 @@ asks:
     checkpoint: '{point}'
     index: '{point.qualifier}'
     measure: '{measure}'
+- id: ask/route-exit-checkpoint
+  match:
+    question:
+    - {lit: at, at_start: true}
+    - {lit: which}
+    - {slot: point, cat: path_checkpoint, number: singular, uncounted: true, bare: true}
+    - {slot: aux, cat: past_factual_auxiliary}
+    - {slot: who, cat: path_vehicle, number: singular, uncounted: true, bare: true, referential: true}
+    - {slot: exit, cat: path_exit_verb, bare_form: true}
+    - opt: [{slot: site, cat: path_site, number: singular, uncounted: true, bare: true, referential: true}]
+    - {lit: '?', consume_skipped: true}
+  satisfies: {who: [refers], exit: [subject]}
+  resolves: {consumer: indexed-path, operation: terminal, entity: '{who}', checkpoint: '{point}', site: '{site.optional}'}

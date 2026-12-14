@@ -61,6 +61,10 @@ class ArithmeticLog:
     #
     # Typed loosely to keep evaluate.py free of a kernel.deixis import.
     journal: Any = None
+    # Shared by answer selection, accounting and the field projection.
+    event_scope: Any = None
+    event_links: dict[int, set[int]] = field(default_factory=dict)
+    reference_time: str | None = None
 
     # mining candidate distributive-holder-enum: (entity, measure) keys of
     # Quantity facts a bridging synth (saturate.py's synth/container-

@@ -1,8 +1,31 @@
 format: rulekit/categories@1
 categories:
+  event_time_anaphor: {parent: adverb}
+  event_place_anaphor: {parent: existential}
+  count_lookup_action: {parent: verb}
+  event_order_marker: {parent: temporal_preposition}
+  event_site_noun: {parent: noun}
+  city_area_noun: {parent: noun}
+  spatial_lookup_action: {parent: verb}
+  spatial_lookup_past: {parent: verb}
   observation_site: {parent: activity_site}
-  visibility_boundary: {parent: noun}
-  visibility_depth: {parent: adjective}
+  observation_boundary:
+    parent: noun
+    notes: A common spatial reference for two explicitly exhaustive groups. Location alone does not establish visibility.
+  elevation_reference: {parent: observation_boundary}
+  bounded_region: {parent: observation_boundary}
+  distance_limit: {parent: observation_boundary}
+  boundary_position: {parent: preposition}
+  elevation_position: {parent: boundary_position}
+  enclosure_position: {parent: boundary_position}
+  range_position: {parent: boundary_position}
+  vertical_displacement: {parent: adjective}
+  upward_displacement: {parent: vertical_displacement}
+  downward_displacement: {parent: vertical_displacement}
+  distance_modifier: {parent: adverb}
+  offset_position:
+    parent: preposition
+    notes: Positions which can be modified by distance from the reference.
   activity_site:
     parent: noun
     includes: [building, room_location, dining_venue, nominal_location]
@@ -12,9 +35,25 @@ categories:
     notes: A physical building; membership does not assert occupancy or ownership.
   room_location: {parent: quantity_interior_location}
 members:
+  event_site_noun: [place]
+  city_area_noun: [city]
+  count_lookup_action: [buy, purchase, order, sell]
+  event_order_marker: [before, after]
+  spatial_lookup_action: [travel, go, walk, run, jump, arrive, leave]
+  spatial_lookup_past: [traveled, went, walked, ran, jumped, arrived, left]
+  event_time_anaphor: [then]
+  event_place_anaphor: [there]
   observation_site: [pond, lake, park, garden]
-  visibility_boundary: [surface]
-  visibility_depth: [deep]
+  elevation_reference: [ground, horizon, level, line, mark, surface, waterline]
+  bounded_region: [circle, fence, field, garden, lake, park, pond, pool, ring, room]
+  distance_limit: [limit, range]
+  elevation_position: [at, above, below]
+  enclosure_position: [inside, outside]
+  range_position: [within, beyond]
+  upward_displacement: [high]
+  downward_displacement: [deep, low]
+  distance_modifier: [far]
+  offset_position: [above, below, inside, outside, beyond]
   activity_site: [arena, auditorium, beach, camp, field, gallery, garden, gym, hall, park, patio,
     market, playground, schoolyard, shop, stadium, station, store, studio, workplace, zoo]
   building: [apartment, building, castle, church, factory, garage, home, hotel, house, library, museum, school,

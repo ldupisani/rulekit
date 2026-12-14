@@ -703,6 +703,12 @@ class BatchEvidence(Fact):
     entity_ref: ReferenceIdentity | None = field(default=None, metadata={"reference_for": "entity"})
     container_ref: ReferenceIdentity | None = field(default=None, metadata={"reference_for": "container"})
 
+    # The location and action of an arrangement are independent of its
+    # purpose, capacity, intended participants and actual attendance.
+    site: str = ""
+    site_relation: str = ""
+    placement: str = ""
+
     @property
     def source_position(self) -> tuple[int, int]:
         return self.provenance.sentence, self.position
@@ -716,7 +722,8 @@ class BatchEvidence(Fact):
                 self.sign, self.acquisition, self.per_member, self.subtotal, self.members,
                 self.entity_ref.key() if self.entity_ref else None,
                 self.acquisition_ref.key() if self.acquisition_ref else None, self.content_count,
-                self.container_ref.key() if self.container_ref else None)
+                self.container_ref.key() if self.container_ref else None,
+                self.site, self.site_relation, self.placement)
 
 
 @dataclass(frozen=True)

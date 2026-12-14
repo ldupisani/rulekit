@@ -180,3 +180,34 @@ def test_explicit_link_refines_only_the_exact_local_owner_placeholder(reg):
     assert projected is not None
     assert reference_from_unit(projected["attribute"]).owner == reference_from_unit(target)
     assert project_references({"poss": "who"}, slots, reg, sentence_index=4) is None
+
+
+def test_only_an_omitted_reference_source_drops_its_link(reg):
+    from rulekit.kernel.reference_bindings import construction_references
+
+    rule = next(r for r in reg.rules if r.id == "arithmetic/remaining-relative-receipt")
+    links = construction_references(rule, {"recipient": object(), "subject": object()})
+    assert links == {"recipient": "owner", "subject": "owner"}
+    assert construction_references(rule, {}) == links
+    assert construction_references(rule, {"seen": object()}) == rule.references
+    assert project_references(links, {}, reg) is None
+
+
+@pytest.mark.parametrize("predicate,matched", [
+    ("gave her", True),
+    ("saw her and gave her", True),
+    ("saw him and gave her", False),
+])
+def test_optional_and_required_pronouns_share_one_recipient(reg, predicate, matched):
+    from rulekit.kernel.engine import solve
+
+    result = solve(
+        f"A friend {predicate} twice the amount Nora had after she lost them. "
+        "How many pencils does Nora end up with?", reg,
+    )
+    readings = result.document.rule_results[0]
+    assert any(row.match.rule.id == "arithmetic/remaining-relative-receipt"
+               for row in readings) == matched
+    if matched:
+        recipient = next(u for u in result.premises[0].units if u.surface == "her")
+        assert reference_from_unit(recipient).head == "nora"

@@ -7,7 +7,9 @@ rules:
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
     - {slot: bring, cat: cash_carriage_verb, finite_form: true}
     - {slot: start, cat: currency_unit, counted: true, bare: true}
-    - opt: [{lit: with}, {slot: self, cat: singular_animate_object_pronoun}]
+    # In an isolated clause a holding alone does not establish a purchase balance.
+    - {lit: with}
+    - {slot: self, cat: singular_animate_object_pronoun}
     - {lit: '.', consume_skipped: true}
   where: [{number_compatible: [who, bring]}]
   references: {self: who}

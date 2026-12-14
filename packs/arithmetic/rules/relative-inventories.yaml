@@ -57,11 +57,12 @@ rules:
     - {slot: give, cat: contribution_transfer_verb, finite_form: true}
     - {slot: recipient, cat: animate_object_pronoun}
     - {slot: factor, type: multiplier}
-    - {slot: amount, cat: allocation_amount_noun, uncounted: true}
+    - {slot: amount, cat: allocation_amount_noun, uncounted: true, generation_referential: true}
     - opt: [{lit: that}]
     - {slot: owner, type: entity, common_noun_cat: quantity_holder, referential: true}
     - {slot: have, cat: possession_state, finite_form: true}
-    - {slot: after, cat: temporal_after_preposition}
+    # The complement is a finite clause with its own subject and verb.
+    - {slot: after, cat: clause_marker_prep}
     - {slot: subject, cat: clause_subject_personal_pronoun}
     - {slot: loss, cat: lose, finite_form: true}
     - {slot: items, cat: plural_object_pronoun}
@@ -73,6 +74,10 @@ rules:
   - number_compatible: [subject, loss]
   - number_compatible: [owner, subject]
   - distinct: [giver, owner]
+  generation_where:
+  - {bound_requires_category: {bound: giver, slot: giver, cat: person}}
+  generation_where_examples:
+  - The machine gave her twice the amount Nora had after she lost them.
   consumes: [see, give, have, loss, factor]
   satisfies: {see: [subject], give: [subject, dobj], have: [subject, dobj], loss: [subject, dobj],
               after: [object], items: [refers]}

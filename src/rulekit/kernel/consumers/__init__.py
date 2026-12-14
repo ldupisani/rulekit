@@ -228,6 +228,7 @@ def consumer(
 
 from . import (  # noqa: E402,F401  (import registers each handler)
     partitioned_account as _partitioned_account,
+    event_reference as _event_reference,
     component_accounts as _component_accounts,
     group_members as _group_members,
     lot_transactions as _lot_transactions,

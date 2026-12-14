@@ -9,6 +9,7 @@ rules:
     - {slot: buy, cat: purchase, finite_form: true, context_role: matrix_predicate}
     - {slot: at, cat: quantity_site_preposition}
     - {slot: site, cat: purchase_context_site, uncounted: true, bare: true}
+    - opt: [{slot: day, cat: day_deictic_marker}]
     - {lit: ['.', before], consume_skipped: true, lookahead: true}
   bindings: {at: {anchor: buy, object: site}}
 templates:

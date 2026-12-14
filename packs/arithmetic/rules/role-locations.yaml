@@ -7,6 +7,7 @@ templates:
     parameters:
       determiner: []
       location: []
+      area: ''
       predicate: ''
       indefinite: false
       role_article:
@@ -39,6 +40,10 @@ templates:
       - fact: atom
         entity: '{who}'
         pred: {parameter: predicate}
+        role: '{role.qualified}'
+        site: '{place}'
+        area: {parameter: area}
+        site_relation: '{prep}'
         indef_obj: {parameter: indefinite}
 variants:
 - id: arithmetic/personal-role-at-definite-location
@@ -58,18 +63,22 @@ variants:
   template: personal-role-at-location
   arguments:
     determiner: [{lit: the, consume_skipped: true}]
+    area: '{area}'
     location:
     - {lit: in}
-    - {slot: area, cat: geographic_area, uncounted: true, bare: true,
+    - {slot: area, cat: geographic_area, uncounted: true, bare: true, referential: true,
+        bare_reference_category: named_city, determinerless_category: named_city,
         blocks_skipped: indefinite_article}
     predicate: '{role.qualified} {prep} {place.qualified} in {area.qualified}'
 - id: arithmetic/personal-role-at-indefinite-location-in-area
   template: personal-role-at-location
   arguments:
     determiner: [{lit: [a, an], consume_skipped: true}]
+    area: '{area}'
     location:
     - {lit: in}
-    - {slot: area, cat: geographic_area, uncounted: true, bare: true,
+    - {slot: area, cat: geographic_area, uncounted: true, bare: true, referential: true,
+        bare_reference_category: named_city, determinerless_category: named_city,
         blocks_skipped: indefinite_article}
     predicate: '{role.qualified} {prep} a {place.qualified} in {area.qualified}'
     indefinite: true
@@ -94,6 +103,7 @@ variants:
   template: personal-role-at-location
   arguments:
     determiner: [{lit: the, consume_skipped: true}]
+    area: '{area}'
     location:
     - {lit: in}
     - {slot: area, cat: settlement_or_region, uncounted: true, bare: true, referential: true,
@@ -106,6 +116,7 @@ variants:
   template: personal-role-at-location
   arguments:
     determiner: [{lit: [a, an], consume_skipped: true}]
+    area: '{area}'
     location:
     - {lit: in}
     - {slot: area, cat: settlement_or_region, uncounted: true, bare: true, referential: true,

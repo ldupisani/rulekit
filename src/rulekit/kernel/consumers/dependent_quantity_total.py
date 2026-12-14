@@ -7,6 +7,7 @@ from ..composition_evidence import closed_evidence, finish_batch_answer
 from ..affine_graph import AffineGraph, AffineError
 from ..answer import Answer, AnswerAssumption
 from ..evaluate import evaluate
+from ..event_evidence import predicate_ids
 from .indexed_path import ordinal_index
 from ..model import BatchEvidence, Before, Quantity, VerbalRelation, CommercialTerm, Expenditure, Predication
 from ..learn import _bound
@@ -30,8 +31,7 @@ def _purchase_annotations(ctx, quantities):
     orders = list(ctx.store.by_kind(Before))
     ids = {}
     if sites or orders:
-        ids = {(r.sentence_index, u.span[0]): f"s{r.sentence_index}:u{u.uid}"
-               for r in ctx.premises for u in r.units if u.sense() == "verb"}
+        ids = predicate_ids(ctx.premises)
         for site in sites:
             if not any(ids.get(q.event_position) == site.event and q.verb == site.verb
                        and q.entity == site.entity for q in quantities):

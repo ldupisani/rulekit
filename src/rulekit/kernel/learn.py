@@ -13,6 +13,7 @@ from .reference_identity import reference_from_unit
 from .elapsed_time import subject_event_attribution
 
 from ..data.registry import Registry
+from .event_evidence import conjunct_id, event_id
 from .model import (
     AnchorQuantity,
     EventTime,
@@ -1087,6 +1088,77 @@ def _sentence_time(reading: Reading, reg: Registry) -> str | None:
     return next(iter(labels)) if len(labels) == 1 else None
 
 
+def _conjunct_anchors(reading: Reading, reg: Registry, facts: list[Fact]) -> list[Fact]:
+    """Project adjuncts of parallel counted objects onto their own occurrences.
+
+    Require an existing, complete segmentation. Every conjunct must bind
+    the same kinds of adjunct. A trailing modifier alone cannot decide
+    between a shared frame and a restriction of only the last object.
+    """
+    quantities = [f for f in facts if isinstance(f, Quantity) and f.event_position]
+    if not any(q.segment is not None for q in quantities):
+        return []
+    units = reading.units
+    verbs = [u for u in units if u.sense() == "verb"]
+    if len(verbs) != 1:
+        return []
+    verb = verbs[0]
+    pos = reading.sentence_index, verb.span[0]
+    if (_nonfuture_modal_in_clause(reading, verb, reg) or _clause_negated(reading, verb, reg)
+            or any(q.event_position != pos or q.is_state for q in quantities)):
+        return []
+    objects = [i for i, u in enumerate(units) if u.sense() == "noun" and "value" in u.features]
+    if len(objects) != len(quantities) or _bound(verb, "dobj") is not units[objects[0]]:
+        return []
+    predicate = event_id(reading.sentence_index, verb.uid)
+    anchors = []
+    expected = None
+    for index, (i, q) in enumerate(zip(objects, quantities)):
+        obj = units[i]
+        if ((q.segment or 0) != index or q.measure != _lemma(obj)
+                or q.value != obj.features["value"]):
+            return []
+        end = objects[index + 1] if index + 1 < len(objects) else len(units)
+        tail = units[i + 1:end]
+        if index + 1 < len(objects):
+            if not tail or not reg.word_in_category(_lemma(tail[-1]), "holder_list_conjunction"):
+                return []
+            tail = tail[:-1]
+        event = conjunct_id(predicate, index)
+        frame = set()
+        for u in tail:
+            key = _lemma(u)
+            if u.sense() in {"punct", "article"}:
+                continue
+            if u.sense() == "time" and reg.word_in_category(key, "day_deictic_marker"):
+                if key not in reg.temporal_offsets or "time" in frame:
+                    return []
+                anchors.append(EventTime(provenance=q.provenance, event=event, entity=q.entity,
+                                         verb=q.verb, obj=q.measure, marker=key,
+                                         offset=float(reg.temporal_offsets[key])))
+                frame.add("time")
+            elif u.sense() == "preposition" and _bound(u, "anchor") is obj:
+                site = _bound(u, "object")
+                if (site not in tail or "place" in frame or _owner(site) or _qualifier(site)
+                        or not reg.word_in_category(key, "quantity_site_preposition")
+                        or not reg.word_in_category(_lemma(site), "purchase_context_site")):
+                    return []
+                roles = _matching_adposition_roles(key, site, verb, reg)
+                referential, indefinite = _referential_adposition_object(reading, u, site, reg)
+                if "spatial-location" not in roles or not referential or indefinite:
+                    return []
+                anchors.append(VerbalRelation(provenance=q.provenance, event=event, entity=q.entity,
+                                             verb=q.verb, prep=key, obj=_lemma(site),
+                                             role="spatial-location"))
+                frame.add("place")
+            elif not any(p.sense() == "preposition" and _bound(p, "object") is u for p in tail):
+                return []
+        if not frame or expected is not None and expected != frame:
+            return []
+        expected = frame
+    return anchors
+
+
 def _deictic_event_times(
     reading: Reading, reg: Registry, provenance: Provenance
 ) -> list[EventTime]:
@@ -1128,7 +1200,7 @@ def _deictic_event_times(
     return [
         EventTime(
             provenance=provenance,
-            event=f"s{reading.sentence_index}:u{verb.uid}",
+            event=event_id(reading.sentence_index, verb.uid),
             entity=_lemma(subject),
             verb=_lemma(verb),
             obj=_lemma(dobj) if dobj is not None else None,
@@ -1237,7 +1309,7 @@ def _spatial_verbal_relations(
                 role=roles[0],
                 polarity=not _negated(reading, anchor),
                 indef_obj=indefinite,
-                event=f"s{reading.sentence_index}:u{anchor.uid}",
+                event=event_id(reading.sentence_index, anchor.uid),
             )
         )
     return relations
@@ -1344,7 +1416,7 @@ def _direct_location_events(
         out.append(
             LocationEvent(
                 provenance=replace(provenance, source="inference/location-frame"),
-                event=f"s{reading.sentence_index}:u{verb.uid}",
+                event=event_id(reading.sentence_index, verb.uid),
                 entity=_lemma(subject),
                 place=_lemma(obj),
                 effect="terminates",
@@ -1475,7 +1547,7 @@ def _temporal_verbal_relations(
                 role=roles[0],
                 polarity=not _negated(reading, verb),
                 indef_obj=indefinite,
-                event=f"s{reading.sentence_index}:u{verb.uid}",
+                event=event_id(reading.sentence_index, verb.uid),
             )
         )
     return relations
@@ -1530,7 +1602,7 @@ def _circumstantial_verbal_relations(
                 role=roles[0],
                 polarity=not _negated(reading, verb),
                 indef_obj=indefinite,
-                event=f"s{reading.sentence_index}:u{verb.uid}",
+                event=event_id(reading.sentence_index, verb.uid),
             )
         )
     return relations
@@ -2362,6 +2434,8 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                     polarity=polarity,
                 )
             )
+    if any(isinstance(f, Quantity) and f.segment is not None for f in facts):
+        facts.extend(_conjunct_anchors(reading, reg, facts))
     from .monetary import retain_price_currency
     expenses = [
         replace(e, provenance=replace(e.provenance, attribution=purchase_events[e.event]))

@@ -434,7 +434,7 @@ rules:
       referential: true
       at_start: true
     - slot: verb
-      cat: inventory_withdrawal_verb
+      cat: mixture_sample_removal_verb
       finite_form: true
     - slot: amount
       cat: mixture_measure

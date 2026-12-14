@@ -474,3 +474,61 @@ asks:
              condition: '{condition}', state: '{state}'}
   where: [{number_compatible: [amount, be]}, {number_compatible: [who, condition]}]
   satisfies: {missed: [subject, dobj], be: [subject], condition: [subject]}
+- id: ask/daily-performance
+  match:
+    question:
+    - &how {lit: how, at_start: true}
+    - &many {lit: many}
+    - &daily_item {slot: item, cat: performance_unit, uncounted: true, bare: true, number: plural}
+    - {slot: aux, cat: past_factual_auxiliary}
+    - &participant {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
+    - {slot: perform, cat: bare_performance_auxiliary}
+    - &on {lit: on}
+    - &observed_day {slot: day, cat: named_weekday}
+    - &end {lit: '?', consume_skipped: true}
+  resolves: &daily {consumer: recurring-goal-shortfall, mode: observation, entity: '{who}', measure: '{item}', day: '{day}'}
+- id: ask/daily-goal-shortfall
+  match:
+    question:
+    - *how
+    - *many
+    - *daily_item
+    - {slot: shortfall, cat: goal_deficit_adjective}
+    - &was {slot: be, cat: past_copula}
+    - *participant
+    - *on
+    - *observed_day
+    - *end
+  where: [{number_compatible: [who, be]}]
+  satisfies: {be: [subject]}
+  resolves: {<<: *daily, mode: daily-deficit}
+- id: ask/shortfall-from-daily-goal
+  match:
+    question:
+    - *how
+    - *many
+    - *daily_item
+    - {slot: shortfall, cat: goal_deficit_preposition}
+    - {slot: owner, cat: possessive_determiner}
+    - {slot: goal, cat: performance_goal_noun, possessed: true, uncounted: true}
+    - *was
+    - *participant
+    - *on
+    - *observed_day
+    - *end
+  where: [{number_compatible: [who, be]}]
+  satisfies: {be: [subject], shortfall: [object], owner: [refers]}
+  generation: {slot_categories: {owner: [third_person_animate_possessive_determiner]}}
+  resolves: {<<: *daily, mode: daily-deficit, goal: '{goal}'}
+- id: ask/compare-performance-days
+  match:
+    question:
+    - {lit: which, at_start: true}
+    - {slot: period, cat: calendar_day_unit, uncounted: true, bare: true, number: singular}
+    - {slot: aux, cat: past_factual_auxiliary}
+    - *participant
+    - {slot: perform, cat: bare_performance_auxiliary}
+    - {slot: comparison, cat: count_quantity_delta}
+    - *daily_item
+    - *end
+  resolves: {consumer: recurring-goal-shortfall, mode: compare-days, field: time, entity: '{who}', measure: '{item}', direction: '{comparison}'}

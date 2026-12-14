@@ -80,6 +80,13 @@ class Atom(Fact):
     # indefinite survivor makes the definite question decline (monotone).
     indef_obj: bool = False
 
+    # Optional projections of a situated role. The complete predicate
+    # remains the only class used for entailment and membership.
+    role: str = ""
+    site: str = ""
+    area: str = ""
+    site_relation: str = ""
+
     def key(self) -> tuple:
         return ("logic-atom", self.entity, self.pred)
 

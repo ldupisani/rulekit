@@ -200,6 +200,16 @@ def _candidates(reading: Reading, holder: Unit, ob: Obligation, reg: Registry) -
     role = reg.role_obligations.get(ob.role)
     direction = role.direction.get(ob.need, "either") if role else "either"
 
+    if ob.need == "object" and ob.role == "preposition" and any(
+        reg.word_in_category(holder.features.get("fold", ""), category)
+        for category in ("temporal_before_preposition", "temporal_after_preposition")
+    ):
+        following = reading.units[reading.units.index(holder)+1:]
+        if following and following[0].sense() == "time" and reg.word_in_category(
+            following[0].features.get("fold", ""), "day_deictic_marker"
+        ):
+            return [following[0]]
+
     # `quantifies` is strictly LOCAL: a count quantifies the noun it can
     # reach crossing only nominal material (articles, adjectives, punct-free
     # nouns). Any other sense in between ("5 LESS THAN half as many coconut

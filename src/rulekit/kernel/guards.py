@@ -196,7 +196,11 @@ def check(
     if proposed.kind == "text":
         # Text lookups have their own occurrence and coverage checks. Retain
         # the truth-scope guard, independently of numeric operand accounting.
-        return _check_verdict(premises, consumed_uids, reg, clause_split)
+        # A verified parallel frame accounts for its own conjunctions only.
+        covered = dict(consumed_uids)
+        for sentence, links in log.event_links.items():
+            covered[sentence] = covered.get(sentence, set()) | links
+        return _check_verdict(premises, covered, reg, clause_split)
     if proposed.kind == "witnesses":
         for reading in premises + ([question] if question is not None else []):
             if reading.unknown_words():
@@ -568,8 +572,6 @@ def _check_number(
         # The ask is re-derived rather than threaded through `answer()`: match_ask is
         # deterministic, so it yields exactly the ask `answer()` used, and this runs
         # only for already-committed answers (~103 of 3,772 on dev-train).
-        from . import deixis
-        from .answer import _question_reference_time
         from .model import Quantity
         from .patterns import match_ask
 
@@ -607,17 +609,9 @@ def _check_number(
                     isinstance(period, str) and period for period in raw_periods
                 ):
                     explicit_periods = set(raw_periods)
-            reference_time = None
-            time_candidates = _question_reference_time(question, reg, _m)
-            if time_candidates:
-                origo = deixis.resolve(
-                    time_candidates,
-                    deixis.Origo(sentence=question.sentence_index),
-                    deixis.constant,
-                    dimension=deixis.TIME,
-                )
-                if origo is not None:
-                    reference_time = origo.key
+            if log.event_scope is not None:
+                accounting_store = log.event_scope.project(accounting_store)
+            reference_time = log.reference_time
             asked = query.get("measure")
             holder = query.get("entity")
             holder_owner = query.get("entity_owner")

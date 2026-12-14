@@ -970,6 +970,7 @@ entries:
     senses:
     - verb
   brine: {senses: [noun]}
+  bright: {senses: [adjective]}
   bring: {senses: [verb], number: plural}
   bringing: {senses: [verb], verb: {lemma: bring}}
   brings: {senses: [verb], number: singular, verb: {lemma: bring}}
@@ -2395,6 +2396,7 @@ entries:
     senses:
     - noun
   digit: {senses: [noun], plural: digits}
+  dim: {senses: [adjective]}
   dime:
     senses:
     - noun
@@ -2478,6 +2480,7 @@ entries:
     - verb
     verb:
       lemma: distribute
+  distant: {senses: [adjective]}
   divide: {senses: [verb], verb: {lemma: divide, number: plural}}
   divided:
     senses:
@@ -3106,6 +3109,7 @@ entries:
       lemma: fail
   failing: {senses: [preposition]}
   failure: {senses: [noun], plural: failures}
+  faint: {senses: [adjective]}
   fair:
     senses:
     - adjective
@@ -3927,6 +3931,7 @@ entries:
   hides:
     senses:
     - verb
+  hidden: {senses: [adjective]}
   high:
     senses:
     - adjective
@@ -4035,6 +4040,7 @@ entries:
     senses:
     - noun
     plural: hotels
+  horizon: {senses: [noun], plural: horizons}
   hour: {senses: [noun], plural: hours}
   hourly: {senses: [adjective]}
   house:
@@ -4259,6 +4265,7 @@ entries:
   invites:
     senses:
     - verb
+  invisible: {senses: [adjective]}
   invoice: {senses: [noun], plural: invoices}
   involves:
     senses:
@@ -4764,6 +4771,7 @@ entries:
   lion: {senses: [noun], plural: lions}
   lip: {senses: [noun], plural: lips}
   lip gloss: {senses: [noun], lexical_phrase: true}
+  line: {senses: [noun], plural: lines}
   list:
     senses:
     - noun
@@ -4866,6 +4874,7 @@ entries:
     senses:
     - comparative
     - adjective
+  low: {senses: [adjective]}
   lunch:
     senses:
     - noun
@@ -6665,6 +6674,7 @@ entries:
     senses:
     - noun
     plural: rats
+  range: {senses: [noun], plural: ranges}
   rate:
     senses:
     - noun
@@ -7415,6 +7425,7 @@ entries:
     - noun
     plural: seeds
   seeing: {senses: [verb], verb: {lemma: see}}
+  seen: {senses: [verb], verb: {lemma: see, past_participle: true, finite: false}}
   sees: {senses: [verb], number: singular, verb: {lemma: see}}
   sell: {senses: [verb], number: plural, verb: {lemma: sell}}
   seller:
@@ -9202,6 +9213,7 @@ entries:
   violet: {senses: [adjective]}
   violin: {senses: [noun], plural: violins}
   violinist: {senses: [noun], plural: violinists}
+  visible: {senses: [adjective]}
   visit:
     senses:
     - verb
@@ -9337,6 +9349,7 @@ entries:
     - noun
     plural: wavelengths
   wax: {senses: [noun]}
+  waterline: {senses: [noun], plural: waterlines}
   way:
     senses:
     - noun

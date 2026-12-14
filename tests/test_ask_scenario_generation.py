@@ -63,7 +63,7 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     assert any("antecedent discourse group" in blocker for blocker in contextual.blockers)
     # The reusable physics pack adds the independently generatable
     # ask/physics-quantity surface to curated.
-    assert sum(item.supported for item in availability.values()) == 562
+    assert sum(item.supported for item in availability.values()) == 587
     for rule_id in (
         "ask/stated-equal-bill-person-modal",
         "ask/equal-itemized-bill-person-modal",
@@ -94,7 +94,7 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     assert availability["ask/measured-content-in-container-unit"].blockers == (
         "ask requires generated premise evidence; standalone realization is disabled",
     )
-    assert len(availability) == 608
+    assert len(availability) == 634
     assert {
         item.id for item in availability.values() if not item.supported
     } == {'ask/available-unit-assignments-with-vacancy',
@@ -143,6 +143,7 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
           'ask/threshold-population-count-inclusive',
           'ask/threshold-population-count-strict',
           'ask/what-combined-age-at-year',
+          'ask/which-group-arrived-on-day',
           'ask/which-discourse-group-at-day'}
     deadline_asks = {
         "ask/how-much-credit-need-pay", "ask/how-much-need-pay", "ask/how-much-need-repay",

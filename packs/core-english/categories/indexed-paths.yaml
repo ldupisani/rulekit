@@ -65,6 +65,8 @@ members:
   path_exit_verb:
   - exit
   - exits
+  - leave
+  - leaves
   path_immediate_adverb:
   - immediately
   path_further_adverb:

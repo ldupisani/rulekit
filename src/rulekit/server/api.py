@@ -631,8 +631,8 @@ def _observation_json(obs) -> dict[str, Any]:
         "origo": {
             "sentence": obs.origo.sentence,
             "span": list(obs.origo.span) if obs.origo.span else None,
-            "moment": obs.origo.moment,  # always null — the temporal origo is unbuilt
-            "locus": obs.origo.locus,  # always null — the spatial origo is unbuilt
+            "moment": obs.origo.moment,
+            "locus": obs.origo.locus,
         },
         "filters": list(obs.filters),
         "candidates": [
@@ -663,12 +663,9 @@ def _observation_json(obs) -> dict[str, Any]:
 
 
 def _field_json(result) -> dict[str, Any]:
-    """The deictic field itself: what coordinates EXIST, per dimension.
-
-    A pure projection of the Result — no kernel machinery. Each axis reports its own
-    degeneracy honestly, because three of the four are degenerate and a viewer that
-    hid that would be drawing a field the engine does not have.
-    """
+    """Project retained reference evidence and its original source coordinates."""
+    from .field import field_evidence
+    evidence = field_evidence(result)
     readings = result.premises + ([result.question] if result.question else [])
     quantities = [
         f for f in result.store.facts if type(f).__name__ == "Quantity"
@@ -722,6 +719,8 @@ def _field_json(result) -> dict[str, Any]:
             "marker": fact.marker,
             "offset": fact.offset,
             "sentence": fact.provenance.sentence,
+            "assumed": fact.provenance.assumption,
+            "source": fact.provenance.source,
         }
         for fact in sorted(
             event_times,
@@ -739,34 +738,28 @@ def _field_json(result) -> dict[str, Any]:
             for r in readings
         ],
         "person": {"candidates": person},
+        "selection": {"counts": evidence["counts"], "failure": evidence["failure"]},
         "discourse": {
+            "groups": evidence["groups"],
             "measures": _bands("measure"),
             "entities": _bands("entity"),
         },
         "time": {
             "labels": time_labels,
+            "periods": evidence["periods"],
             "events": ordered_events,
             "before": [
                 {"earlier": fact.earlier, "later": fact.later}
                 for fact in before
             ],
             "ordered": bool(ordered_events),
-            "note": (
-                "relative event markers use pack-declared signed offsets and preserve "
-                "strict event order. Quantity time labels remain opaque and are never "
-                "placed on this axis; asks still cannot name a reference moment."
-                if ordered_events
-                else "no ordered relative event marker was preserved. Quantity time "
-                "labels remain opaque and are used only for equality."
-            ),
+            "note": "Only explicit ordering and relative offsets establish chronology. "
+                    "Calendar labels support equality. Indices apply within their own sequence.",
         },
         "place": {
-            "loci": [],
-            "note": (
-                "the spatial origo is unbuilt: prepositions are matched and discarded, "
-                "and a container is an entity string indistinguishable from a person "
-                "(docs/deixis.md §1.4, phase 4)."
-            ),
+            "loci": evidence["loci"],
+            "note": "Relations refer to the named landmark or event. No coordinates are inferred."
+                    if evidence["loci"] else "No spatial relation was preserved.",
         },
     }
 

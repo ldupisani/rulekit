@@ -1,5 +1,7 @@
 format: rulekit/categories@1
 categories:
+  seating_layout: {parent: capacity_partition_group}
+  seating_furniture: {parent: occupancy_fitting}
   transport_collection: {parent: processed_collection}
   laundry_collection: {parent: processed_collection}
   transport_processing_device: {parent: batch_processing_device}
@@ -46,6 +48,8 @@ categories:
   relative_membership_owner: {parent: pronoun}
   governance_group: {parent: noun}
 members:
+  seating_layout: [row]
+  seating_furniture: [bench, chair, seat, sofa]
   transport_collection: [cargo]
   laundry_collection: [laundry]
   transport_processing_device: [truck]
@@ -77,6 +81,7 @@ members:
   convertible_furniture_form: [pull-out, pull out]
   visit_duration_attribute: [overnight]
 attribute_compatibility:
+  seating_furniture: [container_capacity_noun]
   bedding_size: [sleeping_furniture]
   convertible_furniture_form: [sleeping_furniture]
   visit_duration_attribute: [attendance_event]

@@ -153,6 +153,34 @@ def test_age_difference_requires_connected_consistent_evidence(reg, text):
     assert not solve(text, reg).answer.committed
 
 
+AGE_REPORT = (
+    "Three friends are comparing their ages based on their heights. "
+    "They verified that Nora is 4 years older than Iris while Iris is 3 years older than Tess. "
+    "How much older in years is Nora than Tess?"
+)
+
+
+@pytest.mark.parametrize("report", ["realized", "found", "verify", "verified", "confirmed", "noticed", "learned"])
+def test_reported_age_chain_preserves_direction(reg, report):
+    text = AGE_REPORT.replace("verified", report)
+    number(reg, text, 7)
+    number(reg, text.replace("3 years older", "3 years younger"), 1)
+
+
+@pytest.mark.parametrize("old,new", [
+    ("verified", "verifies"),
+    ("verified", "guessed"),
+    ("verified", "did not verify"),
+    ("verified", "might verify"),
+    ("Nora is", "Nora are"),
+    ("Iris is", "Iris are"),
+    ("while Iris", "while Mira"),
+    ("Three friends", "Four friends"),
+])
+def test_reported_age_chain_requires_agreement_and_connected_facts(reg, old, new):
+    assert not solve(AGE_REPORT.replace(old, new), reg).answer.committed
+
+
 def indexed():
     return (
         "The contest was split into two rounds. "
@@ -178,6 +206,7 @@ def test_frequency_baseline_during_every_round(reg):
 
 
 @pytest.mark.parametrize("partition,fraction,baseline", [
+    ("The contest had two rounds.", "half as many laps", "in each round"),
     ("The contest consisted of two rounds.", "half the number of laps", "in each round"),
     ("The contest lasts two rounds.", "half the quantity of laps", "during each round"),
     ("The contest lasted for two rounds.", "half as many laps", "in every round"),
@@ -201,7 +230,18 @@ def test_compared_counts_in_test_sessions(reg):
     number(reg, session_performances(), 8.5)
 
 
+def test_counted_periods_define_the_range_once(reg):
+    result = number(reg, session_performances().replace("consists of", "has"), 8.5)
+    opening = [f for f in result.facts() if f.provenance.sentence == 0]
+    assert [f.provenance.source for f in opening] == ["arithmetic/indexed-activity-has-periods"]
+
+
 @pytest.mark.parametrize("phrase,replacement", [
+    ("consists of two sessions", "has three sessions"),
+    ("consists of", "has at most"),
+    ("consists of", "may have"),
+    ("consists of", "have"),
+    ("The test consists of", "The session has"),
     ("consists of two sessions", "consists of three sessions"),
     ("consists of two sessions", "lasted for two hours"),
     ("consists of two sessions", "lasted until the second session"),

@@ -1183,7 +1183,7 @@ function renderField(t) {
   if (!d) return;
   const f = d.field;
 
-  // --- the narrative spine: the ONE real temporal coordinate the engine has ---
+  const sources = new Map();
   const spineWrap = el("div", "axis");
   spineWrap.append(el("div", "axis-name", "NARRATIVE"));
   const spine = el("div", "spine");
@@ -1191,12 +1191,35 @@ function renderField(t) {
     const node = el("div", `snode${n.is_question ? " ask" : ""}`);
     node.append(el("span", "snode-id mono", n.is_question ? "ASK" : `s${n.sentence}`));
     node.append(el("span", "snode-text", n.text));
+    node.tabIndex = -1;
+    sources.set(n.sentence, node);
     spine.append(node);
   }
   spineWrap.append(spine);
   box.append(spineWrap);
 
-  // --- PERSON: the only axis with true positional coordinates ---
+  function evidence(row, dimension, text, detail) {
+    const source = sources.get(row.sentence);
+    const pill = el("button", "cand field-source " + dimension);
+    pill.type = "button";
+    pill.append(el("span", "cand-key", text));
+    pill.append(el("span", "cand-meta mono",
+      [detail, row.assumed && "conditional", "s" + row.sentence].filter(Boolean).join(" · ")));
+    if (source) {
+      pill.title = source.querySelector(".snode-text").textContent;
+      pill.addEventListener("click", () => {
+        for (const n of sources.values()) n.classList.toggle("selected", n === source);
+        source.focus();
+      });
+    }
+    return pill;
+  }
+  function relation(row, dimension) {
+    const label = [row.subject, row.polarity === false && "not", row.relation,
+      row.indefinite && "a", row.object].filter(Boolean).join(" ");
+    return evidence(row, dimension, label, row.role);
+  }
+
   const person = el("div", "axis");
   person.append(el("div", "axis-name d-person", "PERSON"));
   const prow = el("div", "axis-row");
@@ -1223,6 +1246,18 @@ function renderField(t) {
       drow.append(pill);
     }
   }
+  for (const group of f.discourse.groups || []) {
+    if (group.fraction == null) {
+      drow.append(relation(group, "d-discourse"));
+      continue;
+    }
+    const share = Number((100 * group.fraction).toFixed(4));
+    const state = group.visibility ? (group.visibility > 0 ? "visible" : "not visible") : "";
+    const descriptor = state && !group.boundary ? "" : group.object;
+    drow.append(evidence(group, "d-discourse",
+      [share + "% " + group.subject, descriptor, state].filter(Boolean).join(" · "),
+      [group.role, group.observer].filter(Boolean).join(" · ")));
+  }
   if (!drow.children.length) drow.append(el("span", "dim", "no measures or entities"));
   disc.append(drow);
   box.append(disc);
@@ -1232,14 +1267,22 @@ function renderField(t) {
   time.append(el("div", "axis-name d-time", "TIME"));
   const trow = el("div", "axis-row");
   for (const event of f.time.events || []) {
-    const pill = el("span", "cand d-time");
-    const object = event.object ? ` → ${event.object}` : "";
-    pill.append(el("span", "cand-key", `${event.entity} · ${event.verb}${object}`));
-    pill.append(el("span", "cand-meta mono",
-      `${event.marker} · ${event.offset >= 0 ? "+" : ""}${event.offset} · s${event.sentence}`));
-    pill.title = event.event;
-    trow.append(pill);
+    const object = event.object ? " → " + event.object : "";
+    trow.append(evidence(event, "d-time", event.entity + " · " + event.verb + object,
+      event.marker + " · " + (event.offset >= 0 ? "+" : "") + event.offset));
   }
+  const byEvent = new Map((f.time.events || []).map(e => [e.event, e]));
+  for (const edge of f.time.before || []) {
+    const earlier = byEvent.get(edge.earlier);
+    const later = byEvent.get(edge.later);
+    if (!earlier || !later) continue;
+    const label = e => [e.entity, e.verb, e.marker].join(" · ");
+    const pair = el("span", "field-order");
+    pair.append(evidence(earlier, "d-time", label(earlier), "earlier"),
+      el("span", "dim", "before"), evidence(later, "d-time", label(later), "later"));
+    trow.append(pair);
+  }
+  for (const period of f.time.periods || []) trow.append(relation(period, "d-time"));
   for (const label of f.time.labels) {
     const pill = el("span", "cand d-time unanchored floating");
     pill.append(el("span", "cand-key", label));
@@ -1251,21 +1294,35 @@ function renderField(t) {
   time.append(el("div", "axis-note", `${f.time.ordered ? "✓" : "⚠"} ${f.time.note}`));
   box.append(time);
 
-  // --- PLACE: does not exist. An empty strip, and it says so. ---
-  const place = el("div", "axis degenerate empty");
+  const loci = f.place.loci || [];
+  const place = el("div", loci.length ? "axis" : "axis degenerate");
   place.append(el("div", "axis-name d-place", "PLACE"));
-  place.append(el("div", "axis-row", ""));
-  place.append(el("div", "axis-note", "∅ " + f.place.note));
+  const lrow = el("div", "axis-row");
+  for (const loc of loci) lrow.append(relation(loc, "d-place"));
+  place.append(lrow, el("div", "axis-note", f.place.note));
   box.append(place);
+
+  if (f.selection?.counts.length || f.selection?.failure) {
+    const selection = el("div", "axis");
+    selection.append(el("div", "axis-name", "EVENT COUNTS"));
+    const row = el("div", "axis-row");
+    for (const count of f.selection.counts) {
+      const label = [count.entity, count.verb, count.value + " " + count.measure,
+        ...count.places, ...count.times].filter(Boolean).join(" · ");
+      const detail = [count.outcome, count.reason].filter(Boolean).join(" · ");
+      row.append(evidence(count, count.outcome || "", label, detail));
+    }
+    selection.append(row);
+    if (f.selection.failure) selection.append(el("div", "axis-note", f.selection.failure));
+    box.append(selection);
+  }
 
   // --- the resolutions ---
   const res = el("div", "resolutions");
   res.append(el("div", "pane-title", `Resolutions (${d.observations.length})`));
   if (!d.observations.length) {
     res.append(el("div", "dim",
-      "no deictic resolution was attempted. Only two of the fifteen sites route through " +
-      "deixis.resolve() so far — the rest still hand-write the acceptance test and are " +
-      "invisible here (docs/deixis.md phase 6)."));
+      "No reference arbitration was recorded. Explicit statements can supply evidence directly."));
   }
   for (const obs of d.observations) res.append(renderResolution(obs));
   box.append(res);

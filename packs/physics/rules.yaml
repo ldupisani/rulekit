@@ -9,8 +9,14 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
-        - {slot: q, cat: physics_quantity}
+        - {slot: be, cat: present_copula, number: singular}
+        - &quantity {slot: q, cat: physics_quantity}
+    satisfies: {be: [subject]}
+    alternate_forms:
+      imperative:
+        question:
+          - {slot: command, cat: compute_verb, bare_form: true, at_start: true}
+          - *quantity
     resolves:
       consumer: physics
       quantity: "{q.qualified}"

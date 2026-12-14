@@ -48,6 +48,30 @@ def test_route_ordinals_references_and_clause_boundaries(reg, words, actor, spli
     check(reg, route(words, actor, split=split), 16)
 
 
+@pytest.mark.parametrize("words", [False, True])
+@pytest.mark.parametrize("terminal", ["4th", "fourth"])
+@pytest.mark.parametrize("actor", ["it", "the truck"])
+@pytest.mark.parametrize("leaver", ["it", "the truck"])
+@pytest.mark.parametrize("split", [False, True])
+def test_immediate_departure_completes_the_path(reg, words, terminal, actor, leaver, split):
+    text = route(words, actor, split=split)
+    last = "fourth" if words else "4th"
+    text = text.replace(f"{last} turn, {actor} immediately exits", f"{terminal} turn, {leaver} immediately leaves")
+    check(reg, text, 16)
+
+
+@pytest.mark.parametrize("departure", [
+    "4th turn, it eventually leaves the tunnel",
+    "4th turn, it immediately leave the tunnel",
+    "3rd turn, it immediately leaves the tunnel",
+    "4th turn, the car immediately leaves the tunnel",
+    "4th turn, it immediately leaves the road",
+])
+def test_departure_must_close_the_same_route_immediately(reg, departure):
+    text = route().replace("4th turn, it immediately exits the tunnel", departure)
+    assert not solve(text, reg).answer.committed
+
+
 @pytest.mark.parametrize("direction", ["", "left-hand ", "right-hand "])
 @pytest.mark.parametrize("background", [False, True])
 def test_route_direction_and_optional_background(reg, direction, background):
@@ -219,3 +243,13 @@ def test_ordinary_turn_verb_is_preserved(reg):
     from rulekit.kernel.engine import analyze
     reading = analyze("The car must turn.", reg)
     assert next(u for u in reading.units if u.features.get("fold") == "turn").senses() == ["verb"]
+
+
+def test_checkpoint_and_leg_are_different_queries(reg):
+    facts = route(words=True).rsplit(". ", 1)[0] + ". "
+    assert solve(facts + "How far did it travel after the first turn?", reg).value == 6
+    assert solve(facts + "How far did it travel after the second turn?", reg).value == 9
+    assert solve(facts + "At which turn did the truck exit the tunnel?", reg).value == "fourth"
+    assert solve(facts + "At which turn did the truck exit?", reg).value == "fourth"
+    assert not solve(facts + "At which turn did the car exit the tunnel?", reg).answer.committed
+    assert not solve(facts + "At which turn did the truck exit the road?", reg).answer.committed

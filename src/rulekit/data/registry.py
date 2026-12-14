@@ -111,7 +111,7 @@ ROOT_SENSES = (
     "operator",
     "noun", "verb", "adjective", "quantifier", "preposition", "comparative",
     "negator", "conjunction", "modal", "particle", "adverb", "time",
-    "article", "pronoun", "auxiliary", "imperative", "aggregate", "possessive", "title", "multiplier",
+    "article", "pronoun", "auxiliary", "imperative", "aggregate", "possessive", "title", "multiplier", "existential",
 )
 
 

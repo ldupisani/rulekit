@@ -5,8 +5,24 @@ categories:
   membership_class_name: {parent: noun}
   playable_class_name: {parent: membership_class_name}
   ownable_class_name: {parent: membership_class_name}
-  observable_population_member: {parent: population_member, includes: [animal]}
+  observable_population_member:
+    parent: population_member
+    includes: [animal, colorable_noun, physical_size_noun]
+    notes: Concrete subjects of a visual observation. Membership alone implies no visibility.
+  observable_object:
+    parent: observable_population_member
+    includes: [inanimate_transferable_object, physical_information_object]
+    notes: An inanimate subject of “too small to see” is the object of perception. A person could be the observer.
+  visibility_state: {parent: adjective}
+  visible_state: {parent: visibility_state, attrs: {visibility: 1}}
+  concealed_state: {parent: visibility_state, attrs: {visibility: -1}}
+  visibility_threshold:
+    parent: adjective
+    notes: An explicit degree construction with a sight complement supplies the result.
+  limiting_visual_property: {parent: visibility_threshold}
+  enabling_visual_property: {parent: visibility_threshold}
   visual_perception: {parent: verb}
+  passive_visual_perception: {parent: visual_perception}
   identity_descriptor: {parent: adjective}
   enumeration_action: {parent: verb}
   population_removal_action:
@@ -67,7 +83,13 @@ members:
   membership_predicate: [own]
   playable_class_name: [sport, instrument]
   ownable_class_name: [instrument, vehicle, pet]
-  visual_perception: [see, sees]
+  observable_object: [boat, kite, light, object, star]
+  visible_state: [visible]
+  concealed_state: [hidden, invisible]
+  limiting_visual_property: [deep, dim, distant, faint, small]
+  enabling_visual_property: [big, bright, large]
+  visual_perception: [see, sees, saw]
+  passive_visual_perception: [seen]
   identity_descriptor: [same]
   enumeration_action: [count, counts, counted, counting]
   population_removal_action: [kill, kills, killed, eliminate, eliminates, eliminated, remove, removes, removed]
@@ -104,6 +126,7 @@ members:
   integrity_attribute:
   - defective
 attribute_compatibility:
+  visibility_state: [observable_population_member]
   assessment_descriptor:
   - ordered_assessment
   inventory_classification_attribute:

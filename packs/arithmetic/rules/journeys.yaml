@@ -213,3 +213,56 @@ asks:
     where: [{distinct: [first, second]}, {number_compatible: [who, aux]}]
     satisfies: {infinitive: [object], modes_prep: [object]}
     resolves: {consumer: journey-duration, entity: '{who}', destination: '{destination}', first_mode: '{first.optional}', second_mode: '{second.optional}', period: '{period}', unit: '{unit}'}
+  - id: ask/scheduled-destination
+    match:
+      question:
+        - {lit: where, at_start: true}
+        - &aux {slot: aux, cat: singular_auxiliary}
+        - &traveller {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true}
+        - {slot: mode, cat: journey_activity_verb, bare_form: true}
+        - {slot: prep, cat: destination_preposition}
+        - &end {lit: '?', consume_skipped: true}
+    where: [{number_compatible: [who, aux]}]
+    satisfies: {mode: [subject], prep: [object]}
+    resolves: {consumer: event-reference, field: place, mode: schedule, actor: '{who}', verb: '{mode}'}
+  - id: ask/scheduled-mode-duration
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: long}
+        - *aux
+        - *traveller
+        - {slot: spend, cat: spend_action_verb, bare_form: true}
+        - {slot: mode, cat: journey_activity_verb, present_participle: true}
+        - {lit: each}
+        - {slot: period, cat: duration_measure, number: singular, uncounted: true, bare: true}
+        - *end
+    where: [{number_compatible: [who, aux]}]
+    satisfies: {spend: [subject], mode: [subject]}
+    generation: {slot_categories: {period: [calendar_week_unit, calendar_day_unit]}}
+    resolves: {consumer: journey-duration, entity: '{who}', mode: '{mode}', period: '{period}'}
+  - id: ask/scheduled-mode-duration-to-place
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: unit, cat: duration_measure, uncounted: true, bare: true, number: plural}
+        - *aux
+        - *traveller
+        - {slot: spend, cat: spend_action_verb, bare_form: true}
+        - {slot: mode, cat: journey_activity_verb, present_participle: true}
+        - {lit: to}
+        - {lit: and}
+        - {lit: from}
+        - {slot: destination, cat: journey_destination, uncounted: true, bare: true}
+        - {lit: [each, a], consume_skipped: true}
+        - {slot: period, cat: duration_measure, number: singular, uncounted: true, bare: true}
+        - *end
+    where: [{number_compatible: [who, aux]}]
+    satisfies: {spend: [subject], mode: [subject]}
+    generation:
+      slot_categories:
+        unit: [clock_hour_unit]
+        period: [calendar_week_unit, calendar_day_unit]
+        destination: [bare_journey_destination]
+    resolves: {consumer: journey-duration, entity: '{who}', mode: '{mode}', period: '{period}', unit: '{unit}', destination: '{destination}'}

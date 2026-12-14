@@ -992,7 +992,14 @@ button.generation-source:hover { border-color: var(--accent); }
 .d-person { color: var(--accent); }
 .d-discourse { color: var(--green); }
 .d-time { color: var(--amber); }
-.d-place { color: var(--dim); }
+.d-place { color: var(--purple); }
+.field-source { cursor: pointer; text-align: left; flex-wrap: wrap; max-width: 100%; }
+.field-source.included { border-color: var(--green); }
+.field-source.excluded { border-color: var(--red); }
+.field-source.unresolved { border-color: var(--amber); }
+.field-source:hover, .field-source:focus-visible { outline: 2px solid var(--accent); }
+.snode.selected { background: var(--panel2); border-left-color: var(--accent); }
+.snode.selected .snode-text { white-space: normal; overflow-wrap: anywhere; }
 
 .spine { display: flex; gap: 0; align-items: stretch; }
 .snode { flex: 1; border-left: 2px solid var(--border); padding: 2px 8px; min-width: 0; }
@@ -1141,3 +1148,4 @@ button.generation-source:hover { border-color: var(--accent); }
 .reading-explore-word button { margin: 3px 4px 0 0; padding: 1px 5px; }
 #view-toggle { flex-wrap: wrap; }
 #view-toggle button { white-space: nowrap; }
+.field-order { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }

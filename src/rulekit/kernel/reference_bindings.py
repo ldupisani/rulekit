@@ -89,6 +89,24 @@ def _referent_number(unit: Unit) -> str | None:
     return "singular" if unit.sense() == "name" else unit.features.get("number")
 
 
+def construction_references(rule, slots: dict) -> dict[str, str]:
+    """Keep links for realized sources, including all required sources.
+
+    An absent optional clause introduces no pronoun. A present pronoun
+    still requires its declared target, even if that target was optional.
+    Candidate validation and the document commit use the same links.
+    """
+    bindings = getattr(rule, "references", {})
+    if not bindings or all(source in slots for source in bindings):
+        return bindings
+    from ..data.schemas import declared_match_tokens
+
+    sequence = rule.match["sentence"]
+    optional = declared_match_tokens({i: token.opt for i, token in enumerate(sequence) if token.opt})
+    return {source: target for source, target in bindings.items()
+            if source in slots or source not in optional}
+
+
 def project_references(
     bindings: dict[str, str], slots: dict, reg: Registry, *, sentence_index: int | None = None,
 ) -> dict | None:

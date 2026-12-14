@@ -39,12 +39,27 @@ def project():
     return load_project(CURATED)
 
 
+def test_reported_partition_generates_an_observer_for_the_same_population(project):
+    candidate = generate_candidate(
+        project, rule_id="arithmetic/reported-visibility-partition", seed=13,
+        generation_mode="strict", locked_bindings={"report": "verified"},
+    )
+    assert candidate.target_status == "matched"
+    assert candidate.clean_reading and not candidate.deficiencies
+    assert len(candidate.context_before) == 1
+    evidence = [f["fields"] for f in candidate.facts if f["type"] == "BatchEvidence"]
+    assert [f["kind"] for f in evidence] == ["census-context", "visibility-partition"]
+    context, partition = evidence
+    assert context["entity"] == partition["entity"]
+    assert context["measure"] == partition["measure"]
+
+
 def test_curated_premise_generation_inventory(curated_availability) -> None:
     rows = curated_availability.values()
-    assert len(rows) == 1239
-    assert sum(item.supported for item in rows) == 1077
+    assert len(rows) == 1271
+    assert sum(item.supported for item in rows) == 1110
     blocked = {item.id for item in rows if not item.supported}
-    assert len(blocked) == 162
+    assert len(blocked) == 161
     assert all(not item.blockers or item.id in blocked for item in rows)
     assert blocked == SAFETY_RULES | {
         "arithmetic/before-named-encounter",
@@ -103,7 +118,6 @@ def test_curated_premise_generation_inventory(curated_availability) -> None:
         "arithmetic/cut-measured-region-continuation",
         "arithmetic/distributed-relative-use",
         "arithmetic/employment-bonus-context",
-        "arithmetic/event-capacity-matching-membership",
         "arithmetic/exhaustive-section-remaining-list",
         "arithmetic/existential-inventory-bare",
         "arithmetic/existential-inventory-leading-location",

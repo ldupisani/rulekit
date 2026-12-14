@@ -19,6 +19,7 @@ TASKS = ("Nora can clean her room in 10 minutes. Leo takes 4 minutes more than N
          "How many minutes do all three spend cleaning their rooms each week?")
 SCREENING = "Nora denied half of the 16 students from Ashton. How many students got in?"
 CENSUS = "40% of fish are at the surface and the rest are below the surface. Nora counts 6 fish at the surface. How many fish are below the surface?"
+VISIBILITY = "The coin is too small to be seen. Is the coin visible?"
 EFFECTS = ("One filter removes 50% of particles. Another filter removes 30% of particles. "
            "10% of all particles are removed by both filters. What percentage of particles would be left after using both filters?")
 MEMBERSHIPS = ("40% of students play baseball. 30% play tennis. 10% play both. "
@@ -50,10 +51,15 @@ PROBES = [
     ("screened-cohort-total", "each rejection share needs its own complete cohort count", SCREENING, [("Nora denied half of the 16 students from Ashton.", "Nora has 16 students.")]),
     ("screened-cohort-total", "the groups must be distinct and screened", SCREENING, [(" How many", " Nora denied half of the 10 students from Ashton. How many")]),
     ("screened-cohort-total", "the rejection shares must identify whole people", SCREENING, [("16 students", "15 students")]),
-    ("unseen-population", "a complete visible share and its observed count", CENSUS, [("Nora counts 6 fish at the surface.", "Nora has 5 coins.")]),
+    ("visibility-verdict", "a complete visibility statement is required", VISIBILITY, [("too small to be seen", "small")]),
+    ("visibility-verdict", "the subject and observation must identify one visibility state", VISIBILITY,
+     [("Is the coin", "Is the ball")]),
+    ("unseen-population", "a complete population share and its observed count", CENSUS, [("Nora counts 6 fish at the surface.", "Nora has 5 coins.")]),
     ("unseen-population", "the observation must identify one partition and one count", CENSUS, [("Nora counts 6 fish at the surface. ", "")]),
     ("unseen-population", "the count and the question must identify the same population", CENSUS, [("6 fish", "6 frogs")]),
     ("unseen-population", "the observed share implies a fractional population", CENSUS, [("6 fish", "3 fish")]),
+    ("unseen-population", "an empty share cannot determine the population", CENSUS,
+     [("40%", "100%"), ("6 fish at", "6 fish below")]),
     ("two-set-remainder", "each membership share must have an identified source", MEMBERSHIPS,
      [("30% play tennis.", "Nora has three tickets.")]),
     ("two-set-remainder", "the two distinct groups and their overlap", MEMBERSHIPS,

@@ -23,6 +23,9 @@ categories:
   cereal_mixture_component: {parent: mixture_component}
   mixture_solvent: {parent: mixture_component}
   mixture_sampling_verb: {parent: verb}
+  mixture_sample_removal_verb:
+    parent: verb
+    notes: Removal of a measured sample of the mixture as a whole. Proportional loss requires uniform mixing.
   solvent_removal_verb:
     parent: intransitive_process_verb
     notes: >
@@ -158,6 +161,7 @@ members:
   mixture_uniformity: [homogeneous, uniform]
   mixture_volume_basis: [volume]
   mixture_weight_verb: [weigh, weighed, weighs]
+  mixture_sample_removal_verb: [remove, removed, removes, withdraw, withdraws, withdrew]
   solvent_removal_verb: [evaporate, evaporated, evaporates]
 attribute_compatibility:
   mixture_component: [container_contents_noun]

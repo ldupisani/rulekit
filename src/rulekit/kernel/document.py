@@ -72,7 +72,7 @@ def _satisfy_pattern_obligations(
 ) -> None:
     """Apply only the reference/literal/need contracts of a matched rule."""
 
-    from .reference_bindings import project_references
+    from .reference_bindings import construction_references, project_references
     selected = set(getattr(result.match.rule, "disambiguates", ()))
     pending = ([token for seq in result.match.rule.match.values() for token in seq]
                if selected or any(isinstance(slot, tuple) for slot in result.match.slots.values()) else [])
@@ -123,7 +123,7 @@ def _satisfy_pattern_obligations(
                 f"literal text validated by complete construction {result.match.rule.id}",
                 rule_id=result.match.rule.id,
             )
-    references = getattr(result.match.rule, "references", {})
+    references = construction_references(result.match.rule, result.match.slots)
     if references:
         projected = project_references(references, result.match.slots, reg, sentence_index=reading.sentence_index)
         if projected is None:

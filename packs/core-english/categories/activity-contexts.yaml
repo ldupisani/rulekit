@@ -44,8 +44,6 @@ categories:
     parent: noun
     includes: [comparison_property_noun, activity_context, activity_experience_noun]
     notes: Measurable properties, contexts, or tenure bases licensed after 'based on' in population comparisons.
-  comparison_report_verb:
-    parent: verb
   activity_setting:
     parent: noun
     includes:
@@ -133,11 +131,6 @@ members:
   - height
   - weight
   - length
-  comparison_report_verb:
-  - discovered
-  - realized
-  - find
-  - found
   activity_setting:
   - recess
   bare_activity_setting:

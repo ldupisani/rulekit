@@ -1,5 +1,7 @@
 format: rulekit/categories@1
 categories:
+  goal_deficit_preposition: {parent: preposition}
+  goal_deficit_adjective: {parent: adjective}
   performance_goal_noun: {parent: noun}
   performance_unit:
     parent: noun
@@ -29,6 +31,8 @@ categories:
   month_temporal_preposition: {parent: progress_temporal_preposition}
   third_person_animate_subject_pronoun: {parent: clause_subject_personal_pronoun}
 members:
+  goal_deficit_preposition: [short of]
+  goal_deficit_adjective: [short]
   observed_condition_verb: [feel, felt, feels]
   observed_condition_adjective: [ill, sick]
   weekday_temporal_preposition: [on]

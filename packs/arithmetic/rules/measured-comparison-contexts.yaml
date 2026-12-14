@@ -73,7 +73,7 @@ rules:
       cat: discourse_subject_group_pronoun
       at_start: true
     - slot: report
-      cat: comparison_report_verb
+      cat: factive_observation_verb
       finite_form: true
     - lit: that
       consume_skipped: true
@@ -157,6 +157,9 @@ rules:
     be2:
       subject: b2
   where:
+  - number_compatible: [group, report]
+  - number_compatible: [a, be1]
+  - number_compatible: [b2, be2]
   - same_lemma:
     - b
     - b2

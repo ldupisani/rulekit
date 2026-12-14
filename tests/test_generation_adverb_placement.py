@@ -81,6 +81,9 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
         "arithmetic/arrival-of-indexed-delivery": ((0, 0), "marker", ((0,),)),
         "arithmetic/compared-personal-task-durations": ((18,), "quickly", ()),
         "arithmetic/periodic-directed-traversals": ((5,), "upward", ()),
+        "arithmetic/distance-visibility-limit": ((10,), "distance", ()),
+        "arithmetic/only-distance-visibility-limit": ((11,), "distance", ()),
+        "arithmetic/reported-distance-visibility-limit": ((14,), "distance", ()),
         "arithmetic/reduced-personal-task-duration": ((7,), "quickly", ()),
         "arithmetic/relative-intersection-share": ((0, 0), "contrast", ((0,),)),
         "arithmetic/ordinary-and-reduced-price": ((4,), "normal", ()),
@@ -226,6 +229,7 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
     )
     assert project.registry.word_categories.get("then", ()) == (
         "conditional_consequent_marker",
+        "event_time_anaphor",
         "flexible_holding_anchor_adverb",
         "narration_sequence_adverb",
         "transaction_sequence_adverb",
