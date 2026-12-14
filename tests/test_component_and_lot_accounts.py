@@ -367,12 +367,21 @@ def test_cohort_eligibility_uses_property_direction_units_and_endpoint(reg, comp
     assert not result.deficiencies()
 
 
+def test_height_synonyms_can_describe_either_side_of_the_offer(reg):
+    text = HEIGHT_OFFER.replace("centimeters tall", "centimeters high").replace("meters high", "meters tall")
+    result = solve(text, reg)
+    assert result.value == 6
+    assert not result.deficiencies()
+
+
 @pytest.mark.parametrize(
     "old,new",
     [
         ("centimeters tall", "years tall"),
         ("centimeters tall", "centimeters wide"),
         ("meters high", "years high"),
+        ("meters high", "meters long"),
+        ("meters high", "meters wide"),
         ("Players below", "Coaches below"),
         ("130, 145 and 150", "130 and 145"),
         ("Each person bought one book. ", ""),

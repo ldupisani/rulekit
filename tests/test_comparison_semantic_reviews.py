@@ -65,6 +65,31 @@ def test_generated_affine_reading_has_licensed_offset_and_multiplier(project, se
     assert candidate.to_json()['clean_reading'] == candidate.clean_reading
 
 
+@pytest.mark.parametrize('text', [
+    'The basket has 2 more apples than twice as many as Nora.',
+    'The box has 2 more books than twice as many as the basket.',
+    'Mira has 4 more than twice the amount of marbles that her teacher John has.',
+    'Mira arranged 4 more than twice the number of cards that Nora arranged.',
+    'Mira delivered 3 fewer than twice as many books into the library as Nora.',
+    'The cupboard has 3 fewer than twice as many books about the topic as the shelf.',
+])
+def test_comparisons_keep_valid_readings_outside_generation_preferences(project, text):
+    result = solve(text, project.registry)
+    assert len(result.store.by_kind(Relation)) == 1
+    assert not result.deficiencies()
+
+
+@pytest.mark.parametrize('text', [
+    'The box has 2 more cities than twice as many as Nora.',
+    'Nora has 2 more cities than twice as many as the box.',
+    'Mira arranged 4 more than twice the number of years that Nora arranged.',
+    'The dog arranged 4 more than twice the number of books that Nora arranged.',
+    'Mira arranged 4 more than twice the number of books that the dog arranged.',
+])
+def test_comparison_roles_apply_to_both_holders(project, text):
+    assert not solve(text, project.registry).store.by_kind(Relation)
+
+
 def test_matching_with_gaps_is_not_clean_reusable_evidence(project):
     candidate = retest_candidate(project, rule_id='arithmetic/affine-times-as-many',
         sentence='Mira has 3 fewer than twice as many books as Nora.', seed=0,

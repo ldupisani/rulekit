@@ -558,7 +558,7 @@ def test_boundary_mode_survives_retest_and_review_without_counting_coverage(
 def test_gsm8k_generation_fixtures_make_every_premise_rule_available() -> None:
     availability = list_rule_availability(load_project(Path("projects/gsm8k")))
 
-    assert len(availability) == 1230
+    assert len(availability) == 1232
     blocked = {
         rule.id: rule for rule in availability if not rule.supported
     }
@@ -1045,6 +1045,27 @@ def test_fraction_slots_require_counts_for_declared_plural_forms(
             seed=41,
             locked_bindings={"share": "tals"},
         )
+
+
+def test_proper_fraction_generation_preserves_readable_endpoints(tmp_path: Path) -> None:
+    _write_project(tmp_path)
+    rules = tmp_path / "pack" / "rules.yaml"
+    rules.write_text(rules.read_text().replace(
+        "{slot: share, type: fraction}",
+        "{slot: share, type: fraction, fraction_within_whole: true, generation_proper_fraction: true}",
+    ))
+    project = load_project(tmp_path)
+    for share in ("nil tals", "du tals"):
+        reading = retest_candidate(
+            project, rule_id="invented/fraction", sentence=share + ".", seed=0, origin="reading"
+        )
+        assert reading.target_status == "matched"
+        with pytest.raises(GenerationError, match="constraints left no filler for share"):
+            generate_candidate(
+                project, rule_id="invented/fraction", seed=0, locked_bindings={"share": share}
+            )
+    candidate = generate_candidate(project, rule_id="invented/fraction", seed=0)
+    assert candidate.requested_bindings["share"] == "tal"
 
 
 def test_fraction_plural_requirement_is_declarative(tmp_path: Path) -> None:

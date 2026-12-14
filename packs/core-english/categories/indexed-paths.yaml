@@ -26,11 +26,13 @@ categories:
     parent: adjective
   path_singular_reference:
     parent: pronoun
+  path_requirement_modal: {parent: modal}
   path_requirement_verb:
     parent: verb
   path_distance_measure:
     parent: noun
 members:
+  path_requirement_modal: [must]
   path_vehicle:
   - car
   - bike

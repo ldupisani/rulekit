@@ -466,7 +466,7 @@ verbs belong in their category-owned frames.
 | `overlapping` | Opt into adjacent overlapping match windows |
 | `question_assumption` | Explicitly allow the supported detached conditional promotion |
 | `independent_clause` | Opt a fact-emitting sentence reader into complete-clause coordination and comma-boundary recovery; both sides still require full grammar coverage |
-| `generation, generation_context, generation_where` | Authoring controls, described below |
+| `generation, generation_context, generation_where, generation_where_examples` | Authoring controls, described below |
 
 `satisfies` records structural satisfaction, not a referent. `references`
 retains a real target and checks its anaphoric compatibility. They cannot both
@@ -550,8 +550,11 @@ with a `qualifier_cat` under `grammatical_noun_modifier`. For example,
 modifier. Descriptive qualifiers still use `attribute_compatibility`.
 
 Generation-only token options are `generation_bare_reference`,
-`generation_referential`, `generation_all_numbers`, and
-`generation_explicit_unit_fraction`. Use `generation_referential` when generated
+`generation_referential`, `generation_all_numbers`,
+`generation_proper_fraction` and `generation_explicit_unit_fraction`.
+On a `fraction_within_whole` slot, `generation_proper_fraction` generates
+shares strictly between zero and one while keeping both endpoints readable.
+Use `generation_referential` when generated
 common nouns should carry a determiner but the reader accepts a bare form.
 They shape realization without silently narrowing reader acceptance.
 Field combinations are validated; a list of field names is not permission
@@ -826,8 +829,16 @@ slots' semantic identity. It does not copy their counts or surface wording.
 `target_commas_after` supplies declared surface punctuation.
 
 `generation_where` shapes generated forms only. Put semantic rejection
-boundaries in ordinary `where`; do not hide an invalid reader commitment by
-making the generator stop showing it.
+boundaries in ordinary `where` so the reader enforces them too.
+
+For a narrower generated vocabulary, use `bound_requires_category` in
+`generation_where` and supply invented sentences in `generation_where_examples`.
+Lint replays each sentence. It must yield a clean reading with facts from this
+rule and a bound word excluded by at least one generation preference. Every
+preference needs such evidence. For example, a reader can accept a length of
+wood even when the generator chooses only linear materials such as rope.
+Agreement and other structural predicates still trigger a drift error if
+they appear only in `generation_where`.
 
 ### Asks and evidence
 

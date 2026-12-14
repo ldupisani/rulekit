@@ -1342,7 +1342,7 @@ def _qualify_domain(
             if isinstance(filler.value, (int, float))
             and 0.0 <= float(filler.value) <= 1.0
         ]
-    if token.fraction_proper:
+    if token.fraction_proper or token.generation_proper_fraction:
         fillers = [
             filler
             for filler in fillers

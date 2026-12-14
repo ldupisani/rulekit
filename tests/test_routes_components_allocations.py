@@ -54,7 +54,21 @@ def test_route_direction_and_optional_background(reg, direction, background):
     check(reg, route(direction=direction, background=background), 16)
 
 
+@pytest.mark.parametrize("predicate", ["travels", "drove", "must drive"])
+def test_route_finite_and_required_travel(reg, predicate):
+    text = route().replace("must travel", predicate).replace("a total of 4", "4")
+    check(reg, text, 16)
+
+
+@pytest.mark.parametrize("predicate", ["travel", "driving", "must travels", "must drove", "might travel"])
+def test_route_requires_an_agreeing_statement_or_a_requirement(reg, predicate):
+    text = route().replace("must travel", predicate)
+    assert not solve(text, reg).answer.committed
+
+
 @pytest.mark.parametrize("edit", [
+    lambda q: q.replace("that requires", "that require"),
+    lambda q: q.replace("requires a total of", "requires total of"),
     lambda q: q.replace("4 right-hand", "5 right-hand"),
     lambda q: q.replace("2nd turn, it travels 9", "1st turn, it travels 9"),
     lambda q: q.replace("immediately ", ""),

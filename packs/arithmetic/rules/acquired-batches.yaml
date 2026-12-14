@@ -4,7 +4,8 @@ templates:
     parameters:
       ending: []
       extra_guards: []
-      generation_guards: []
+      # A reason classifies the discarded subset. Keep that subset nontrivial.
+      share: {slot: share, type: fraction, fraction_proper: true, generation_explicit_unit_fraction: true}
       attribution: {predicate: verb, actor: who, subject: item}
       attribute: ''
       sign: '0'
@@ -13,7 +14,6 @@ templates:
         - refers
     rule:
       phase: read
-      generation_where: {parameter: generation_guards}
       match:
         sentence:
         - slot: who
@@ -38,11 +38,7 @@ templates:
         - slot: verb
           cat: batch_disposal_verb
           finite_form: true
-        - slot: share
-          type: fraction
-          fraction_positive: true
-          fraction_proper: true
-          generation_explicit_unit_fraction: true
+        - {parameter: share}
         - lit: of
         - slot: them
           cat: plural_object_pronoun
@@ -69,8 +65,10 @@ templates:
       - verb_roles_compatible:
           verb: verb
           roles:
+            actor: [who]
             theme:
             - item
+          allow_proper_name: [who]
           require_declared_frame: true
       satisfies:
         parameter: satisfaction
@@ -516,6 +514,9 @@ templates:
 variants:
 - id: arithmetic/acquired-batch-counted-discard
   template: acquired-batch-counted-discard
+  arguments:
+    share: {slot: share, type: fraction, fraction_within_whole: true,
+            generation_proper_fraction: true, generation_explicit_unit_fraction: true}
 - id: arithmetic/acquired-batch-counted-discard-reason
   template: acquired-batch-counted-discard
   arguments:
@@ -541,8 +542,6 @@ variants:
   arguments:
     extra_guards:
     - same_category_membership: {slots: [acquire, verb, copula], cat: past_tense_clause_verb}
-    generation_guards:
-      - bound_requires_category: {bound: quality, slot: quality, cat: batch_relevance_positive}
     attribution: {predicate: verb, actor: who, subject: item, reason: [they, quality]}
     ending:
     - lit: because
@@ -552,7 +551,8 @@ variants:
       cat: plural_copula
     - lit: not
     - slot: quality
-      cat: batch_quality
+      # Negating a negative or unpolarized quality does not establish relevance.
+      cat: batch_relevance_positive
     attribute: '{quality}'
     sign: -sign(quality)
     satisfaction:

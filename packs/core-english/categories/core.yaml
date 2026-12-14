@@ -2012,6 +2012,10 @@ categories:
   arrangeable_quantity_object:
     parent: noun
     notes: Objects people commonly set out or arrange in a group.
+  physical_arrangement_object:
+    parent: noun
+    includes: [arrangeable_quantity_object, tangible_ownable_object]
+    notes: Physical objects that can be arranged, including goods outside the generator's usual examples.
   physical_stock_comparison_verb:
     parent: verb
     notes: Verbs that can compare quantities of physical goods at a location or time.

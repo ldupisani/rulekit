@@ -18,9 +18,9 @@ def earnings(total=96,share='half',relative='half'):
             f'Nora earned {relative} of what Mira earned. How much more money did Mira earn than Nora?')
 
 
-def bill():
+def bill(coffee='3 cups of coffee that cost $2 each'):
     return ('Four friends eat at a restaurant and order the following: '
-            '4 pieces of cake that cost $2 each; 3 cups of coffee that cost $2; '
+            f'4 pieces of cake that cost $2 each; {coffee}; '
             'and 2 plates of spaghetti that cost $1 each. '
             'How much will each of them pay if they share the bill equally?')
 
@@ -127,7 +127,7 @@ def test_itemized_bill(reg):check(reg,bill(),4)
 
 
 def test_itemized_line_total_overrides_unit_quote(reg):
-    check(reg,bill().replace('3 cups of coffee that cost $2','3 cups of coffee that cost $2 in total'),3)
+    check(reg,bill('3 cups of coffee that cost $2 in total'),3)
 
 
 def test_itemized_direct_objects_and_named_payer(reg):
@@ -578,18 +578,20 @@ def test_joint_share_bare_reference_requires_complete_demonstrative(reg, referen
 
 
 @pytest.mark.parametrize('measure', ['portion', 'serving'])
-@pytest.mark.parametrize('price_basis,expected', [('', 4), (' each', 4), (' in total', 3)])
+@pytest.mark.parametrize('price_basis,expected', [('each', 4), ('in total', 3)])
 def test_itemized_serving_measures(reg, measure, price_basis, expected):
-    text = bill().replace('3 cups of coffee that cost $2',
-                          f'3 {measure}s of coffee that cost $2{price_basis}')
-    check(reg, text, expected)
+    check(reg, bill(f'3 {measure}s of coffee that cost $2 {price_basis}'), expected)
+
+
+@pytest.mark.parametrize('measure', ['cup', 'portion', 'serving'])
+def test_itemized_other_unit_prices_do_not_resolve_a_bare_plural_price(reg, measure):
+    text = bill(f'3 {measure}s of coffee that cost $2')
+    assert solve(text, reg).answer.kind == 'decline'
 
 
 @pytest.mark.parametrize('measure', ['portion', 'serving'])
 def test_itemized_single_serving_measure(reg, measure):
-    text = bill().replace('3 cups of coffee that cost $2',
-                          f'1 {measure} of coffee that costs $2')
-    check(reg, text, 3)
+    check(reg, bill(f'1 {measure} of coffee that costs $2'), 3)
 
 
 @pytest.mark.parametrize('measure', ['portion', 'serving'])

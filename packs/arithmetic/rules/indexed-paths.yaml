@@ -34,8 +34,13 @@ templates:
         checkpoint: '{points}'
   path-checkpoint-count:
     parameters:
-      who:
-      - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+      predicate:
+        tokens:
+        - {slot: travel, cat: finite_path_travel_verb, finite_form: true}
+        agreement:
+        - number_compatible: [who, travel]
+      points:
+      - {slot: points, cat: path_checkpoint, counted: true, bare: true}
     rule:
       phase: read
       description: Ordered route evidence with explicit checkpoints, distances and terminal boundaries.
@@ -46,70 +51,20 @@ templates:
           - lit: a
             consume_skipped: true
           - {lit: while}
-        - {parameter: who}
-        - opt:
-          - {slot: modal, type: modal}
-        - {slot: travel, cat: path_travel_verb}
+        - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+        - {parameter: predicate.tokens}
         - {lit: through}
         - {slot: route, cat: path_route, bare: true, uncounted: true, referential: true}
         - {lit: that}
         - {slot: require, cat: path_requirement_verb, finite_form: true}
         - opt:
+          - {lit: a, consume_skipped: true}
           - {lit: total}
           - {lit: of}
-        - {slot: points, cat: path_checkpoint, counted: true, bare: true}
+        - {parameter: points}
         - {lit: ., consume_skipped: true}
       where:
-      - number_compatible: [who, travel]
-      - bound_requires_form: {bound: modal, slot: travel, form: bare}
-      - unbound_requires_category: {unbound: modal, slot: travel, cat: finite_path_travel_verb}
-      - number_compatible: [route, require]
-      consumes:
-      - points
-      satisfies:
-        require:
-        - subject
-        who:
-        - refers
-      emits:
-      - fact: indexed_path_evidence
-        kind: population
-        entity: '{who}'
-        route: '{route}'
-        checkpoint: '{points}'
-        value: points
-  path-checkpoint-count-qualified:
-    parameters:
-      who:
-      - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
-    rule:
-      phase: read
-      description: Ordered route evidence with explicit checkpoints, distances and terminal boundaries.
-      match:
-        sentence:
-        - opt:
-          - {lit: after, at_start: true}
-          - lit: a
-            consume_skipped: true
-          - {lit: while}
-        - {parameter: who}
-        - opt:
-          - {slot: modal, type: modal}
-        - {slot: travel, cat: path_travel_verb}
-        - {lit: through}
-        - {slot: route, cat: path_route, bare: true, uncounted: true, referential: true}
-        - {lit: that}
-        - {slot: require, cat: path_requirement_verb, finite_form: true}
-        - opt:
-          - {lit: total}
-          - {lit: of}
-        - {slot: points, cat: path_checkpoint, counted: true, qualified: true, qualifier_cat:
-            path_turn_descriptor}
-        - {lit: ., consume_skipped: true}
-      where:
-      - number_compatible: [who, travel]
-      - bound_requires_form: {bound: modal, slot: travel, form: bare}
-      - unbound_requires_category: {unbound: modal, slot: travel, cat: finite_path_travel_verb}
+      - {parameter: predicate.agreement}
       - number_compatible: [route, require]
       consumes:
       - points
@@ -567,14 +522,25 @@ variants:
     - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true, at_start: true}
 - id: arithmetic/path-checkpoint-count
   template: path-checkpoint-count
-  arguments:
-    who:
-    - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
 - id: arithmetic/path-checkpoint-count-qualified
-  template: path-checkpoint-count-qualified
+  template: path-checkpoint-count
   arguments:
-    who:
-    - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+    points: &qualified_checkpoints
+    - {slot: points, cat: path_checkpoint, counted: true, qualified: true, qualifier_cat: path_turn_descriptor}
+# A required journey takes the bare verb regardless of the vehicle's number.
+- id: arithmetic/path-checkpoint-count-required
+  template: path-checkpoint-count
+  arguments:
+    predicate: &required_travel
+      tokens:
+      - {slot: modal, cat: path_requirement_modal}
+      - {slot: travel, cat: path_travel_verb, bare_form: true}
+      agreement: []
+- id: arithmetic/path-checkpoint-count-required-qualified
+  template: path-checkpoint-count
+  arguments:
+    predicate: *required_travel
+    points: *qualified_checkpoints
 - id: arithmetic/path-total-distance
   template: path-total-distance
   arguments:

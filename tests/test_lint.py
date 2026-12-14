@@ -752,3 +752,31 @@ rules:
     assert "missing-symmetric-distinct" in by_rule["r/violating"]
     assert "unguarded-bare-verb" in by_rule["r/bare-verb"]
     assert by_rule.get("r/clean", set()) == set()
+
+
+def test_generation_preferences_require_clean_reader_evidence_for_each_filter():
+    from rulekit.data.project import load_project
+    from rulekit.data.schemas import WherePredicate
+    from rulekit.lint.checks import _generation_drift
+
+    reg = load_project(REPO / "projects" / "curated").registry
+    rule = next(r for r in reg.rules if r.id == "arithmetic/affine-count-before-multiplicative-standard")
+    mixed = "The basket has 2 more apples than twice as many as Nora."
+    books = "The box has 2 more books than twice as many as the basket."
+
+    def findings(*examples):
+        probe = rule.model_copy(update={"generation_where_examples": list(examples)})
+        return _generation_drift(probe, reg)
+
+    assert not findings(mixed, books)
+    assert findings(mixed)  # The choice of contents still needs evidence.
+    assert findings(mixed, books, "Mira bought 6 meters of wood.")  # Different rule.
+    assert findings(mixed, books, "The box has 2 more apples than twice as many as the basket.")
+    assert findings(mixed, books, "The basket have 2 more apples than twice as many as Nora.")
+
+    # An example cannot excuse a structural condition missing from the reader.
+    structural = rule.model_copy(update={
+        "generation_where": [*rule.generation_where, WherePredicate(number_compatible=["verb", "item"])],
+        "generation_where_examples": [mixed, books],
+    })
+    assert any(f.code == "generation-where-drift" for f in _generation_drift(structural, reg))

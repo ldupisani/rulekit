@@ -47,8 +47,8 @@ EXPECTED_OCCURRENCES = {
     "arithmetic/explicit-proportion-adoption-population": ((1, 0), "future_modal", ((1,),)),
     "arithmetic/explicit-equal-bill-division": ((1, 0), "future_modal", ((1,),)),
     "arithmetic/explicit-proportion-adoption": ((1, 0), "future_modal", ((1,),)),
-    "arithmetic/path-checkpoint-count": ((2, 0), "modal", ((2,),)),
-    "arithmetic/path-checkpoint-count-qualified": ((2, 0), "modal", ((2,),)),
+    "arithmetic/path-checkpoint-count-required": ((2,), "path_requirement_modal", ()),
+    "arithmetic/path-checkpoint-count-required-qualified": ((2,), "path_requirement_modal", ()),
     "logic-arithmetic/universal-location-exit-impossibility": (
         (1,),
         None,
@@ -97,7 +97,7 @@ def test_modal_occurrence_and_core_ownership_maps_are_complete() -> None:
         rule.id: (
             path,
             token.type
-            or ("future_modal" if token.cat == "future_modal" else None),
+            or (token.cat if token.cat in {"future_modal", "path_requirement_modal"} else None),
             optional_ancestors,
         )
         for rule in project.registry.rules
@@ -105,7 +105,7 @@ def test_modal_occurrence_and_core_ownership_maps_are_complete() -> None:
             _flat_sentence(rule) or []
         )
         if token.type in {"modal", "future_modal"}
-        or token.cat in {"future_modal", "location_impossibility_modal"}
+        or token.cat in {"future_modal", "location_impossibility_modal", "path_requirement_modal"}
     }
     expected_source = (
         ROOT / "packs/core-english/lexicon/core.yaml"
@@ -122,7 +122,9 @@ def test_modal_occurrence_and_core_ownership_maps_are_complete() -> None:
         for word in CAPACITY - {"can", "could", "may", "should", "must"}
     )
     assert project.registry.word_categories["could"] == ("ability_modal", "capacity_modal")
-    assert project.registry.word_categories["must"] == ("capacity_modal", "settlement_modal")
+    assert project.registry.word_categories["must"] == (
+        "capacity_modal", "path_requirement_modal", "settlement_modal",
+    )
     assert project.registry.word_categories["may"] == (
         "activity_setting",
         "capacity_modal",
@@ -154,6 +156,7 @@ def test_modal_occurrence_and_core_ownership_maps_are_complete() -> None:
         "collection_source",
         "comparable_stock_item",
         "component_bearing_object",
+        "containable_quantity_object",
         "countable_event_object",
         "flowing_countable",
         "inanimate_provision_product",
@@ -173,6 +176,7 @@ def test_modal_occurrence_and_core_ownership_maps_are_complete() -> None:
         "partition_count_unit",
         "per_item_plan_member",
         "per_item_plan_resource",
+        "physical_arrangement_object",
         "population_enclosure",
         "population_member",
         "portable_quantity_container",

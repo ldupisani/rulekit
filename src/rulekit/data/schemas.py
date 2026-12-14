@@ -674,6 +674,8 @@ class MatchToken(StrictModel):
     # non-empty subset share strictly between 0 and 1 (0 < value < 1),
     # rejecting trivial whole fractions like "ten tenths" or "two halves".
     fraction_proper: bool = False
+    # Prefer nontrivial word fractions even when the reader accepts endpoints.
+    generation_proper_fraction: bool = False
     # OPT-IN: a WORD or slash fraction used as a natural-language comparison
     # must remain in [0, 1]. Percentage surfaces are deliberately exempt:
     # "150 percent more" is ordinary English, while "three halves more" and
@@ -919,6 +921,7 @@ class MatchToken(StrictModel):
                 or self.value_max is not None
                 or self.fraction_within_whole
                 or self.fraction_proper
+                or self.generation_proper_fraction
                 or self.word_fraction_within_whole
                 or self.fraction_positive
                 or self.generation_explicit_unit_fraction
@@ -936,7 +939,8 @@ class MatchToken(StrictModel):
                     "a span slot takes no "
                     "type/cat/bare/counted/possessed/qualified/attributive_counted/"
                     "qualifier_cat/all_qualifiers/number/standalone/integer/value bounds/"
-                    "fraction_within_whole/word_fraction_within_whole/"
+                    "fraction_within_whole/fraction_proper/generation_proper_fraction/"
+                    "word_fraction_within_whole/"
                     "fraction_positive/generation_explicit_unit_fraction/"
                     "generation_all_numbers/"
                     "referential/generation_bare_reference/"
@@ -1011,6 +1015,8 @@ class MatchToken(StrictModel):
             raise ValueError(
                 "`fraction_proper` only qualifies a `type: fraction` slot"
             )
+        if self.generation_proper_fraction and not self.fraction_within_whole:
+            raise ValueError("`generation_proper_fraction` requires `fraction_within_whole`")
         if self.word_fraction_within_whole and self.type not in {"fraction", "ratio"}:
             raise ValueError(
                 "`word_fraction_within_whole` only qualifies a "
@@ -1989,6 +1995,9 @@ class PatternRule(StrictModel):
     # marginal form. The generator applies the same declarative predicate
     # vocabulary as `where`; the runtime matcher deliberately does not.
     generation_where: list[WherePredicate] = Field(default_factory=list)
+    # Invented, valid reader premises excluded by lexical generation preferences.
+    # Lint replays them and requires evidence for every such preference.
+    generation_where_examples: list[str] = Field(default_factory=list)
     consumes: list[str] = Field(default_factory=list)  # value-accounting slots
     # A pattern may structurally discharge an obligation that cannot bind to
     # one ordinary Unit. Coordinated subjects are the first case: the verb's
@@ -2054,6 +2063,8 @@ class PatternRule(StrictModel):
                 raise ValueError("reference bindings need distinct, direct target slots")
             if "refers" in self.satisfies.get(source, []):
                 raise ValueError("reference binding cannot also satisfy refers with a sentinel")
+        if self.generation_where_examples and not self.generation_where:
+            raise ValueError("generation_where_examples requires generation_where")
         if self.generation == "contextual" and self.generation_context is None:
             raise ValueError("a contextual rule needs `generation_context`")
         if self.generation != "contextual" and self.generation_context is not None:

@@ -134,6 +134,29 @@ def test_positive_classification_and_explicit_last_round(reg,fraction):
 def test_fraction_endpoints(reg,fraction,expected):
     result=solve(f"Nora collected 100 files and discarded {fraction} of them. How many files remain?",reg)
     assert result.answer.value == expected,result.answer
+    assert not result.deficiencies()
+
+
+@pytest.mark.parametrize("share,remaining", [("0/5", 20), ("1/1", 0), ("3/5", 8)])
+def test_discard_shares_include_both_endpoints(reg, share, remaining):
+    text = f"Nora collected 20 apples and discarded {share} of them. How many apples remain?"
+    result = solve(text, reg)
+    assert result.value == remaining
+    assert not result.deficiencies()
+
+
+@pytest.mark.parametrize("share", ["-5%", "101%", "5/4"])
+def test_discard_must_stay_within_the_acquired_batch(reg, share):
+    text = f"Nora collected 20 apples and discarded {share} of them. How many apples remain?"
+    assert not solve(text, reg).answer.committed
+
+
+@pytest.mark.parametrize("reason", ["not useless", "not irrelevant", "not rotten"])
+def test_negated_discard_reason_needs_an_explicit_positive_quality(reg, reason):
+    text = f"Mira collected 20 files and discarded half of them because they were {reason}."
+    assert not any(
+        fact.kind == "acquired-discard" for fact in solve(text, reg).store.by_kind(BatchEvidence)
+    )
 
 
 @pytest.mark.parametrize("text,expected",[

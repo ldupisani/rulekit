@@ -65,6 +65,7 @@ templates:
       comparative_head: [{lit: as}, {lit: many}]
       extra_guards: []
       generation_guards: []
+      generation_examples: []
     rule:
       phase: read
       match:
@@ -99,6 +100,7 @@ templates:
         - {parameter: extra_guards}
       generation_where:
         - {parameter: generation_guards}
+      generation_where_examples: {parameter: generation_examples}
       consumes:
         - {parameter: offset.consumes}
         - {parameter: ratio.consumes}
@@ -153,9 +155,14 @@ rules:
           theme: [item]
         allow_proper_name: [who, std]
     - measure_holder_compatible: {measure: item, holders: [who, std], allow_proper_name: true, when_declared: true}
+    - bound_requires_category: {bound: who, bound_cat: quantity_container, slot: item, cat: containable_quantity_object}
+    - bound_requires_category: {bound: std, bound_cat: quantity_container, slot: item, cat: containable_quantity_object}
     generation_where:
     - bound_requires_category: {bound: who, bound_cat: quantity_container, slot: std, cat: quantity_container}
     - bound_requires_category: {bound: who, bound_cat: quantity_container, slot: item, cat: small_container_item}
+    generation_where_examples:
+    - The basket has 2 more apples than twice as many as Nora.
+    - The box has 2 more books than twice as many as the basket.
     consumes: [n, verb, echo]
     satisfies: {n: [quantifies], verb: [subject, dobj], echo: [subject, dobj]}
     emits:
@@ -241,6 +248,11 @@ variants:
         - bound_requires_category: {bound: pp_prep, slot: who, cat: intentional_agent, allow_proper_name: true}
         - bound_requires_category: {bound: pp_prep, slot: std, cat: intentional_agent, allow_proper_name: true}
         - bound_requires_category: {bound: pp_prep, slot: item, cat: inanimate_transferable_object}
+      generation_examples:
+        - Mira uses 3 fewer than twice as many books throughout December as Nora.
+        - Mira delivered 3 fewer than twice as many books into the library as Nora.
+        - The cupboard has 3 fewer than twice as many books about the topic as the shelf.
+        - Mira has 3 fewer than twice as many dogs in the park as Nora.
       offset: &signed_offset
         tokens:
           - {slot: n, type: number, standalone: true}

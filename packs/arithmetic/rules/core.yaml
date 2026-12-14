@@ -2302,11 +2302,15 @@ rules:
       - distinct: [who, std]
       - category_nonoverlap: [who, std]
       - distinct: [item, std]
-    generation_where:
-      - bound_requires_category: {bound: frame, slot: frame, cat: countable_aggregate_noun}
       - bound_requires_category: {bound: verb, bound_cat: arrangement_quantity_verb, slot: who, cat: person, allow_proper_name: true}
       - bound_requires_category: {bound: verb, bound_cat: arrangement_quantity_verb, slot: std, cat: person, allow_proper_name: true}
-      - verb_role_compatible: {verb: verb, roles: [item], verb_cat: arrangement_quantity_verb, role_cat: arrangeable_quantity_object}
+      - bound_requires_category: {bound: verb, bound_cat: arrangement_quantity_verb, slot: item, cat: physical_arrangement_object}
+    generation_where:
+      - bound_requires_category: {bound: frame, slot: frame, cat: countable_aggregate_noun}
+      - bound_requires_category: {bound: verb, bound_cat: arrangement_quantity_verb, slot: item, cat: arrangeable_quantity_object}
+    generation_where_examples:
+      - Mira has 4 more than twice the quantity of books that Nora has.
+      - Mira arranged 4 more than twice the number of cards that Nora arranged.
     satisfies: {n: [quantifies]}
     consumes: [n, echo_span]
     emits:

@@ -10,7 +10,10 @@ from functools import lru_cache
 from pathlib import Path
 
 from ..data.registry import Registry
-from ..kernel.patterns import SKIPPABLE_SENSES, is_finite_verb_form
+from ..data.schemas import PatternRule
+from ..kernel.engine import solve
+from ..kernel.patterns import SKIPPABLE_SENSES, _check_where, is_finite_verb_form
+from ..kernel.reference_bindings import project_references
 from .blast_radius import _rule_gates
 from .overlap import Finding
 
@@ -277,8 +280,60 @@ def _has_distinct_guard(rule, a: str, b: str) -> bool:
     return False
 
 
+def _excluded_preferences(rule: PatternRule, reg: Registry, text: str) -> set[int]:
+    """Return the lexical filters that would exclude this clean reader match."""
+    result = solve(text, reg, tracing=False)
+    if (
+        result.document is None or len(result.premises) != 1
+        or result.question is not None or result.deficiencies()
+    ):
+        return set()
+    reading = result.premises[0]
+    excluded = set()
+    for hit in result.document.rule_results.get(reading.sentence_index, ()):
+        if hit.match.rule.id != rule.id or not hit.facts:
+            continue
+        slots = project_references(
+            rule.references, hit.match.slots, reg, sentence_index=reading.sentence_index
+        )
+        if slots is None:
+            continue
+        for i, predicate in enumerate(rule.generation_where, start=1):
+            # An absent complement is a structural difference, not a choice of word.
+            gate = predicate.bound_requires_category
+            if gate is None or gate.slot not in slots:
+                continue
+            probe = rule.model_copy(update={"where": [predicate]})
+            if not _check_where(probe, slots, reading, reg):
+                excluded.add(i)
+    return excluded
+
+
+def _generation_drift(rule: PatternRule, reg: Registry) -> list[Finding]:
+    """Require evidence for each lexical preference and reject stale examples."""
+    covered = set()
+    findings = []
+    for index, text in enumerate(rule.generation_where_examples, start=1):
+        excluded = _excluded_preferences(rule, reg, text)
+        if not excluded:
+            findings.append(Finding(
+                "error", "generation-where-drift",
+                f"{rule.id} generation_where_examples #{index} must be a clean reader "
+                "match excluded by a generation-only category preference",
+            ))
+        covered.update(excluded)
+    missing = set(range(1, len(rule.generation_where) + 1)) - covered
+    if missing:
+        findings.append(Finding(
+            "error", "generation-where-drift",
+            f"{rule.id} generation_where constraints {sorted(missing)} lack evidence "
+            "of a lexical preference. Put semantic constraints in reader `where`.",
+        ))
+    return findings
+
+
 def _ambiguity_checks(reg: Registry) -> list[Finding]:
-    """Static anti-ambiguity guards covering silent slot drops, unguarded bare
+    """Anti-ambiguity guards covering silent slot drops, unguarded bare
     verbs, non-finite main-clause verbs, missing symmetric distinctness, and
     reader/generator `generation_where` drift."""
     findings: list[Finding] = []
@@ -290,14 +345,7 @@ def _ambiguity_checks(reg: Registry) -> list[Finding]:
 
         # 1. generation_where drift
         if rule.generation_where:
-            findings.append(
-                Finding(
-                    "error",
-                    "generation-where-drift",
-                    f"{rule.id} declares {len(rule.generation_where)} generation_where "
-                    "constraint(s) omitted from reader `where`",
-                )
-            )
+            findings.extend(_generation_drift(rule, reg))
 
         # 2. unguarded bare type: verb
         for tok in toks:

@@ -26,7 +26,7 @@ members:
   measured_change_verb: [grow, grows, growing, grew]
   projected_dimension_noun: [height, length, width]
   projected_dimension_adjective: [high, tall, long, wide]
-  person_measurement_property: [tall]
+  person_measurement_property: [high, tall]
   age_measurement_property: [old]
   employment_context: [job, work]
   savings_retention_verb: [save, saved, saves]
