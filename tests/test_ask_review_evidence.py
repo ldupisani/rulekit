@@ -1,5 +1,6 @@
 """Human-valid asks become compact authoring evidence, never runtime data."""
 
+from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
 from shutil import copy2
@@ -32,7 +33,8 @@ from rulekit.generation.reviews import (
     validated_premise_candidates,
     validated_premise_rule_usage_counts,
 )
-from rulekit.generation.sample import GenerationError
+from rulekit.generation.sample import GenerationError, retest_candidate
+from rulekit.kernel.engine import solve
 from rulekit.server.api import ServerState, build_router
 
 
@@ -161,6 +163,17 @@ def test_contextual_ask_replay_rebuilds_its_discourse_group(
 
 def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
     evidence = ask_review_evidence(curated)
+    history = {r["id"]: r for r in read_review_history(curated, limit=10000)}
+    # The reviewed group-total grammar now requires an article. The old
+    # review stays regressed until a human revisits the original text.
+    article_review = "rev-0d70b235f4f6493f"
+    if article_review in history:
+        scenario = history[article_review]["ask_scenario"]
+        assert scenario["target_ask"] == "ask/how-many-combined"
+        assert not solve(scenario["text"], curated.registry).answer.committed
+        repaired = solve("A " + scenario["text"], curated.registry)
+        assert repaired.value == scenario["answer"]["value"] == 8
+        assert not repaired.deficiencies()
     regressions = [
         {
             "target_ask": group["target_ask"],
@@ -169,6 +182,11 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         }
         for group in evidence["groups"]
         if group["replay_status"] == "regressed"
+        and not (
+            group["canonical_review_id"] == article_review
+            and group["signature"] == "askcov-2f0ac0dad26f8b55"
+            and group["replay_detail"] == "the answer or decline contract changed"
+        )
     ]
 
     assert regressions == []
@@ -177,27 +195,56 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
     # prove the exact semantic contract is unchanged, then leave its new
     # provenance visible for human reconfirmation.
     population_review = "rev-bffaf53e4a534b7f"
-    for review in read_review_history(curated, limit=10000):
-        if review["id"] != population_review:
-            continue
-        from rulekit.generation.sample import retest_candidate
-        from copy import deepcopy
-
+    renamed_activity = {"rev-bc10b76aee324ad7", "rev-8564231e79984613"}
+    situated_roles = {"rev-41429e3497e141a7", "rev-f8d554b6b8814ae2"}
+    changed_evidence = renamed_activity | situated_roles | {population_review}
+    for review_id in changed_evidence & history.keys():
+        review = history[review_id]
+        requested = dict(review["requested_bindings"])
+        expected = deepcopy(review["premise_evidence"])
+        if review_id in renamed_activity:
+            for bindings in (requested, expected["target_bindings"]):
+                bindings["engagement"] = bindings.pop("playing")
         candidate = retest_candidate(
             curated, rule_id=review["target_rule"], sentence=review["sentence"],
-            seed=review["seed"], requested_bindings=review["requested_bindings"],
+            seed=review["seed"], requested_bindings=requested,
             context_before=tuple(review["context_before"]),
         ).to_json()
-        expected = deepcopy(review["premise_evidence"])
         for fact in expected["facts"]:
-            if fact["type"] == "Quantity" and fact["sentence"] == 0:
+            if review_id == population_review and fact["type"] == "Quantity" and fact["sentence"] == 0:
                 assert fact["source"] == "fold"
                 fact["source"] = "arithmetic/location-contains-population"
+            if review_id in situated_roles and fact["type"] == "Atom":
+                bindings = expected["target_bindings"]
+                fact["fields"].update(
+                    role=bindings["role"], site=bindings["place"],
+                    area=bindings.get("area", ""), site_relation=bindings["prep"],
+                )
         assert _reviewed_facts_match(candidate["facts"], expected["facts"])
         for field in ("target_status", "target_bindings", "actual_rule_ids"):
             assert candidate[field] == expected[field]
         assert set(candidate["deficiencies"]) <= set(expected["deficiencies"])
         assert not candidate["collisions"]
+    # Recheck both sides of each tightened reader boundary. Keep the
+    # rejected sentences visible in the live audit without changing votes.
+    boundaries = {
+        "rev-12378d96fb2749b5": ("are helpful", "were helpful"),
+        "rev-2d95fed583d04a4b": ("towns", "apples"),
+        "rev-b35045e6d5b04b15": ("wanted", "paid"),
+        "rev-f3ff2d5a1e544411": ("Area are", "The book is"),
+        "rev-b4006649aa0e4131": ("Total of", "A total of"),
+        "rev-e8782505a5044110": ("pretzels were both silver and purple", "books were both blue and large"),
+        "rev-cde08e348a504d9e": ("of ice", "of water"),
+        "rev-778de0cb18a4463a": ("his jay", "their jays"),
+    }
+    for review_id in boundaries.keys() & history.keys():
+        review = history[review_id]
+        original = review["sentence"]
+        corrected = original.replace(*boundaries[review_id])
+        for text, accepted in ((original, False), (corrected, True)):
+            result = solve(text, curated.registry)
+            matches = result.document.rule_results.get(0, ())
+            assert any(m.match.rule.id == review["target_rule"] for m in matches) == accepted, text
     premise_regressions = [
         group
         for group in premise_review_evidence(curated)["groups"]
@@ -221,7 +268,8 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
             # tense-mismatched "The worker received 40 more cards but discards..."
             # exemplar (original rev-548b38c13f744b59, resolved as rev-1d5be7bcd5994f99).
             "rev-1d5be7bcd5994f99",
-            population_review,
+            *changed_evidence,
+            *boundaries,
         }
     ]
     assert premise_regressions == []
@@ -729,3 +777,16 @@ def test_premise_contract_drift_stays_visible_beside_healthy_coverage(
     assert groups[0]["canonical_review_id"] == review["id"]
     assert groups[0]["replay_status"] in {"current", "machine_reconfirmed"}
     assert review_replay(project, drifted)["status"] == "regressed"
+
+
+def test_replay_accepts_only_declared_empty_projections():
+    old = {"type": "BatchEvidence", "fields": {"entity": "mira"}}
+
+    def accepts(**fields):
+        current = dict(old, fields={**old["fields"], **fields})
+        return _reviewed_facts_match([current], [old])
+
+    assert accepts(site="", site_relation="", placement="")
+    assert not accepts(site="garden")
+    assert not accepts(unknown="")
+    assert not accepts(entity="ava")

@@ -59,7 +59,7 @@ templates:
         - {lit: ., consume_skipped: true}
       where:
       - same_surface: [owner, cost_owner, later_owner]
-      - same_lemma: [resource, later_resource]
+      - same_category_membership: {slots: [resource, later_resource], cat: earned_periodic_income}
       - number_compatible: [resource, cop]
       consumes: [amount, share]
       emits:

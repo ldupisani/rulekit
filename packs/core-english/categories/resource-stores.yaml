@@ -1,6 +1,7 @@
 format: rulekit/categories@1
 categories:
   resource_store: {parent: noun}
+  reserve_fund: {parent: resource_store}
   resource_receipt_verb: {parent: acquire}
   resource_transfer_verb: {parent: verb}
   remainder_placement_verb: {parent: verb}
@@ -21,7 +22,8 @@ categories:
   service_task_noun: {parent: noun}
   resource_work_context_verb: {parent: verb}
 members:
-  resource_store: [account, wallet, purse, savings, piggy bank]
+  resource_store: [account, wallet, purse, piggy bank]
+  reserve_fund: [savings]
   resource_receipt_verb: [earn, earns, earned, receive, receives, received]
   resource_transfer_verb: [put, puts]
   remainder_placement_verb: [leave, left, put, puts]

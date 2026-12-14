@@ -47,6 +47,7 @@ def test_income_titles_and_tense(reg, title, habitual):
 
 @pytest.mark.parametrize("edit", [
     lambda q: q.replace("25%", "60%"),
+    lambda q: q.replace("Her salary", "Her allowance"),
     lambda q: q.replace("$300", "$0"),
     lambda q: q.replace("25%", "0%"),
     lambda q: q.replace("so now her rent and utilities", "so now her rent"),

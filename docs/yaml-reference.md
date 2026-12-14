@@ -526,6 +526,7 @@ arbitrary definite plural references. Live schemas lists all `SLOT_TYPES`.
 | `bare, class_only, standalone, single_word` | Additional shape restrictions |
 | `integer, value_positive, value_min, value_max` | Numeric restrictions; `value_positive` requires a finite value strictly above zero |
 | `fraction_within_whole, word_fraction_within_whole, fraction_positive` | Part-of-whole and positivity contracts |
+| `fraction_proper, allow_percent_endpoints` | Require a value strictly between zero and one. The optional second flag also admits explicit 0% and 100% shares. |
 | `bare_form, finite_form, present_participle, past_participle` | Verb morphology |
 | `span, span_blocks, span_blocks_counted` | Bounded span capture and barriers |
 | `enumeration_cat` | Span-only: an exact singleton or conjunctive list of heads in this category |
@@ -573,7 +574,7 @@ roots; compile the pack to validate these contracts.
 | `same_presence, mutually_exclusive` | Coupled or alternative optional branches |
 | `distinct, distinct_owner, distinct_from_owner, distinct_measure` | Explicit identity separation |
 | `owner_matches` | Possessed argument belongs to the named owner |
-| `same_category_membership` | Slots share membership under a declared category |
+| `same_category_membership` | Bound slots share membership under a declared category. With `same_lemma_outside: true`, non-members must also share a lemma, allowing alternation only within the named family. |
 | `category_contains, category_nonoverlap` | Collection membership / nonoverlapping categories |
 | `bound_requires_type, bound_requires_category, bound_rejects_category` | Optional controller conditions a target |
 | `bound_requires_form, category_requires_bound` | Morphology or presence depends on a controller |
@@ -583,7 +584,7 @@ roots; compile the pack to validate these contracts.
 | `attribute_compatible, modifier_host_compatible, adverb_verb_compatible` | Apply modifier relationships |
 | `polarity_compatible, proportional_delta_compatible` | Consistent direction and legal proportional magnitude |
 | `text_prefix_split` | Declared structural split of a text value |
-| `name_count, absent, slot_not_category, preceding_verb_category, unbound` | Specific structural boundaries |
+| `name_count, absent, slot_not_category, preceding_verb_category, unbound` | Structural boundaries. Sentence-wide `absent` checks lemmas and folded modifiers. |
 
 Prefer `verb_roles_compatible` for a coherent positive lexical frame.
 `verb_role_compatible` remains appropriate for independent overlapping

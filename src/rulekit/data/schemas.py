@@ -674,6 +674,9 @@ class MatchToken(StrictModel):
     # non-empty subset share strictly between 0 and 1 (0 < value < 1),
     # rejecting trivial whole fractions like "ten tenths" or "two halves".
     fraction_proper: bool = False
+    # A percentage may explicitly report an empty or universal share even
+    # when a word fraction must name a proper subset.
+    allow_percent_endpoints: bool = False
     # Prefer nontrivial word fractions even when the reader accepts endpoints.
     generation_proper_fraction: bool = False
     # OPT-IN: a WORD or slash fraction used as a natural-language comparison
@@ -1011,6 +1014,8 @@ class MatchToken(StrictModel):
             raise ValueError(
                 "`fraction_within_whole` only qualifies a `type: fraction` slot"
             )
+        if self.allow_percent_endpoints and not self.fraction_proper:
+            raise ValueError("`allow_percent_endpoints` requires `fraction_proper`")
         if self.fraction_proper and self.type != "fraction":
             raise ValueError(
                 "`fraction_proper` only qualifies a `type: fraction` slot"
@@ -1495,6 +1500,8 @@ class SameCategoryMembershipPredicate(StrictModel):
 
     slots: list[str] = Field(min_length=2)
     cat: str
+    # Outside the declared alternation, require an exact repeat.
+    same_lemma_outside: bool = False
 
     @model_validator(mode="after")
     def _unique_slots(self) -> "SameCategoryMembershipPredicate":

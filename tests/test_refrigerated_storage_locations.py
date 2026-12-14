@@ -54,7 +54,7 @@ def test_fridge_family_is_core_owned_bounded_and_not_quarantined(project) -> Non
     assert project.source_index.lexicon["fridge"].path.resolve() == CORE_LEXICON
     assert (
         project.source_index.category_members[
-            ("quantity_interior_location", "fridge")
+            ("enclosed_place_location", "fridge")
         ].path.resolve()
         == CORE_CATEGORIES
     )

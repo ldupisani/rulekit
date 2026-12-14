@@ -86,7 +86,7 @@ rules:
     where:
       - preceding_verb_category: {slot: account, cat: verb}
     consumes: [amount]
-    emits:
+    emits: &budget_allocation
       - fact: resource_allocation
         account: "{account}"
         owner: "{account.owner}"
@@ -95,6 +95,26 @@ rules:
         amount_span: "{amount.span_start}"
         measure: "{amount}"
         value: amount
+
+  - id: arithmetic/fronted-resource-budget
+    phase: read
+    generation: reader-only
+    description: >
+      An allocation can precede its governing activity in a fronted
+      prepositional phrase. The account reader still checks attachment.
+    match:
+      sentence:
+        - {slot: prep, cat: resource_account_preposition, at_start: true}
+        - {slot: account, cat: resource_budget_noun, referential: true}
+        - {lit: of}
+        - {slot: amount, cat: currency_unit, counted: true}
+        - opt: [{lit: ',', consume_skipped: true}]
+        - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
+        - {slot: activity, cat: purchase_context_activity, finite_form: true}
+    where:
+      - number_compatible: [who, activity]
+    consumes: [amount]
+    emits: *budget_allocation
 
   - id: arithmetic/resource-budget-amount-first
     phase: read

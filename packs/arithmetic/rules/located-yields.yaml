@@ -173,9 +173,9 @@ rules:
       consume_skipped: true
   where:
   - number_compatible: [who, go]
+  references: {place_owner: who}
   satisfies:
     owner: [refers]
-    place_owner: [refers]
     go: [subject]
   emits:
   - fact: batch_evidence

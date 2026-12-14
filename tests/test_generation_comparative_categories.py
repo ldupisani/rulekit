@@ -98,25 +98,26 @@ def test_comparative_category_class_inventory() -> None:
     )
 
     assert occurrences == {
-        "less_dir": 1,
+        "quantity_less_dir": 1,
+        "quantity_more_dir": 1,
         "degree_less_comparative": 2,
-        "more_dir": 2,
+        "more_dir": 1,
         "activity_continuation_marker": 2,
         "delta": 6,
-        "quantity_delta": 9,
-        "count_quantity_delta": 36,
+        "quantity_delta": 5,
+        "count_quantity_delta": 37,
         "area_excess_comparative": 2,
         "mass_quantity_delta": 11,
         "duration_delta_comparative": 3,
         "duration_extent_comparative": 1,
         "higher": 2,
         "age_comparative": 6,
-        "count_intensifier": 1,
+        "count_intensifier": 4,
         "dimension_comparative": 1,
         "measured_comparative": 2,
         "sequence_growth_descriptor": 1,
         "text_length_comparative": 2,
-        "batch_additional_marker": 6,
+        "batch_additional_marker": 7,
     }
 
 

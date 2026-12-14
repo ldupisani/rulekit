@@ -28,7 +28,7 @@ templates:
                   - {slot: pp_det, cat: possessive_determiner}
               - {slot: pp_obj, type: noun, referential: true, bare_reference_category: bare_pp_object, determinerless_category: named_calendar_period}
         ending:
-          - opt: [{slot: standard_tail_verb, cat: quantity_comparison_verb, finite_form: true}]
+          - opt: [{slot: standard_tail_verb, type: verb, finite_form: true}]
         actors: [who, std]
         themes: [item]
         proper_names: [who, std]
@@ -38,7 +38,8 @@ templates:
         measure_qualifier: null
         standard_qualifier: null
         guards:
-          - same_lemma: [verb, standard_tail_verb]
+          - bound_requires_category: {bound: standard_tail_verb, slot: standard_tail_verb, cat: quantity_comparison_verb}
+          - same_category_membership: {slots: [verb, standard_tail_verb], cat: present_possession_state, same_lemma_outside: true}
           - number_compatible: [std, standard_tail_verb]
           - slot_not_category: {slot: standard_tail_verb, cat: non_quantity_object_verb}
           - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}

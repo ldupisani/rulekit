@@ -46,6 +46,7 @@ rules:
     cost:
     - subject
 - id: arithmetic/relative-priced-item-continuation
+  generation: reader-only
   phase: read
   match:
     sentence:
@@ -62,7 +63,7 @@ rules:
       counted: true
       bare: true
   where:
-  - preceding_verb_category: {slot: item, cat: purchase}
+  - preceding_verb_category: {slot: item, cat: price_verb}
   - number_compatible: [item, cost]
   emits:
   - fact: expenditure
@@ -128,6 +129,7 @@ rules:
     cost:
     - subject
 - id: arithmetic/relative-priced-pair-continuation
+  generation: reader-only
   phase: read
   match:
     sentence:
@@ -146,7 +148,7 @@ rules:
       counted: true
       bare: true
   where:
-  - preceding_verb_category: {slot: lot, cat: purchase}
+  - preceding_verb_category: {slot: lot, cat: price_verb}
   - number_compatible: [lot, cost]
   emits:
   - fact: expenditure

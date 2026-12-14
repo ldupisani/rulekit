@@ -71,6 +71,11 @@ def test_word_fraction_within_whole_is_an_explicit_slot_qualifier() -> None:
         )
 
 
+def test_percent_endpoints_only_modify_a_proper_fraction() -> None:
+    with pytest.raises(ValidationError, match="requires `fraction_proper`"):
+        MatchToken(slot="share", type="fraction", allow_percent_endpoints=True)
+
+
 def test_positive_fraction_is_an_explicit_slot_qualifier() -> None:
     token = MatchToken(slot="f", type="fraction", fraction_positive=True)
     assert token.fraction_positive is True

@@ -216,6 +216,7 @@ members:
   - today
   - yesterday
   past_tense_clause_verb:
+  - accounted
   - added
   - arranged
   - assembled
@@ -296,6 +297,7 @@ members:
   - noticed
   - observed
   - obtained
+  - offered
   - ordered
   - owned
   - paid

@@ -95,7 +95,7 @@ rules:
         - {slot: rest, cat: remnant}
         - {slot: prep, cat: resource_store_transfer_preposition}
         - opt: [{slot: owner, cat: possessive_determiner}]
-        - {slot: store, cat: resource_store, uncounted: true, referential: true}
+        - {slot: store, cat: resource_store, uncounted: true, referential: true, bare_reference_category: reserve_fund}
     consumes: [transfer, fraction]
     satisfies: {transfer: [subject]}
     emits:

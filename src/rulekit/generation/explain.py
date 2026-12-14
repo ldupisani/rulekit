@@ -462,7 +462,7 @@ def _token_expression(token: MatchToken) -> str:
     if token.fraction_within_whole:
         gates.append("within one whole")
     if token.fraction_proper:
-        gates.append("strictly proper fraction")
+        gates.append("proper fraction or 0–100%" if token.allow_percent_endpoints else "strictly proper fraction")
     if token.word_fraction_within_whole:
         gates.append("word fraction within one whole")
     if token.fraction_positive:
@@ -559,7 +559,7 @@ def _token_reason(
         if token.fraction_within_whole:
             boundaries.append("within the declared whole")
         if token.fraction_proper:
-            boundaries.append("strictly proper")
+            boundaries.append("proper or 0–100%" if token.allow_percent_endpoints else "strictly proper")
         if token.word_fraction_within_whole:
             boundaries.append("word fraction within one whole")
         boundary = f", {' and '.join(boundaries)}" if boundaries else ""
@@ -582,7 +582,7 @@ def _token_reason(
         if token.fraction_within_whole:
             boundaries.append("within the declared whole")
         if token.fraction_proper:
-            boundaries.append("strictly proper")
+            boundaries.append("proper or 0–100%" if token.allow_percent_endpoints else "strictly proper")
         if token.word_fraction_within_whole:
             boundaries.append("word fraction within one whole")
         return (

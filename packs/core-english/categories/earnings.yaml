@@ -49,6 +49,7 @@ categories:
   periodic_income_verb: {parent: acquire}
   resource_accumulation_verb: {parent: purpose_resource_goal_activity}
   periodic_income_noun: {parent: noun}
+  earned_periodic_income: {parent: periodic_income_noun}
   accumulation_particle: {parent: adverb}
   accumulation_period_descriptor: {parent: preposition}
   cash_remainder_noun: {parent: noun}
@@ -89,10 +90,8 @@ members:
   ground_tending_service: [rake, raked, raking, rakes]
   habitual_service_predicate: [mow, mows, paint, paints, shovel, shovels, wash, washes]
   past_service_predicate: [mowed, painted, shoveled, shovelled, washed]
-  periodic_income_noun:
-  - allowance
-  - income
-  - salary
+  periodic_income_noun: [allowance]
+  earned_periodic_income: [income, salary]
   periodic_income_verb: [earn, earned, earns, get, gets, got, receive, received, receives]
   resource_accumulation_verb: [save, saved, saves, saving]
   service_activity_verb: [mow, mowed, mowing, mows, paint, painted, paints, rake, raking, rakes, raked, shovel,

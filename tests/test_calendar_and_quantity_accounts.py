@@ -329,13 +329,17 @@ def sections():
         "Nora sorts hats from a box. "
         "Nora sorted 2 red hats and 3 blue hats from the top section of the box. "
         "Half the hats on the bottom section of the box were yellow hats. "
-        "Then, Nora sorted the remaining hats from the bottom of the box, including 4 green hats. "
+        "Then, Nora sorted the remaining hats from the bottom of the box, namely 4 green hats. "
         "How many hats did Nora have on the box when Nora started?"
     )
 
 
 def test_nonpublication_partition_reconstruction(reg):
     number(reg, sections(), 13)
+
+
+def test_examples_from_the_remaining_stock_do_not_exhaust_it(reg):
+    assert not solve(sections().replace("namely", "including"), reg).answer.committed
 
 
 @pytest.mark.parametrize(

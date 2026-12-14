@@ -62,11 +62,15 @@ def test_repeated_same_actor_reference_is_not_guessed(registry):
     assert not solve(text, registry).answer.committed
 
 
-def test_same_subtype_removals_expose_their_collision(registry):
+def test_same_subtype_removals_are_rejected_before_projection(registry):
     text = story().replace("twice as many blue balls", "twice as many red balls")
     result = solve(text, registry)
     assert not result.answer.committed
-    assert result.store.collisions
+    assert "arithmetic/inventory-subtype-particle-withdrawal-and-proportion" not in {
+        match.match.rule.id
+        for matches in result.document.rule_results.values()
+        for match in matches
+    }
 
 
 def test_consequent_marker_is_not_a_general_question_cue(registry):

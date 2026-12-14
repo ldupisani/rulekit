@@ -218,3 +218,22 @@ def test_initialism_inside_sentence_and_at_sentence_boundary():
         "It is listed as P.E.",
         "Where do they meet?",
     ]
+
+
+@pytest.mark.parametrize("name, goods, referent", [
+    ("stated-lot-count", "box", "goods"),
+    ("seller-count", "apples", "seller"),
+])
+@pytest.mark.parametrize("predicate, suffix", [
+    ("offers", ""), ("is offering", "-progressive"),
+])
+def test_packaged_offer_count_subject(registry, name, goods, referent, predicate, suffix):
+    text = f"The market {predicate} the same {goods} for $18 and it has 6 boxes."
+    result = solve(text, registry)
+    target = f"arithmetic/packaged-offer-with-{name}{suffix}"
+    match, = (r.match for r in result.document.rule_results[0] if r.match.rule.id == target)
+    assert any(
+        ob.need == "refers" and ob.target is match.slots[referent]
+        for ob in match.slots["it"].obligations()
+    )
+    assert not result.deficiencies()

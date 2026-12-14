@@ -22,7 +22,6 @@ OPTIONAL_RULES = {
     "arithmetic/fraction-as-much",
     "arithmetic/fraction-as-much-elided",
     "arithmetic/group-total-sum-of-age",
-    "arithmetic/group-total-trailing",
     "arithmetic/partition-rest-attribute",
     "arithmetic/partition-rest-membership",
     "arithmetic/times-as-many",
@@ -104,11 +103,12 @@ def test_recursive_optional_class_inventory() -> None:
     # Indexed comparisons share optional performance context, and duration can omit "for".
     # Deliveries share an optional delay with its comma; articles can be explicit.
     # Stock movements and purchases admit both fronted and medial elapsed phrases.
-    assert _optional_profile(project) == (614, 1062, 100, 3)
+    assert _optional_profile(project) == (635, 1064, 97, 3)
 
 
 def test_optional_branches_rule_availability(curated_availability) -> None:
     assert all(curated_availability[rule_id].supported for rule_id in OPTIONAL_RULES)
+    assert curated_availability["arithmetic/group-total-trailing"].generation == "reader-only"
     assert all(
         "optional groups have no current realizer" not in item.blockers
         for item in curated_availability.values()

@@ -969,8 +969,8 @@ entries:
   brew:
     senses:
     - verb
-  brine: {senses: [noun]}
   bright: {senses: [adjective]}
+  brine: {senses: [noun]}
   bring: {senses: [verb], number: plural}
   bringing: {senses: [verb], verb: {lemma: bring}}
   brings: {senses: [verb], number: singular, verb: {lemma: bring}}
@@ -2458,6 +2458,7 @@ entries:
     senses:
     - noun
     plural: distances
+  distant: {senses: [adjective]}
   distribute:
     senses:
     - verb
@@ -2480,7 +2481,6 @@ entries:
     - verb
     verb:
       lemma: distribute
-  distant: {senses: [adjective]}
   divide: {senses: [verb], verb: {lemma: divide, number: plural}}
   divided:
     senses:
@@ -3928,10 +3928,10 @@ entries:
     - name
   herself: {senses: [pronoun], anaphoric_form: *feminine}
   hibernate: {senses: [verb]}
+  hidden: {senses: [adjective]}
   hides:
     senses:
     - verb
-  hidden: {senses: [adjective]}
   high:
     senses:
     - adjective
@@ -4025,6 +4025,7 @@ entries:
   hops:
     senses:
     - noun
+  horizon: {senses: [noun], plural: horizons}
   horse:
     senses:
     - noun
@@ -4040,7 +4041,6 @@ entries:
     senses:
     - noun
     plural: hotels
-  horizon: {senses: [noun], plural: horizons}
   hour: {senses: [noun], plural: hours}
   hourly: {senses: [adjective]}
   house:
@@ -4256,6 +4256,7 @@ entries:
   invests:
     senses:
     - verb
+  invisible: {senses: [adjective]}
   invite:
     senses:
     - verb
@@ -4265,7 +4266,6 @@ entries:
   invites:
     senses:
     - verb
-  invisible: {senses: [adjective]}
   invoice: {senses: [noun], plural: invoices}
   involves:
     senses:
@@ -4765,13 +4765,13 @@ entries:
   limited:
     senses:
     - adjective
+  line: {senses: [noun], plural: lines}
   linear:
     senses:
     - adjective
   lion: {senses: [noun], plural: lions}
   lip: {senses: [noun], plural: lips}
   lip gloss: {senses: [noun], lexical_phrase: true}
-  line: {senses: [noun], plural: lines}
   list:
     senses:
     - noun
@@ -4870,11 +4870,11 @@ entries:
   loves:
     senses:
     - verb
+  low: {senses: [adjective]}
   lower:
     senses:
     - comparative
     - adjective
-  low: {senses: [adjective]}
   lunch:
     senses:
     - noun
@@ -5376,6 +5376,7 @@ entries:
   named:
     senses:
     - verb
+  namely: {senses: [adverb]}
   nanometer:
     senses:
     - noun
@@ -6665,6 +6666,7 @@ entries:
   randomly:
     senses:
     - manner
+  range: {senses: [noun], plural: ranges}
   rare: {senses: [adjective]}
   raspberry:
     senses:
@@ -6674,7 +6676,6 @@ entries:
     senses:
     - noun
     plural: rats
-  range: {senses: [noun], plural: ranges}
   rate:
     senses:
     - noun
@@ -9012,13 +9013,13 @@ entries:
     verb:
       lemma: type
       number: plural
+  typed: {senses: [verb], verb: {lemma: type}}
   types:
     senses:
     - verb
     verb:
       lemma: type
       number: singular
-  typed: {senses: [verb], verb: {lemma: type}}
   typing: {senses: [verb], verb: {lemma: type}}
   umbrella:
     senses:
@@ -9335,6 +9336,7 @@ entries:
     verb:
       lemma: watch
   water: {senses: [noun]}
+  waterline: {senses: [noun], plural: waterlines}
   watermelon:
     senses:
     - noun
@@ -9349,7 +9351,6 @@ entries:
     - noun
     plural: wavelengths
   wax: {senses: [noun]}
-  waterline: {senses: [noun], plural: waterlines}
   way:
     senses:
     - noun

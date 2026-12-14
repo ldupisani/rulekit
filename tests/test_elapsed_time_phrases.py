@@ -359,7 +359,7 @@ def test_incremental_calculation_accounts_for_timed_folded_container_purchase(pr
 STOCK_LIST = (
     "Nora sorts hats from a box. Half the hats on the bottom section of the box were yellow hats. "
     "{observed} 2 red hats and 3 blue hats from the top section of the box. "
-    "{remainder} the remaining hats from the bottom of the box, including 4 green hats and 2 black hats. "
+    "{remainder} the remaining hats from the bottom of the box, namely 4 green hats and 2 black hats. "
     "How many hats did Nora have on the box at the start?"
 )
 

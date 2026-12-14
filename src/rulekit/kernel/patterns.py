@@ -511,10 +511,10 @@ def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
             return False
     if token.fraction_proper:
         value = unit.features.get("value")
-        if not (
-            isinstance(value, (int, float))
-            and 0.0 < float(value) < 1.0
-        ):
+        if not isinstance(value, (int, float)):
+            return False
+        endpoints = token.allow_percent_endpoints and unit.features.get("percent")
+        if not (0.0 < value < 1.0 or (endpoints and value in (0.0, 1.0))):
             return False
     if (
         token.word_fraction_within_whole
@@ -1108,8 +1108,16 @@ def _try_match_at(
             # floats, and a retry that starts AFTER the article would
             # otherwise never see it.
             return None
+        # A possessive determiner may remain a separate unit even though the
+        # noun already records it as owner. A possessed slot can consume the
+        # pair only when that exact local link exists.
+        anchor = i
+        if (token.possessed and units[i].sense() == "pronoun" and i + 1 < len(units)
+                and units[i + 1].features.get("owner_ref_uid") == units[i].uid):
+            consumed.append(units[i].uid)
+            i += 1
         if token.at_start and any(
-            u.sense() not in SKIPPABLE_SENSES for u in units[:i]
+            u.sense() not in SKIPPABLE_SENSES for u in units[:anchor]
         ):
             # OPT-IN anchor (schemas.MatchToken.at_start): nothing MEANINGFUL may
             # precede. Skippables stay invisible here exactly as they are to the
@@ -1424,6 +1432,10 @@ def _check_where(
                 memberships.append(in_cat)
             if len(memberships) >= 2 and len(set(memberships)) > 1:
                 return False
+            if agreement.same_lemma_outside and not any(memberships):
+                lemmas = {_lemma_of(slots[name]) for name in agreement.slots if name in slots}
+                if len(lemmas) > 1:
+                    return False
         if pred.number_compatible is not None:
             numbers = []
             for name in pred.number_compatible:
@@ -2077,7 +2089,9 @@ def _check_where(
             cat = pred.absent["cat"]
             for u in reading.units:
                 word = u.features.get("lemma", u.features.get("fold", ""))
-                if reg.word_in_category(word, cat):
+                # Modifiers remain part of the sentence after noun folding.
+                if any(reg.word_in_category(part, cat)
+                       for part in (word, *u.features.get("attributes", ()))):
                     return False
         if pred.name_count is not None:
             exactly = pred.name_count.get("exactly")

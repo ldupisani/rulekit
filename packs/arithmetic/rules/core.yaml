@@ -75,7 +75,7 @@ rules:
         - opt:
             # A repeated predicate may finish a holder comparison. An overt
             # object after it belongs to the fuller item-comparison reader.
-            - {slot: standard_tail_verb, cat: quantity_comparison_verb, finite_form: true}
+            - {slot: standard_tail_verb, type: verb, finite_form: true}
             - opt:
                 - {slot: standard_tail_item, type: noun}
         - opt:
@@ -131,7 +131,8 @@ rules:
       # a TIME PERIOD is not a holder — see slot_not_category in schemas.py
       - slot_not_category: {slot: std, cat: timeperiod}
       - unbound: [conjunction_seen, standard_tail_item, scoped_period_seen]
-      - same_lemma: [verb, standard_tail_verb]
+      - bound_requires_category: {bound: standard_tail_verb, slot: standard_tail_verb, cat: quantity_comparison_verb}
+      - same_category_membership: {slots: [verb, standard_tail_verb], cat: present_possession_state, same_lemma_outside: true}
     satisfies:
       n: [quantifies]
     consumes: [n]
@@ -3896,6 +3897,8 @@ rules:
         - {slot: item, type: counted}
     where:
       - absent: {cat: negation}
+      # The initial holders' subtotal does not cover the entire population.
+      - absent: {cat: holder_prefix_order}
     consumes: [item]
     emits:
       - fact: group_total
@@ -4198,7 +4201,7 @@ rules:
         - {slot: verb, cat: copula, number: singular}
         - {slot: n, type: number}
     # The age noun precedes the value, beyond local count attachment.
-    satisfies: {poss: [refers], n: [quantifies]}
+    satisfies: {n: [quantifies]}
     consumes: [n]
     emits:
       - fact: group_total
@@ -4325,7 +4328,7 @@ rules:
         - {slot: first_verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: first_prep, cat: sequential_partition_preposition}
         - {slot: first_destination, cat: sequential_partition_destination, qualified: true, number: plural}
-        - {lit: ',', consume_skipped: true}
+        - opt: [{lit: ',', consume_skipped: true}]
         - {slot: second_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_explicit_unit_fraction: true}
         - {lit: of}
         - {lit: the, consume_skipped: true}

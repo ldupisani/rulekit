@@ -190,7 +190,7 @@ def test_curated_compatibility_domain_is_the_current_complete_domain() -> None:
         if "noun" in entry.senses and entry.plural is not None
     }
 
-    assert len(adjectives) == 373
+    assert len(adjectives) == 381
     assert adjectives >= {
         "equal", "living", "odd", "square", "rectangular", "separate", "cubic", "uncut",
         "early", "late", "long",
@@ -275,7 +275,7 @@ def test_curated_compatibility_domain_is_the_current_complete_domain() -> None:
     # Shared vocabulary includes the former alphabetic source dictionaries.
     # Count morphology and justified person/object/location roles expand this
     # domain; descriptor compatibility still follows declared category pairs.
-    assert len(plural_nouns) == 1099
+    assert len(plural_nouns) == 1104
     assert {
         "incentive payment",
         "boy",
@@ -319,7 +319,7 @@ def test_curated_compatibility_domain_is_the_current_complete_domain() -> None:
         registry.attribute_applies_to(attribute, noun)
         for attribute in adjectives
         for noun in plural_nouns
-    ) == 14285
+    ) == 15697
 
 
 def test_only_reviewed_descriptor_or_pp_rules_have_compatibility_premises() -> None:
@@ -342,6 +342,9 @@ def test_only_reviewed_descriptor_or_pp_rules_have_compatibility_premises() -> N
         "arithmetic/partition-rest-attribute",
     }
     assert compatible_rules == {
+        "arithmetic/measured-cohort-discount",
+        "arithmetic/observed-property-partition",
+        "arithmetic/unit-price-with-measured-cohort-discount",
         "arithmetic/holder-prefix-combined-0-bare",
         "arithmetic/holder-prefix-combined-0-located",
         "arithmetic/holder-prefix-0",

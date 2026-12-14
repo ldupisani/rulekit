@@ -141,6 +141,16 @@ def test_complement_of_two_memberships(registry, text, expected):
     assert not check(text, registry, expected).assumptions
 
 
+@pytest.mark.parametrize("share, accepted", [
+    ("0%", True), ("100 percent", True), ("25%", True),
+    ("125%", False), ("Three thirds", False), ("Zero thirds", False),
+])
+def test_membership_percentages_can_explicitly_report_endpoints(registry, share, accepted):
+    result = solve(f"{share} of students play tennis.", registry)
+    shares = [f for f in result.store.by_kind(BatchEvidence) if f.kind == "membership-share"]
+    assert bool(shares) == accepted
+
+
 def test_membership_percentage_requires_matching_groups_and_denominators(registry):
     text = ("40% of students play baseball. 30% play tennis. 10% play both sports. "
             "What percentage of students play neither sport?")

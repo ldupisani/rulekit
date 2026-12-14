@@ -51,14 +51,9 @@ rules:
     - second
   - verb_roles_compatible:
       verb: verb
+      frame_categories: [timed_activity_verb]
       roles:
-        actor:
-        - who
-        theme:
-        - first
-        - second
-      allow_proper_name:
-      - who
+        theme: [first, second]
   consumes:
   - duration
   - factor
@@ -116,13 +111,7 @@ rules:
   - number_compatible:
     - who
     - verb
-  - verb_roles_compatible:
-      verb: verb
-      roles:
-        actor:
-        - who
-      allow_proper_name:
-      - who
+
 asks:
 - id: ask/scheduled-activity-duration-enclosing-period
   match:

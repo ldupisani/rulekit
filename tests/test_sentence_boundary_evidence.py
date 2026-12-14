@@ -30,12 +30,12 @@ def equivalent(reg, joined, separate, value):
 
 
 @pytest.mark.parametrize("separate", [
-    "She brought $5 with her. She leaves with $1.",
-    "Nora brought $5 with her. Nora leaves with $1.",
+    "She brought $5 with her. She left with $1.",
+    "Nora brought $5 with her. Nora left with $1.",
 ])
 def test_opening_and_closing_cash(reg, separate):
     original = purchase()
-    split = equivalent(reg, original, original.replace("She brought $5 with her and leaves with $1.", separate), 8)
+    split = equivalent(reg, original, original.replace("She brought $5 with her and left with $1.", separate), 8)
     opening, closing = split.store.by_kind(BatchEvidence)
     assert opening.entity_ref == closing.entity_ref
     assert opening.provenance.sentence < closing.provenance.sentence
@@ -52,13 +52,13 @@ def test_bare_holding_does_not_open_a_purchase(reg, text):
 
 
 @pytest.mark.parametrize("cash", [
-    "Nora leaves with $1. Nora brought $5 with her.",
-    "Nora brought $5 with her. Mira leaves with $1.",
-    "Nora brought $5 with her. She receives $3. She leaves with $1.",
-    "Nora brought $5 with her. She leaves with £1.",
+    "Nora left with $1. Nora brought $5 with her.",
+    "Nora brought $5 with her. Mira left with $1.",
+    "Nora brought $5 with her. She receives $3. She left with $1.",
+    "Nora brought $5 with her. She left with £1.",
 ])
 def test_cash_changes_require_one_ordered_purchase(reg, cash):
-    assert not solve(purchase().replace("She brought $5 with her and leaves with $1.", cash), reg).answer.committed
+    assert not solve(purchase().replace("She brought $5 with her and left with $1.", cash), reg).answer.committed
 
 
 DIMS = "The tank is 2 feet long, 3 feet wide, and 4 feet high."
@@ -153,9 +153,9 @@ def test_explicit_original_stock_survives_depletion(reg):
 
 @pytest.mark.parametrize("boundary", [" and ", ", and ", ", ", "; "])
 def test_complete_cash_clauses_use_the_same_evidence_on_either_side(reg, boundary):
-    separate = "Nora brought $5 with her. She leaves with $1."
+    separate = "Nora brought $5 with her. She left with $1."
     joined = separate.replace(". She ", boundary + "she ")
-    story = purchase().replace("She brought $5 with her and leaves with $1.", separate)
+    story = purchase().replace("She brought $5 with her and left with $1.", separate)
     equivalent(reg, story.replace(separate, joined), story, 8)
 
 

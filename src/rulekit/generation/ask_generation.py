@@ -1142,8 +1142,13 @@ def _emit_feature_surface_locks(
             continue
         perspective = query.get("evidence_temporal_perspective")
         tense_slot = _WHOLE_TEMPLATE.fullmatch(emit.temporal_perspective or "")
+        # A measure can be a constant or the identity of a counted slot.
+        measure = emit.fields.get("measure")
+        measure_slot = _WHOLE_TEMPLATE.fullmatch(measure) if isinstance(measure, str) else None
+        if measure_slot and measure_slot.group(2) is None:
+            measure = identities.get(measure_slot.group(1))
         if (isinstance(perspective, str) and tense_slot and tense_slot.group(2) == "surface"
-                and emit.fields.get("measure") == query.get("measure")):
+                and measure is not None and measure == query.get("measure")):
             requirements.setdefault(tense_slot.group(1), {})["surface"] = perspective.casefold()
         entity_template = emit.fields.get("entity")
         entity_match = (

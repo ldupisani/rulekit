@@ -97,6 +97,8 @@ def test_relative_purchase_budget(reg, edit, expected):
     "edit",
     [
         lambda q: q.replace("Owen spent?", "Tess spent?"),
+        lambda q: q.replace("Owen buys", "Owen sees"),
+        lambda q: q.replace("which costs $30 ", ""),
         lambda q: q.replace("Mira budget", "Owen budget"),
         lambda q: q.replace("Owen spent?", "Owen spent on the shoes and book?"),
         lambda q: q.replace("How much", "Owen lost $10. How much"),

@@ -81,7 +81,8 @@ def test_measurement_templates_preserve_operation_and_context_boundaries(rules, 
     assert direct.emits == preposed.emits == gapped.emits
     assert direct.where == preposed.where
     assert gapped.generation == "reader-only"
-    assert not gapped.where
+    guard, = gapped.where
+    assert guard.preceding_verb_category == {"slot": "verb", "cat": "measurement_placement_verb"}
     with pytest.raises(GenerationError, match="reader-only"):
         generate_candidate(project, rule_id=gapped.id, seed=17)
     scaling = rules["measured-content-multiply-total"]

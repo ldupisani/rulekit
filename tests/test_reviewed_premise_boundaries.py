@@ -720,6 +720,8 @@ def _matched_rules(sentence: str, reg) -> set[str]:
             [
                 "The supplier were offering equal box for 35 pounds sterling and it had 90 thermoses.",
                 "The supplier offering the same box for 35 pounds sterling and it had 90 thermoses.",
+                "The supplier was offering the same box for $35 and them had 90 thermoses.",
+                "The supplier is offering the same box for $35 and it have 90 thermoses.",
             ],
         ),
         (

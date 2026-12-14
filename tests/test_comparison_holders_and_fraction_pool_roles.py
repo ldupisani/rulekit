@@ -45,6 +45,10 @@ def _matched_rules(text: str, registry) -> set[str]:
             "Salt stayed twice as many.",
         ),
         (
+            "arithmetic/anaphoric-multiplier-standard-as-many",
+            "Arden stayed twice as many.",
+        ),
+        (
             "arithmetic/anaphoric-multiplier-standard-much",
             "Merry-go-round cough once this much.",
         ),
@@ -55,6 +59,10 @@ def _matched_rules(text: str, registry) -> set[str]:
         (
             "arithmetic/times-as-many-elided",
             "The hamster knows twice as many as the basketball.",
+        ),
+        (
+            "arithmetic/times-as-many-elided",
+            "The hamster knows twice as many as the teacher.",
         ),
         (
             "arithmetic/periodic-rate-every-span",
@@ -95,7 +103,7 @@ def test_invalid_possessive_standard_cannot_fall_back_to_elision(registry) -> No
         ),
         (
             "arithmetic/anaphoric-multiplier-standard-as-many",
-            "Arden stayed twice as many.",
+            "Arden collected twice as many.",
         ),
         (
             "arithmetic/anaphoric-multiplier-standard-much",
@@ -107,7 +115,7 @@ def test_invalid_possessive_standard_cannot_fall_back_to_elision(registry) -> No
         ),
         (
             "arithmetic/times-as-many-elided",
-            "The hamster knows twice as many as the teacher.",
+            "The hamster has twice as many as the teacher.",
         ),
         (
             "arithmetic/periodic-rate-every-span",

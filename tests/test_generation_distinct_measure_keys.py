@@ -25,6 +25,17 @@ ROOT = Path(__file__).resolve().parents[1]
 CURATED = ROOT / "projects" / "curated"
 
 EXPECTED_GROUPS = {
+    "arithmetic/inventory-subtype-particle-withdrawal-and-proportion": (('item', 'other'), ('other', 'standard')),
+    "arithmetic/inventory-subtype-withdrawal-and-proportion": (('item', 'other'), ('other', 'standard')),
+    "arithmetic/path-gap-and-exit-word-word": (('point', 'terminal'),),
+    "arithmetic/path-gap-and-exit-word-word-reference01": (('point', 'terminal'),),
+    "arithmetic/path-gap-and-exit-word-word-reference10": (('point', 'terminal'),),
+    "arithmetic/path-gap-and-exit-word-word-reference11": (('point', 'terminal'),),
+    "arithmetic/per-unit-capacity-from-contained-fittings": (('multiple', 'single'),),
+    "arithmetic/per-unit-capacity-from-contained-fittings-singular": (('multiple', 'single'),),
+    "arithmetic/periodic-relative-collection": (('first', 'later'), ('earlier', 'later')),
+    "arithmetic/relative-holder-capacity": (('left', 'right'),),
+    "arithmetic/separately-required-documents": (('first', 'second'),),
     "arithmetic/coordinated-qualified-relative-stock-associated-fraction": (("first", "second"),),
     "arithmetic/coordinated-qualified-relative-stock-associated-multiplier": (("first", "second"),),
     "arithmetic/coordinated-qualified-relative-stock-named-fraction": (("first", "second"),),
@@ -50,6 +61,7 @@ EXPECTED_GROUPS = {
     "arithmetic/anchored-relation-conjoined-measures": (
         ("item", "std"),
         ("item2", "std"),
+        ("item", "item2"),
     ),
     "arithmetic/anchored-relation-possessive-kinship-standard": (
         ("item", "std"),
@@ -185,7 +197,7 @@ def test_distinct_measure_class_inventory() -> None:
     }
 
     assert set(rules) == set(EXPECTED_GROUPS)
-    assert sum(len(groups) for groups in EXPECTED_GROUPS.values()) == 41
+    assert sum(len(groups) for groups in EXPECTED_GROUPS.values()) == 56
     assert {
         rule_id: _distinct_measure_groups(rule)
         for rule_id, rule in rules.items()

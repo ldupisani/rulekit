@@ -203,7 +203,7 @@ templates:
   possessive-mass-standard:
     parameters:
       offset: {tokens: [], value: 0.0, consumes: [], satisfies: {}}
-      std_cat: mass_quantity_noun
+      standard: {slot: std, cat: mass_quantity_noun, possessed: true, number: singular}
       extra_guards: []
     rule:
       phase: read
@@ -213,7 +213,7 @@ templates:
           - {slot: verb, cat: possession_state}
           - {parameter: offset.tokens}
           - {slot: k, type: nonunit_multiplier}
-          - {slot: std, cat: {parameter: std_cat}, possessed: true, number: singular}
+          - {parameter: standard}
       where:
         - {number_compatible: [who, verb]}
         - distinct_from_owner: {entity: who, possessed: std}
@@ -381,7 +381,7 @@ variants:
       and `count_quantity_delta`. Both retain the same possession-state, non-unit multiplier, owner/measure projection, and
       affine Relation semantics.
     arguments:
-      std_cat: scalar_mass_quantity_noun
+      standard: {slot: std, cat: scalar_mass_quantity_noun, possessed: true, number: singular}
       offset:
         tokens:
           - {slot: n, type: number}

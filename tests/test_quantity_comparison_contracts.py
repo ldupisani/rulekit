@@ -101,6 +101,8 @@ def test_valid_comparisons_answer_and_account_for_offsets(project, premise, anch
     "Dena has twice as many books as Fia evaporated.",
     "Dena has half as many books as Fia evaporated.",
     "Dena has 2 more books than Fia evaporated.",
+    "Dena sold 2 more books than Fia bought.",
+    "Dena buys twice as many books as Fia owns.",
 ])
 def test_each_comparison_predicate_agrees_with_its_subject(project, sentence):
     assert not solve(sentence, project.registry).store.by_kind(Relation)

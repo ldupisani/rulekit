@@ -267,6 +267,7 @@ members:
 attribute_compatibility:
   collection_location_modifier: [quantity_container]
   uniform_quantity_attribute: [count_aggregate_noun]
+  identity_quantity_attribute: [purchase_item, quantity_container]
   equal_amount_attribute:
   - allocation_amount_noun
   container_receipt_preposition: [allocation_storage]

@@ -100,6 +100,8 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
         "arithmetic/current-dimension-amount": ((2, 0), "now", ((2,),)),
         "arithmetic/member-rated-workforce-expansion": ((10, 1, 0), "also", ((10,), (10, 1))),
         "arithmetic/ordinal-relative-event-rate": ((5,), "extent", ()),
+        "arithmetic/packaged-offer-with-seller-count": ((7, 0), "only", ((7,),)),
+        "arithmetic/packaged-offer-with-seller-count-progressive": ((8, 0), "only", ((8,),)),
         "arithmetic/packaged-offer-with-stated-lot-count": ((7, 0), "only", ((7,),)),
         "arithmetic/packaged-offer-with-stated-lot-count-progressive": ((8, 0), "only", ((8,),)),
         "arithmetic/equal-population-arrival-with-return-share": ((9, 0), 'then', ((9,),)),
@@ -248,7 +250,7 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
     ] == sorted([
         "actively", "actually", "afterward", "all-around", "already", "always", "back", "continuously", "correctly", "downhill", "earlier", "exactly", "forever", "forth", "initially", "instead", "later", "normally", "otherwise", "quickly", "separately", "strictly", "incorrectly", "very",
         "usually", "o'clock", "again", "ago", "also", "away", "back and forth", "completely", MOVED_WORD, "daily", "down", "entirely", "equally", "evenly", "far", "finally", "fully", "further", "however", "immediately", "individually",
-        "frequently", "halfway", "just", "next", "off", "once again", "online", "only", "originally", "out", "outside", "recently", "respectively", "safely", "still", "then", "thereafter", "too", "up", "upstairs", "vertically", "yet",
+        "frequently", "halfway", "just", "namely", "next", "off", "once again", "online", "only", "originally", "out", "outside", "recently", "respectively", "safely", "still", "then", "thereafter", "too", "up", "upstairs", "vertically", "yet",
     ])
 
 
@@ -366,7 +368,7 @@ def test_combined_project_exposes_only_declared_holding_anchor_adverbs() -> None
         for item in exploration_status(project)["fillers"]
     }
 
-    assert len(adverbs) == 67
+    assert len(adverbs) == 68
     assert "evenly" in adverbs
     holding_anchor_adverbs = {
         word

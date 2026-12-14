@@ -43,7 +43,7 @@ categories:
   per_item_plan_member: {parent: noun, includes: [inventory_item, dispatchable_document]}
   tangible_plan_member:
     parent: per_item_plan_member
-    includes: [tangible_inventory_item, dispatchable_document]
+    includes: [tangible_inventory_item, dispatchable_document, vehicle]
     notes: Physical items or documents that can require physical supplies or containers (excludes abstract information units).
   per_item_plan_resource: {parent: noun, includes: [inventory_item, per_document_resource]}
   document_resource_application: {parent: verb}

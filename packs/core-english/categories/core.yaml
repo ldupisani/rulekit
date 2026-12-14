@@ -2915,6 +2915,7 @@ members:
   eating_quantity_verb: [ate, eat, eats]
   edible_quantity_object:
   - beetle
+  - chicken
   - bird
   - conch
   - crab
@@ -3084,7 +3085,7 @@ members:
   mass_measure: [gram, kilogram, ounce, pound, weight]
   mass_quantity_delta: [less, more]
   mass_quantity_noun: [air, airflow, applesauce, bacon, bamboo, basil, batter, beef, beeswax, blood,
-      bread, brine, bronze, butter, buttercream, cake, cardboard, cereal, charcoal, charcuterie,
+      bread, brine, bronze, butter, buttercream, cake, candy, cardboard, cereal, charcoal, charcuterie,
       cheddar cheese, cheese, chicken, clay, cloth, clothing, coffee, copper, corn, cream cheese, custard,
       cutlery, data, dough, electricity, ethanol, fabric, fertilizer, flour, foam, food, frosting,
       frozen yoghurt, frozen yogurt, fudge, fuel, fur, garbage, gas, glass, gloss, gluten, grass,
@@ -3493,7 +3494,7 @@ members:
   quantity_location: [album, aquarium, area, bag, basket, bench, binder, bowl, box, city, class, classroom, country,
       cupboard, farm, forest, garden, jar, kitchen, mall, office, pantry, park, party, post office, school,
       sea, side, storeroom, tree, university, wardrobe, waters, wheel, zoo]
-  quantity_location_preposition: [in, into]
+  quantity_location_preposition: [in, inside, into]
   quantity_remainder_preposition: [with]
   quantity_site_location: [arena, auditorium, beach, bench, camp, church, class, classroom, college, factory, farm, festival,
       field, forest, gallery, garage, garden, gym, hall, library, mall, museum, office, park, party, pharmacy, playground,
@@ -3631,7 +3632,7 @@ members:
   dimension_adjective: [short]
   divide: [cut, cuts, divide, divides, share, shared, shares, split, splits]
   temporal_at_point_object: [night]
-  consumable_quantity_object: [pill]
+  consumable_quantity_object: [battery, pill]
   litter: [bottle, can]
   attach: [add, added, adds, put, puts]
   multiplier_marker: [times]
@@ -3688,7 +3689,7 @@ measure_holder_compatibility:
   output_quantity_measure: [output_quantity_product]
   student_quantity_measure: [student_quantity_holder]
 partitive_measure_compatibility:
-  length_measure: [length_measurable_material, animal]
+  length_measure: [length_measurable_material, animal, vehicle]
   partitive_set_measure: [transferable_quantity_object, edible_quantity_object, plantable_quantity_object, clothes, musical_instrument]
   partitive_slice_measure: [sliceable_material]
   partitive_portion_measure: [material_resource]

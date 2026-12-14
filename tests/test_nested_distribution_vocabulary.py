@@ -105,3 +105,16 @@ def test_packing_pronoun_boundaries(reg, edit):
         "divide the peaches", "divide them"
     )
     assert not solve(edit(text), reg).answer.committed
+
+
+def test_indefinite_rate_requires_a_parallel_clause(reg):
+    rule = "arithmetic/nested-content-generic-remainder"
+    tail = "the remaining boxes had 2 bags, with a bag having 5 books."
+    for prefix, expected in [
+        ("3 boxes had 4 bags, with a bag having 6 books, while ", True),
+        ("Mira counted 3 boxes, while ", False),
+        ("", False),
+    ]:
+        result = solve(prefix + tail, reg)
+        matched = {r.match.rule.id for r in result.document.rule_results.get(0, ())}
+        assert (rule in matched) == expected

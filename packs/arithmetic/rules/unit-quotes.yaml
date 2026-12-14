@@ -65,55 +65,6 @@ rules:
     emits:
     - {fact: batch_evidence, kind: packaged-offer, entity: '{seller}', measure: '{price}',
        acquisition: '{goods}', container: '{count}', value: price, per_member: count, position: '{price.span_start}'}
-  - id: arithmetic/packaged-offer-with-stated-lot-count
-    description: A quoted offer identifies its goods and count in two coordinated clauses.
-    match:
-      sentence:
-      - {slot: seller, cat: packaged_offer_supplier, uncounted: true, referential: true, at_start: true}
-      - {slot: offer, cat: offer_action, finite_form: true}
-      - {slot: goods, cat: purchase_item, uncounted: true, class_only: true, referential: true,
-         qualified: true, qualifier_cat: identity_quantity_attribute}
-      - {lit: for}
-      - {slot: price, cat: currency_unit, counted: true, bare: true, value_min: 0}
-      - {lit: and}
-      - {slot: it, cat: commercial_object_anaphor}
-      - opt: [{slot: only, cat: restrictive_focus_adverb}]
-      - {slot: has, cat: plain_have_state, finite_form: true}
-      - {slot: count, cat: offer_count_unit, counted: true, bare: true, value_positive: true}
-      - {lit: '.', consume_skipped: true}
-    where:
-    - {number_compatible: [seller, offer]}
-    references: {it: seller}
-    consumes: [offer, price, has, count]
-    satisfies: {offer: [subject, dobj], has: [subject, dobj]}
-    emits:
-    - {fact: batch_evidence, kind: packaged-offer, entity: '{seller}', measure: '{price}', marker: same,
-       acquisition: '{goods}', container: '{count}', value: price, per_member: count, position: '{price.span_start}'}
-  - id: arithmetic/packaged-offer-with-stated-lot-count-progressive
-    description: A quoted offer identifies its goods and count using progressive aspect ("is offering").
-    match:
-      sentence:
-      - {slot: seller, cat: packaged_offer_supplier, uncounted: true, referential: true, at_start: true}
-      - {slot: be, cat: copula}
-      - {slot: offer, cat: offer_action, present_participle: true}
-      - {slot: goods, cat: purchase_item, uncounted: true, class_only: true, referential: true,
-         qualified: true, qualifier_cat: identity_quantity_attribute}
-      - {lit: for}
-      - {slot: price, cat: currency_unit, counted: true, bare: true, value_min: 0}
-      - {lit: and}
-      - {slot: it, cat: commercial_object_anaphor}
-      - opt: [{slot: only, cat: restrictive_focus_adverb}]
-      - {slot: has, cat: plain_have_state, finite_form: true}
-      - {slot: count, cat: offer_count_unit, counted: true, bare: true, value_positive: true}
-      - {lit: '.', consume_skipped: true}
-    where:
-    - {number_compatible: [seller, be]}
-    references: {it: seller}
-    consumes: [be, offer, price, has, count]
-    satisfies: {be: [subject], offer: [subject, dobj], has: [subject, dobj]}
-    emits:
-    - {fact: batch_evidence, kind: packaged-offer, entity: '{seller}', measure: '{price}', marker: same,
-       acquisition: '{goods}', container: '{count}', value: price, per_member: count, position: '{price.span_start}'}
   - id: arithmetic/regular-price-of-offering
     independent_clause: true
     match:
@@ -131,6 +82,66 @@ rules:
     disambiguates: [label, item, be, price]
     emits:
     - {fact: price, item: '{item}', qualifier: '', value: price, measure: '{price}', verb: '{be}'}
+templates:
+  packaged-offer-count:
+    parameters:
+      predicate: [{slot: offer, cat: offer_action, finite_form: true}]
+      finite: offer
+      consumed: [offer, price, has, count]
+      obligations: {offer: [subject, dobj], has: [subject, dobj]}
+      goods: {slot: goods, cat: purchase_item, number: singular, uncounted: true,
+              class_only: true, referential: true, qualified: true, qualifier_cat: identity_quantity_attribute}
+      referent: goods
+    rule:
+      description: >
+        A quoted price and its lot count in coordinated clauses. A singular
+        item can supply the count directly. With plural goods, the
+        singular subject must refer to a compatible seller.
+      match:
+        sentence:
+          - {slot: seller, cat: packaged_offer_supplier, uncounted: true, referential: true, at_start: true}
+          - {parameter: predicate}
+          - {parameter: goods}
+          - {lit: for}
+          - {slot: price, cat: currency_unit, counted: true, bare: true, value_min: 0}
+          - {lit: and}
+          - {slot: it, cat: impersonal_subject_pronoun}
+          - opt: [{slot: only, cat: restrictive_focus_adverb}]
+          - {slot: has, cat: plain_have_state, finite_form: true}
+          - {slot: count, cat: offer_count_unit, counted: true, bare: true, value_positive: true}
+          - {lit: '.', consume_skipped: true}
+      where:
+        - number_compatible: [seller, {parameter: finite}]
+        - number_compatible: [it, has]
+        - same_category_membership: {slots: [{parameter: finite}, has], cat: past_tense_clause_verb}
+      references: {it: {parameter: referent}}
+      consumes: {parameter: consumed}
+      satisfies: {parameter: obligations}
+      emits:
+        - {fact: batch_evidence, kind: packaged-offer, entity: '{seller}', measure: '{price}', marker: same,
+           acquisition: '{goods}', container: '{count}', value: price, per_member: count, position: '{price.span_start}'}
+variants:
+  - id: arithmetic/packaged-offer-with-stated-lot-count
+    template: packaged-offer-count
+  - id: arithmetic/packaged-offer-with-stated-lot-count-progressive
+    template: packaged-offer-count
+    arguments: &progressive
+      predicate:
+        - {slot: be, cat: copula}
+        - {slot: offer, cat: offer_action, present_participle: true}
+      finite: be
+      consumed: [be, offer, price, has, count]
+      obligations: {be: [subject], offer: [subject, dobj], has: [subject, dobj]}
+  - id: arithmetic/packaged-offer-with-seller-count
+    template: packaged-offer-count
+    arguments: &seller_count
+      goods: {slot: goods, cat: purchase_item, number: plural, uncounted: true,
+              class_only: true, referential: true, qualified: true, qualifier_cat: identity_quantity_attribute}
+      referent: seller
+  - id: arithmetic/packaged-offer-with-seller-count-progressive
+    template: packaged-offer-count
+    arguments:
+      <<: [*progressive, *seller_count]
 asks:
   - id: ask/relative-packaged-unit-price
     match:

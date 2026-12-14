@@ -177,65 +177,81 @@ rules:
   - same_lemma:
     - inner
     - unit
+variants:
 - id: arithmetic/nested-content-remainder
-  phase: read
-  match:
-    sentence:
-    - opt:
-      - slot: coordinator
-        cat: population_partition_coordinator
-    - slot: outer
-      cat: nested_content_container
-      qualified: true
-      qualifier_cat: remaining_partition_attribute
-      uncounted: true
-      referential: true
-    - slot: have
-      cat: nested_container_relation_verb
-      finite_form: true
-    - slot: inner
-      cat: nested_content_container
-      counted: true
-      bare: true
-    - lit: with
-    # Distributive singular container gives a per-container rate in this clause.
-    - lit: [each, every]
-      consume_skipped: true
-    - slot: unit
-      cat: nested_content_container
-      number: singular
-      uncounted: true
-      bare: true
-    - slot: having
-      cat: content_holding_verb
-      present_participle: true
-    - slot: items
-      cat: droppable_quantity_object
-      counted: true
-      bare: true
-  emits:
-  - fact: batch_evidence
-    kind: nested-subset
-    entity: '{outer}'
-    measure: '{items}'
-    value: 0
-    position: '{outer.span_start}'
-    container: '{inner}'
-    per_member: inner
-    content_count: items
-    marker: remainder
-  consumes:
-  - inner
-  - items
-  satisfies:
-    having:
-    - subject
-  where:
-  - number_compatible: [outer, have]
-  - same_lemma:
-    - inner
-    - unit
+  template: nested-content-remainder
+- id: arithmetic/nested-content-generic-remainder
+  template: nested-content-remainder
+  arguments:
+    mode: reader-only
+    # An indefinite singular can continue the parallel rate construction.
+    # In isolation it could describe just one of the remaining containers.
+    lead: [{slot: coordinator, cat: population_partition_coordinator}]
+    rate: [{lit: [a, an], consume_skipped: true}]
+    guards: [{preceding_verb_category: {slot: coordinator, cat: content_holding_verb}}]
 templates:
+  nested-content-remainder:
+    parameters:
+      mode: premise
+      lead: [{opt: [{slot: coordinator, cat: population_partition_coordinator}]}]
+      rate: [{lit: [each, every], consume_skipped: true}]
+      guards: []
+    rule:
+      generation: {parameter: mode}
+      phase: read
+      match:
+        sentence:
+        - {parameter: lead}
+        - slot: outer
+          cat: nested_content_container
+          qualified: true
+          qualifier_cat: remaining_partition_attribute
+          uncounted: true
+          referential: true
+        - slot: have
+          cat: nested_container_relation_verb
+          finite_form: true
+        - slot: inner
+          cat: nested_content_container
+          counted: true
+          bare: true
+        - lit: with
+        - {parameter: rate}
+        - slot: unit
+          cat: nested_content_container
+          number: singular
+          uncounted: true
+          bare: true
+        - slot: having
+          cat: content_holding_verb
+          present_participle: true
+        - slot: items
+          cat: droppable_quantity_object
+          counted: true
+          bare: true
+      emits:
+      - fact: batch_evidence
+        kind: nested-subset
+        entity: '{outer}'
+        measure: '{items}'
+        value: 0
+        position: '{outer.span_start}'
+        container: '{inner}'
+        per_member: inner
+        content_count: items
+        marker: remainder
+      consumes:
+      - inner
+      - items
+      satisfies:
+        having:
+        - subject
+      where:
+      - {parameter: guards}
+      - number_compatible: [outer, have]
+      - same_lemma:
+        - inner
+        - unit
   nested-equal-distribution:
     parameters:
       object:

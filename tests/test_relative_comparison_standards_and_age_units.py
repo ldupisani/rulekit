@@ -87,13 +87,14 @@ def test_latest_reviewed_targets_decline(
 
 def test_valid_affine_relative_clause_review_remains_matched(registry) -> None:
     sentence = (
-        "Head has 40 more than thrice the amount of marbles that his "
+        "Arden has 40 more than thrice the amount of marbles that his "
         "teacher John has."
     )
 
-    assert "arithmetic/affine-frame-relation" in _matched_rules(
-        sentence, registry
-    )
+    rule_id = "arithmetic/affine-frame-relation"
+    assert rule_id in _matched_rules(sentence, registry)
+    # Capitalizing a common noun does not license an animate possessor.
+    assert rule_id not in _matched_rules(sentence.replace("Arden", "Head"), registry)
 
 
 def test_ungrammatical_affine_as_standard_surface_is_narrowed(registry) -> None:

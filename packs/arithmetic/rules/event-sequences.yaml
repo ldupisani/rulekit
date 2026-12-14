@@ -208,6 +208,7 @@ asks:
 templates:
   event-multiplier-step:
     parameters:
+      example: Each following storm caused double the amount of collapsing trees as the previous one.
       result_objects:
       - slot: objects
         cat: event_result_object
@@ -223,6 +224,9 @@ templates:
         - quantifies
     rule:
       phase: read
+      generation_where_examples: [{parameter: example}]
+      generation_where:
+      - bound_requires_category: {bound: aggregate, slot: aggregate, cat: countable_aggregate_noun}
       match:
         sentence:
         - opt:
@@ -253,7 +257,7 @@ templates:
         - lit: the
           consume_skipped: true
         - slot: aggregate
-          cat: countable_aggregate_noun
+          cat: aggregate_noun
         - lit: of
         - parameter: result_objects
         - lit: as
@@ -296,6 +300,7 @@ templates:
         optional qualitative stability explanation adds no numeric growth.
   event-multiplier-step-motive:
     parameters:
+      example: Each following storm caused double the amount of collapsing trees as the previous one since each one would make the foundation less stable.
       result_objects:
       - slot: objects
         cat: event_result_object
@@ -317,6 +322,9 @@ templates:
         - standard
     rule:
       phase: read
+      generation_where_examples: [{parameter: example}]
+      generation_where:
+      - bound_requires_category: {bound: aggregate, slot: aggregate, cat: countable_aggregate_noun}
       match:
         sentence:
         - opt:
@@ -347,7 +355,7 @@ templates:
         - lit: the
           consume_skipped: true
         - slot: aggregate
-          cat: countable_aggregate_noun
+          cat: aggregate_noun
         - lit: of
         - parameter: result_objects
         - lit: as
@@ -424,6 +432,7 @@ variants:
 - id: arithmetic/event-multiplier-step-participle
   template: event-multiplier-step
   arguments:
+    example: Each following storm caused double the amount of collapsed trees as the previous one.
     result_objects:
     - slot: effect
       cat: event_result_participle
@@ -445,6 +454,7 @@ variants:
 - id: arithmetic/event-multiplier-step-motive-participle
   template: event-multiplier-step-motive
   arguments:
+    example: Each following storm caused double the amount of collapsed trees as the previous one since each one would make the foundation less stable.
     result_objects:
     - slot: effect
       cat: event_result_participle

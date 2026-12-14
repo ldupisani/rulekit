@@ -85,7 +85,7 @@ categories:
     parent: stock_decrease_activity
     selectional_roles:
       actor: living_agent
-      theme: edible_quantity_object
+      theme: consumable_quantity_object
       account: inventory_account
   stock_discard_activity:
     parent: stock_decrease_activity
@@ -102,7 +102,7 @@ categories:
   progress_account_activity:
     parent: quantity_account_activity
     selectional_roles:
-      actor: intentional_agent
+      actor: production_quantity_participant
       theme: account_quantity_unit
       account: named_quantity_account
 members:

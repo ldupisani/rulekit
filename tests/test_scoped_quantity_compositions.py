@@ -650,7 +650,7 @@ def test_separate_premium_requires_one_compatible_tier_quote(reg, quote):
 def purchase():
     return (
         "Nora goes to the store to buy a soda. The soda costs $.50 an ounce. "
-        "She brought $5 with her and leaves with $1. How many ounces of soda did she buy?"
+        "She brought $5 with her and left with $1. How many ounces of soda did she buy?"
     )
 
 
@@ -666,7 +666,8 @@ def test_inverse_measured_purchase(reg, old, new):
         ("$.50", "$0"),
         ("ounces of soda", "feet of soda"),
         ("$1.", "£1."),
-        ("leaves with", "gives Iris"),
+        ("left with", "gave Iris"),
+        ("left with", "leaves with"),
     ],
 )
 def test_measured_purchase_boundaries(reg, old, new):

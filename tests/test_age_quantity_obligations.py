@@ -227,3 +227,16 @@ def test_intensified_age_rule_still_generates_a_supported_offset(project):
     assert candidate.target_status == "matched"
     assert candidate.clean_reading
     assert not candidate.deficiencies
+
+
+@pytest.mark.parametrize("lead, expected", [
+    ("Mira is 3 years older than Fia.", ("mira", "fia")),
+    ("Mira owns 3 more books than Fia.", None),
+    ("Mira is 3 years older than Fia. Fia is 2 years older than Cato.", None),
+    ("", None),
+])
+def test_total_possessive_requires_one_prior_pair_in_the_same_measure(registry, lead, expected):
+    result = solve(f"{lead} The sum of their ages is 31.", registry)
+    owner, = (unit for unit in result.premises[-1].units if unit.surface == "their")
+    assert owner.features.get("referent_group") == expected
+    assert any(ob.need == "refers" and ob.met for ob in owner.obligations()) == (expected is not None)

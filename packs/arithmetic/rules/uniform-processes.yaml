@@ -28,10 +28,14 @@ rules:
     description: An explicit ability to continue the remaining extent at the preceding rate, not an observed completion.
     question_assumption: true
     generation: contextual
+    # Generate a whole that can also be named in the preceding part duration.
+    generation_where_examples: ["Mira can eat the rest of the pizza at the same pace."]
+    generation_where:
+      - bound_requires_category: {bound: whole, slot: whole, cat: partitioned_process}
     generation_context:
       before:
         - sentence:
-            - {slot: context_actor, type: name, at_start: true}
+            - {slot: context_actor, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true, at_start: true}
             - {slot: context_finish, cat: task_completion_verb, finite_form: true}
             - {slot: context_part, cat: process_part, uncounted: true, number: singular, referential: true, qualified: true, qualifier_cat: initial_sequence_ordinal, all_qualifiers: true}
             - {lit: of}

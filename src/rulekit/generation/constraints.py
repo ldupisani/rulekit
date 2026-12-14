@@ -92,11 +92,12 @@ def _outside_categories(
     categories: tuple[str, ...],
     reg: Registry,
 ) -> bool:
-    """Mirror the matcher's analyzed-lemma category test for one filler."""
+    """Mirror the reader's sentence-wide check, including folded modifiers."""
 
     return all(
-        not reg.word_in_category(filler.identity, category)
+        not reg.word_in_category(part, category)
         for category in categories
+        for part in (filler.identity, filler.qualifier) if part
     )
 
 
@@ -1257,6 +1258,9 @@ def _constraint_groups(
     for pred in _generation_predicates(rule):
         if pred.same_lemma is not None:
             same.append(set(pred.same_lemma))
+        # Prefer an exact echo even where a family alternation is readable.
+        if pred.same_category_membership and pred.same_category_membership.same_lemma_outside:
+            same.append(set(pred.same_category_membership.slots))
         if pred.same_surface is not None:
             same_surface.append(set(pred.same_surface))
         if pred.same_number is not None:
@@ -2084,8 +2088,9 @@ def _allowed_fillers(
                     if _filler_in_category(other, category, reg) != desired:
                         return False
                     continue
+                # The reader compares the members actually present in this branch.
                 if other_name not in active_slots:
-                    return False
+                    continue
                 other_token = tokens_by_slot.get(other_name)
                 if other_token is None or not any(
                     _filler_in_category(candidate, category, reg) == desired

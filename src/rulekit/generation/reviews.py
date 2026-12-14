@@ -697,7 +697,7 @@ def _fact_contract(facts: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def _reviewed_facts_match(current: list[dict], expected: list[dict]) -> bool:
-    """Replay the captured contract, allowing only typed reference enrichment.
+    """Replay the captured contract, allowing typed references and empty defaults.
 
     This is not human approval of newly exposed identity data. Every recorded
     field, including any recorded identity, remains exact. A one-to-one match
@@ -734,7 +734,13 @@ def _reviewed_facts_match(current: list[dict], expected: list[dict]) -> bool:
         cls = classes.get(actual["type"])
         declared = {field.name: field.metadata["reference_for"] for field in fields(cls)
                     if "reference_for" in field.metadata} if cls else {}
+        # Optional projections added to a fact schema are serialized even
+        # when absent. Only an explicitly declared empty default means that
+        # no evidence was added. A populated field still requires review.
+        empty_defaults = {field.name for field in fields(cls) if field.default == ""} if cls else set()
         for key in now.keys() - before.keys():
+            if key in empty_defaults and now[key] == "":
+                continue
             role = declared.get(key)
             if role is None:
                 return False

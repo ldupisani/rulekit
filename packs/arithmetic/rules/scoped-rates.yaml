@@ -26,7 +26,7 @@ templates:
         standard.
       match:
         sentence:
-        - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true, at_start: true}
+        - {slot: who, type: entity, common_noun_cat: production_quantity_participant, referential: true, bare: true, at_start: true}
         - {slot: verb, cat: quantity_ask_verb, finite_form: true}
         - {parameter: quote.amount}
         - {parameter: scope}

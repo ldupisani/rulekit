@@ -1450,6 +1450,7 @@ def generate_candidate(
             )
 
     last_sentence = ""
+    pending_reference = False
     last_bindings: dict[str, str] = {}
     last_results: list[RuleMatchResult] = []
     last_doc = None
@@ -1551,15 +1552,6 @@ def generate_candidate(
                 failure_causes[str(last_realization_error)] += 1
                 continue
         results = doc.rule_results.get(reading.sentence_index, [])
-        last_sentence = sentence
-        last_bindings = requested
-        last_results = results
-        last_doc = doc
-        last_reading = reading
-        last_optional_choices = optional_choices
-        last_lexical_relaxations = lexical_relaxations
-        last_context_before = context_before
-        last_context_after = context_after
         target_results = [
             result for result in results if result.match.rule.id == rule.id
         ]
@@ -1584,7 +1576,7 @@ def generate_candidate(
                 )
             elif kind == "surface":
                 target_structure_realized = bool(target_results)
-        if safety_boundary_is_clean and target_structure_realized and (
+        matched = safety_boundary_is_clean and target_structure_realized and (
             generation_mode == "lexical_boundary" or any(
                 result.match.rule.id == rule.id
                 and _strict_round_trip_result(
@@ -1592,8 +1584,28 @@ def generate_candidate(
                 )
                 for result in results
             )
-        ):
+        )
+        # A syntactic match may still have an ungrounded pronoun. Prefer a
+        # self-contained realization, retaining the first matching diagnostic
+        # if the rule or a requested binding genuinely needs more context.
+        unresolved = matched and generation_mode == "strict" and any(
+            ob.need == "refers" and not ob.met and not ob.optional
+            for unit in reading.units for ob in unit.obligations()
+        )
+        if pending_reference and (not matched or unresolved):
+            continue
+        last_sentence = sentence
+        last_bindings = requested
+        last_results = results
+        last_doc = doc
+        last_reading = reading
+        last_optional_choices = optional_choices
+        last_lexical_relaxations = lexical_relaxations
+        last_context_before = context_before
+        last_context_after = context_after
+        if matched and not unresolved:
             break
+        pending_reference = unresolved
     if last_doc is None or last_reading is None:
         profile = "; ".join(
             f"{count}× {cause}"

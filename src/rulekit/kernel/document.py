@@ -26,6 +26,8 @@ from .model import (
     Before,
     EventTime,
     Fact,
+    GroupTotal,
+    Relation,
     LocationConstraint,
     LocationConstraintViolation,
     LocationEvent,
@@ -863,10 +865,33 @@ def _anchor_unnamed_possessor(readings, reading, determiner) -> bool:
     return changed
 
 
+def _total_participants(doc: Document, sentence: int, possessor: Unit) -> frozenset[str]:
+    """A possessive on a total can refer to a unique prior comparison pair.
+
+    Use the measure of the matched total. Incidental names and conflicting
+    pairs must not supply an implicit group.
+    """
+    measures = {
+        fact.measure
+        for result in doc.rule_results.get(sentence, ())
+        if any(slot is possessor for slot in result.match.slots.values())
+        for fact in result.facts if isinstance(fact, GroupTotal)
+    }
+    if len(measures) != 1:
+        return frozenset()
+    pairs = {
+        frozenset((relation.subject, relation.standard))
+        for relation in doc.store.by_kind(Relation)
+        if relation.provenance.sentence < sentence and relation.measure in measures
+    }
+    return next(iter(pairs)) if len(pairs) == 1 else frozenset()
+
+
 def _bind_discourse(
     readings: list[Reading],
     journal: deixis.Journal | None = None,
     reg: Registry | None = None,
+    document: Document | None = None,
     plural_group_sentence: int | None = None,
     group_entities: frozenset[str] = frozenset(),
     relation_sentences: frozenset[int] = frozenset(),
@@ -885,7 +910,7 @@ def _bind_discourse(
         for unit in reading.units:
             if unit.sense() != "pronoun":
                 continue
-            # Group reference is opt-in for the current question only. Subject
+            # Group reference requires evidence for the current scope. Subject
             # and object pronouns expose plural agreement directly; a plural
             # possessive determiner such as ``their`` agrees with its governed
             # noun instead, so its pack category carries the group signal.
@@ -943,18 +968,17 @@ def _bind_discourse(
                 )
                 or reg.word_in_category(lemma, "plural_possessive_determiner")
             )
-            if (
-                group_reference
-                and plural_group_sentence == reading.sentence_index
-                and reg is not None
-            ):
+            if group_reference and reg is not None:
+                participants = group_entities
+                if plural_group_sentence != reading.sentence_index:
+                    participants = (
+                        _total_participants(document, reading.sentence_index, unit)
+                        if document and reg.word_in_category(lemma, "plural_possessive_determiner")
+                        else frozenset()
+                    )
                 group = _subject_group(
-                    readings,
-                    reading.sentence_index,
-                    reg,
-                    group_entities,
-                    relation_sentences,
-                )
+                    readings, reading.sentence_index, reg, participants, relation_sentences,
+                ) if participants else None
                 if group is not None:
                     members, targets = group
                     obligations = unit.obligations()
@@ -1346,7 +1370,7 @@ def run_document(
         doc.rounds = round_no
         if journal is not None:
             journal.round = round_no
-        changed = _bind_discourse(premises, journal=journal, reg=reg)
+        changed = _bind_discourse(premises, journal=journal, reg=reg, document=doc)
         changed |= _bind_measure_anaphor(premises, journal=journal)
         if not changed:
             break
