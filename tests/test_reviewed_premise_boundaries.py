@@ -477,10 +477,10 @@ def _matched_rules(sentence: str, reg) -> set[str]:
         ),
         (
             "arithmetic/optional-extra-pay-and-work",
-            "The worker has the option of working hard to earn a bonus of an additional $18 per hour, but the effort results in a 2 hours longer workday.",
+            "The worker has the option of working hard to earn a bonus of an additional $18 per hour, but the effort results in a 2-hour longer workday.",
             [
                 "The empire have option of working hard to earn bonus of additional $18 per second, but effort results in 40 semesters more workday.",
-                "The worker have the option of working hard to earn a bonus of an additional $18 per hour, but the effort results in a 2 hours longer workday.",
+                "The worker have the option of working hard to earn a bonus of an additional $18 per hour, but the effort results in a 2-hour longer workday.",
                 "The worker has the option of working hard to earn a bonus of an additional $18 per hour, but the effort results in a 2 hours more workday.",
             ],
         ),

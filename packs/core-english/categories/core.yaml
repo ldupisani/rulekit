@@ -2831,7 +2831,7 @@ members:
       boot, bracelet, cabinet, cap, card, cat, chair, chest, coin, cookie, crayon, cupboard, diary, dog, doll,
       dollar, drum, earring, egg, envelope, fish, flower, folder, garden, gem, gemstone, grape, hamster, hard
       hat, hat, jacket, key, kite, magazine, marble, marker, mitten, mug, necklace, notebook, notepad, pantry,
-      paper, pear, pencil, phone, pillowcase, pin, plum, puzzle, quilt, rabbit, ribbon, rose, scarf, skirt,
+      paper, pear, pencil, phone, pillowcase, pin, plum, pretzel, puzzle, quilt, rabbit, ribbon, rose, scarf, skirt,
       sofa, sticker, storeroom, sweater, t-shirt, table, thermos, ticket, tire, tomato, towel, toy, umbrella,
       van, vase, watch, watermelon]
   committed_transfer_decision_verb: [decide, decided, decides]
@@ -3406,7 +3406,7 @@ members:
       hamster, key, librarian, marble, pantry, paper, pear, pencil, plum, puzzle, rabbit, rose, shopper,
       sticker, storeroom, student, t-shirt, table, teacher, thermos, tire, tomato, towel, toy, tree, umbrella,
       vase, violinist, watermelon, zit]
-  piecewise_partitive_substance: [candy, hamburger, litter, paper]
+  piecewise_partitive_substance: [candy, cookie, fabric, hamburger, litter, paper]
   plain_have_state: [had, has, have]
   planned_progress_modal: [should]
   plantable_quantity_object: [flower, plant, tree]

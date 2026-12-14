@@ -81,15 +81,19 @@ templates:
           counted: true
           bare: true
         item: '{output}'
+        constraints: []
     rule:
       phase: read
       match:
         sentence:
         - slot: who
-          type: name
+          type: entity
+          common_noun_cat: intentional_agent
+          referential: true
           at_start: true
         - slot: use
           cat: specification_application_verb
+          finite_form: true
         - lit:
           - this
           - the
@@ -102,9 +106,13 @@ templates:
         - lit: to
         - slot: make
           cat: specification_production_verb
+          bare_form: true
         - parameter: output.tokens
         - lit: .
           consume_skipped: true
+      where:
+      - number_compatible: [who, use]
+      - {parameter: output.constraints}
       emits:
       - fact: specification_evidence
         kind: application
@@ -320,19 +328,7 @@ variants:
 - id: arithmetic/specification-application-measured-output
   template: specification-application
   arguments:
-    output:
-      tokens:
-      - slot: output
-        value_positive: true
-        cat: specification_unit
-        counted: true
-        bare: true
-      - lit: of
-      - slot: product
-        cat: specification_resource
-        bare: true
-        uncounted: true
-      item: '{product}'
+    output: *measured_output
 - id: arithmetic/specification-output-context
   template: specification-output-context
 - id: arithmetic/specification-output-context-owned-scope

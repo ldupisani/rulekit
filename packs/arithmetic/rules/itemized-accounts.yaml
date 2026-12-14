@@ -271,6 +271,8 @@ templates:
       group_category: account_payer
       context: []
       roster: []
+      preferences: []
+      examples: []
       counts: [group]
       constraints: []
       bindings: {}
@@ -287,6 +289,8 @@ templates:
       where:
       - {number_compatible: [group, order]}
       - {parameter: constraints}
+      generation_where: {parameter: preferences}
+      generation_where_examples: {parameter: examples}
       bindings: {parameter: bindings}
       emits:
       - &payer_population {fact: batch_evidence, kind: bill-population, entity: '{group}', measure: '', value: group, position: '{group.span_start}'}
@@ -399,11 +403,13 @@ variants:
 - id: arithmetic/activity-itemized-account-population
   template: itemized-payer-list
   arguments:
+    preferences: [{same_category_membership: {slots: [activity, order], cat: past_tense_clause_verb}}]
+    examples: ["3 students worked and buy the following:"]
     context:
     - {slot: activity, cat: purchase_context_activity, finite_form: true}
     - opt:
       - {slot: prep, cat: quantity_site_preposition}
-      - {slot: site, cat: activity_site, uncounted: true}
+      - {slot: site, cat: activity_site, uncounted: true, referential: true, bare_reference_category: bare_activity_setting}
     - {lit: and}
     constraints:
     - {number_compatible: [group, activity]}

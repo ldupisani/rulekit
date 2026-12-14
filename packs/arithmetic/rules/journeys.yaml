@@ -47,7 +47,11 @@ templates:
       numeric_slots: [count]
       extra_where: []
       satisfaction: {}
+      preferences: []
+      examples: []
     rule:
+      generation_where: {parameter: preferences}
+      generation_where_examples: {parameter: examples}
       phase: read
       description: >
         Explicit outward-and-return journeys at a stated frequency. The count
@@ -140,6 +144,10 @@ variants:
   - id: arithmetic/conjoined-return-journey-schedules
     template: return-journey
     arguments:
+      preferences:
+        - same_category_membership: {slots: [action, action2], cat: past_tense_clause_verb}
+        - same_lemma: [period, period2]
+      examples: ["The baker walked to and from the office once a month and rides her bicycle to and from school twice a week."]
       extra_where:
         - {distinct: [action, vehicle2]}
         - {number_compatible: [who, action2]}

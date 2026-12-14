@@ -122,6 +122,20 @@ variants:
     attribute_guards: []
     kind: subset-nested-share
 - {id: arithmetic/nested-subset-observed-count, template: nested-subset-observed-count}
+- id: arithmetic/explicit-color-overlap-count
+  template: nested-subset-observed-count
+  arguments:
+    # A stated overlap is evidence only for this count. It does not
+    # establish two independent dimensions for nested-share arithmetic.
+    predicate:
+    - {slot: both, cat: joint_pair_quantifier}
+    - {slot: first, cat: color_attribute}
+    - {lit: and}
+    - {slot: second, cat: color_attribute}
+    guards:
+    - distinct: [first, second]
+    - attribute_compatible: {attribute: first, noun: item}
+    - attribute_compatible: {attribute: second, noun: item}
 - id: arithmetic/nested-subset-observed-qualified-count
   template: nested-subset-observed-count
   arguments:

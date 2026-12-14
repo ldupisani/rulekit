@@ -679,6 +679,7 @@ class MatchToken(StrictModel):
     allow_percent_endpoints: bool = False
     # Prefer nontrivial word fractions even when the reader accepts endpoints.
     generation_proper_fraction: bool = False
+    generation_positive_fraction: bool = False
     # OPT-IN: a WORD or slash fraction used as a natural-language comparison
     # must remain in [0, 1]. Percentage surfaces are deliberately exempt:
     # "150 percent more" is ordinary English, while "three halves more" and
@@ -714,6 +715,14 @@ class MatchToken(StrictModel):
     referential: bool = False
     # Prefer a complete noun phrase when generating an entity or noun slot.
     generation_referential: bool = False
+    # Standalone examples introduce an unanchored referent. Definite
+    # descriptions remain valid in an established discourse.
+    generation_indefinite: bool = False
+    generation_qualifier_cat: str | None = None
+    # Prefer including a reader-optional clause in standalone examples.
+    generation_include: bool = False
+    # In a pre-head measure, the head stays singular at any count.
+    attributive_unit: bool = False
     # GENERATION-ONLY rendering choice for a referential noun whose required
     # determiner is already an explicit preceding literal in the rule. The
     # matcher still enforces `referential`; realization selects the bare head
@@ -891,6 +900,10 @@ class MatchToken(StrictModel):
         forms = [self.lit is not None, self.slot is not None, self.opt is not None]
         if sum(forms) != 1:
             raise ValueError("a match token is exactly one of lit/slot/opt")
+        if self.generation_qualifier_cat and not self.qualified:
+            raise ValueError("generation_qualifier_cat requires a qualified slot")
+        if self.generation_include and not self.opt:
+            raise ValueError("generation_include requires an optional group")
         if self.context_role and (not self.slot or self.span):
             raise ValueError("context_role requires a scalar slot")
         if self.lookahead and self.lit is None:
@@ -932,6 +945,8 @@ class MatchToken(StrictModel):
                 or self.generation_all_numbers
                 or self.referential
                 or self.generation_referential
+                or self.generation_indefinite
+                or self.attributive_unit
                 or self.generation_bare_reference
                 or self.bare_reference_category is not None
                 or self.determinerless_category is not None
@@ -1020,6 +1035,8 @@ class MatchToken(StrictModel):
             raise ValueError(
                 "`fraction_proper` only qualifies a `type: fraction` slot"
             )
+        if self.generation_positive_fraction and self.type != "fraction":
+            raise ValueError("generation_positive_fraction requires a fraction slot")
         if self.generation_proper_fraction and not self.fraction_within_whole:
             raise ValueError("`generation_proper_fraction` requires `fraction_within_whole`")
         if self.word_fraction_within_whole and self.type not in {"fraction", "ratio"}:
@@ -1052,6 +1069,10 @@ class MatchToken(StrictModel):
             raise ValueError("`referential` only qualifies a slot")
         if self.generation_referential and self.slot is None:
             raise ValueError("`generation_referential` only qualifies a slot")
+        if self.generation_indefinite and not (self.referential or self.generation_referential):
+            raise ValueError("generation_indefinite requires a referential slot")
+        if self.attributive_unit and not (self.counted and self.number == "singular" and self.bare):
+            raise ValueError("attributive_unit requires a bare, counted, singular unit")
         if self.generation_bare_reference and not self.referential:
             raise ValueError(
                 "`generation_bare_reference` requires `referential: true`"

@@ -27,6 +27,8 @@ from .model import (
     EventTime,
     Fact,
     GroupTotal,
+    Quantity,
+    RegionEvidence,
     Relation,
     LocationConstraint,
     LocationConstraintViolation,
@@ -887,6 +889,65 @@ def _total_participants(doc: Document, sentence: int, possessor: Unit) -> frozen
     return next(iter(pairs)) if len(pairs) == 1 else frozenset()
 
 
+def _partitive_candidates(readings, reading, unit, reg, document):
+    """Bind a numerical partitive to one explicitly introduced whole.
+
+    The entire prior field must supply one compatible quantity, in the
+    preceding sentence. In particular a name cannot stand in for a stock,
+    and a numerical measure is not the material that it measures.
+    """
+    if reg is None or document is None or not reg.word_in_category(
+        unit.surface.casefold(), "pool_pronoun"
+    ):
+        return None
+    index = reading.units.index(unit)
+    if index < 2:
+        return None
+    amount, prep = reading.units[index - 2:index]
+    if (amount.features.get("value_kind") not in {"count", "fraction"}
+            or not reg.word_in_category(prep.surface.casefold(), "partitive")):
+        return None
+    plural = reg.word_in_category(unit.surface.casefold(), "plural_object_pronoun")
+    if plural:
+        # An attributive partitive has an overt predicate. Other plural
+        # pronouns can instead be participants in a shared action.
+        if index + 1 >= len(reading.units) or not reg.word_in_category(
+            reading.units[index + 1].surface.casefold(), "copula"
+        ):
+            return None
+    elif amount.features.get("value_kind") != "fraction":
+        return None
+    prior = reading.sentence_index - 1
+    facts = [
+        f for f in document.store.facts
+        if isinstance(f, (Quantity, RegionEvidence))
+        and f.provenance.sentence <= prior
+    ]
+    if len(facts) != 1 or facts[0].provenance.sentence != prior:
+        return {} if plural or any(isinstance(f, RegionEvidence) for f in facts) else None
+    whole = facts[0]
+    if whole.provenance.assumption or document.store.collisions:
+        return {}
+    if plural and isinstance(whole, Quantity):
+        head = whole.measure
+    elif (not plural and isinstance(whole, RegionEvidence)
+          and whole.stage == "opening" and whole.quantity):
+        head = whole.material
+    else:
+        return {} if plural else None
+    mentions = [
+        noun for source in readings if source.sentence_index == prior
+        for noun in source.units if noun.sense() == "noun"
+        and noun.features.get("lemma") == head
+        and (not plural or (noun.features.get("number") == "plural"
+                            and noun.features.get("value") == whole.value))
+    ]
+    if len(mentions) != 1:
+        return {}
+    identity = reference_from_unit(mentions[0])
+    return {identity: (prior, mentions[0])} if identity.resolved else {}
+
+
 def _bind_discourse(
     readings: list[Reading],
     journal: deixis.Journal | None = None,
@@ -958,7 +1019,8 @@ def _bind_discourse(
                 if _anchor_unnamed_possessor(readings, reading, unit):
                     changed.add(reading.sentence_index)
                 continue
-            group_reference = reg is not None and (
+            partitive = _partitive_candidates(readings, reading, unit, reg, document)
+            group_reference = partitive is None and reg is not None and (
                 (
                     unit.features.get("number") == "plural"
                     and reg.word_in_category(
@@ -1011,7 +1073,7 @@ def _bind_discourse(
             # antecedent. A possessive `their` has singular agreement on its
             # governed noun in the current representation, so when no group is
             # available it retains the established ordinary-owner path below.
-            if unit.features.get("number") == "plural":
+            if partitive is None and unit.features.get("number") == "plural":
                 continue
             obligations = unit.obligations()
             for i, ob in enumerate(obligations):
@@ -1031,7 +1093,10 @@ def _bind_discourse(
                 continuation_candidates = _indexed_continuation_candidates(readings, reading, unit, reg)
                 measured_object_candidates = _measured_object_candidates(readings, reading, reg, unit)
                 dimension = deixis.PERSON
-                if measured_object_candidates is not None:
+                if partitive is not None:
+                    candidates = partitive
+                    dimension = deixis.DISCOURSE
+                elif measured_object_candidates is not None:
                     candidates = measured_object_candidates
                     dimension = deixis.DISCOURSE
                 elif continuation_candidates is not None:

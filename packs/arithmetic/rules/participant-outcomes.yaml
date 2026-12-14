@@ -200,9 +200,9 @@ rules:
     - slot: act
       cat: measured_outcome_predicate
       finite_form: true
-    - lit: the
-      consume_skipped: true
     - slot: amount
+      referential: true
+      generation_indefinite: true
       cat: allocation_amount_noun
       uncounted: true
       qualified: true
@@ -214,6 +214,9 @@ rules:
       - {slot: property, cat: mass_dimension_noun, uncounted: true, bare: true}
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [group, act]
+  - bound_requires_category: {bound: property, slot: act, cat: mass_outcome_predicate}
   emits:
   - fact: batch_evidence
     kind: participant-equal

@@ -81,11 +81,11 @@ rules:
     - {slot: hold, cat: container_content_state_verb, finite_form: true}
     - {lit: a, consume_skipped: true}
     - {slot: combined, cat: prenominal_group_total_marker}
-    - {slot: total, cat: aggregate}
+    - {slot: total, cat: prepositional_group_total_marker}
     - {lit: of}
-    - {slot: item, cat: relocatable_population_member, counted: true, bare: true}
+    - {slot: item, cat: relocatable_population_member, counted: true, value_min: 2, bare: true}
     - {lit: '.', consume_skipped: true}
-  where: [{number_compatible: [source, hold]}]
+  where: [{number_compatible: [source, hold]}, {distinct: [combined, total]}]
   consumes: [hold, item]
   satisfies: {hold: [subject, dobj]}
   emits:
@@ -141,6 +141,8 @@ rules:
       value: group, attribute: '{owner.optional}', position: '{group.uid}'}
 - id: arithmetic/recipient-content-each
   description: A named or owned recipient class receives a stated count per member.
+  generation_where: [{unbound: [owner]}]
+  generation_where_examples: ["My students receive 3 books each."]
   match:
     sentence:
     - opt: [{slot: owner, cat: possessive_determiner}]

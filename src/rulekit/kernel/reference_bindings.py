@@ -119,7 +119,11 @@ def project_references(
     projected = dict(slots)
     bound = {}
     for target_name, sources in groups.items():
-        target = slots.get(target_name)
+        target = slots.get(target_name.removesuffix(".owner"))
+        if target_name.endswith(".owner") and isinstance(target, Unit):
+            # Only an explicit possessor supplies an antecedent. A nominal
+            # head or a free-standing possessive pronoun is not one.
+            target = target.features.get("owner_antecedent")
         if not isinstance(target, Unit):
             return None
         target_ref = reference_from_unit(target)

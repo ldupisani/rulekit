@@ -27,8 +27,11 @@ templates:
     parameters:
       part: [{slot: part, cat: process_part, uncounted: true, number: singular, referential: true, class_only: true, qualified: true, qualifier_cat: holder_ordinal, all_qualifiers: true}]
       index: '{part.qualifier}'
-      whole: {slot: whole, cat: partitioned_process, uncounted: true}
+      whole: {slot: whole, cat: partitioned_process, uncounted: true, referential: true}
+      example: "Nora finishes the second part of my test in 2 hours."
     rule:
+      generation_where: [{unbound: [owner]}]
+      generation_where_examples: [{parameter: example}]
       match:
         sentence:
           - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true, at_start: true}
@@ -89,14 +92,18 @@ templates:
         - {fact: batch_evidence, kind: process-part-factor, entity: '{who}', measure: '', value: factor,
             marker: {parameter: index}, attribute: '{part}', acquisition: '{who.surface}', position: '{part.span_start}'}
   process-total-duration:
-    parameters: {ability: [], satisfaction: {finish: [subject]}, agreement: [{number_compatible: [who, finish]}]}
+    parameters:
+      ability: []
+      finish: {slot: finish, cat: task_completion_verb, finite_form: true}
+      satisfaction: {finish: [subject]}
+      agreement: [{number_compatible: [who, finish]}]
     rule:
       question_assumption: true
       match:
         sentence:
           - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true, at_start: true}
           - {parameter: ability}
-          - {slot: finish, cat: task_completion_verb, finite_form: true}
+          - {parameter: finish}
           - opt: [{slot: owner, cat: possessive_determiner}]
           - {slot: whole, cat: partitioned_process, uncounted: true, referential: true}
           - {lit: in}
@@ -156,11 +163,13 @@ variants:
   - id: arithmetic/component-part-duration
     template: process-part-duration
     arguments:
+      example: "Nora finishes the second piece of my pizza in 2 minutes."
       part: [{slot: part, cat: component_quantity_measure, uncounted: true, number: singular, referential: true, class_only: true, qualified: true, qualifier_cat: holder_ordinal, all_qualifiers: true}]
-      whole: {slot: whole, cat: decomposable_quantity_whole, uncounted: true}
+      whole: {slot: whole, cat: decomposable_quantity_whole, uncounted: true, referential: true}
   - id: arithmetic/process-part-duration-numeric-index
     template: process-part-duration
     arguments:
+      example: "Nora finishes the 2nd part of my test in 2 hours."
       part: [{slot: part_index, type: ordinal}, {slot: part, cat: process_part, uncounted: true, number: singular, bare: true}]
       index: '{part_index.value}'
   - {id: arithmetic/process-relative-part-duration, template: process-relative-part-duration}
@@ -173,6 +182,7 @@ variants:
   - id: arithmetic/process-completed-ability-duration
     template: process-total-duration
     arguments:
+      finish: {slot: finish, cat: task_completion_verb, bare_form: true}
       ability: [{slot: be, cat: past_copula}, {slot: able, cat: completion_ability_descriptor}, {lit: to}]
       agreement: [{number_compatible: [who, be]}]
       satisfaction: {be: [subject], finish: [subject]}

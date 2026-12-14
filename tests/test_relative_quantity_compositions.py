@@ -164,6 +164,13 @@ def test_lexical_journey_modifier_preserves_period_collection(registry):
     assert not result.deficiencies()
 
 
+@pytest.mark.parametrize("family", ["zoo", "aquarium"])
+def test_population_average_cannot_supply_a_total(registry, family):
+    text, answer, _ = CASES[family]
+    assert solve(text, registry).value == answer
+    assert not solve(text.replace("combined total", "combined average"), registry).answer.committed
+
+
 @pytest.mark.parametrize("family", CASES)
 def test_relative_quantity_compositions(registry, family):
     question, answer, assumption = CASES[family]

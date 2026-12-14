@@ -6,6 +6,9 @@ categories:
   route_segment_unit: {parent: noun}
   pedestrian_route: {parent: noun}
   vertical_level: {parent: noun}
+  vertical_segment: {parent: route_segment_unit}
+  stair_route: {parent: pedestrian_route}
+  pedestrian_motion: {parent: journey_activity_verb}
   alternative_conveyance: {parent: noun}
   individual_period_modifier: {parent: adjective}
   journey_activity_verb: {parent: spatial_motion_verb}
@@ -68,6 +71,9 @@ members:
   route_segment_unit: [flight, section]
   pedestrian_route: [stairs, staircase, trail]
   vertical_level: [floor, level]
+  vertical_segment: [flight]
+  stair_route: [stairs, staircase]
+  pedestrian_motion: [walk, walks, walking, walked]
   alternative_conveyance: [elevator, bus]
   individual_period_modifier: [single]
   cycling_journey_noun: [bike ride]

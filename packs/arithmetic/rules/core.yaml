@@ -902,7 +902,7 @@ rules:
       sentence:
         - {slot: who, type: name}
         - {slot: verb, cat: copula}
-        - {slot: k, type: multiplier}
+        - {slot: k, type: nonunit_multiplier}
         - {slot: dir, cat: age_comparative}
         - {lit: than}
         - opt:
@@ -1702,7 +1702,9 @@ rules:
       ("twice this many fish") — declining here defers to general
       machinery rather than risk mis-eliding a stated noun. The quantity
       pro-form takes an adverbial multiplier such as `twice`, not the declared
-      noun-phrase predeterminers `double`/`triple`.
+      noun-phrase predeterminers `double`/`triple`. Recognize the elided
+      fragment, but only count the two events when a contrasting period
+      anchors the second. A time modifier is not a possessed object.
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true}
@@ -1718,7 +1720,16 @@ rules:
         - {lit: [that, this], consume_skipped: true}
         - {lit: many}
         - opt:
+            - {slot: contrast_prep, cat: temporal_preposition}
+            - {slot: contrast, cat: timeperiod, uncounted: true, number: singular, referential: true,
+               bare_reference_category: bare_pp_object, determinerless_category: named_calendar_period}
+          generation_include: true
+        - opt:
             - {slot: item2_seen, type: plural}
+    generation_where:
+      - bound_requires_category: {bound: who, slot: who, cat: person, allow_proper_name: true}
+      - bound_requires_category: {bound: contrast, slot: contrast, cat: named_calendar_period}
+    generation_where_examples: ["The bird found 8 fish by day and twice that many by night."]
     where:
       - slot_not_category: {slot: verb, cat: intransitive_process_verb}
       - number_compatible: [who, verb]
@@ -1737,18 +1748,22 @@ rules:
       - slot_not_category: {slot: item1, cat: many_incompatible_noun}
       - attribute_compatible: {attribute: pp_prep, noun: pp_obj}
       - modifier_host_compatible: {modifier: pp_prep, host: item1, object: pp_obj}
-      - bound_rejects_category: {bound: pp_det, slot: pp_obj, cat: named_calendar_period}
+      - bound_rejects_category: {bound: pp_det, slot: pp_obj, cat: timeperiod}
+      - attribute_compatible: {attribute: contrast_prep, noun: contrast}
+      - distinct: [pp_obj, contrast]
       - verb_role_compatible: {verb: pp_det, roles: [who], verb_cat: third_person_animate_possessive_determiner, role_cat: animate, allow_unbound_trigger: true}
       - distinct: [who, pp_obj]
       - unbound: [item2_seen]
     emits:
       - fact: quantity
+        when_bound: contrast
         entity: "{who}"
         measure: "{item1}"
         measure_qualifier: "{item1.qualifier}"
         value: "item1"
         verb: "{verb}"
       - fact: quantity
+        when_bound: contrast
         entity: "{who}"
         measure: "{item1}"
         measure_qualifier: "{item1.qualifier}"
@@ -2059,7 +2074,7 @@ rules:
       is non-unit because equality already has the ordinary `as many` form.
     match:
       sentence:
-        - {slot: who, type: entity, common_noun_cat: quantity_holder}
+        - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
         - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - opt:
             - {slot: verb_prep, cat: frame_head_preposition}
@@ -2077,7 +2092,7 @@ rules:
         - opt:
             - {slot: appos_det, cat: animate_possessive_determiner}
             - {slot: appos_role, cat: animate}
-        - {slot: std, type: entity, common_noun_cat: quantity_holder}
+        - {slot: std, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
     where:
       - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
       - bound_requires_category: {bound: verb_prep, slot: verb, cat: ratio_particle_verb}
@@ -2090,6 +2105,9 @@ rules:
             actor: [who, std]
             theme: [item]
           allow_proper_name: [who, std]
+      - verb_role_compatible: {verb: verb, roles: [who, std], verb_cat: repetition_performance_verb,
+          role_cat: living_agent}
+      - verb_role_compatible: {verb: verb, roles: [item], verb_cat: repetition_performance_verb, role_cat: repetition_count_unit}
       - slot_not_category: {slot: verb, cat: non_quantity_object_verb}
       - slot_not_category: {slot: who, cat: non_quantity_holder}
       - slot_not_category: {slot: std, cat: non_quantity_holder}
@@ -4559,9 +4577,11 @@ rules:
             - {slot: support_rest, cat: partition_remnant, referential: true, generation_bare_reference: true}
             - {slot: support_rest_verb, cat: sequential_partition_verb, finite_form: true}
             - {slot: support_rest_prep, cat: sequential_partition_preposition}
-            - {slot: support_rest_destination, cat: sequential_partition_destination, qualified: true, number: plural}
+            - {slot: support_rest_destination, cat: sequential_partition_destination, qualified: true, generation_qualifier_cat: academic_course_modifier, number: plural}
+      target_category_membership_links:
+        - {context_slot: anchor_verb, target_slot: first_verb, cat: past_tense_clause_verb}
+        - {context_slot: support_rest_verb, target_slot: first_verb, cat: past_tense_clause_verb}
       required_fact_counts: {partition_quantity: 3}
-      target_commas_after: [first_destination]
     description: >
       The first two stages of an allocation whose final "the rest" clause is
       deferred to the next sentence: "25% enrolled in science courses, 20%
@@ -4571,17 +4591,24 @@ rules:
       compatible rest clause and prior discourse supplies one population.
     match:
       sentence:
-        - {slot: first_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_explicit_unit_fraction: true, at_start: true}
+        - {slot: first_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true, at_start: true}
         - {slot: first_verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: first_prep, cat: sequential_partition_preposition}
-        - {slot: first_destination, cat: sequential_partition_destination, qualified: true, number: plural}
-        - {slot: second_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_explicit_unit_fraction: true}
+        - {slot: first_destination, cat: sequential_partition_destination, qualified: true, generation_qualifier_cat: academic_course_modifier, number: plural}
+        - opt: [{lit: ',', consume_skipped: true}]
+        - opt: [{lit: and, consume_skipped: true}]
+          generation_include: true
+        - {slot: second_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}
         - {lit: of}
         - {lit: the, consume_skipped: true}
         - {slot: remaining, cat: sequential_partition_remainder}
         - {slot: second_verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: second_prep, cat: sequential_partition_preposition}
-        - {slot: second_destination, cat: sequential_partition_destination, qualified: true, number: plural}
+        - {slot: second_destination, cat: sequential_partition_destination, qualified: true, generation_qualifier_cat: academic_course_modifier, number: plural}
+    generation_where:
+      - same_category_membership: {slots: [first_verb, second_verb], cat: past_tense_clause_verb}
+    generation_where_examples:
+      - "One third enrolled in science courses and one half of the remaining enroll in business courses."
     where:
       - same_lemma: [first_verb, second_verb]
       - number_compatible: [first_share, first_verb]
@@ -4916,6 +4943,20 @@ rules:
 
   - id: arithmetic/partition-attribute
     phase: read
+    generation: contextual
+    generation_context: &attribute_population
+      before:
+        - sentence:
+            - {lit: there, at_start: true, consume_skipped: true}
+            - {slot: context_be, cat: plural_copula, finite_form: true}
+            - {slot: context_items, cat: colorable_noun, counted: true, value_min: 90}
+            - {lit: ".", consume_skipped: true}
+      target_category_membership_links:
+        - {context_slot: context_be, target_slot: verb, cat: past_tense_clause_verb}
+      required_fact_counts: {quantity: 1}
+    generation_where: &prefer_color
+      - bound_requires_category: {bound: attr, slot: attr, cat: color_attribute}
+    generation_where_examples: ["There are 50 rooms. 19 of those are vacant."]
     description: >
       "Ten of THEM are yellow" — N members of a prior collection share an
       attribute (a PartitionQuantity). The plural pronoun denotes the
@@ -4935,13 +4976,29 @@ rules:
     consumes: [n]
     emits:
       - fact: partition_quantity
-        collection: "{coll}"
+        # Preserve the raw partitive until the synthesizer scales shares.
+        # A resolved pronoun is not a precomputed population count.
+        collection: "{coll.surface}"
         attribute: "{attr}"
         value: "n"
         verb: "{verb}"
 
   - id: arithmetic/partition-membership
     phase: read
+    generation: contextual
+    generation_context: &membership_population
+      before:
+        - sentence:
+            - {lit: there, at_start: true, consume_skipped: true}
+            - {slot: context_be, cat: plural_copula, finite_form: true}
+            - {slot: context_items, cat: membership_collection_noun, counted: true, value_min: 90}
+            - {lit: ".", consume_skipped: true}
+      target_category_membership_links:
+        - {context_slot: context_be, target_slot: verb, cat: past_tense_clause_verb}
+      required_fact_counts: {quantity: 1}
+    generation_where: &prefer_animal_members
+      - bound_requires_category: {bound: attr, slot: attr, cat: animal}
+    generation_where_examples: ["There are 20 campers. 8 of them are boys."]
     description: >
       "8 of THEM are dogs" — a MEMBERSHIP-style partition: N members of a
       prior collection ARE a plural common noun, not an adjective (the
@@ -4964,7 +5021,7 @@ rules:
     consumes: [n]
     emits:
       - fact: partition_quantity
-        collection: "{coll}"
+        collection: "{coll.surface}"
         attribute: "{attr}"
         value: "n"
         verb: "{verb}"
@@ -4972,6 +5029,10 @@ rules:
 
   - id: arithmetic/partition-attribute-fraction
     phase: read
+    generation: contextual
+    generation_context: *attribute_population
+    generation_where: *prefer_color
+    generation_where_examples: ["There are 50 rooms. Half of those are vacant."]
     description: >
       "25% of THEM are red" / "Half of THEM are red" — the FRACTIONAL
       counterpart of partition-attribute: a stated PROPORTION (not a
@@ -4983,7 +5044,7 @@ rules:
       leaves it unresolved exactly like fraction-of-pool.
     match:
       sentence:
-        - {slot: f, type: fraction}
+        - {slot: f, type: fraction, fraction_within_whole: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}
         - {lit: of}
         - {slot: coll, cat: plural_object_pronoun}
         - {slot: verb, cat: plural_copula}
@@ -4991,7 +5052,9 @@ rules:
     consumes: [f]
     emits:
       - fact: partition_quantity
-        collection: "{coll}"
+        # Preserve the raw partitive until the synthesizer scales shares.
+        # A resolved pronoun is not a precomputed population count.
+        collection: "{coll.surface}"
         attribute: "{attr}"
         value: "f"
         verb: "{verb}"
@@ -5000,16 +5063,9 @@ rules:
   - id: arithmetic/partition-membership-fraction
     phase: read
     generation: contextual
-    generation_context:
-      before:
-        - sentence:
-            - {lit: there, at_start: true, consume_skipped: true}
-            - {slot: context_be, cat: plural_copula, finite_form: true}
-            - {slot: context_items, cat: animal, counted: true, value_min: 2}
-            - {lit: ".", consume_skipped: true}
-      target_category_membership_links:
-        - {context_slot: context_be, target_slot: verb, cat: past_tense_clause_verb}
-      required_fact_counts: {quantity: 1}
+    generation_context: *membership_population
+    generation_where: *prefer_animal_members
+    generation_where_examples: ["There are 20 campers. Half of them are boys."]
     description: >
       "25% of THEM are dogs" — the FRACTIONAL counterpart of
       partition-membership: a stated PROPORTION of a prior collection ARE a
@@ -5033,7 +5089,7 @@ rules:
     consumes: [f]
     emits:
       - fact: partition_quantity
-        collection: "{coll}"
+        collection: "{coll.surface}"
         attribute: "{attr}"
         value: "f"
         verb: "{verb}"
@@ -5256,28 +5312,21 @@ rules:
       byte-for-byte untouched. `verb, cat: copula` — a ratio is always a
       stated copular fact ("is"/"was" 3:2), never any other verb.
 
-      No leading 'the'/'a' token: SKIPPABLE_SENSES already auto-skips any
-      article before 'ratio', so both "THE ratio of..." and "A ratio
-      of..." match identically, same convention every other rule in this
-      file relies on instead of hardcoding an article literal.
-
-      The colon in "3:2" needs no explicit match token either: tokenize.py
-      already splits it into its own punctuation unit (senses.py's PUNCT
-      set marks ':' as sense 'punct'), which SKIPPABLE_SENSES auto-skips
-      between the two adjacent number slots — checked first, per this
-      candidate's own brief, before touching the tokenizer at all; no
-      kernel touch was needed there.
+      The singular ratio head takes the copula. Each number contributes
+      to both shares, with an explicit separator between the two terms.
     match:
       sentence:
+        - {lit: [the, a], consume_skipped: true}
         - {lit: ratio}
         - {lit: of}
         - {slot: a, type: plural}
         - {lit: to}
         - {slot: b, type: plural}
-        - {slot: verb, cat: copula}
+        - {slot: verb, cat: singular_copula}
         - {slot: m, type: number}
         - {lit: [':', to], consume_skipped: true}
         - {slot: n, type: number}
+    satisfies: {m: [quantifies], n: [quantifies]}
     where:
       - distinct: [a, b]
     emits:
@@ -6443,7 +6492,7 @@ rules:
       A named comparison standard remains unsupported and blocks this reader.
     match:
       sentence:
-        - {slot: prior_period, cat: duration_measure, qualified: true, qualifier_cat: relative_period_attribute, number: singular}
+        - {slot: prior_period, cat: duration_measure, qualified: true, qualifier_cat: prior_period_attribute, number: singular, referential: true, bare_reference_category: past_deictic_period_attribute, determinerless_category: past_deictic_period_attribute}
         - {slot: who_a, type: entity, common_noun_cat: quantity_event_participant, referential: true, bare_reference_category: bare_entity_reference}
         - {slot: aux, cat: past_copula}
         - {slot: success, cat: realized_ability_adjective}

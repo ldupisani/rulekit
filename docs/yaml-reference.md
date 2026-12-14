@@ -475,6 +475,10 @@ to be ignored. `bindings: {each: {collection: holders}}` preserves the actual
 counted collection for a floating distributive. Its source need and both scalar
 slots are checked at compile time; a bound need cannot also use `satisfies`.
 
+A reference target such as `site.owner` selects the explicit antecedent of
+a possessed `site` slot. In “John’s office”, that target is John. A bare
+office or a possessive pronoun with an unknown owner cannot supply it.
+
 An emitted fact is not automatically an answer. Consumers must use compatible
 evidence and guards must permit the commitment. Empty `emits` can preserve
 a complete nonnumeric frame without inventing quantities, but consuming
@@ -550,16 +554,23 @@ with a `qualifier_cat` under `grammatical_noun_modifier`. For example,
 “neither instrument” retains `instrument` as the head and `neither` as its
 modifier. Descriptive qualifiers still use `attribute_compatibility`.
 
-Generation-only token options are `generation_bare_reference`,
-`generation_referential`, `generation_all_numbers`,
-`generation_proper_fraction` and `generation_explicit_unit_fraction`.
-On a `fraction_within_whole` slot, `generation_proper_fraction` generates
-shares strictly between zero and one while keeping both endpoints readable.
-Use `generation_referential` when generated
-common nouns should carry a determiner but the reader accepts a bare form.
-They shape realization without silently narrowing reader acceptance.
-Field combinations are validated; a list of field names is not permission
-to combine incompatible token forms.
+A bare, counted, singular unit can use `attributive_unit: true` when
+modifying another noun. The unit stays singular even in “a 50-minute
+extension”. An independent duration still follows ordinary count agreement.
+
+The following options affect generation only. Each retains the reader’s
+ordinary checks on the resulting example.
+
+| Token option | Generated form |
+| --- | --- |
+| `generation_referential`, `generation_bare_reference` | Choose a determiner or a licensed bare form |
+| `generation_indefinite` | Introduce a referential noun with an indefinite article |
+| `generation_all_numbers` | Consider both grammatical numbers |
+| `generation_qualifier_cat` | Prefer a category of modifiers on a qualified noun |
+| `generation_include` | Include a reader-optional group in a generated example |
+| `generation_proper_fraction` | Choose a share strictly between zero and one on a `fraction_within_whole` slot |
+| `generation_positive_fraction` | Choose a positive fraction, including ratios above one when licensed |
+| `generation_explicit_unit_fraction` | Spell out the numerator of a unit fraction |
 
 ## Cross-slot predicates
 
@@ -823,23 +834,30 @@ sentence: exposing that defect is one reason for human review.
 | `safety` | Intercepts invalid/incomplete prose to prevent false fallbacks |
 
 `generation: contextual` requires `generation_context`, containing
-`before`/`after` lists of `sentence` token sequences with optional
-`where` constraints. `target_identity_links` maps context slots to target
-slots' semantic identity. It does not copy their counts or surface wording.
-`required_fact_counts` checks the composed reading;
-`target_commas_after` supplies declared surface punctuation.
+`before` and `after` lists of `sentence` token sequences with optional
+`where` constraints. `target_identity_links` connects a context slot to
+the semantic identity of a target slot. Two entity slots also preserve the
+same surface, including grammatical number. Counted items can still take
+different quantities. `target_category_membership_links` can align features
+such as past tense across the supporting and target sentences.
+`required_fact_counts` checks the composed reading.
+`target_commas_after` supplies declared punctuation.
 
-`generation_where` shapes generated forms only. Put semantic rejection
-boundaries in ordinary `where` so the reader enforces them too.
+Use `generation_where` for preferences that leave legitimate readings
+available. Use ordinary `where` for conditions needed for a sound reading.
 
-For a narrower generated vocabulary, use `bound_requires_category` in
-`generation_where` and supply invented sentences in `generation_where_examples`.
-Lint replays each sentence. It must yield a clean reading with facts from this
-rule and a bound word excluded by at least one generation preference. Every
-preference needs such evidence. For example, a reader can accept a length of
-wood even when the generator chooses only linear materials such as rope.
-Agreement and other structural predicates still trigger a drift error if
-they appear only in `generation_where`.
+A generation preference can narrow word choice with
+`bound_requires_category`, align forms with `same_category_membership`
+or `same_lemma`, or leave an optional slot `unbound`. For example, two
+observations may use different tenses even when the generator favours
+parallel tenses. Subject–verb agreement belongs in the reader.
+
+Supply invented examples in `generation_where_examples`. Lint checks that
+each example has a clean reading, produces facts from the target rule and
+demonstrates at least one preference that would exclude it. Every preference
+needs evidence. A contextual rule may include the declared number of
+supporting sentences around its target. Only the target position can
+demonstrate the preference.
 
 ### Asks and evidence
 

@@ -45,50 +45,6 @@ rules:
   consumes:
   - people
   - outer
-- id: arithmetic/collected-items-in-nested-containers
-  phase: read
-  match:
-    sentence:
-    - opt:
-      - slot: group
-        cat: collection_group_noun
-        uncounted: true
-      - lit: of
-    - slot: people
-      cat: nested_allocation_recipient
-      counted: true
-    - slot: collect
-      cat: acquire
-      finite_form: true
-    - slot: item
-      cat: droppable_quantity_object
-      uncounted: true
-      bare: true
-    - lit: in
-    - slot: outer
-      cat: nested_content_container
-      counted: true
-      bare: true
-    - lit: .
-      consume_skipped: true
-  where:
-  - number_compatible: [people, collect]
-  emits:
-  - fact: batch_evidence
-    kind: nested-population
-    entity: '{people}'
-    measure: '{item}'
-    value: people
-    position: '{people.span_start}'
-  - fact: batch_evidence
-    kind: nested-total
-    entity: '{outer}'
-    measure: '{item}'
-    value: outer
-    position: '{outer.span_start}'
-  consumes:
-  - people
-  - outer
 - id: arithmetic/collected-qualified-nested-population
   phase: read
   match:
@@ -178,6 +134,15 @@ rules:
     - inner
     - unit
 variants:
+- {id: arithmetic/collected-items-in-nested-containers, template: collected-items-in-containers}
+- id: arithmetic/group-collected-items-in-nested-containers
+  template: collected-items-in-containers
+  arguments:
+    head: group
+    subject:
+    - {slot: group, cat: collection_group_noun, referential: true, number: singular, uncounted: true, at_start: true}
+    - {lit: of}
+    - {slot: people, cat: nested_allocation_recipient, counted: true, number: plural, value_min: 2}
 - id: arithmetic/nested-content-remainder
   template: nested-content-remainder
 - id: arithmetic/nested-content-generic-remainder
@@ -190,6 +155,55 @@ variants:
     rate: [{lit: [a, an], consume_skipped: true}]
     guards: [{preceding_verb_category: {slot: coordinator, cat: content_holding_verb}}]
 templates:
+  collected-items-in-containers:
+    parameters:
+      head: people
+      subject:
+      - {slot: people, cat: nested_allocation_recipient, counted: true, at_start: true, value_positive: true}
+    rule:
+      phase: read
+      match:
+        sentence:
+        - {parameter: subject}
+        - slot: collect
+          cat: physical_collection_verb
+          finite_form: true
+        - slot: item
+          cat: droppable_quantity_object
+          number: plural
+          uncounted: true
+          bare: true
+        - lit: in
+        - slot: outer
+          cat: nested_content_container
+          counted: true
+          value_positive: true
+          bare: true
+        - lit: .
+          consume_skipped: true
+      where:
+      - number_compatible: [{parameter: head}, collect]
+      - partitive_compatible: {measure: outer, substance: item}
+      - verb_roles_compatible:
+          verb: collect
+          roles: {actor: [people], theme: [item]}
+          require_declared_frame: true
+      emits:
+      - fact: batch_evidence
+        kind: nested-population
+        entity: '{people}'
+        measure: '{item}'
+        value: people
+        position: '{people.span_start}'
+      - fact: batch_evidence
+        kind: nested-total
+        entity: '{outer}'
+        measure: '{item}'
+        value: outer
+        position: '{outer.span_start}'
+      consumes:
+      - people
+      - outer
   nested-content-remainder:
     parameters:
       mode: premise

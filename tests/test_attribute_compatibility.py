@@ -360,6 +360,7 @@ def test_only_reviewed_descriptor_or_pp_rules_have_compatibility_premises() -> N
         "arithmetic/nested-attribute-shares",
         "arithmetic/unqualified-subset-attribute-share",
         "arithmetic/qualified-subset-attribute-share",
+        "arithmetic/explicit-color-overlap-count",
         "arithmetic/nested-subset-observed-count",
         "arithmetic/nested-subset-observed-qualified-count",
         "arithmetic/collection-two-shared-attributes",

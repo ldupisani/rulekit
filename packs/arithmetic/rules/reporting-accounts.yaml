@@ -1191,6 +1191,8 @@ variants:
       consume_skipped: true
     - slot: period
       cat: reporting_period_unit
+      referential: true
+      determinerless_category: deictic_relative_period_attribute
       qualified: true
       qualifier_cat: relative_period_attribute
       all_qualifiers: true

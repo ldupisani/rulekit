@@ -46,11 +46,14 @@ def _purchase_annotations(ctx, quantities):
     return [*encounters, *sites, *orders], places
 
 
+_INCREMENTAL_RATES = {"incremental-ratio", "incremental-unit-rate"}
+
+
 @consumer("purchased-container-total")
 @consumer(
     "dependent-quantity-total",
     applicable=lambda store: any(
-        r.kind in {"incremental-ratio", "qualified-pool", "previous-period-relative", "relative-period-stock-inflow"}
+        r.kind in {*_INCREMENTAL_RATES, "qualified-pool", "previous-period-relative", "relative-period-stock-inflow"}
         for r in store.by_kind(BatchEvidence)
     ),
 )
@@ -165,7 +168,7 @@ def consume(ctx):
             return decline("no stated purchase matches the requested contents")
         value = evaluate(" + ".join(str(q.value) for q in selected), {}, ctx.log, source="packaged-purchase-total")
     elif mode == "incremental":
-        ratios = [r for r in rows if r.kind == "incremental-ratio"]
+        ratios = [r for r in rows if r.kind in _INCREMENTAL_RATES]
         if len(ratios) != 1 or len(rows) != 1:
             return decline(
                 "an incremental acquisition needs one additional ratio and one initial stock"
@@ -176,6 +179,7 @@ def consume(ctx):
             ratio.entity_ref != who
             or ratio.container_ref == who
             or ratio.per_member <= 0
+            or (ratio.kind == "incremental-unit-rate" and ratio.per_member != 1)
             or ratio.value < 0
             or not all(float(n).is_integer() for n in (ratio.per_member, ratio.value))
             or ratio.measure != ctx.query["measure"]
@@ -246,7 +250,12 @@ def consume(ctx):
                 f"Treat the additional containers as holding the same product ({content.head}) as the opening purchase.",
                 (opening.provenance.sentence, ratio.provenance.sentence),
             ),)
-        operands.append((ratio, [ratio.value, ratio.per_member]))
+        # A distributive singular supplies a unit denominator grammatically.
+        # An explicit count, including an explicit one, must still be audited.
+        stated = [ratio.value]
+        if ratio.kind == "incremental-ratio":
+            stated.append(ratio.per_member)
+        operands.append((ratio, stated))
         factor = evaluate(
             "numerator / denominator",
             dict(numerator=ratio.value, denominator=ratio.per_member),

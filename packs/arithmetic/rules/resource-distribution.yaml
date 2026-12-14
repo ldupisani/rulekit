@@ -47,6 +47,10 @@ rules:
   - amount
   - group
   where:
+  - bound_requires_category: {bound: prep, bound_cat: container_allocation_preposition,
+      slot: transfer, cat: container_entry_verb}
+  - bound_requires_category: {bound: transfer, bound_cat: container_placement_verb,
+      slot: prep, cat: container_allocation_preposition}
   - number_compatible:
     - who
     - transfer
@@ -86,6 +90,10 @@ rules:
   - amount
   - group
   where:
+  - bound_requires_category: {bound: prep, bound_cat: container_allocation_preposition,
+      slot: transfer, cat: container_entry_verb}
+  - bound_requires_category: {bound: transfer, bound_cat: container_placement_verb,
+      slot: prep, cat: container_allocation_preposition}
   - number_compatible:
     - who
     - transfer
@@ -125,6 +133,10 @@ rules:
   - amount
   - group
   where:
+  - bound_requires_category: {bound: prep, bound_cat: container_allocation_preposition,
+      slot: transfer, cat: container_entry_verb}
+  - bound_requires_category: {bound: transfer, bound_cat: container_placement_verb,
+      slot: prep, cat: container_allocation_preposition}
   - number_compatible:
     - who
     - transfer
@@ -160,6 +172,10 @@ rules:
   - amount
   - group
   where:
+  - bound_requires_category: {bound: prep, bound_cat: container_allocation_preposition,
+      slot: transfer, cat: container_entry_verb}
+  - bound_requires_category: {bound: transfer, bound_cat: container_placement_verb,
+      slot: prep, cat: container_allocation_preposition}
   - number_compatible:
     - who
     - transfer
@@ -214,7 +230,7 @@ rules:
     sentence:
     - {slot: amount, cat: volume_measure, counted: true}
     - {lit: of}
-    - {slot: item, cat: material_resource, uncounted: true, bare: true}
+    - {slot: item, cat: volumetric_material, uncounted: true, bare: true}
     - {slot: be, cat: copula}
     - {slot: transfer, cat: allocation_transfer_verb, past_participle: true}
     - {slot: equal, cat: equal_division_adverb}
@@ -232,6 +248,10 @@ rules:
   - group
   - be
   where:
+  - bound_requires_category: {bound: prep, bound_cat: container_allocation_preposition,
+      slot: transfer, cat: container_entry_verb}
+  - bound_requires_category: {bound: transfer, bound_cat: container_placement_verb,
+      slot: prep, cat: container_allocation_preposition}
   - number_compatible:
     - amount
     - be
@@ -274,6 +294,10 @@ rules:
   - group
   - be
   where:
+  - bound_requires_category: {bound: prep, bound_cat: container_allocation_preposition,
+      slot: transfer, cat: container_entry_verb}
+  - bound_requires_category: {bound: transfer, bound_cat: container_placement_verb,
+      slot: prep, cat: container_allocation_preposition}
   - number_compatible:
     - amount
     - be
@@ -301,7 +325,7 @@ rules:
     sentence:
     - {slot: amount, cat: length_unit, counted: true}
     - {lit: of}
-    - {slot: item, cat: material_resource, uncounted: true, bare: true}
+    - {slot: item, cat: length_measurable_material, uncounted: true, bare: true}
     - {slot: be, cat: copula}
     - {slot: transfer, cat: allocation_transfer_verb, past_participle: true}
     - {slot: equal, cat: equal_division_adverb}
@@ -319,6 +343,10 @@ rules:
   - group
   - be
   where:
+  - bound_requires_category: {bound: prep, bound_cat: container_allocation_preposition,
+      slot: transfer, cat: container_entry_verb}
+  - bound_requires_category: {bound: transfer, bound_cat: container_placement_verb,
+      slot: prep, cat: container_allocation_preposition}
   - number_compatible:
     - amount
     - be
@@ -359,6 +387,10 @@ rules:
   - group
   - be
   where:
+  - bound_requires_category: {bound: prep, bound_cat: container_allocation_preposition,
+      slot: transfer, cat: container_entry_verb}
+  - bound_requires_category: {bound: transfer, bound_cat: container_placement_verb,
+      slot: prep, cat: container_allocation_preposition}
   - number_compatible:
     - amount
     - be

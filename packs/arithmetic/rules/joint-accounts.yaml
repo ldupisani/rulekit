@@ -306,6 +306,7 @@ rules:
     - lit: [that, this]
       consume_skipped: true
     - {lit: ., consume_skipped: true}
+  where: [{number_compatible: [who, earn]}]
   emits:
   - fact: batch_evidence
     kind: joint-share

@@ -19,6 +19,7 @@ from ruamel.yaml import YAML
 from ..data.project import Project
 from ..data.registry import Registry
 from ..data.schemas import (
+    declared_match_tokens,
     AdverbVerbCompatibilityPredicate,
     AttributeCompatibilityPredicate,
     MatchToken,
@@ -395,7 +396,7 @@ def _realize(
             elif group_no is not None and group_no in presence_choices:
                 include = presence_choices[group_no]
             else:
-                include = bool(rng.randrange(2))
+                include = token.generation_include or bool(rng.randrange(2))
             if group_no is not None:
                 presence_choices[group_no] = include
             optional_choices[path] = include
@@ -705,6 +706,11 @@ def _realize_context(
 
     contextual_identities = dict(identity_bindings or {})
     target_bindings = target_bindings or {}
+    context_locks = dict(locked_bindings or {})
+    target_tokens = declared_match_tokens(rule.match)
+    context_tokens = declared_match_tokens({
+        i: sentence.sentence for i, sentence in enumerate([*context.before, *context.after])
+    })
     for context_slot, target_slot in context.target_identity_links.items():
         surface = target_bindings.get(target_slot)
         if surface is None:
@@ -725,6 +731,11 @@ def _realize_context(
                 f"requested identity {existing!r}"
             )
         contextual_identities[context_slot] = identity
+        # Repeat an entity with its number intact. Other links (e.g.
+        # counted things and predicates) deliberately allow inflection.
+        if context_tokens[context_slot].type == target_tokens[target_slot].type == "entity":
+            if context_locks.setdefault(context_slot, surface).casefold() != surface.casefold():
+                raise GenerationError(f"conflicting context entity for {context_slot!r}")
 
     contextual_memberships: dict[str, list[tuple[str, bool]]] = {}
     for link in context.target_category_membership_links:
@@ -749,7 +760,7 @@ def _realize_context(
                 reg,
                 fixtures,
                 rng,
-                locked_bindings=locked_bindings,
+                locked_bindings=context_locks,
                 identity_bindings=contextual_identities,
                 category_membership_bindings=contextual_memberships,
             )

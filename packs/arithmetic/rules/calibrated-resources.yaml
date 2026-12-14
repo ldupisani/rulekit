@@ -143,6 +143,7 @@ rules:
       cat: expletive_pronoun
     - slot: act1
       cat: weather_quantity_verb
+      finite_form: true
     - slot: input1
       cat: length_unit
       counted: true
@@ -159,12 +160,19 @@ rules:
       cat: expletive_pronoun
     - slot: act2
       cat: weather_quantity_verb
+      finite_form: true
     - slot: input2
       cat: length_unit
       counted: true
       bare: true
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [dummy1, act1]
+  - number_compatible: [dummy2, act2]
+  generation_where:
+  - same_category_membership: {slots: [act1, act2], cat: past_tense_clause_verb}
+  generation_where_examples: ["On Monday it rained 2 inches and on Tuesday it rains 3 inches."]
   emits:
   - fact: batch_evidence
     kind: calibration-input

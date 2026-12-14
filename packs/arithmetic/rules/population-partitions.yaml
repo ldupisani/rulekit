@@ -402,6 +402,7 @@ templates:
           cat: assessment_receipt_verb
         - slot: assessment
           cat: ordered_assessment
+          generation_indefinite: true
           uncounted: true
           referential: true
         - slot: bound

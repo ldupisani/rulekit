@@ -173,7 +173,8 @@ rules:
     sentence:
     - {lit: there, at_start: true}
     - {slot: copula, cat: singular_copula}
-    - {slot: fraction, type: fraction, fraction_within_whole: true}
+    - {lit: a, consume_skipped: true}
+    - {slot: fraction, type: fraction, fraction_within_whole: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}
     - {slot: discount, cat: price_discount_noun, uncounted: true, bare: true}
     - {lit: on}
     - {slot: item, cat: purchase_item, uncounted: true, number: plural, qualified: true,

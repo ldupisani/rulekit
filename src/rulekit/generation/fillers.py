@@ -712,6 +712,8 @@ def _counted_fillers(reg: Registry, *, category: str | None = None) -> list[_Fil
     out: list[_Filler] = []
     for count in counts:
         for singular, plural in noun_pairs:
+            if count == 1 and reg.lexicon[singular].number == "plural":
+                continue
             noun_surface = singular if count == 1 else plural
             if reg.operators.get(noun_surface) == "*":
                 # The ordinary number pass structurally folds
@@ -920,6 +922,7 @@ def _counted_qualified_fillers(
         (identity, singular): surface
         for identity in {identity for _, identity in classes}
         for singular in (True, False)
+        if not (singular and (entry := reg.lexicon.get(identity)) and entry.number == "plural")
         if (surface := identity if singular else reg.singular_to_plural.get(identity))
         and _is_atomic_noun_surface(surface, reg)
     }
@@ -1024,7 +1027,7 @@ def _raw_domain(
             ]
         if token.counted and token.qualified:
             return _counted_qualified_fillers(
-                reg, head_category=token.cat, modifier_category=token.qualifier_cat,
+                reg, head_category=token.cat, modifier_category=token.generation_qualifier_cat or token.qualifier_cat,
             )
         if token.counted:
             return _counted_fillers(reg, category=token.cat)
@@ -1032,7 +1035,7 @@ def _raw_domain(
             return _possessed_fillers(reg, fixtures, category=token.cat)
         if token.qualified:
             return _qualified_fillers(
-                reg, head_category=token.cat, modifier_category=token.qualifier_cat,
+                reg, head_category=token.cat, modifier_category=token.generation_qualifier_cat or token.qualifier_cat,
                 allow_grammatical=token.uncounted,
             )
         root = reg.root_sense(token.cat)
@@ -1363,7 +1366,7 @@ def _qualify_domain(
                 and 0.0 <= float(filler.value) <= 1.0
             )
         ]
-    if token.fraction_positive:
+    if token.fraction_positive or token.generation_positive_fraction:
         fillers = [
             filler
             for filler in fillers
@@ -1445,7 +1448,12 @@ def _qualify_domain(
                     value=filler.value,
                 )
             )
-            if token.blocks_skipped == "definite_article":
+            if token.blocks_skipped == "definite_article" or (
+                token.generation_indefinite
+                and not (filler.qualifier and reg.word_in_category(
+                    filler.qualifier, "definite_only_qualifier"
+                ))
+            ):
                 if filler.surface[:1].isalpha():
                     indef = _expected_indefinite_article(filler, reg)
                     if indef is not None:
@@ -1494,6 +1502,11 @@ def _qualify_domain(
                 )
             )
             or filler.reference_form in {None, "bare"}
+        ]
+    if token.attributive_unit:
+        fillers = [
+            replace(f, surface=f"{int(f.value)}-{f.identity}", number="singular")
+            for f in fillers if f.value is not None and f.value.is_integer()
         ]
     if token.number is None:
         return fillers

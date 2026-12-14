@@ -170,6 +170,27 @@ def test_retest_is_read_only_and_keeps_context_seed_and_fresh_judgments(workbenc
     assert result["draft"]["defects"] == []
 
 
+@pytest.mark.parametrize("changed_fact", [False, True])
+def test_obsolete_slot_recovery_requires_identical_pinned_reading(workbench, changed_fact):
+    state, call = workbench
+    old = source(state, deficient=False)
+    evidence = old["premise_evidence"]
+    key = next(iter(old["requested_bindings"]))
+    for bindings in (old["requested_bindings"], evidence["target_bindings"]):
+        bindings["obsolete"] = bindings.pop(key)
+    if changed_fact:
+        evidence["facts"][0]["fields"]["value"] = 9999
+    record = append_review(state.project, ReviewRecord.model_validate(
+        {k: v for k, v in old.items() if k in ReviewRecord.model_fields}
+    ))
+    before = review_path(state.project).read_bytes()
+    result = call("review/{review_id}/retest", record["id"])
+    assert review_path(state.project).read_bytes() == before
+    assert result["draft"]["verdict"] == "unclear"
+    assert ("obsolete" in result["draft"]["requested_bindings"]) == changed_fact
+    assert (result["current"]["target_status"] == "matched") != changed_fact
+
+
 def test_fresh_evidence_does_not_close_issue_and_resolution_does_not_create_coverage(
     workbench,
 ):

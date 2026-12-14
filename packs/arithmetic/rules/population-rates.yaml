@@ -68,7 +68,7 @@ templates:
           - {slot: amount, cat: currency_unit, counted: true, bare: true}
           - opt: [{slot: attribute, cat: periodic_rate_attribute, uncounted: true, bare: true}]
           - {lit: [a, an, per, each, every], consume_skipped: true}
-          - {slot: period, cat: duration_measure, uncounted: true, bare: true}
+          - {slot: period, cat: duration_measure, uncounted: true, bare: true, number: singular}
           - {parameter: remainder}
           - {lit: '.', consume_skipped: true}
       consumes: [fraction, population, receive, average, amount, {parameter: extra_consumed}]
@@ -208,7 +208,7 @@ variants:
         - {slot: rest_amount, cat: currency_unit, counted: true, bare: true}
         - opt: [{slot: rest_attribute, cat: periodic_rate_attribute, uncounted: true, bare: true}]
         - {lit: [a, an, per, each, every], consume_skipped: true}
-        - {slot: rest_period, cat: duration_measure, uncounted: true, bare: true}
+        - {slot: rest_period, cat: duration_measure, uncounted: true, bare: true, number: singular}
       extra_consumed: [rest_receive, rest_average, rest_amount]
       roles: {receive: [subject], rest_receive: [subject]}
       extra_agreement: [{number_compatible: [rest, rest_receive]}]

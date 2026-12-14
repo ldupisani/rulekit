@@ -130,6 +130,14 @@ or target checks fail for a premise review; invalid and unclear observations
 can still be recorded. Ask reviews check their target, query, and result;
 low-level reader observations remain inspectable and do not become judgments
 that all the premises are valid.
+
+In a premise retest, a single renamed slot can be recovered when the
+original key has disappeared. The draft must reproduce every pinned
+surface, the target bindings, the facts and the set of matching rules
+without new exceptions, collisions or unmet obligations. The original
+snapshot and its coverage stay unchanged. The reviewer still supplies
+a fresh judgment.
+
 Ask retests preserve the saved reference year. Prior premise validations and
 minimality claims are not transferred to a new ask snapshot.
 Retests list unresolved references separately, using the reader's unmet

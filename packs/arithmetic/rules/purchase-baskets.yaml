@@ -271,6 +271,7 @@ rules:
       cat: singular_copula
     - slot: occasion
       cat: social_occasion
+      number: singular
       possessed: true
       uncounted: true
     - lit: .

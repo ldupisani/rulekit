@@ -144,7 +144,7 @@ def test_review_boundaries_are_pack_declared(registry) -> None:
     verb = next(
         token for token in ratio.match["sentence"] if token.slot == "verb"
     )
-    assert verb.cat == "copula"
+    assert verb.cat == "singular_copula"
 
     universal = rules["logic-arithmetic/universal-all-have-quantity-pp"]
     assert any(

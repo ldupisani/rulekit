@@ -375,13 +375,14 @@ class RegionEvidence(Fact):
     dimension: str = ""
     quantity: str = ""
     source_scope: str = ""
+    entity_number: str = ""
 
     def key(self):
         return ("region", self.provenance.sentence, self.position, self.stage, self.dimension)
 
     def value_part(self):
         return (self.material, self.entity, self.shape, self.value, self.unit,
-                self.dimension, self.quantity, self.source_scope)
+                self.dimension, self.quantity, self.source_scope, self.entity_number)
 
 
 @dataclass(frozen=True)
@@ -708,6 +709,7 @@ class BatchEvidence(Fact):
     site: str = ""
     site_relation: str = ""
     placement: str = ""
+    entity_number: str = ""
 
     @property
     def source_position(self) -> tuple[int, int]:
@@ -723,7 +725,7 @@ class BatchEvidence(Fact):
                 self.entity_ref.key() if self.entity_ref else None,
                 self.acquisition_ref.key() if self.acquisition_ref else None, self.content_count,
                 self.container_ref.key() if self.container_ref else None,
-                self.site, self.site_relation, self.placement)
+                self.site, self.site_relation, self.placement, self.entity_number)
 
 
 @dataclass(frozen=True)

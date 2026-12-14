@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CURATED = ROOT / "projects" / "curated"
 
 EXPECTED_GROUPS = {
+    "arithmetic/graded-production-count-comparison": (('goods', 'base'),),
     "arithmetic/inventory-subtype-particle-withdrawal-and-proportion": (('item', 'other'), ('other', 'standard')),
     "arithmetic/inventory-subtype-withdrawal-and-proportion": (('item', 'other'), ('other', 'standard')),
     "arithmetic/path-gap-and-exit-word-word": (('point', 'terminal'),),
@@ -197,7 +198,7 @@ def test_distinct_measure_class_inventory() -> None:
     }
 
     assert set(rules) == set(EXPECTED_GROUPS)
-    assert sum(len(groups) for groups in EXPECTED_GROUPS.values()) == 56
+    assert sum(len(groups) for groups in EXPECTED_GROUPS.values()) == 57
     assert {
         rule_id: _distinct_measure_groups(rule)
         for rule_id, rule in rules.items()

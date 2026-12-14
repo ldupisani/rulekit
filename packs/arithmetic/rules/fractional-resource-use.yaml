@@ -25,6 +25,10 @@ templates:
       consumes: [acquire, amount, make]
       where:
         - {number_compatible: [who, acquire]}
+        - verb_roles_compatible:
+            verb: acquire
+            roles: {theme: [material]}
+            frame_categories: [information_acquisition_verb]
         - {same_category_membership: {slots: [material, product], cat: culinary_resource_or_product}}
         - slot_not_category: {slot: acquire, cat: measured_content_adjustment_verb}
         - slot_not_category: {slot: acquire, cat: initiation_quantity_verb}
@@ -33,7 +37,7 @@ templates:
       generation_where: {parameter: generation_guards}
       generation_where_examples: {parameter: generation_examples}
       emits:
-        - {fact: region_evidence, stage: opening, material: '{material}', entity: '{who}', shape: '',
+        - {fact: region_evidence, stage: opening, material: '{material}', entity: '{who}', entity_number: '{who.number}', shape: '',
             dimension: '', value: amount, unit: '{amount}', quantity: {parameter: quantity}, position: '{amount.span_start}'}
         - {fact: batch_evidence, when_bound: product, kind: resource-production-goal, entity: '{who}', measure: '{material}',
             value: 0, container: '{product}', position: '{amount.span_start}'}
@@ -44,6 +48,7 @@ templates:
       prefix: []
       reference: [{lit: of}, {slot: pool, cat: pool_pronoun}]
       actor: ''
+      actor_number: ''
       material: ''
       basis: opening
       predicates: []
@@ -67,13 +72,14 @@ templates:
       where: {parameter: guards}
       emits:
         - {fact: batch_evidence, kind: fractional-resource-use, entity: {parameter: actor},
+            entity_number: {parameter: actor_number},
             measure: {parameter: material}, value: fraction, marker: {parameter: basis},
             container: '{product}', position: '{fraction.span_start}'}
 variants:
   - {id: arithmetic/acquired-measured-resource-mass, template: acquired-measured-resource}
   - id: arithmetic/acquired-measured-resource-volume
     template: acquired-measured-resource
-    arguments: {unit_category: volume_measure, quantity: volume}
+    arguments: {unit_category: volume_measure, quantity: volume, material_category: volumetric_material}
   - id: arithmetic/acquired-measured-resource-length
     template: acquired-measured-resource
     arguments:
@@ -92,7 +98,7 @@ variants:
         before: &measured_stock_supporting_sentences
           - sentence:
               - {slot: context_actor, type: entity, common_noun_cat: resource_user, referential: true, bare: true}
-              - {slot: context_acquire, cat: acquire, finite_form: true}
+              - {slot: context_acquire, cat: itemized_acquisition_verb, finite_form: true}
               - {slot: context_amount, cat: mass_unit, counted: true, bare: true}
               - {lit: of}
               - {slot: context_material, cat: material_resource, uncounted: true, bare: true}
@@ -108,6 +114,7 @@ variants:
         - {slot: who, type: entity, common_noun_cat: resource_user, referential: true, bare: true, at_start: true}
         - {slot: use, cat: resource_usage_verb, finite_form: true}
       actor: '{who}'
+      actor_number: '{who.number}'
       guards: &fractional_use_actor_guards [{number_compatible: [who, use]}]
       predicates: [use]
       satisfaction: {use: [subject]}
@@ -129,6 +136,7 @@ variants:
         - {slot: who, type: entity, common_noun_cat: resource_user, referential: true, bare: true, at_start: true}
         - {slot: use, cat: resource_usage_verb, finite_form: true}
       actor: '{who}'
+      actor_number: '{who.number}'
       guards: [{number_compatible: [who, use]}]
       predicates: [use]
       satisfaction: {use: [subject]}
@@ -162,6 +170,7 @@ variants:
         required_fact_counts: {region_evidence: 1}
       prefix: *fractional_use_actor_prefix
       actor: '{who}'
+      actor_number: '{who.number}'
       guards: *fractional_use_actor_guards
       predicates: [use]
       satisfaction: {use: [subject]}
@@ -182,6 +191,7 @@ variants:
         required_fact_counts: {region_evidence: 1}
       prefix: *fractional_use_actor_prefix
       actor: '{who}'
+      actor_number: '{who.number}'
       guards:
         - {number_compatible: [who, use]}
         - {same_category_membership: {slots: [source, product], cat: culinary_resource_or_product}}
@@ -206,6 +216,7 @@ variants:
       context: *fractional_opening_stock_context
       prefix: *fractional_use_actor_prefix
       actor: '{who}'
+      actor_number: '{who.number}'
       guards: *fractional_use_actor_guards
       predicates: [use]
       satisfaction: {use: [subject]}
@@ -222,6 +233,7 @@ variants:
       context: *fractional_opening_stock_context
       prefix: *fractional_use_actor_prefix
       actor: '{who}'
+      actor_number: '{who.number}'
       guards: *fractional_use_actor_guards
       predicates: [use]
       satisfaction: {use: [subject]}

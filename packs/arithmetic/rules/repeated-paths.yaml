@@ -4,14 +4,14 @@ rules:
   phase: read
   match:
     sentence:
-    - {slot: site, cat: journey_destination, possessed: true, at_start: true}
+    - {slot: site, cat: journey_destination, number: singular, possessed: true, at_start: true}
     - {slot: be, cat: singular_copula}
     - {lit: on, consume_skipped: true}
-    - {slot: level, cat: vertical_level, uncounted: true, qualified: true, qualifier_cat: holder_ordinal}
+    - {slot: level, cat: vertical_level, uncounted: true, number: singular, referential: true, qualified: true, qualifier_cat: holder_ordinal}
     - {lit: ',', consume_skipped: true}
     - {lit: and, consume_skipped: true}
     - {slot: subject, cat: anaphoric_person_subject}
-    - {lit: has, consume_skipped: true}
+    - {slot: need, cat: plain_have_state, finite_form: true}
     - {lit: to, consume_skipped: true}
     - {slot: act, cat: journey_activity_verb, bare_form: true}
     - {lit: up, consume_skipped: true}
@@ -22,19 +22,22 @@ rules:
     - {slot: arrive, cat: journey_goal_verb, bare_form: true}
     - {lit: to, consume_skipped: true}
     - {slot: owner, cat: possessive_determiner}
-    - {slot: destination, cat: journey_destination, uncounted: true}
+    - {slot: destination, cat: journey_destination, uncounted: true, number: singular}
     - {lit: ., consume_skipped: true}
   where:
   - number_compatible: [site, be]
   - same_lemma: [site, destination]
+  - bound_requires_category: {bound: length, bound_cat: vertical_segment, slot: path, cat: stair_route}
+  - bound_requires_category: {bound: path, bound_cat: stair_route, slot: act, cat: pedestrian_motion}
+  - number_compatible: [subject, need]
+  references: {subject: site.owner, owner: site.owner}
   satisfies:
-    subject: [refers]
+    need: [subject]
     be: [subject]
     act: [subject]
     arrive: [subject]
-    owner: [refers]
-  consumes: [site, be, level, subject, act, length, path, arrive, owner, destination]
-  disambiguates: [site, be, level, subject, act, length, path, arrive, owner, destination]
+  consumes: [site, be, level, subject, need, act, length, path, arrive, owner, destination]
+  disambiguates: [site, be, level, subject, need, act, length, path, arrive, owner, destination]
   emits:
   - {fact: batch_evidence, kind: route-extent, entity: '{site.owner}', measure: '{length}', value: length, position: '{length.span_start}',
     container: '{path}', attribute: '{level.qualifier}', marker: '{site}', verb: '{act}', acquisition: '{subject.surface}'}

@@ -36,7 +36,7 @@ EXPECTED_PATHS = {
         (4,): ("item_seen",),
     },
     "arithmetic/anaphoric-multiplier-conjunct-many": {
-        (8,): ("item2_seen",),
+        (9,): ("item2_seen",),
     },
     "arithmetic/anaphoric-multiplier-standard-many": {
         (5,): ("direct_std_seen",),

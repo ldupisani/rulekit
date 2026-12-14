@@ -42,6 +42,11 @@ templates:
          attribution: *purchase_event}
   additional-ratio-purchase:
     parameters:
+      denominator:
+      - {slot: every, cat: frequency_quantifier}
+      - {slot: base, cat: quantity_container, counted: true, bare: true}
+      relation: incremental-ratio
+      base_value: base
       event_head:
       - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
       - opt: [{slot: delay, span: true, elapsed_time: true}]
@@ -61,18 +66,15 @@ templates:
           all_qualifiers: true
         - opt:
           - {lit: of}
-          - {slot: added_content, cat: purchase_item, uncounted: true, bare: true}
+          - {slot: added_content, cat: purchase_item, uncounted: true, bare: true, referential: true,
+             generation_all_numbers: true, bare_reference_category: mass_quantity_noun, blocks_skipped: article}
         - lit: for
           consume_skipped: true
-        - slot: every
-          cat: distributive_quantifier
-        - slot: base
-          cat: quantity_container
-          counted: true
-          bare: true
+        - {parameter: denominator}
         - opt:
           - {lit: of}
-          - {slot: base_content, cat: purchase_item, uncounted: true, bare: true}
+          - {slot: base_content, cat: purchase_item, uncounted: true, bare: true, referential: true,
+             generation_all_numbers: true, bare_reference_category: mass_quantity_noun, blocks_skipped: article}
         - slot: standard
           type: entity
           common_noun_cat: intentional_agent
@@ -84,7 +86,7 @@ templates:
           consume_skipped: true
       emits:
       - fact: batch_evidence
-        kind: incremental-ratio
+        kind: {parameter: relation}
         entity: '{who}'
         measure: '{extra}'
         value: extra
@@ -92,7 +94,7 @@ templates:
         container: '{standard}'
         attribute: '{added_content.optional}'
         marker: '{base_content.optional}'
-        per_member: base
+        per_member: {parameter: base_value}
         verb: '{buy}'
         attribution: {predicate: buy, actor: who, event_kind: stock-movement, elapsed_time: delay, elapsed_anchors: [stock-movement]}
       consumes:
@@ -111,6 +113,8 @@ templates:
       where:
       - {number_compatible: [who, buy]}
       - {number_compatible: [standard, buy2]}
+      - bound_requires_category: {bound: added_content, slot: extra, cat: retail_package_measure}
+      - bound_requires_category: {bound: base_content, slot: base, cat: retail_package_measure}
       - same_lemma:
         - extra
         - base
@@ -187,10 +191,25 @@ variants:
 - id: arithmetic/fronted-additional-ratio-acquisition
   template: additional-ratio-purchase
   arguments:
-    event_head:
+    event_head: &fronted_purchase
     - {slot: delay, span: true, elapsed_time: true, at_start: true}
     - opt: [{lit: ',', consume_skipped: true}]
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
+# A singular distributive sets the denominator to one. Only “every”
+# admits a counted group, so “each 11 boxes” cannot enter either frame.
+- id: arithmetic/additional-per-container-acquisition
+  template: additional-ratio-purchase
+  arguments: &per_container
+    denominator:
+    - {slot: every, cat: distributive_quantifier}
+    - {slot: base, cat: quantity_container, number: singular, uncounted: true, bare: true}
+    relation: incremental-unit-rate
+    base_value: 1
+- id: arithmetic/fronted-additional-per-container-acquisition
+  template: additional-ratio-purchase
+  arguments:
+    <<: *per_container
+    event_head: *fronted_purchase
 ask_variants:
 - {id: ask/purchased-container-count, template: purchased-container-question}
 - id: ask/additional-purchased-container-count

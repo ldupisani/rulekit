@@ -194,7 +194,7 @@ rules:
       type: name
       at_start: true
     - slot: get
-      cat: acquire
+      cat: allocation_receipt_verb
       finite_form: true
     - slot: amount
       cat: component_quantity_measure
@@ -202,7 +202,7 @@ rules:
       bare: true
     - lit: of
     - slot: item
-      cat: droppable_quantity_object
+      cat: ownable_quantity_object
       uncounted: true
       bare: true
     - lit: per
@@ -212,6 +212,9 @@ rules:
       bare: true
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [who, get]
+  - partitive_compatible: {measure: amount, substance: item}
   emits:
   - fact: batch_evidence
     kind: located-yield

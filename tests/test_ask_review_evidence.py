@@ -9,6 +9,7 @@ import pytest
 
 import rulekit.generation.ask_generation as ask_generation
 from rulekit.data.project import load_project
+from rulekit.generation.review_workflow import retest_saved_review
 from rulekit.generation import (
     choose_exploration_target,
     generate_ask_scenario,
@@ -197,7 +198,8 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
     population_review = "rev-bffaf53e4a534b7f"
     renamed_activity = {"rev-bc10b76aee324ad7", "rev-8564231e79984613"}
     situated_roles = {"rev-41429e3497e141a7", "rev-f8d554b6b8814ae2"}
-    changed_evidence = renamed_activity | situated_roles | {population_review}
+    measured_actors = {"rev-29034feaccd44f12", "rev-3f95fa78efea4c56"}
+    changed_evidence = renamed_activity | situated_roles | measured_actors | {population_review}
     for review_id in changed_evidence & history.keys():
         review = history[review_id]
         requested = dict(review["requested_bindings"])
@@ -205,6 +207,10 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         if review_id in renamed_activity:
             for bindings in (requested, expected["target_bindings"]):
                 bindings["engagement"] = bindings.pop("playing")
+            retest = retest_saved_review(curated, review_id)
+            assert retest["draft"]["requested_bindings"] == requested
+            assert retest["current"]["target_bindings"] == expected["target_bindings"]
+            assert retest["draft"]["verdict"] == "unclear"
         candidate = retest_candidate(
             curated, rule_id=review["target_rule"], sentence=review["sentence"],
             seed=review["seed"], requested_bindings=requested,
@@ -214,6 +220,12 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
             if review_id == population_review and fact["type"] == "Quantity" and fact["sentence"] == 0:
                 assert fact["source"] == "fold"
                 fact["source"] = "arithmetic/location-contains-population"
+            if review_id in measured_actors and (
+                fact["type"] == "RegionEvidence"
+                or fact["fields"].get("kind") == "fractional-resource-use"
+            ):
+                assert fact["fields"]["entity"] in {"mary", "cousin"}
+                fact["fields"]["entity_number"] = "singular"
             if review_id in situated_roles and fact["type"] == "Atom":
                 bindings = expected["target_bindings"]
                 fact["fields"].update(

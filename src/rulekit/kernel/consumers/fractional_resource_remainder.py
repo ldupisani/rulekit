@@ -39,8 +39,12 @@ def consume(ctx):
     remainder_seen = False
     for step in steps:
         anchors = [r for r in steps if r.entity and r.provenance.sentence == step.provenance.sentence]
-        actor = step.entity or (anchors[0].entity if len(anchors) == 1 else '')
-        if (actor != opening.entity or step.provenance.sentence <= opening.provenance.sentence
+        # A shared lemma does not transfer a group's stock to one member.
+        # An elided clause inherits the complete actor of its sole anchor.
+        actor = step if step.entity else anchors[0] if len(anchors) == 1 else None
+        if (actor is None or actor.entity != opening.entity
+                or actor.entity_number != opening.entity_number
+                or step.provenance.sentence <= opening.provenance.sentence
                 or step.provenance.assumption or not isfinite(step.value) or not 0 <= step.value <= 1
                 or step.marker not in {'opening', 'explicit-opening', 'remainder'}
                 or step.measure and step.measure != opening.material

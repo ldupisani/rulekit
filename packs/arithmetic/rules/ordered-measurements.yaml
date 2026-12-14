@@ -57,15 +57,19 @@ variants:
   template: indexed-relative-observation
   arguments:
     head:
-    - {slot: item, cat: recurring_event_source, uncounted: true, qualified: true, qualifier_cat: holder_ordinal, referential: true}
+    - {slot: item, cat: living_agent, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal, referential: true}
     - {slot: verb, cat: recurring_event_verb, finite_form: true}
     ratio:
     - {lit: at}
     - {slot: factor, type: fraction, fraction_positive: true}
+    - {lit: the, consume_skipped: true}
     - {slot: extent, cat: event_frequency_noun, uncounted: true, bare: true}
     - {lit: of}
-    standard: {slot: standard, cat: recurring_event_source, uncounted: true, qualified: true,
+    standard: {slot: standard, cat: living_agent, uncounted: true, number: singular, qualified: true,
                qualifier_cat: holder_ordinal, referential: true}
+    extra_guards:
+    - {number_compatible: [item, verb, standard]}
+    - verb_role_compatible: {verb: verb, roles: [item, standard], verb_cat: feline_vocalization_verb, role_cat: feline_source}
     kind: ordinal-event-relation
 
 rules:

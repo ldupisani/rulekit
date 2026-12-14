@@ -330,19 +330,25 @@ rules:
     match:
       sentence:
         - {lit: on}
-        - {slot: occasion, cat: excursion_noun, uncounted: true}
+        - {slot: occasion, cat: excursion_noun, uncounted: true, referential: true, number: singular}
         - {lit: to}
-        - {slot: place, cat: quantity_site_location, uncounted: true}
+        - {slot: place, cat: quantity_site_location, uncounted: true, referential: true, bare_reference_category: bare_activity_setting}
         - {lit: ',', consume_skipped: true}
         - {slot: who, type: name, at_start: false}
         - {lit: and}
-        - {slot: poss, cat: animate_possessive_determiner}
+        - {slot: poss, cat: third_person_animate_possessive_determiner}
         - {slot: peers, cat: personal_relation_role, number: plural, uncounted: true}
         - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
-        - {slot: item, cat: transferable_quantity_object, uncounted: true}
+        - {slot: item, cat: transferable_quantity_object, uncounted: true, number: plural}
         - {lit: ., consume_skipped: true}
+    references: {poss: who}
+    where:
+      - number_compatible: [peers, verb]
+      - verb_roles_compatible:
+          verb: verb
+          roles: {actor: [who], theme: [item]}
+          allow_proper_name: [who]
     satisfies:
-      poss: [refers]
       verb: [subject]
     emits:
       - {fact: quantity_event_context, entity: '{who}', measure: '{item}', verb: '{verb}', place: '{place}'}

@@ -40,6 +40,10 @@ categories:
   active_duration_adverb:
     parent: adverb
   practiced_skill: {parent: noun}
+  outset_particle: {parent: adverb}
+  phrasal_start_verb:
+    parent: initiation_quantity_verb
+    notes: These verbs accept the particle in “start out doing something”.
   skill_performance_verb:
     parent: verb
     explicit_frame_only: true
@@ -102,6 +106,8 @@ members:
   - takes
   active_duration_adverb: [actively, actually]
   practiced_skill: [juggling, writing]
+  outset_particle: [out]
+  phrasal_start_verb: [start, starts, started, starting]
   literacy_skill_verb: [read, reading, write, writing]
   juggling_skill_verb: [juggle, juggling]
   juggling_skill_unit: [object]

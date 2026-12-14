@@ -1684,9 +1684,13 @@ def _allowed_fillers(
         def value(name):
             return filler if name == token.slot else chosen.get(name)
         for target_name in {target for _, target in reference_bindings}:
-            target = value(target_name)
+            target = value(target_name.removesuffix(".owner"))
             if target is None:
                 continue
+            if target_name.endswith(".owner"):
+                if not target.owner:
+                    return False
+                target = _Filler(surface=target.owner, identity=target.owner, kind="name")
             target_form = getattr(
                 reg.lexicon.get(target.surface.casefold()),
                 "anaphoric_form",

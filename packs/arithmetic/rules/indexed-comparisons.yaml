@@ -375,27 +375,35 @@ templates:
         - {slot: number, cat: count_aggregate_noun, uncounted: true, bare: true}
         - {lit: of, consume_skipped: true}
       selections: [number]
+      preferences:
+        - bound_requires_category: {bound: number, slot: number, cat: countable_aggregate_noun}
+        - &completed_count {bound_requires_category: {bound: act, slot: act, cat: repetition_completion_verb}}
+      examples:
+        - "Nora completed half the quantity of laps as Iris during the last round."
+        - "Nora jumped half the number of times as Iris during the last round."
     rule:
+      generation_where: {parameter: preferences}
+      generation_where_examples: {parameter: examples}
       phase: read
       match:
         sentence:
         - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
         - opt:
-          - {slot: get, cat: acquire, finite_form: true}
+          - {slot: get, cat: condition_transition_verb, finite_form: true}
           - {slot: condition, cat: performance_condition_attribute}
           - {lit: and, consume_skipped: true}
         - opt: [{lit: only, consume_skipped: true}]
         - {slot: act, cat: repetition_performance_verb, finite_form: true}
-        - {slot: fraction, type: fraction}
+        - {slot: fraction, type: fraction, generation_positive_fraction: true}
         - {parameter: comparison}
         - *performance_item
         - {lit: as, consume_skipped: true}
         - {slot: standard, type: entity, common_noun_cat: intentional_agent, referential: true}
         - {slot: scope, cat: temporal_interval_preposition}
-        - {slot: period, cat: repeating_event, uncounted: true, qualified: true}
+        - {slot: period, cat: repeating_event, uncounted: true, qualified: true, referential: true}
         - {lit: '.', consume_skipped: true}
       where:
-      - {number_compatible: [who, act]}
+      - {number_compatible: [who, act, get]}
       - {distinct: [who, standard]}
       emits:
       - {fact: batch_evidence, kind: indexed-relation, entity: '{who}', measure: '{item}', value: 0,
@@ -439,3 +447,5 @@ variants:
   arguments:
     comparison: [{lit: as}, {lit: many}]
     selections: []
+    preferences: [*completed_count]
+    examples: ["Nora jumped half as many times as Iris during the last round."]

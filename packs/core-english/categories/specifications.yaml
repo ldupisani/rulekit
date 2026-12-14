@@ -92,6 +92,8 @@ members:
   - uses
   specification_application_verb:
   - use
+  - used
+  - followed
   - uses
   - follow
   - follows

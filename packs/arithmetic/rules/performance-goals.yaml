@@ -52,7 +52,7 @@ rules:
     sentence:
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
     - {slot: start, cat: initiation_quantity_verb, finite_form: true}
-    - opt: [{lit: out}]
+    - opt: [{slot: particle, cat: outset_particle}]
     - {slot: act, cat: skill_performance_verb, present_participle: true}
     - {slot: item, cat: skill_performance_unit, counted: true, bare: true}
     - {lit: and}
@@ -60,7 +60,19 @@ rules:
     - {lit: for}
     - {slot: span, cat: duration_measure, counted: true, bare: true}
     - {lit: '.', consume_skipped: true}
-  where: [{number_compatible: [who, start]}, {number_compatible: [who, practice]}]
+  generation_where:
+  - same_category_membership: {slots: [start, practice], cat: past_tense_clause_verb}
+  - bound_requires_category: {bound: who, slot: who, cat: person, allow_proper_name: true}
+  generation_where_examples: ["The school began writing 2 stories and practices for 4 days."]
+  where:
+  - number_compatible: [who, start]
+  - number_compatible: [who, practice]
+  - bound_requires_category: {bound: particle, slot: start, cat: phrasal_start_verb}
+  - verb_roles_compatible:
+      verb: act
+      roles: {theme: [item]}
+      frame_categories: [skill_performance_verb]
+      require_declared_frame: true
   disambiguates: [act, practice]
   consumes: [start, act, item, practice, span]
   satisfies: {start: [subject], act: [subject, dobj], practice: [subject]}

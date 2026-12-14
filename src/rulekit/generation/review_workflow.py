@@ -14,6 +14,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..data.project import Project
+from ..data.schemas import declared_match_tokens
 from ..kernel.model import _jsonable
 from .ask_generation import _answer_json
 from .candidate import (
@@ -27,6 +28,7 @@ from .reviews import (
     ResultJudgment,
     ReviewRecord,
     _read_reviewed_ask,
+    _reviewed_facts_match,
     append_review,
     read_review_history,
 )
@@ -59,6 +61,52 @@ def saved_review(project: Project, review_id: str) -> dict:
         if review["id"] == review_id:
             return review
     raise KeyError(review_id)
+
+
+def _retest_premise(project: Project, review: dict, **args):
+    """Recover one obsolete slot name for a fresh draft, never for coverage.
+
+    An unpinned retry alone is not evidence of equivalence. All original
+    surfaces must round-trip with the new key, and the recorded bindings,
+    facts and co-firing rules must still agree.
+    """
+    requested = dict(review.get("requested_bindings") or {})
+    original = retest_candidate(project, **args, requested_bindings=requested)
+    evidence = review.get("premise_evidence")
+    if (original.target_status != "absent" or not requested or not evidence
+            or args["lexical_relaxations"]):
+        return original, requested
+    rule = next((r for r in project.registry.rules if r.id == args["rule_id"]), None)
+    if rule is None:
+        return original, requested
+    declared = declared_match_tokens(rule.match)
+    saved = evidence["target_bindings"]
+    obsolete = set(saved) - declared.keys()
+    if len(obsolete) != 1 or obsolete != requested.keys() - declared.keys():
+        return original, requested
+    old = obsolete.pop()
+    renamed = dict(requested)
+    surface = renamed.pop(old)
+    # Look at realized slots, since a rule can declare other optional
+    # slots that did not occur in this example. This probe cannot be saved.
+    probe = retest_candidate(project, **args, requested_bindings=renamed)
+    added = set(probe.target_bindings) - saved.keys()
+    if len(added) != 1 or not added.isdisjoint(requested):
+        return original, requested
+    new = added.pop()
+    renamed[new] = surface
+    expected = dict(saved)
+    expected[new] = expected.pop(old)
+    retry = retest_candidate(project, **args, requested_bindings=renamed)
+    actual = retry.to_json()
+    if (retry.target_status == evidence["target_status"]
+            and retry.target_status in {"matched", "shadowed"}
+            and actual["target_bindings"] == expected
+            and actual["actual_rule_ids"] == evidence["actual_rule_ids"]
+            and not actual["collisions"] and not actual["deficiencies"]
+            and _reviewed_facts_match(actual["facts"], evidence["facts"])):
+        return retry, renamed
+    return original, requested
 
 
 def retest_saved_review(project: Project, review_id: str) -> dict:
@@ -136,13 +184,12 @@ def retest_saved_review(project: Project, review_id: str) -> dict:
             context_after=tuple(review.get("context_after") or []),
         )
         if review.get("target_rule"):
-            candidate = retest_candidate(
-                project,
+            candidate, draft["requested_bindings"] = _retest_premise(
+                project, review,
                 **args,
                 rule_id=review["target_rule"],
                 origin=review.get("origin") or "generated",
                 generation_mode=review.get("generation_mode") or "strict",
-                requested_bindings=review.get("requested_bindings") or {},
                 lexical_relaxations=tuple(
                     LexicalRelaxation(**v)
                     for v in review.get("lexical_relaxations") or []

@@ -26,10 +26,20 @@ rules:
     - {slot: factor, type: multiplier}
     - {lit: as, consume_skipped: true}
     - {lit: many, consume_skipped: true}
-    - {slot: goods, cat: graded_product, uncounted: true, qualified: true, qualifier_cat: size_attribute}
+    - {slot: goods, cat: graded_product, uncounted: true, number: plural, qualified: true, qualifier_cat: size_attribute}
     - {lit: as, consume_skipped: true}
-    - {slot: base, cat: graded_product, uncounted: true, qualified: true, qualifier_cat: size_attribute}
+    - {slot: base, cat: graded_product, uncounted: true, number: plural, qualified: true, qualifier_cat: size_attribute}
     - {lit: ., consume_skipped: true}
+  where:
+  - number_compatible: [who, act]
+  - same_lemma: [goods, base]
+  - distinct_measure: [goods, base]
+  # A production verb can describe a model of its referent. Specialized
+  # cultivation and writing verbs still require their declared themes.
+  - verb_roles_compatible:
+      verb: act
+      roles: {theme: [goods, base]}
+      frame_categories: [cultivation_quantity_verb, written_production_verb]
   satisfies: {act: [subject]}
   consumes: [who, act, factor, goods, base]
   emits:

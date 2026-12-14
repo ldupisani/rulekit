@@ -435,6 +435,10 @@ def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
         # a merged noun's head lemma, so it otherwise also admits the bare
         # head. Require the independently represented qualifier.
         return False
+    if (token.counted or token.type == "counted") and unit.features.get("value") == 1:
+        entry = reg.lexicon.get(_lemma_of(unit))
+        if entry is not None and entry.number == "plural":
+            return False
     if token.attributive_counted and not (
         unit.sense() == "noun"
         and unit.features.get("value_kind") == "attributive_count"
@@ -818,6 +822,8 @@ def _referential_slot_ok(
     fold = predecessor.features.get("fold", "")
     return (
         predecessor.sense() == "article"
+        or (token.type == "entity" and predecessor.sense() == "name"
+            and reg.word_in_category(lemma, "quantity_site_location"))
         or reg.word_in_category(fold, "possessive_determiner")
     )
 

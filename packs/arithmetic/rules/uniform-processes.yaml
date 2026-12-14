@@ -29,8 +29,11 @@ rules:
     question_assumption: true
     generation: contextual
     # Generate a whole that can also be named in the preceding part duration.
-    generation_where_examples: ["Mira can eat the rest of the pizza at the same pace."]
+    generation_where_examples:
+      - "Mira can eat the rest of the pizza at the same pace."
+      - "Cato can finish the rest of my task at the same pace."
     generation_where:
+      - unbound: [owner]
       - bound_requires_category: {bound: whole, slot: whole, cat: partitioned_process}
     generation_context:
       before:
@@ -56,7 +59,7 @@ rules:
         - opt: [{slot: owner, cat: possessive_determiner}]
         - {slot: whole, cat: partitioned_activity_whole, uncounted: true, referential: true}
         - {lit: at}
-        - {slot: rate, cat: continuation_rate_noun, uncounted: true, referential: true, qualified: true, qualifier_cat: rate_continuity_attribute, all_qualifiers: true}
+        - {slot: rate, cat: continuation_rate_noun, uncounted: true, number: singular, referential: true, qualified: true, qualifier_cat: rate_continuity_attribute, all_qualifiers: true}
         - {lit: '.', consume_skipped: true}
     where:
       - verb_roles_compatible:

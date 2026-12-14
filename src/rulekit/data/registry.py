@@ -1802,6 +1802,8 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                                 f"rule {rule.id!r} uses `common_noun_cat` "
                                 f"with non-noun category {common_noun_cat!r}"
                             )
+                    if tok.generation_qualifier_cat and tok.generation_qualifier_cat not in valid_gates:
+                        raise CompileError(f"unknown generation qualifier {tok.generation_qualifier_cat!r}")
                     qualifier_cat = getattr(tok, "qualifier_cat", None)
                     if qualifier_cat and qualifier_cat not in valid_gates:
                         raise CompileError(
@@ -2411,7 +2413,8 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                 if need in rule.satisfies.get(source, ()):
                     raise CompileError(f"rule {rule.id!r}: a bound need cannot also use pattern satisfaction")
         for source, target in rule.references.items():
-            for slot_name in (source, target):
+            nominal = target.removesuffix(".owner")
+            for slot_name in (source, nominal):
                 token = slots.get(slot_name)
                 if token is None or token.span:
                     raise CompileError(
@@ -2420,8 +2423,10 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                     )
             if _slot_root(slots[source]) not in {"pronoun", "name", "proper_name", "entity"}:
                 raise CompileError(f"rule {rule.id!r} reference source {source!r} is not referential")
-            target_root = _slot_root(slots[target])
-            resolved_pronoun = target_root == "pronoun" and slots[target].referential
+            if nominal != target and not slots[nominal].possessed:
+                raise CompileError(f"rule {rule.id!r} owner target needs a possessed slot {nominal!r}")
+            target_root = _slot_root(slots[nominal])
+            resolved_pronoun = target_root == "pronoun" and slots[nominal].referential
             if target_root not in {"noun", "name", "proper_name", "entity"} and not resolved_pronoun:
                 raise CompileError(f"rule {rule.id!r} reference target {target!r} is not nominal")
         for slot_name in rule.satisfies:

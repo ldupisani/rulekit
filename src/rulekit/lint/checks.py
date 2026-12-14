@@ -283,12 +283,17 @@ def _has_distinct_guard(rule, a: str, b: str) -> bool:
 def _excluded_preferences(rule: PatternRule, reg: Registry, text: str) -> set[int]:
     """Return the lexical filters that would exclude this clean reader match."""
     result = solve(text, reg, tracing=False)
-    if (
-        result.document is None or len(result.premises) != 1
-        or result.question is not None or result.deficiencies()
-    ):
+    # A contextual example may use its declared supporting sentences.
+    # Only the target position can provide evidence for this preference.
+    index = 0
+    if len(result.premises) != 1:
+        context = rule.generation_context
+        if context is None or len(result.premises) != 1 + len(context.before) + len(context.after):
+            return set()
+        index = len(context.before)
+    if result.document is None or result.question is not None or result.deficiencies():
         return set()
-    reading = result.premises[0]
+    reading = result.premises[index]
     excluded = set()
     for hit in result.document.rule_results.get(reading.sentence_index, ()):
         if hit.match.rule.id != rule.id or not hit.facts:
@@ -300,9 +305,20 @@ def _excluded_preferences(rule: PatternRule, reg: Registry, text: str) -> set[in
         if slots is None:
             continue
         for i, predicate in enumerate(rule.generation_where, start=1):
-            # An absent complement is a structural difference, not a choice of word.
+            # A preference needs a real contrast in the reader. Missing
+            # optional material cannot witness a lexical choice.
             gate = predicate.bound_requires_category
-            if gate is None or gate.slot not in slots:
+            agreement = predicate.same_category_membership
+            if gate is not None:
+                if gate.slot not in slots:
+                    continue
+            elif agreement is not None:
+                if not all(name in slots for name in agreement.slots):
+                    continue
+            elif predicate.same_lemma:
+                if not all(name in slots for name in predicate.same_lemma):
+                    continue
+            elif not predicate.unbound or not any(name in slots for name in predicate.unbound):
                 continue
             probe = rule.model_copy(update={"where": [predicate]})
             if not _check_where(probe, slots, reading, reg):
@@ -320,7 +336,7 @@ def _generation_drift(rule: PatternRule, reg: Registry) -> list[Finding]:
             findings.append(Finding(
                 "error", "generation-where-drift",
                 f"{rule.id} generation_where_examples #{index} must be a clean reader "
-                "match excluded by a generation-only category preference",
+                "match excluded by a generation-only preference",
             ))
         covered.update(excluded)
     missing = set(range(1, len(rule.generation_where) + 1)) - covered

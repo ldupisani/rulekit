@@ -43,6 +43,7 @@ categories:
     parent: noun
   indexed_activity_modifier:
     parent: noun
+  condition_transition_verb: {parent: verb}
   performance_condition_attribute:
     parent: adjective
   repetition_alias_unit:
@@ -115,6 +116,7 @@ members:
   - skipping
   - running
   - swimming
+  condition_transition_verb: [get, gets, got, feel, feels, felt]
   performance_condition_attribute:
   - tired
   - sick

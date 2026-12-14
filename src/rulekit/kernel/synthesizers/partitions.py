@@ -233,8 +233,8 @@ def _rest_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> list[Fac
 def _partition_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> list[Fact]:
     """'Ten of THEM are yellow' — the plural pronoun denotes the unique
     prior collection; resolved by the same unique-pool-in-play principle
-    fraction-of-pronoun uses (never document-level pronoun binding, which
-    deliberately excludes plural pronouns). Ambiguous or absent context
+    fraction-of-pronoun uses. Discourse can ground the pronoun for a
+    reading, but the arithmetic still needs its own unique pool. Ambiguous or absent context
     (zero or more than one distinct measure known before this sentence)
     leaves it unresolved — the guard declines rather than guess.
 
@@ -278,12 +278,9 @@ def _partition_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
     known_measures = _known_collection_measures(store)
 
     def _candidate_measure(sentence: int) -> str | None:
-        # "Ten of THEM" — a PLURAL pronoun, deliberately routed around _bind_discourse
-        # (which refuses plurals, because group referents are unbuilt) and resolved by
-        # unique-pool-in-play instead. This is precisely the site deixis.md phase 5 is
-        # aimed at. The old `next(iter(candidates))` was safe ONLY because it was gated
-        # on len == 1; deixis.resolve sorts first, so the set's iteration order can
-        # never decide a binding even once a real metric lands.
+        # "Ten of THEM" retains the pronoun here even when discourse
+        # identifies its referent. Arithmetic still needs a unique pool
+        # and, for a fractional share, its explicit size.
         return _resolve_collection_measure(
             store,
             sentence,

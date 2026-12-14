@@ -2,6 +2,7 @@ format: rulekit/categories@1
 categories:
   area_excess_comparative: {parent: comparative}
   area_comparison_holder: {parent: noun}
+  volumetric_material: {parent: noun, includes: [volume_partitive_substance]}
   graded_product: {parent: noun, includes: [fabrication_product, depictable_noun]}
   fabrication_input_unit: {parent: noun}
   formed_depiction: {parent: noun}
@@ -126,6 +127,7 @@ categories:
     includes: [cause_noun]
     notes: Physical causes of measured container content loss, combining general hazard causes with mechanical fittings.
 members:
+  volumetric_material: [foam]
   container_loss_cause: [pump, valve]
   bulk_goods_container: [can, drum, pack, package, packet, sack]
   area_excess_comparative: [larger, bigger]

@@ -63,6 +63,8 @@ categories:
     explicit_frame_only: true
   allocation_receipt_verb:
     parent: verb
+  container_entry_verb:
+    parent: allocation_transfer_verb
   allocation_target_preposition:
     parent: preposition
   container_allocation_preposition:
@@ -83,9 +85,9 @@ categories:
   opening_state_adverb:
     parent: adverb
   material_allocation_verb:
-    parent: allocation_transfer_verb
+    parent: container_entry_verb
   container_placement_verb:
-    parent: allocation_transfer_verb
+    parent: container_entry_verb
     explicit_frame_only: true
     selectional_roles: {recipient: allocation_storage}
     notes: Placement/loading verbs that put items inside a container ('placed in/into'), not transferred 'to' a person.
@@ -115,9 +117,11 @@ categories:
   mass_outcome_predicate:
     parent: measured_outcome_predicate
     selectional_roles: {theme: mass_unit}
+  definite_only_qualifier: {parent: adjective}
   equal_amount_attribute:
     parent: adjective
 members:
+  definite_only_qualifier: [same]
   container_fit_verb: [fit, fits]
   recipient_giving_action: [give, gives, gave]
   feeding_action: [feed, feeds, fed]
@@ -175,6 +179,7 @@ members:
   - got
   - received
   - receives
+  container_entry_verb: [divide, divides, divided, distribute, distributes, distributed, transfer, transfers, transferred, route, routes, routed]
   allocation_target_preposition:
   - to
   - among
