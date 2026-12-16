@@ -12,6 +12,7 @@ from pathlib import Path
 from ..data.registry import Registry
 from ..data.schemas import PatternRule
 from ..kernel.engine import solve
+from ..kernel.model import Reading, Unit
 from ..kernel.patterns import SKIPPABLE_SENSES, _check_where, is_finite_verb_form
 from ..kernel.reference_bindings import construction_references, project_references
 from .blast_radius import _rule_gates
@@ -280,17 +281,29 @@ def _has_distinct_guard(rule, a: str, b: str) -> bool:
     return False
 
 
+def _refers_to_prior_sentence(slot: object, prior: Reading) -> bool:
+    return isinstance(slot, Unit) and any(
+        obligation.need == "refers" and obligation.target in prior.units
+        for obligation in slot.obligations()
+    )
+
+
 def _excluded_preferences(rule: PatternRule, reg: Registry, text: str) -> set[int]:
     """Return the lexical filters that would exclude this clean reader match."""
     result = solve(text, reg, tracing=False)
-    # A contextual example may use its declared supporting sentences.
-    # Only the target position can provide evidence for this preference.
+    # A standalone generator can omit an anaphor that the reader accepts
+    # with a preceding antecedent. Only that reference can use this witness.
     index = 0
+    prior = None
     if len(result.premises) != 1:
         context = rule.generation_context
-        if context is None or len(result.premises) != 1 + len(context.before) + len(context.after):
+        if context is None and len(result.premises) == 2 and rule.generation == "premise":
+            prior = result.premises[0]
+            index = 1
+        elif context and len(result.premises) == 1 + len(context.before) + len(context.after):
+            index = len(context.before)
+        else:
             return set()
-        index = len(context.before)
     if result.document is None or result.question is not None or result.deficiencies():
         return set()
     reading = result.premises[index]
@@ -305,6 +318,10 @@ def _excluded_preferences(rule: PatternRule, reg: Registry, text: str) -> set[in
         if slots is None:
             continue
         for i, predicate in enumerate(rule.generation_where, start=1):
+            if prior is not None and not any(
+                _refers_to_prior_sentence(slots.get(name), prior) for name in predicate.unbound or ()
+            ):
+                continue
             # A preference needs a real contrast in the reader. Missing
             # optional material cannot witness a lexical choice.
             gate = predicate.bound_requires_category

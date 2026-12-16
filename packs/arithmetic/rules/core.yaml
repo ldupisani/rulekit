@@ -529,6 +529,18 @@ rules:
       the existing fuller rules remain their sole owners. The possession-state
       requirement is intentional: "Mary buys 5 more apples" describes a
       change to Mary's own quantity, not an omitted comparison with Tom.
+    # In isolation prefer ordinary holdings without an unattached modifier.
+    # The reader still accepts unfamiliar pairs and checks any declared
+    # measure–holder relationship.
+    generation_where:
+      - bound_requires_category: {bound: who, slot: who, cat: intentional_agent, allow_proper_name: true}
+      - bound_requires_category: {bound: item, slot: item, cat: holding_comparison_item}
+      - bound_requires_category: {bound: dir, slot: dir, cat: count_quantity_delta}
+      - unbound: [pp_prep]
+    generation_where_examples:
+      - "The basket had 3 more apples."
+      - "Nora had 1 less hour."
+      - "Mary has 5 more books about the topic."
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true}

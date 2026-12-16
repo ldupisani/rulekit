@@ -7,7 +7,7 @@ a seed starts choosing different vocabulary or a review is later closed.
 import pytest
 
 from rulekit.data.project import load_project
-from rulekit.generation import generate_candidate
+from rulekit.generation import GenerationError, generate_candidate
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import BatchEvidence, Quantity
 
@@ -312,7 +312,7 @@ def test_alternate_licensed_constructions(project, rule, text):
     "partition-attribute", "partition-attribute-fraction",
     "partition-membership", "partition-membership-fraction",
     "fractional-resource-use", "fractional-resource-named-use", "unchanged-rate-continuation",
-    "process-part-duration", "recipient-content-each", "sequential-percent-remainder-partition-prefix",
+    "process-part-duration", "recipient-content-each", "occupation-tenure", "sequential-percent-remainder-partition-prefix",
     "indexed-fractional-performance-comparison", "acquired-batch-counted-categorize",
 ])
 def test_standalone_generation_respects_context_and_form(project, rule):
@@ -368,6 +368,42 @@ def test_context_supports_the_reviewed_tenure_and_elided_comparison(project):
         "Nora had 3 apples. Iris had 1 fewer apple. How many apples did Iris have?",
         project.registry,
     ).value == 2
+
+
+@pytest.mark.parametrize("text,owner,qualifiers,role,duration", [
+    ("Nora has a team. Her team member was a contestant for 8 hours.", "nora", ("team",), "contestant", 8),
+    ("Mary had a sister. Her sister was a nurse for 3 years.", "mary", (), "nurse", 3),
+])
+def test_occupation_tenure_preserves_contextual_subjects(project, text, owner, qualifiers, role, duration):
+    result = solve(text, project.registry)
+    assert not result.deficiencies()
+    fact, = (f for f in result.store.by_kind(BatchEvidence) if f.provenance.source == "arithmetic/occupation-tenure")
+    assert fact.entity_ref.owner.head == owner
+    assert fact.entity_ref.qualifiers == qualifiers
+    assert (fact.attribute, fact.value) == (role, duration)
+
+
+def test_occupation_tenure_does_not_guess_between_owners(project):
+    result = solve("Nora had 3 books. Mary had 2 books. Her sister was a nurse for 2 years.", project.registry)
+    assert any("refers" in gap for gap in result.deficiencies())
+
+
+def test_occupation_tenure_singular_role_requires_one_person(project):
+    rule = "arithmetic/occupation-tenure"
+    assert rule in matched(solve("The teacher was a hunter for 19 weeks.", project.registry))
+    assert rule not in matched(solve("The teachers were a hunter for 19 weeks.", project.registry))
+
+
+@pytest.mark.parametrize("bindings,reason", [
+    ({"locked_bindings": {"owner": "her", "who": "member", "act": "was", "role": "contestant", "amount": "8 hours"}},
+     "owner.*unbound"),
+    ({"locked_bindings": {"owner": "his", "who": "sister"}}, "owner.*unbound"),
+    ({"identity_bindings": {"who": "member"}}, "no filler for who"),
+])
+def test_standalone_occupation_tenure_rejects_unanchored_bindings(project, bindings, reason):
+    with pytest.raises(GenerationError, match=reason):
+        generate_candidate(project, rule_id="arithmetic/occupation-tenure", generation_mode="strict",
+                           seed=161220301, **bindings)
 
 
 @pytest.mark.parametrize("target,text,substance,incompatible", [

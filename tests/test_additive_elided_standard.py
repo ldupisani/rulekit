@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from rulekit.data.project import load_project
-from rulekit.generation import generate_candidate
+from rulekit.generation import GenerationError, generate_candidate
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import AnchorQuantity, Quantity, Relation
 
@@ -95,6 +95,39 @@ def test_fewer_uses_the_same_elided_antecedent_path(registry) -> None:
 
     assert result.answer.value == 3
     assert FULLY_ELIDED_RULE in _matched_rules(result)
+
+
+def test_unfamiliar_holding_is_readable_without_inventing_a_standard(registry):
+    result = solve("The cable had 1 fewer pogo.", registry)
+    assert STATED_MEASURE_RULE in _matched_rules(result, sentence=0)
+    relation, = result.store.by_kind(Relation)
+    assert (relation.subject, relation.measure, relation.offset) == ("cable", "pogo", -1)
+    assert relation.standard == "$elided:standard$"
+    assert not _derived_quantities(result)
+
+
+@pytest.mark.parametrize("holder,item", [
+    ("cable", "pogo"), ("cable", "apple"), ("teacher", "pogo"),
+])
+def test_standalone_holding_needs_both_a_holder_and_a_countable_item(holder, item):
+    with pytest.raises(GenerationError, match="no filler"):
+        generate_candidate(
+            load_project(CURATED), rule_id=STATED_MEASURE_RULE, seed=161220303,
+            generation_mode="strict", identity_bindings={"who": holder, "item": item},
+        )
+
+
+@pytest.mark.parametrize("holder,item", [
+    ("mary", "apple"), ("teacher", "book"), ("teacher", "student"),
+])
+def test_generated_holdings_keep_possessions_and_associated_populations(holder, item):
+    candidate = generate_candidate(
+        load_project(CURATED), rule_id=STATED_MEASURE_RULE, seed=13,
+        generation_mode="strict", identity_bindings={"who": holder, "item": item},
+    )
+    assert candidate.target_status == "matched"
+    assert candidate.clean_reading and not candidate.deficiencies
+    assert "pp_prep" not in candidate.requested_bindings
 
 
 def test_negative_elided_result_declines(registry) -> None:

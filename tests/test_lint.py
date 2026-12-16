@@ -780,3 +780,22 @@ def test_generation_preferences_require_clean_reader_evidence_for_each_filter():
         "generation_where_examples": [mixed, books],
     })
     assert any(f.code == "generation-where-drift" for f in _generation_drift(structural, reg))
+
+
+def test_standalone_preference_evidence_requires_a_link_to_the_prior_sentence():
+    from rulekit.data.project import load_project
+    from rulekit.lint.checks import _excluded_preferences
+
+    reg = load_project(REPO / "projects" / "curated").registry
+    rule = next(r for r in reg.rules if r.id == "arithmetic/occupation-tenure")
+    prior = "Nora has a team. "
+    owned = "Her team member was a contestant for 8 hours."
+    definite = "The team member was a contestant for 8 hours."
+
+    # The antecedent can justify omitting the owner only. The separate
+    # preference for a different subject needs its own standalone example.
+    assert _excluded_preferences(rule, reg, prior + owned) == {1}
+    assert _excluded_preferences(rule, reg, definite) == {2}
+    assert not _excluded_preferences(rule, reg, prior + definite)
+    assert not _excluded_preferences(rule, reg, owned)
+    assert not _excluded_preferences(rule, reg, prior + owned + " " + definite)

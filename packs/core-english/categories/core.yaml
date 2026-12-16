@@ -1105,6 +1105,14 @@ categories:
   teaching_quantity_object:
     parent: noun
     notes: Counted people or subjects that can ordinarily be taught.
+  holding_comparison_item:
+    parent: noun
+    includes: [tangible_ownable_object, student_quantity_measure]
+    notes: >
+      Counts for standalone comparisons of what someone has. A person
+      or organisation can have possessions or an associated student
+      population. The student relationship still requires a compatible
+      holder and does not license literal ownership.
   ownable_quantity_object:
     parent: noun
     includes: [vehicle, musical_instrument]

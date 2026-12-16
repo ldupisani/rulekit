@@ -856,8 +856,10 @@ Supply invented examples in `generation_where_examples`. Lint checks that
 each example has a clean reading, produces facts from the target rule and
 demonstrates at least one preference that would exclude it. Every preference
 needs evidence. A contextual rule may include the declared number of
-supporting sentences around its target. Only the target position can
-demonstrate the preference.
+supporting sentences around its target. For a standalone rule, an example
+may include one preceding sentence to demonstrate an `unbound` preference
+if the reader resolves the omitted slot's reference to that sentence.
+Only the target position can demonstrate the preference.
 
 ### Asks and evidence
 
