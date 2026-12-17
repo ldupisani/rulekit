@@ -2895,10 +2895,28 @@ rules:
 
   - id: arithmetic/anaphoric-multiplier-standard-as-much
     phase: read
+    generation: contextual
+    generation_context:
+      before:
+        - sentence:
+            - {slot: earlier_holder, type: name}
+            - {slot: earlier_action, cat: spend_verb, finite_form: true}
+            - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1}
+          where:
+            - number_compatible: [earlier_holder, earlier_action]
+      target_identity_links: {earlier_action: verb}
+      target_category_membership_links:
+        - {context_slot: earlier_action, target_slot: verb, cat: past_tense_clause_verb}
+      required_fact_counts: {quantity: 2, relation: 1}
+    generation_where:
+      - bound_requires_category: {bound: who, slot: who, cat: person, allow_proper_name: true}
+      - bound_requires_category: {bound: verb, slot: verb, cat: spend_verb}
+    generation_where_examples:
+      - "Mary drank 4 liters. The dog drank twice as much."
     description: >
-      The item-elided "twice as much" form. It points back to the unique
-      earlier quantity, but only when no explicit measure or comparison
-      standard follows. The two optional slots are continuation sentinels:
+      The item-elided "twice as much" form requires one earlier amount
+      for the same action or holding. Ordinary object counts belong to
+      "as many". The two optional slots are continuation sentinels:
       if either binds, this short anaphoric rule declines and leaves the
       complete comparison to its owning rule.
     match:
@@ -2932,6 +2950,8 @@ rules:
         offset: 0.0
         verb: "{verb}"
         subject_label: "{who.label}"
+        anaphor_measure_category: comparable_amount_measure
+        anaphor_same_action: true
 
   - id: arithmetic/anaphoric-multiplier-standard-many
     phase: read
@@ -3910,36 +3930,146 @@ rules:
   - id: arithmetic/group-total-of
     phase: read
     description: >
-      "...a total of 160 toys" / "...a total of 35 floors" (mining
-      candidate sum-constraint-relations) — a stated SUM across the
-      entities the passage names, wherever in the sentence the framing
-      falls: matching scans every starting position, so this fires
-      identically for "Together they have a total of X", "A and B have
-      been VERBing for a total of X", and "WHO will VERB a total of X"
-      without needing to parse the varying subject/tense that precedes
-      it — only the "a total of N ITEM" tail itself is the sum-constraint
-      marker. Distinct from arithmetic/existential-premise-total's bare
-      "there are N X <aggregate>" existential (no 'total of' framing at
-      all, and the aggregate marker trails the noun rather than fronts
-      it): the two match disjoint literal skeletons and never tie.
+      A standalone total or a definite pair's combined holding. Anchor
+      the whole clause so omitting the optional pair cannot erase a named
+      holder. A shared holding needs an identified pair before use.
+    sentence_initial: true
+    generation: contextual
+    generation_context: &comparison_context
+      before:
+        - sentence:
+            - {slot: first_person, type: name}
+            - {slot: comparison_verb, cat: possession_state, finite_form: true}
+            - {slot: ratio, type: nonunit_multiplier}
+            - {lit: as}
+            - {lit: many}
+            - {slot: things, type: plural}
+            - {lit: as}
+            - {slot: second_person, type: name}
+          where:
+            - distinct: [first_person, second_person]
+            - number_compatible: [first_person, comparison_verb]
+            - slot_not_category: {slot: ratio, cat: predeterminer_multiplier}
+      target_identity_links: {things: item, comparison_verb: verb}
+      target_category_membership_links:
+        - {context_slot: comparison_verb, target_slot: verb, cat: past_tense_clause_verb}
+      required_fact_counts: {relation: 1, group_total: 1, quantity: 2}
+      positive_integral_quantities: true
+    generation_where: &generate_holding_total
+      - bound_requires_category: {bound: item, slot: item, cat: tangible_ownable_object}
+    generation_where_examples:
+      - Mary has twice as many cars as John. The pair has a total of 6 cars.
     match:
       sentence:
-        - {lit: a, consume_skipped: true}
         - opt:
+            - {lit: the, consume_skipped: true}
+            - {slot: group, cat: discourse_pair_noun, uncounted: true, number: singular}
+            - {slot: verb, cat: possession_state, finite_form: true}
+          generation_include: true
+        - &total_article {lit: a, consume_skipped: true}
+        - &combined
+          opt:
             - {lit: combined}
-        - {lit: total}
-        - {lit: of}
-        - {slot: item, type: counted}
+        - &total_head {lit: total}
+        - &total_of {lit: of}
+        - &total_item {slot: item, type: counted, bare: true}
+        - &total_end {lit: ".", consume_skipped: true}
+    where: &total_conditions
+      - number_compatible: [group, verb]
+      - absent: {cat: negation}
+      - absent: {cat: holder_prefix_order}
+    consumes: [item]
+    emits: &referential_total
+      - fact: group_total
+        measure: "{item}"
+        value: "item"
+        scope: "{group.optional}"
+        members: "{group.group_members}"
+        verb: have
+
+  - id: arithmetic/pronominal-group-total-of
+    phase: read
+    description: >
+      A plural subject refers to an established group. A fronted totality
+      marker can emphasize that the holding is shared.
+    sentence_initial: true
+    generation: contextual
+    generation_context: *comparison_context
+    generation_where: *generate_holding_total
+    generation_where_examples:
+      - Mary has twice as many cars as John. They have a total of 6 cars.
+    match:
+      sentence:
+        - opt:
+            - {slot: marker, cat: fronted_group_total_marker}
+        - {slot: group, cat: discourse_subject_group_pronoun}
+        - {slot: verb, cat: possession_state, finite_form: true}
+        - *total_article
+        - *combined
+        - *total_head
+        - *total_of
+        - *total_item
+        - *total_end
+    where: *total_conditions
+    consumes: [item]
+    emits: *referential_total
+
+  - id: arithmetic/coordinated-group-total-of
+    phase: read
+    description: >
+      A coordinated holding states the members of its total explicitly.
+      The sum can only constrain a comparison between those same holders.
+    match:
+      sentence:
+        - {slot: holders, span: true, enumeration_cat: name, enumeration_min_members: 2, at_start: true, generation_name_pair: true}
+        - {slot: verb, cat: coordinated_possession_state, finite_form: true}
+        - *total_article
+        - *combined
+        - *total_head
+        - *total_of
+        - *total_item
+        - *total_end
     where:
       - absent: {cat: negation}
-      # The initial holders' subtotal does not cover the entire population.
       - absent: {cat: holder_prefix_order}
+    generation_where: *generate_holding_total
+    generation_where_examples:
+      - Mary and John have a total of 6 cars.
+    satisfies: {verb: [subject]}
     consumes: [item]
     emits:
       - fact: group_total
         measure: "{item}"
         value: "item"
-        verb: have
+        scope: "{holders}"
+        members: "{holders.members}"
+        verb: "{verb}"
+
+  - id: arithmetic/individual-total-of
+    phase: read
+    description: >
+      A named holder's own total is a single quantity. The modifier
+      "combined" describes the total and supplies no second action or holder.
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: verb, cat: possession_state, finite_form: true}
+        - *total_article
+        - *combined
+        - *total_head
+        - *total_of
+        - *total_item
+        - *total_end
+    where:
+      - number_compatible: [who, verb]
+      - absent: {cat: negation}
+      - absent: {cat: holder_prefix_order}
+    generation_where: *generate_holding_total
+    generation_where_examples:
+      - Mary has a total of 6 cars.
+    consumes: [item]
+    emits:
+      - {fact: quantity, entity: "{who}", measure: "{item}", value: item, verb: "{verb}"}
 
   - id: arithmetic/group-total-trailing
     phase: read
@@ -3958,8 +4088,7 @@ rules:
       never one entity's own independent holding —
       exactly the reading arithmetic/existential-premise-bare's own
       `absent: {cat: aggregate}` guard refuses for the bare "there are N
-      X" shape. Matching scans every starting position (mirrors
-      arithmetic/group-total-of): only the "N ITEM <marker>" tail itself
+      X" shape. Matching scans every starting position. The "N ITEM <marker>" tail
       is the sum-constraint marker, so this fires regardless of the
       preceding subject/verb — "A and B have N X together", "WHO will
       VERB N X all together" match identically without needing to parse

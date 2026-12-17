@@ -766,6 +766,8 @@ class MatchToken(StrictModel):
     span: bool = False
     enumeration_cat: str | None = None
     enumeration_min_members: int = Field(default=1, ge=1)
+    # Realize a name enumeration with two distinct names from the project.
+    generation_name_pair: bool = False
     # Each list member is one counted nominal rather than an uncounted
     # class/name. Per-item emission retains that nominal's scalar value and
     # reference; it does not flatten a count into a textual class key.
@@ -1087,6 +1089,11 @@ class MatchToken(StrictModel):
             )
         if self.enumeration_min_members != 1 and self.enumeration_cat is None:
             raise ValueError("enumeration_min_members requires enumeration_cat")
+        if self.generation_name_pair and (
+            self.enumeration_cat != "name" or self.enumeration_min_members > 2
+            or self.enumeration_counted or self.enumeration_qualified
+        ):
+            raise ValueError("generation_name_pair needs a plain name enumeration accepting two names")
         if self.enumeration_counted and self.enumeration_cat is None:
             raise ValueError("enumeration_counted requires enumeration_cat")
         if self.enumeration_shared_unit and not self.enumeration_counted:
@@ -1944,6 +1951,8 @@ class GenerationContextDef(StrictModel):
     before: list[GenerationContextSentence] = Field(default_factory=list)
     after: list[GenerationContextSentence] = Field(default_factory=list)
     required_fact_counts: dict[str, int] = Field(default_factory=dict)
+    # A generated comparison of discrete counts must have whole solutions.
+    positive_integral_quantities: bool = False
     # Context fillers may need the same lexical identity as a target slot while
     # realizing a different surface shape.  For example, target `bags` links
     # to contextual counted `3 large bags`; a surface lock would be impossible,
@@ -2018,6 +2027,9 @@ class PatternRule(StrictModel):
     # an overlapping rule advances one unit past its match start so adjacent
     # windows such as N-P-N-P-N can emit both N-P-N links.
     overlapping: bool = False
+    # Anchor the entire pattern, including an optional subject. A token's
+    # at_start cannot express that boundary when its prefix may be omitted.
+    sentence_initial: bool = False
     match: dict[Literal["sentence", "sentences", "question"], list[MatchToken] | list[list[MatchToken]]]
     where: list[WherePredicate] = Field(default_factory=list)
     # Constraints that shape authored generation without narrowing historical

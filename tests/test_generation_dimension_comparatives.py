@@ -26,6 +26,7 @@ MOVED_MEMBERS = {
     ),
     "mass_dimension_comparative": ["heavier", "lighter"],
     "duration_dimension_comparative": ["longer", "shorter"],
+    "motion_distance_comparative": ["longer", "shorter"],
     "measured_comparative": sorted(MOVED_WORDS),
 }
 CORE_MEMBERSHIPS = {

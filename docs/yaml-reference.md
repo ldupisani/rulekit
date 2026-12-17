@@ -464,6 +464,7 @@ verbs belong in their category-owned frames.
 | `references` | Referring slot → actual target slot |
 | `emits` | Typed facts with slot templates or numeric expressions |
 | `overlapping` | Opt into adjacent overlapping match windows |
+| `sentence_initial` | Start the pattern at the beginning of the sentence, including when an optional prefix is omitted |
 | `question_assumption` | Explicitly allow the supported detached conditional promotion |
 | `independent_clause` | Opt a fact-emitting sentence reader into complete-clause coordination and comma-boundary recovery; both sides still require full grammar coverage |
 | `generation, generation_context, generation_where, generation_where_examples` | Authoring controls, described below |
@@ -642,6 +643,15 @@ Not every unit property is a supported template attribute.
 `enumeration_cat`. The compiler requires that gate; the matcher rejects
 mixed-category, modified, counted, and disjunctive lists. Named-holder asks
 use the same list grammar and require at least two names.
+On a plain name enumeration, `generation_name_pair: true` samples two
+distinct project names joined by a declared holder-list conjunction.
+The reader retains its own minimum list length.
+
+`'{group.group_members}'` reads the members resolved for a scalar group
+reference. In a `group_total` emission an omitted optional group leaves
+the total unscoped. An explicit reference awaiting resolution keeps the
+total out of the fact store until discourse binding supplies its members.
+
 `'{resource.owner_identity}'` reads a resolved, unmodified owner identity
 from the structured reference; unresolved ownership renders empty and must
 be rejected by the consumer.
@@ -844,6 +854,10 @@ such as past tense across the supporting and target sentences.
 fraction slot. Generation samples counts that give a whole number of
 members for that share. The reader still checks the supplied counts.
 `required_fact_counts` checks the composed reading.
+`positive_integral_quantities: true` retries a generated context if any
+resulting quantity is zero, negative or fractional. This lets a comparison
+of discrete possessions yield whole counts without restricting the reader
+for continuous measures.
 `target_commas_after` supplies declared punctuation.
 
 Use `generation_where` for preferences that leave legitimate readings

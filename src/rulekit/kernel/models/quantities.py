@@ -221,14 +221,12 @@ class Relation(Fact):
     # Optional declarative antecedent gates for a reserved anaphoric
     # standard. A pattern rule may require the earlier Quantity's measure
     # and governing verb to belong to these registry categories before it
-    # participates in anaphor resolution. None preserves the historical
-    # measure-agnostic contract for the existing amount/number/much/many
-    # families; a specialized rule can opt into one or both gates without a
-    # word-specific resolver branch. Included in key(): otherwise two
-    # otherwise-identical anaphoric relations with different admissible
-    # antecedent domains could silently deduplicate.
+    # participates in anaphor resolution. A rule can also require the
+    # relation's own action, with equivalent states sharing a holding key.
+    # Include these gates in key() so differently scoped facts stay distinct.
     anaphor_measure_category: str | None = None
     anaphor_verb_category: str | None = None
+    anaphor_same_action: bool | None = None
     subject_ref: ReferenceIdentity | None = field(default=None, metadata={"reference_for": "subject"})
     standard_ref: ReferenceIdentity | None = field(default=None, metadata={"reference_for": "standard"})
 
@@ -246,7 +244,7 @@ class Relation(Fact):
             self.standard, self.standard_label, self.standard_owner, self.measure,
             self.measure_qualifier, self.standard_qualifier, self.verb,
             self.subject_offset, self.standard_offset,
-            self.anaphor_measure_category, self.anaphor_verb_category,
+            self.anaphor_measure_category, self.anaphor_verb_category, self.anaphor_same_action,
             self.subject_ref.key(), self.standard_ref.key(),
         )
 
@@ -830,8 +828,17 @@ class GroupTotal(Fact):
     value: float
     scope: str | None = None
     verb: str = "have"
+    # None preserves a total without a member list. An empty tuple records
+    # an explicit group reference whose membership is still unresolved.
+    members: tuple[str, ...] | None = None
+
+    def __post_init__(self):
+        if self.scope == "":
+            object.__setattr__(self, "scope", None)
 
     def key(self) -> tuple:
+        if self.members:
+            return ("group_total", tuple(sorted(self.members)), self.measure)
         return ("group_total", self.scope, self.measure)
 
     def value_part(self) -> Any:

@@ -40,6 +40,7 @@ from rulekit.server.api import ServerState, build_router
 
 
 CURATED = Path("projects/curated")
+ARTICLE_REVIEW = "rev-0d70b235f4f6493f"
 
 
 @pytest.fixture(scope="module")
@@ -162,19 +163,38 @@ def test_contextual_ask_replay_rebuilds_its_discourse_group(
     assert group["replay_status"] == "current"
 
 
+def test_reviewed_group_total_requires_an_article(curated, curated_review_rows) -> None:
+    # Keep the original minimal pair even after the review leaves the live queue.
+    scenario = curated_review_rows[ARTICLE_REVIEW]["ask_scenario"]
+    assert scenario["target_ask"] == "ask/how-many-combined"
+    assert scenario["text"].startswith("Total of ")
+    assert not solve(scenario["text"], curated.registry).answer.committed
+    repaired = solve(scenario["text"].replace("Total of ", "A total of ", 1), curated.registry)
+    assert repaired.value == scenario["answer"]["value"] == 8
+    assert not repaired.deficiencies()
+
+
+def test_reviewed_combined_count_needs_both_premises(curated, curated_review_rows) -> None:
+    scenario = curated_review_rows["rev-73b25a898f06401c"]["ask_scenario"]
+    assert scenario["target_ask"] == "ask/how-many-combined"
+    assert scenario["minimal"]
+    first, second = scenario["premises"]
+    assert solve(scenario["text"], curated.registry).value == scenario["answer"]["value"] == 8
+    for premise in (first, second):
+        assert not solve(f"{premise} {scenario['question']}", curated.registry).answer.committed
+    changed = scenario["text"].replace("2 books", "3 books", 1)
+    assert solve(changed, curated.registry).value == 12
+
+
 def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
     evidence = ask_review_evidence(curated)
     history = {r["id"]: r for r in read_review_history(curated, limit=10000)}
-    # The reviewed group-total grammar now requires an article. The old
-    # review stays regressed until a human revisits the original text.
-    article_review = "rev-0d70b235f4f6493f"
-    if article_review in history:
-        scenario = history[article_review]["ask_scenario"]
-        assert scenario["target_ask"] == "ask/how-many-combined"
-        assert not solve(scenario["text"], curated.registry).answer.committed
-        repaired = solve("A " + scenario["text"], curated.registry)
-        assert repaired.value == scenario["answer"]["value"] == 8
-        assert not repaired.deficiencies()
+    # Resolution retains the original evidence. Only the archived missing-article
+    # example above may fail replay. Its replacement uses different premise rules.
+    archived_article, = (
+        row for row in history.values()
+        if row.get("resolves") == ARTICLE_REVIEW and row["review_status"] == "resolved"
+    )
     regressions = [
         {
             "target_ask": group["target_ask"],
@@ -184,7 +204,7 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         for group in evidence["groups"]
         if group["replay_status"] == "regressed"
         and not (
-            group["canonical_review_id"] == article_review
+            group["canonical_review_id"] == archived_article["id"]
             and group["signature"] == "askcov-2f0ac0dad26f8b55"
             and group["replay_detail"] == "the answer or decline contract changed"
         )
@@ -199,7 +219,10 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
     renamed_activity = {"rev-bc10b76aee324ad7", "rev-8564231e79984613"}
     situated_roles = {"rev-41429e3497e141a7", "rev-f8d554b6b8814ae2"}
     measured_actors = {"rev-3f95fa78efea4c56"}
-    changed_evidence = renamed_activity | situated_roles | measured_actors | {population_review}
+    participant_total = "rev-ed39eaa97a40489e"
+    changed_evidence = renamed_activity | situated_roles | measured_actors | {
+        population_review, participant_total,
+    }
     checked_evidence = set()
     for history_id, review in history.items():
         review_id = review.get("resolves") or history_id
@@ -207,6 +230,15 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
             continue
         requested = dict(review["requested_bindings"])
         expected = deepcopy(review["premise_evidence"])
+        if review_id == participant_total:
+            # The counted group lost a measured amount. The old suffix
+            # matcher was shadowed and contributed no facts. Check the
+            # entire surviving contract while keeping the vote visible.
+            assert expected["actual_rule_ids"] == [
+                "arithmetic/group-total-of", "arithmetic/measured-participant-total",
+            ]
+            expected["actual_rule_ids"] = ["arithmetic/measured-participant-total"]
+            assert [f["type"] for f in expected["facts"]] == ["BatchEvidence"]
         if review_id in renamed_activity:
             for bindings in (requested, expected["target_bindings"]):
                 bindings["engagement"] = bindings.pop("playing")

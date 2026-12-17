@@ -36,6 +36,8 @@ categories:
     parent: preposition
   payment_verb:
     parent: spend_verb
+    explicit_frame_only: true
+    selectional_roles: {amount: monetary_amount_measure}
     notes: An actual payment; a purchase alone does not assert payment.
   dispatchable_document: {parent: noun}
   document_dispatch_verb: {parent: verb}

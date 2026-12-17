@@ -124,11 +124,11 @@ def test_absent_predicate_class_inventory() -> None:
             for rule in project.registry.rules
             if any(predicate.absent is not None for predicate in rule.where)
         }
-    ) == 50
+    ) == 53
     assert Counter(predicates) == {
         "factive_observation_verb": 1,
-        "negation": 20,
-        "holder_prefix_order": 1,
+        "negation": 23,
+        "holder_prefix_order": 4,
         "indefinite_article": 3,
         "aggregate": 9,
         "multiplier_marker": 3,

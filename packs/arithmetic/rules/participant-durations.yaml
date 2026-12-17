@@ -128,13 +128,20 @@ rules:
     - {lit: to, consume_skipped: true}
     - {slot: act, cat: transitive_care_activity, bare_form: true}
     - {slot: owner, cat: plural_possessive_determiner}
-    - {slot: target, cat: routine_target, uncounted: true}
+    # A single shared target does not establish a recurrence for each owner.
+    # Check both surfaces before the task and question reduce to a lemma.
+    - &personal_targets {slot: target, cat: routine_target, uncounted: true, single_word: true, number: plural}
     - {slot: repeats, type: multiplier}
-    - {lit: a, consume_skipped: true}
-    - {slot: period, cat: reporting_period_unit, uncounted: true, bare: true}
+    - {lit: [a, an], consume_skipped: true}
+    - &period {slot: period, cat: reporting_period_unit, uncounted: true, bare: true, number: singular}
     - {lit: ., consume_skipped: true}
   where:
+  - slot_not_category: {slot: repeats, cat: predeterminer_multiplier}
   - verb_roles_compatible: {verb: act, roles: {theme: [target]}, frame_categories: [transitive_care_activity]}
+  generation_where:
+  - &animal_care {bound_requires_category: {bound: target, bound_cat: living_agent, slot: target, cat: animal}}
+  - bound_requires_category: {bound: act, bound_cat: pedestrian_motion, slot: target, cat: quadruped}
+  generation_where_examples: ["They have to walk their children twice a day."]
   satisfies:
     people: [refers]
     act: [subject]
@@ -146,20 +153,24 @@ rules:
     marker: '{period}', verb: '{act}'}
 asks:
 - id: ask/group-personal-time-per-period
+  generation:
+    where:
+    - *animal_care
+    - bound_requires_category: {bound: activity, bound_cat: pedestrian_motion, slot: target, cat: quadruped}
   match:
     question:
     - {lit: how, consume_skipped: true, at_start: true}
     - {lit: many, consume_skipped: true}
-    - {slot: unit, cat: duration_measure, uncounted: true, bare: true}
+    - {slot: unit, cat: duration_measure, uncounted: true, bare: true, number: plural}
     - {lit: do, consume_skipped: true}
     - {slot: all, cat: group_total_quantifier}
     - {slot: participants, type: number, standalone: true}
-    - {slot: spend, cat: spend_verb}
+    - {slot: spend, cat: spend_action_verb, bare_form: true}
     - {slot: activity, cat: transitive_care_activity, present_participle: true}
     - {slot: owner, cat: plural_possessive_determiner}
-    - {slot: target, cat: routine_target, uncounted: true}
+    - *personal_targets
     - {slot: each, cat: distributive_quantifier}
-    - {slot: period, cat: reporting_period_unit, uncounted: true, bare: true}
+    - *period
     - {lit: '?', consume_skipped: true}
   where:
   - verb_roles_compatible: {verb: activity, roles: {theme: [target]}, frame_categories: [transitive_care_activity]}

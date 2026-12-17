@@ -21,6 +21,7 @@ from ..data.registry import Registry
 from .evaluate import ArithmeticLog
 from .facts import FactStore
 from .learn import learn
+from .measures import _resolve_measure_against
 from . import deixis
 from .model import (
     BatchEvidence,
@@ -868,26 +869,37 @@ def _anchor_unnamed_possessor(readings, reading, determiner) -> bool:
     return changed
 
 
-def _total_participants(doc: Document, sentence: int, possessor: Unit) -> frozenset[str]:
-    """A possessive on a total can refer to a unique prior comparison pair.
-
-    Use the measure of the matched total. Incidental names and conflicting
-    pairs must not supply an implicit group.
-    """
+def _total_participants(
+    doc: Document, sentence: int, unit: Unit, reg: Registry,
+) -> frozenset[str]:
+    """Resolve an implicit group against prior comparisons in the total's unit."""
+    possessive = reg.word_in_category(unit.features.get("fold", ""), "plural_possessive_determiner")
     measures = {
         fact.measure
         for result in doc.rule_results.get(sentence, ())
-        if any(slot is possessor for slot in result.match.slots.values())
+        if any(slot is unit for slot in result.match.slots.values())
         for fact in result.facts if isinstance(fact, GroupTotal)
+        and (possessive or fact.members == ())
     }
     if len(measures) != 1:
         return frozenset()
-    pairs = {
-        frozenset((relation.subject, relation.standard))
-        for relation in doc.store.by_kind(Relation)
-        if relation.provenance.sentence < sentence and relation.measure in measures
-    }
-    return next(iter(pairs)) if len(pairs) == 1 else frozenset()
+    pairs = {}
+    for relation in doc.store.by_kind(Relation):
+        if relation.provenance.sentence >= sentence or not relation.measure:
+            continue
+        if _resolve_measure_against(relation.measure, measures, reg) not in measures:
+            continue
+        participants = frozenset((relation.subject, relation.standard))
+        if len(participants) == 2:
+            pairs[participants] = relation.provenance.sentence
+    winner = deixis.resolve(
+        [deixis.Referent(deixis.DISCOURSE, tuple(sorted(pair)), pair, sentence=index)
+         for pair, index in pairs.items()],
+        deixis.Origo(sentence=sentence, span=unit.span),
+        deixis.constant, dimension=deixis.DISCOURSE,
+        journal=doc.log.journal, source="total-participants",
+    )
+    return winner.payload if winner is not None else frozenset()
 
 
 def _additional_batch(document, reg, facts, prior):
@@ -1010,7 +1022,9 @@ def _bind_discourse(
     changed: set[int] = set()
     for reading in readings:
         for unit in reading.units:
-            if unit.sense() != "pronoun":
+            pair = (unit.sense() == "noun" and document is not None and reg is not None
+                    and reg.word_in_category(unit.features.get("lemma", ""), "discourse_pair_noun"))
+            if unit.sense() != "pronoun" and not pair:
                 continue
             # Group reference requires evidence for the current scope. Subject
             # and object pronouns expose plural agreement directly; a plural
@@ -1060,9 +1074,9 @@ def _bind_discourse(
                 if _anchor_unnamed_possessor(readings, reading, unit):
                     changed.add(reading.sentence_index)
                 continue
-            partitive = _partitive_candidates(readings, reading, unit, reg, document)
+            partitive = None if pair else _partitive_candidates(readings, reading, unit, reg, document)
             group_reference = partitive is None and reg is not None and (
-                (
+                pair or (
                     unit.features.get("number") == "plural"
                     and reg.word_in_category(
                         lemma,
@@ -1075,8 +1089,8 @@ def _bind_discourse(
                 participants = group_entities
                 if plural_group_sentence != reading.sentence_index:
                     participants = (
-                        _total_participants(document, reading.sentence_index, unit)
-                        if document and reg.word_in_category(lemma, "plural_possessive_determiner")
+                        _total_participants(document, reading.sentence_index, unit, reg)
+                        if document
                         else frozenset()
                     )
                 group = _subject_group(
@@ -1086,7 +1100,7 @@ def _bind_discourse(
                     members, targets = group
                     obligations = unit.obligations()
                     updated = list(obligations)
-                    group_changed = False
+                    group_changed = pair and unit.features.get("referent_group") != members
                     for index, obligation in enumerate(obligations):
                         if obligation.need != "refers" or obligation.met:
                             continue
@@ -1109,6 +1123,8 @@ def _bind_discourse(
                             "(unique prior fact-backed discourse group)",
                         )
                         changed.add(reading.sentence_index)
+                    continue
+                if pair:
                     continue
             # A direct plural pronoun cannot fall back to one singular
             # antecedent. A possessive `their` has singular agreement on its

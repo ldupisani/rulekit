@@ -527,6 +527,12 @@ categories:
     notes: >
       Subject-case discourse group pronouns, used after an inverted
       copula in questions such as "how old are they".
+  discourse_pair_noun:
+    parent: noun
+    notes: A definite collective referring to exactly two established participants.
+  coordinated_possession_state:
+    parent: possession_state
+    notes: Possession forms that agree with a coordinated subject.
   clause_subject_personal_pronoun:
     parent: pronoun
     notes: >
@@ -761,6 +767,22 @@ categories:
       Non-count quantity heads licensed by "much". Kept separate from
       `mass_measure`, which denotes physical weight units rather than
       mass-noun countability.
+  comparable_amount_measure:
+    parent: noun
+    includes: [scalar_mass_quantity_noun, monetary_amount_measure, material_amount_measure, duration_measure]
+    notes: >
+      An implicit numeric amount can denote a scalar mass noun or an
+      amount in known units. A count such as "four chickens" does not
+      become a measured amount merely because "chicken" has a mass sense.
+  monetary_amount_measure:
+    parent: noun
+    includes: [currency_unit, uncountable_currency_noun]
+  material_amount_measure:
+    parent: noun
+    includes: [mass_unit, volume_measure]
+  expenditure_amount_measure:
+    parent: noun
+    includes: [monetary_amount_measure, duration_measure]
   scalar_mass_quantity_noun:
     parent: mass_quantity_noun
     notes: >
@@ -1009,6 +1031,7 @@ categories:
     selectional_roles:
       actor: quantity_event_participant
       theme: consumable_quantity_object
+      amount: material_amount_measure
     notes: >
       Consumption events select an ordinary quantity participant and a
       counted object that can be consumed. More specific verb families
@@ -1020,6 +1043,10 @@ categories:
       theme: edible_quantity_object
     notes: >
       Eating predicates whose compared object must be declared edible.
+  drinking_quantity_verb:
+    parent: lose
+    explicit_frame_only: true
+    selectional_roles: {amount: material_amount_measure}
   collection_addition_quantity_verb:
     parent: quantity_event_verb
     selectional_roles:
@@ -1217,6 +1244,7 @@ categories:
     selectional_roles:
       actor: earning_quantity_participant
       theme: earnable_quantity_object
+      amount: monetary_amount_measure
     notes: >
       Direct quantitative earning predicates. Their subjects/standards
       must be plausible earners and their objects must be money or a
@@ -1349,6 +1377,8 @@ categories:
       "pay ... for" distinct from unidiomatic "spend ... for".
   spend_action_verb:
     parent: spend_verb
+    explicit_frame_only: true
+    selectional_roles: {amount: expenditure_amount_measure}
     notes: >
       Forms of spend that govern an `on` target rather than `for`.
   find_quantity_verb:
@@ -2057,12 +2087,15 @@ categories:
       combined-total question ("all children", "both teams").
       Distributive singular forms such as "each" remain outside.
   quantified_group_total_marker:
-    parent: group_total_marker
+    parent: fronted_group_total_marker
     notes: >
       Group-total markers licensed after the declared totality
       quantifier. This represents the conventional "all together"
       pairing without narrowing bare "together", "total", "combined",
       or "altogether".
+  fronted_group_total_marker:
+    parent: group_total_marker
+    notes: A marker of joint participation preceding the subject of a clause.
   prepositional_group_total_marker:
     parent: group_total_marker
     notes: >
@@ -2898,11 +2931,13 @@ members:
   dimension_difference_measure: [centimeter, foot, gram, inch, kilogram, kilometer, meter, mile, ounce, pound,
       yard]
   dimension_less: [lighter, shorter, smaller]
-  dimension_more: [farther, heavier, higher, larger, longer, taller, wider]
+  dimension_more: [farther, further, heavier, higher, larger, longer, taller, wider]
   dimension_noun: [age, balance, cost, distance, earnings, temperature, value, weight]
   direct_quantity_goal_predicate: [need, needed, needs, require, required, requires]
   discourse_group_pronoun: [them]
   discourse_subject_group_pronoun: [they]
+  discourse_pair_noun: [pair]
+  coordinated_possession_state: [have, had, own, owned]
   partitive_distributive_quantifier: [each]
   distributive_quantifier: [each, every]
   drop_quantity_verb: [drop, dropped, drops]
@@ -3083,7 +3118,8 @@ members:
   location_state_verb: [be]
   location_terminating_past_verb: [left]
   location_terminating_verb: [leave, leaves, leaving, left]
-  lose: [ate, broke, drank, drink, drinks, drop, dropped, drops, eat, eats, gave, give, gives, lose, loses,
+  drinking_quantity_verb: [drank, drink, drinks]
+  lose: [ate, broke, drop, dropped, drops, eat, eats, gave, give, gives, lose, loses,
       lost, paid, pay, pays, sell, sells, sold, spend, spends, spent, threw, throws, use, used, uses]
   magnitude_noun: [area, litter]
   manner_compatible_verb: [jumped, ran, travel, traveled, travels, walked, work, worked, works]
@@ -3113,7 +3149,7 @@ members:
   material_addition_quantity_verb: [add, added, adding, adds]
   means_compatible_verb: [jumped, ran, travel, traveled, travels, walked]
   means_preposition: [aboard, by, via]
-  measured_comparative: [farther, fewer, heavier, higher, larger, less, lighter, longer, more, older, shorter,
+  measured_comparative: [farther, fewer, further, heavier, higher, larger, less, lighter, longer, more, older, shorter,
       smaller, taller, wider, younger]
   measured_comparative_offset_measure: [day, gram, hour, kilogram, minute, month, pound, week, year]
   measured_content_adjustment_verb: [add, added, adding, adds]
@@ -3455,6 +3491,7 @@ members:
   purpose_preposition: [for]
   purpose_resource_goal_activity: [raise, raised, raises, raising, save, saved, saves, saving]
   quantified_group_total_marker: [together]
+  fronted_group_total_marker: [altogether, combined]
   quantity_anaphor: [amount, distance, number]
   quantity_ask_verb: [enroll, enrolled, enrolling, enrolls, had, has, have, own, owns, take, takes, took]
   quantity_container:

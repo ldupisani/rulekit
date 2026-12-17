@@ -231,6 +231,26 @@ def test_unimplemented_requirement_shapes_fail_compile(tmp_path):
         compile_registry([load_pack(root)])
 
 
+def test_anaphor_action_gate_rejects_truthy_strings(tmp_path):
+    root = _pack(tmp_path, rules="""\
+format: rulekit/rules@1
+rules:
+  - id: t/comparison
+    match:
+      sentence: [{slot: who, type: name}]
+    emits:
+      - fact: relation
+        subject: "{who}"
+        standard: "$anaphor:quantity$"
+        measure: null
+        factor: 2
+        offset: 0
+        anaphor_same_action: "false"
+""")
+    with pytest.raises(CompileError, match="anaphor_same_action must be a boolean"):
+        compile_registry([load_pack(root)])
+
+
 def test_unimplemented_post_saturation_rule_fails_compile(tmp_path):
     root = _pack(
         tmp_path,
@@ -245,6 +265,25 @@ def test_unimplemented_post_saturation_rule_fails_compile(tmp_path):
         ),
     )
     with pytest.raises(CompileError, match="post-saturation"):
+        compile_registry([load_pack(root)])
+
+
+@pytest.mark.parametrize("slot", ["missing", "people"])
+def test_group_members_requires_a_declared_scalar_reference(tmp_path, slot):
+    root = _pack(tmp_path, rules=f"""format: rulekit/rules@1
+rules:
+  - id: t/group
+    match:
+      sentence:
+        - {{slot: people, span: true}}
+        - {{slot: item, type: counted}}
+    emits:
+      - fact: group_total
+        measure: '{{item}}'
+        value: item
+        members: '{{{slot}.group_members}}'
+""")
+    with pytest.raises(CompileError, match="group_members needs a declared scalar slot"):
         compile_registry([load_pack(root)])
 
 

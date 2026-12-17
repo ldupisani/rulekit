@@ -4,24 +4,21 @@ rules:
     phase: read
     description: >
       "Lina traveled 4 miles farther than Oren" — an eventive measured
-      distance comparison. Unlike the copular physical-dimension sibling,
-      this construction requires a declared motion-comparison verb, plausible
-      motion participants on both sides, and an overt counted length measure
-      that is also licensed as a motion-comparison measure. The signed
-      dimension comparative must be compatible with that measure. The rule
-      emits the ordinary Relation shape, so an earlier or newly saturated
-      standard distance anchors the subject in a later fixpoint round.
+      distance comparison. The comparative describes the distance travelled.
+      A positive offset in a concrete length unit distinguishes the two
+      journeys. The ordinary Relation can use a standard distance established
+      directly or derived in a later fixpoint round.
     match:
       sentence:
         - {slot: who, type: entity, referential: true, bare_reference_category: bare_entity_reference}
         - {slot: verb, cat: motion_comparison_verb, finite_form: true}
-        - {slot: item, cat: length_measure, counted: true}
-        - {slot: dir, cat: dimension_comparative}
+        - {slot: item, cat: length_measure, counted: true, value_positive: true}
+        - {slot: dir, cat: motion_distance_comparative}
         - {lit: than}
         - {slot: std, type: entity, referential: true, bare_reference_category: bare_entity_reference}
     where:
       - number_compatible: [who, verb]
-      - attribute_compatible: {attribute: dir, noun: item}
+      - bound_requires_category: {bound: dir, slot: item, cat: dimension_difference_measure}
       - verb_role_compatible: {verb: verb, roles: [who], verb_cat: motion_comparison_verb, role_cat: motion_participant}
       - verb_role_compatible: {verb: verb, roles: [std], verb_cat: motion_comparison_verb, role_cat: motion_participant}
       - verb_role_compatible: {verb: verb, roles: [item], verb_cat: motion_comparison_verb, role_cat: motion_comparison_measure}
@@ -30,6 +27,14 @@ rules:
       - distinct: [who, std]
       - category_nonoverlap: [who, std]
       - distinct: [item, std]
+    disambiguates: [dir]
+    generation_where:
+      - bound_requires_category: {bound: verb, slot: dir, cat: distance_extension_comparative}
+      - bound_requires_category: {bound: who, slot: who, cat: person, allow_proper_name: true}
+      - bound_requires_category: {bound: std, slot: std, cat: person, allow_proper_name: true}
+    generation_where_examples:
+      - Mira ran 2 miles longer than Nora.
+      - The horse ran 4 miles farther than the dog.
     consumes: [item]
     emits:
       - fact: relation
@@ -43,6 +48,26 @@ rules:
         standard_label: "{std.label}"
         subject_owner: "{who.owner}"
         standard_owner: "{std.owner}"
+
+  - id: arithmetic/dangling-motion-distance-comparative
+    phase: read
+    generation: safety
+    description: >
+      A measured distance difference with no comparison standard cannot
+      establish an absolute journey length. Consume the offset even when
+      the comparative also has an adverb reading.
+    match:
+      sentence:
+        - {slot: who, type: entity, referential: true, bare_reference_category: bare_entity_reference}
+        - {slot: verb, cat: motion_comparison_verb, finite_form: true}
+        - {slot: item, cat: length_measure, counted: true}
+        - {slot: dir, cat: motion_distance_comparative}
+        - opt: [{lit: than}]
+        - {lit: '.', consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+    consumes: [item]
+    emits: []
 
   - id: arithmetic/anaphoric-multiplier-standard-motion-distance
     phase: read

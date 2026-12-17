@@ -1303,6 +1303,7 @@ def match_all(
     limit: int = 8,
     *,
     overlapping: bool = False,
+    sentence_initial: bool = False,
 ) -> list[Match]:
     """All leftmost matches, non-overlapping unless explicitly requested.
 
@@ -1324,7 +1325,7 @@ def match_all(
     start = 0
     while start < len(units) and len(out) < limit:
         matched_here = None
-        for begin in range(start, len(units)):
+        for begin in range(start, 1 if sentence_initial else len(units)):
             slots: dict[str, Unit] = {}
             consumed: list[int] = []
             token_units = {} if trace_positions else None
@@ -2644,6 +2645,11 @@ def _resolve_field(
     m = _TEMPLATE.fullmatch(raw.strip())
     if m and not numeric:
         name, attr = m.group(1), m.group(2)
+        if attr == "group_members":
+            # An omitted group leaves the total unscoped. A present but
+            # unresolved group must never fall back to an unscoped total.
+            unit = slots.get(name)
+            return None if unit is None else unit.features.get("referent_group", ())
         if name not in slots:
             # An explicitly optional string emission may omit its phrase.
             # Ordinary templates remain strict, so misspelled bindings still
@@ -2922,7 +2928,8 @@ def run_rules(
             if token.enumeration_cat:
                 scalar_enumerations[token.slot] = token
             pending.extend(token.opt or ())
-        for m in match_all(reading, seq, reg, overlapping=rule.overlapping):
+        for m in match_all(reading, seq, reg, overlapping=rule.overlapping,
+                           sentence_initial=rule.sentence_initial):
             m.rule = rule
             m.specificity = specificity(m, reg)
             effective_slots = project_references(

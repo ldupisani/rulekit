@@ -31,7 +31,7 @@ from ..data.schemas import (
 from ..data.sources import SourceRef
 from ..kernel.document import run_document
 from ..kernel.engine import analyze
-from ..kernel.model import Unit, _jsonable
+from ..kernel.model import Quantity, Unit, _jsonable
 from ..kernel.patterns import (
     RuleMatchResult,
     SKIPPABLE_SENSES,
@@ -1556,6 +1556,13 @@ def generate_candidate(
             failure_causes[str(last_realization_error)] += 1
             continue
         if rule.generation_context is not None:
+            if rule.generation_context.positive_integral_quantities and any(
+                fact.value <= 0 or not isclose(fact.value, round(fact.value), rel_tol=0, abs_tol=1e-9)
+                for fact in doc.store.by_kind(Quantity)
+            ):
+                last_realization_error = GenerationError("context needs positive whole counts")
+                failure_causes[str(last_realization_error)] += 1
+                continue
             actual_fact_counts = Counter(
                 "".join(
                     ("_" + char.lower()) if char.isupper() else char

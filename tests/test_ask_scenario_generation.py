@@ -698,6 +698,23 @@ def test_factual_auxiliaries_and_declared_plural_surfaces_are_realizable(
     assert candidate.query["measure"] == "apple"
 
 
+@pytest.mark.parametrize("unit", ["seconds", "minutes"])
+def test_personal_task_ask_generates_lexical_and_inflected_plurals(curated, unit):
+    # Both a noun declared plural directly and an inflected singular can
+    # answer "how many". The number constraint applies to both sources.
+    candidate = generate_ask_scenario(
+        curated,
+        ask_id="ask/group-personal-time-per-period",
+        seed=13,
+        locked_bindings={
+            "unit": unit, "participants": "3", "activity": "feeding",
+            "target": "jays", "each": "each", "period": "hour",
+        },
+    )
+    assert candidate.question == f"How many {unit} do all 3 spend feeding their jays each hour?"
+    assert candidate.consumer == "group-task-time"
+
+
 @pytest.mark.parametrize("copula", ["is", "was"])
 def test_answerable_scenario_uses_one_generated_removal_minimal_premise(
     curated, copula,

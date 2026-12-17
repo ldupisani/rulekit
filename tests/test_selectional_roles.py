@@ -178,6 +178,7 @@ def test_curated_conjoined_rule_reads_category_owned_frames() -> None:
     assert dict(registry.selectional_frames("eat"))["eating_quantity_verb"] == {
         "actor": "quantity_event_participant",
         "theme": "edible_quantity_object",
+        "amount": "material_amount_measure",
     }
     assert registry.selectional_frames("win")[0][1] == {
         "actor": "animate",
@@ -227,7 +228,6 @@ categories:
         ("enroll", "quantity_event_participant", "enrollment_quantity_object"),
         ("drops", "quantity_event_participant", "droppable_quantity_object"),
         ("begin", "initiation_quantity_participant", "initiable_quantity_object"),
-        ("earn", "earning_quantity_participant", "earnable_quantity_object"),
         ("make", "production_quantity_participant", "producible_quantity_object"),
     ],
 )
@@ -240,6 +240,18 @@ def test_bounded_quantity_verb_families_own_complete_frames(
         "actor": actor,
         "theme": theme,
     }
+
+
+def test_earning_frame_distinguishes_rewards_from_implicit_amounts() -> None:
+    registry = load_project(CURATED).registry
+    frame = dict(registry.selectional_frames("earn"))["earning_quantity_verb"]
+    assert frame == {
+        "actor": "earning_quantity_participant",
+        "theme": "earnable_quantity_object",
+        "amount": "monetary_amount_measure",
+    }
+    assert registry.word_in_category("point", frame["theme"])
+    assert not registry.word_in_category("point", frame["amount"])
 
 
 def test_generic_money_is_an_earnable_theme() -> None:

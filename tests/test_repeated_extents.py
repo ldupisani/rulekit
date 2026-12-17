@@ -53,3 +53,24 @@ def test_times_relative_to_other_participants(registry, activity, participle, ta
     check(text, registry, 76)
     check(text.replace("all three", "all four"), registry, None)
     check(text.replace("2 minutes more quickly", "20 minutes more quickly"), registry, None)
+    # A group can share one target. Its schedule gives no individual workload.
+    check(text.replace(f"{target}s twice", f"{target} twice"), registry, None)
+    check(text.replace(f"{target}s each", f"{target} each"), registry, None)
+    check(text.replace(f"their {target}s", f"their {target}"), registry, None)
+
+
+def test_group_recurrence_needs_matching_personal_tasks(registry):
+    times = ("Alice can feed her jay in 10 seconds. Beth can feed her jay in 5 seconds. "
+             "Carl can feed his jay in 3 seconds. ")
+    schedule = "They have to feed their jays once a minute. "
+    question = "How many seconds do all three spend feeding their jays each minute?"
+    check(times + schedule + question, registry, 18)
+    check(times + schedule.replace("once a minute", "three times an hour")
+          + question.replace("each minute", "every hour"), registry, 54)
+    for target in ("his jay", "his jays", "their jay", "their jays together", "their blue jays"):
+        check(times + schedule.replace("their jays", target) + question, registry, None)
+    check(times.replace("his jay", "his dog") + schedule + question, registry, None)
+    check(schedule + question, registry, None)
+    check(times + schedule.replace("once", "double") + question, registry, None)
+    for word, invalid in (("seconds", "second"), ("spend", "spent"), ("spend", "pay"), ("minute", "minutes")):
+        check(times + schedule + question.replace(word, invalid), registry, None)

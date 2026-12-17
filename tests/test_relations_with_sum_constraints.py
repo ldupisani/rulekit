@@ -5,9 +5,8 @@ Mechanism: a new GroupTotal fact (model.py), emitted by two premise shapes
 in packs/arithmetic/rules/core.yaml — the bare existential "there are N
 ITEM <aggregate>" (arithmetic/existential-premise-total, the totality-
 marked sibling of existential-premise-bare's own `absent: {cat: aggregate}`
-refusal) and the general "... a total of N ITEM" tail
-(arithmetic/group-total-of, matched anywhere in the sentence so it fires
-regardless of the subject/tense preceding it). A new saturate.py plugin
+refusal) and standalone or collective "a total of N ITEM" statements.
+The sum-constraint plugin
 (synth/sum-constraint) then solves the textbook 2x2 system whenever exactly
 one Relation and exactly one GroupTotal share a measure and no third entity
 already holds it: standard = (T - offset) / (1 + factor), subject =
@@ -37,8 +36,7 @@ def test_bare_existential_total_solves_named_pair(full_registry):
 
 
 def test_total_of_phrasing_solves_offset_relation(full_registry):
-    # arithmetic/group-total-of: "... a total of N ITEM" anywhere in the
-    # sentence, here trailing a pronoun subject ("Together they have").
+    # The pronoun resolves to the participants in the preceding comparison.
     # standard(Omar) = (90 - 20) / 2 = 35.
     r = solve(
         "Priya has 20 more stickers than Omar. "

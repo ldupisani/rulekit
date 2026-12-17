@@ -22,6 +22,21 @@ This primitive is shared machinery, not a universal nearest-mention rule.
 A changed distance function changes interpretation and requires its own
 regression evidence. See [resolver tests](../tests/test_deictic_candidate_resolution.py).
 
+## Implicit comparison amounts
+
+For “John paid twice as much”, the comparison has no named standard or
+unit. Its rule requires an amount measure and opts into `anaphor_same_action`.
+Event verbs must share a lemma. Holding verbs share the existing state key.
+The verb's declared `amount` role can narrow the allowed units further.
+For example, payments require money, while spending can refer to money
+or elapsed time. A book count or an earning cannot anchor a payment,
+even if it is the only preceding quantity.
+
+The journal records which candidates failed the measure or action filter.
+Two eligible amounts remain ambiguous even when their values agree.
+“As many” still accepts object counts, and distance comparisons retain
+their own motion and length categories.
+
 ## Participant identity
 
 [Reference identities](../src/rulekit/kernel/reference_identity.py) preserve
@@ -33,6 +48,12 @@ identity, but competing owners or descriptions remain ambiguous.
 pronouns and possessors, then rematches changed readings. Plural subject groups
 come from explicit discourse evidence; they are not assembled from every
 holder with a matching quantity unit.
+
+In a holding statement, “the pair” or “they” can refer to the two sides of
+one earlier comparison in the same measure. A missing or competing pair
+leaves the total unresolved. An explicit list of names supplies its own
+membership. The solver checks those names against both sides before
+splitting a total. A single named holder keeps their own quantity.
 
 Opted-in impersonal resource predicates can continue an explicitly introduced
 animal, organization or device. Definite repeats preserve that actor's identity;

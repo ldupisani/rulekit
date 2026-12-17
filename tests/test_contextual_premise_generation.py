@@ -39,6 +39,23 @@ def project():
     return load_project(CURATED)
 
 
+@pytest.mark.parametrize("seed", [0, 1, 3, 4])
+def test_implicit_amount_generates_its_own_comparison_standard(project, seed):
+    candidate = generate_candidate(
+        project, rule_id="arithmetic/anaphoric-multiplier-standard-as-much",
+        seed=seed, generation_mode="strict",
+    )
+    assert candidate.target_status == "matched" and candidate.clean_reading
+    assert len(candidate.context_before) == 1
+    assert not candidate.collisions and not candidate.deficiencies
+    earlier, derived = [f["fields"] for f in candidate.facts if f["type"] == "Quantity"]
+    relation, = [f["fields"] for f in candidate.facts if f["type"] == "Relation"]
+    assert derived["entity"] == relation["subject"] != earlier["entity"]
+    assert derived["verb"] == relation["verb"] == earlier["verb"]
+    assert derived["measure"] == earlier["measure"]
+    assert derived["value"] == relation["factor"] * earlier["value"]
+
+
 def test_reported_partition_generates_an_observer_for_the_same_population(project):
     candidate = generate_candidate(
         project, rule_id="arithmetic/reported-visibility-partition", seed=13,
@@ -56,8 +73,8 @@ def test_reported_partition_generates_an_observer_for_the_same_population(projec
 
 def test_curated_premise_generation_inventory(curated_availability) -> None:
     rows = curated_availability.values()
-    assert len(rows) == 1280
-    assert sum(item.supported for item in rows) == 1117
+    assert len(rows) == 1283
+    assert sum(item.supported for item in rows) == 1120
     blocked = {item.id for item in rows if not item.supported}
     assert len(blocked) == 163
     assert all(not item.blockers or item.id in blocked for item in rows)

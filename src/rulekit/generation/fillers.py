@@ -429,7 +429,7 @@ def _token_blockers(token: MatchToken, reg: Registry) -> list[str]:
         for child in token.opt:
             blockers.extend(_token_blockers(child, reg))
         return blockers
-    if token.span and not token.elapsed_time:
+    if token.span and not (token.elapsed_time or token.generation_name_pair):
         blockers.append("span capture has no current realizer")
     if token.slot is not None and token.type is not None:
         if token.type not in _SUPPORTED_SLOT_TYPES:
@@ -1018,6 +1018,15 @@ def _raw_domain(
         return []
     if token.elapsed_time:
         return _elapsed_time_fillers(reg)
+    if token.generation_name_pair:
+        return [
+            _Filler(surface, surface.casefold(), number="plural")
+            for join in sorted(reg.cat_members_deep("holder_list_conjunction"))
+            for first in fixtures.names
+            for second in fixtures.names
+            if first.casefold() != second.casefold()
+            for surface in [f"{first} {join} {second}"]
+        ]
     if token.cat is not None:
         if token.attributive_counted:
             return [
@@ -1071,20 +1080,21 @@ def _raw_domain(
                 and (reg.word_in_category(singular, token.cat)
                      or reg.word_in_category(surface, token.cat))
             ]
-            if token.generation_all_numbers:
-                return [
-                    *_lexical_fillers(
-                        reg,
-                        sense=root,
-                        category=token.cat,
-                        bare_form=token.bare_form,
-                        finite_form=token.finite_form,
-                        present_participle=token.present_participle,
-                        past_participle=token.past_participle,
-                    ),
-                    *plural_fillers,
-                ]
-            return plural_fillers
+            # Some nouns declare plural number directly, without a singular
+            # entry that lists them as an inflection. _qualify_domain applies
+            # the slot's number constraint to both sources.
+            return [
+                *_lexical_fillers(
+                    reg,
+                    sense=root,
+                    category=token.cat,
+                    bare_form=token.bare_form,
+                    finite_form=token.finite_form,
+                    present_participle=token.present_participle,
+                    past_participle=token.past_participle,
+                ),
+                *plural_fillers,
+            ]
         return _lexical_fillers(
             reg,
             sense=root,

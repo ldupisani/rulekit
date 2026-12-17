@@ -50,6 +50,12 @@ categories:
     notes: A journey noun; distance, duration and participants require explicit evidence.
   motion:
     parent: motion_comparison_verb
+  motion_distance_comparative:
+    parent: dimension_comparative
+    notes: Compares the length of two journeys, independently of the travellers' size or elevation.
+  distance_extension_comparative:
+    parent: motion_distance_comparative
+    notes: A greater distance travelled along a path.
   vehicle:
     parent: motion_participant
     notes: Manufactured conveyances, independently classified from their use in a particular
@@ -84,6 +90,8 @@ members:
   determinerless_journey_destination: [work]
   travel_duration_measure: [second, minute, hour, day, week]
   journey_distance_measure: [kilometer, mile]
+  motion_distance_comparative: [longer, shorter]
+  distance_extension_comparative: [farther, further]
   journey_duration_ask_verb: [take]
   journey_expletive: [it]
   journey_goal_verb: [get]

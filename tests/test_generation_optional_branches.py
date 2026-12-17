@@ -106,7 +106,9 @@ def test_recursive_optional_class_inventory() -> None:
     # Both additional per-container acquisitions have three optional groups.
     # A direct resource goal can include a counted purpose clause.
     # Elided "as many" checks for an explicit item phrase before a second "as".
-    assert _optional_profile(project) == (638, 1074, 97, 3)
+    # Holding totals add an optional pair, a fronted marker and three
+    # further occurrences of the optional modifier before "total".
+    assert _optional_profile(project) == (641, 1079, 97, 3)
 
 
 def test_optional_branches_rule_availability(curated_availability) -> None:

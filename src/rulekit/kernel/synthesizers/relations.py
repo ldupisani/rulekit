@@ -421,12 +421,12 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
             # into the `rel.measure is None` elided-measure branch below
             # (which recovers a measure from a NAMED standard entity's own
             # holdings — a different antecedent shape entirely): binds
-            # instead to the UNIQUE fact of the right kind known from
+            # instead to the UNIQUE compatible fact known from
             # EARLIER sentences document-wide — the same unique-in-play,
             # never-guess discipline every other branch here uses, just
             # scoped to the whole document instead of one entity because
-            # there is no entity to scope by. Zero or two-or-more earlier
-            # facts of that kind is ambiguous and declines this round: a
+            # there is no entity to scope by. Zero or multiple eligible
+            # facts leave the comparison unresolved this round: a
             # derived/aggregate antecedent ("twice that number" referring
             # to the SUM of two counts stated separately) leaves TWO prior
             # facts in play, not one, so it correctly declines rather than
@@ -440,23 +440,35 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
             # says so: a two-candidate case is genuinely unresolved) is switched on
             # later as its own gated increment, never here.
             if rel.standard == _ANAPHOR_QUANTITY_STANDARD:
-                def eligible_quantity_anaphor(q: Quantity) -> bool:
-                    return (
-                        (
-                            rel.anaphor_measure_category is None
-                            or reg.word_in_category(
-                                q.measure,
-                                rel.anaphor_measure_category,
-                            )
-                        )
-                        and (
-                            rel.anaphor_verb_category is None
-                            or reg.word_in_category(
-                                q.verb,
-                                rel.anaphor_verb_category,
-                            )
-                        )
+                # An elided amount is a separate role from an overt object.
+                # Select its frames explicitly so unit constraints don't
+                # narrow unrelated readings of the same verb.
+                amount_targets = set()
+                if rel.anaphor_same_action:
+                    frames = tuple(
+                        category for category, roles in reg.selectional_roles.items()
+                        if "amount" in roles
                     )
+                    amount_targets = {
+                        roles["amount"] for _, roles in reg.selectional_frames(rel.verb, frames)
+                        if "amount" in roles
+                    }
+
+                def compatible_measure(candidate: deixis.Referent, _origo: deixis.Origo) -> bool:
+                    measure = candidate.payload.measure
+                    category = rel.anaphor_measure_category
+                    if category and not reg.word_in_category(measure, category):
+                        return False
+                    return not amount_targets or any(
+                        reg.word_in_category(measure, target) for target in amount_targets
+                    )
+
+                def compatible_action(candidate: deixis.Referent, _origo: deixis.Origo) -> bool:
+                    verb = candidate.payload.verb
+                    category = rel.anaphor_verb_category
+                    if category and not reg.word_in_category(verb, category):
+                        return False
+                    return not rel.anaphor_same_action or verb_key(verb) == verb_key(rel.verb)
 
                 anchor = deixis.resolve(
                     [
@@ -468,10 +480,10 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
                         )
                         for q in store.by_kind(Quantity)
                         if q.provenance.sentence < rel.provenance.sentence
-                        and eligible_quantity_anaphor(q)
                     ],
                     deixis.Origo(sentence=rel.provenance.sentence),
                     deixis.constant,
+                    filters=(compatible_measure, compatible_action),
                     dimension=deixis.DISCOURSE,
                     journal=log.journal,
                     source="relation-anaphor-quantity",
@@ -1070,10 +1082,9 @@ def _sum_constraint_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -
         subject  = T - standard
 
     Fires ONLY when exactly one Relation and exactly one compatible GroupTotal
-    share a measure.  An unscoped total is compatible, as is a total scoped by
-    a plural discourse pronoun (``they``): both can denote the relation's two
-    holders.  A named scope is local to that named holder/group and cannot be
-    borrowed as the sum of two unrelated relation holders.  NEITHER the
+    share a measure. Explicit or resolved members must be precisely the
+    two relation endpoints. A named scope without members is local to
+    that holder. Standalone totals retain the uniqueness checks. NEITHER the
     relation's subject nor its standard may already hold a Quantity of that
     measure (from anywhere — the ordinary
     relation-resolution path, an earlier round of this very plugin, or a
@@ -1129,11 +1140,17 @@ def _sum_constraint_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -
         # A leading total marker retains its grammatical subject as an exact
         # scope ("Combined John receives 70 apples" -> scope='john').  That
         # 70 is local to John; it is not evidence that Eron + Aven = 70 just
-        # because their Relation happens to use the same measure.  Only a
-        # genuinely unscoped total or a plural group anaphor can supply the
-        # two-holder sum constraint.  Use the pack's existing discourse-group
-        # category rather than hard-coding a pronoun list here.
-        if total.scope is not None and not reg.word_in_category(
+        # because their Relation happens to use the same measure. A list
+        # of plain names cannot identify qualified holders or a subset of
+        # the items in an unqualified total.
+        if total.members is not None:
+            if (
+                len(total.members) != 2 or set(total.members) != {rel.subject, rel.standard}
+                or rel.subject_ref.described or rel.standard_ref.described
+                or rel.measure_qualifier or rel.standard_qualifier
+            ):
+                continue
+        elif total.scope is not None and not reg.word_in_category(
             total.scope, "discourse_referential_group_pronoun"
         ):
             continue

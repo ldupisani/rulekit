@@ -1864,11 +1864,19 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                     token = slots.get(members.group(1))
                     if token is None or not token.enumeration_cat or token.enumeration_shared_unit:
                         raise CompileError(f"rule {rule.id!r}: members emission needs an enumeration-gated span")
+                group = re.fullmatch(r"\{(\w+)\.group_members\}", raw) if isinstance(raw, str) else None
+                if group and (group[1] not in slots or slots[group[1]].span):
+                    raise CompileError(f"rule {rule.id!r}: group_members needs a declared scalar slot")
                 optional = re.fullmatch(r"\{(\w+)\.optional\}", raw) if isinstance(raw, str) else None
                 if optional is not None and optional.group(1) not in slots:
                     raise CompileError(f"rule {rule.id!r}: optional emission needs a declared slot")
             if emit.fact != "relation":
                 continue
+            same_action = emit.fields.get("anaphor_same_action")
+            if same_action is not None and not isinstance(same_action, bool):
+                raise CompileError(
+                    f"rule {rule.id!r} relation anaphor_same_action must be a boolean"
+                )
             for field_name, expected_root in (
                 ("anaphor_measure_category", "noun"),
                 ("anaphor_verb_category", "verb"),

@@ -3500,6 +3500,7 @@ entries:
     senses:
     - adjective
     - adverb
+    - comparative
   gain:
     senses:
     - noun
@@ -8367,6 +8368,7 @@ entries:
   swim:
     senses:
     - verb
+    number: plural
   swimming:
     senses:
     - adjective
@@ -8374,6 +8376,8 @@ entries:
   swims:
     senses:
     - verb
+    number: singular
+    verb: {lemma: swim}
   sword:
     senses:
     - noun

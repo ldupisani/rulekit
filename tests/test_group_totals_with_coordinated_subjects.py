@@ -10,9 +10,7 @@ consumes:
 - arithmetic/group-total-trailing: a stated quantity followed by a TRAILING
   totality marker ("... N ITEM together/altogether/total/combined", cat:
   aggregate, optionally preceded by 'all' or a preposition like 'in').
-  Matches anywhere in the sentence, like the existing arithmetic/group-
-  total-of's "a total of N ITEM" tail — the preceding subject/verb is never
-  parsed.
+  Matches anywhere in the sentence without binding the preceding subject.
 - arithmetic/group-total-leading: the LEADING sibling, "In total, SUBJ VERB
   N ITEM" — requires the ordinary SUBJ VERB N ITEM skeleton right after the
   marker so the matched item is the sentence's own dobj.

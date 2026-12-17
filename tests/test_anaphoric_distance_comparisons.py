@@ -132,6 +132,68 @@ def test_boundary_probe_rejects_outside_linear_comparative(registry) -> None:
     assert DISTANCE_RULE not in _matched_rules(boundary)
 
 
+@pytest.mark.parametrize("direction,expected", [
+    ("farther", 10), ("further", 10), ("longer", 10), ("shorter", 2),
+])
+def test_measured_motion_compares_distance_travelled(direction, expected, registry):
+    result = solve(
+        f"Bira ran 6 miles. Aven ran 4 miles {direction} than Bira. "
+        "How many miles did Aven run?",
+        registry,
+    )
+    assert DISTANCE_RULE in _matched_rules(result, 1)
+    assert result.value == expected
+    assert not result.deficiencies()
+
+
+@pytest.mark.parametrize("offset", [
+    "4 miles taller", "4 miles wider", "4 miles higher", "4 miles larger",
+    "4 miles smaller", "4 pounds heavier", "4 distances farther", "0 miles farther",
+])
+def test_other_dimensions_do_not_change_distance_travelled(offset, registry):
+    result = solve(
+        f"Bira ran 6 miles. Aven ran {offset} than Bira. How many miles did Aven run?",
+        registry,
+    )
+    assert DISTANCE_RULE not in _matched_rules(result, 1)
+    assert not _derived_quantities(result)
+    assert not result.answer.committed
+
+
+@pytest.mark.parametrize("direction", ["farther", "further", "longer", "shorter"])
+@pytest.mark.parametrize("standard", ["", " than", " than Aven", " than the box"])
+def test_unresolved_distance_difference_never_becomes_an_absolute_run(direction, standard, registry):
+    result = solve(
+        f"Aven ran 4 miles {direction}{standard}. How many miles did Aven run?", registry,
+    )
+    assert not list(result.store.by_kind(Relation))
+    assert not list(result.store.by_kind(Quantity))
+    assert not result.answer.committed
+
+
+def test_dimension_comparisons_remain_available_for_stated_properties(registry):
+    result = solve("Aven is 4 inches taller than Bira.", registry)
+    relation, = result.store.by_kind(Relation)
+    assert (relation.verb, relation.measure, relation.offset) == ("be", "inch", 4)
+
+
+def test_swimming_comparison_agrees_with_subject_and_preserves_lemma(registry):
+    result = solve("Aven swims 3 meters further than Bira.", registry)
+    relation, = result.store.by_kind(Relation)
+    assert (relation.verb, relation.measure, relation.offset) == ("swim", "meter", 3)
+    assert DISTANCE_RULE not in _matched_rules(solve("Aven swim 3 meters further than Bira.", registry))
+
+
+def test_generation_prefers_explicit_distance_comparisons():
+    project = load_project(PROJECT)
+    for seed in range(12):
+        candidate = generate_candidate(project, rule_id=DISTANCE_RULE, seed=seed, generation_mode="strict")
+        assert candidate.target_status == "matched" and candidate.clean_reading
+        assert candidate.target_bindings["dir"] in {"farther", "further"}
+        relation, = [fact for fact in candidate.facts if fact["source"] == DISTANCE_RULE]
+        assert relation["fields"]["offset"] > 0
+
+
 @pytest.mark.parametrize("head", ["height", "weight"])
 def test_outside_category_anaphor_heads_are_absent(head: str, registry) -> None:
     result = solve(

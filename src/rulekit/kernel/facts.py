@@ -12,7 +12,7 @@ from dataclasses import dataclass, field, replace
 
 from ..data.registry import Registry
 from .elapsed_time import resolve_elapsed_anchor
-from .model import Fact, Predication, Price, Provenance, Quantity
+from .model import Fact, GroupTotal, Predication, Price, Provenance, Quantity
 from .patterns import RuleMatchResult, subsumes
 from .reference_identity import ReferenceIdentity
 
@@ -475,6 +475,10 @@ class FactStore:
         timed_sentences = set()
         for group in [*(r.facts for r in survivors), folded]:
             for fact in group:
+                # The discourse pass can still bind the matched group and
+                # re-read the sentence. Until then there is no usable total.
+                if isinstance(fact, GroupTotal) and fact.members == ():
+                    continue
                 if fact.elapsed_time:
                     timed_sentences.add(fact.provenance.sentence)
                 self.admit(fact)
