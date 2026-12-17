@@ -1071,6 +1071,59 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
         except UnknownExplorationTarget as exc:
             raise HTTPException(404, str(exc)) from exc
 
+    @read_route("/explore/rule", explore_reads)
+    def explore_rule(
+        id: str = Query(min_length=1, max_length=256),
+    ):
+        try:
+            return state.explore_index().rule(id)
+        except UnknownExplorationTarget as exc:
+            raise HTTPException(404, str(exc)) from exc
+
+    @read_route("/explore/graph", explore_reads)
+    def explore_graph(
+        root_kind: ExploreMode,
+        root_id: str = Query(min_length=1, max_length=256),
+        depth: int = Query(default=1, ge=1, le=2),
+        include_forms: bool = False,
+        rule_kind: ExploreRuleKind = "all",
+        word_view: ExploreWordView = "focused",
+        route: ExploreRoute = "all",
+        edge_families: str | None = Query(default=None, max_length=512),
+        reference_year: int | None = Query(default=None, ge=1, le=9999),
+        max_nodes: int = Query(default=60, ge=10, le=200),
+        max_edges: int = Query(default=140, ge=10, le=400),
+        bucket_limit: int = Query(default=12, ge=3, le=50),
+        expand_bucket: str | None = Query(default=None, max_length=128),
+        offset: int = Query(default=0, ge=0),
+    ):
+        families = (
+            [item.strip() for item in edge_families.split(",") if item.strip()]
+            if edge_families is not None
+            else None
+        )
+        try:
+            return state.explore_index().graph(
+                root_kind,
+                root_id,
+                depth=depth,
+                include_forms=include_forms,
+                rule_kind=rule_kind,
+                word_view=word_view,
+                route=route,
+                edge_families=families,
+                reference_year=reference_year,
+                max_nodes=max_nodes,
+                max_edges=max_edges,
+                bucket_limit=bucket_limit,
+                expand_bucket=expand_bucket,
+                offset=offset,
+            )
+        except UnknownExplorationTarget as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
     @read_route("/explore/word", explore_reads)
     def explore_word(
         word: str = Query(min_length=1, max_length=256),

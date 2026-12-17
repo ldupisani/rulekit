@@ -19,7 +19,7 @@ Implementation: [server API](../src/rulekit/server/api.py),
 [Designer](../src/rulekit/server/static/app.js), and
 [source indexing](../src/rulekit/data/sources.py).
 
-## Explore categories and word uses
+## Explore categories, word uses, and rules
 
 Open **Explore → Categories** to browse a category's parent and children,
 membership unions, compatibility relationships, and selectional roles. **Used
@@ -27,14 +27,33 @@ together** filters to rules that reference both categories and shows the slot
 or predicate behind each reference.
 
 Open **Word uses** to find a written form in the active project's pattern and
-ask rules. Reading's **Explore word** control opens the same view. Include other
-forms to follow declared noun or verb morphology within the same sense.
-**Focused uses** shows positions confirmed by a trace first, then literals and
-specific category matches. **Broad matches** holds open slots and spans.
-**Rule conditions** shows category references, exclusions, and lookaheads,
-including optional continuations that must stay unbound. Each tab counts
-rules with a position in that group. Position, membership, and condition
-links open the authored YAML.
+ask rules. Reading's **Explore word** control opens the same view (or jumps
+straight to Graph view). Include other forms to follow declared noun or verb
+morphology within the same sense. **Focused uses** shows positions confirmed by
+a trace first, then literals and specific category matches. **Broad matches**
+holds open slots and spans. **Rule conditions** shows category references,
+exclusions, and lookaheads, including optional continuations that must stay
+unbound. Each tab counts rules with a position in that group. Position,
+membership, and condition links open the authored YAML.
+
+Open **Rules** to inspect a single pattern or ask rule's ordered match tokens,
+authored literals, referenced categories, and `where` conditions with YAML
+source links.
+
+Switch the display toggle from **List** to **Graph** to explore bounded,
+deterministic node-link subgraphs rooted on any category, word, or rule in a
+layered `Words → Categories → Rules` layout (or optional **Radial ego** view).
+Preset lenses (**Focused**, **Taxonomy**, **Blast radius**, **All**) and
+edge-family toggles filter membership, taxonomy (`parent` / `includes`),
+selectional and ternary adposition/attachment frames, contrast (`disjoint` /
+`antonym`), compatibility tables, focused rules, broad matches, conditions and
+exclusions, and derived co-uses. High-degree hubs emit clickable overflow
+clusters (`+N more`) for incremental paging instead of truncating silently.
+Clicking any node or edge highlights provenance paths to and from the root and
+opens a docked inspector drawer with YAML source links and inline **Verify this
+use** checks. Double-clicking a node expands its 1-hop neighborhood; saving
+YAML edits in Designer reloads the active graph against the new registry
+fingerprint.
 
 Use **Verify this use** with a complete sentence or question and any supporting
 context. A confirmation means the ordinary matcher captured the written form at
@@ -50,7 +69,8 @@ which form matched. A modifier search that reaches its work budget reports
 that separately from finding incompatible fillers. Neither action writes
 exploration or review events.
 
-Implementation: [explorer index and verification](../src/rulekit/generation/rule_explorer.py).
+Implementation: [explorer index and verification](../src/rulekit/generation/rule_explorer.py)
+and [graph canvas](../src/rulekit/server/static/explore-graph.js).
 Tests: [rule explorer](../tests/test_rule_explorer.py).
 
 ## Edit YAML safely
@@ -173,9 +193,11 @@ uv run rulekit --project projects/curated mcp
 
 | Tool | Use |
 | --- | --- |
-| `explore_search` | Find a category name or a word spelling in the loaded project. |
+| `explore_search` | Find a category name, a word or literal spelling, or a pattern/ask rule ID in the loaded project. |
 | `explore_category` | Page through `relationships`, `members`, `co_uses`, or `rules`. Use `related` in the rules section to require both categories. |
 | `explore_word` | Find evidence-ranked rule positions for a written form. Use `view` to select `focused`, `broad`, `conditions`, or `all`. The default shows focused uses when no route is specified. Results include per-view counts and generation preflight. Set `include_forms` for inflections and `include_memberships` for every category path. |
+| `explore_rule` | Inspect one pattern or ask rule's match positions, authored literals, referenced categories, and `where` conditions with YAML source links. |
+| `explore_graph` | Return a bounded, deterministic node-link subgraph (`nodes`, `edges`, ternary `frame` nodes, and expandable `overflows`) rooted on a `word`, `category`, or `rule`, with edge-family filters and overflow paging (`expand_bucket` / `offset`). |
 | `explore_verify_use` | Verify a candidate position with user-supplied text or generate an example where supported. |
 
 For verification, pass the result fingerprint, rule ID, and position's

@@ -574,7 +574,14 @@ function renderSentences(t) {
             setView("explore");
             window.RulekitExplore?.visit("word", word);
           };
-          menu.append(button);
+          const graphBtn = el("button", "", "graph");
+          graphBtn.type = "button";
+          graphBtn.title = "Explore " + word + " in Graph view";
+          graphBtn.onclick = () => {
+            setView("explore");
+            window.RulekitExplore?.visit("word", word, { display: "graph" });
+          };
+          menu.append(button, graphBtn);
         }
         chip.append(menu);
       }

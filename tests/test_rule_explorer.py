@@ -529,3 +529,134 @@ def test_explore_refreshes_after_validated_save_and_rejects_stale_positions(proj
         assert category["fingerprint"] != word["fingerprint"]
 
     asyncio.run(check())
+
+
+def test_rule_detail_and_suggestions_cover_patterns_and_asks(catalog):
+    assert "fixture/rest" in catalog.suggestions("rest", "rule")
+    assert "fixture/inspect" in catalog.suggestions("inspect", "rule")
+
+    detail = catalog.rule("fixture/rest")
+    assert detail["kind"] == "pattern"
+    assert detail["generation"] == "reader-only"
+    assert detail["literals"] == ["remain", "rests"]
+    assert {cat["category"] for cat in detail["categories"]} == {
+        "container_form", "pause_adverb", "portable_form",
+    }
+    assert any(pos["slot"] == "pause" and pos["optional"] for pos in detail["positions"])
+
+    ask = catalog.rule("fixture/inspect")
+    assert ask["kind"] == "ask"
+    assert [cat["category"] for cat in ask["categories"]] == ["portable_form"]
+
+
+def test_word_graph_preserves_membership_dag_exclusions_and_confirmed_status(catalog):
+    graph = catalog.graph("word", "vessels", word_view="focused")
+    assert graph["root"] == {"id": "word:vessels", "kind": "word", "key": "vessels"}
+    node_ids = {node["id"] for node in graph["nodes"]}
+    assert {"word:vessels", "cat:container_form", "cat:portable_form", "rule:fixture/rest"} <= node_ids
+    edges_by_key = {(e["source_id"], e["target_id"], e["kind"]): e for e in graph["edges"]}
+    assert ("word:vessels", "cat:container_form", "direct_member") in edges_by_key
+    assert ("cat:container_form", "cat:portable_form", "includes") in edges_by_key
+    assert ("cat:portable_form", "rule:fixture/rest", "rule_slot") in edges_by_key
+    # Guarded rule exclusion is surfaced distinctly via rule_excluded.
+    assert ("word:vessels", "rule:fixture/guarded", "rule_excluded") in edges_by_key or (
+        "cat:portable_form", "rule:fixture/guarded", "rule_excluded"
+    ) in edges_by_key
+    # Broad rule is omitted by default in focused view, with an explicit overflow pill.
+    assert "rule:fixture/broad" not in node_ids
+    assert any(ov["bucket"] == "broad_rules" and ov["remaining"] >= 1 for ov in graph["overflows"])
+
+    # Expanding broad_rules reveals fixture/broad cleanly.
+    expanded = catalog.graph("word", "vessels", expand_bucket="broad_rules", offset=0)
+    assert "rule:fixture/broad" in {node["id"] for node in expanded["nodes"]}
+
+    # Session verification promotes the edge evidence to confirmed.
+    selector = ExploreUseInput(
+        fingerprint=graph["fingerprint"], rule_id="fixture/rest", scope="sentence",
+        path=[0], word="vessels", route="category", text="Vessels remain urn.",
+    )
+    assert catalog.check_use(selector)["status"] == "confirmed"
+    after = catalog.graph("word", "vessels", word_view="focused")
+    confirmed_edge = next(
+        e for e in after["edges"]
+        if e["source_id"] == "cat:portable_form" and e["target_id"] == "rule:fixture/rest"
+    )
+    assert confirmed_edge["evidence"] == "confirmed"
+
+
+def test_category_and_rule_graphs_handle_ternary_frames_contrast_and_overflows(agreement_catalog):
+    # Category root with contrast & compatibility enabled surfaces ternary frame node cleanly.
+    cat_graph = agreement_catalog.graph(
+        "category", "container_form",
+        edge_families=["membership", "taxonomy", "contrast", "compatibility", "rule_focused"],
+    )
+    nodes = {n["id"]: n for n in cat_graph["nodes"]}
+    assert "cat:person_kind" in nodes
+    assert any(e["kind"] == "disjoint" for e in cat_graph["edges"])
+    frames = [n for n in cat_graph["nodes"] if n["kind"] == "frame"]
+    assert len(frames) == 1
+    assert frames[0]["meta"]["frame_kind"] == "modifier_attachment_compatibility"
+    frame_spokes = [e for e in cat_graph["edges"] if e["target_id"] == frames[0]["id"] or e["source_id"] == frames[0]["id"]]
+    assert {e["label"] for e in frame_spokes} == {"preposition", "object", "host"}
+
+    # Rule root merges multiple slots of the same category cleanly without duplicate edges.
+    rule_graph = agreement_catalog.graph("rule", "fixture/agreement", depth=2)
+    assert rule_graph["root"] == {"id": "rule:fixture/agreement", "kind": "rule", "key": "fixture/agreement"}
+    node_ids = {n["id"] for n in rule_graph["nodes"]}
+    assert {"cat:bird", "cat:bird_action", "word:beside"} <= node_ids
+    bird_edges = [e for e in rule_graph["edges"] if e["source_id"] == "cat:bird" and e["target_id"] == "rule:fixture/agreement"]
+    assert len(bird_edges) == 1
+    assert set(bird_edges[0]["label"].split(", ")) == {"subject", "peer"}
+    assert len(bird_edges[0]["positions"]) == 2
+
+    # Tight bucket_limit emits deterministic overflow and pages cleanly.
+    small = agreement_catalog.graph("category", "bird_action", bucket_limit=3)
+    assert any(ov["bucket"] == "members" and ov["remaining"] == 1 for ov in small["overflows"])
+    page2 = agreement_catalog.graph("category", "bird_action", bucket_limit=3, expand_bucket="members", offset=3)
+    assert len([n for n in page2["nodes"] if n["kind"] == "word"]) == 1
+
+
+def test_explore_rule_and_graph_http_endpoints(project_root):
+    pytest.importorskip("fastapi")
+    pytest.importorskip("markdown_it")
+    from rulekit.server.app import create_app
+
+    app = create_app(project_root)
+
+    async def check():
+        code, search = await request(app, "GET", "/api/explore/search?mode=rule&q=fixture")
+        assert code == 200
+        assert "fixture/rest" in search["suggestions"]
+
+        code, rule = await request(app, "GET", "/api/explore/rule?" + urlencode({"id": "fixture/rest"}))
+        assert code == 200
+        assert rule["id"] == "fixture/rest"
+        assert rule["literals"] == ["remain", "rests"]
+
+        code, _ = await request(app, "GET", "/api/explore/rule?id=does/not-exist")
+        assert code == 404
+
+        code, graph = await request(
+            app, "GET",
+            "/api/explore/graph?" + urlencode({
+                "root_kind": "category",
+                "root_id": "portable_form",
+                "edge_families": "membership,taxonomy,rule_focused",
+            }),
+        )
+        assert code == 200
+        assert graph["root"]["id"] == "cat:portable_form"
+        assert "cat:container_form" in {n["id"] for n in graph["nodes"]}
+
+        code, _ = await request(
+            app, "GET",
+            "/api/explore/graph?" + urlencode({
+                "root_kind": "word", "root_id": "vessels", "edge_families": "bogus_family",
+            }),
+        )
+        assert code == 422
+
+        code, _ = await request(app, "GET", "/api/explore/graph?root_kind=category&root_id=unknown_cat")
+        assert code == 404
+
+    asyncio.run(check())

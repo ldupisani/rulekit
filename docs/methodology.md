@@ -131,10 +131,11 @@ not only that hand-written test sentences parse:
   added to or changed in the lexicon (senses, plurals, number, verb forms, or
   category memberships), use the RuleKit MCP explore tools
   ([authoring workbench](authoring-workbench.md#headless-mcp-service)) — `explore_word`
-  (with `include_forms` and `include_memberships`), `explore_category`, and
-  `explore_verify_use` — to inspect the rule positions it reaches, generate or
-  check concrete uses against the ordinary reader, and catch unintended
-  ambiguity, agreement conflicts, or category reach early.
+  (with `include_forms` and `include_memberships`), `explore_category`, `explore_rule`,
+  `explore_graph`, and `explore_verify_use` — to inspect the category chains and
+  rule positions it reaches, generate or check concrete uses against the ordinary
+  reader, and catch unintended ambiguity, agreement conflicts, or category reach
+  early.
 
 ## Regression comparisons
 

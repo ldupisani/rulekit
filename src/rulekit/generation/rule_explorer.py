@@ -27,12 +27,56 @@ from .constraints import _unbound_optional_paths
 from .fillers import _FixtureCacheKey, _Fixtures, _leaf_tokens
 
 Rule = PatternRule | AskRule
-ExploreMode = Literal["category", "word"]
+ExploreMode = Literal["category", "word", "rule"]
 ExploreRuleKind = Literal["all", "pattern", "ask"]
 UseRoute = Literal["literal", "boundary", "category", "type", "qualifier", "span"]
 ExploreRoute = Literal[UseRoute, "all", "condition"]
 ExploreWordView = Literal["focused", "broad", "conditions", "all"]
+GraphEdgeFamily = Literal[
+    "membership",
+    "taxonomy",
+    "semantic_roles",
+    "contrast",
+    "compatibility",
+    "rule_focused",
+    "rule_broad",
+    "rule_conditions",
+    "co_use",
+]
 PositionKey = tuple[str, str | None, str, tuple[int, ...]]
+
+ALL_EDGE_FAMILIES: tuple[str, ...] = (
+    "membership",
+    "taxonomy",
+    "semantic_roles",
+    "contrast",
+    "compatibility",
+    "rule_focused",
+    "rule_broad",
+    "rule_conditions",
+    "co_use",
+)
+DEFAULT_EDGE_FAMILIES: tuple[str, ...] = (
+    "membership",
+    "taxonomy",
+    "semantic_roles",
+    "contrast",
+    "rule_focused",
+    "rule_conditions",
+)
+_EXCLUSION_PREDICATES: frozenset[str] = frozenset({
+    "slot_not_category",
+    "absent",
+    "bound_rejects_category",
+})
+_COMPATIBILITY_SHORT_LABELS: dict[str, str] = {
+    "attribute_compatibility": "attr",
+    "measure_holder_compatibility": "holder",
+    "partitive_measure_compatibility": "partitive",
+    "adverb_verb_compatibility": "adverb",
+    "modifier_host_compatibility": "mod host",
+    "modifier_attachment_compatibility": "attachment",
+}
 
 
 class UnknownExplorationTarget(ValueError):
@@ -212,6 +256,7 @@ class ExploreIndex:
         self._cached_example = lru_cache(maxsize=512)(self._example)
         self._cached_example_blockers = lru_cache(maxsize=128)(self._example_blockers)
         self.literals: set[str] = set()
+        self.rule_literals: dict[str, list[str]] = {}
         self.forms_by_lemma: dict[tuple[str, str], set[str]] = defaultdict(set)
         for form in set(reg.lexicon) | set(reg.plural_to_singular):
             for sense, lemma in _lexical_senses(form, reg).items():
@@ -222,6 +267,7 @@ class ExploreIndex:
             | set(reg.multipliers) | set(reg.percents)
         )
 
+        rule_lits: dict[str, set[str]] = defaultdict(set)
         for rule in (*reg.rules, *reg.ask_forms):
             ask_form = rule.question_form if isinstance(rule, AskRule) and rule.question_form != "default" else None
             positions = []
@@ -238,6 +284,7 @@ class ExploreIndex:
                     positions.append(position)
                     self.form_positions[rule.id, ask_form, scope, path] = position
                     self.literals.update(token.lit_options)
+                    rule_lits[rule.id].update(token.lit_options)
                     for field, values in position.categories.items():
                         for cat in _as_values(values):
                             use = CategoryUse(cat, _position_label(position), field,
@@ -265,6 +312,8 @@ class ExploreIndex:
                         self.uses[cat].setdefault(rule.id, []).append(use)
                         self.rule_categories[rule.id].add(cat)
             self.predicates[rule.id, ask_form] = predicates
+        self.rule_literals = {rid: sorted(values) for rid, values in rule_lits.items()}
+        self.rule_ids = sorted(self.rules)
         self.surfaces = sorted(set(self.surfaces) | self.literals)
         self.categories = sorted(
             set(reg.category_parents) | set(reg.category_parents.values())
@@ -272,6 +321,34 @@ class ExploreIndex:
             | {sense for entry in reg.lexicon.values() for sense in entry.senses}
         )
         self.relationships = self._relationships()
+        children: dict[str, list[str]] = defaultdict(list)
+        for child, parent in reg.category_parents.items():
+            children[parent].append(child)
+        self.category_children: dict[str, list[str]] = {
+            parent: sorted(items) for parent, items in children.items()
+        }
+        included_by: dict[str, list[str]] = defaultdict(list)
+        self.category_includes: dict[str, list[str]] = {}
+        for union, items in reg.category_includes.items():
+            unique = sorted(set(items))
+            self.category_includes[union] = unique
+            for item in unique:
+                included_by[item].append(union)
+        self.category_included_by: dict[str, list[str]] = {
+            item: sorted(unions) for item, unions in included_by.items()
+        }
+        direct_members: dict[str, list[str]] = defaultdict(list)
+        for category, word in project.source_index.category_members:
+            direct_members[category].append(word)
+        self.category_direct_members: dict[str, list[str]] = {
+            cat: sorted(set(words)) for cat, words in direct_members.items()
+        }
+        all_members: dict[str, list[str]] = defaultdict(list)
+        surface_cats = reg._surface_categories
+        for word in sorted(self.forms_by_surface):
+            for cat in surface_cats.get(word, ()):
+                all_members[cat].append(word)
+        self.category_members_all: dict[str, list[str]] = dict(all_members)
 
     def _unbound_guard(
         self, rule: Rule, parents: tuple[tuple[int, ...], ...],
@@ -393,9 +470,16 @@ class ExploreIndex:
         query = fold_form(query)
         if mode == "category":
             query = query.replace(" ", "_")
-        values = self.categories if mode == "category" else self.surfaces
-        matches = (value for value in values if query in value)
-        return sorted(matches, key=lambda value: (value != query, not value.startswith(query), value))[:16]
+            values = self.categories
+        elif mode == "rule":
+            values = self.rule_ids
+        else:
+            values = self.surfaces
+        matches = (value for value in values if query in value.casefold())
+        return sorted(
+            matches,
+            key=lambda value: (value.casefold() != query, not value.casefold().startswith(query), value),
+        )[:16]
 
     def category(self, name: str, *, related: str | None, offset: int, limit: int) -> dict:
         name = fold_form(name).replace(" ", "_")
@@ -414,11 +498,8 @@ class ExploreIndex:
             identifier for identifier in sorted(direct_rules)
             if related is None or identifier in self.uses.get(related, {})
         ]
-        direct = sorted(word for category, word in index.category_members if category == name)
-        members = sorted(
-            word for word in self.forms_by_surface
-            if reg.word_in_category(word, name)
-        )
+        direct = list(self.category_direct_members.get(name, ()))
+        members = list(self.category_members_all.get(name, ()))
         inherited_roles = []
         own_roles = {row["role"] for row in self.relationships.get(name, ())
                      if row["kind"] == "selectional_role" and row["participants"][0][1] == name}
@@ -452,18 +533,76 @@ class ExploreIndex:
             ],
         }
 
+    def rule(self, rule_id: str) -> dict:
+        identifier = rule_id.strip()
+        rule = self.rules.get(identifier)
+        if rule is None:
+            raise UnknownExplorationTarget("No rule with that id in the loaded project.")
+        reg = self.project.registry
+        index = self.project.source_index
+        positions = []
+        for position in self.positions.get(identifier, ()):
+            form_rule = self._rule_for_form(identifier, position.ask_form)
+            row = {
+                "label": _position_label(position),
+                "scope": position.scope,
+                "path": list(position.path),
+                "slot": position.token.slot,
+                "optional": position.optional,
+                "type": position.token.type,
+                "literals": list(position.token.lit_options),
+                "categories": position.categories,
+                "requirements": position.token.model_dump(
+                    exclude_defaults=True, exclude={"slot", "cat", "type", "lit", "opt"},
+                ),
+                "source": _source(self.position_source(form_rule, position)),
+            }
+            if position.ask_form:
+                row["ask_form"] = position.ask_form
+            if position.unbound_guard:
+                row["unbound_guard"] = position.unbound_guard.to_json()
+            positions.append(row)
+        conditions = []
+        for pred in self._rule_json(identifier)["conditions"]:
+            cats: list[str] = []
+            for key in _PREDICATE_CATEGORIES.get(pred["name"], ()):
+                for cat in _as_values(pred["arguments"].get(key)):
+                    if cat not in cats:
+                        cats.append(cat)
+            conditions.append({**pred, "categories": cats})
+        categories = []
+        for cat in sorted(self.rule_categories.get(identifier, ())):
+            uses = self.uses.get(cat, {}).get(identifier, ())
+            categories.append({
+                "category": cat,
+                "root_sense": reg.root_sense(cat),
+                "roles": sorted({use.role for use in uses}),
+                "positions": [use.to_json() for use in uses],
+                "direct_member_count": len(self.category_direct_members.get(cat, ())),
+                "member_count": len(self.category_members_all.get(cat, ())),
+                "rule_count": len(self.uses.get(cat, ())),
+                "source": _source(index.categories.get(cat)),
+            })
+        return {
+            "fingerprint": self.fingerprint,
+            **self._rule_json(identifier),
+            "alternate_forms": sorted(rule.alternate_forms) if isinstance(rule, AskRule) else [],
+            "positions": positions,
+            "conditions": conditions,
+            "categories": categories,
+            "literals": list(self.rule_literals.get(identifier, ())),
+        }
+
     @property
     def forms_by_surface(self):
         reg = self.project.registry
         return set(reg.lexicon) | set(reg.word_categories) | set(reg.plural_to_singular)
 
-    def word(
-        self, query: str, *, include_forms: bool, kind: ExploreRuleKind, offset: int, limit: int,
-        route: ExploreRoute = "all", view: ExploreWordView = "all",
-        reference_year: int | None = None,
-    ) -> dict:
+    def _collect_word_matches(
+        self, query: str, *, include_forms: bool, kind: ExploreRuleKind,
+        route: ExploreRoute = "all", reference_year: int | None = None,
+    ):
         reg = self.project.registry
-        index = self.project.source_index
         form = fold_form(query)
         if not form:
             raise ValueError("Enter a word or lexical phrase.")
@@ -478,7 +617,7 @@ class ExploreIndex:
                                      allowed if surface != form else None)
                  for surface, allowed in permitted.items()}
         memberships = {surface: self._memberships(surface, units) for surface, units in words.items()}
-        matches = []
+        raw_matches: list[tuple[str, list[dict]]] = []
         counts = dict.fromkeys(("focused", "broad", "conditions"), 0)
         with self._evidence_lock:
             confirmed = dict(self.confirmed)
@@ -519,12 +658,27 @@ class ExploreIndex:
                     hit.update(evidence="confirmed", confirmation=example)
             for group in {_EVIDENCE_VIEW[hit["evidence"]] for hit in hits}:
                 counts[group] += 1
-            if view != "all":
-                hits = [hit for hit in hits if _EVIDENCE_VIEW[hit["evidence"]] == view]
             if hits:
-                hits.sort(key=lambda hit: _hit_rank(hit, form))
-                priority = _hit_rank(hits[0], form)[:3]
-                matches.append((priority, identifier, hits))
+                raw_matches.append((identifier, hits))
+        return form, senses, words, memberships, raw_matches, counts
+
+    def word(
+        self, query: str, *, include_forms: bool, kind: ExploreRuleKind, offset: int, limit: int,
+        route: ExploreRoute = "all", view: ExploreWordView = "all",
+        reference_year: int | None = None,
+    ) -> dict:
+        reg = self.project.registry
+        index = self.project.source_index
+        form, senses, words, memberships, raw_matches, counts = self._collect_word_matches(
+            query, include_forms=include_forms, kind=kind, route=route, reference_year=reference_year,
+        )
+        matches = []
+        for identifier, hits in raw_matches:
+            selected = hits if view == "all" else [hit for hit in hits if _EVIDENCE_VIEW[hit["evidence"]] == view]
+            if selected:
+                selected.sort(key=lambda hit: _hit_rank(hit, form))
+                priority = _hit_rank(selected[0], form)[:3]
+                matches.append((priority, identifier, selected))
         matches.sort(key=lambda item: (item[0], item[1]))
         page = matches[offset:offset + limit]
         if any(hit["evidence"] != "condition" for _, _, hits in page for hit in hits):
@@ -553,6 +707,82 @@ class ExploreIndex:
                 for _, identifier, hits in page
             ],
         }
+
+    def graph(
+        self,
+        root_kind: ExploreMode,
+        root_id: str,
+        *,
+        depth: int = 1,
+        include_forms: bool = False,
+        rule_kind: ExploreRuleKind = "all",
+        word_view: ExploreWordView = "focused",
+        route: ExploreRoute = "all",
+        edge_families: list[str] | tuple[str, ...] | None = None,
+        reference_year: int | None = None,
+        max_nodes: int = 60,
+        max_edges: int = 140,
+        bucket_limit: int = 12,
+        expand_bucket: str | None = None,
+        offset: int = 0,
+    ) -> dict:
+        if depth not in (1, 2):
+            raise ValueError("Graph depth must be 1 or 2.")
+        if not (10 <= max_nodes <= 200):
+            raise ValueError("max_nodes must be between 10 and 200.")
+        if not (10 <= max_edges <= 400):
+            raise ValueError("max_edges must be between 10 and 400.")
+        if not (3 <= bucket_limit <= 50):
+            raise ValueError("bucket_limit must be between 3 and 50.")
+        if offset < 0:
+            raise ValueError("offset must be non-negative.")
+        if edge_families is None:
+            families = set(DEFAULT_EDGE_FAMILIES)
+        else:
+            unknown = [family for family in edge_families if family not in ALL_EDGE_FAMILIES]
+            if unknown:
+                raise ValueError(f"Unknown edge family: {unknown[0]!r}.")
+            families = set(edge_families)
+        if root_kind == "word":
+            if word_view == "broad":
+                families.add("rule_broad")
+            elif word_view == "conditions":
+                families.add("rule_conditions")
+        builder = _GraphBuilder(
+            self,
+            families=families,
+            max_nodes=max_nodes,
+            max_edges=max_edges,
+            bucket_limit=bucket_limit,
+        )
+        if root_kind == "word":
+            return builder.build_word(
+                root_id,
+                depth=depth,
+                include_forms=include_forms,
+                rule_kind=rule_kind,
+                word_view=word_view,
+                route=route,
+                reference_year=reference_year,
+                expand_bucket=expand_bucket,
+                offset=offset,
+            )
+        if root_kind == "category":
+            return builder.build_category(
+                root_id,
+                depth=depth,
+                rule_kind=rule_kind,
+                expand_bucket=expand_bucket,
+                offset=offset,
+            )
+        if root_kind == "rule":
+            return builder.build_rule(
+                root_id,
+                depth=depth,
+                expand_bucket=expand_bucket,
+                offset=offset,
+            )
+        raise ValueError(f"Unknown root_kind: {root_kind!r}.")
 
     def selected_use(
         self, identifier: str, scope: str, path: list[int] | tuple[int, ...],
@@ -1364,3 +1594,1234 @@ def generate_use(
         if not failure or "text" not in failure:
             failure = {**verification, "text": text}
     return {**failure, "seed": seed}
+
+
+def _classify_category_use(use: CategoryUse) -> tuple[str, str, str]:
+    """Return (edge_kind, edge_family, short_label) for one CategoryUse."""
+    if use.position is not None:
+        token = use.position.token
+        label = token.slot or use.role
+        if (use.position.unbound_guard and use.position.unbound_guard.runtime) or use.role in {
+            "span_blocks", "blocks_skipped",
+        }:
+            return "rule_excluded", "rule_conditions", label
+        if token.lookahead:
+            return "rule_condition", "rule_conditions", label
+        return "rule_slot", "rule_focused", label
+    pred_name = use.label.split(" · ", 1)[0]
+    if pred_name in _EXCLUSION_PREDICATES:
+        return "rule_excluded", "rule_conditions", pred_name
+    return "rule_condition", "rule_conditions", pred_name
+
+
+def _classify_word_hit(hit: dict) -> tuple[str, str, str]:
+    """Return (edge_kind, edge_family, short_label) for one word position hit."""
+    evidence = hit["evidence"]
+    route = hit["route"]
+    if evidence == "condition":
+        constraints = hit.get("constraints") or ()
+        guard = hit.get("unbound_guard")
+        pred_name = (hit.get("label") or "").split(" · ", 1)[0]
+        is_excluded = (
+            any(c.get("status") == "excluded" for c in constraints)
+            or bool(guard and guard.get("runtime"))
+            or (route == "condition" and pred_name in _EXCLUSION_PREDICATES)
+        )
+        label = (
+            constraints[0]["name"] if constraints
+            else (hit.get("slot") or pred_name or "condition")
+        )
+        return ("rule_excluded" if is_excluded else "rule_condition"), "rule_conditions", label
+    if evidence == "broad":
+        return "rule_broad", "rule_broad", hit.get("slot") or route
+    if route in {"literal", "boundary"}:
+        return "rule_literal", "rule_focused", "lookahead" if route == "boundary" else "lit"
+    return "rule_slot", "rule_focused", hit.get("slot") or route
+
+
+def _merge_label(existing: str, addition: str) -> str:
+    if not addition:
+        return existing
+    if not existing:
+        return addition
+    parts = [part.strip() for part in existing.split(", ") if part.strip()]
+    if addition in parts:
+        return existing
+    if len(parts) >= 3:
+        if parts[-1].startswith("+"):
+            count = int(parts[-1][1:]) + 1
+            parts[-1] = f"+{count}"
+        else:
+            parts.append("+1")
+        return ", ".join(parts)
+    parts.append(addition)
+    return ", ".join(parts)
+
+
+def _merge_sources(existing: list[dict], additions: list[dict]) -> list[dict]:
+    seen = {(src.get("file"), src.get("line"), src.get("label")) for src in existing if isinstance(src, dict)}
+    for src in additions:
+        if not isinstance(src, dict):
+            continue
+        key = (src.get("file"), src.get("line"), src.get("label"))
+        if key not in seen:
+            seen.add(key)
+            existing.append(src)
+    return existing
+
+
+class _GraphBuilder:
+    """Bounded, deterministic node-link subgraph projector over ExploreIndex."""
+
+    def __init__(
+        self,
+        index: ExploreIndex,
+        *,
+        families: set[str],
+        max_nodes: int,
+        max_edges: int,
+        bucket_limit: int,
+    ):
+        self.index = index
+        self.reg = index.project.registry
+        self.sources = index.project.source_index
+        self.families = families
+        self.max_nodes = max_nodes
+        self.max_edges = max_edges
+        self.bucket_limit = bucket_limit
+        self.nodes: dict[str, dict] = {}
+        self.edges: dict[tuple[str, str, str], dict] = {}
+        self.overflows: list[dict] = []
+        self.truncated = False
+
+    def _add_node(self, node: dict) -> bool:
+        node_id = node["id"]
+        if node_id in self.nodes:
+            if node.get("is_root"):
+                self.nodes[node_id]["is_root"] = True
+            return True
+        if len(self.nodes) >= self.max_nodes:
+            self.truncated = True
+            return False
+        self.nodes[node_id] = node
+        return True
+
+    def add_word(
+        self,
+        surface: str,
+        *,
+        layer: int,
+        is_root: bool = False,
+        senses: dict[str, str] | None = None,
+        direct_categories: int | None = None,
+        total_categories: int | None = None,
+        known: bool | None = None,
+    ) -> str | None:
+        form = fold_form(surface)
+        node_id = f"word:{form}"
+        if node_id in self.nodes:
+            if is_root:
+                self.nodes[node_id]["is_root"] = True
+            return node_id
+        reg = self.reg
+        if senses is None:
+            senses = _lexical_senses(form, reg)
+        singular = reg.plural_to_singular.get(form, "")
+        source = _source(self.sources.lexicon.get(form) or self.sources.lexicon.get(singular))
+        if known is None:
+            known = bool(senses or form in self.index.literals or form in reg._surface_categories)
+        meta: dict = {
+            "senses": senses,
+            "known": known,
+            "is_literal": form in self.index.literals,
+        }
+        if direct_categories is not None:
+            meta["direct_categories"] = direct_categories
+        if total_categories is not None:
+            meta["total_categories"] = total_categories
+        added = self._add_node({
+            "id": node_id,
+            "kind": "word",
+            "key": form,
+            "label": form,
+            "layer": layer,
+            "is_root": is_root,
+            "expandable": True,
+            "meta": meta,
+            "source": source,
+        })
+        return node_id if added else None
+
+    def add_category(self, category: str, *, layer: int, is_root: bool = False) -> str | None:
+        node_id = f"cat:{category}"
+        if node_id in self.nodes:
+            if is_root:
+                self.nodes[node_id]["is_root"] = True
+            return node_id
+        added = self._add_node({
+            "id": node_id,
+            "kind": "category",
+            "key": category,
+            "label": category,
+            "layer": layer,
+            "is_root": is_root,
+            "expandable": True,
+            "meta": {
+                "root_sense": self.reg.root_sense(category),
+                "direct_members": len(self.index.category_direct_members.get(category, ())),
+                "all_members": len(self.index.category_members_all.get(category, ())),
+                "rule_count": len(self.index.uses.get(category, ())),
+                "child_count": len(self.index.category_children.get(category, ())),
+            },
+            "source": _source(self.sources.categories.get(category)),
+        })
+        return node_id if added else None
+
+    def add_rule(self, rule_id: str, *, layer: int, is_root: bool = False) -> str | None:
+        node_id = f"rule:{rule_id}"
+        if node_id in self.nodes:
+            if is_root:
+                self.nodes[node_id]["is_root"] = True
+            return node_id
+        rule = self.index.rules[rule_id]
+        pack, _, slug = rule_id.partition("/")
+        added = self._add_node({
+            "id": node_id,
+            "kind": "rule",
+            "key": rule_id,
+            "label": slug or rule_id,
+            "layer": layer,
+            "is_root": is_root,
+            "expandable": True,
+            "meta": {
+                "rule_kind": "ask" if isinstance(rule, AskRule) else "pattern",
+                "generation": getattr(rule, "generation", None) if isinstance(rule, PatternRule) else None,
+                "pack": pack if slug else "",
+                "slug": slug or rule_id,
+                "description": getattr(rule, "description", None),
+                "category_count": len(self.index.rule_categories.get(rule_id, ())),
+            },
+            "source": _source(self.index.rule_source(rule)),
+        })
+        return node_id if added else None
+
+    def add_frame(
+        self,
+        frame_kind: str,
+        role: str | None,
+        participants: list[tuple[str, str]],
+        source: dict | None,
+        *,
+        layer: int,
+    ) -> str | None:
+        sig = "|".join(f"{r}={c}" for r, c in participants)
+        node_id = f"frame:{frame_kind}:{role or ''}:{sig}"
+        if node_id in self.nodes:
+            return node_id
+        label = role or _COMPATIBILITY_SHORT_LABELS.get(frame_kind, frame_kind.replace("_", " "))
+        added = self._add_node({
+            "id": node_id,
+            "kind": "frame",
+            "key": f"{frame_kind}:{role or sig}",
+            "label": label,
+            "layer": layer,
+            "is_root": False,
+            "expandable": False,
+            "meta": {
+                "frame_kind": frame_kind,
+                "role": role,
+                "participants": [{"role": r, "category": c} for r, c in participants],
+            },
+            "source": source,
+        })
+        return node_id if added else None
+
+    def add_edge(
+        self,
+        source_id: str,
+        target_id: str,
+        *,
+        kind: str,
+        family: str,
+        directed: bool,
+        label: str,
+        sources: list[dict] | None = None,
+        evidence: str | None = None,
+        positions: list[dict] | None = None,
+        meta: dict | None = None,
+    ) -> bool:
+        if family not in self.families:
+            return False
+        if source_id not in self.nodes or target_id not in self.nodes:
+            return False
+        if not directed and source_id > target_id:
+            source_id, target_id = target_id, source_id
+        key = (source_id, target_id, kind)
+        clean_sources = [src for src in (sources or []) if isinstance(src, dict)]
+        if key in self.edges:
+            row = self.edges[key]
+            row["label"] = _merge_label(row["label"], label)
+            _merge_sources(row["sources"], clean_sources)
+            if positions:
+                row.setdefault("positions", []).extend(positions)
+            if evidence and (
+                row.get("evidence") is None
+                or _EVIDENCE_ORDER.get(evidence, 9) < _EVIDENCE_ORDER.get(row["evidence"], 9)
+            ):
+                row["evidence"] = evidence
+            if meta:
+                row.setdefault("meta", {}).update(meta)
+            return True
+        if len(self.edges) >= self.max_edges:
+            self.truncated = True
+            return False
+        edge_row: dict = {
+            "id": f"e:{source_id}->{target_id}:{kind}",
+            "source_id": source_id,
+            "target_id": target_id,
+            "kind": kind,
+            "family": family,
+            "directed": directed,
+            "label": label,
+            "sources": clean_sources,
+        }
+        if evidence is not None:
+            edge_row["evidence"] = evidence
+        if positions:
+            edge_row["positions"] = list(positions)
+        if meta:
+            edge_row["meta"] = dict(meta)
+        self.edges[key] = edge_row
+        return True
+
+    def add_overflow(
+        self,
+        owner_id: str,
+        bucket: str,
+        label: str,
+        remaining: int,
+        next_offset: int,
+        layer: int,
+        *,
+        target_kind: str,
+    ) -> None:
+        if remaining <= 0 or owner_id not in self.nodes:
+            return
+        self.truncated = True
+        self.overflows.append({
+            "id": f"overflow:{owner_id}:{bucket}",
+            "owner_id": owner_id,
+            "bucket": bucket,
+            "label": label,
+            "remaining": remaining,
+            "next_offset": next_offset,
+            "layer": layer,
+            "target_kind": target_kind,
+        })
+
+    def _add_relationship(
+        self,
+        rel: dict,
+        *,
+        existing_only: bool = False,
+        default_layer: int = 2,
+    ) -> bool:
+        kind = rel["kind"]
+        participants = rel["participants"]
+        source = [rel["source"]] if rel.get("source") else []
+        role = rel.get("role")
+
+        if kind == "parent":
+            family = "taxonomy"
+            if family not in self.families:
+                return False
+            child, parent = participants[0][1], participants[1][1]
+            c_id, p_id = f"cat:{child}", f"cat:{parent}"
+            if existing_only and (c_id not in self.nodes or p_id not in self.nodes):
+                return False
+            if self.add_category(child, layer=default_layer) is None:
+                return False
+            if self.add_category(parent, layer=default_layer + 1) is None:
+                return False
+            return self.add_edge(c_id, p_id, kind="parent", family=family, directed=True,
+                                 label="parent", sources=source)
+
+        if kind == "includes":
+            family = "taxonomy"
+            if family not in self.families:
+                return False
+            union, included = participants[0][1], participants[1][1]
+            inc_id, u_id = f"cat:{included}", f"cat:{union}"
+            if existing_only and (inc_id not in self.nodes or u_id not in self.nodes):
+                return False
+            if self.add_category(included, layer=max(1, default_layer - 1)) is None:
+                return False
+            if self.add_category(union, layer=default_layer) is None:
+                return False
+            return self.add_edge(
+                inc_id, u_id, kind="includes", family=family, directed=True,
+                label="included in", sources=source,
+                meta={"union": union, "included": included},
+            )
+
+        if kind == "selectional_role":
+            family = "semantic_roles"
+            if family not in self.families:
+                return False
+            verb, target = participants[0][1], participants[1][1]
+            v_id, t_id = f"cat:{verb}", f"cat:{target}"
+            if existing_only and (v_id not in self.nodes or t_id not in self.nodes):
+                return False
+            if self.add_category(verb, layer=default_layer) is None:
+                return False
+            if self.add_category(target, layer=default_layer + 1) is None:
+                return False
+            return self.add_edge(
+                v_id, t_id, kind="selectional_role", family=family, directed=True,
+                label=role or "role", sources=source, meta={"role": role},
+            )
+
+        if kind in {"disjoint", "antonym"}:
+            family = "contrast"
+            if family not in self.families:
+                return False
+            a, b = participants[0][1], participants[1][1]
+            a_id, b_id = f"cat:{a}", f"cat:{b}"
+            if existing_only and (a_id not in self.nodes or b_id not in self.nodes):
+                return False
+            if self.add_category(a, layer=default_layer) is None:
+                return False
+            if self.add_category(b, layer=default_layer) is None:
+                return False
+            return self.add_edge(
+                a_id, b_id, kind=kind, family=family, directed=False,
+                label=kind, sources=source,
+            )
+
+        if kind in {"adposition_role", "modifier_attachment_compatibility"}:
+            family = "semantic_roles" if kind == "adposition_role" else "compatibility"
+            if family not in self.families:
+                return False
+            cat_ids = [f"cat:{cat}" for _, cat in participants]
+            if existing_only and any(cid not in self.nodes for cid in cat_ids):
+                return False
+            for _, cat in participants:
+                if self.add_category(cat, layer=default_layer) is None:
+                    return False
+            frame_id = self.add_frame(kind, role, participants, rel.get("source"), layer=default_layer)
+            if frame_id is None:
+                return False
+            added_any = False
+            for part_role, cat in participants:
+                added_any |= self.add_edge(
+                    f"cat:{cat}", frame_id, kind=kind, family=family, directed=False,
+                    label=part_role, sources=source, meta={"role": role, "participant": part_role},
+                )
+            return added_any
+
+        if kind in _COMPATIBILITY_TABLES:
+            family = "compatibility"
+            if family not in self.families:
+                return False
+            origin, target = participants[0][1], participants[1][1]
+            o_id, t_id = f"cat:{origin}", f"cat:{target}"
+            if existing_only and (o_id not in self.nodes or t_id not in self.nodes):
+                return False
+            if self.add_category(origin, layer=default_layer) is None:
+                return False
+            if self.add_category(target, layer=default_layer + 1) is None:
+                return False
+            return self.add_edge(
+                o_id, t_id, kind=kind, family=family, directed=True,
+                label=_COMPATIBILITY_SHORT_LABELS.get(kind, kind), sources=source,
+                meta={"table": kind},
+            )
+        return False
+
+    def _add_intra_category_relationships(self) -> None:
+        visible_cats = sorted(
+            node["key"] for node in self.nodes.values() if node["kind"] == "category"
+        )
+        seen: set[tuple] = set()
+        for cat in visible_cats:
+            for rel in self.index.relationships.get(cat, ()):
+                key = (rel["kind"], tuple(rel["participants"]), rel.get("role"))
+                if key in seen:
+                    continue
+                seen.add(key)
+                self._add_relationship(rel, existing_only=True, default_layer=2)
+
+    def _add_membership_path(self, word_id: str, membership: dict) -> str | None:
+        path = tuple(membership.get("path") or ())
+        target_cat = membership["category"]
+        if len(path) < 2:
+            return None
+        sources = membership.get("sources") or []
+        if "taxonomy" not in self.families or len(path) == 2:
+            cat_id = self.add_category(target_cat, layer=1)
+            if cat_id is None:
+                return None
+            if "membership" in self.families:
+                kind = "direct_member" if membership.get("direct") or len(path) == 2 else "inherited_member"
+                self.add_edge(
+                    word_id, cat_id, kind=kind, family="membership", directed=True,
+                    label="member" if kind == "direct_member" else "via path",
+                    sources=sources, meta={"path": list(path)},
+                )
+            return cat_id
+
+        cats = list(path[1:])
+        needed = sum(1 for cat in cats if f"cat:{cat}" not in self.nodes)
+        if len(self.nodes) + needed > self.max_nodes:
+            # Fallback so the rule edge never hangs unattached when budget is tight.
+            cat_id = self.add_category(target_cat, layer=1)
+            if cat_id is not None and "membership" in self.families:
+                self.add_edge(
+                    word_id, cat_id, kind="inherited_member", family="membership",
+                    directed=True, label="via path", sources=sources,
+                    meta={"path": list(path)},
+                )
+            return cat_id
+
+        first_id = self.add_category(cats[0], layer=1)
+        if first_id is None:
+            return None
+        if "membership" in self.families:
+            direct_src = self.sources.category_members.get((cats[0], path[0]))
+            self.add_edge(
+                word_id, first_id, kind="direct_member", family="membership",
+                directed=True, label="member",
+                sources=[_source(direct_src)] if direct_src else sources[:2],
+                meta={"path": [path[0], cats[0]]},
+            )
+        prev_id = first_id
+        for depth_idx, (child_cat, next_cat) in enumerate(zip(cats, cats[1:]), start=2):
+            next_id = self.add_category(next_cat, layer=min(depth_idx, 4))
+            if next_id is None:
+                return prev_id
+            if self.reg.category_parents.get(child_cat) == next_cat:
+                src = _source(self.sources.categories.get(child_cat))
+                self.add_edge(
+                    prev_id, next_id, kind="parent", family="taxonomy",
+                    directed=True, label="parent",
+                    sources=[src] if src else [],
+                )
+            else:
+                src = _source(self.sources.categories.get(next_cat))
+                self.add_edge(
+                    prev_id, next_id, kind="includes", family="taxonomy",
+                    directed=True, label="included in",
+                    sources=[src] if src else [],
+                    meta={"union": next_cat, "included": child_cat},
+                )
+            prev_id = next_id
+        return prev_id
+
+    def _finalize(
+        self,
+        root_id: str,
+        root_kind: str,
+        root_key: str,
+        layout_hint: str,
+        extra_summary: dict | None = None,
+    ) -> dict:
+        nodes = sorted(
+            self.nodes.values(),
+            key=lambda n: (n["layer"], not n.get("is_root", False), n["kind"], n["id"]),
+        )
+        edges = sorted(
+            self.edges.values(),
+            key=lambda e: (e["family"], e["kind"], e["source_id"], e["target_id"]),
+        )
+        summary = {
+            "total_nodes": len(nodes),
+            "total_edges": len(edges),
+            "overflow_count": len(self.overflows),
+            "truncated": self.truncated,
+            "active_families": sorted(self.families),
+        }
+        if extra_summary:
+            summary.update(extra_summary)
+        return {
+            "fingerprint": self.index.fingerprint,
+            "root": {"id": root_id, "kind": root_kind, "key": root_key},
+            "layout_hint": layout_hint,
+            "summary": summary,
+            "nodes": nodes,
+            "edges": edges,
+            "overflows": self.overflows,
+        }
+
+    def _assign_word_layers(self) -> None:
+        cat_ids = [nid for nid, node in self.nodes.items() if node["kind"] == "category"]
+        adj: dict[str, list[str]] = defaultdict(list)
+        indeg: dict[str, int] = {cid: 0 for cid in cat_ids}
+        for edge in self.edges.values():
+            if edge["kind"] in {"parent", "includes"} and edge["source_id"] in indeg and edge["target_id"] in indeg:
+                adj[edge["source_id"]].append(edge["target_id"])
+                indeg[edge["target_id"]] += 1
+        layer: dict[str, int] = {cid: 1 for cid in cat_ids}
+        queue = sorted(cid for cid, deg in indeg.items() if deg == 0)
+        visited = 0
+        while queue:
+            curr = queue.pop(0)
+            visited += 1
+            for nxt in adj[curr]:
+                layer[nxt] = max(layer[nxt], min(layer[curr] + 1, 4))
+                indeg[nxt] -= 1
+                if indeg[nxt] == 0:
+                    queue.append(nxt)
+        max_cat_layer = max(layer.values(), default=1)
+        for cid, col in layer.items():
+            self.nodes[cid]["layer"] = col
+        for node in self.nodes.values():
+            if node["kind"] == "frame":
+                node["layer"] = min(max_cat_layer, 2)
+            elif node["kind"] == "rule":
+                node["layer"] = max_cat_layer + 1
+        for ov in self.overflows:
+            if ov["target_kind"] == "rule":
+                ov["layer"] = max_cat_layer + 1
+            elif ov["target_kind"] == "category":
+                ov["layer"] = 1
+
+    def build_word(
+        self,
+        query: str,
+        *,
+        depth: int,
+        include_forms: bool,
+        rule_kind: ExploreRuleKind,
+        word_view: ExploreWordView,
+        route: ExploreRoute,
+        reference_year: int | None,
+        expand_bucket: str | None,
+        offset: int,
+    ) -> dict:
+        form, senses, words, memberships, raw_matches, counts = self.index._collect_word_matches(
+            query, include_forms=include_forms, kind=rule_kind, route=route, reference_year=reference_year,
+        )
+        root_mems = memberships.get(form, {})
+        direct_cats = sorted(cat for cat, info in root_mems.items() if info.get("direct"))
+        root_id = self.add_word(
+            form,
+            layer=0,
+            is_root=True,
+            senses={unit.sense(): unit.features["lemma"] for unit in words.get(form, ())},
+            direct_categories=len(direct_cats),
+            total_categories=len(root_mems),
+            known=bool(senses or words.get(form) or form in self.index.literals),
+        )
+        assert root_id is not None
+
+        for surface in words:
+            if surface == form:
+                continue
+            surf_mems = memberships.get(surface, {})
+            surf_direct = sum(1 for info in surf_mems.values() if info.get("direct"))
+            self.add_word(
+                surface,
+                layer=0,
+                senses={unit.sense(): unit.features["lemma"] for unit in words[surface]},
+                direct_categories=surf_direct,
+                total_categories=len(surf_mems),
+            )
+
+        def rank_bucket(view_name: str) -> list[tuple[tuple, str, list[dict]]]:
+            rows = []
+            for identifier, hits in raw_matches:
+                selected = [hit for hit in hits if _EVIDENCE_VIEW[hit["evidence"]] == view_name]
+                if selected:
+                    selected.sort(key=lambda hit: _hit_rank(hit, form))
+                    rows.append((_hit_rank(selected[0], form)[:3], identifier, selected))
+            rows.sort(key=lambda item: (item[0], item[1]))
+            return rows
+
+        focused_list = rank_bucket("focused")
+        condition_list = rank_bucket("conditions")
+        broad_list = rank_bucket("broad")
+
+        def attach_rule_hits(rows: list[tuple[tuple, str, list[dict]]]) -> None:
+            for _, identifier, hits in rows:
+                rule_node_id = self.add_rule(identifier, layer=3)
+                if rule_node_id is None:
+                    break
+                for hit in hits:
+                    edge_kind, edge_family, edge_label = _classify_word_hit(hit)
+                    if edge_family not in self.families:
+                        continue
+                    w_id = f"word:{hit['form']}"
+                    if w_id not in self.nodes:
+                        w_id = root_id
+                    pos_payload = {
+                        key: hit[key]
+                        for key in (
+                            "label", "form", "spelling", "slot", "scope", "path",
+                            "route", "evidence", "lexical_senses", "optional",
+                            "ask_form", "constraints", "confirmation",
+                            "unbound_guard", "source", "category", "role",
+                        )
+                        if key in hit and hit[key] is not None
+                    }
+                    if "path" in pos_payload and isinstance(pos_payload["path"], tuple):
+                        pos_payload["path"] = list(pos_payload["path"])
+                    hit_sources = [hit["source"]] if hit.get("source") else []
+                    membership = hit.get("membership")
+                    if membership and hit["route"] not in {"literal", "boundary"}:
+                        cat_id = self._add_membership_path(w_id, membership)
+                        if cat_id is not None:
+                            self.add_edge(
+                                cat_id, rule_node_id, kind=edge_kind, family=edge_family,
+                                directed=True, label=edge_label, sources=hit_sources,
+                                evidence=hit["evidence"], positions=[pos_payload],
+                            )
+                            continue
+                    self.add_edge(
+                        w_id, rule_node_id, kind=edge_kind, family=edge_family,
+                        directed=True, label=edge_label, sources=hit_sources,
+                        evidence=hit["evidence"], positions=[pos_payload],
+                    )
+
+        if expand_bucket == "focused_rules":
+            sliced = focused_list[offset:offset + self.bucket_limit]
+            attach_rule_hits(sliced)
+            rem = len(focused_list) - (offset + len(sliced))
+            if rem > 0:
+                self.add_overflow(
+                    root_id, "focused_rules", f"+{rem} focused rules",
+                    rem, offset + len(sliced), 3, target_kind="rule",
+                )
+        elif expand_bucket == "condition_rules":
+            sliced = condition_list[offset:offset + self.bucket_limit]
+            attach_rule_hits(sliced)
+            rem = len(condition_list) - (offset + len(sliced))
+            if rem > 0:
+                self.add_overflow(
+                    root_id, "condition_rules", f"+{rem} condition rules",
+                    rem, offset + len(sliced), 3, target_kind="rule",
+                )
+        elif expand_bucket == "broad_rules":
+            self.families.add("rule_broad")
+            sliced = broad_list[offset:offset + self.bucket_limit]
+            attach_rule_hits(sliced)
+            rem = len(broad_list) - (offset + len(sliced))
+            if rem > 0:
+                self.add_overflow(
+                    root_id, "broad_rules", f"+{rem} broad rules",
+                    rem, offset + len(sliced), 3, target_kind="rule",
+                )
+        elif expand_bucket == "more_categories":
+            extra_cats = sorted(
+                (c for c in root_mems if not root_mems[c].get("direct")),
+                key=lambda c: (-len(self.index.uses.get(c, ())), c),
+            )
+            sliced_cats = extra_cats[offset:offset + self.bucket_limit]
+            for cat in sliced_cats:
+                self._add_membership_path(root_id, root_mems[cat])
+            rem = len(extra_cats) - (offset + len(sliced_cats))
+            if rem > 0:
+                self.add_overflow(
+                    root_id, "more_categories", f"+{rem} categories",
+                    rem, offset + len(sliced_cats), 1, target_kind="category",
+                )
+        else:
+            # Attach direct categories first so a word's primary lexical classification is always visible.
+            for cat in direct_cats[:self.bucket_limit]:
+                self._add_membership_path(root_id, root_mems[cat])
+
+            if "rule_focused" in self.families and word_view in {"focused", "all"}:
+                f_slice = focused_list[:self.bucket_limit]
+                attach_rule_hits(f_slice)
+                f_rem = len(focused_list) - len(f_slice)
+                if f_rem > 0:
+                    self.add_overflow(
+                        root_id, "focused_rules", f"+{f_rem} focused rules",
+                        f_rem, len(f_slice), 3, target_kind="rule",
+                    )
+
+            if "rule_conditions" in self.families and word_view in {"focused", "conditions", "all"}:
+                c_limit = max(4, self.bucket_limit // 2) if word_view == "focused" else self.bucket_limit
+                c_slice = condition_list[:c_limit]
+                attach_rule_hits(c_slice)
+                c_rem = len(condition_list) - len(c_slice)
+                if c_rem > 0:
+                    self.add_overflow(
+                        root_id, "condition_rules", f"+{c_rem} condition rules",
+                        c_rem, len(c_slice), 3, target_kind="rule",
+                    )
+
+            if "rule_broad" in self.families and word_view in {"focused", "broad", "all"}:
+                b_slice = broad_list[:self.bucket_limit]
+                attach_rule_hits(b_slice)
+                b_rem = len(broad_list) - len(b_slice)
+                if b_rem > 0:
+                    self.add_overflow(
+                        root_id, "broad_rules", f"+{b_rem} broad rules",
+                        b_rem, len(b_slice), 3, target_kind="rule",
+                    )
+            elif broad_list and word_view in {"focused", "all"}:
+                self.add_overflow(
+                    root_id, "broad_rules", f"+{len(broad_list)} broad rules",
+                    len(broad_list), 0, 3, target_kind="rule",
+                )
+
+            shown_cats = {n["key"] for n in self.nodes.values() if n["kind"] == "category"}
+            unshown_cats = [cat for cat in root_mems if cat not in shown_cats]
+            if unshown_cats:
+                self.add_overflow(
+                    root_id, "more_categories", f"+{len(unshown_cats)} categories",
+                    len(unshown_cats), 0, 1, target_kind="category",
+                )
+
+        self._add_intra_category_relationships()
+        if depth == 2:
+            seed_cats = sorted(
+                cat for cat in direct_cats[:self.bucket_limit] if f"cat:{cat}" in self.nodes
+            )
+            added_partners = 0
+            for cat in seed_cats:
+                for rel in self.index.relationships.get(cat, ()):
+                    if added_partners >= self.bucket_limit:
+                        break
+                    if self._add_relationship(rel, existing_only=False, default_layer=2):
+                        added_partners += 1
+        self._assign_word_layers()
+        return self._finalize(
+            root_id, "word", form, "tripartite_word",
+            extra_summary={
+                "word_counts": counts,
+                "known": bool(senses or words.get(form) or form in self.index.literals),
+                "forms": list(words),
+            },
+        )
+
+    def build_category(
+        self,
+        name: str,
+        *,
+        depth: int,
+        rule_kind: ExploreRuleKind,
+        expand_bucket: str | None,
+        offset: int,
+    ) -> dict:
+        cat = fold_form(name).replace(" ", "_")
+        if cat not in self.index.categories:
+            raise UnknownExplorationTarget("No category with that name in the loaded project.")
+        root_id = self.add_category(cat, layer=2, is_root=True)
+        assert root_id is not None
+
+        direct_members = self.index.category_direct_members.get(cat, [])
+        all_members_count = len(self.index.category_members_all.get(cat, ()))
+        children = self.index.category_children.get(cat, [])
+        included = self.index.category_includes.get(cat, [])
+        ancestry = self.reg.cat_ancestors(cat)[1:]
+        included_by = self.index.category_included_by.get(cat, [])
+        rels = self.index.relationships.get(cat, [])
+
+        direct_rules = self.index.uses.get(cat, {})
+        rule_items: list[tuple[int, str, list[CategoryUse]]] = []
+        for identifier, uses in direct_rules.items():
+            rule_obj = self.index.rules[identifier]
+            r_kind = "ask" if isinstance(rule_obj, AskRule) else "pattern"
+            if rule_kind != "all" and rule_kind != r_kind:
+                continue
+            matching_uses = [u for u in uses if _classify_category_use(u)[1] in self.families]
+            if not matching_uses:
+                continue
+            has_slot = any(_classify_category_use(u)[0] == "rule_slot" for u in matching_uses)
+            rule_items.append((0 if has_slot else 1, identifier, matching_uses))
+        rule_items.sort(key=lambda item: (item[0], item[1]))
+
+        co_uses: dict[str, int] = defaultdict(int)
+        for identifier in direct_rules:
+            for other in self.index.rule_categories[identifier] - {cat}:
+                co_uses[other] += 1
+        co_use_rows = sorted(co_uses.items(), key=lambda item: (-item[1], item[0]))
+
+        def add_members_slice(start: int) -> None:
+            if "membership" not in self.families:
+                return
+            sliced = direct_members[start:start + self.bucket_limit]
+            for word in sliced:
+                w_id = self.add_word(word, layer=0)
+                if w_id is None:
+                    break
+                src = _source(self.sources.category_members.get((cat, word)))
+                self.add_edge(
+                    w_id, root_id, kind="direct_member", family="membership",
+                    directed=True, label="member", sources=[src] if src else [],
+                )
+            rem_direct = len(direct_members) - (start + len(sliced))
+            if rem_direct > 0:
+                self.add_overflow(
+                    root_id, "members", f"+{rem_direct} direct members",
+                    rem_direct, start + len(sliced), 0, target_kind="word",
+                )
+            elif start == 0 and not direct_members and all_members_count > 0:
+                self.add_overflow(
+                    root_id, "inherited_members", f"{all_members_count} inherited members",
+                    all_members_count, 0, 0, target_kind="word",
+                )
+
+        def add_children_slice(start: int) -> None:
+            if "taxonomy" not in self.families:
+                return
+            combined = [("includes", c) for c in included] + [("parent", c) for c in children]
+            sliced = combined[start:start + self.bucket_limit]
+            for rel_kind, sub in sliced:
+                sub_id = self.add_category(sub, layer=1)
+                if sub_id is None:
+                    break
+                if rel_kind == "parent":
+                    src = _source(self.sources.categories.get(sub))
+                    self.add_edge(
+                        sub_id, root_id, kind="parent", family="taxonomy",
+                        directed=True, label="parent", sources=[src] if src else [],
+                    )
+                else:
+                    src = _source(self.sources.categories.get(cat))
+                    self.add_edge(
+                        sub_id, root_id, kind="includes", family="taxonomy",
+                        directed=True, label="included in", sources=[src] if src else [],
+                        meta={"union": cat, "included": sub},
+                    )
+            rem = len(combined) - (start + len(sliced))
+            if rem > 0:
+                self.add_overflow(
+                    root_id, "children", f"+{rem} subcategories",
+                    rem, start + len(sliced), 1, target_kind="category",
+                )
+
+        def add_rules_slice(start: int) -> None:
+            sliced = rule_items[start:start + self.bucket_limit]
+            for _, identifier, uses in sliced:
+                r_id = self.add_rule(identifier, layer=4)
+                if r_id is None:
+                    break
+                for use in uses:
+                    e_kind, e_family, e_label = _classify_category_use(use)
+                    self.add_edge(
+                        root_id, r_id, kind=e_kind, family=e_family,
+                        directed=True, label=e_label,
+                        sources=[_source(use.source)] if use.source else [],
+                        positions=[use.to_json()],
+                    )
+            rem = len(rule_items) - (start + len(sliced))
+            if rem > 0:
+                self.add_overflow(
+                    root_id, "rules", f"+{rem} rules",
+                    rem, start + len(sliced), 4, target_kind="rule",
+                )
+
+        def add_co_uses_slice(start: int) -> None:
+            if "co_use" not in self.families:
+                return
+            sliced = co_use_rows[start:start + self.bucket_limit]
+            for other, count in sliced:
+                o_id = self.add_category(other, layer=2)
+                if o_id is None:
+                    break
+                self.add_edge(
+                    root_id, o_id, kind="co_use", family="co_use",
+                    directed=False, label=f"{count} shared",
+                    meta={"shared_rules": count},
+                )
+            rem = len(co_use_rows) - (start + len(sliced))
+            if rem > 0:
+                self.add_overflow(
+                    root_id, "co_uses", f"+{rem} co-used categories",
+                    rem, start + len(sliced), 2, target_kind="category",
+                )
+
+        def add_inherited_members_slice(start: int) -> None:
+            if "membership" not in self.families:
+                return
+            all_mems = self.index.category_members_all.get(cat, [])
+            sliced = all_mems[start:start + self.bucket_limit]
+            for word in sliced:
+                w_id = self.add_word(word, layer=0)
+                if w_id is None:
+                    break
+                is_direct = (cat, word) in self.sources.category_members
+                src = _source(self.sources.category_members.get((cat, word)))
+                self.add_edge(
+                    w_id, root_id,
+                    kind="direct_member" if is_direct else "inherited_member",
+                    family="membership", directed=True,
+                    label="member" if is_direct else "inherited",
+                    sources=[src] if src else [],
+                )
+            rem = len(all_mems) - (start + len(sliced))
+            if rem > 0:
+                self.add_overflow(
+                    root_id, "inherited_members", f"+{rem} inherited members",
+                    rem, start + len(sliced), 0, target_kind="word",
+                )
+
+        def _rel_family(rel_kind: str) -> str | None:
+            if rel_kind in {"parent", "includes"}:
+                return "taxonomy"
+            if rel_kind in {"selectional_role", "adposition_role"}:
+                return "semantic_roles"
+            if rel_kind in {"disjoint", "antonym"}:
+                return "contrast"
+            if rel_kind in _COMPATIBILITY_TABLES or rel_kind == "modifier_attachment_compatibility":
+                return "compatibility"
+            return None
+
+        active_non_tax_rels = [
+            rel for rel in rels
+            if rel["kind"] not in {"parent", "includes"} and _rel_family(rel["kind"]) in self.families
+        ]
+
+        def add_relations_slice(start: int) -> None:
+            sliced = active_non_tax_rels[start:start + self.bucket_limit]
+            for rel in sliced:
+                default_col = 2 if rel["kind"] in {"disjoint", "antonym"} else 3
+                self._add_relationship(rel, existing_only=False, default_layer=default_col)
+            rem = len(active_non_tax_rels) - (start + len(sliced))
+            if rem > 0:
+                self.add_overflow(
+                    root_id, "relations", f"+{rem} relations",
+                    rem, start + len(sliced), 3, target_kind="category",
+                )
+
+        def add_included_by_slice(start: int) -> None:
+            if "taxonomy" not in self.families:
+                return
+            sliced = included_by[start:start + self.bucket_limit]
+            for union in sliced:
+                u_id = self.add_category(union, layer=3)
+                if u_id is None:
+                    break
+                src = _source(self.sources.categories.get(union))
+                self.add_edge(
+                    root_id, u_id, kind="includes", family="taxonomy",
+                    directed=True, label="included in", sources=[src] if src else [],
+                    meta={"union": union, "included": cat},
+                )
+            rem = len(included_by) - (start + len(sliced))
+            if rem > 0:
+                self.add_overflow(
+                    root_id, "included_by", f"+{rem} parent unions",
+                    rem, start + len(sliced), 3, target_kind="category",
+                )
+
+        if expand_bucket == "members":
+            add_members_slice(offset)
+        elif expand_bucket == "inherited_members":
+            add_inherited_members_slice(offset)
+        elif expand_bucket == "children":
+            add_children_slice(offset)
+        elif expand_bucket == "included_by":
+            add_included_by_slice(offset)
+        elif expand_bucket == "relations":
+            add_relations_slice(offset)
+        elif expand_bucket == "rules":
+            add_rules_slice(offset)
+        elif expand_bucket == "co_uses":
+            self.families.add("co_use")
+            add_co_uses_slice(offset)
+        else:
+            # Ancestry chain (parent links upward) + unions including this category.
+            if "taxonomy" in self.families:
+                prev_cat, prev_id = cat, root_id
+                for ancestor in ancestry:
+                    anc_id = self.add_category(ancestor, layer=3)
+                    if anc_id is None:
+                        break
+                    src = _source(self.sources.categories.get(prev_cat))
+                    self.add_edge(
+                        prev_id, anc_id, kind="parent", family="taxonomy",
+                        directed=True, label="parent", sources=[src] if src else [],
+                    )
+                    prev_cat, prev_id = ancestor, anc_id
+                add_included_by_slice(0)
+
+            add_relations_slice(0)
+            add_children_slice(0)
+            add_members_slice(0)
+            add_rules_slice(0)
+            add_co_uses_slice(0)
+
+            self._add_intra_category_relationships()
+            if depth == 2:
+                hop_cats = [
+                    node["key"] for node in list(self.nodes.values())
+                    if node["kind"] == "category" and node["key"] != cat
+                ][:self.bucket_limit]
+                for peer in hop_cats:
+                    for rel in self.index.relationships.get(peer, ()):
+                        if rel["kind"] in {"selectional_role", "disjoint", "antonym"}:
+                            self._add_relationship(rel, existing_only=False, default_layer=3)
+
+        return self._finalize(
+            root_id, "category", cat, "layered_category",
+            extra_summary={
+                "ancestry": self.reg.cat_ancestors(cat),
+                "direct_members": len(direct_members),
+                "all_members": all_members_count,
+                "total_rules": len(rule_items),
+            },
+        )
+
+    def build_rule(
+        self,
+        rule_id: str,
+        *,
+        depth: int,
+        expand_bucket: str | None,
+        offset: int,
+    ) -> dict:
+        identifier = rule_id.strip()
+        if identifier not in self.index.rules:
+            raise UnknownExplorationTarget("No rule with that id in the loaded project.")
+        root_id = self.add_rule(identifier, layer=2, is_root=True)
+        assert root_id is not None
+
+        cats = sorted(self.index.rule_categories.get(identifier, ()))
+        literals = self.index.rule_literals.get(identifier, [])
+
+        # Compute sibling co-used rules (most shared categories first).
+        shared: dict[str, int] = defaultdict(int)
+        for cat in cats:
+            for other_rule in self.index.uses.get(cat, ()):
+                if other_rule != identifier:
+                    shared[other_rule] += 1
+        sibling_rules = sorted(
+            shared.items(),
+            key=lambda item: (-item[1], item[0]),
+        )
+
+        def add_literals_slice(start: int) -> None:
+            if "rule_focused" not in self.families:
+                return
+            sliced = literals[start:start + self.bucket_limit]
+            for lit in sliced:
+                w_id = self.add_word(lit, layer=0)
+                if w_id is None:
+                    break
+                lit_positions = [
+                    {
+                        "label": _position_label(pos),
+                        "scope": pos.scope,
+                        "path": list(pos.path),
+                        "route": "boundary" if pos.token.lookahead else "literal",
+                        "form": lit,
+                        "spelling": lit,
+                        "lexical_senses": [],
+                        "source": _source(self.index.position_source(
+                            self.index._rule_for_form(identifier, pos.ask_form), pos
+                        )),
+                    }
+                    for pos in self.index.positions.get(identifier, ())
+                    if lit in pos.token.lit_options
+                ]
+                self.add_edge(
+                    w_id, root_id, kind="rule_literal", family="rule_focused",
+                    directed=True, label="lit",
+                    sources=[p["source"] for p in lit_positions if p.get("source")],
+                    positions=lit_positions,
+                )
+            rem = len(literals) - (start + len(sliced))
+            if rem > 0:
+                self.add_overflow(
+                    root_id, "literals", f"+{rem} literals",
+                    rem, start + len(sliced), 0, target_kind="word",
+                )
+
+        def add_sample_members(per_cat: int) -> None:
+            if "membership" not in self.families:
+                return
+            for cat in cats:
+                c_id = f"cat:{cat}"
+                if c_id not in self.nodes:
+                    continue
+                members = self.index.category_direct_members.get(cat, [])
+                for word in members[:per_cat]:
+                    w_id = self.add_word(word, layer=0)
+                    if w_id is None:
+                        return
+                    src = _source(self.sources.category_members.get((cat, word)))
+                    self.add_edge(
+                        w_id, c_id, kind="direct_member", family="membership",
+                        directed=True, label="member", sources=[src] if src else [],
+                    )
+
+        def add_related_rules_slice(start: int) -> None:
+            sliced = sibling_rules[start:start + self.bucket_limit]
+            for other_id, count in sliced:
+                r_id = self.add_rule(other_id, layer=3)
+                if r_id is None:
+                    break
+                for cat in cats:
+                    if other_id in self.index.uses.get(cat, {}) and f"cat:{cat}" in self.nodes:
+                        for use in self.index.uses[cat][other_id]:
+                            e_kind, e_family, e_label = _classify_category_use(use)
+                            self.add_edge(
+                                f"cat:{cat}", r_id, kind=e_kind, family=e_family,
+                                directed=True, label=e_label,
+                                sources=[_source(use.source)] if use.source else [],
+                                positions=[use.to_json()],
+                            )
+            rem = len(sibling_rules) - (start + len(sliced))
+            if rem > 0:
+                self.add_overflow(
+                    root_id, "related_rules", f"+{rem} related rules",
+                    rem, start + len(sliced), 3, target_kind="rule",
+                )
+
+        # Always attach referenced categories first (avg 6.27, max 32).
+        for cat in cats:
+            uses = self.index.uses.get(cat, {}).get(identifier, ())
+            matching_uses = [u for u in uses if _classify_category_use(u)[1] in self.families]
+            if not matching_uses:
+                continue
+            c_id = self.add_category(cat, layer=1)
+            if c_id is None:
+                break
+            for use in matching_uses:
+                e_kind, e_family, e_label = _classify_category_use(use)
+                self.add_edge(
+                    c_id, root_id, kind=e_kind, family=e_family,
+                    directed=True, label=e_label,
+                    sources=[_source(use.source)] if use.source else [],
+                    positions=[use.to_json()],
+                )
+
+        if expand_bucket == "literals":
+            add_literals_slice(offset)
+        elif expand_bucket == "related_rules":
+            add_related_rules_slice(offset)
+        elif expand_bucket == "members":
+            add_sample_members(per_cat=4)
+        else:
+            add_literals_slice(0)
+            self._add_intra_category_relationships()
+            if depth == 2:
+                add_sample_members(per_cat=2)
+                for cat in cats[:self.bucket_limit]:
+                    parent = self.reg.category_parents.get(cat)
+                    if parent and "taxonomy" in self.families:
+                        p_id = self.add_category(parent, layer=3)
+                        if p_id is not None:
+                            src = _source(self.sources.categories.get(cat))
+                            self.add_edge(
+                                f"cat:{cat}", p_id, kind="parent", family="taxonomy",
+                                directed=True, label="parent", sources=[src] if src else [],
+                            )
+                add_related_rules_slice(0)
+            elif sibling_rules:
+                self.add_overflow(
+                    root_id, "related_rules", f"+{len(sibling_rules)} related rules",
+                    len(sibling_rules), 0, 3, target_kind="rule",
+                )
+
+        return self._finalize(
+            root_id, "rule", identifier, "layered_rule",
+            extra_summary={
+                "category_count": len(cats),
+                "literal_count": len(literals),
+                "related_rule_count": len(sibling_rules),
+            },
+        )

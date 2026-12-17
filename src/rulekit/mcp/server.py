@@ -38,7 +38,14 @@ from ..generation.reviews import (
     ReviewDefect,
     ReviewRecord,
 )
-from ..generation.rule_explorer import ExploreMode, ExploreRoute, ExploreRuleKind, ExploreUseInput, ExploreWordView
+from ..generation.rule_explorer import (
+    ExploreMode,
+    ExploreRoute,
+    ExploreRuleKind,
+    ExploreUseInput,
+    ExploreWordView,
+    GraphEdgeFamily,
+)
 from ..generation.sample import GenerationError
 from ..generation.workbench import GenerationWorkbench
 
@@ -49,7 +56,8 @@ DEFAULT_PROTOCOL_VERSION = "2025-03-26"
 
 SERVER_INSTRUCTIONS = (
     "RuleKit authoring workbench. Use the explore tools to browse category "
-    "relationships, find candidate uses of a word across loaded rules, and "
+    "relationships, inspect individual pattern/ask rules, traverse bounded "
+    "word-category-rule graphs, find candidate uses of a word across loaded rules, and "
     "verify a selected position through the ordinary reader. Generate seeded premise "
     "candidates or ask scenarios, inspect ordinary-runtime matcher bindings, "
     "facts, collisions, deficiencies, and solver answers, and record "
@@ -122,7 +130,9 @@ class _ExplorationStatusInput(BaseModel):
 class _ExploreSearchInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    mode: ExploreMode = Field(description="Look up category names or word and literal spellings.")
+    mode: ExploreMode = Field(
+        description="Look up category names ('category'), word and literal spellings ('word'), or rule/ask ids ('rule').",
+    )
     query: str = Field(default="", max_length=256, description="Search text for up to 16 suggestions.")
 
 
@@ -169,6 +179,51 @@ class _ExploreWordInput(_ExplorePageInput):
         default=False,
         description="Include every category path for each lexical form. Positions always include their relevant paths.",
     )
+
+
+class _ExploreRuleInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    rule_id: str = Field(min_length=1, max_length=256, description="Pattern or ask rule id.")
+
+
+class _ExploreGraphInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    root_kind: ExploreMode = Field(description="Root node kind: 'category', 'word', or 'rule'.")
+    root_id: str = Field(min_length=1, max_length=256, description="Category name, word/literal, or rule id.")
+    depth: int = Field(default=1, ge=1, le=2, description="Neighborhood hop depth (1 or 2).")
+    include_forms: bool = Field(default=False, description="For word roots, include inflected forms.")
+    rule_kind: ExploreRuleKind = Field(default="all", description="Limit rule nodes to 'all', 'pattern', or 'ask'.")
+    word_view: ExploreWordView = Field(
+        default="focused",
+        description="Word evidence filter: 'focused' (default), 'broad', 'conditions', or 'all'.",
+    )
+    route: ExploreRoute = Field(default="all", description="Optional match route filter for word roots.")
+    edge_families: list[GraphEdgeFamily] | None = Field(
+        default=None,
+        max_length=16,
+        description=(
+            "Optional subset of edge families (membership, taxonomy, semantic_roles, contrast, "
+            "compatibility, rule_focused, rule_broad, rule_conditions, co_use). Defaults to "
+            "membership, taxonomy, semantic_roles, contrast, rule_focused, and rule_conditions."
+        ),
+    )
+    reference_year: int | None = Field(
+        default=None, ge=1, le=9999,
+        description="Use the same reference year as explore_verify_use to include confirmed edge overlays.",
+    )
+    max_nodes: int = Field(default=50, ge=10, le=200, description="Hard node cap for the returned subgraph.")
+    max_edges: int = Field(default=120, ge=10, le=400, description="Hard edge cap for the returned subgraph.")
+    bucket_limit: int = Field(
+        default=10, ge=3, le=50,
+        description="Maximum items per hub bucket before emitting an expandable overflow descriptor.",
+    )
+    expand_bucket: str | None = Field(
+        default=None, max_length=128,
+        description="Optional overflow bucket name from a prior explore_graph response to page through.",
+    )
+    offset: int = Field(default=0, ge=0, description="Pagination offset when expanding an overflow bucket.")
 
 
 class _GenerateCandidateInput(BaseModel):
@@ -431,6 +486,29 @@ def _explore_word_handler(wb: GenerationWorkbench, body: _ExploreWordInput) -> d
     return result
 
 
+def _explore_rule_handler(wb: GenerationWorkbench, body: _ExploreRuleInput) -> dict[str, Any]:
+    return wb.explore_index().rule(body.rule_id)
+
+
+def _explore_graph_handler(wb: GenerationWorkbench, body: _ExploreGraphInput) -> dict[str, Any]:
+    return wb.explore_index().graph(
+        body.root_kind,
+        body.root_id,
+        depth=body.depth,
+        include_forms=body.include_forms,
+        rule_kind=body.rule_kind,
+        word_view=body.word_view,
+        route=body.route,
+        edge_families=body.edge_families,
+        reference_year=body.reference_year,
+        max_nodes=body.max_nodes,
+        max_edges=body.max_edges,
+        bucket_limit=body.bucket_limit,
+        expand_bucket=body.expand_bucket,
+        offset=body.offset,
+    )
+
+
 def _record_review_handler(wb: GenerationWorkbench, body: _RecordReviewInput) -> dict[str, Any]:
     if (body.candidate is None) == (body.review is None):
         raise ValueError("Provide exactly one of 'candidate' or 'review'.")
@@ -535,7 +613,7 @@ TOOLS: tuple[_ToolSpec, ...] = (
     ),
     _ToolSpec(
         name="explore_search",
-        description="Find category names or word forms in the loaded RuleKit project's packs and rules.",
+        description="Find category names, word/literal forms, or rule/ask ids in the loaded RuleKit project.",
         input_model=_ExploreSearchInput,
         handler=_explore_search_handler,
         read_only=True,
@@ -562,6 +640,29 @@ TOOLS: tuple[_ToolSpec, ...] = (
         ),
         input_model=_ExploreWordInput,
         handler=_explore_word_handler,
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="explore_rule",
+        description=(
+            "Inspect one pattern or ask rule's match positions, authored literals, referenced "
+            "categories, and where conditions with YAML source links."
+        ),
+        input_model=_ExploreRuleInput,
+        handler=_explore_rule_handler,
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="explore_graph",
+        description=(
+            "Return a bounded, deterministic node-link subgraph (nodes, typed edges, ternary frame "
+            "junctions, and expandable overflow descriptors) rooted on a word, category, or rule "
+            "without running example generation or mutating review/exploration ledgers."
+        ),
+        input_model=_ExploreGraphInput,
+        handler=_explore_graph_handler,
         read_only=True,
         idempotent=True,
     ),

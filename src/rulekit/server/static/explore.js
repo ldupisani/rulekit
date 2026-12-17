@@ -3,8 +3,12 @@
   const search = $("explore-query");
   const status = $("explore-status");
   const results = $("explore-results");
-  const savedQueries = { category: "", word: "" };
+  const savedQueries = { category: "", word: "", rule: "" };
   let mode = "category";
+  let displayMode = "list";
+  try {
+    if (localStorage.getItem("rulekit.explore.display") === "graph") displayMode = "graph";
+  } catch {}
   let wordView = "focused";
   let related = null;
   let offset = 0;
@@ -62,10 +66,14 @@
     if (source) container.append(generationSourceControl(source, label));
   }
 
-  function visit(nextMode, query) {
+  function visit(nextMode, query, options = {}) {
     if (nextMode === "word" && query !== savedQueries.word) resetWordView();
     savedQueries[mode] = currentQuery();
     mode = nextMode;
+    if (options.display === "list" || options.display === "graph") {
+      displayMode = options.display;
+      try { localStorage.setItem("rulekit.explore.display", displayMode); } catch {}
+    }
     related = null;
     offset = 0;
     search.value = query;
@@ -75,19 +83,55 @@
     return load();
   }
 
+  function syncSearch(nextMode, query) {
+    savedQueries[mode] = currentQuery();
+    mode = nextMode;
+    search.value = query;
+    renderedQuery = query;
+    savedQueries[mode] = query;
+    renderMode();
+    updateSuggestions();
+  }
+
+  function setDisplayMode(nextDisplay) {
+    if (displayMode === nextDisplay) return;
+    displayMode = nextDisplay;
+    try { localStorage.setItem("rulekit.explore.display", displayMode); } catch {}
+    renderMode();
+    load();
+  }
+
   function renderMode() {
-    for (const name of ["category", "word"]) {
+    for (const name of ["category", "word", "rule"]) {
       const control = $("explore-mode-" + name);
+      if (!control) continue;
       control.classList.toggle("on", mode === name);
       control.setAttribute("aria-pressed", String(mode === name));
     }
+    for (const name of ["list", "graph"]) {
+      const control = $("explore-display-" + name);
+      if (!control) continue;
+      control.classList.toggle("on", displayMode === name);
+      control.setAttribute("aria-pressed", String(displayMode === name));
+    }
+    $("explore").classList.toggle("explore-graph-active", displayMode === "graph");
     $("explore-word-filters").classList.toggle("hidden", mode !== "word");
-    $("explore-search-label").textContent = mode === "category" ? "Category name" : "Word or lexical phrase";
-    search.placeholder = mode === "category" ? "e.g. component_measure" : "e.g. grams";
+    const labels = {
+      category: ["Category name", "e.g. component_measure"],
+      word: ["Word or lexical phrase", "e.g. grams"],
+      rule: ["Rule or ask ID", "e.g. arithmetic/acquired-batch-counted-classify"],
+    };
+    const [label, placeholder] = labels[mode] || labels.category;
+    $("explore-search-label").textContent = label;
+    search.placeholder = placeholder;
   }
 
   function categoryLink(name) {
     return button(name, () => visit("category", name), "explore-node");
+  }
+
+  function ruleLink(ruleId) {
+    return button(ruleId, () => visit("rule", ruleId), "explore-node");
   }
 
   function updateSuggestions() {
@@ -114,18 +158,45 @@
     const id = ++request;
     const query = currentQuery();
     renderedQuery = query;
-    results.replaceChildren();
-    status.textContent = query ? "Loading…" : (
-      mode === "category" ? "Choose a category to see its relationships." : "Enter a word to find its uses."
-    );
-    if (!query) return;
+    const emptyHints = {
+      category: "Choose a category to see its relationships.",
+      word: "Enter a word to find its uses.",
+      rule: "Choose a pattern or ask rule ID to inspect its categories and slots.",
+    };
+    if (!query) {
+      results.replaceChildren();
+      status.textContent = displayMode === "graph"
+        ? "Enter a category, word, or rule ID to explore its graph."
+        : emptyHints[mode];
+      return;
+    }
 
-    const params = new URLSearchParams({ offset: String(offset) });
+    if (displayMode === "graph" && window.RulekitExploreGraph) {
+      window.RulekitExploreGraph.mount(results);
+      return window.RulekitExploreGraph.loadRoot({
+        mode,
+        query,
+        includeForms: $("explore-forms").checked,
+        kind: $("explore-kind").value,
+        route: $("explore-route").value,
+        wordView,
+        referenceYear: referenceYear(),
+      });
+    }
+
+    results.replaceChildren();
+    status.textContent = "Loading…";
+
+    const params = new URLSearchParams();
     if (mode === "category") {
       params.set("name", query);
+      params.set("offset", String(offset));
       if (related) params.set("related", related);
+    } else if (mode === "rule") {
+      params.set("id", query);
     } else {
       params.set("word", query);
+      params.set("offset", String(offset));
       params.set("include_forms", String($("explore-forms").checked));
       params.set("kind", $("explore-kind").value);
       params.set("route", $("explore-route").value);
@@ -138,6 +209,7 @@
       if (payload.detail) throw new Error(errorMessage(payload.detail));
       status.textContent = "";
       if (mode === "category") renderCategory(payload);
+      else if (mode === "rule") renderRule(payload);
       else renderWord(payload);
     } catch (error) {
       if (id === request) status.textContent = error.message;
@@ -197,6 +269,7 @@
         el("b", "explore-current", category) : categoryLink(category));
     }
     addSource(ancestry, payload.source, "Category YAML");
+    ancestry.append(button("View in Graph", () => visit("category", payload.category, { display: "graph" })));
     detail.append(ancestry);
 
     const groups = new Map();
@@ -269,6 +342,9 @@
 
   function renderWord(payload) {
     const detail = section(payload.word);
+    const wordActions = el("div", "explore-node-row");
+    wordActions.append(button("View in Graph", () => visit("word", payload.word, { display: "graph" })));
+    detail.append(wordActions);
     if (!payload.known) detail.append(el("p", "dim", "No lexical form or rule literal found."));
     for (const form of payload.forms) {
       const row = el("div", "explore-form");
@@ -310,6 +386,100 @@
     results.append(detail, rules);
   }
 
+  function renderRule(payload) {
+    const detail = section(payload.id);
+    const head = el("div", "explore-node-row");
+    head.append(el("span", "explore-tag", payload.kind));
+    if (payload.generation) head.append(el("span", "dim", payload.generation));
+    if (payload.alternate_forms?.length) {
+      head.append(el("span", "dim", "Alternate forms: " + payload.alternate_forms.join(", ")));
+    }
+    addSource(head, payload.source, "Rule YAML");
+    head.append(button("View in Graph", () => visit("rule", payload.id, { display: "graph" })));
+    detail.append(head);
+    if (payload.description) detail.append(el("p", "", payload.description));
+
+    const matchSec = section("Match positions (" + payload.positions.length + ")");
+    const byScope = new Map();
+    for (const pos of payload.positions) {
+      const key = pos.ask_form ? pos.scope + " · " + pos.ask_form : pos.scope;
+      if (!byScope.has(key)) byScope.set(key, []);
+      byScope.get(key).push(pos);
+    }
+    for (const [scopeLabel, tokens] of byScope) {
+      matchSec.append(el("div", "dim mono", scopeLabel));
+      const ribbon = el("div", "explore-rule-token-ribbon");
+      for (const pos of tokens) {
+        const cls = "explore-rule-token" +
+          (pos.optional ? " optional" : "") +
+          (pos.unbound_guard?.runtime ? " guarded" : "");
+        const card = el("div", cls);
+        const top = el("div", "explore-node-row");
+        top.append(el("b", "mono", pos.slot || "literal"));
+        if (pos.optional) top.append(el("span", "dim", "optional"));
+        if (pos.type) top.append(el("code", "", pos.type));
+        addSource(top, pos.source, "YAML");
+        card.append(top);
+        if (pos.literals?.length) {
+          const litRow = el("div", "explore-node-row");
+          for (const lit of pos.literals) {
+            litRow.append(button("“" + lit + "”", () => visit("word", lit), "explore-node"));
+          }
+          card.append(litRow);
+        }
+        const catEntries = Object.entries(pos.categories || {});
+        if (catEntries.length) {
+          const catRow = el("div", "explore-node-row");
+          for (const [field, vals] of catEntries) {
+            const list = Array.isArray(vals) ? vals : [vals];
+            catRow.append(el("span", "dim", humanize(field) + ":"));
+            for (const cat of list) catRow.append(categoryLink(cat));
+          }
+          card.append(catRow);
+        }
+        if (pos.requirements && Object.keys(pos.requirements).length) {
+          card.append(el("code", "dim", Object.entries(pos.requirements)
+            .map(([k, v]) => humanize(k) + (v === true ? "" : "=" + JSON.stringify(v))).join(" · ")));
+        }
+        if (pos.unbound_guard) card.append(el("span", "dim", pos.unbound_guard.detail));
+        ribbon.append(card);
+      }
+      matchSec.append(ribbon);
+    }
+
+    const catSec = section("Referenced categories (" + payload.categories.length + ")");
+    if (!payload.categories.length) {
+      catSec.append(el("p", "dim", "No category references declared."));
+    } else {
+      for (const item of payload.categories) {
+        const row = el("div", "explore-node-row");
+        row.append(
+          categoryLink(item.category),
+          el("span", "dim", item.root_sense + " · " + item.roles.map(humanize).join(", ")),
+          el("span", "dim", item.direct_member_count + " direct / " + item.member_count + " total members · " + item.rule_count + " rules"),
+        );
+        addSource(row, item.source, "Category YAML");
+        catSec.append(row);
+      }
+    }
+
+    const condSec = section("Runtime conditions (" + payload.conditions.length + ")");
+    if (!payload.conditions.length) {
+      condSec.append(el("p", "dim", "No where conditions declared."));
+    } else {
+      for (const condition of payload.conditions) {
+        const row = el("div", "explore-condition");
+        if (condition.ask_form) row.append(el("span", "dim", condition.ask_form + " · "));
+        row.append(el("code", "", condition.name + " " + JSON.stringify(condition.arguments)));
+        for (const cat of condition.categories || []) row.append(" ", categoryLink(cat));
+        addSource(row, condition.source);
+        condSec.append(row);
+      }
+    }
+
+    results.append(detail, matchSec, catSec, condSec);
+  }
+
   function renderRules(container, payload, wordMode) {
     const navigation = el("div", "explore-pager");
     const start = payload.total ? offset + 1 : 0;
@@ -333,6 +503,8 @@
         const line = el("div", "explore-node-row");
         if (rule.generation) line.append(el("span", "dim", rule.generation));
         addSource(line, rule.source, "Rule YAML");
+        line.append(ruleLink(rule.id));
+        line.append(button("Graph", () => visit("rule", rule.id, { display: "graph" })));
         body.append(line);
         if (rule.description) body.append(el("p", "", rule.description));
         for (const hit of [...rule.positions, ...(rule.related_positions || [])]) {
@@ -432,7 +604,7 @@
       try {
         const payload = await api("POST", "/api/explore/verify", {
           fingerprint, rule_id: rule.id, word: hit.spelling, route: hit.route, scope: hit.scope,
-          path: hit.path, senses: hit.lexical_senses, ask_form: hit.ask_form, text: generate ? null : input.value.trim(),
+          path: hit.path, senses: hit.lexical_senses || [], ask_form: hit.ask_form, text: generate ? null : input.value.trim(),
           reference_year: referenceYear(),
         });
         if (id !== request) return;
@@ -462,6 +634,20 @@
 
   $("explore-mode-category").onclick = () => visit("category", savedQueries.category);
   $("explore-mode-word").onclick = () => visit("word", savedQueries.word);
+  $("explore-mode-rule").onclick = () => visit("rule", savedQueries.rule);
+  $("explore-display-list").onclick = () => setDisplayMode("list");
+  $("explore-display-graph").onclick = () => setDisplayMode("graph");
+
+  window.RulekitExploreGraph?.configure({
+    visit,
+    syncSearch,
+    addSource,
+    verificationForm,
+    setStatus: (msg) => { status.textContent = msg; },
+    errorMessage,
+    routeLabels,
+    humanize,
+  });
   $("explore-search-form").onsubmit = (event) => {
     event.preventDefault();
     related = null;
@@ -504,7 +690,14 @@
       dirty = true;
       offset = 0;
       ++request;
-      if (isActive()) this.activate();
+      if (isActive()) {
+        if (displayMode === "graph" && window.RulekitExploreGraph && currentQuery()) {
+          dirty = false;
+          window.RulekitExploreGraph.reload();
+        } else {
+          this.activate();
+        }
+      }
     },
   };
 })();

@@ -604,3 +604,54 @@ def test_mcp_cli_subprocess_stdio_round_trip(tmp_path):
     assert json.loads(third["result"]["content"][0]["text"]) == result
     assert result["word"] == "apples"
     assert [rule["id"] for rule in result["rules"]] == ["ask/mini-holding"]
+
+
+def test_mcp_explore_rule_and_graph_parity(tmp_path):
+    project_root = _write_mini_project(tmp_path)
+    server = GenerationMCPServer(project_root)
+
+    def ok(tool, **arguments):
+        res = _call_tool(server, tool, arguments)
+        assert res["isError"] is False, res
+        return res["structuredContent"]
+
+    # Tool discovery exposes read-only explore_rule and explore_graph.
+    listed = server.handle_message({"jsonrpc": "2.0", "id": 10, "method": "tools/list"})["result"]["tools"]
+    by_name = {t["name"]: t for t in listed}
+    for name in ("explore_rule", "explore_graph"):
+        assert name in by_name
+        assert by_name[name]["annotations"]["readOnlyHint"] is True
+
+    # Rule mode search & rule detail.
+    found_rules = ok("explore_search", mode="rule", query="mini")
+    assert set(found_rules["suggestions"]) == {"ask/mini-holding", "mini/holding"}
+    detail = ok("explore_rule", rule_id="mini/holding")
+    assert detail["kind"] == "pattern"
+    assert [c["category"] for c in detail["categories"]] == ["fruit", "state"]
+    assert detail["literals"] == []
+
+    # Graph rooted on word, category, and rule.
+    word_g = ok("explore_graph", root_kind="word", root_id="apples")
+    assert word_g["root"] == {"id": "word:apples", "kind": "word", "key": "apples"}
+    assert {"word:apples", "cat:fruit", "rule:mini/holding", "rule:ask/mini-holding"} <= {
+        n["id"] for n in word_g["nodes"]
+    }
+    cat_g = ok("explore_graph", root_kind="category", root_id="fruit")
+    assert cat_g["root"]["id"] == "cat:fruit"
+    assert "word:apple" in {n["id"] for n in cat_g["nodes"]}
+    rule_g = ok("explore_graph", root_kind="rule", root_id="mini/holding", depth=2)
+    assert rule_g["root"]["id"] == "rule:mini/holding"
+    assert {"cat:fruit", "cat:state", "rule:ask/mini-holding"} <= {n["id"] for n in rule_g["nodes"]}
+
+    # Read-only guarantee: no generation ledger directory is created.
+    assert not (project_root / "generation").exists()
+
+    # Unknown target and invalid edge family report structured MCP errors.
+    missing = _call_tool(server, "explore_rule", {"rule_id": "missing/rule"})
+    assert missing["isError"] is True
+    bad_fam = _call_tool(
+        server,
+        "explore_graph",
+        {"root_kind": "word", "root_id": "apples", "edge_families": ["not_a_family"]},
+    )
+    assert bad_fam["isError"] is True
