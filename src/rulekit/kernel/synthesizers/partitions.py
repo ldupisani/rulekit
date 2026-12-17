@@ -232,11 +232,9 @@ def _rest_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> list[Fac
 
 def _partition_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> list[Fact]:
     """'Ten of THEM are yellow' — the plural pronoun denotes the unique
-    prior collection; resolved by the same unique-pool-in-play principle
-    fraction-of-pronoun uses. Discourse can ground the pronoun for a
-    reading, but the arithmetic still needs its own unique pool. Ambiguous or absent context
-    (zero or more than one distinct measure known before this sentence)
-    leaves it unresolved — the guard declines rather than guess.
+    prior collection. Both its measure and its holder must be unambiguous.
+    A named collection already carries its own identity and cannot be
+    reassigned to a different noun by proximity.
 
     A FRACTIONAL partition ('25% of THEM are red', `is_fraction=True`) is
     resolved the same way, then additionally sized against the resolved
@@ -289,10 +287,20 @@ def _partition_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
         )
 
     for pq in store.by_kind(PartitionQuantity):
-        if pq.collection in known_measures:
-            continue  # already names a real measure — nothing to resolve
+        if pq.collection in known_measures or not (
+            pq.is_rest or reg.word_in_category(pq.collection, "plural_object_pronoun")
+        ):
+            continue
         measure = _candidate_measure(pq.provenance.sentence)
         if measure is None:
+            continue
+        if _resolve_collection_holder(
+            store, measure, pq.provenance.sentence, log, source="synth/partition-holder"
+        ) is None:
+            continue
+        # A pronoun delays the noun check used by the explicit partitive.
+        # Resolve first so an adjective cannot select its own antecedent.
+        if pq.kind == "adjective" and not reg.attribute_applies_to(pq.attribute, measure):
             continue
         if pq.is_rest:
             # A raw premise fact is never retracted, so an already-resolved
@@ -341,7 +349,7 @@ def _partition_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
             value = evaluate(
                 f"{total} - ({parts_expr})", {}, log, source="synth/partition"
             )
-            if value < 0:
+            if not 0 <= value <= total:
                 # an inconsistent premise (siblings sum past the collection
                 # total) — same discipline as rest-of-pool: decline rather
                 # than commit a nonsensical negative count.
@@ -358,13 +366,17 @@ def _partition_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
             )
             continue
         value = pq.value
+        total = _pool_before(
+            store, reg, pq.provenance.sentence, measure, log, "synth/partition"
+        )
         if pq.is_fraction:
-            total = _pool_before(
-                store, reg, pq.provenance.sentence, measure, log, "synth/partition"
-            )
             if total is None or total <= 0:
                 continue
             value = evaluate(f"{pq.value} * {total}", {}, log, source="synth/partition")
+        # An uncounted collection can ground a stated count, but a known
+        # population bounds every subset before any downstream derivation.
+        if value < 0 or (total is not None and value > total):
+            continue
         out.append(
             PartitionQuantity(
                 provenance=Provenance(
@@ -940,6 +952,13 @@ def _partition_membership_synth(
         if winner is None:
             continue
         holder = winner.key
+        # Explicit noun partitives do not go through pronoun resolution.
+        # Do not promote an impossible subset to a standalone holding.
+        total = _pool_before(
+            store, reg, p.provenance.sentence, p.collection, log, "synth/partition-membership"
+        )
+        if p.value < 0 or (total is not None and p.value > total):
+            continue
         out.append(
             Quantity(
                 provenance=Provenance(

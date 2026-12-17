@@ -10,6 +10,7 @@ from collections import Counter, OrderedDict
 from dataclasses import dataclass, replace
 from functools import lru_cache, wraps
 from itertools import product
+from math import isclose
 from pathlib import Path
 from threading import RLock
 from typing import Any, Callable, Literal
@@ -169,6 +170,7 @@ def _realize(
     identity_bindings: dict[str, str] | None = None,
     excluded_bindings: dict[str, str] | None = None,
     category_membership_bindings: dict[str, list[tuple[str, bool]]] | None = None,
+    integral_shares: dict[str, float] | None = None,
     generation_mode: GenerationMode = "strict",
     structural_target: str | None = None,
     modifier_search: dict[str, ModifierFrames] | None = None,
@@ -477,6 +479,12 @@ def _realize(
         # does not widen unlocked random generation beyond declared values.
         if numeric := _locked_number_fillers(token, locked_bindings.get(token.slot or ""), reg):
             domain = [*domain, *numeric]
+        if integral_shares and token.slot in integral_shares:
+            share = integral_shares[token.slot]
+            domain = [
+                f for f in domain if f.value is not None
+                and isclose(f.value * share, round(f.value * share), rel_tol=0, abs_tol=1e-8)
+            ]
         if token.slot in name_required_before_count:
             return [filler for filler in domain if filler.kind == "name"]
         return domain
@@ -737,6 +745,15 @@ def _realize_context(
             if context_locks.setdefault(context_slot, surface).casefold() != surface.casefold():
                 raise GenerationError(f"conflicting context entity for {context_slot!r}")
 
+    integral_shares = {}
+    for whole, share in context.target_integral_share_links.items():
+        surface = target_bindings.get(share)
+        value = next((f.value for f in _domain(target_tokens[share], reg, fixtures)
+                      if f.surface == surface), None)
+        if value is None:
+            raise GenerationError(f"integral share link needs a numeric fraction for {share!r}")
+        integral_shares[whole] = value
+
     contextual_memberships: dict[str, list[tuple[str, bool]]] = {}
     for link in context.target_category_membership_links:
         surface = target_bindings.get(link.target_slot)
@@ -763,6 +780,7 @@ def _realize_context(
                 locked_bindings=context_locks,
                 identity_bindings=contextual_identities,
                 category_membership_bindings=contextual_memberships,
+                integral_shares=integral_shares,
             )
             realized.append(surface)
         return tuple(realized)

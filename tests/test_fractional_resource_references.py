@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 
 from rulekit.data.project import load_project
-from rulekit.generation import generate_ask_scenario, generate_candidate
+from rulekit.generation import GenerationError, generate_ask_scenario, generate_candidate
 from rulekit.kernel.engine import solve
-from rulekit.kernel.model import BatchEvidence, FractionQuantity
+from rulekit.kernel.model import BatchEvidence, FractionQuantity, Quantity, RegionEvidence
 
 
 @pytest.fixture(scope="module")
@@ -113,6 +113,82 @@ def test_food_products_preserve_generic_ingredient_modifiers(project, fruit, pro
 def test_a_mass_product_can_also_be_the_explicit_production_goal(project):
     number(project, "Dena bought 8 kilograms of butter to make bread. "
            "She used half of the butter for banana bread. How many kilograms of butter are left?", 4)
+
+
+@pytest.mark.parametrize("amount,material,unit", [
+    ("6 pounds of fish", "fish", "pound"),
+    ("6 kilograms of salmon", "salmon", "kilogram"),
+    ("6 liters of rainwater", "rainwater", "liter"),
+])
+def test_capture_selects_the_measured_substance(project, amount, material, unit):
+    result = solve(f"Nora caught {amount}.", project.registry)
+    stock, = result.store.by_kind(RegionEvidence)
+    assert (stock.material, stock.unit, stock.value) == (material, unit, 6)
+    assert not result.deficiencies()
+    assert not result.store.by_kind(Quantity)
+
+
+@pytest.mark.parametrize("phrase", [
+    "caught 6 ounces of meat to make bread",
+    "catches 6 pounds of flour",
+    "caught 6 liters of milk",
+    "caught 6 meters of silk",
+])
+def test_incompatible_substance_cannot_be_reinterpreted_as_a_count_of_units(project, phrase):
+    result = solve(f"Nora caught 4 fish. Mira {phrase}.", project.registry)
+    only, = result.store.facts
+    assert isinstance(only, Quantity) and (only.measure, only.value) == ("fish", 4)
+
+
+@pytest.mark.parametrize("actor,number_form", [("The cousin", "singular"), ("The cousins", "plural")])
+def test_production_goal_preserves_actor_number_and_does_not_spend_stock(project, actor, number_form):
+    opening = f"{actor} bought 90 oz of flour to make bread."
+    result = solve(opening, project.registry)
+    stock, = result.store.by_kind(RegionEvidence)
+    goal, = result.store.by_kind(BatchEvidence)
+    assert (stock.entity, stock.entity_number, stock.value, stock.unit) == ("cousin", number_form, 90, "ounce")
+    assert (goal.kind, goal.measure, goal.container) == ("resource-production-goal", "flour", "bread")
+    assert not result.deficiencies()
+    number(project, f"{opening} {actor} used one third of the flour for bread. How many ounces of flour are left?", 60)
+
+
+@pytest.mark.parametrize("kind,amount,material,product", [
+    ("mass", "4 pounds", "meat", "bread"),
+    ("mass", "4 pounds", "cheese", "bread"),
+    ("volume", "4 liters", "applesauce", "cake"),
+    ("length", "4 meters", "paper", "the dress"),
+])
+def test_unusual_explicit_inputs_are_readable_but_not_sampled(project, kind, amount, material, product):
+    result = solve(f"Mira bought {amount} of {material} to make {product}.", project.registry)
+    goal, = result.store.by_kind(BatchEvidence)
+    assert (goal.kind, goal.measure, goal.container) == (
+        "resource-production-goal", material, product.removeprefix("the "),
+    )
+    assert not result.deficiencies()
+    with pytest.raises(GenerationError, match="constraints left no filler"):
+        generate_candidate(
+            project, rule_id=f"arithmetic/acquired-measured-resource-{kind}", seed=0,
+            locked_bindings={"acquire": "bought", "material": material, "product": product},
+        )
+
+
+@pytest.mark.parametrize("kind,bindings", [
+    ("mass", {"acquire": "caught", "material": "fish"}),
+    ("mass", {"acquire": "caught", "material": "salmon"}),
+    ("mass", {"acquire": "bought", "material": "meat"}),
+    ("mass", {"material": "flour", "product": "bread"}),
+    ("volume", {"material": "milk", "product": "bread"}),
+    ("volume", {"acquire": "caught", "material": "rainwater"}),
+    ("length", {"material": "silk", "product": "the dress"}),
+    ("length", {"material": "paper", "product": "the model"}),
+])
+def test_measured_acquisition_generation_keeps_compatible_choices(project, kind, bindings):
+    candidate = generate_candidate(
+        project, rule_id=f"arithmetic/acquired-measured-resource-{kind}",
+        seed=0, locked_bindings=bindings, generation_mode="strict",
+    )
+    assert candidate.target_status == "matched" and candidate.clean_reading
+    assert not candidate.deficiencies and not candidate.collisions
 
 
 @pytest.mark.parametrize("before,after", [

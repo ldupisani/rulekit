@@ -1437,6 +1437,7 @@ entries:
   chicago:
     senses:
     - noun
+    - name
   chicken:
     senses:
     - noun
@@ -3651,7 +3652,7 @@ entries:
     senses:
     - noun
     plural: goldfish
-  gone: {senses: [verb], verb: {lemma: go, past_participle: true}}
+  gone: {senses: [verb], verb: {lemma: go, finite: false, past_participle: true}}
   good:
     senses:
     - adjective

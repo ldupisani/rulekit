@@ -460,7 +460,7 @@ rules:
         - {lit: is}
         - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker, neither_marker]}
     emits:
-      - {fact: atom, entity: "{subj}", pred: "{pred}", polarity: true}
+      - {fact: atom, entity: "{subj}", pred: "{pred}", polarity: true, temporal_perspective: present}
 
   - id: logic/ground-copular-was
     phase: read
@@ -470,7 +470,7 @@ rules:
         - {lit: was}
         - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker]}
     emits:
-      - {fact: atom, entity: "{subj}", pred: "{pred}", polarity: true}
+      - {fact: atom, entity: "{subj}", pred: "{pred}", polarity: true, temporal_perspective: past}
 
   # Phase B reader 38: definite described ground membership —
   # "The DESCRIPTION is a/an PREDICATE" predicates of one definite
@@ -648,7 +648,7 @@ rules:
         - {lit: not}
         - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker]}
     emits:
-      - {fact: atom, entity: "{subj}", pred: "{pred}", polarity: false}
+      - {fact: atom, entity: "{subj}", pred: "{pred}", polarity: false, temporal_perspective: present}
 
   - id: logic/ground-copular-was-not
     phase: read
@@ -659,7 +659,7 @@ rules:
         - {lit: not}
         - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker]}
     emits:
-      - {fact: atom, entity: "{subj}", pred: "{pred}", polarity: false}
+      - {fact: atom, entity: "{subj}", pred: "{pred}", polarity: false, temporal_perspective: past}
 
   # ---- Stage 1: copular if-then conditionals (ROADMAP.md) --------------------
   # "If a X is P, then it/they is/are [not] Q" -> conditional(cls, pred,

@@ -6,7 +6,13 @@ names that classify a bound form as present, past, or future.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from ..data.registry import Registry
+
+if TYPE_CHECKING:
+    from .facts import FactStore
+    from .model import Fact, Provenance
 
 
 PRESENT = "present"
@@ -39,3 +45,23 @@ def perspectives_match(
     wanted = normalize_perspective(required, reg)
     actual = normalize_perspective(evidence, reg)
     return wanted is not None and actual is not None and wanted == actual
+
+
+def asserted_in_perspective(fact: Fact, store: FactStore, required: object, reg: Registry) -> bool:
+    """An identical assertion can be independently supported at two times.
+
+    A deduplicated source supports only its exact surviving fact. Neither
+    an assumption nor an unknown tense establishes an asserted state.
+    """
+    def supports(source: Provenance) -> bool:
+        return not source.assumption and perspectives_match(
+            required, source.temporal_perspective, reg
+        )
+
+    return supports(fact.provenance) or any(
+        event.retained == fact.provenance
+        and event.key == fact.key()
+        and event.value == fact.value_part()
+        and supports(event.deduped)
+        for event in store.agreement_ambiguities
+    )

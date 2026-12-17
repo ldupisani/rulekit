@@ -2,7 +2,7 @@ format: rulekit/categories@1
 categories:
   area_excess_comparative: {parent: comparative}
   area_comparison_holder: {parent: noun}
-  volumetric_material: {parent: noun, includes: [volume_partitive_substance]}
+  volumetric_material: {parent: noun, includes: [volume_partitive_substance, precipitation_resource]}
   graded_product: {parent: noun, includes: [fabrication_product, depictable_noun]}
   fabrication_input_unit: {parent: noun}
   formed_depiction: {parent: noun}
@@ -27,6 +27,12 @@ categories:
   region_cutting_verb: {parent: verb}
   area_unit_modifier: {parent: spatial_unit_modifier, attrs: {measurement_power: 2}}
   fabrication_product: {parent: tangible_ownable_object}
+  textile_product: {parent: fabrication_product}
+  textile_material: {parent: noun}
+  shaped_product: {parent: fabrication_product}
+  shaping_material:
+    parent: noun
+    includes: [rectangular_stock_material, linear_material]
   mass_amount_interrogative: {parent: interrogative}
   mass_amount_quantifier: {parent: quantifier}
   bulk_goods_container:
@@ -103,6 +109,24 @@ categories:
   resource_measure_unit:
     parent: noun
     includes: [mass_unit, length_unit, volume_measure]
+  measured_acquisition_verb:
+    parent: stock_sourcing_verb
+    explicit_frame_only: true
+    notes: These frames select the substance in a measured amount, independently of ordinary direct objects.
+  stock_sourcing_verb:
+    parent: acquire
+    notes: Ordinary ways to obtain bulk materials without a special context such as a prize or wages.
+  resource_capture_verb:
+    parent: measured_acquisition_verb
+    selectional_roles: {theme: catchable_resource}
+  catchable_resource:
+    parent: noun
+    includes: [animal, precipitation_resource, precipitation_output]
+    notes: Whole animals and material collected as it falls or flows.
+  fishing_catch:
+    parent: noun
+    includes: [fish]
+    notes: Fish and shellfish commonly reported by weight.
   production_variety_noun: {parent: noun}
   measured_resource_removal_verb:
     parent: verb
@@ -127,6 +151,12 @@ categories:
     includes: [cause_noun]
     notes: Physical causes of measured container content loss, combining general hazard causes with mechanical fittings.
 members:
+  resource_capture_verb: [catch, catches, caught]
+  stock_sourcing_verb: [bought, bring, brings, brought, buy, buys,
+      collect, collected, collects, get, gets, got, order, ordered, orders,
+      purchase, purchased, purchases, receive, received, receives]
+  catchable_resource: [rainfall, snow]
+  fishing_catch: [fish, crab, conch, oyster]
   volumetric_material: [foam]
   container_loss_cause: [pump, valve]
   bulk_goods_container: [can, drum, pack, package, packet, sack]
@@ -148,7 +178,10 @@ members:
   rectangular_shape: [rectangle]
   region_cutting_verb: [cut, cuts, cutting]
   area_unit_modifier: [square]
-  fabrication_product: [curtain, panel, dress, model]
+  textile_product: [curtain, dress]
+  textile_material: [cloth, fabric, silk, yarn]
+  shaped_product: [model, panel]
+  shaping_material: [resin]
   mass_amount_interrogative: [much]
   mass_amount_quantifier: [much]
   inanimate_bulk_material:

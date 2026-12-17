@@ -10,6 +10,7 @@ from rulekit.data.packs import load_packs
 from rulekit.data.registry import compile_registry
 from rulekit.data.project import load_project
 from rulekit.harness.bench import run_suite
+from rulekit.lint.checks import lint_checks
 
 REPO = Path(__file__).resolve().parent.parent
 MINED = REPO / "packs/difg-mined"
@@ -38,6 +39,12 @@ def test_compiles_with_substance(full_registry):
     assert len(full_registry.quarantine) > 50
     assert full_registry.conversions[("hour", "minute")] == 60
     assert full_registry.conversions[("minute", "hour")] == pytest.approx(1 / 60)
+
+
+def test_enriched_registry_guards_nonfinite_main_verbs(full_registry):
+    # A category can gain participles even when today's other constraints
+    # happen to narrow a particular rule to finite verbs.
+    assert not [f for f in lint_checks(full_registry) if f.code == "nonfinite-main-verb"]
 
 
 def test_quarantine_is_not_vocabulary(full_registry):

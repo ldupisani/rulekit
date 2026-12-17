@@ -81,3 +81,81 @@ def test_definite_role_determiner_keeps_the_role_location(reg):
     result = solve("Mira is the teacher at the school. Is Mira a teacher?", reg)
     assert result.answer.value == "yes"
     assert any(a.pred == "teacher at school" for a in result.store.by_kind(Atom))
+
+
+@pytest.mark.parametrize("question, expected", [
+    ("Was Mary president?", "yes"),
+    ("Was Mary a president?", "yes"),
+    ("Is Mary a president?", "undetermined"),
+    ("In which city was the studio where Mary was president?", "chicago"),
+    ("In which city was the studio where Mary was a president?", "chicago"),
+])
+def test_office_title_and_role_location_keep_their_perspective(reg, question, expected):
+    result = solve(f"Mary was president at a studio in Chicago. {question}", reg)
+    assert result.answer.value == expected, result.answer
+    assert not result.deficiencies()
+
+
+@pytest.mark.parametrize("question", [
+    "In which city is the studio where Mary is president?",
+    "In which city was the studio where Mary is president?",
+    "In which city was the studio where John was president?",
+    "In which city was the school where Mary was president?",
+    "Was Mary a president last year?",
+    "Was Mary a president at a school?",
+    "Where was Mary?",
+])
+def test_office_title_does_not_license_a_different_or_unread_restriction(reg, question):
+    assert not solve(f"Mary was president at a studio in Chicago. {question}", reg).answer.committed
+
+
+@pytest.mark.parametrize("question", [
+    "Was Mira teacher?",
+    "Was Mira his teacher?",
+    "In which city was the school where Mira was teacher?",
+])
+def test_ordinary_role_still_needs_an_article(reg, question):
+    assert not solve(f"Mira was a teacher at a school in Chicago. {question}", reg).answer.committed
+
+
+@pytest.mark.parametrize("statement, past, present", [
+    ("Mira was an artist.", "yes", "undetermined"),
+    ("Mira was a head teacher at a school.", "yes", "undetermined"),
+    ("Mira is a teacher at the school.", "undetermined", "yes"),
+    ("Mira was not a teacher.", "no", "undetermined"),
+    ("Mira will be a teacher.", "undetermined", "undetermined"),
+])
+def test_role_membership_requires_matching_evidence(reg, statement, past, present):
+    role = "an artist" if "artist" in statement else "a teacher"
+    assert solve(f"{statement} Was Mira {role}?", reg).value == past
+    assert solve(f"{statement} Is Mira {role}?", reg).value == present
+
+
+@pytest.mark.parametrize("be", ["was", "is"])
+def test_repeated_role_in_both_tenses_supports_both_questions(reg, be):
+    premises = "Mira was a teacher at a school in Chicago. Mira is a teacher at a school in Chicago."
+    assert solve(f"{premises} {be.title()} Mira a teacher?", reg).value == "yes"
+    assert solve(f"{premises} In which city {be} the school where Mira {be} a teacher?", reg).value == "chicago"
+
+
+def test_named_city_generation_and_explorer_agree_on_the_same_site():
+    from rulekit.generation import generate_candidate
+    from rulekit.generation.rule_explorer import ExploreIndex, verify_use
+
+    project = load_project("projects/curated")
+    rule_id = "arithmetic/office-role-at-indefinite-location-in-area"
+    candidate = generate_candidate(
+        project, rule_id=rule_id, seed=0, generation_mode="strict",
+        locked_bindings=dict(who="Mary", copula="was", role="president", prep="at", place="studio", area="chicago"),
+    )
+    assert candidate.clean_reading and candidate.target_status == "matched"
+    assert candidate.sentence == "Mary was president at a studio in Chicago."
+    assert candidate.target_bindings["area"] == "Chicago"
+    result = solve(candidate.sentence, project.registry)
+    assert any((a.role, a.site, a.area, a.site_relation) == ("president", "studio", "chicago", "at")
+               for a in result.store.by_kind(Atom))
+    catalog = ExploreIndex(project)
+    area = next(p for p in catalog.positions[rule_id] if p.token.slot == "area")
+    target = catalog.selected_use(rule_id, area.scope, area.path, "chicago", "category")
+    assert target is not None
+    assert verify_use(catalog, *target, candidate.sentence, None)["status"] == "confirmed"

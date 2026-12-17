@@ -180,8 +180,8 @@ asks:
     - {lit: where}
     - *actor
     - {slot: holds, cat: singular_copula}
-    - {lit: [a, an], consume_skipped: true}
-    - {slot: role, cat: situated_role, uncounted: true, bare: true, number: singular}
+    - {slot: role, cat: situated_role, uncounted: true, bare: true, number: singular,
+       referential: true, bare_reference_category: office_role, blocks_skipped: definite_article}
     - *end
   where: [{same_surface: [be, holds]}]
   satisfies: {be: [subject], holds: [subject]}

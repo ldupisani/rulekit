@@ -195,6 +195,41 @@ def attach_obligations(reading: Reading, reg: Registry) -> Reading:
     return reading
 
 
+def _infinitive_after_object(reading: Reading, verb: Unit, reg: Registry) -> bool:
+    """A verb's object can be a resource for a following purpose clause.
+
+    In "needs a brush to clean ..." proximity cannot establish who cleans,
+    or that any cleaning took place. Leave control to an explicit construction.
+    """
+    units = reading.units
+    i = units.index(verb) - 1
+    while i >= 0 and units[i].sense() in {"adverb", "negator"}:
+        i -= 1
+    if i < 2 or not reg.word_in_category(units[i].features.get("lemma", ""), "infinitival_marker"):
+        return False
+    from .patterns import is_bare_verb_form
+
+    if not is_bare_verb_form(verb.features.get("fold", ""), verb.features.get("lemma", "")):
+        return False
+    # Require the object itself or its attached prepositional complement
+    # immediately before the marker. A separate span in "it took Omar
+    # five hours to finish" leaves Omar available as the actor.
+    head = units[i - 1]
+    for governor in reversed(units[:i]):
+        if governor.sense() in {"punct", "complementizer"}:
+            break
+        if governor.sense() == "preposition":
+            links = {ob.need: ob.target for ob in governor.obligations()}
+            if links.get("object") is head and isinstance(links.get("anchor"), Unit):
+                head = links["anchor"]
+        if governor.sense() == "verb":
+            return any(
+                ob.need == "dobj" and ob.target is head
+                for ob in governor.obligations()
+            )
+    return False
+
+
 def _candidates(reading: Reading, holder: Unit, ob: Obligation, reg: Registry) -> list[Unit]:
     wanted = NEED_CANDIDATES.get(ob.need, frozenset())
     role = reg.role_obligations.get(ob.role)
@@ -355,6 +390,18 @@ def bind(reading: Reading, reg: Registry) -> Reading:
             obligations = unit.obligations()
             for i, ob in enumerate(obligations):
                 if ob.met:
+                    continue
+                if ob.need == "subject" and ob.role == "verb" and _infinitive_after_object(reading, unit, reg):
+                    # This infinitive takes no overt subject. Keep the slot
+                    # available for a rule that explicitly binds its actor.
+                    if not ob.optional:
+                        new = list(obligations)
+                        new[i] = Obligation(ob.role, ob.need, optional=True)
+                        reading.record(
+                            "implicit-subject", unit, {"obligations": new},
+                            f"{unit.surface!r} is an infinitive following an object",
+                        )
+                        obligations = new
                     continue
                 found = _candidates(reading, unit, ob, reg)
                 if len(found) == 1:

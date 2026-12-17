@@ -9,7 +9,7 @@ import pytest
 from rulekit.data.project import load_project
 from rulekit.generation import GenerationError, generate_candidate
 from rulekit.kernel.engine import solve
-from rulekit.kernel.model import BatchEvidence, Quantity
+from rulekit.kernel.model import BatchEvidence, PartitionQuantity, Quantity
 
 
 @pytest.fixture(scope="module")
@@ -250,10 +250,19 @@ def test_reader_does_not_invent_an_antecedent(project, text):
 
 
 def test_partitive_needs_a_unique_population(project):
-    text = "There are 50 rooms. 19 of those are vacant."
-    assert not solve(text, project.registry).deficiencies()
-    ambiguous = "There are 20 apartments. " + text
-    assert any("refers" in gap for gap in solve(ambiguous, project.registry).deficiencies())
+    fragment = "19 of those are vacant."
+    for context, resolved in [
+        ("", False),
+        ("There are 50 rooms. ", True),
+        ("There are 20 apartments. There are 50 rooms. ", False),
+    ]:
+        result = solve(context + fragment, project.registry)
+        assert any("refers" in gap for gap in result.deficiencies()) == (not resolved)
+        parts = result.store.by_kind(PartitionQuantity)
+        assert {(p.attribute, p.value) for p in parts} == {("vacant", 19)}
+        assert {p.collection for p in parts} == ({"those", "room"} if resolved else {"those"})
+        if resolved:
+            assert not result.deficiencies()
 
 
 def test_pronoun_binding_does_not_replace_the_denominator(project):
@@ -264,16 +273,49 @@ def test_pronoun_binding_does_not_replace_the_denominator(project):
     assert solve(text.replace("40", "60"), project.registry).value == 39
 
 
-def test_continuing_observation_requires_a_collection(project):
-    clause = "The babysitter realized that three-fifths of those are helpful."
-    rule = "arithmetic/reported-continuing-classification"
-    assert rule not in matched(solve(clause, project.registry))
+@pytest.mark.parametrize("predicate, rule", [
+    ("are helpful", "arithmetic/reported-continuing-classification"),
+    ("were helpful", "arithmetic/acquired-batch-classification"),
+    ("were not helpful", "arithmetic/acquired-batch-classification-negative"),
+])
+def test_reported_observation_requires_one_collection(project, predicate, rule):
+    clause = f"The babysitter realized that three-fifths of those {predicate}."
     text = "The babysitter received 50 books. " + clause
     result = solve(text, project.registry)
     assert rule in matched(result)
     assert not result.deficiencies()
-    assert result.store.by_kind(BatchEvidence)[0].fraction == pytest.approx(.6)
-    assert rule not in matched(solve("The babysitter received 10 gifts. " + text, project.registry))
+    report, = result.store.by_kind(BatchEvidence)
+    assert report.measure == "book" and report.fraction == pytest.approx(.6)
+    assert report.marker == predicate.split()[0]
+    for ambiguous in (clause, "The babysitter received 10 gifts. " + text,
+                      "The babysitter received 10 books. " + text,
+                      "The babysitter received 10 books. " + text.replace("50 books", "50 more books")):
+        unresolved = solve(ambiguous + f" How many books {predicate}?", project.registry)
+        assert not unresolved.store.by_kind(BatchEvidence)
+        assert not unresolved.answer.committed
+
+
+@pytest.mark.parametrize("ask, expected", [
+    ("How many books are helpful?", 30),
+    ("How many of the books are helpful?", 30),
+    ("How many books are not helpful?", 20),
+    ("How many of the books are not helpful?", 20),
+    ("How many books remain?", 50),
+    ("How many books were helpful?", None),
+    ("How many files are helpful?", None),
+    ("How many books are red?", None),
+    ("How many books are helpful tomorrow?", None),
+    ("How many books did the babysitter discard?", None),
+])
+def test_reported_fraction_counts_without_disposal(project, ask, expected):
+    text = ("The babysitter received 50 books. "
+            "The babysitter realized that three-fifths of those are helpful. ")
+    result = solve(text + ask, project.registry)
+    assert result.value == expected, result.answer
+    if expected is not None:
+        assert result.answer.proof and not result.deficiencies()
+    else:
+        assert not result.answer.committed
 
 
 def test_stated_overlap_does_not_imply_independent_dimensions(project):

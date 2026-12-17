@@ -1949,6 +1949,9 @@ class GenerationContextDef(StrictModel):
     # to contextual counted `3 large bags`; a surface lock would be impossible,
     # but an identity lock preserves the shared package head generically.
     target_identity_links: dict[str, str] = Field(default_factory=dict)
+    # Counted context slot -> fractional target slot. Sample a whole
+    # population whose stated share is an integer number of members.
+    target_integral_share_links: dict[str, str] = Field(default_factory=dict)
     target_category_membership_links: list[TargetCategoryMembershipLink] = Field(
         default_factory=list
     )
@@ -2095,6 +2098,15 @@ class PatternRule(StrictModel):
             raise ValueError("generation_where_examples requires generation_where")
         if self.generation == "contextual" and self.generation_context is None:
             raise ValueError("a contextual rule needs `generation_context`")
+        if self.generation_context and self.generation_context.target_integral_share_links:
+            context = self.generation_context
+            supports = declared_match_tokens({
+                i: s.sentence for i, s in enumerate([*context.before, *context.after])
+            })
+            for whole, share in context.target_integral_share_links.items():
+                if (whole not in supports or not supports[whole].counted
+                        or share not in declared or declared[share].type != "fraction"):
+                    raise ValueError("integral share links need a counted context and a target fraction")
         if self.generation != "contextual" and self.generation_context is not None:
             raise ValueError(
                 "`generation_context` requires `generation: contextual`"

@@ -14,7 +14,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: verb, cat: motion_comparison_verb}
+        - {slot: verb, cat: motion_comparison_verb, finite_form: true}
         - {slot: item, cat: length_measure, counted: true}
         - {slot: dir, cat: dimension_comparative}
         - {lit: than}
@@ -60,7 +60,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: verb, cat: non_quantity_object_verb}
+        - {slot: verb, cat: non_quantity_object_verb, finite_form: true}
         - {slot: k, type: multiplier}
         - {lit: [that, this, the], consume_skipped: true}
         - {slot: head, cat: quantity_anaphor}

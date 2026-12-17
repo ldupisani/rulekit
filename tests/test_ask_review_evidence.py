@@ -198,16 +198,19 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
     population_review = "rev-bffaf53e4a534b7f"
     renamed_activity = {"rev-bc10b76aee324ad7", "rev-8564231e79984613"}
     situated_roles = {"rev-41429e3497e141a7", "rev-f8d554b6b8814ae2"}
-    measured_actors = {"rev-29034feaccd44f12", "rev-3f95fa78efea4c56"}
+    measured_actors = {"rev-3f95fa78efea4c56"}
     changed_evidence = renamed_activity | situated_roles | measured_actors | {population_review}
-    for review_id in changed_evidence & history.keys():
-        review = history[review_id]
+    checked_evidence = set()
+    for history_id, review in history.items():
+        review_id = review.get("resolves") or history_id
+        if review_id not in changed_evidence:
+            continue
         requested = dict(review["requested_bindings"])
         expected = deepcopy(review["premise_evidence"])
         if review_id in renamed_activity:
             for bindings in (requested, expected["target_bindings"]):
                 bindings["engagement"] = bindings.pop("playing")
-            retest = retest_saved_review(curated, review_id)
+            retest = retest_saved_review(curated, history_id)
             assert retest["draft"]["requested_bindings"] == requested
             assert retest["current"]["target_bindings"] == expected["target_bindings"]
             assert retest["draft"]["verdict"] == "unclear"
@@ -237,11 +240,13 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
             assert candidate[field] == expected[field]
         assert set(candidate["deficiencies"]) <= set(expected["deficiencies"])
         assert not candidate["collisions"]
+        checked_evidence.add(history_id)
     # Recheck both sides of each tightened reader boundary. Keep the
     # rejected sentences visible in the live audit without changing votes.
     boundaries = {
-        "rev-12378d96fb2749b5": ("are helpful", "were helpful"),
+        "rev-29034feaccd44f12": ("caught 90 oz of meat to produce the bread", "bought 90 oz of flour to make bread"),
         "rev-2d95fed583d04a4b": ("towns", "apples"),
+        "rev-f3d29c877fba45af": ("weekdays", "cookies"),
         "rev-b35045e6d5b04b15": ("wanted", "paid"),
         "rev-f3ff2d5a1e544411": ("Area are", "The book is"),
         "rev-b4006649aa0e4131": ("Total of", "A total of"),
@@ -249,14 +254,34 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         "rev-cde08e348a504d9e": ("of ice", "of water"),
         "rev-778de0cb18a4463a": ("his jay", "their jays"),
     }
-    for review_id in boundaries.keys() & history.keys():
-        review = history[review_id]
+    # A resolution retains the original evidence under its own archive ID.
+    # Recheck the same boundary before accepting either ID in the audit.
+    checked_boundaries = set()
+    for review_id, review in history.items():
+        source_id = review.get("resolves") or review_id
+        if source_id == "rev-12378d96fb2749b5":
+            # Both tense combinations need an antecedent. Preserve the
+            # original wording and check which report the context licenses.
+            original = review["sentence"]
+            for text, target in (
+                (original, "arithmetic/reported-continuing-classification"),
+                (original.replace("are helpful", "were helpful"), review["target_rule"]),
+            ):
+                for opening in ("", "The babysitter received 50 books. "):
+                    result = solve(opening + text, curated.registry)
+                    hits = result.document.rule_results.get(int(bool(opening)), ())
+                    assert any(m.match.rule.id == target for m in hits) == bool(opening)
+            checked_boundaries.add(review_id)
+            continue
+        if source_id not in boundaries:
+            continue
         original = review["sentence"]
-        corrected = original.replace(*boundaries[review_id])
+        corrected = original.replace(*boundaries[source_id])
         for text, accepted in ((original, False), (corrected, True)):
             result = solve(text, curated.registry)
             matches = result.document.rule_results.get(0, ())
             assert any(m.match.rule.id == review["target_rule"] for m in matches) == accepted, text
+        checked_boundaries.add(review_id)
     premise_regressions = [
         group
         for group in premise_review_evidence(curated)["groups"]
@@ -280,8 +305,8 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
             # tense-mismatched "The worker received 40 more cards but discards..."
             # exemplar (original rev-548b38c13f744b59, resolved as rev-1d5be7bcd5994f99).
             "rev-1d5be7bcd5994f99",
-            *changed_evidence,
-            *boundaries,
+            *checked_evidence,
+            *checked_boundaries,
         }
     ]
     assert premise_regressions == []

@@ -36,8 +36,9 @@ templates:
         - {lit: '.', consume_skipped: true}
       where: {parameter: constraints}
       emits:
-      - {fact: membership, member: '{who}', collection: '{role.qualified}'}
+      - {fact: membership, member: '{who}', collection: '{role.qualified}', temporal_perspective: '{copula.surface}'}
       - fact: atom
+        temporal_perspective: '{copula.surface}'
         entity: '{who}'
         pred: {parameter: predicate}
         role: '{role.qualified}'

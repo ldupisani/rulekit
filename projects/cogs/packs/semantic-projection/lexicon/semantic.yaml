@@ -32,7 +32,6 @@ entries:
   hunted: {senses: [verb], verb: {lemma: hunt}}
   improved: {senses: [verb], verb: {lemma: improve}}
   loved: {senses: [verb], verb: {lemma: love}}
-  noticed: {senses: [verb], verb: {lemma: notice}}
   nursed: {senses: [verb], verb: {lemma: nurse}}
   packed: {senses: [verb], verb: {lemma: pack}}
   pierced: {senses: [verb], verb: {lemma: pierce}}

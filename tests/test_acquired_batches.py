@@ -64,6 +64,37 @@ def test_disposed_and_retained_quality(reg,ask,expected):
     result=solve(f"{FIRST[1]} She downloaded 200 files and deleted 75% of them because they were unrelated. {ask}",reg)
     assert result.answer.value == expected, result.answer
 
+
+@pytest.mark.parametrize("report, question, expected", [
+    ("were useful", "How many files were useful?", 8),
+    ("were useful", "How many of the files were not useful?", 16),
+    ("were useful", "How many files are useful?", None),
+    ("were not useful", "How many files were useful?", 16),
+    ("were not useful", "How many files were not useful?", 8),
+    ("were irrelevant", "How many of the files were relevant?", 16),
+    ("are irrelevant", "How many of the files are irrelevant?", 8),
+])
+def test_reported_file_classification(reg, report, question, expected):
+    result = solve(f"Nora downloaded 24 files. She realized that one third of them {report}. "
+                   f"{question}", reg)
+    assert result.value == expected, result.answer
+    if expected is not None:
+        assert result.answer.proof and not result.deficiencies()
+
+
+@pytest.mark.parametrize("premises", [
+    "Nora downloaded 25 files. She realized that one third of them were useful.",
+    "Nora downloaded 24 files. Tova realized that one third of them were useful.",
+    "Nora downloaded 24 files. She deleted one third of them because they were useful.",
+    "Nora downloaded 24 files. She realized that half of them were useful. She deleted 4 files.",
+    "Nora downloaded 24 files. She realized that half of them were useful. "
+    "She realized that one third of them were useful.",
+])
+def test_classification_questions_need_one_whole_and_one_report(reg, premises):
+    result = solve(premises + " How many files were useful?", reg)
+    assert not result.answer.committed, result.answer
+
+
 @pytest.mark.parametrize("change",[
     {"first":"Nora downloaded 301 files and deleted 60% of them."},
     {"first":"Nora downloaded 300 files and deleted 160% of them."},
@@ -226,6 +257,7 @@ def test_non_factive_belief_verbs_do_not_classify_batch_shares(reg, verb):
         "arithmetic/acquired-batch-more-categorize",
         "arithmetic/acquired-batch-categorization",
         "arithmetic/acquired-batch-classification",
+        "arithmetic/reported-continuing-classification",
         "arithmetic/acquired-batch-classification-negative",
     ],
 )
@@ -241,4 +273,12 @@ def test_classification_and_categorization_rules_generate_cleanly(rule, seed):
     )
     assert cand.target_status == "matched", (rule, seed, cand.sentence)
     assert cand.clean_reading and not cand.deficiencies, (rule, seed, cand.deficiencies, cand.sentence)
+    if "classification" in rule:
+        assert len(cand.context_before) == 1
+        stock, report = [f["fields"] for f in cand.facts]
+        assert stock["entity"] == report["entity"]
+        assert stock["measure"] == report["measure"]
+        assert stock["value"] >= 2
+        count = stock["value"] * report["fraction"]
+        assert count == pytest.approx(round(count))
 

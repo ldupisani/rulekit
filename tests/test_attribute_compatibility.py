@@ -315,11 +315,18 @@ def test_curated_compatibility_domain_is_the_current_complete_domain() -> None:
     # The three ownable musical instruments each inherit twelve descriptive modifiers.
     assert registry.attribute_applies_to("handmade", "violin")
     assert not registry.attribute_applies_to("neither", "violin")
+    # Both occupancy descriptions apply to the 13 occupiable places.
+    for descriptor in ("vacant", "occupied"):
+        assert registry.attribute_applies_to(descriptor, "room")
+        assert registry.attribute_applies_to(descriptor, "seat")
+        assert not registry.attribute_applies_to(descriptor, "box")
+        assert not registry.attribute_applies_to(descriptor, "book")
+    assert not registry.word_in_category("vacant", "occupancy_status")
     assert sum(
         registry.attribute_applies_to(attribute, noun)
         for attribute in adjectives
         for noun in plural_nouns
-    ) == 15697
+    ) == 15723
 
 
 def test_only_reviewed_descriptor_or_pp_rules_have_compatibility_premises() -> None:

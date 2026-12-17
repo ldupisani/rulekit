@@ -1144,9 +1144,16 @@ def _member(unit: Unit, category: str, reg: Registry) -> bool:
 
 
 def _candidate_slot(unit: Unit, token: MatchToken, reg: Registry) -> bool:
-    if token.cat and not _member(unit, token.cat, reg):
-        return False
     sense = unit.sense()
+    if token.cat and not _member(unit, token.cat, reg):
+        # A capitalized name can realize a noun category's licensed bare
+        # reference. The matcher still checks the slot's actual category.
+        if not (
+            sense == "name" and reg.root_sense(token.cat) == "noun"
+            and token.bare_reference_category
+            and reg.word_in_category(unit.features["lemma"], token.bare_reference_category)
+        ):
+            return False
     # Test the actual matcher for lexical conditions, with only the surrounding
     # structure left open. These probes never supply evidence for verification.
     probe = token

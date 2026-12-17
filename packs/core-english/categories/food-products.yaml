@@ -1,6 +1,10 @@
 format: rulekit/categories@1
 categories:
   food_product: {parent: fabrication_product}
+  baked_product: {parent: food_product}
+  baking_ingredient:
+    parent: noun
+    notes: Common baking inputs for generation. An explicitly stated recipe can use other ingredients.
   food_material: {parent: material_resource}
   culinary_resource_or_product:
     parent: noun
@@ -10,7 +14,9 @@ categories:
   flavor_descriptor: {parent: adjective}
   flavor_source: {parent: noun, includes: [fruit]}
 members:
-  food_product: [cookie, cake, bread]
+  baked_product: [cookie, cake, bread]
+  baking_ingredient: [batter, butter, chocolate, dough, egg, flour, gluten, milk, oatmeal,
+      oil, raisin, salt, sugar, sunflower oil, vanilla, water]
   food_material:
   - applesauce
   - bacon

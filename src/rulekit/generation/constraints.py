@@ -606,7 +606,12 @@ def _rule_blockers(
             safe_domains[key] = domain
             return domain
 
-        for _, token, _ in _leaf_tokens(seq):
+        # The sampler always omits these negative lookaheads. A phrase
+        # tested only to reject a longer reading needs no surface filler.
+        omitted = _unbound_optional_paths(rule, seq)
+        for _, token, ancestors in _leaf_tokens(seq):
+            if any(path in omitted for path in ancestors):
+                continue
             token_blockers = _token_blockers(token, reg)
             blockers.extend(token_blockers)
             domain = _domain(token, reg, fixtures)
@@ -1759,6 +1764,10 @@ def _allowed_fillers(
     def satisfies_required_type(
         filler: _Filler, required_type: str
     ) -> bool:
+        # The reader also accepts a resolved pronoun in a name slot.
+        # Only replay with the supporting sentences can prove resolution.
+        if required_type == "name" and filler.kind == "pronoun":
+            return True
         if required_type in {"name", "proper_name"}:
             return filler.kind == "name"
         if required_type in {"noun", "common_noun"}:

@@ -137,7 +137,7 @@ def test_reference_year_generation_uses_complete_lookup_grammar(project) -> None
     assert 1000 <= int(candidate.target_bindings["y"]) <= 9999
 
 
-def test_membership_generation_always_contains_an_indefinite_article(project) -> None:
+def test_membership_generation_uses_indefinite_articles_except_for_office_titles(project) -> None:
     for seed in range(6):
         candidate = generate_ask_scenario(
             project,
@@ -145,4 +145,20 @@ def test_membership_generation_always_contains_an_indefinite_article(project) ->
             seed=seed,
             scenario_mode="ask_only",
         )
-        assert " a " in candidate.question.casefold()
+        if not project.registry.word_in_category(candidate.target_bindings["coll"], "office_role"):
+            assert {"a", "an"}.intersection(candidate.question.casefold().split())
+
+
+@pytest.mark.parametrize("role, wording", [
+    ("president", "president"), ("a president", "a president"),
+    ("teacher", "a teacher"), ("artist", "an artist"),
+])
+def test_role_question_articles_round_trip(project, role, wording) -> None:
+    for ask_id, bindings, expected in [
+        ("ask/is-membership", dict(be="was", member="Mary", coll=role), f"Was Mary {wording}?"),
+        ("ask/city-of-role-location", dict(be="was", site="studio", actor="Mary", holds="was", role=role),
+         f"In which city was the studio where Mary was {wording}?"),
+    ]:
+        candidate = generate_ask_scenario(project, ask_id=ask_id, seed=0, locked_bindings=bindings)
+        assert candidate.question == expected
+        assert _ask_id(expected, project.registry) == ask_id

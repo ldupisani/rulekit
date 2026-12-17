@@ -143,8 +143,10 @@ cannot establish an interval.
 can select a person, place or time directly. An arrival can establish presence
 on its stated day. Continuing presence on a later day needs independent
 support. The people who arrived today can therefore differ from the people
-present today. A role can locate an institution in a city, a schedule can
-identify a destination, and an arrangement can locate furniture. Each
+present today. A role can locate an institution in a city. The copula
+dates both the role and the association with the site. A past appointment
+alone establishes neither current membership nor the person's whereabouts.
+A schedule can identify a destination, and an arrangement can locate furniture. Each
 assertion stays attached to its own subject.
 
 A session index belongs to its activity, a checkpoint to its route and a

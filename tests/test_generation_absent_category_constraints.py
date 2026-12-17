@@ -25,6 +25,7 @@ ABSENT_CATEGORY_RULES = {
     "arithmetic/existential-premise",
     "arithmetic/existential-premise-bare",
     "arithmetic/existential-premise-bare-conjoined",
+    "arithmetic/partition-attribute-fraction",
     "arithmetic/temporal-offset-age-past",
     "arithmetic/temporal-offset-times-as-old-as-past",
     "arithmetic/times-as-old-as",
@@ -123,8 +124,9 @@ def test_absent_predicate_class_inventory() -> None:
             for rule in project.registry.rules
             if any(predicate.absent is not None for predicate in rule.where)
         }
-    ) == 49
+    ) == 50
     assert Counter(predicates) == {
+        "factive_observation_verb": 1,
         "negation": 20,
         "holder_prefix_order": 1,
         "indefinite_article": 3,

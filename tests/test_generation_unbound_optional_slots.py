@@ -49,6 +49,7 @@ EXPECTED_PATHS = {
     "arithmetic/anaphoric-multiplier-standard-as-many": {
         (5,): ("direct_std_seen",),
         (6,): ("item_std_seen",),
+        (7,): ("item_phrase_seen",),
     },
     "arithmetic/anaphoric-multiplier-standard-as-much": {
         (5,): ("direct_std_seen",),
@@ -198,6 +199,7 @@ def test_unbound_branch_class_inventory() -> None:
         "item_seen": 1,
         "item2_seen": 3,
         "item_std_seen": 2,
+        "item_phrase_seen": 1,
         "standard_seen": 2,
         "std_seen": 8,
         "tail_prep_seen": 1,

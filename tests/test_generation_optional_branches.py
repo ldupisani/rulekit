@@ -103,7 +103,10 @@ def test_recursive_optional_class_inventory() -> None:
     # Indexed comparisons share optional performance context, and duration can omit "for".
     # Deliveries share an optional delay with its comma; articles can be explicit.
     # Stock movements and purchases admit both fronted and medial elapsed phrases.
-    assert _optional_profile(project) == (635, 1066, 97, 3)
+    # Both additional per-container acquisitions have three optional groups.
+    # A direct resource goal can include a counted purpose clause.
+    # Elided "as many" checks for an explicit item phrase before a second "as".
+    assert _optional_profile(project) == (638, 1074, 97, 3)
 
 
 def test_optional_branches_rule_availability(curated_availability) -> None:

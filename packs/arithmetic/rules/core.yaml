@@ -2999,6 +2999,11 @@ rules:
             - {slot: direct_std_seen, type: entity}
         - opt:
             - {slot: item_std_seen, type: plural}
+        # Even an unrecognized item between "many" and a second "as"
+        # rules out ellipsis. Stay within the current comparison.
+        - opt:
+            - {slot: item_phrase_seen, span: true, span_blocks: [verb, conjunction, complementizer]}
+            - {lit: as, consume_skipped: true}
     where:
       - slot_not_category: {slot: verb, cat: intransitive_process_verb}
       - number_compatible: [who, verb]
@@ -3009,7 +3014,7 @@ rules:
       - slot_not_category: {slot: verb, cat: price_relation_verb}
       - slot_not_category: {slot: who, cat: non_quantity_holder}
       - absent: {cat: partitive}
-      - unbound: [direct_std_seen, item_std_seen]
+      - unbound: [direct_std_seen, item_std_seen, item_phrase_seen]
     emits:
       - fact: relation
         subject: "{who}"
@@ -5061,6 +5066,10 @@ rules:
         - {slot: coll, cat: plural_object_pronoun}
         - {slot: verb, cat: plural_copula}
         - {slot: attr, type: adjective}
+    # Direct partitions can be coordinated. An observation needs the
+    # report's own reference checks before its share can be counted.
+    where:
+      - absent: {cat: factive_observation_verb}
     consumes: [f]
     emits:
       - fact: partition_quantity
@@ -5687,15 +5696,27 @@ rules:
       or event. Vocabulary membership supplies that non-actual interpretation;
       this rule exists for the direct-object grammar rather than for a
       particular word. It emits the same Goal fact resolved by the generic
-      deficit consumer against the entity's current holding.
+      deficit consumer against the entity's current holding. A final
+      infinitive can explain the resource goal ("needs 3 apples to make
+      2 pies"). Its count describes the intended outcome only.
+    # Standalone generation has no evidence linking a resource to a product.
+    generation_where: [{unbound: [action]}]
+    generation_where_examples: ["Nora needs 3 apples to make 2 pies."]
     match:
       sentence:
         - {slot: who, type: name}
         - {slot: need, cat: direct_quantity_goal_predicate}
         - {slot: item, type: counted}
+        - opt:
+            - {slot: marker, cat: infinitival_marker}
+            - {slot: action, cat: quantity_ask_verb, bare_form: true}
+            - {slot: output, type: counted, bare: true}
+            - {lit: ".", consume_skipped: true}
     where:
       - number_compatible: [who, need]
-    consumes: [item]
+    bindings: {action: {dobj: output}}
+    satisfies: {action: [subject], marker: [anchor, object]}
+    consumes: [item, marker, action, output]
     emits:
       - fact: goal
         entity: "{who}"
@@ -9526,10 +9547,8 @@ asks:
         satisfies: {verb: [subject, dobj]}
 
   - id: ask/is-membership
-    # `at_start` marks this 'is' as the FRONTED AUXILIARY, and it is load-bearing
-    # grammar, not tuning. English inverts subject and auxiliary to ask ("IS Mary
-    # a student?"), so here the subject FOLLOWS the copula — which is the only
-    # reason `is <name> <noun>` reads a membership question at all.
+    # Anchor the fronted copula. Only situated roles license a past-tense
+    # question here, and only offices permit an article-free title.
     #
     # An EMBEDDED DECLARATIVE leaves the copula in place ("...that Jim is a
     # Knicks player"), so its subject PRECEDES it. Unanchored, this shape floated
@@ -9538,20 +9557,22 @@ asks:
     # about the Knicks a question asked about Jim. Two grammars, one token run.
     match:
       question:
-        - {lit: is, at_start: true}
+        - {slot: be, cat: singular_copula, at_start: true}
         # blocks_skipped: an INDEFINITE article before the member marks an
-        # existential ("Is a Czech a spy?"), never a reference. The
-        # `indefinite_article` category lives in the scratch logic pack
-        # ONLY, so every benchmark registry is a no-op by construction.
+        # existential ("Is a Czech a spy?"), never a reference.
         - {slot: member, type: name, blocks_skipped: indefinite_article}
-        - {lit: a, consume_skipped: true}
-        - {slot: coll, type: noun, number: singular}
+        - {slot: coll, type: noun, number: singular, uncounted: true, referential: true,
+           bare_reference_category: office_role, blocks_skipped: definite_article}
     where:
+      - bound_requires_category: {bound: be, bound_cat: past_copula, slot: coll, cat: situated_role}
       - slot_not_category: {slot: coll, cat: non_quantity_holder}
       - slot_not_category: {slot: coll, cat: timeperiod}
+    satisfies: {be: [subject]}
     resolves:
       consumer: membership-verdict
       member: "{member}"
+      collection_head: "{coll}"
+      evidence_temporal_perspective: "{be.surface}"
       # `.qualified` (patterns._slot_value): the full modifier+head phrase,
       # falling back to the bare lemma for a plain noun — a qualified
       # question ("Is Rex a CHOCOLATE dog?") queries the qualified fact key
@@ -9559,7 +9580,7 @@ asks:
       collection: "{coll.qualified}"
     generation:
       slot_categories:
-        coll: [a_article_membership_predicate]
+        coll: [a_article_membership_predicate, situated_role]
 
   - id: ask/how-many-capacity
     # Purchase capacity question: "how many pens can Mary buy with £10?"
@@ -9599,6 +9620,10 @@ asks:
       question:
         - {lit: how}
         - {lit: many}
+        - &of_the_collection
+          opt:
+            - {lit: of}
+            - {lit: the, consume_skipped: true}
         - {slot: item, type: plural}
         - {slot: verb, cat: plural_copula}
         - {slot: attr, type: adjective}
@@ -9654,6 +9679,7 @@ asks:
       question:
         - {lit: how}
         - {lit: many}
+        - *of_the_collection
         - {slot: item, type: plural}
         - {slot: verb, cat: plural_copula}
         - {lit: not}

@@ -62,6 +62,16 @@ def test_the_intended_shape_still_answers(full_registry):
     assert (r.answer.kind, r.answer.value) == ("verdict", "yes")
 
 
+@pytest.mark.parametrize("copula,question,expected", [
+    ("was", "Was", "yes"), ("was", "Is", "undetermined"),
+    ("was not", "Was", "no"), ("is not", "Is", "no"),
+    ("is", "Was", "undetermined"),
+])
+def test_logic_atoms_respect_the_role_copula(full_registry, copula, question, expected):
+    result = solve(f"Mary {copula} a student. {question} Mary a student?", full_registry)
+    assert result.value == expected, result.answer
+
+
 def test_the_unread_name_guard_still_has_its_own_class(full_registry):
     """Guard (2) is NOT subsumed by the anchor — it answers a different question.
 

@@ -54,6 +54,34 @@ def test_strict_positive_measured_farther_relation(registry) -> None:
     assert relation.verb == "travel"
 
 
+@pytest.mark.parametrize("verb", ["running", "traveling", "driven", "gone"])
+@pytest.mark.parametrize("comparison", ["4 miles farther than Bira", "twice that distance"])
+def test_nonfinite_motion_alone_cannot_establish_a_distance(verb, comparison, registry):
+    result = solve(
+        f"Bira ran 6 miles. Aven {verb} {comparison}. How many miles did Aven run?",
+        registry,
+    )
+
+    assert not _matched_rules(result, 1) & {DISTANCE_RULE, ANAPHOR_RULE, GENERIC_ANAPHOR_RULE}
+    assert not list(result.store.by_kind(Relation))
+    assert not result.answer.committed
+
+
+@pytest.mark.parametrize("verb", ["ran", "walked"])
+def test_finite_motion_accepts_both_distance_comparisons(verb, registry):
+    result = solve(
+        f"Bira {verb} 6 miles. Aven {verb} twice that distance. "
+        f"Cato {verb} 4 miles farther than Aven.",
+        registry,
+    )
+
+    assert ANAPHOR_RULE in _matched_rules(result, 1)
+    assert DISTANCE_RULE in _matched_rules(result, 2)
+    assert {(q.entity, q.value) for q in _derived_quantities(result)} == {
+        ("aven", 12.0), ("cato", 16.0),
+    }
+
+
 def test_strict_positive_is_generated_and_matcher_confirmed() -> None:
     candidate = generate_candidate(
         load_project(PROJECT),

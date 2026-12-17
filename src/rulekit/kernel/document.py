@@ -23,6 +23,7 @@ from .facts import FactStore
 from .learn import learn
 from . import deixis
 from .model import (
+    BatchEvidence,
     Before,
     EventTime,
     Fact,
@@ -889,11 +890,46 @@ def _total_participants(doc: Document, sentence: int, possessor: Unit) -> frozen
     return next(iter(pairs)) if len(pairs) == 1 else frozenset()
 
 
+def _additional_batch(document, reg, facts, prior):
+    """Find the head of a separately counted additional acquisition.
+
+    An earlier acquisition still competes unless the same participant has
+    already supplied its own adjacent outcome. The additional marker and
+    count must both belong to the match that supplied the new quantity.
+    """
+    current = [f for f in facts if f.provenance.sentence == prior]
+    if len(current) != 1 or not isinstance(current[0], Quantity):
+        return None
+    whole = current[0]
+    for fact in facts:
+        if (not isinstance(fact, Quantity) or fact.provenance.assumption
+                or (fact.entity, fact.measure) != (whole.entity, whole.measure)
+                or not reg.word_in_category(fact.verb, "batch_acquisition_verb")):
+            return None
+        if fact is whole:
+            continue
+        if not any(
+            row.kind in {"batch-discard", "batch-classify"}
+            and row.entity == fact.entity and not row.provenance.assumption
+            and row.provenance.sentence == fact.provenance.sentence + 1 < prior
+            for row in document.store.by_kind(BatchEvidence)
+        ):
+            return None
+    for result in document.rule_results.get(prior, ()):
+        if whole not in result.facts:
+            continue
+        units = [u for u in result.match.slots.values() if isinstance(u, Unit)]
+        if (any(reg.word_in_category(u.surface.casefold(), "batch_additional_marker") for u in units)
+                and any(u.features.get("value") == whole.value for u in units)):
+            return whole
+    return None
+
+
 def _partitive_candidates(readings, reading, unit, reg, document):
     """Bind a numerical partitive to one explicitly introduced whole.
 
-    The entire prior field must supply one compatible quantity, in the
-    preceding sentence. In particular a name cannot stand in for a stock,
+    The prior field must supply one open collection in the preceding
+    sentence. In particular a name cannot stand in for a stock,
     and a numerical measure is not the material that it measures.
     """
     if reg is None or document is None or not reg.word_in_category(
@@ -923,9 +959,14 @@ def _partitive_candidates(readings, reading, unit, reg, document):
         if isinstance(f, (Quantity, RegionEvidence))
         and f.provenance.sentence <= prior
     ]
-    if len(facts) != 1 or facts[0].provenance.sentence != prior:
+    additional = None
+    if (plural and amount.features.get("value_kind") == "fraction"
+            and any(reg.word_in_category(u.surface.casefold(), "factive_observation_verb")
+                    for u in reading.units[:index - 2])):
+        additional = _additional_batch(document, reg, facts, prior)
+    if additional is None and (len(facts) != 1 or facts[0].provenance.sentence != prior):
         return {} if plural or any(isinstance(f, RegionEvidence) for f in facts) else None
-    whole = facts[0]
+    whole = additional or facts[0]
     if whole.provenance.assumption or document.store.collisions:
         return {}
     if plural and isinstance(whole, Quantity):
@@ -940,7 +981,7 @@ def _partitive_candidates(readings, reading, unit, reg, document):
         for noun in source.units if noun.sense() == "noun"
         and noun.features.get("lemma") == head
         and (not plural or (noun.features.get("number") == "plural"
-                            and noun.features.get("value") == whole.value))
+                            and (additional or noun.features.get("value") == whole.value)))
     ]
     if len(mentions) != 1:
         return {}

@@ -4,6 +4,7 @@ templates:
     parameters:
       unit_category: mass_unit
       material_category: material_resource
+      material_all_numbers: false
       quantity: mass
       generation_guards: []
       generation_examples: []
@@ -15,7 +16,8 @@ templates:
           - {slot: acquire, cat: acquire, finite_form: true}
           - {slot: amount, cat: {parameter: unit_category}, counted: true, bare: true, value_positive: true}
           - {lit: of}
-          - {slot: material, cat: {parameter: material_category}, uncounted: true, bare: true}
+          - {slot: material, cat: {parameter: material_category}, uncounted: true, bare: true,
+              generation_all_numbers: {parameter: material_all_numbers}}
           - opt:
               - {lit: to}
               - {slot: make, cat: commercial_production_verb, bare_form: true}
@@ -28,13 +30,18 @@ templates:
         - verb_roles_compatible:
             verb: acquire
             roles: {theme: [material]}
-            frame_categories: [information_acquisition_verb]
+            frame_categories: [information_acquisition_verb, measured_acquisition_verb]
         - {same_category_membership: {slots: [material, product], cat: culinary_resource_or_product}}
         - slot_not_category: {slot: acquire, cat: measured_content_adjustment_verb}
         - slot_not_category: {slot: acquire, cat: initiation_quantity_verb}
         - slot_not_category: {slot: make, cat: component_depiction_activity}
       satisfies: {make: [subject]}
-      generation_where: {parameter: generation_guards}
+      generation_where:
+        - bound_requires_category: {bound: acquire, slot: acquire, cat: stock_sourcing_verb}
+        # Prefer ordinary inputs when inventing a purpose. The reader
+        # preserves explicitly stated recipes and unusual fabrication methods.
+        - bound_requires_category: {bound: product, bound_cat: textile_product, slot: material, cat: textile_material}
+        - {parameter: generation_guards}
       generation_where_examples: {parameter: generation_examples}
       emits:
         - {fact: region_evidence, stage: opening, material: '{material}', entity: '{who}', entity_number: '{who.number}', shape: '',
@@ -76,10 +83,35 @@ templates:
             measure: {parameter: material}, value: fraction, marker: {parameter: basis},
             container: '{product}', position: '{fraction.span_start}'}
 variants:
-  - {id: arithmetic/acquired-measured-resource-mass, template: acquired-measured-resource}
+  - id: arithmetic/acquired-measured-resource-mass
+    template: acquired-measured-resource
+    arguments:
+      # Weights admit both substances and whole items, including invariant plurals.
+      material_all_numbers: true
+      generation_guards:
+        - &baking_input
+          bound_requires_category: {bound: product, bound_cat: baked_product, slot: material, cat: baking_ingredient}
+        - &shaping_input
+          bound_requires_category: {bound: product, bound_cat: shaped_product, slot: material, cat: shaping_material}
+        - bound_requires_category: {bound: acquire, bound_cat: resource_capture_verb, slot: material, cat: fishing_catch}
+      generation_examples:
+        - Mira bought 2 pounds of cheese to make bread.
+        - Mira bought 2 pounds of paper to make a dress.
+        - Mira bought 3 pounds of sand to make a model.
+        - Mira caught 2 kilograms of snow.
+        - Mira won 3 pounds of chocolate.
   - id: arithmetic/acquired-measured-resource-volume
     template: acquired-measured-resource
-    arguments: {unit_category: volume_measure, quantity: volume, material_category: volumetric_material}
+    arguments:
+      unit_category: volume_measure
+      quantity: volume
+      material_category: volumetric_material
+      generation_guards: [*baking_input, *shaping_input]
+      generation_examples:
+        - Mira bought 2 liters of applesauce to make cake.
+        - Mira bought 3 liters of foam to make a dress.
+        - Mira bought 2 liters of sand to make a model.
+        - Mira won 2 liters of milk.
   - id: arithmetic/acquired-measured-resource-length
     template: acquired-measured-resource
     arguments:
@@ -90,6 +122,8 @@ variants:
         - bound_requires_category: {bound: material, slot: material, cat: linear_material}
       generation_examples:
         - Mira bought 6 meters of wood.
+        - Mira won 3 meters of silk.
+        - Mira bought 3 meters of paper to make a dress.
   - id: arithmetic/fractional-resource-use
     template: fractional-resource-use
     arguments:

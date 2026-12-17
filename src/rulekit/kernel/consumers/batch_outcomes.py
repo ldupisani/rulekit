@@ -215,6 +215,7 @@ def _acquired_batches(ctx):
     for row in rows:
         if row.kind in {"batch-discard", "batch-classify"}:
             if (not batches or batches[-1][1] is not None
+                    or (row.measure and row.measure != measure)
                     or row.provenance.sentence != batches[-1][0].provenance.sentence + 1):
                 return decline("a standalone fraction needs the immediately preceding unclassified acquisition")
             batches[-1][1] = row
@@ -248,6 +249,8 @@ def _acquired_batches(ctx):
         return decline("an additionally qualified balance needs exact batch identity")
 
     asked_quality = quality(ctx.query["attribute"]) if ctx.query.get("attribute") else None
+    if asked_quality and ctx.query.get("negated") == "true":
+        asked_quality = (asked_quality[0], -asked_quality[1])
     if ctx.query.get("attribute") and asked_quality is None:
         return decline("the requested quality is not a declared batch classification")
     requested_batch = None
@@ -290,6 +293,7 @@ def _acquired_batches(ctx):
                             ctx.log, source="batch-selected-count")
         if not isfinite(affected) or not isclose(affected, round(affected), rel_tol=0, abs_tol=1e-8):
             return decline("batch outcomes must count whole objects")
+        affected = round(affected)
         classified = quality(outcome.attribute) if outcome.attribute else None
         if outcome.attribute and (classified is None or outcome.sign not in (-1, 1)):
             return decline("the outcome quality is not a declared binary classification")

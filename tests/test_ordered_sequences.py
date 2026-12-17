@@ -7,7 +7,7 @@ import pytest
 from rulekit.data.project import load_project
 from rulekit.kernel.engine import solve, analyze
 from rulekit.kernel.evaluate import ArithmeticLog
-from rulekit.kernel.model import EventCadence, SequenceTotal, SequenceStep, Quantity
+from rulekit.kernel.model import EventCadence, Predication, SequenceTotal, SequenceStep, Quantity
 from rulekit.kernel.consumers.ordered_sequence import affine_terms_from_total
 from rulekit.generation import generate_candidate
 from rulekit.generation.sample import _lexical_fillers
@@ -35,6 +35,8 @@ def story(total=70, step="twice as many", index="first", carrier="box", verb="de
     (story(total=70, step="half as many", index="final"), 10),
     (story(carrier="batch", item="apples"), 10),
     (story(carrier="basket", item="roses"), 10),
+    (story(total=219, step="ten sevenths as many", carrier="bag", item="apples"), 49),
+    (story(total=219, step="ten sevenths as many", carrier="truck", item="boxes", index="last"), 100),
     (story().replace("last box", "previous box").replace("new box", "next box"), 10),
     (story().replace("Mira has delivered", "she has delivered"), 10),
     (story().replace("Mira has delivered", "Mira delivered"), 10),
@@ -53,6 +55,101 @@ def test_end_to_end_sequences(reg, text, expected):
     assert len(result.store.by_kind(SequenceTotal)) == 1
     assert len(result.store.by_kind(SequenceStep)) == 1
     assert not result.store.by_kind(Quantity)
+
+
+def test_every_sequence_carrier_has_one_contents_constraint(reg):
+    # Conditional guards are skipped when their trigger doesn't match.
+    # A new carrier must not default to accepting every countable noun.
+    for rule in reg.rules:
+        if not rule.id.startswith("arithmetic/adjacent-carrier-"):
+            continue
+        classes = [
+            guard.bound_cat for predicate in rule.where
+            if (guard := predicate.bound_requires_category)
+            and guard.bound == "series" and guard.slot == "item" and guard.bound_cat
+        ]
+        for carrier in reg.cat_members_deep("sequence_carrier"):
+            assert sum(reg.word_in_category(carrier, cat) for cat in classes) == 1, (rule.id, carrier)
+
+
+@pytest.mark.parametrize("comparison", [
+    "ten sevenths as many {items} as",
+    "twice as many {items} as",
+    "as many {items} as",
+    "five fewer {items} than",
+])
+@pytest.mark.parametrize("carrier,items,compatible", [
+    ("bag", "towns", False),
+    ("bag", "houses", False),
+    ("bag", "trucks", False),
+    ("bag", "people", False),
+    ("basket", "chairs", False),
+    ("basket", "marbles", True),
+    ("box", "books", True),
+    ("batch", "chairs", True),
+    ("delivery", "boxes", True),
+    ("truck", "boxes", True),
+    ("truck", "houses", False),
+    ("ship", "people", True),
+    ("ship", "trucks", True),
+])
+def test_adjacent_comparisons_require_compatible_contents(reg, comparison, carrier, items, compatible):
+    text = f"Each new {carrier} has {comparison.format(items=items)} the last {carrier}."
+    result = solve(text, reg)
+    steps = result.store.by_kind(SequenceStep)
+    assert not result.store.by_kind(Predication)
+    assert not result.store.by_kind(Quantity)
+    if compatible:
+        step, = steps
+        assert (step.series, step.measure) == (carrier, reg.plural_to_singular[items])
+        assert not result.deficiencies()
+    else:
+        assert not steps
+
+
+@pytest.mark.parametrize("items", ["towns", "houses", "trucks", "people"])
+def test_impossible_loads_cannot_complete_an_otherwise_solvable_series(reg, items):
+    result = solve(story(total=219, step="ten sevenths as many", carrier="bag", item=items), reg)
+    assert not result.store.by_kind(SequenceStep)
+    assert not result.answer.committed
+
+
+@pytest.mark.parametrize("difference,expected", [
+    ("one more toy", 1), ("two fewer toys", -2),
+    ("one more toys", None), ("two fewer toy", None),
+])
+def test_difference_controls_the_count_noun(reg, difference, expected):
+    result = solve(f"Each next box holds {difference} than the previous box.", reg)
+    steps = result.store.by_kind(SequenceStep)
+    assert not result.store.by_kind(Predication)
+    if expected is None:
+        assert not steps
+    else:
+        step, = steps
+        assert step.offset == expected
+        assert not result.deficiencies()
+
+
+def test_rejected_comparison_preserves_independent_possession(reg):
+    result = solve("Nora has a book. Each new bag has ten sevenths as many towns as the last bag.", reg)
+    assert [(f.subject, f.verb, f.dobj) for f in result.store.by_kind(Predication)] == [
+        ("nora", "have", "book")
+    ]
+
+
+@pytest.mark.parametrize("comparison", [
+    "Each new bag has twice as many zorks as the last bag.",
+    "Mary gets twice as many silver zorks as Mark.",
+])
+def test_unknown_item_cannot_be_dropped_or_borrow_a_previous_measure(reg, comparison):
+    result = solve(f"Mira has 5 toys. {comparison}", reg)
+    only, = result.store.facts
+    assert isinstance(only, Quantity) and (only.measure, only.value) == ("toy", 5)
+
+
+def test_a_comparison_in_the_next_clause_does_not_block_real_ellipsis(reg):
+    result = solve("Mira has 5 toys. Mary gets twice as many, and Nora gets as many books as Mark.", reg)
+    assert sorted(f.value for f in result.store.by_kind(Quantity) if f.measure == "toy") == [5, 10]
 
 
 def test_cadence_purpose_and_contextual_event_synonyms(reg):
@@ -154,6 +251,8 @@ def test_new_premises_are_generatable_and_round_trip(project_name, rule):
     candidate = generate_candidate(project, rule_id=f"arithmetic/{rule}", seed=11)
     assert candidate.target_status == "matched"
     assert candidate.facts
+    if rule.startswith("adjacent-carrier-"):
+        assert candidate.clean_reading and not candidate.deficiencies
     if rule == "bounded-sequence-anaphoric-total":
         assert candidate.context_before
 

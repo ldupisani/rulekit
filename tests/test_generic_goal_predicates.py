@@ -7,7 +7,7 @@ import pytest
 from rulekit.data.project import load_project
 from rulekit.generation import generate_candidate
 from rulekit.kernel.engine import solve
-from rulekit.kernel.model import Goal, Quantity, Relation
+from rulekit.kernel.model import BatchEvidence, Goal, Predication, Quantity, Relation, Unit
 
 
 PROJECT = Path(__file__).resolve().parents[1] / "projects" / "curated"
@@ -65,6 +65,73 @@ def test_goal_predicate_never_changes_the_ordinary_holding(project) -> None:
 
     assert result.answer.kind == "number"
     assert result.answer.value == 12
+
+
+@pytest.mark.parametrize("text", [
+    "The violinist needs 2 millilitres of ice to clean each lip.",
+    "The teacher requires 2 millilitres of yarn to clean each wheel.",
+    "Nora needs water to clean each wheel.",
+    "The teacher needs a brush to quickly clean the table.",
+    "Nora bought a brush to clean the wheel.",
+])
+def test_purpose_clause_does_not_take_its_subject_from_the_resource(project, text):
+    result = solve(text, project.registry)
+    action, = (u for u in result.premises[0].units if u.features.get("lemma") == "clean")
+    assert not any(ob.need == "subject" and isinstance(ob.target, Unit) for ob in action.obligations())
+    assert not any(f.verb == "clean" for f in result.store.by_kind(Predication))
+    assert not result.store.by_kind(BatchEvidence)
+
+
+@pytest.mark.parametrize("text,resource,action,component", [
+    ("The violinist needs 2 millilitres of water to clean each lip.", "water", "clean", "lip"),
+    ("Dena needs 2 millilitres of oil to repair each wheel.", "oil", "repair", "wheel"),
+])
+def test_explicit_resource_requirement_keeps_the_intended_action(project, text, resource, action, component):
+    result = solve(text, project.registry)
+    fact, = result.store.by_kind(BatchEvidence)
+    assert (fact.kind, fact.value, fact.measure) == ("unit-plan-link", 2, "milliliter")
+    assert (fact.attribute, fact.verb, fact.container) == (resource, action, component)
+    assert not result.store.by_kind(Predication)
+    assert not result.deficiencies()
+
+
+@pytest.mark.parametrize("text,question", [
+    ("Nora needs 3 dollars to buy 4 books.", "How many books did Nora buy?"),
+    ("Nora needs 3 apples to make 2 pies.", "How many pies did Nora make?"),
+    ("Nora requires 2 liters of milk to bake 3 cakes.", "How many cakes did Nora bake?"),
+])
+def test_resource_goals_do_not_assert_completed_events(project, text, question):
+    result = solve(f"{text} {question}", project.registry)
+    assert not result.store.by_kind(Quantity)
+    assert not result.answer.committed
+
+
+def test_counted_purpose_keeps_its_object_without_creating_a_purchase(project):
+    result = solve("Nora needs 3 dollars to buy 4 books.", project.registry)
+    goal, = result.store.by_kind(Goal)
+    assert (goal.entity, goal.measure, goal.value) == ("nora", "dollar", 3)
+    purpose, = (hit.match.slots for hit in result.document.rule_results[0]
+                if hit.match.rule.id == "arithmetic/goal-need-quantity")
+    assert purpose["output"].features["value"] == 4
+    assert any(ob.need == "dobj" and ob.target is purpose["output"]
+               for ob in purpose["action"].obligations())
+    assert not result.deficiencies()
+
+
+def test_infinitive_boundary_preserves_the_main_verb_and_finite_actions(project):
+    text = "Nora bought a brush to clean the wheel. The teacher cleans the table."
+    result = solve(text, project.registry)
+    assert {(f.subject, f.verb, f.dobj) for f in result.store.by_kind(Predication)} == {
+        ("nora", "buy", "brush"), ("teacher", "clean", "table"),
+    }
+    assert not result.deficiencies()
+
+
+def test_purpose_preserves_the_resource_goal_and_independent_purchase(project):
+    goal = "Nora needs 3 apples to make 2 pies. Nora has 1 apple. How many more apples does Nora need?"
+    assert solve(goal, project.registry).value == 2
+    purchase = "Nora needs 3 dollars to buy 4 books. Nora bought 2 books. How many books did Nora buy?"
+    assert solve(purchase, project.registry).value == 2
 
 
 @pytest.mark.parametrize("activity", ["saving", "raising"])

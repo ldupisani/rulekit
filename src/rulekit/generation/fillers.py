@@ -611,7 +611,7 @@ def _lexical_fillers(
         out.append(
             _Filler(
                 surface=(surface.title() if sense == "noun"
-                         and reg.word_in_category(surface, "named_calendar_period") else surface),
+                         and reg.word_in_category(surface, "conventionally_capitalized_noun") else surface),
                 identity=identity,
                 number=number,
                 kind=sense,

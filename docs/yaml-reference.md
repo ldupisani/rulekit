@@ -840,6 +840,9 @@ the semantic identity of a target slot. Two entity slots also preserve the
 same surface, including grammatical number. Counted items can still take
 different quantities. `target_category_membership_links` can align features
 such as past tense across the supporting and target sentences.
+`target_integral_share_links` maps a counted context slot to a target
+fraction slot. Generation samples counts that give a whole number of
+members for that share. The reader still checks the supplied counts.
 `required_fact_counts` checks the composed reading.
 `target_commas_after` supplies declared punctuation.
 

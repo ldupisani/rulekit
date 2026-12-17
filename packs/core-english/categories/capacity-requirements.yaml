@@ -37,7 +37,14 @@ categories:
   attendance_organization: {parent: noun, includes: [organization]}
   membership_group_role: {parent: noun, includes: [allocation_recipient]}
   generic_membership_role: {parent: membership_group_role}
-  occupancy_status: {parent: adjective}
+  occupancy_status: {parent: occupancy_attribute}
+  occupancy_attribute:
+    parent: adjective
+    notes: Both states describe places. Only the narrower occupancy_status indicates use.
+  occupiable_space:
+    parent: noun
+    includes: [stay_accommodation, seating_furniture, sleeping_furniture]
+    notes: A place for a person to stay, sit, sleep or work.
   event_arrangement_purpose: {parent: noun}
   attendance_event: {parent: noun, includes: [scheduled_event]}
   sleeping_furniture: {parent: occupancy_fitting}
@@ -75,12 +82,15 @@ members:
   seating_arrangement_verb: [arranged, placed]
   generic_membership_role: [member]
   occupancy_status: [occupied]
+  occupancy_attribute: [vacant]
+  occupiable_space: [apartment, office, desk]
   event_arrangement_purpose: [preparation]
   attendance_event: [meeting, trip]
   bedding_size: [queen size]
   convertible_furniture_form: [pull-out, pull out]
   visit_duration_attribute: [overnight]
 attribute_compatibility:
+  occupancy_attribute: [occupiable_space]
   seating_furniture: [container_capacity_noun]
   bedding_size: [sleeping_furniture]
   convertible_furniture_form: [sleeping_furniture]

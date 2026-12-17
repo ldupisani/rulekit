@@ -3,6 +3,27 @@ categories:
   sequence_carrier:
     parent: noun
     notes: Distinct carriers or batches whose contents can form an ordered series.
+  package_carrier: {parent: sequence_carrier}
+  production_batch: {parent: sequence_carrier}
+  freight_carrier: {parent: sequence_carrier}
+  passenger_or_freight_carrier: {parent: sequence_carrier}
+  packable_goods:
+    parent: noun
+    includes: [small_container_item, droppable_quantity_object, inanimate_edible_object,
+      clothes, flower, physical_information_object, tangible_commercial_product, coin]
+    notes: Goods that can ordinarily be packed into a hand-carried container.
+  batch_goods:
+    parent: noun
+    includes: [packable_goods, fabrication_product, seating_furniture, sleeping_furniture, production_device]
+    notes: A production run can include larger manufactured items.
+  freight:
+    parent: noun
+    includes: [batch_goods, portable_quantity_container, musical_instrument, two_wheeled_vehicle]
+    notes: Shipments can carry finished goods, equipment and whole packages.
+  passengers_or_freight:
+    parent: noun
+    includes: [freight, person, four_wheeled_vehicle]
+    notes: Passenger vessels can also carry freight and road vehicles.
   sequence_event_verb:
     parent: verb
     notes: Actual carrier events; purpose and quantity summaries must name the same event family.
@@ -42,7 +63,11 @@ members:
   carrier_prepositional_event_verb: [feast, feasted, feasts]
   carrier_transitive_event_verb: [ate, consume, consumed, consumes, deliver, delivered, delivers, eat, eats,
       receive, received, receives, send, sends, sent]
-  sequence_carrier: [bag, basket, batch, box, delivery, ship, truck]
+  package_carrier: [bag, basket, box]
+  production_batch: [batch]
+  freight_carrier: [delivery, truck]
+  passenger_or_freight_carrier: [ship]
+  packable_goods: [ticket, shell, seashell, tennis ball]
   sequence_creation_verb: [built, made, produced]
   sequence_current_descriptor: [new, next]
   sequence_elapsed_preposition: [over]

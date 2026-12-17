@@ -78,6 +78,34 @@ def _followed_by_comparative(reading: Reading, noun: Unit, reg: Registry) -> boo
     return False
 
 
+def _is_comparison_object(reading: Reading, verb_index: int, noun: Unit, reg: Registry) -> bool:
+    """An uncounted object inside a quantity comparison is not an independent fact.
+
+    If no rule accepts the comparison, dropping the standard would turn
+    "as many items as ..." or "more items than ..." into bare possession.
+    """
+    units = reading.units
+    # The object binding may even have skipped an unknown item and landed
+    # on the standard. Look back only within this verb's own clause.
+    for i in range(units.index(noun) - 1, verb_index, -1):
+        if units[i].sense() in {"verb", "punct", "conjunction", "complementizer"}:
+            break
+        modifier = _lemma(units[i])
+        delta = reg.word_in_category(modifier, "quantity_delta")
+        paired = (units[i - 1].sense() == "particle"
+                  and reg.word_in_category(modifier, "adnominal_quantity_word"))
+        if not (delta or paired):
+            continue
+        j = i + 1
+        while j < len(units) and units[j].sense() in {"adjective", "noun", None}:
+            j += 1
+        if j > i + 1 and j < len(units) and units[j].sense() == "particle":
+            marker = _lemma(units[j])
+            return ((delta and reg.word_in_category(marker, "relational_marker"))
+                    or (paired and _lemma(units[i - 1]) == marker))
+    return False
+
+
 def _has_distributive_determiner(reading: Reading, noun: Unit) -> bool:
     """'Each pen costs $3' — a quantifier ('each'/'every'/...) whose own
     `collection` obligation resolves to THIS noun is a distributive
@@ -1885,6 +1913,17 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
             and dobj.features.get("value_kind") == "count"
             and dobj.sense() == "noun"
         )
+        # In a measured acquisition the verb selects the substance, not
+        # the unit. A rejected reading cannot become a count of units.
+        if (dobj_is_counted_noun and reg.word_in_category(_lemma(dobj), "resource_measure_unit")
+                and reg.word_in_category(verb_lemma, "measured_acquisition_verb")):
+            material = _measure_substance(reading, dobj, reg)
+            frames = reg.selectional_frames(verb_lemma, ("measured_acquisition_verb",))
+            if material and frames and not any(
+                "theme" in frame and reg.word_in_category(material, frame["theme"])
+                for _, frame in frames
+            ):
+                continue
         if not dobj_is_rate and dobj_is_counted_noun:
             compound_span = _compound_rate_span(reading, dobj, reg)
             if compound_span is not None and float(compound_span.features["value"]) != 0:
@@ -2401,6 +2440,8 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                     )
                 )
         elif dobj is not None:
+            if _is_comparison_object(reading, verb_idx, dobj, reg):
+                continue
             # a quantifier-sensed determiner binding THIS dobj ("has SOME
             # blocks" — 'some' carries a quantifier obligation targeting
             # 'blocks') marks the object as stated-but-unquantified; the

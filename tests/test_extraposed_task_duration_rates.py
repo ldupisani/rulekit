@@ -70,7 +70,11 @@ def test_extraposed_without_counted_item_declines_no_rate(full_registry):
     r = solve("It took Omar 5 hours to finish the marathon.", full_registry)
     rates = [f for f in r.store.facts if isinstance(f, Rate)]
     assert rates == []
-    assert any(isinstance(f, Predication) for f in r.store.facts)
+    # The intervening duration separates the participant from the
+    # infinitive. Omar remains the actor of the stated accomplishment.
+    assert [(f.subject, f.verb, f.dobj) for f in r.store.by_kind(Predication)] == [
+        ("omar", "finish", "marathon"),
+    ]
 
 
 def test_extraposed_svo_duration_fold_suppressed(full_registry):

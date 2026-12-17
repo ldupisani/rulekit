@@ -1,7 +1,4 @@
-"""`membership-verdict` — Is <name> a <collection>? — from Membership facts.
-
-Moved out of `answer.py` UNCHANGED. The only edits are `query`/`reg`/`store`/
-`question`/`log`/`_match`/`ask` becoming `ctx.` lookups.
+"""Class membership and tense-specific role questions from Membership or Atom.
 
 ⚠ TIME-SCOPED: this consumer lived BELOW the temporal origo, so it has
 always received the time-FILTERED store. It registers `time_scoped=True`
@@ -18,6 +15,8 @@ from . import ConsumerContext, consumer
 def membership_verdict(ctx: ConsumerContext):
     from ..answer import Answer
     from ..model import Membership
+    from ..source_coverage import uncovered_units
+    from ..temporal import asserted_in_perspective
 
     member, collection = ctx.query["member"], ctx.query["collection"]
     singular = ctx.reg.plural_to_singular.get(collection, collection)
@@ -47,8 +46,19 @@ def membership_verdict(ctx: ConsumerContext):
             f"question names {sorted(unread)!r} but the membership query is "
             f"about {member!r} — an unread name",
         )
+    # An occupational or institutional role can change over time. Keep
+    # ordinary class entailment independent of this role-specific check.
+    role = ctx.reg.word_in_category(ctx.query.get("collection_head", singular), "situated_role")
+    if role and uncovered_units(ctx.question, ctx.match.consumed):
+        return Answer("decline", None, "the role question contains an unread restriction")
+
+    def supported(fact):
+        return not role or asserted_in_perspective(
+            fact, ctx.store, ctx.query.get("evidence_temporal_perspective"), ctx.reg
+        )
+
     for f in ctx.store.by_kind(Membership):
-        if f.member == member and f.collection == singular:
+        if f.member == member and f.collection == singular and supported(f):
             return Answer("verdict", "yes" if f.polarity else "no", "membership fact")
     # packs/logic's ground rules CONSUME a copular premise, which
     # suppresses the fold's Membership fact for that sentence — the same
@@ -60,6 +70,6 @@ def membership_verdict(ctx: ConsumerContext):
     from ..model import Atom
 
     for f in ctx.store.by_kind(Atom):
-        if f.entity == member and f.pred == singular:
+        if f.entity == member and f.pred == singular and supported(f):
             return Answer("verdict", "yes" if f.polarity else "no", "logic atom")
     return Answer("verdict", "undetermined", "no membership fact either way")

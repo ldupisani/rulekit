@@ -155,6 +155,10 @@ categories:
       Nouns that can identify a temporal reference or interval. Core owns
       the category and its generic `year` member; domain packs may extend
       it with weekdays, months, and other calendar vocabulary.
+  conventionally_capitalized_noun:
+    parent: noun
+    includes: [named_calendar_period, named_city]
+    notes: Render these nouns in title case while keeping their lexical identity.
   named_calendar_period:
     parent: timeperiod
     notes: >

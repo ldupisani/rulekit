@@ -9,7 +9,7 @@ from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
 from ..event_evidence import event_id, quantity_events
 from ..learn import _clause_negated
 from ..model import Atom, BatchEvidence, Before, EventTime, JourneySchedule, LocationEvent, VerbalRelation
-from ..temporal import PAST, PRESENT, normalize_perspective
+from ..temporal import PAST, PRESENT, asserted_in_perspective, normalize_perspective
 
 
 def _decline(message):
@@ -207,21 +207,22 @@ def _situated(ctx):
             if not isinstance(f, Atom) or not f.polarity or (
                     f.entity, f.role, f.site) != (q["actor"], q["role"], q["site"]):
                 continue
+            if not asserted_in_perspective(f, ctx.store, tense, ctx.reg):
+                continue
             if not ctx.reg.word_in_category(f.area, "named_city"):
                 return _decline("the role site has no identified city")
-            key = f.area
-        else:
-            if (not isinstance(f, BatchEvidence) or f.kind != "capacity-attendance-plan"
-                    or f.container != q["measure"] or f.placement != q["verb"]):
-                continue
-            if not f.site:
-                return _decline("the placement has no stated location")
-            key = f.site
+            results.append((f.area, (f,)))
+            continue
+        if (not isinstance(f, BatchEvidence) or f.kind != "capacity-attendance-plan"
+                or f.container != q["measure"] or f.placement != q["verb"]):
+            continue
+        if not f.site:
+            return _decline("the placement has no stated location")
         perspectives = {normalize_perspective(u.surface, ctx.reg)
                         for r in ctx.premises if r.sentence_index == f.provenance.sentence
                         for u in r.units if ctx.reg.word_in_category(u.features["fold"], "copula")}
         if perspectives == {tense}:
-            results.append((key, (f,)))
+            results.append((f.site, (f,)))
     return choose_reference(ctx, results)
 
 

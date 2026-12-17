@@ -199,6 +199,8 @@ templates:
 
   adjacent-carrier:
     parameters:
+      obligations: {}
+      item: {slot: item, cat: containable_quantity_object, uncounted: true, number: plural}
       opening:
         tokens:
           - {lit: each, at_start: true}
@@ -224,17 +226,24 @@ templates:
               singular}
           - {slot: verb, cat: container_content_state_verb, finite_form: true}
           - {parameter: comparison.tokens}
-          - {slot: item, cat: containable_quantity_object, uncounted: true, number: plural}
+          - {parameter: item}
           - {parameter: comparison.join}
           - {slot: previous, cat: sequence_carrier, qualified: true, qualifier_cat: sequence_previous_descriptor, number:
               singular, referential: true}
           - {lit: ., consume_skipped: true}
       where:
         - {same_lemma: [series, previous]}
+        # Both terms name the same kind of carrier. Check its contents
+        # once, for every comparison and regardless of the scale factor.
+        - bound_requires_category: {bound: series, bound_cat: package_carrier, slot: item, cat: packable_goods}
+        - bound_requires_category: {bound: series, bound_cat: production_batch, slot: item, cat: batch_goods}
+        - bound_requires_category: {bound: series, bound_cat: freight_carrier, slot: item, cat: freight}
+        - bound_requires_category: {bound: series, bound_cat: passenger_or_freight_carrier, slot: item, cat: passengers_or_freight}
         - {parameter: opening.guards}
         - {number_compatible: [series, verb]}
         - {parameter: comparison.guards}
         - slot_not_category: {slot: item, cat: many_incompatible_noun}
+      satisfies: {parameter: obligations}
       emits: {parameter: comparison.emits}
       consumes: {parameter: comparison.consumes}
 
@@ -289,12 +298,15 @@ variants:
       "Each new box has five more toys than the last box" records an additive step using the same affine relation as multiplicative
       series. Positive and negative steps retain their declared direction.
     arguments:
+      obligations: {amount: [quantifies], dir: [standard]}
+      # The difference controls agreement ("one more toy", "two more toys").
+      item: {slot: item, cat: containable_quantity_object, uncounted: true}
       comparison:
         tokens:
           - {slot: amount, type: number, standalone: true}
           - {slot: dir, cat: count_quantity_delta}
         join: {lit: than}
-        guards: []
+        guards: [{same_number: [amount, item]}]
         consumes: [amount]
         emits:
           - fact: sequence_step

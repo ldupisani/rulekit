@@ -279,6 +279,7 @@ def _class_refinement_synth(
             source="synth/declared-class-refinement",
             sentence=fact.provenance.sentence,
             assumption=fact.provenance.assumption,
+            temporal_perspective=fact.provenance.temporal_perspective,
         )
         out.append(ClassRefinement(
             provenance=provenance,
