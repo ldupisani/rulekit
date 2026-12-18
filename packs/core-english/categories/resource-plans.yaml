@@ -28,6 +28,9 @@ categories:
     parent: material_application_action
   cosmetic_application_action:
     parent: material_application_action
+    explicit_frame_only: true
+    selectional_roles:
+      theme: cosmetic_application
   resource_application:
     parent: noun
   cosmetic_application:

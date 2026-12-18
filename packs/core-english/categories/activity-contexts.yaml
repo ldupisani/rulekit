@@ -17,8 +17,6 @@ categories:
   provision_purpose_noun:
     parent: noun
     includes: [purchase_item, dining_account_activity]
-  supply_decision_verb:
-    parent: verb
   supply_transport_verb:
     parent: quantity_comparison_verb
   temporary_departure_verb:
@@ -71,9 +69,6 @@ members:
   - provides
   - provided
   - providing
-  supply_decision_verb:
-  - decide
-  - decided
   supply_transport_verb:
   - bring
   - brings

@@ -799,3 +799,68 @@ def test_standalone_preference_evidence_requires_a_link_to_the_prior_sentence():
     assert not _excluded_preferences(rule, reg, prior + definite)
     assert not _excluded_preferences(rule, reg, owned)
     assert not _excluded_preferences(rule, reg, prior + owned + " " + definite)
+
+
+def test_ontology_lint_checks_catch_redundant_includes_duplicates_wrappers_and_verb_drift(tmp_path):
+    from rulekit.lint.checks import lint_checks
+
+    lex = """format: rulekit/lexicon@1
+entries:
+  box: {senses: [noun], plural: boxes}
+  jar: {senses: [noun], plural: jars}
+  in: {senses: [preposition]}
+  walk: {senses: [verb]}
+  walks: {senses: [verb], verb: {lemma: walk, number: singular}}
+  walked: {senses: [verb], verb: {lemma: walk}}
+  walking: {senses: [verb], verb: {lemma: walk, finite: false}}
+"""
+    cats = """format: rulekit/categories@1
+categories:
+  vessel: {parent: noun, includes: [small_vessel]}
+  small_vessel: {parent: vessel}
+  twin_a: {parent: noun}
+  twin_b: {parent: noun}
+  in_role_a: {parent: preposition}
+  in_role_b: {parent: preposition}
+  motion_v: {parent: verb}
+  past_only_v: {parent: verb, surface_only: true}
+  drifted_v: {parent: verb}
+  isolated_leaf: {parent: noun}
+members:
+  small_vessel: [box]
+  twin_a: [box, jar]
+  twin_b: [box, jar]
+  in_role_a: [in]
+  in_role_b: [in]
+  motion_v: [walk]
+  past_only_v: [walked]
+  drifted_v: [walked]
+  isolated_leaf: [jar]
+"""
+    reg = _mk(tmp_path, lex, cats)
+    # Finite/bare verb lemma inheritance: walks & walked inherit from walk; walking (-ing) does not.
+    assert reg.word_in_category("walks", "motion_v")
+    assert reg.word_in_category("walked", "motion_v")
+    assert not reg.word_in_category("walking", "motion_v")
+    assert reg.category_membership_path("walks", "motion_v") == ("walk", "motion_v")
+    assert set(reg.cat_members_deep("motion_v")) == {"walk", "walks", "walked"}
+    # surface_only prevents inheritance and suppresses verb-inflection-asymmetry.
+    assert reg.word_in_category("walked", "past_only_v")
+    assert not reg.word_in_category("walk", "past_only_v")
+    assert not reg.word_in_category("walks", "past_only_v")
+
+    findings = lint_checks(reg)
+    by_code = {}
+    for f in findings:
+        by_code.setdefault(f.code, []).append(f)
+
+    assert any(f.level == "warning" and "vessel" in f.message for f in by_code.get("category-redundant-include", ()))
+    assert any("twin_a" in f.message and "twin_b" in f.message for f in by_code.get("category-duplicate-extension", ()))
+    assert any("'in'" in f.message for f in by_code.get("category-single-word-literal-wrapper", ()))
+    assert any(
+        f.level == "warning" and "drifted_v" in f.message and "walk" in f.message
+        for f in by_code.get("verb-inflection-asymmetry", ())
+    )
+    assert not any("motion_v" in f.message for f in by_code.get("verb-inflection-asymmetry", ()))
+    assert not any("past_only_v" in f.message for f in by_code.get("verb-inflection-asymmetry", ()))
+    assert any("isolated_leaf" in f.message for f in by_code.get("category-unused", ()))

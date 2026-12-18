@@ -15,12 +15,8 @@ categories:
     parent: pronoun
     notes: All items in an independently established domain; the consuming rule must establish
       completeness.
-  impersonal_subject_pronoun:
-    parent: pronoun
   initial_sequence_ordinal:
     parent: adjective
-  generic_addressee_pronoun:
-    parent: pronoun
   universal_person_reference:
     parent: pronoun
     notes: All people in an independently established discourse scope; no population is inferred.
@@ -47,12 +43,9 @@ categories:
     parent: adjective
   person_title:
     parent: title
-  quantity_remnant_noun:
-    parent: noun
-    includes: [partition_remnant]
-    notes: A remaining quantity reference, without licensing a collective plural subject.
   singular_present_possession:
     parent: verb
+    surface_only: true
   measured_object_reference_form:
     parent: pronoun
   plural_reflexive_reference:
@@ -98,15 +91,11 @@ members:
   - weigh
   - weighs
   - weighed
-  quantity_remnant_noun: [remainder]
   singular_animate_object_pronoun: [her, him]
   precardinal_attribute: [next]
   universal_item_reference: [everything]
-  impersonal_subject_pronoun:
-  - it
   initial_sequence_ordinal:
   - first
-  generic_addressee_pronoun: [you]
   universal_person_reference: [everyone]
   impersonal_possessive_reference: [its]
   group_possessive_determiner: [their]

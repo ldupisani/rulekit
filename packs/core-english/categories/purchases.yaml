@@ -4,7 +4,6 @@ categories:
     parent: adjective
     notes: New condition requested for an intended purchase.
   price_at_marker: {parent: preposition}
-  price_for_marker: {parent: preposition}
   price_quote_participle:
     parent: verb
     notes: Reduced-relative cost quotes; these do not assert payment.
@@ -45,12 +44,14 @@ categories:
     includes: [fruit]
     parent: noun
     notes: Purchased food inputs, not a license to include unrelated purchases.
-  equal_division_action: {parent: verb}
+  equal_division_action: {parent: verb, surface_only: true}
   past_equal_division_action:
     parent: equal_division_action
+    surface_only: true
     notes: Forms licensed after a past combination verb. Split also has a present reading.
   equal_division_verb:
     parent: equal_division_action
+    surface_only: true
   equal_division_adverb:
     parent: adverb
   list_introduction_marker:
@@ -116,7 +117,6 @@ categories:
   quantity_combination_verb:
     parent: verb
   packaged_offer_supplier: {parent: noun, includes: [transaction_supplier]}
-  offer_count_unit: {parent: noun, includes: [quantity_container]}
   offer_purchase_lot: {parent: noun}
   quoted_offer_noun: {parent: noun}
   retail_price_level: {parent: adjective}
@@ -130,7 +130,6 @@ members:
   tangible_purchase_item: [cereal, grocery, item]
   new_purchase_condition: [new]
   price_at_marker: [at]
-  price_for_marker: [for]
   price_quote_participle: [costing]
   marked_price_participle: [priced, listed]
   sale_offer_participle: [selling]
@@ -143,7 +142,7 @@ members:
   mass_purchase_collection_noun: [merchandise, stuff]
   purchase_collection_label: [clothes, grocery, ingredient, treat, stationery]
   grocery: [bread, butter, juice, milk, flour, rice, egg, cereal]
-  purchase_lot_measure: [gallon, gram, kilogram, pint, pound, quart]
+  purchase_lot_measure: [gallon, gram, kilogram, pint, pound#mass, quart]
   merchandise_package_measure: [bag, box, carton, case, pack, packet, sack, tub]
   retail_package_measure: [bottle, bunch]
   equal_division_verb: [split, share, divide]

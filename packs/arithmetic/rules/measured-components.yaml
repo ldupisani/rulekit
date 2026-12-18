@@ -30,7 +30,7 @@ templates:
         - {lit: many}
         - {slot: targetunit, cat: component_measure, bare: true, uncounted: true, number: plural}
         - {lit: of}
-        - {slot: target, cat: component_material, bare: true, uncounted: true}
+        - {slot: target, cat: material_resource, bare: true, uncounted: true}
         - {lit: as}
         - opt:
           - {lit: the, consume_skipped: true}
@@ -38,7 +38,7 @@ templates:
           - {lit: of}
         - {slot: referenceunit, cat: component_measure, bare: true, uncounted: true, number: plural}
         - {lit: of}
-        - {slot: reference, cat: component_material, bare: true, uncounted: true}
+        - {slot: reference, cat: material_resource, bare: true, uncounted: true}
         - {lit: ., consume_skipped: true}
       where:
       - number_compatible: [who, need]
@@ -89,14 +89,14 @@ templates:
         - {slot: need, cat: direct_quantity_goal_predicate, finite_form: true}
         - {slot: unit0, cat: component_measure, bare: true, counted: true}
         - {lit: of}
-        - {slot: item0, cat: component_material, bare: true, uncounted: true}
+        - {slot: item0, cat: material_resource, bare: true, uncounted: true}
         - {lit: and}
         - {parameter: factor}
         - {lit: as}
         - {lit: many}
         - {slot: targetunit, cat: component_measure, bare: true, uncounted: true, number: plural}
         - {lit: of}
-        - {slot: target, cat: component_material, bare: true, uncounted: true}
+        - {slot: target, cat: material_resource, bare: true, uncounted: true}
         - {lit: as}
         - opt:
           - {lit: the, consume_skipped: true}
@@ -104,7 +104,7 @@ templates:
           - {lit: of}
         - {slot: referenceunit, cat: component_measure, bare: true, uncounted: true, number: plural}
         - {lit: of}
-        - {slot: reference, cat: component_material, bare: true, uncounted: true}
+        - {slot: reference, cat: material_resource, bare: true, uncounted: true}
         - {lit: ., consume_skipped: true}
       where:
       - number_compatible: [who, need]
@@ -165,19 +165,19 @@ templates:
         - {slot: need, cat: direct_quantity_goal_predicate, finite_form: true}
         - {slot: unit0, cat: component_measure, bare: true, counted: true}
         - {lit: of}
-        - {slot: item0, cat: component_material, bare: true, uncounted: true}
+        - {slot: item0, cat: material_resource, bare: true, uncounted: true}
         - lit: ','
           consume_skipped: true
         - {slot: unit1, cat: component_measure, bare: true, counted: true}
         - {lit: of}
-        - {slot: item1, cat: component_material, bare: true, uncounted: true}
+        - {slot: item1, cat: material_resource, bare: true, uncounted: true}
         - {lit: and}
         - {parameter: factor}
         - {lit: as}
         - {lit: many}
         - {slot: targetunit, cat: component_measure, bare: true, uncounted: true, number: plural}
         - {lit: of}
-        - {slot: target, cat: component_material, bare: true, uncounted: true}
+        - {slot: target, cat: material_resource, bare: true, uncounted: true}
         - {lit: as}
         - opt:
           - {lit: the, consume_skipped: true}
@@ -185,7 +185,7 @@ templates:
           - {lit: of}
         - {slot: referenceunit, cat: component_measure, bare: true, uncounted: true, number: plural}
         - {lit: of}
-        - {slot: reference, cat: component_material, bare: true, uncounted: true}
+        - {slot: reference, cat: material_resource, bare: true, uncounted: true}
         - {lit: ., consume_skipped: true}
       where:
       - number_compatible: [who, need]
@@ -241,7 +241,7 @@ templates:
         - {lit: and}
         - {slot: unit1, cat: component_measure, bare: true, uncounted: true, number: plural}
         - {lit: of}
-        - {slot: item1, cat: component_material, bare: true, uncounted: true}
+        - {slot: item1, cat: material_resource, bare: true, uncounted: true}
         components: ['{item0}', '{item1}']
         measures: ['{unit0}', '{unit1}']
         checks:
@@ -257,7 +257,7 @@ templates:
         - {lit: of}
         - {slot: unit0, cat: component_measure, bare: true, uncounted: true, number: plural}
         - {lit: of}
-        - {slot: item0, cat: component_material, bare: true, uncounted: true}
+        - {slot: item0, cat: material_resource, bare: true, uncounted: true}
         - {parameter: listing.tokens}
         - opt:
           - {lit: that}
@@ -338,7 +338,7 @@ rules:
     - {slot: need, cat: direct_quantity_goal_predicate, finite_form: true}
     - {slot: unit0, cat: component_measure, bare: true, counted: true}
     - {lit: of}
-    - {slot: item0, cat: component_material, bare: true, uncounted: true}
+    - {slot: item0, cat: material_resource, bare: true, uncounted: true}
     - {lit: ., consume_skipped: true}
   where:
   - number_compatible: [who, need]
@@ -378,11 +378,11 @@ rules:
     - {slot: need, cat: direct_quantity_goal_predicate, finite_form: true}
     - {slot: unit0, cat: component_measure, bare: true, counted: true}
     - {lit: of}
-    - {slot: item0, cat: component_material, bare: true, uncounted: true}
+    - {slot: item0, cat: material_resource, bare: true, uncounted: true}
     - {lit: and}
     - {slot: unit1, cat: component_measure, bare: true, counted: true}
     - {lit: of}
-    - {slot: item1, cat: component_material, bare: true, uncounted: true}
+    - {slot: item1, cat: material_resource, bare: true, uncounted: true}
     - {lit: ., consume_skipped: true}
   where:
   - number_compatible: [who, need]
@@ -432,16 +432,16 @@ rules:
     - {slot: need, cat: direct_quantity_goal_predicate, finite_form: true}
     - {slot: unit0, cat: component_measure, bare: true, counted: true}
     - {lit: of}
-    - {slot: item0, cat: component_material, bare: true, uncounted: true}
+    - {slot: item0, cat: material_resource, bare: true, uncounted: true}
     - lit: ','
       consume_skipped: true
     - {slot: unit1, cat: component_measure, bare: true, counted: true}
     - {lit: of}
-    - {slot: item1, cat: component_material, bare: true, uncounted: true}
+    - {slot: item1, cat: material_resource, bare: true, uncounted: true}
     - {lit: and}
     - {slot: unit2, cat: component_measure, bare: true, counted: true}
     - {lit: of}
-    - {slot: item2, cat: component_material, bare: true, uncounted: true}
+    - {slot: item2, cat: material_resource, bare: true, uncounted: true}
     - {lit: ., consume_skipped: true}
   where:
   - number_compatible: [who, need]
@@ -499,11 +499,11 @@ ask_variants:
       - {lit: ',', consume_skipped: true}
       - {slot: unit1, cat: component_measure, bare: true, uncounted: true, number: plural}
       - {lit: of}
-      - {slot: item1, cat: component_material, bare: true, uncounted: true}
+      - {slot: item1, cat: material_resource, bare: true, uncounted: true}
       - {lit: and}
       - {slot: unit2, cat: component_measure, bare: true, uncounted: true, number: plural}
       - {lit: of}
-      - {slot: item2, cat: component_material, bare: true, uncounted: true}
+      - {slot: item2, cat: material_resource, bare: true, uncounted: true}
       components: ['{item0}', '{item1}', '{item2}']
       measures: ['{unit0}', '{unit1}', '{unit2}']
       checks:
@@ -518,11 +518,11 @@ ask_variants:
     listing: &shared_first_measure
       tokens:
       - {lit: ',', consume_skipped: true}
-      - {slot: item1, cat: component_material, bare: true, uncounted: true}
+      - {slot: item1, cat: material_resource, bare: true, uncounted: true}
       - {lit: and}
       - {slot: unit2, cat: component_measure, bare: true, uncounted: true, number: plural}
       - {lit: of}
-      - {slot: item2, cat: component_material, bare: true, uncounted: true}
+      - {slot: item2, cat: material_resource, bare: true, uncounted: true}
       components: ['{item0}', '{item1}', '{item2}']
       measures: ['{unit0}', '{unit0}', '{unit2}']
       checks:

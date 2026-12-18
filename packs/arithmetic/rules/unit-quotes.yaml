@@ -21,7 +21,7 @@ rules:
       - opt: [{slot: scale, cat: seller_scale_attribute, at_start: true}]
       - {slot: seller, cat: packaged_offer_supplier, uncounted: true}
       - {slot: offer, cat: offer_action, finite_form: true}
-      - {slot: count, cat: offer_count_unit, counted: true, bare: true, value_positive: true}
+      - {slot: count, cat: quantity_container, counted: true, bare: true, value_positive: true}
       - {lit: of}
       - {slot: goods, cat: purchase_item, uncounted: true, class_only: true}
       - {lit: for}
@@ -47,7 +47,7 @@ rules:
       - {slot: seller, cat: packaged_offer_supplier, uncounted: true}
       - {slot: be, cat: copula}
       - {slot: offer, cat: offer_action, present_participle: true}
-      - {slot: count, cat: offer_count_unit, counted: true, bare: true, value_positive: true}
+      - {slot: count, cat: quantity_container, counted: true, bare: true, value_positive: true}
       - {lit: of}
       - {slot: goods, cat: purchase_item, uncounted: true, class_only: true}
       - {lit: for}
@@ -105,10 +105,10 @@ templates:
           - {lit: for}
           - {slot: price, cat: currency_unit, counted: true, bare: true, value_min: 0}
           - {lit: and}
-          - {slot: it, cat: impersonal_subject_pronoun}
+          - {slot: it, cat: expletive_pronoun}
           - opt: [{slot: only, cat: restrictive_focus_adverb}]
           - {slot: has, cat: plain_have_state, finite_form: true}
-          - {slot: count, cat: offer_count_unit, counted: true, bare: true, value_positive: true}
+          - {slot: count, cat: quantity_container, counted: true, bare: true, value_positive: true}
           - {lit: '.', consume_skipped: true}
       where:
         - number_compatible: [seller, {parameter: finite}]
@@ -152,7 +152,7 @@ asks:
       - {slot: price_level, cat: retail_price_level}
       - opt: [{lit: ',', consume_skipped: true}]
       - {lit: per}
-      - {slot: unit, cat: offer_count_unit, uncounted: true, bare: true}
+      - {slot: unit, cat: quantity_container, uncounted: true, bare: true}
       - opt: [{lit: ',', consume_skipped: true}]
       - {slot: in, cat: preposition}
       - {slot: currency, cat: currency_unit, uncounted: true, bare: true}
@@ -173,7 +173,7 @@ asks:
       - {lit: more}
       - {slot: aux, cat: do_support_auxiliary}
       - {slot: each, cat: distributive_quantifier}
-      - {slot: unit, cat: offer_count_unit, uncounted: true, bare: true, number: singular}
+      - {slot: unit, cat: quantity_container, uncounted: true, bare: true, number: singular}
       - {slot: cost, cat: price_verb, bare_form: true}
       - {lit: at}
       - {slot: seller, cat: packaged_offer_supplier, uncounted: true}

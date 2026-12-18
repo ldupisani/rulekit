@@ -150,7 +150,10 @@ def test_shared_composition_finalizer_rejects_nonfinite_values():
 
 def test_recipient_roles_do_not_imply_intentional_actors(reg):
     for noun in ("robot", "tank", "company", "child"):
+        assert reg.word_in_category(noun, "allocation_recipient")
+    for noun in ("robot", "company", "child"):
         assert reg.word_in_category(noun, "allocation_participant")
+    assert not reg.word_in_category("tank", "allocation_participant")
     assert not reg.word_in_category("tank", "allocation_initiator")
     assert not reg.word_in_category("robot", "person")
 

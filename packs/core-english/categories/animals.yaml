@@ -45,18 +45,18 @@ categories:
     notes: An anatomical part, independently classified from the animal or person that may bear it.
 members:
   habitat_descriptor: [woodland]
-  animal: [alligator, alpaca, animal, bear, bird, blue-gill, bunny, camel, cat, cattle, chicken,
-      chihuahua, conch, cow, crab, dinosaur, doe, dog, dolphin, duck, elephant, fish, fox, frog,
+  animal: [alligator, alpaca, animal, bear, bird, blue-gill, bunny, camel, cat, cattle, chicken#animal,
+      chihuahua, conch#animal, cow, crab#animal, dinosaur, doe, dog, dolphin, duck, elephant, fish#animal, fox, frog,
       gecko, giraffe, goat, hamster, hare, hen, hog, horse, iguana, insect, jaguar, kangaroo, kitten,
-    koala, lion, lizard, monkey, mouse, oyster, panda, penguin, pig, puppy, rabbit, rat, rooster,
-      salmon, shark, snail, snake, swordfish, tadpole, tick, turtle, worm, starfish, seastar, sea
+    koala, lion, lizard, monkey, mouse, oyster#animal, panda, penguin, pig, puppy, rabbit#animal, rat, rooster,
+      salmon#animal, shark, snail, snake, swordfish, tadpole, tick, turtle, worm, starfish, seastar, sea
       star]
-  pet: [bird, cat, dog, fish, frog, goldfish, hamster, rabbit, snail]
-  bird: [bluebird, chicken, crow, duck, hen, jay, kingfisher, parrot, pelican, penguin, pigeon,
+  pet: [bird, cat, dog, fish#animal, frog, goldfish, hamster, rabbit#animal, snail]
+  bird: [bluebird, chicken#animal, crow, duck, hen, jay, kingfisher, parrot, pelican, penguin, pigeon,
       robin, rooster, seagull, sparrow]
   insect: [ant, bee, beetle, butterfly, grasshopper]
-  fish: [angelfish, blowfish, blue-gill, clownfish, goldfish, guppy, pufferfish, salmon, shark, swordfish]
-  quadruped: [bear, camel, cat, cow, dog, elephant, fox, frog, goat, horse, koala, lion, pig, rabbit,
+  fish: [angelfish, blowfish, blue-gill, clownfish, goldfish, guppy, pufferfish, salmon#animal, shark, swordfish]
+  quadruped: [bear, camel, cat, cow, dog, elephant, fox, frog, goat, horse, koala, lion, pig, rabbit#animal,
     turtle]
   legless_animal:
   - snail

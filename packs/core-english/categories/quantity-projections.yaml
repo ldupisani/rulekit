@@ -4,7 +4,7 @@ categories:
     parent: adjective
     notes: A dictionary compound whose cardinal and unit remain available on a compatible measured holder.
   measured_change_verb: {parent: verb}
-  copular_infinitive: {parent: verb}
+  copular_infinitive: {parent: verb, surface_only: true}
   current_snapshot_adverb: {parent: adverb}
   projection_window_preposition: {parent: preposition}
   projected_dimension_noun: {parent: noun}
@@ -16,7 +16,7 @@ categories:
   age_measurement_property: {parent: person_measurement_property}
   employment_context: {parent: noun}
   savings_retention_verb: {parent: quantity_comparison_verb}
-  retained_balance_verb: {parent: verb}
+  retained_balance_verb: {parent: verb, surface_only: true}
   elapsed_auxiliary_clitic: {parent: possessive}
 members:
   numeric_measure_modifier: [two-pound, eight-pound, twelve-pound]

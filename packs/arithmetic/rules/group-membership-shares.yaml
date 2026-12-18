@@ -57,7 +57,7 @@ templates:
       match:
         question:
         - {lit: what, at_start: true}
-        - {slot: percentage, cat: percentage_quantity_noun}
+        - {slot: percentage, cat: percent_word}
         - opt:
           - {lit: of}
           - {slot: population, cat: cohort_member, uncounted: true, bare: true, number: plural}

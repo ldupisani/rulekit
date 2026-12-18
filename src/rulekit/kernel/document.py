@@ -182,6 +182,26 @@ def _satisfy_pattern_obligations(
                 f"rule {result.match.rule.id}",
                 rule_id=result.match.rule.id,
             )
+    if result.match.sub_sense_narrowings:
+        units_by_uid = {unit.uid: unit for unit in reading.units}
+        for uid, subs in result.match.sub_sense_narrowings.items():
+            unit = units_by_uid.get(uid)
+            if unit is None:
+                continue
+            current = unit.sub_senses()
+            ordered = [s for s in current if s in subs]
+            if not ordered or len(ordered) >= len(current):
+                continue
+            changes: dict = {"sub_senses": ordered}
+            if len(ordered) == 1:
+                changes["sub_sense"] = ordered[0]
+            reading.record(
+                "select-sub-sense",
+                unit,
+                changes,
+                f"construction {result.match.rule.id} narrows {unit.surface!r} sub-sense",
+                rule_id=result.match.rule.id,
+            )
 
 
 def collect_gaps(readings: list[Reading]) -> list[Gap]:

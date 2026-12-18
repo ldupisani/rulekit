@@ -74,8 +74,6 @@ _COMPATIBILITY_SHORT_LABELS: dict[str, str] = {
     "measure_holder_compatibility": "holder",
     "partitive_measure_compatibility": "partitive",
     "adverb_verb_compatibility": "adverb",
-    "modifier_host_compatibility": "mod host",
-    "modifier_attachment_compatibility": "attachment",
 }
 
 
@@ -137,7 +135,6 @@ _PREDICATE_CATEGORIES = {
 }
 _COMPATIBILITY_TABLES = (
     "attribute_compatibility",
-    "modifier_host_compatibility",
     "adverb_verb_compatibility",
     "measure_holder_compatibility",
     "partitive_measure_compatibility",
@@ -446,9 +443,19 @@ class ExploreIndex:
                              source=ref, role=role)
                 for role, frames in doc.adposition_roles.items():
                     for frame in frames if isinstance(frames, list) else [frames]:
-                        edge("adposition_role", participants=[
-                            ("preposition", frame.preposition_category), ("object", frame.object_category),
-                            ("verb", frame.verb_category)], source=index.adposition_roles.get(role), role=role)
+                        participants = [("preposition", frame.preposition_category)]
+                        if frame.object_category is not None:
+                            participants.append(("object", frame.object_category))
+                        if frame.verb_category is not None:
+                            participants.append(("verb", frame.verb_category))
+                        elif frame.host_category is not None:
+                            participants.append(("host", frame.host_category))
+                        edge(
+                            "adposition_role",
+                            participants=participants,
+                            source=index.adposition_roles.get(role),
+                            role=role,
+                        )
 
         for table in _COMPATIBILITY_TABLES:
             sources = getattr(index, table)
@@ -456,10 +463,6 @@ class ExploreIndex:
                 for target in targets:
                     edge(table, participants=[("source", origin), ("target", target)],
                          source=sources.get((origin, target)))
-        for marker, object_, host in reg.modifier_attachment_compatibility:
-            edge("modifier_attachment_compatibility", participants=[
-                ("preposition", marker), ("object", object_), ("host", host)],
-                source=index.modifier_attachment_compatibility.get((marker, object_, host)))
         return edges
 
     @property
@@ -694,7 +697,7 @@ class ExploreIndex:
             "word": form, "known": bool(senses or words[form] or form in self.literals),
             "forms": [
                 {"word": surface,
-                 "senses": {unit.sense(): unit.features["lemma"] for unit in words[surface]},
+                 "senses": {_unit_sense_key(unit): unit.features["lemma"] for unit in words[surface]},
                  "source": _source(index.lexicon.get(surface) or index.lexicon.get(
                      reg.plural_to_singular.get(surface, ""))),
                  "memberships": list(memberships[surface].values())}
@@ -1116,13 +1119,25 @@ class ExploreIndex:
     def _membership(self, form: str, category: str, units: list[Unit]) -> dict:
         index = self.project.source_index
         reg = self.project.registry
-        path = reg.category_membership_path(form, category)
+        matching_subs = sorted({
+            sub
+            for unit in units
+            if _member(unit, category, reg) and (sub := unit.sub_sense()) is not None
+        })
+        sub_arg = matching_subs[0] if len(matching_subs) == 1 else None
+        path = reg.category_membership_path(form, category, sub_sense=sub_arg)
         if not path:
             path = next((candidate for unit in units
                          if _member(unit, category, reg)
-                         and (candidate := reg.category_membership_path(unit.features["lemma"], category))),
+                         and (candidate := reg.category_membership_path(
+                             unit.features["lemma"], category, sub_sense=unit.sub_sense()
+                         ))),
                         (form, category))
-        direct = index.category_members.get((category, form))
+        qualified_refs = [
+            ref for sub in matching_subs
+            if (ref := index.qualified_category_members.get((category, form, sub))) is not None
+        ]
+        direct = qualified_refs[0] if qualified_refs else index.category_members.get((category, form))
         morphology = None
         if reg.root_sense(category) == "noun":
             lemma = reg.plural_to_singular.get(form)
@@ -1130,12 +1145,20 @@ class ExploreIndex:
                 morphology = index.morphology.get((lemma, "plural"))
         if morphology is None:
             morphology = index.morphology.get((form, "verb.lemma"))
-        refs = [direct, morphology, index.category_members.get((path[1], path[0])),
+        path_direct = (
+            index.qualified_category_members.get((path[1], path[0], sub_arg))
+            if sub_arg is not None
+            else None
+        ) or index.category_members.get((path[1], path[0]))
+        refs = [direct, *qualified_refs, morphology, path_direct,
                 index.lexicon.get(path[0]), *(index.categories.get(cat) for cat in path[1:])]
-        return {
+        result = {
             "category": category, "path": path, "direct": direct is not None,
             "sources": [ref.to_json() for ref in dict.fromkeys(ref for ref in refs if ref)],
         }
+        if matching_subs:
+            result["sub_senses"] = matching_subs
+        return result
 
     def _position_hits(
         self, rule: Rule, position: Position, form: str,
@@ -1166,6 +1189,7 @@ class ExploreIndex:
         accepted = defaultdict(set)
         for unit in units:
             sense = unit.sense()
+            sense_key = _unit_sense_key(unit)
             if token.span:
                 if token.enumeration_cat and not _member(unit, token.enumeration_cat, self.project.registry):
                     continue
@@ -1174,14 +1198,14 @@ class ExploreIndex:
                     for cat in _as_values(token.span_blocks)
                 ):
                     continue
-                accepted[("span", token.enumeration_cat)].add(sense)
+                accepted[("span", token.enumeration_cat)].add(sense_key)
             elif _candidate_slot(unit, token, self.project.registry):
                 gate = token.cat or (token.common_noun_cat if sense == "noun" else None)
-                accepted[("category" if gate else "type", gate)].add(sense)
+                accepted[("category" if gate else "type", gate)].add(sense_key)
 
         if token.qualifier_cat and token.qualifier_cat in memberships:
             accepted[("qualifier", token.qualifier_cat)].update(
-                unit.sense() for unit in units if _member(unit, token.qualifier_cat, self.project.registry)
+                _unit_sense_key(unit) for unit in units if _member(unit, token.qualifier_cat, self.project.registry)
             )
         for (route, gate), senses in accepted.items():
             viable, blocked = self._screen_senses(rule, position, route, units, senses)
@@ -1218,16 +1242,14 @@ class ExploreIndex:
 
         def blocker(unit: Unit, pred: dict) -> str | None:
             name, args = pred["name"], pred["arguments"]
-            lemma, fold = unit.features["lemma"], unit.features.get("fold", "")
+            lemma = unit.features["lemma"]
             if name == "slot_not_category" and args["slot"] == slot:
                 cat = args["cat"]
-                if reg.word_in_category(lemma, cat) or (
-                    token.bare and reg.word_in_category(fold, cat)
-                ):
+                if reg.unit_in_category(unit, cat):
                     return f"{slot} excludes members of {cat}."
             if name == "absent" and unit.sense() not in {"name", "pronoun"}:
                 cat = args["cat"]
-                if reg.word_in_category(lemma, cat):
+                if reg.unit_in_category(unit, cat):
                     return f"The rule excludes {cat} from this reading."
             if name in {"same_number", "number_compatible"} and slot in args:
                 number = _overt_number(unit, reg)
@@ -1251,10 +1273,11 @@ class ExploreIndex:
 
         blocked = {}
         for unit in units:
-            if unit.sense() in senses:
+            sense_key = _unit_sense_key(unit)
+            if sense_key in senses:
                 for pred in relevant:
                     if detail := blocker(unit, pred):
-                        blocked[unit.sense()] = {**pred, "detail": detail, "status": "excluded"}
+                        blocked[sense_key] = {**pred, "detail": detail, "status": "excluded"}
                         break
         return senses - blocked.keys(), blocked
 
@@ -1332,6 +1355,12 @@ def _lexical_senses(form: str, reg: Registry) -> dict[str, str]:
     }
 
 
+def _unit_sense_key(unit: Unit) -> str:
+    base = unit.sense() or ""
+    sub = unit.sub_sense()
+    return f"{base}#{sub}" if base and sub else base
+
+
 def _word_units(query: str, reg: Registry, allowed: set[str] | None) -> list[Unit]:
     form = fold_form(query)
     reading = tokenize(query.strip(), contractions=reg.contractions, currency_symbols=tuple(reg.currencies),
@@ -1347,30 +1376,46 @@ def _word_units(query: str, reg: Registry, allowed: set[str] | None) -> list[Uni
         return []
     unit = reading.units[0]
     senses = set(unit.senses()) | set(lexical)
-    if allowed is not None:
-        senses &= allowed
+    allowed_bases = {s.partition("#")[0] for s in allowed} if allowed is not None else None
+    if allowed_bases is not None:
+        senses &= allowed_bases
     result = []
     for sense in sorted(senses - {"punct"}):
         entry = reg.lexicon.get(form) or reg.lexicon.get(lexical.get(sense, ""))
-        features = {**unit.features, "senses": [sense],
-                    "lemma": lexical.get(sense, unit.features.get("lemma") or form)}
+        base_features = {**unit.features, "senses": [sense],
+                         "lemma": lexical.get(sense, unit.features.get("lemma") or form)}
+        base_features.pop("sub_senses", None)
+        base_features.pop("sub_sense", None)
         if sense == "noun" and form in reg.plural_to_singular:
-            features["number"] = "plural"
+            base_features["number"] = "plural"
         elif entry is not None:
             if sense == "verb":
-                features.pop("number", None)
+                base_features.pop("number", None)
             if number := entry.number_for_sense(sense):
-                features["number"] = number
-        result.append(Unit(unit.uid, unit.words, features))
+                base_features["number"] = number
+        subs = [
+            sub
+            for sub in reg.word_sub_senses.get(form, ())
+            if (d := reg.word_sub_sense_defs.get((form, sub))) is None or d.base_sense == sense
+        ]
+        if subs:
+            for sub in subs:
+                sense_key = f"{sense}#{sub}"
+                if allowed is not None and sense not in allowed and sense_key not in allowed:
+                    continue
+                features = {**base_features, "sub_senses": [sub], "sub_sense": sub}
+                result.append(Unit(unit.uid, unit.words, features))
+        else:
+            if allowed is not None and sense not in allowed:
+                continue
+            result.append(Unit(unit.uid, unit.words, base_features))
     return result
 
 
 def _member(unit: Unit, category: str, reg: Registry) -> bool:
     if unit.sense() != reg.root_sense(category):
         return False
-    return any(reg.word_in_category(form, category) for form in (
-        unit.features["lemma"], unit.features.get("fold", ""),
-    ))
+    return reg.unit_in_category(unit, category)
 
 
 def _candidate_slot(unit: Unit, token: MatchToken, reg: Registry) -> bool:
@@ -1434,8 +1479,17 @@ def _uses_written_form(unit: Unit, route: str, form: str, senses: set[str], reg:
     if route in {"literal", "boundary"}:
         return _written_unit(unit) == form
     sense = unit.sense()
-    if route in {"category", "type"} and senses and sense not in senses:
-        return False
+    sense_key = _unit_sense_key(unit)
+    if route in {"category", "type"} and senses:
+        active_subs = unit.sub_senses()
+        sense_matches = (
+            sense in senses
+            or sense_key in senses
+            or any(f"{sense}#{sub}" in senses for sub in active_subs)
+            or (not active_subs and any(s.partition("#")[0] == sense for s in senses))
+        )
+        if not sense_matches:
+            return False
     if route != "qualifier" and _written_unit(unit) == form:
         return True
     if route == "span":
@@ -1998,8 +2052,8 @@ class _GraphBuilder:
                 label=kind, sources=source,
             )
 
-        if kind in {"adposition_role", "modifier_attachment_compatibility"}:
-            family = "semantic_roles" if kind == "adposition_role" else "compatibility"
+        if kind == "adposition_role":
+            family = "semantic_roles"
             if family not in self.families:
                 return False
             cat_ids = [f"cat:{cat}" for _, cat in participants]
@@ -2057,16 +2111,22 @@ class _GraphBuilder:
         if len(path) < 2:
             return None
         sources = membership.get("sources") or []
+        subs = membership.get("sub_senses") or []
+        sub_suffix = f" ({', '.join(f'#{s}' for s in subs)})" if subs else ""
         if "taxonomy" not in self.families or len(path) == 2:
             cat_id = self.add_category(target_cat, layer=1)
             if cat_id is None:
                 return None
             if "membership" in self.families:
                 kind = "direct_member" if membership.get("direct") or len(path) == 2 else "inherited_member"
+                base_label = "member" if kind == "direct_member" else "via path"
+                meta = {"path": list(path)}
+                if subs:
+                    meta["sub_senses"] = list(subs)
                 self.add_edge(
                     word_id, cat_id, kind=kind, family="membership", directed=True,
-                    label="member" if kind == "direct_member" else "via path",
-                    sources=sources, meta={"path": list(path)},
+                    label=f"{base_label}{sub_suffix}",
+                    sources=sources, meta=meta,
                 )
             return cat_id
 
@@ -2076,10 +2136,13 @@ class _GraphBuilder:
             # Fallback so the rule edge never hangs unattached when budget is tight.
             cat_id = self.add_category(target_cat, layer=1)
             if cat_id is not None and "membership" in self.families:
+                meta = {"path": list(path)}
+                if subs:
+                    meta["sub_senses"] = list(subs)
                 self.add_edge(
                     word_id, cat_id, kind="inherited_member", family="membership",
-                    directed=True, label="via path", sources=sources,
-                    meta={"path": list(path)},
+                    directed=True, label=f"via path{sub_suffix}", sources=sources,
+                    meta=meta,
                 )
             return cat_id
 
@@ -2087,12 +2150,19 @@ class _GraphBuilder:
         if first_id is None:
             return None
         if "membership" in self.families:
-            direct_src = self.sources.category_members.get((cats[0], path[0]))
+            direct_src = (
+                self.sources.qualified_category_members.get((cats[0], path[0], subs[0]))
+                if len(subs) == 1
+                else None
+            ) or self.sources.category_members.get((cats[0], path[0]))
+            meta = {"path": [path[0], cats[0]]}
+            if subs:
+                meta["sub_senses"] = list(subs)
             self.add_edge(
                 word_id, first_id, kind="direct_member", family="membership",
-                directed=True, label="member",
+                directed=True, label=f"member{sub_suffix}",
                 sources=[_source(direct_src)] if direct_src else sources[:2],
-                meta={"path": [path[0], cats[0]]},
+                meta=meta,
             )
         prev_id = first_id
         for depth_idx, (child_cat, next_cat) in enumerate(zip(cats, cats[1:]), start=2):
@@ -2207,7 +2277,7 @@ class _GraphBuilder:
             form,
             layer=0,
             is_root=True,
-            senses={unit.sense(): unit.features["lemma"] for unit in words.get(form, ())},
+            senses={_unit_sense_key(unit): unit.features["lemma"] for unit in words.get(form, ())},
             direct_categories=len(direct_cats),
             total_categories=len(root_mems),
             known=bool(senses or words.get(form) or form in self.index.literals),
@@ -2222,7 +2292,7 @@ class _GraphBuilder:
             self.add_word(
                 surface,
                 layer=0,
-                senses={unit.sense(): unit.features["lemma"] for unit in words[surface]},
+                senses={_unit_sense_key(unit): unit.features["lemma"] for unit in words[surface]},
                 direct_categories=surf_direct,
                 total_categories=len(surf_mems),
             )
@@ -2446,10 +2516,24 @@ class _GraphBuilder:
                 w_id = self.add_word(word, layer=0)
                 if w_id is None:
                     break
-                src = _source(self.sources.category_members.get((cat, word)))
+                qual_subs = sorted(
+                    sub for (c, w, sub) in self.sources.qualified_category_members
+                    if c == cat and w == word
+                )
+                src = _source(
+                    self.sources.qualified_category_members.get((cat, word, qual_subs[0]))
+                    if qual_subs
+                    else self.sources.category_members.get((cat, word))
+                )
+                label = (
+                    f"member ({', '.join(f'#{s}' for s in qual_subs)})"
+                    if qual_subs
+                    else "member"
+                )
                 self.add_edge(
                     w_id, root_id, kind="direct_member", family="membership",
-                    directed=True, label="member", sources=[src] if src else [],
+                    directed=True, label=label, sources=[src] if src else [],
+                    meta={"sub_senses": qual_subs} if qual_subs else None,
                 )
             rem_direct = len(direct_members) - (start + len(sliced))
             if rem_direct > 0:
@@ -2565,7 +2649,7 @@ class _GraphBuilder:
                 return "semantic_roles"
             if rel_kind in {"disjoint", "antonym"}:
                 return "contrast"
-            if rel_kind in _COMPATIBILITY_TABLES or rel_kind == "modifier_attachment_compatibility":
+            if rel_kind in _COMPATIBILITY_TABLES:
                 return "compatibility"
             return None
 

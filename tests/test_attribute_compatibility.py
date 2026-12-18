@@ -322,11 +322,16 @@ def test_curated_compatibility_domain_is_the_current_complete_domain() -> None:
         assert not registry.attribute_applies_to(descriptor, "box")
         assert not registry.attribute_applies_to(descriptor, "book")
     assert not registry.word_in_category("vacant", "occupancy_status")
+    # Severing portable containers from allocation_participant and moving
+    # non-culinary prey animals (beetle, bird, snake) out of food/inventory_item
+    # removes 87 unintended adjective-noun leak pairs (15723 -> 15636).
+    assert not registry.attribute_applies_to("business", "can")
+    assert not registry.attribute_applies_to("business", "tank")
     assert sum(
         registry.attribute_applies_to(attribute, noun)
         for attribute in adjectives
         for noun in plural_nouns
-    ) == 15723
+    ) == 15636
 
 
 def test_only_reviewed_descriptor_or_pp_rules_have_compatibility_premises() -> None:

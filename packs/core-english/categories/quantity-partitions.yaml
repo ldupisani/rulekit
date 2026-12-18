@@ -9,8 +9,6 @@ categories:
     parent: noun
   allocation_section:
     parent: noun
-  partition_output_verb:
-    parent: verb
   partition_input_activity:
     parent: verb
     explicit_frame_only: true
@@ -29,10 +27,6 @@ members:
   allocation_section:
   - section
   - department
-  partition_output_verb:
-  - make
-  - made
-  - makes
   partition_consumption_verb:
   - take
   - takes

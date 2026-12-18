@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import ast
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from functools import lru_cache
 from pathlib import Path
 
@@ -511,10 +511,197 @@ def _ambiguity_checks(reg: Registry) -> list[Finding]:
     return findings
 
 
+_CLOSED_CLASS_SENSES = frozenset({
+    "preposition", "particle", "pronoun", "conjunction",
+    "article", "adverb", "comparative",
+})
+
+
+def _ontology_checks(reg: Registry) -> list[Finding]:
+    """Static taxonomy hygiene: disjoint overlaps, redundant includes, alias twins,
+    closed-class single-word alias clusters, and verb inflection drift."""
+    findings: list[Finding] = []
+    members_by_cat: dict[str, list[str]] = defaultdict(list)
+    for word in sorted(reg._surface_categories):
+        for cat in reg._surface_categories[word]:
+            members_by_cat[cat].append(word)
+
+    # 1. Disjointness overlap check over the full compiled surface/sub-sense closure.
+    sense_members_by_cat: dict[str, set[str]] = defaultdict(set)
+    for word in sorted(reg._surface_categories):
+        noun_subs = [
+            sub
+            for sub in reg.word_sub_senses.get(word, ())
+            if (d := reg.word_sub_sense_defs.get((word, sub))) is None
+            or d.base_sense == "noun"
+        ]
+        if noun_subs:
+            for sub in noun_subs:
+                for cat in reg._sense_categories.get((word, sub), ()):
+                    sense_members_by_cat[cat].add(f"{word}#{sub}")
+        else:
+            for cat in reg._surface_categories[word]:
+                sense_members_by_cat[cat].add(word)
+    seen_pairs: set[tuple[str, str]] = set()
+    for left, others in sorted(reg.category_disjoint.items()):
+        left_set = sense_members_by_cat.get(left, set())
+        if not left_set:
+            continue
+        for right in others:
+            pair = (left, right) if left < right else (right, left)
+            if pair in seen_pairs:
+                continue
+            seen_pairs.add(pair)
+            overlap = sorted(left_set & sense_members_by_cat.get(right, set()))
+            if overlap:
+                findings.append(
+                    Finding(
+                        "error",
+                        "category-disjoint-overlap",
+                        f"disjoint categories {pair[0]!r} and {pair[1]!r} share surfaces {overlap[:8]}",
+                    )
+                )
+
+    # 2. Redundant includes pointing at an existing parent descendant.
+    for union, sources in sorted(reg.category_includes.items()):
+        for src in sources:
+            if union in reg.cat_ancestors(src):
+                findings.append(
+                    Finding(
+                        "warning",
+                        "category-redundant-include",
+                        f"category {union!r} redundantly includes descendant {src!r}",
+                    )
+                )
+
+    # 3. Identical-extension duplicate categories (same compiled member set & flags).
+    surface_only = getattr(reg, "surface_only_categories", frozenset())
+    by_signature: dict[tuple, list[str]] = defaultdict(list)
+    for cat in sorted(reg.category_parents):
+        mems = tuple(members_by_cat.get(cat, ()))
+        if len(mems) < 2:
+            continue
+        roles = tuple(sorted(reg.selectional_roles.get(cat, {}).items()))
+        flags = (
+            reg.category_polarity.get(cat),
+            cat in reg.interchangeable_categories,
+            cat in reg.superordinate_categories,
+            cat in reg.coordinated_superordinate_categories,
+            cat in reg.dimension_categories,
+            cat in surface_only,
+            roles,
+        )
+        by_signature[(mems, flags)].append(cat)
+    for (mems, _), cats in sorted(by_signature.items(), key=lambda item: (-len(item[1]), item[1])):
+        if len(cats) > 1:
+            findings.append(
+                Finding(
+                    "info",
+                    "category-duplicate-extension",
+                    f"categories {cats} have identical {len(mems)}-surface extension {list(mems[:4])}",
+                )
+            )
+
+    # 4. Closed-class single-word alias clusters.
+    single_by_word: dict[str, list[str]] = defaultdict(list)
+    for cat in sorted(reg.category_parents):
+        if reg.root_sense(cat) not in _CLOSED_CLASS_SENSES:
+            continue
+        mems = members_by_cat.get(cat, ())
+        if len(mems) == 1:
+            single_by_word[mems[0]].append(cat)
+    for word, cats in sorted(single_by_word.items()):
+        if len(cats) >= 2:
+            findings.append(
+                Finding(
+                    "info",
+                    "category-single-word-literal-wrapper",
+                    f"closed-class word {word!r} has {len(cats)} separate 1-word categories: {cats}",
+                )
+            )
+
+    # 5. Verb inflection asymmetry across finite/bare forms of one lemma.
+    finite_by_lemma: dict[str, set[str]] = defaultdict(set)
+    for surface, entry in reg.lexicon.items():
+        if "verb" not in entry.senses:
+            continue
+        verb = entry.verb
+        lemma = verb.lemma if verb is not None and verb.lemma else surface
+        if not reg._is_finite_or_bare_verb_inflection(surface, lemma):
+            continue
+        finite_by_lemma[lemma].add(surface)
+    multi_lemmas = {lemma: forms for lemma, forms in finite_by_lemma.items() if len(forms) >= 2}
+    for cat in sorted(reg.category_parents):
+        if reg.root_sense(cat) != "verb" or cat in surface_only:
+            continue
+        cat_mems = set(members_by_cat.get(cat, ()))
+        if not cat_mems:
+            continue
+        partial = [
+            lemma for lemma, forms in sorted(multi_lemmas.items())
+            if (cat_mems & forms) and not forms.issubset(cat_mems)
+        ]
+        if partial:
+            findings.append(
+                Finding(
+                    "warning",
+                    "verb-inflection-asymmetry",
+                    f"verb category {cat!r} has partial finite/bare membership for {len(partial)} "
+                    f"lemma(s): {partial[:5]}",
+                )
+            )
+
+    return findings
+
+
+def _relation_referenced_categories(reg: Registry) -> set[str]:
+    """Categories participating in any semantic relation, role frame, or compatibility table."""
+    refs: set[str] = set()
+    for union, sources in reg.category_includes.items():
+        refs.add(union)
+        refs.update(sources)
+    for verb, roles in reg.selectional_roles.items():
+        refs.add(verb)
+        refs.update(roles.values())
+    for frames in reg.adposition_roles.values():
+        for prep, obj, verb, _ in frames:
+            refs.update((prep, obj, verb))
+    for frames in reg.nominal_adposition_roles.values():
+        for prep, obj, host in frames:
+            refs.add(prep)
+            refs.add(host)
+            if obj is not None:
+                refs.add(obj)
+    for left, others in reg.category_disjoint.items():
+        refs.add(left)
+        refs.update(others)
+    refs.update(reg.category_antonyms.keys())
+    refs.update(reg.category_antonyms.values())
+    for table_name in (
+        "attribute_compatibility",
+        "measure_holder_compatibility",
+        "partitive_measure_compatibility",
+        "adverb_verb_compatibility",
+    ):
+        table = getattr(reg, table_name, {})
+        for origin, targets in table.items():
+            refs.add(origin)
+            refs.update(targets)
+    refs.update(reg.property_formulas.keys())
+    refs.update(reg.parameter_bindings.keys())
+    refs.update(reg.formula_unit_categories.values())
+    refs.update(reg.interchangeable_categories)
+    refs.update(reg.superordinate_categories)
+    refs.update(reg.coordinated_superordinate_categories)
+    refs.update(reg.dimension_categories)
+    return refs
+
+
 def lint_checks(reg: Registry) -> list[Finding]:
     findings: list[Finding] = _literal_checks(reg)
     findings.extend(_consumer_and_batch_checks(reg))
     findings.extend(_ambiguity_checks(reg))
+    findings.extend(_ontology_checks(reg))
     rule_ids = {r.id for r in reg.rules}
 
     for rule in reg.rules:
@@ -540,6 +727,7 @@ def lint_checks(reg: Registry) -> list[Finding]:
     used_gates: set[str] = set()
     for rule in (*reg.rules, *reg.ask_forms):
         used_gates.update(_rule_gates(rule))
+    relation_refs = _relation_referenced_categories(reg)
     for cat in sorted(reg.category_parents):
         in_hierarchy_of_used = any(
             cat in reg.cat_ancestors(g) or g in reg.cat_ancestors(cat)
@@ -548,10 +736,10 @@ def lint_checks(reg: Registry) -> list[Finding]:
         )
         has_polarity = cat in reg.category_polarity
         has_ctx = any(gate == cat for gate, _ in reg.context_synonyms.values())
-        if not in_hierarchy_of_used and not has_polarity and not has_ctx:
+        if not in_hierarchy_of_used and not has_polarity and not has_ctx and cat not in relation_refs:
             findings.append(
                 Finding("info", "category-unused",
-                        f"category {cat!r} has no gating rule, polarity, or "
+                        f"category {cat!r} has no gating rule, relation, polarity, or "
                         "context synonym yet")
             )
     return findings

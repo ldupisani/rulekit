@@ -54,7 +54,7 @@ templates:
       generation: {parameter: generation}
   stock-comparison:
     parameters:
-      item: {slot: item, cat: comparable_stock_item, qualified: true, uncounted: true, class_only: true, number: plural}
+      item: {slot: item, cat: relocatable_population_member, qualified: true, uncounted: true, class_only: true, number: plural}
       standard: []
       holder: ''
       base_item: ''
@@ -214,7 +214,7 @@ variants:
       - sentence:
         - {slot: std_owner, type: name, at_start: true}
         - {slot: std_have, cat: plain_have_state, finite_form: true}
-        - {slot: std_item, cat: comparable_stock_item, counted: true, qualified: true, class_only: true}
+        - {slot: std_item, cat: relocatable_population_member, counted: true, qualified: true, class_only: true}
         - {lit: '.', consume_skipped: true}
         where:
         - {number_compatible: [std_owner, std_have]}
@@ -223,12 +223,12 @@ variants:
 - id: arithmetic/stock-comparison-with-explicit-items
   template: stock-comparison
   arguments:
-    item: &stock_item {slot: item, cat: comparable_stock_item, uncounted: true, class_only: true, number: plural}
+    item: &stock_item {slot: item, cat: relocatable_population_member, uncounted: true, class_only: true, number: plural}
     standard: &explicit_standard
     - {lit: as, consume_skipped: true}
     - {slot: standard, type: name}
     - {slot: echo, cat: plain_have_state, finite_form: true}
-    - {slot: base, cat: comparable_stock_item, uncounted: true, class_only: true, number: plural}
+    - {slot: base, cat: relocatable_population_member, uncounted: true, class_only: true, number: plural}
     extra_where:
     - {number_compatible: [standard, echo]}
     - {distinct: [who, standard]}
@@ -251,7 +251,7 @@ variants:
     opening:
     - {slot: owner, type: name, at_start: true}
     - {slot: holding, cat: plain_have_state, finite_form: true}
-    - {slot: amount, cat: comparable_stock_item, counted: true, class_only: true}
+    - {slot: amount, cat: relocatable_population_member, counted: true, class_only: true}
     - opt: [{lit: ',', consume_skipped: true}]
     - {lit: and, consume_skipped: true}
     opening_facts:
@@ -268,10 +268,10 @@ rules:
     sentence:
     - {slot: who, type: name, at_start: true}
     - {slot: have, cat: plain_have_state, finite_form: true}
-    - {slot: amount, cat: comparable_stock_item, counted: true, qualified: true, class_only: true}
+    - {slot: amount, cat: relocatable_population_member, counted: true, qualified: true, class_only: true}
     - {lit: and, consume_skipped: true}
     - {lit: no, consume_skipped: true}
-    - {slot: absent, cat: comparable_stock_item, uncounted: true, qualified: true, class_only: true, number: plural}
+    - {slot: absent, cat: relocatable_population_member, uncounted: true, qualified: true, class_only: true, number: plural}
     - {lit: ., consume_skipped: true}
   where:
   - number_compatible: [who, have]

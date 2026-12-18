@@ -85,7 +85,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: verb, cat: non_quantity_object_verb, finite_form: true}
+        - {slot: verb, cat: motion_comparison_verb, finite_form: true}
         - {slot: k, type: multiplier}
         - {lit: [that, this, the], consume_skipped: true}
         - {slot: head, cat: quantity_anaphor}
@@ -94,7 +94,6 @@ rules:
             - {slot: direct_std_seen, type: entity}
     where:
       - number_compatible: [who, verb]
-      - bound_requires_category: {bound: head, slot: verb, cat: motion_comparison_verb}
       - bound_requires_category: {bound: verb, slot: head, cat: motion_comparison_measure}
       - verb_role_compatible: {verb: verb, roles: [who], verb_cat: motion_comparison_verb, role_cat: motion_participant}
       - slot_not_category: {slot: who, cat: non_quantity_holder}

@@ -102,6 +102,8 @@ class Quantity(Fact):
     content_ref: ReferenceIdentity | None = None
     # Preserve distinct dimensions of one holder measured in the same unit.
     measurement_axis: str | None = None
+    # Committed lexical sub-sense of `measure` when disambiguated (e.g. currency vs. mass).
+    measure_sub_sense: str | None = field(default=None, metadata={"sub_sense_for": "measure"})
 
     def __post_init__(self):
         if self.entity_ref is None:

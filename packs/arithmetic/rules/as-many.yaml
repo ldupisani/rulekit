@@ -85,7 +85,6 @@ templates:
           - {parameter: standard}
           - {parameter: layout.ending}
       where:
-        - slot_not_category: {slot: verb, cat: intransitive_process_verb}
         - number_compatible: [who, verb]
         - slot_not_category: {slot: who, cat: non_quantity_holder}
         - slot_not_category: {slot: item, cat: many_incompatible_noun}
@@ -214,8 +213,6 @@ variants:
             - {slot: appos_det, cat: animate_possessive_determiner}
             - {slot: appos_role, cat: personal_relation_role}
       extra_guards:
-        - verb_role_compatible: {verb: verb, roles: [who], verb_cat: spend_verb, role_cat: animate}
-        - verb_role_compatible: {verb: verb, roles: [std], verb_cat: spend_verb, role_cat: animate, allow_plural_class: true}
         - slot_not_category: {slot: pp_prep, cat: quantity_remainder_preposition}
 
   - id: arithmetic/fraction-of-comparative-count
@@ -232,7 +229,6 @@ variants:
         - {slot: amount, cat: nominal_count_comparison_head, uncounted: true, bare: true}
         - {lit: of}
       extra_guards:
-        - verb_role_compatible: {verb: verb, roles: [who, std], verb_cat: spend_verb, role_cat: animate}
         - slot_not_category: {slot: pp_prep, cat: quantity_remainder_preposition}
 
   - id: arithmetic/affine-times-as-many
@@ -279,8 +275,12 @@ variants:
           verb_role_compatible: {verb: verb, roles: [item], verb_cat: state, excluded_role_cat: motion_comparison_measure}
         - &possession_measure
           verb_role_compatible: {verb: verb, roles: [item], verb_cat: possession_state, excluded_role_cat: bare_possession_incompatible_noun}
-        - &departure_actor
-          verb_role_compatible: {verb: verb, roles: [who], verb_cat: past_departure_quantity_verb, role_cat: quantity_event_participant}
+        - &departure_frame
+          verb_roles_compatible:
+            verb: verb
+            roles: {actor: [who], theme: [item]}
+            frame_categories: [past_departure_quantity_verb]
+            allow_proper_name: [who]
         - &complete_pp
           slot_not_category: {slot: pp_prep, cat: quantity_remainder_preposition}
         - &compatible_pp
@@ -307,7 +307,7 @@ variants:
         - *animate_theme
         - *state_measure
         - *possession_measure
-        - *departure_actor
+        - *departure_frame
         - *complete_pp
         - *compatible_pp
         - *distinct_pp

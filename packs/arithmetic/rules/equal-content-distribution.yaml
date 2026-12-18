@@ -47,7 +47,7 @@ rules:
     - {slot: equal, cat: nominal_count_comparison_head, uncounted: true, qualified: true, qualifier_cat: equal_amount_attribute, all_qualifiers: true, at_start: true}
     - {lit: of}
     - {slot: item, cat: relocatable_population_member, uncounted: true, bare: true}
-    - {slot: join, cat: population_join_verb, finite_form: true}
+    - {slot: join, cat: crew_joining_verb, finite_form: true}
     - {slot: standard, cat: relocatable_population_member, uncounted: true, bare: true}
     - {lit: in}
     - {slot: target, cat: quantity_container, uncounted: true, referential: true}

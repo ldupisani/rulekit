@@ -16,7 +16,7 @@ templates:
         - {slot: denied, cat: entry_denial_action, finite_form: true}
         - {slot: fraction1, type: fraction, fraction_positive: true, fraction_within_whole: true}
         - opt:
-          - {slot: of1, cat: partitive_of_preposition}
+          - {slot: of1, cat: partitive}
         - {slot: group1, cat: cohort_member, counted: true, value_min: 1, bare: true}
         - {lit: from, consume_skipped: true}
         - {slot: source1, type: name}
@@ -50,7 +50,7 @@ variants:
     - {lit: and, consume_skipped: true}
     - {slot: fraction2, type: fraction, fraction_positive: true, fraction_within_whole: true}
     - opt:
-      - {slot: of2, cat: partitive_of_preposition}
+      - {slot: of2, cat: partitive}
     - {slot: group2, cat: cohort_member, counted: true, value_min: 1, bare: true}
     - {lit: from, consume_skipped: true}
     - {slot: source2, type: name}
@@ -68,7 +68,7 @@ variants:
     - {lit: ',', consume_skipped: true}
     - {slot: fraction2, type: fraction, fraction_positive: true, fraction_within_whole: true}
     - opt:
-      - {slot: of2, cat: partitive_of_preposition}
+      - {slot: of2, cat: partitive}
     - {slot: group2, cat: cohort_member, counted: true, value_min: 1, bare: true}
     - {lit: from, consume_skipped: true}
     - {slot: source2, type: name}
@@ -77,7 +77,7 @@ variants:
     - {lit: and, consume_skipped: true}
     - {slot: fraction3, type: fraction, fraction_positive: true, fraction_within_whole: true}
     - opt:
-      - {slot: of3, cat: partitive_of_preposition}
+      - {slot: of3, cat: partitive}
     - {slot: group3, cat: cohort_member, counted: true, value_min: 1, bare: true}
     - {lit: from, consume_skipped: true}
     - {slot: source3, type: name}

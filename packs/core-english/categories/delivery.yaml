@@ -5,7 +5,6 @@ categories:
   delivery_supplier: {parent: person}
   purchasing_role: {parent: person}
   product_tradition: {parent: adjective}
-  arrival_action: {parent: verb}
   delivery_destination:
     parent: noun
     includes: [quantity_interior_location, spatial_reference_noun]
@@ -21,7 +20,6 @@ members:
   delivery_supplier: [supplier, butcher, farmer]
   purchasing_role: [owner, manager]
   product_tradition: [traditional]
-  arrival_action: [arrive, arrived, arrives]
   delivery_verb:
   - deliver
   - delivered

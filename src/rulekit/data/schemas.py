@@ -45,12 +45,22 @@ class AnaphoricForm(StrictModel):
         return self
 
 
+class SubSenseDef(StrictModel):
+    """Named lexical sub-sense distinguishing same-POS homonyms (e.g. currency vs. mass)."""
+
+    base_sense: Literal["noun", "verb", "adjective", "adverb"] = "noun"
+    countability: Literal["count", "mass"] | None = None
+    number: Literal["singular", "plural"] | None = None
+    notes: str | None = None
+
+
 class LexiconEntry(StrictModel):
     senses: list[str]
     plural: str | list[str] | None = None  # noun senses: plural surface(s)
     number: Literal["singular", "plural"] | None = None  # grammatical number of this surface
     anaphoric_form: AnaphoricForm | None = None
     verb: VerbInfo | None = None  # for verb senses: irregular lemma etc.
+    sub_senses: dict[str, SubSenseDef] = Field(default_factory=dict)
     # An explicitly indivisible multiword expression. Unlike an ordinary
     # compositional compound, this phrase owns its full lexical identity.
     lexical_phrase: bool = False
@@ -78,6 +88,15 @@ class LexiconEntry(StrictModel):
         if (self.lexical_phrase and self.senses not in (["noun"], ["adverb"], ["adjective"])
                 and not (self.senses == ["verb"] and self.verb and self.verb.lemma)):
             raise ValueError("lexical phrases require one noun, adjective or adverb sense, or a verb with a declared lemma")
+        for sub_name, sub_def in self.sub_senses.items():
+            if not sub_name.isidentifier() or sub_name != sub_name.lower():
+                raise ValueError(
+                    f"sub-sense name {sub_name!r} must be a lowercase identifier"
+                )
+            if sub_def.base_sense not in self.senses:
+                raise ValueError(
+                    f"sub-sense {sub_name!r} references undeclared base sense {sub_def.base_sense!r}"
+                )
         return self
 
 
@@ -200,6 +219,9 @@ class CategoryDef(StrictModel):
     selectional_role_numbers: dict[
         str, Literal["singular", "plural"]
     ] = Field(default_factory=dict)
+    # When True, membership stays strictly on explicitly listed surface forms
+    # rather than inheriting across finite/bare inflections of a verb lemma.
+    surface_only: bool = False
     notes: str | None = None
 
     @model_validator(mode="after")
@@ -271,31 +293,41 @@ class SubjectRoleDerivation(StrictModel):
 
 
 class AdpositionRoleDef(StrictModel):
-    """One declarative verb–preposition–object semantic licence.
+    """One declarative preposition semantic licence (verb-hosted or nominal-hosted).
 
-    The three categories jointly license the role. A polysemous preposition
-    therefore contributes evidence without deciding the interpretation alone.
-    Proper-name objects are an explicit opt-in because their denotation is not
-    available from the lexicon.
+    Verb-hosted frames require ``preposition_category``, ``object_category``,
+    and ``verb_category`` (with optional ``allow_name_object``). Nominal-hosted
+    frames require ``preposition_category`` and ``host_category``, with an
+    optional ``object_category`` for object-sensitive attachment boundaries.
     """
 
     preposition_category: str
-    object_category: str
-    verb_category: str
+    object_category: str | None = None
+    verb_category: str | None = None
+    host_category: str | None = None
     allow_name_object: bool = False
 
-
-class ModifierAttachmentDef(StrictModel):
-    """One noun–preposition–object attachment boundary.
-
-    All three roles are category-gated pack knowledge. This allows a location
-    to narrow the nouns that can plausibly carry that modifier without making
-    the preposition globally narrow.
-    """
-
-    preposition_category: str
-    object_category: str
-    host_category: str
+    @model_validator(mode="after")
+    def _valid_host_shape(self) -> "AdpositionRoleDef":
+        if self.verb_category is not None and self.host_category is not None:
+            raise ValueError(
+                "adposition role frame cannot declare both verb_category and host_category"
+            )
+        if self.verb_category is not None:
+            if not self.object_category:
+                raise ValueError(
+                    "verb-hosted adposition role frame requires object_category"
+                )
+        elif self.host_category is not None:
+            if self.allow_name_object:
+                raise ValueError(
+                    "nominal-hosted adposition role frame does not support allow_name_object"
+                )
+        else:
+            raise ValueError(
+                "adposition role frame requires either verb_category or host_category"
+            )
+        return self
 
 
 class FormulaUnitDef(StrictModel):
@@ -342,26 +374,12 @@ class CategoriesDoc(StrictModel):
     # categories on either side, and pack extensions may add another target
     # category without redefining either lexeme.
     attribute_compatibility: dict[str, list[str]] = Field(default_factory=dict)
-    # Preposition category -> noun categories that the resulting modifier may
-    # attach to.  This is intentionally separate from
-    # ``attribute_compatibility``: one relation licenses the PP object
-    # (``about`` -> ``topic``), while this relation licenses the modified head
-    # (``about the topic`` -> ``book``, but not ``egg``).
-    modifier_host_compatibility: dict[str, list[str]] = Field(
-        default_factory=dict
-    )
     # Adverb category -> verb categories whose temporal/aspectual form it may
     # modify.  This keeps tense-sensitive lexical knowledge in pack data: a
     # rule names the two grammatical slots, while categories decide that
     # e.g. ``currently`` can modify a present holding but not a past one.
     adverb_verb_compatibility: dict[str, list[str]] = Field(
         default_factory=dict
-    )
-    # Object-sensitive nominal attachment frames. A frame becomes restrictive
-    # only when its preposition and object categories both match; otherwise
-    # the construction retains the ordinary open modifier behaviour.
-    modifier_attachment_compatibility: list[ModifierAttachmentDef] = Field(
-        default_factory=list
     )
     # Measure category -> noun categories whose members can bear that
     # dimension. This is deliberately separate from descriptor compatibility:
@@ -413,7 +431,6 @@ class CategoriesDoc(StrictModel):
     def _compatibility_targets(self) -> "CategoriesDoc":
         for family, compatibility in (
             ("attribute", self.attribute_compatibility),
-            ("modifier-host", self.modifier_host_compatibility),
             ("adverb-verb", self.adverb_verb_compatibility),
             ("measure-holder", self.measure_holder_compatibility),
             ("partitive-measure", self.partitive_measure_compatibility),
@@ -427,16 +444,6 @@ class CategoriesDoc(StrictModel):
                     raise ValueError(
                         f"{family} compatibility {source!r} repeats a noun category"
                     )
-        attachment_keys = [
-            (
-                frame.preposition_category,
-                frame.object_category,
-                frame.host_category,
-            )
-            for frame in self.modifier_attachment_compatibility
-        ]
-        if len(attachment_keys) != len(set(attachment_keys)):
-            raise ValueError("modifier attachment compatibility repeats a frame")
         return self
 
     @model_validator(mode="after")
@@ -445,11 +452,18 @@ class CategoriesDoc(StrictModel):
             frames = declared if isinstance(declared, list) else [declared]
             if not frames:
                 raise ValueError(f"adposition role {role!r} needs a frame")
+            has_verb = any(frame.verb_category is not None for frame in frames)
+            has_host = any(frame.host_category is not None for frame in frames)
+            if has_verb and has_host:
+                raise ValueError(
+                    f"adposition role {role!r} cannot mix verb-hosted and nominal-hosted frames"
+                )
             signatures = [
                 (
                     frame.preposition_category,
                     frame.object_category,
                     frame.verb_category,
+                    frame.host_category,
                     frame.allow_name_object,
                 )
                 for frame in frames

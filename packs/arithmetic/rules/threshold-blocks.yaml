@@ -190,7 +190,7 @@ rules:
       cat: duration_measure
       counted: true
       bare: true
-    - opt: [{slot: during, cat: retrospective_window_preposition}]
+    - opt: [{slot: during, cat: reporting_period_preposition}]
     - slot: period
       cat: duration_measure
       uncounted: true

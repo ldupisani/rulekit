@@ -23,7 +23,6 @@ categories:
   stay_accommodation: {parent: noun}
   shared_stay_verb: {parent: divide}
   recipient_cohort: {parent: noun}
-  educational_subject: {parent: noun}
   dotted_initialism: {parent: noun}
   one_per_recipient_product: {parent: noun, includes: [inventory_item]}
   inanimate_provision_product:
@@ -33,8 +32,7 @@ categories:
   provision_preparation_verb: {parent: verb}
   occupancy_fitting: {parent: noun, includes: [reservable_capacity_unit]}
   occupancy_capacity_verb: {parent: verb}
-  seating_arrangement_verb: {parent: verb}
-  attendance_organization: {parent: noun, includes: [organization]}
+  seating_arrangement_verb: {parent: verb, surface_only: true}
   membership_group_role: {parent: noun, includes: [allocation_recipient]}
   generic_membership_role: {parent: membership_group_role}
   occupancy_status: {parent: occupancy_attribute}
@@ -73,7 +71,6 @@ members:
   relative_membership_owner: [whose]
   temporary_occupancy_verb: [stay, stays, stayed, sleep, sleeps, slept]
   recipient_cohort: [class, group, team, club, crew]
-  educational_subject: [p.e., pe, physical education]
   dotted_initialism: [p.e.]
   provision_preparation_verb: [make, makes, making, prepare, prepared, prepares, preparing, bake, bakes, baking]
   occupancy_fitting: [chair, bench]

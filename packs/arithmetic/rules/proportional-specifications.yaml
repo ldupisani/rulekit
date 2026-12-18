@@ -105,7 +105,7 @@ templates:
           bare: true
         - lit: to
         - slot: make
-          cat: specification_production_verb
+          cat: component_production_verb
           bare_form: true
         - parameter: output.tokens
         - lit: .
@@ -145,7 +145,7 @@ templates:
         - slot: cop
           cat: singular_copula
         - slot: make
-          cat: specification_preparation_verb
+          cat: transaction_performance_verb
           present_participle: true
         - slot: output_item
           cat: specification_resource
@@ -213,7 +213,7 @@ templates:
         - slot: have
           cat: possession_state
         - slot: population
-          cat: demand_participant
+          cat: production_quantity_participant
           counted: true
           bare: true
         - opt:
@@ -437,7 +437,7 @@ rules:
       - slot: owner
         cat: possessive_determiner
     - slot: actor
-      cat: demand_participant
+      cat: production_quantity_participant
       uncounted: true
     - slot: activity
       cat: reference_output_activity

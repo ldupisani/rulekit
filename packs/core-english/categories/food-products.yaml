@@ -9,7 +9,7 @@ categories:
   culinary_resource_or_product:
     parent: noun
     includes: [food_product, food_material, edible_quantity_object, ingredient]
-  prepared_food_piece: {parent: edible_quantity_object}
+  prepared_food_piece: {parent: inanimate_edible_object}
   food_component_modifier: {parent: noun}
   flavor_descriptor: {parent: adjective}
   flavor_source: {parent: noun, includes: [fruit]}
@@ -26,7 +26,7 @@ members:
   - brownie
   - butter
   - buttercream
-  - chicken
+  - chicken#food
   - chocolate
   - custard
   - dough
@@ -59,7 +59,7 @@ members:
   - vinegar
   - water
   prepared_food_piece: [nugget]
-  food_component_modifier: [chicken, fish]
+  food_component_modifier: [chicken#food, fish#food]
   flavor_descriptor: [flavored, flavoured]
   flavor_source: [coconut, vanilla, chocolate, mint]
 attribute_compatibility:

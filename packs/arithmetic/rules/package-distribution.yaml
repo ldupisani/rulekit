@@ -5,7 +5,7 @@ rules:
   match:
     sentence:
     - slot: dummy
-      cat: impersonal_subject_pronoun
+      cat: expletive_pronoun
       at_start: true
     - slot: be
       cat: copula
@@ -35,7 +35,7 @@ rules:
     - slot: who
       cat: anaphoric_person_subject
     - slot: decide
-      cat: supply_decision_verb
+      cat: decision_action
       finite_form: true
     - lit: to
     - slot: bring
@@ -393,7 +393,7 @@ asks:
     - {lit: how, at_start: true}
     - {lit: many}
     - {slot: piece, cat: component_quantity_measure, uncounted: true, bare: true}
-    - {slot: remain, cat: remainder_state_verb, finite_form: true}
+    - {slot: remain, cat: resource_remnant_verb, finite_form: true}
     - {lit: '?', consume_skipped: true}
   where: [{number_compatible: [piece, remain]}]
   resolves: {consumer: unit-distribution, mode: remainder, measure: '{piece}'}
@@ -617,7 +617,7 @@ variants:
     - slot: subject
       cat: anaphoric_person_subject
     - slot: decide
-      cat: supply_decision_verb
+      cat: decision_action
       finite_form: true
     - lit: to
     - slot: bring

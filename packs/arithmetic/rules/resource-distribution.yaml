@@ -57,12 +57,11 @@ rules:
   - partitive_compatible:
       measure: amount
       substance: item
-  - verb_role_compatible:
+  - verb_roles_compatible:
       verb: transfer
       roles:
-      - item
-      verb_cat: material_allocation_verb
-      role_cat: volume_partitive_substance
+        theme: [item]
+      frame_categories: [material_allocation_verb]
   - bound_requires_category:
       bound: prep
       bound_cat: container_allocation_preposition
@@ -100,12 +99,11 @@ rules:
   - partitive_compatible:
       measure: amount
       substance: item
-  - verb_role_compatible:
+  - verb_roles_compatible:
       verb: transfer
       roles:
-      - item
-      verb_cat: material_allocation_verb
-      role_cat: volume_partitive_substance
+        theme: [item]
+      frame_categories: [material_allocation_verb]
   - bound_requires_category:
       bound: prep
       bound_cat: container_allocation_preposition
@@ -140,12 +138,11 @@ rules:
   - number_compatible:
     - who
     - transfer
-  - verb_role_compatible:
+  - verb_roles_compatible:
       verb: transfer
       roles:
-      - item
-      verb_cat: material_allocation_verb
-      role_cat: material_resource
+        theme: [item]
+      frame_categories: [material_allocation_verb]
   - partitive_compatible:
       measure: amount
       substance: item
@@ -179,12 +176,11 @@ rules:
   - number_compatible:
     - who
     - transfer
-  - verb_role_compatible:
+  - verb_roles_compatible:
       verb: transfer
       roles:
-      - amount
-      verb_cat: material_allocation_verb
-      role_cat: material_resource
+        theme: [amount]
+      frame_categories: [material_allocation_verb]
   - bound_requires_category:
       bound: prep
       bound_cat: container_allocation_preposition
@@ -255,12 +251,11 @@ rules:
   - number_compatible:
     - amount
     - be
-  - verb_role_compatible:
+  - verb_roles_compatible:
       verb: transfer
       roles:
-      - item
-      verb_cat: material_allocation_verb
-      role_cat: material_resource
+        theme: [item]
+      frame_categories: [material_allocation_verb]
   - bound_requires_category:
       bound: prep
       bound_cat: container_allocation_preposition
@@ -304,12 +299,11 @@ rules:
   - partitive_compatible:
       measure: amount
       substance: item
-  - verb_role_compatible:
+  - verb_roles_compatible:
       verb: transfer
       roles:
-      - item
-      verb_cat: material_allocation_verb
-      role_cat: volume_partitive_substance
+        theme: [item]
+      frame_categories: [material_allocation_verb]
   - bound_requires_category:
       bound: prep
       bound_cat: container_allocation_preposition
@@ -350,12 +344,11 @@ rules:
   - number_compatible:
     - amount
     - be
-  - verb_role_compatible:
+  - verb_roles_compatible:
       verb: transfer
       roles:
-      - item
-      verb_cat: material_allocation_verb
-      role_cat: material_resource
+        theme: [item]
+      frame_categories: [material_allocation_verb]
   - bound_requires_category:
       bound: prep
       bound_cat: container_allocation_preposition
@@ -394,12 +387,11 @@ rules:
   - number_compatible:
     - amount
     - be
-  - verb_role_compatible:
+  - verb_roles_compatible:
       verb: transfer
       roles:
-      - amount
-      verb_cat: material_allocation_verb
-      role_cat: material_resource
+        theme: [amount]
+      frame_categories: [material_allocation_verb]
   satisfies:
     be:
     - subject
@@ -544,7 +536,7 @@ ask_variants:
     - {slot: amount_word, cat: mass_amount_interrogative}
     - {slot: money, cat: mass_currency_noun, uncounted: true, bare: true}
     tail:
-    - {slot: go, cat: allocation_destination_verb, finite_form: true}
+    - {slot: go, cat: outing_motion_verb, finite_form: true}
     - {lit: into}
     - {slot: each, cat: distributive_quantifier}
     - {slot: group, cat: allocation_recipient, uncounted: true, number: singular, bare: true}

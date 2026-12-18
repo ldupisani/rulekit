@@ -27,7 +27,7 @@ categories:
   occasion_product_modifier:
     parent: noun
 members:
-  shared_lot_verb: [bought, buy, buys, got, ordered, order, orders]
+  shared_lot_verb: [bought, buy, buys, get, got, ordered, order, orders]
   component_depletion_verb: [eat, eats, ate, consume, consumes, consumed, use, uses, used]
   component_residual_attribute: [remaining]
   portion_acquisition_verb:
@@ -41,6 +41,7 @@ members:
   - have
   portion_division_verb:
   - cut
+  - slice
   - sliced
   - divide
   - divided

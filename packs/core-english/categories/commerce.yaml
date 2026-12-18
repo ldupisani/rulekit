@@ -21,7 +21,6 @@ categories:
     notes: Physical commercial goods (excludes purely audiovisual/digital works such as video/movie).
   revenue_purpose_verb: {parent: verb}
   revenue_purpose_support_verb: {parent: verb}
-  revenue_purpose_noun: {parent: noun, includes: [account_activity]}
   commercial_product_family:
     parent: commercial_product
     notes: >
@@ -45,10 +44,6 @@ categories:
     notes: A possible price or payment adjustment; requires explicit accounting scope.
   visual_product:
     parent: commercial_product_family
-  sale_revenue_noun:
-    parent: noun
-  commercial_quote_verb:
-    parent: verb
   commercial_object_anaphor:
     parent: pronoun
   coin:
@@ -85,8 +80,6 @@ categories:
     - organization
     - dining_venue
     notes: Commercial, institutional, and dining venues where goods can be sold at a quoted unit price; excludes domestic rooms and storage containers.
-  measured_order_verb:
-    parent: verb
   exchange_verb:
     parent: verb
   currency_material_attribute:
@@ -166,11 +159,6 @@ members:
   - painting
   - picture
   - print
-  sale_revenue_noun: [sale]
-  commercial_quote_verb:
-  - charge
-  - charged
-  - charges
   commercial_object_anaphor:
   - it
   - them
@@ -189,16 +177,6 @@ members:
   - store
   - supermarket
   - warehouse
-  measured_order_verb:
-  - order
-  - orders
-  - ordered
-  - buy
-  - buys
-  - bought
-  - purchase
-  - purchases
-  - purchased
   exchange_verb:
   - exchange
   - exchanges

@@ -40,7 +40,6 @@ categories:
     parent: noun
     includes: [animal, inventory_item]
   population_entry_verb: {parent: verb}
-  population_join_verb: {parent: verb}
   collection_location_modifier: {parent: noun}
   container_fit_verb:
     parent: container_capacity_intransitive_placement_verb
@@ -70,8 +69,6 @@ categories:
   container_allocation_preposition:
     parent: allocation_target_preposition
     notes: Container-entry preposition ('into') requiring a container/storage recipient rather than an animate recipient.
-  allocation_destination_verb:
-    parent: verb
   nonpersonal_resource_actor:
     parent: noun
     includes:
@@ -86,6 +83,9 @@ categories:
     parent: adverb
   material_allocation_verb:
     parent: container_entry_verb
+    explicit_frame_only: true
+    selectional_roles:
+      theme: volume_partitive_substance
   container_placement_verb:
     parent: container_entry_verb
     explicit_frame_only: true
@@ -102,13 +102,9 @@ categories:
     parent: allocation_receipt_preposition
   recipient_receipt_preposition:
     parent: allocation_receipt_preposition
-  remainder_state_verb:
-    parent: verb
   residual_completion_particle:
     parent: preposition
   residual_complement_link:
-    parent: preposition
-  mean_report_preposition:
     parent: preposition
   measured_outcome_predicate:
     parent: verb
@@ -132,7 +128,6 @@ members:
   population_enclosure: [zoo]
   local_retention_verb: [stay, stayed, stays, remain, remained, remains]
   population_entry_verb: [go, goes, went, swam, swim, swims]
-  population_join_verb: [join, joined, joins]
   collection_location_modifier: [display, storage]
   residual_completion_particle: [over]
   uniform_quantity_attribute: [same, equal]
@@ -188,9 +183,6 @@ members:
   - across
   container_allocation_preposition:
   - into
-  allocation_destination_verb:
-  - go
-  - goes
   nonpersonal_actor_anaphor:
   - it
   - its
@@ -244,14 +236,8 @@ members:
   - into
   recipient_receipt_preposition:
   - to
-  remainder_state_verb:
-  - remain
-  - remains
-  - remained
   residual_complement_link:
   - with
-  mean_report_preposition:
-  - on
   measured_outcome_predicate:
   - lose
   - lost

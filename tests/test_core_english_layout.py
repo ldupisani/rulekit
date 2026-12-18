@@ -30,7 +30,7 @@ def test_category_memberships_and_compatibility_live_with_definitions():
             assert category not in owners, category
             owners[category] = path
     for path, document in documents.items():
-        for section in ("members", "attribute_compatibility", "modifier_host_compatibility",
+        for section in ("members", "attribute_compatibility",
                         "adverb_verb_compatibility", "measure_holder_compatibility",
                         "partitive_measure_compatibility"):
             for category in document.get(section, {}):
@@ -38,7 +38,7 @@ def test_category_memberships_and_compatibility_live_with_definitions():
                 assert path == expected, (section, category, path, expected)
         if document.get("attrs"):
             if path != ROOT / "categories" / "attributes.yaml":
-                classified = {word for words in document.get("members", {}).values() for word in words}
+                classified = {word.partition("#")[0] for words in document.get("members", {}).values() for word in words}
                 assert set(document["attrs"]) <= classified, (path, set(document["attrs"]) - classified)
 
 
@@ -49,6 +49,8 @@ def test_noun_categories_do_not_repeat_a_lemma_and_its_declared_plural():
         for category, words in document.get("members", {}).items():
             if registry.root_sense(category) != "noun":
                 continue
+            bases = {word.partition("#")[0] for word in words}
             for word in words:
-                lemma = registry.plural_to_singular.get(word, word)
-                assert lemma == word or lemma not in words, (path, category, word, lemma)
+                base = word.partition("#")[0]
+                lemma = registry.plural_to_singular.get(base, base)
+                assert lemma == base or lemma not in bases, (path, category, word, lemma)

@@ -20,7 +20,7 @@ templates:
         of producing or acquiring the destination.
       match:
         sentence:
-          - {slot: dummy, cat: journey_expletive, at_start: true}
+          - {slot: dummy, cat: expletive_pronoun, at_start: true}
           - {slot: took, cat: duration_verb}
           - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true}
           - {slot: span, cat: travel_duration_measure, counted: true, value_positive: true}
@@ -203,7 +203,7 @@ asks:
           - {slot: total, cat: group_total_marker}
         - {slot: aux, type: auxiliary}
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true}
-        - {slot: take, cat: journey_duration_ask_verb, bare_form: true}
+        - {slot: take, cat: elapsed_duration_verb, bare_form: true}
         - {slot: infinitive, cat: infinitival_marker}
         - {slot: goal, cat: journey_goal_verb, bare_form: true}
         - {lit: to}
@@ -228,7 +228,7 @@ asks:
         - &aux {slot: aux, cat: singular_auxiliary}
         - &traveller {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true}
         - {slot: mode, cat: journey_activity_verb, bare_form: true}
-        - {slot: prep, cat: destination_preposition}
+        - {slot: prep, cat: locative_goal_preposition}
         - &end {lit: '?', consume_skipped: true}
     where: [{number_compatible: [who, aux]}]
     satisfies: {mode: [subject], prep: [object]}

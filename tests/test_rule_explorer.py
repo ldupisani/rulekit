@@ -253,8 +253,11 @@ members:
   perch_marker: [beside]
 attribute_compatibility:
   perch_marker: [wren_kind]
-modifier_attachment_compatibility:
-  - {preposition_category: perch_marker, object_category: wren_kind, host_category: container_form}
+adposition_roles:
+  nominal-perch:
+    preposition_category: perch_marker
+    object_category: wren_kind
+    host_category: container_form
 """)
     (pack / "agreement-rules.yaml").write_text("""\
 format: rulekit/rules@1
@@ -585,17 +588,18 @@ def test_word_graph_preserves_membership_dag_exclusions_and_confirmed_status(cat
 
 
 def test_category_and_rule_graphs_handle_ternary_frames_contrast_and_overflows(agreement_catalog):
-    # Category root with contrast & compatibility enabled surfaces ternary frame node cleanly.
+    # Category root with contrast & semantic_roles enabled surfaces ternary frame node cleanly.
     cat_graph = agreement_catalog.graph(
         "category", "container_form",
-        edge_families=["membership", "taxonomy", "contrast", "compatibility", "rule_focused"],
+        edge_families=["membership", "taxonomy", "contrast", "semantic_roles", "rule_focused"],
     )
     nodes = {n["id"]: n for n in cat_graph["nodes"]}
     assert "cat:person_kind" in nodes
     assert any(e["kind"] == "disjoint" for e in cat_graph["edges"])
     frames = [n for n in cat_graph["nodes"] if n["kind"] == "frame"]
     assert len(frames) == 1
-    assert frames[0]["meta"]["frame_kind"] == "modifier_attachment_compatibility"
+    assert frames[0]["meta"]["frame_kind"] == "adposition_role"
+    assert frames[0]["meta"]["role"] == "nominal-perch"
     frame_spokes = [e for e in cat_graph["edges"] if e["target_id"] == frames[0]["id"] or e["source_id"] == frames[0]["id"]]
     assert {e["label"] for e in frame_spokes} == {"preposition", "object", "host"}
 

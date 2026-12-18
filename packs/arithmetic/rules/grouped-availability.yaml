@@ -298,7 +298,7 @@ asks:
       cat: check_in_verb
       past_participle: true
     - slot: entry
-      cat: check_in_particle
+      cat: entry_particle
     - lit: '?'
       consume_skipped: true
   resolves:

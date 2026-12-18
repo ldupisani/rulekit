@@ -10,6 +10,7 @@ categories:
     parent: noun
   event_result_participle:
     parent: verb
+    surface_only: true
   event_effect_noun:
     parent: noun
   projected_result_verb:

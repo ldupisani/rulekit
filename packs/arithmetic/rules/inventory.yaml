@@ -193,7 +193,7 @@ asks:
     - {slot: item, cat: ownable_quantity_object, number: plural, uncounted: true,
       bare: true}
     - {lit: that}
-    - {slot: remaining, cat: inventory_remainder_verb, finite_form: true}
+    - {slot: remaining, cat: resource_remnant_verb, finite_form: true}
     - {lit: in}
     - {slot: place, cat: quantity_interior_location, referential: true, bare:
         true}

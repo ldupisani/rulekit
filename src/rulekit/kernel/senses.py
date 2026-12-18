@@ -219,6 +219,21 @@ def annotate_senses(reading: Reading, reg: Registry) -> Reading:
                 changes["lemma"] = reg.verb_lemmas.get(fold, fold)
             else:
                 changes["lemma"] = singular if singular != fold else fold
+            subs = reg.word_sub_senses.get(fold)
+            if subs:
+                allowed_senses = set(changes["senses"])
+                active_subs = [
+                    sub
+                    for sub in subs
+                    if (
+                        (sub_def := reg.word_sub_sense_defs.get((fold, sub))) is None
+                        or sub_def.base_sense in allowed_senses
+                    )
+                ]
+                if active_subs:
+                    changes["sub_senses"] = active_subs
+                    if len(active_subs) == 1:
+                        changes["sub_sense"] = active_subs[0]
             reading.record("annotate-sense", unit, changes, f"lexicon entry {fold!r}")
             continue
 
@@ -241,4 +256,153 @@ def annotate_senses(reading: Reading, reg: Registry) -> Reading:
 
         reading.record("annotate-sense", unit, {"unknown": True, "senses": []},
                        f"{surface!r} is not in the lexicon")
+    return reading
+
+
+def disambiguate_sub_senses(reading: Reading, reg: Registry) -> Reading:
+    """Narrow active same-POS lexical sub-senses from morphosyntax, partitives, and verb frames.
+
+    Purely data-driven: consults only declared SubSenseDef countability,
+    partitive_measure_compatibility, and verb selectional_roles. Never rejects
+    a reading or guesses when rival frames disagree.
+    """
+    if not reg.word_sub_senses:
+        return reading
+
+    def _narrow(unit, kept: list[str], reason: str) -> None:
+        current = unit.sub_senses()
+        ordered = [s for s in current if s in kept]
+        if not ordered or len(ordered) >= len(current):
+            return
+        changes: dict = {"sub_senses": ordered}
+        if len(ordered) == 1:
+            changes["sub_sense"] = ordered[0]
+        reading.record("select-sub-sense", unit, changes, reason)
+
+    units = reading.units
+
+    # Pass A: morphosyntactic countability (count vs. bare singular mass).
+    for index, unit in enumerate(units):
+        subs = unit.sub_senses()
+        if len(subs) <= 1 or unit.sense() != "noun":
+            continue
+        lemma = unit.features.get("lemma", unit.features.get("fold", ""))
+        defs = {sub: reg.word_sub_sense_defs.get((lemma, sub)) for sub in subs}
+        countabilities = {sub: (d.countability if d is not None else None) for sub, d in defs.items()}
+        prev = _previous_word_unit(reading, unit)
+        prev_fold = prev.features.get("fold", "") if prev is not None else ""
+        prev_sense = prev.sense() if prev is not None else None
+        prev_indef = prev is not None and reg.word_in_category(prev_fold, "indefinite_article")
+        prev_det = (
+            prev_sense in {"article", "quantifier", "determiner"}
+            or (prev is not None and reg.word_in_category(prev_fold, "possessive_determiner"))
+            or (prev is not None and reg.word_in_category(prev_fold, "demonstrative"))
+        )
+        fold = unit.features.get("fold", "")
+        is_overt_plural = unit.features.get("number") == "plural" and fold != lemma
+        is_counted = (
+            unit.features.get("value_kind") == "count"
+            or is_overt_plural
+            or prev_indef
+        )
+        if is_counted:
+            non_mass = [s for s in subs if countabilities[s] != "mass"]
+            if non_mass and len(non_mass) < len(subs):
+                _narrow(unit, non_mass, "count syntax excludes mass-only sub-sense")
+        elif (
+            not is_overt_plural
+            and unit.features.get("value_kind") != "count"
+            and not unit.features.get("owner")
+            and not unit.features.get("label")
+            and not prev_det
+        ):
+            mass_subs = [s for s in subs if countabilities[s] == "mass"]
+            count_subs = [s for s in subs if countabilities[s] == "count"]
+            if mass_subs and count_subs:
+                _narrow(unit, mass_subs, "bare singular syntax selects mass sub-sense")
+
+    # Pass B: partitive MEASURE of [article] SUBSTANCE compatibility.
+    for index, unit in enumerate(units):
+        if unit.sense() != "noun" or index + 2 >= len(units):
+            continue
+        prep = units[index + 1]
+        if not reg.word_in_category(prep.features.get("fold", ""), "partitive"):
+            continue
+        target_idx = index + 2
+        if units[target_idx].sense() == "article" and target_idx + 1 < len(units):
+            target_idx += 1
+        subst = units[target_idx]
+        if subst.sense() != "noun":
+            continue
+        m_subs = unit.sub_senses()
+        s_subs = subst.sub_senses()
+        if len(m_subs) <= 1 and len(s_subs) <= 1:
+            continue
+        m_lemma = unit.features.get("lemma", unit.features.get("fold", ""))
+        s_lemma = subst.features.get("lemma", subst.features.get("fold", ""))
+        m_opts: list[str | None] = list(m_subs) if m_subs else [None]
+        s_opts: list[str | None] = list(s_subs) if s_subs else [None]
+        valid = [
+            (ms, ss)
+            for ms in m_opts
+            for ss in s_opts
+            if reg.partitive_applies_to(
+                m_lemma, s_lemma, measure_sub_sense=ms, substance_sub_sense=ss
+            )
+        ]
+        if not valid:
+            continue
+        if len(m_subs) > 1:
+            kept_m = [ms for ms in m_subs if any(v[0] == ms for v in valid)]
+            _narrow(unit, kept_m, f"partitive complement {subst.surface!r} selects measure sub-sense")
+        if len(s_subs) > 1:
+            kept_s = [ss for ss in s_subs if any(v[1] == ss for v in valid)]
+            _narrow(subst, kept_s, f"partitive measure {unit.surface!r} selects substance sub-sense")
+
+    # Pass C: bound verb selectional_roles (actor for subject, theme/amount for object).
+    # Prefer default (non-explicit) frames first; fall back to explicit-only frames
+    # only when no default frame narrows. Broad frames that accept all active
+    # sub-senses do not contradict a more specific narrowing frame.
+    for unit in units:
+        if unit.sense() != "verb":
+            continue
+        surface = unit.features.get("fold", unit.surface.casefold())
+        lemma = unit.features.get("lemma", surface)
+        default_frames = reg.selectional_frames(surface) or (
+            reg.selectional_frames(lemma) if lemma != surface else ()
+        )
+        all_frames = reg.all_selectional_frames(surface) or (
+            reg.all_selectional_frames(lemma) if lemma != surface else ()
+        )
+        if not default_frames and not all_frames:
+            continue
+        for ob in unit.obligations():
+            if not ob.met or ob.target is None or not hasattr(ob.target, "sub_senses"):
+                continue
+            target = ob.target
+            t_subs = target.sub_senses()
+            if len(t_subs) <= 1:
+                continue
+            role_names = ("actor",) if ob.need == "subject" else ("theme", "amount") if ob.need in ("dobj", "object") else ()
+            if not role_names:
+                continue
+            for frame_pool in (default_frames, all_frames):
+                narrowed_sets: list[tuple[str, ...]] = []
+                for _cat, frame in frame_pool:
+                    for rname in role_names:
+                        role_cat = frame.get(rname)
+                        if role_cat is None:
+                            continue
+                        matched = reg.unit_matching_sub_senses(target, role_cat, t_subs)
+                        if matched and len(matched) < len(t_subs):
+                            narrowed_sets.append(matched)
+                if narrowed_sets:
+                    if len(set(narrowed_sets)) == 1:
+                        _narrow(
+                            target,
+                            list(narrowed_sets[0]),
+                            f"verb {unit.surface!r} selectional frame narrows {ob.need} sub-sense",
+                        )
+                    break
+
     return reading

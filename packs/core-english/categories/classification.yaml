@@ -51,8 +51,6 @@ categories:
     parent: threshold_operator
     attrs: {threshold_direction: 1}
   inclusive_boundary_marker: {parent: conjunction}
-  assessment_receipt_verb:
-    parent: verb
   population_cohort:
     parent: numeric_index_head
     notes: An indexed collection identifies the population whose members are classified.
@@ -110,13 +108,6 @@ members:
   - above
   - over
   inclusive_boundary_marker: [or]
-  assessment_receipt_verb:
-  - get
-  - got
-  - gets
-  - receive
-  - received
-  - receives
   population_cohort:
   - batch
   rarity_attribute:

@@ -18,11 +18,16 @@ from ..data.registry import Registry
 from . import deixis
 from .answer import Answer
 from .facts import FactStore
-from .model import Quantity
+from .model import AccountEntry, Expenditure, Price, Quantity
 
 
 def _resolve_measure_against(
-    measure: str, candidates: set[str], reg: Registry, journal=None
+    measure: str,
+    candidates: set[str],
+    reg: Registry,
+    journal=None,
+    *,
+    measure_sub_senses: dict[str, set[str | None]] | None = None,
 ) -> str | None:
     """Resolve a measure word against a CANDIDATE set of in-play measures.
 
@@ -49,10 +54,18 @@ def _resolve_measure_against(
     categories = [c for c in categories if c in reg.interchangeable_categories]
     if not categories:
         return singular
-    present = sorted(
-        m for m in candidates
-        if any(reg.word_in_category(m, c) for c in categories)
-    )
+
+    def _candidate_in_categories(m: str) -> bool:
+        subs = measure_sub_senses.get(m) if measure_sub_senses is not None else None
+        if subs:
+            return any(
+                reg.word_in_category(m, c, sub_sense=sub)
+                for sub in subs
+                for c in categories
+            )
+        return any(reg.word_in_category(m, c) for c in categories)
+
+    present = sorted(m for m in candidates if _candidate_in_categories(m))
     # THE WEAKEST ORIGO OF ALL THE SITES: no sentence, no span, no entity — an empty
     # Origo(), because "which measure does this ask mean?" is asked from nowhere at all.
     # Note the site is TRI-STATE, and only this branch is a deictic resolution: zero
@@ -68,6 +81,25 @@ def _resolve_measure_against(
         source="answer/resolve-measure",
     )
     if winner is not None:
+        # If the unique candidate is a cross-domain homonym whose stored facts
+        # never committed to a sub-sense within the asked interchangeable
+        # category (e.g. bare "Sam has 3 pounds." asked "How much money?"),
+        # refuse to guess across domains.
+        if measure_sub_senses is not None:
+            all_subs = reg.word_sub_senses.get(winner.key, ())
+            if len(all_subs) > 1:
+                observed = measure_sub_senses.get(winner.key, set())
+                has_out_of_cat = any(
+                    not any(reg.word_in_category(winner.key, c, sub_sense=sub) for c in categories)
+                    for sub in all_subs
+                )
+                has_committed_in_cat = any(
+                    sub is not None
+                    and any(reg.word_in_category(winner.key, c, sub_sense=sub) for c in categories)
+                    for sub in observed
+                )
+                if has_out_of_cat and not has_committed_in_cat:
+                    return None
         return winner.key
     if present:
         return None  # mixed measures of the category — ambiguous
@@ -79,8 +111,25 @@ def _resolve_measure(
 ) -> str | None:
     """Resolve the ask's measure word against the FACTS (see
     `_resolve_measure_against` for the category-fallback rules)."""
-    in_store = {q.measure for q in store.by_kind(Quantity)}
-    return _resolve_measure_against(measure, in_store, reg, journal=journal)
+    quantities = store.by_kind(Quantity)
+    in_store = {q.measure for q in quantities}
+    sub_senses: dict[str, set[str | None]] = {}
+    for q in quantities:
+        sub_senses.setdefault(q.measure, set()).add(q.measure_sub_sense)
+    # Monetary facts (prices, expenditures, account entries) provide document-level
+    # currency context when a homonymous unit (e.g. "pounds") is held alongside purchases.
+    if (
+        store.by_kind(Price)
+        or store.by_kind(Expenditure)
+        or store.by_kind(AccountEntry)
+    ):
+        for m in in_store:
+            curr_subs = reg.matching_sub_senses(m, "currency")
+            if len(curr_subs) == 1 and None in sub_senses.get(m, ()):
+                sub_senses[m].add(curr_subs[0])
+    return _resolve_measure_against(
+        measure, in_store, reg, journal=journal, measure_sub_senses=sub_senses
+    )
 
 
 def _resolve_category_measure(
@@ -158,11 +207,14 @@ def _resolve_dimension_measure(
     cannot make its dimension ambiguous; aggregate callers retain the global
     fact scope. Every other ask keeps calling `_resolve_measure` unchanged
     (the shared-function blast-radius HANDOFF invariant)."""
-    in_store = {
-        q.measure
-        for q in store.by_kind(Quantity)
+    scoped_quantities = [
+        q for q in store.by_kind(Quantity)
         if entities is None or q.entity in entities
-    }
+    ]
+    in_store = {q.measure for q in scoped_quantities}
+    sub_senses: dict[str, set[str | None]] = {}
+    for q in scoped_quantities:
+        sub_senses.setdefault(q.measure, set()).add(q.measure_sub_sense)
     if measure in reg.dimension_categories:
         families = [measure]
     else:
@@ -183,7 +235,11 @@ def _resolve_dimension_measure(
             deixis.Referent(dimension=deixis.DISCOURSE, key=m)
             for m in sorted(
                 m for m in in_store
-                if any(reg.word_in_category(m, f) for f in families)
+                if any(
+                    reg.word_in_category(m, f, sub_sense=sub)
+                    for sub in sub_senses.get(m, {None})
+                    for f in families
+                )
             )
         ],
         deixis.Origo(),

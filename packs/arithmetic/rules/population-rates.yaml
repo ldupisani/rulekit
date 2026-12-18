@@ -17,7 +17,7 @@ rules:
       sentence:
         - {slot: fraction, type: fraction, fraction_within_whole: true}
         - {lit: of}
-        - {slot: population, cat: rate_population, uncounted: true, number: plural}
+        - {slot: population, cat: allocation_recipient, uncounted: true, number: plural}
         - {slot: receive, cat: periodic_income_verb, finite_form: true}
         - {slot: average, cat: mean_aggregate}
         - {lit: of}
@@ -40,7 +40,7 @@ rules:
       sentence:
         - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
         - {slot: observe, cat: population_observation_verb, finite_form: true}
-        - {slot: population, cat: rate_population, counted: true}
+        - {slot: population, cat: allocation_recipient, counted: true}
         - {lit: '.', consume_skipped: true}
     consumes: [observe, population]
     emits:
@@ -60,7 +60,7 @@ templates:
         sentence:
           - {slot: fraction, type: fraction, fraction_within_whole: true, at_start: true}
           - {lit: of}
-          - {slot: population, cat: rate_population, counted: true, value_positive: true}
+          - {slot: population, cat: allocation_recipient, counted: true, value_positive: true}
           - {slot: receive, cat: periodic_income_verb, finite_form: true}
           - {lit: [a, an], consume_skipped: true}
           - {slot: average, cat: mean_aggregate}
@@ -125,7 +125,7 @@ templates:
       specification:
         - {lit: the, consume_skipped: true}
         - {slot: average, cat: mean_aggregate}
-        - opt: [{slot: frequency, cat: periodic_statistic_frequency}]
+        - opt: [{slot: frequency, cat: daily_frequency_adverb}]
         - {slot: attribute, cat: periodic_rate_attribute, uncounted: true, bare: true}
       consumed: [average]
       disambiguation: [average, frequency]
@@ -169,7 +169,7 @@ templates:
             money: [mass_currency_noun]
       population_frame:
         - opt: [{lit: the, consume_skipped: true}]
-        - {slot: population, cat: rate_population, counted: true}
+        - {slot: population, cat: allocation_recipient, counted: true}
       period_frame:
         - opt: [{lit: in, blocks_skipped: article}]
         - {lit: [a, an], consume_skipped: true, blocks_skipped: article}
@@ -221,7 +221,7 @@ variants:
     template: complementary-population-rate
     arguments:
       subject:
-      - {slot: population, cat: rate_population, number: plural, uncounted: true, qualified: true,
+      - {slot: population, cat: allocation_recipient, number: plural, uncounted: true, qualified: true,
          qualifier_cat: remaining_partition_attribute, at_start: true}
       population: '{population}'
       agreement: [population, receive]
@@ -315,7 +315,7 @@ ask_variants:
     arguments:
       population_frame: &population_plural_reference
         - {lit: [the, these, those], consume_skipped: true}
-        - {slot: population, cat: rate_population, uncounted: true, number: plural, referential: true, generation_bare_reference: true}
+        - {slot: population, cat: allocation_recipient, uncounted: true, number: plural, referential: true, generation_bare_reference: true}
   - id: ask/population-total-periodic-amount-rate-reference
     template: population-total-periodic
     arguments:

@@ -303,7 +303,7 @@ templates:
           - slot: among
             cat: allocation_distribution_preposition
           - slot: self
-            cat: reflexive_group_pronoun
+            cat: plural_reflexive_reference
         - lit: '?'
           consume_skipped: true
       resolves:

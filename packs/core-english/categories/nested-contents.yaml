@@ -21,8 +21,6 @@ categories:
     notes: Actual container contents or packing requirements in a nested collection.
   content_holding_verb:
     parent: nested_container_relation_verb
-  reflexive_group_pronoun:
-    parent: pronoun
 members:
   physical_collection_verb: [collect, collects, collected, receive, receives, received]
   nested_container_relation_verb: [take, takes, took]
@@ -45,8 +43,6 @@ members:
   - having
   - contains
   - contain
-  reflexive_group_pronoun:
-  - themselves
 partitive_measure_compatibility:
   nested_content_container:
   - transferable_quantity_object

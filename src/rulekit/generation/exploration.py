@@ -533,7 +533,7 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
 
         reg = project.registry
         attr_compat_keys = set(reg.attribute_compatibility)
-        mod_host_keys = set(reg.modifier_host_compatibility)
+        mod_host_keys = set(reg.nominal_host_boundaries)
 
         def _word_ancestors(identity: str) -> set[str]:
             return {
@@ -657,7 +657,7 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
         mod_allowed_cats = [
             {
                 mc
-                for mc, hcs in reg.modifier_host_compatibility.items()
+                for mc, hcs in reg.nominal_host_boundaries.items()
                 if any(
                     hc in modifier_host_ancestors.get(compat.host, set())
                     for hc in hcs

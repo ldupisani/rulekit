@@ -207,7 +207,7 @@ variants:
   arguments:
     clock_phrase: &at_clock_reading
     - {lit: when, consume_skipped: true}
-    - {slot: it, cat: impersonal_subject_pronoun}
+    - {slot: it, cat: expletive_pronoun}
     - {slot: clocked, cat: clock_indication_verb, finite_form: true}
     - {slot: clock, type: number}
     - opt:
@@ -220,7 +220,7 @@ variants:
     - {slot: she, cat: clause_subject_personal_pronoun}
     - {slot: be, cat: copula, finite_form: true}
     - {slot: studying, cat: study_activity, present_participle: true}
-    - {slot: source, cat: relative_source_preposition}
+    - {slot: source, cat: locative_source_preposition}
     references: {she: who}
     study_slots: [she, be, studying]
     study_senses: [she, be, studying]

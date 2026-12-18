@@ -170,7 +170,7 @@ asks:
       - {lit: of, consume_skipped: true}
       - {slot: collection, cat: processed_collection, uncounted: true}
     - {lit: will, consume_skipped: true}
-    - {slot: it, cat: impersonal_subject_pronoun}
+    - {slot: it, cat: expletive_pronoun}
     - {slot: take, cat: elapsed_duration_verb, bare_form: true}
     - {lit: to, consume_skipped: true}
     - {slot: act, cat: batch_processing_action, bare_form: true}

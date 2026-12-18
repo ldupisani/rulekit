@@ -40,10 +40,6 @@ categories:
     parent: duration_measure
     attrs:
       calendar_months: 1
-  retrospective_period_marker:
-    parent: preposition
-  retrospective_window_preposition:
-    parent: preposition
   recurring_quantity_verb:
     parent: verb
   daily_frequency_attribute:
@@ -60,6 +56,7 @@ categories:
     parent: verb
   singular_present_saving_action:
     parent: saving_action
+    surface_only: true
     notes: Third-person singular present form ('saves') incompatible with plural or coordinated subjects.
   decision_action:
     parent: verb
@@ -98,6 +95,7 @@ categories:
     notes: Deictic relative period modifiers ('last', 'next') idiomatic without a definite article ('last week', 'next month').
   past_tense_clause_verb:
     parent: verb
+    surface_only: true
     notes: Past-tense verb forms used with `same_category_membership` to enforce tense consistency across paired clauses.
   reporting_period_unit:
     parent: duration_measure
@@ -141,12 +139,6 @@ members:
   - week
   clock_hour_unit:
   - hour
-  retrospective_period_marker:
-  - before
-  retrospective_window_preposition:
-  - in
-  - over
-  - during
   recurring_quantity_verb:
   - borrow
   - borrows

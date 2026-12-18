@@ -17,14 +17,11 @@ categories:
     parent: possessive
   text_length_comparative:
     parent: comparative
-  text_cardinality_state:
-    parent: verb
 members:
   complete_personal_name: [full name]
   hypothetical_result_modal: [would]
   possessive_clitic: ["'s"]
   simple_textual_attribute: [first name, last name, nickname, surname]
-  text_cardinality_state: [contain, contained, contains, had, has, have]
   text_extent_noun: [length]
   text_length_comparative: [longer, shorter]
   text_letter_measure: [letter]

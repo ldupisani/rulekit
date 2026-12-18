@@ -24,7 +24,7 @@ asks:
     - opt: [{slot: prep, cat: spatial_preposition}]
     - *day
     - *end
-  generation: {slot_categories: {day: [past_day_marker, current_day_marker], prep: [spatial_source_preposition, destination_preposition]}}
+  generation: {slot_categories: {day: [past_day_marker, current_day_marker], prep: [spatial_source_preposition, locative_goal_preposition]}}
   satisfies: {action: [subject], prep: [object]}
   resolves: {consumer: event-reference, field: place, mode: motion, actor: '{actor}', verb: '{action}', prep: '{prep.optional}', day: '{day.optional}'}
 - id: ask/when-motion

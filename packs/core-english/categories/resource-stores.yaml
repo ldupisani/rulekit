@@ -13,14 +13,13 @@ categories:
   resource_theft_verb:
     parent: resource_loss_verb
     selectional_roles: {actor: living_agent}
-  nonfinite_resource_loss_form: {parent: verb}
+  nonfinite_resource_loss_form: {parent: verb, surface_only: true}
   resource_loss_state_verb: {parent: resource_loss_verb}
   resource_store_location_preposition: {parent: preposition}
   resource_store_transfer_preposition: {parent: preposition}
   resource_access_noun: {parent: noun}
   access_transition_verb: {parent: verb}
   service_task_noun: {parent: noun}
-  resource_work_context_verb: {parent: verb}
 members:
   resource_store: [account, wallet, purse, piggy bank]
   reserve_fund: [savings]
@@ -37,7 +36,6 @@ members:
   resource_access_noun: [ahold]
   access_transition_verb: [get, gets, got]
   service_task_noun: [job, chore]
-  resource_work_context_verb: [work, working, worked]
 context_synonyms:
   financial_reserve_destination:
     gate: resource_store

@@ -1675,15 +1675,15 @@ def _explain_candidate(
                 nominal_name = predicate.modifier_host_compatible.nominal_host
                 nominal_units = _slot_units(slots.get(nominal_name)) if nominal_name else ()
                 if nominal_units:
-                    for pair in project.registry.modifier_host_compatibility_pairs(
+                    for role in project.registry.nominal_host_role_names(
                         modifier, _unit_lemma(nominal_units[0], project.registry)
                     ):
-                        where_sources.append(project.source_index.modifier_host_compatibility.get(pair))
-                for pair in project.registry.modifier_host_compatibility_pairs(
+                        where_sources.append(project.source_index.adposition_roles.get(role))
+                for role in project.registry.nominal_host_role_names(
                     modifier, host
                 ):
                     where_sources.append(
-                        project.source_index.modifier_host_compatibility.get(pair)
+                        project.source_index.adposition_roles.get(role)
                     )
                 if object_units:
                     object_ = _unit_lemma(object_units[0], project.registry)
@@ -1691,13 +1691,11 @@ def _explain_candidate(
                         for role in project.registry.matching_adposition_roles(
                                 modifier, object_, host_units[0].surface.casefold()):
                             where_sources.append(project.source_index.adposition_roles.get(role))
-                    for frame in project.registry.modifier_attachment_frames(
+                    for role in project.registry.nominal_attachment_role_names(
                         modifier, object_
                     ):
                         where_sources.append(
-                            project.source_index.modifier_attachment_compatibility.get(
-                                frame
-                            )
+                            project.source_index.adposition_roles.get(role)
                         )
         if (
             target is not None

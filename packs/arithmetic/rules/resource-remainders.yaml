@@ -44,7 +44,7 @@ rules:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true, at_start: true}
         - {slot: receipt, cat: resource_receipt_verb, finite_form: true}
         - {slot: amount, cat: currency_unit, counted: true}
-        - {slot: working, cat: resource_work_context_verb, present_participle: true}
+        - {slot: working, cat: scheduled_activity_verb, present_participle: true}
         - {slot: tasks, cat: service_task_noun, uncounted: true, referential: true}
         - opt:
             - {lit: around}

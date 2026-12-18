@@ -49,7 +49,6 @@ categories:
     notes: Physical items or documents that can require physical supplies or containers (excludes abstract information units).
   per_item_plan_resource: {parent: noun, includes: [inventory_item, per_document_resource]}
   document_resource_application: {parent: verb}
-  distributive_plan_reference: {parent: pronoun}
   document_purpose_object: {parent: noun}
   document_delivery_qualifier: {parent: adjective}
   bill_service_descriptor: {parent: noun}
@@ -84,6 +83,7 @@ categories:
     parent: noun
   passive_cash_receipt_verb:
     parent: verb
+    surface_only: true
   supplemental_amount_attribute:
     parent: adjective
   transaction_performance_verb:
@@ -113,7 +113,6 @@ members:
   document_dispatch_verb: [mail, send, sent, sends]
   per_document_resource: [stamp, label]
   document_resource_application: [put, place, placed]
-  distributive_plan_reference: [everything]
   document_purpose_object: [gift, present]
   document_delivery_qualifier: [mail-in]
   bill_service_descriptor: [water]

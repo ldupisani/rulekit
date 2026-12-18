@@ -76,7 +76,13 @@ a literal. When several words express the same relation, check the existing
 categories even for short function words.
 
 If replacing a word or phrase preserves the evidence, put the alternatives
-in the vocabulary and match their shared category. Treat a run of literals
+in the vocabulary and match their shared category. For closed-class function
+words (`in`, `on`, `at`, `from`, `to`, `with`, `of`, `it`, `for`, `before`),
+reuse **one canonical grammatical category per distinct syntactic or semantic
+role** (for example, `partitive` for `of`, `expletive_pronoun` for expletive
+`it`, `infinitival_marker` for infinitival `to`, `locative_goal_preposition`
+for spatial-goal `to`) instead of minting rule-named duplicate 1-word aliases
+or duplicating the same role across categories. Treat a run of literals
 expressing an idiom as a review flag. For example, “take home” can express
 retention in a proceeds question. The lexicon can identify the complete
 phrase and the same rule can accept “keep” or “retain”. When a word also

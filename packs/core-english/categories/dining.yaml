@@ -29,7 +29,8 @@ categories:
   food:
     parent: material_resource
     includes:
-    - edible_quantity_object
+    - inanimate_edible_object
+    - culinary_animal_food
 members:
   regional_origin: [turkish]
   dining_account_participation_action: [eat, eats, ate]
@@ -66,7 +67,7 @@ members:
   - bacon
   - beef
   - butter
-  - chicken
+  - chicken#food
   - flour
   - milk
   - pork

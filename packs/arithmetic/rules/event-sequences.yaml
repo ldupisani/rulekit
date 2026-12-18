@@ -379,7 +379,7 @@ templates:
         - slot: future
           cat: future_modal
         - slot: make
-          cat: specification_production_verb
+          cat: component_production_verb
           bare_form: true
         - slot: foundation
           cat: stability_component

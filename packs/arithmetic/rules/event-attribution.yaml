@@ -50,7 +50,7 @@ asks:
       - {lit: of}
     - {slot: subject, type: noun, uncounted: true}
     - opt:
-      - {slot: holder_marker, cat: event_holder_preposition}
+      - {slot: holder_marker, cat: resource_store_transfer_preposition}
       - {slot: holder, cat: volumetric_container, uncounted: true}
     - {lit: '?', consume_skipped: true}
   resolves: {consumer: event-attribution, role: actor, predicate: '{action}', subject: '{subject}', holder: '{holder.optional}', holder_marker: '{holder_marker.optional}'}

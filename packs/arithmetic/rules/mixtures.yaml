@@ -140,7 +140,7 @@ templates:
         uncounted: true
       tail:
       - slot: remain
-        cat: inventory_remainder_verb
+        cat: resource_remnant_verb
         finite_form: true
       - lit: in
       - slot: source
@@ -862,7 +862,7 @@ ask_variants:
   arguments:
     result:
     - {lit: will}
-    - {slot: remain, cat: inventory_remainder_verb, bare_form: true}
+    - {slot: remain, cat: resource_remnant_verb, bare_form: true}
     holder: ''
 - id: ask/mixture-component-volume
   template: mixture-volume-ask
@@ -896,7 +896,7 @@ ask_variants:
     - {slot: component, cat: mixture_component, uncounted: true}
     result:
     - {lit: will}
-    - {slot: remain, cat: inventory_remainder_verb, bare_form: true}
+    - {slot: remain, cat: resource_remnant_verb, bare_form: true}
     holder: ''
     target: ''
 - id: ask/mixture-much-component-volume
@@ -941,7 +941,7 @@ ask_variants:
     - {slot: unit, cat: mixture_measure, uncounted: true}
     result:
     - {lit: will}
-    - {slot: remain, cat: inventory_remainder_verb, bare_form: true}
+    - {slot: remain, cat: resource_remnant_verb, bare_form: true}
     holder: ''
 - id: ask/mixture-much-unit-component-volume
   template: mixture-volume-ask
@@ -985,7 +985,7 @@ ask_variants:
     - {slot: component, cat: mixture_component, uncounted: true}
     result:
     - {lit: will}
-    - {slot: remain, cat: inventory_remainder_verb, bare_form: true}
+    - {slot: remain, cat: resource_remnant_verb, bare_form: true}
     holder: ''
     target: ''
 - id: ask/mixture-volume-component-volume
@@ -1032,7 +1032,7 @@ ask_variants:
   arguments:
     result:
     - {lit: will}
-    - {slot: remain, cat: inventory_remainder_verb, bare_form: true}
+    - {slot: remain, cat: resource_remnant_verb, bare_form: true}
     holder: ''
     ending:
     - opt:
@@ -1082,7 +1082,7 @@ ask_variants:
     - {slot: component, cat: mixture_component, uncounted: true}
     result:
     - {lit: will}
-    - {slot: remain, cat: inventory_remainder_verb, bare_form: true}
+    - {slot: remain, cat: resource_remnant_verb, bare_form: true}
     holder: ''
     target: ''
     ending:
@@ -1137,7 +1137,7 @@ ask_variants:
     - {slot: unit, cat: mixture_measure, uncounted: true}
     result:
     - {lit: will}
-    - {slot: remain, cat: inventory_remainder_verb, bare_form: true}
+    - {slot: remain, cat: resource_remnant_verb, bare_form: true}
     holder: ''
     ending:
     - opt:
@@ -1190,7 +1190,7 @@ ask_variants:
     - {slot: component, cat: mixture_component, uncounted: true}
     result:
     - {lit: will}
-    - {slot: remain, cat: inventory_remainder_verb, bare_form: true}
+    - {slot: remain, cat: resource_remnant_verb, bare_form: true}
     holder: ''
     target: ''
     ending:
@@ -1310,7 +1310,7 @@ ask_variants:
   arguments:
     result:
     - {lit: will}
-    - {slot: remain, cat: inventory_remainder_verb, bare_form: true}
+    - {slot: remain, cat: resource_remnant_verb, bare_form: true}
     holder: ''
 - id: ask/mixture-much-get-after-solvent-removal-explicit-retention
   template: mixture-explicit-recovery-ask
@@ -1342,7 +1342,7 @@ ask_variants:
     - {slot: component, cat: mixture_component, uncounted: true}
     result:
     - {lit: will}
-    - {slot: remain, cat: inventory_remainder_verb, bare_form: true}
+    - {slot: remain, cat: resource_remnant_verb, bare_form: true}
     holder: ''
     target: ''
 - id: ask/mixture-much-unit-get-after-solvent-removal-explicit-retention
@@ -1379,7 +1379,7 @@ ask_variants:
     - {slot: unit, cat: mixture_measure, uncounted: true}
     result:
     - {lit: will}
-    - {slot: remain, cat: inventory_remainder_verb, bare_form: true}
+    - {slot: remain, cat: resource_remnant_verb, bare_form: true}
     holder: ''
 - id: ask/mixture-volume-get-after-solvent-removal-explicit-retention
   template: mixture-explicit-recovery-ask
@@ -1414,7 +1414,7 @@ ask_variants:
     - {slot: component, cat: mixture_component, uncounted: true}
     result:
     - {lit: will}
-    - {slot: remain, cat: inventory_remainder_verb, bare_form: true}
+    - {slot: remain, cat: resource_remnant_verb, bare_form: true}
     holder: ''
     target: ''
 - id: ask/mixture-component-present-left-after-solvent-removal-explicit-retention

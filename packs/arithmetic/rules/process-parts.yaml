@@ -73,8 +73,8 @@ templates:
       description: An impersonal elapsed-time construction compares the next part with the immediately preceding part.
       match:
         sentence:
-          - {slot: it, cat: impersonal_subject_pronoun, at_start: true}
-          - {slot: take, cat: process_elapsed_predicate, finite_form: true}
+          - {slot: it, cat: expletive_pronoun, at_start: true}
+          - {slot: take, cat: elapsed_duration_verb, finite_form: true}
           - {slot: who, cat: singular_animate_object_pronoun}
           - {slot: factor, type: nonunit_multiplier}
           - {lit: as}
@@ -216,7 +216,7 @@ ask_variants:
             - {lit: in}
             - {slot: unit, cat: duration_measure, uncounted: true, number: plural, bare: true}
       predicate: &process_elapsed_duration_predicate
-        - {slot: take, cat: process_elapsed_predicate, bare_form: true}
+        - {slot: take, cat: elapsed_duration_verb, bare_form: true}
         - {lit: to}
         - {slot: finish, cat: task_completion_verb, bare_form: true}
       satisfaction: &process_elapsed_duration_satisfaction {take: [subject], finish: [subject]}

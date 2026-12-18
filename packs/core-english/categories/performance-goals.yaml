@@ -29,7 +29,6 @@ categories:
   observed_condition_adjective: {parent: adjective}
   weekday_temporal_preposition: {parent: progress_temporal_preposition}
   month_temporal_preposition: {parent: progress_temporal_preposition}
-  third_person_animate_subject_pronoun: {parent: clause_subject_personal_pronoun}
 members:
   goal_deficit_preposition: [short of]
   goal_deficit_adjective: [short]
@@ -37,7 +36,6 @@ members:
   observed_condition_adjective: [ill, sick]
   weekday_temporal_preposition: [on]
   month_temporal_preposition: [in, during]
-  third_person_animate_subject_pronoun: [he, she, they]
   performance_goal_noun: [goal, quota, target]
   performance_unit: [page, task, exercise]
   daily_goal_descriptor: [daily]

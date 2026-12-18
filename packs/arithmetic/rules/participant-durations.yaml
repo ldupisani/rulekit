@@ -36,7 +36,7 @@ rules:
     - {slot: act, cat: transitive_care_activity, bare_form: true}
     - {slot: owner, cat: third_person_animate_possessive_determiner}
     - {slot: target, cat: routine_target, uncounted: true}
-    - {slot: join, cat: routine_comparison_link}
+    - {slot: join, cat: population_partition_coordinator}
     - {slot: other, type: name}
     - {lit: can, consume_skipped: true}
     - {slot: action, cat: transitive_care_activity, bare_form: true}

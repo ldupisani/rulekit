@@ -120,6 +120,18 @@ class Unit:
         s = self.senses()
         return s[0] if len(s) == 1 else self.features.get("sense")
 
+    def sub_senses(self) -> list[str]:
+        """Active lexical sub-senses within the base POS, if any."""
+        return list(self.features.get("sub_senses", ()))
+
+    def sub_sense(self) -> str | None:
+        """The committed lexical sub-sense, or None when absent or unresolved."""
+        explicit = self.features.get("sub_sense")
+        if explicit is not None:
+            return explicit
+        subs = self.features.get("sub_senses", ())
+        return subs[0] if len(subs) == 1 else None
+
     def __repr__(self) -> str:  # pragma: no cover - debugging aid
         return f"Unit({self.uid}:{self.surface!r})"
 

@@ -336,7 +336,7 @@ rules:
       cat: discourse_subject_group_pronoun
       at_start: true
     - slot: act
-      cat: partition_output_verb
+      cat: component_production_verb
       finite_form: true
     - slot: amount
       cat: transaction_count_unit

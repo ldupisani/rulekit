@@ -203,7 +203,7 @@ variants:
     - {slot: link, cat: specification_adoption_preposition}
     - {slot: plan, cat: specification_noun, uncounted: true, referential: true}
     - {lit: that}
-    - {slot: cause, cat: specification_result_predicate, finite_form: true}
+    - {slot: cause, cat: consequence_verb, finite_form: true}
     - {lit: in}
     - {slot: recipient, cat: singular_animate_object_pronoun}
     form: {slot: change, cat: measured_amount_change_verb, present_participle: true}

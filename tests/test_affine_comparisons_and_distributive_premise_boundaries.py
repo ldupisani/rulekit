@@ -180,12 +180,14 @@ def test_review_boundaries_are_pack_declared() -> None:
             "arithmetic/group-total-leading-marker",
         }
     }
-    assert ("dir", "age_comparative") in exclusions[
-        "arithmetic/anchored-relation-elided-standard"
-    ]
-    assert ("dir", "age_comparative") in exclusions[
-        "arithmetic/anchored-relation-fully-elided"
-    ]
+    for rule_id in {
+        "arithmetic/anchored-relation-elided-standard",
+        "arithmetic/anchored-relation-fully-elided",
+    }:
+        dir_tok = next(
+            tok for tok in rules[rule_id].match["sentence"] if tok.slot == "dir"
+        )
+        assert dir_tok.cat == "quantity_delta"
     assert ("pp_prep", "quantity_surface_preposition") in exclusions[
         "arithmetic/times-as-much-elided-standard"
     ]

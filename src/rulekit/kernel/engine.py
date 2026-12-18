@@ -30,7 +30,7 @@ from .model import Fact, Obligation, Reading, Relation, Unit
 from .patterns import RuleMatchResult
 from .numbers import annotate_numbers
 from .obligations import attach_obligations, bind, disambiguate
-from .senses import annotate_senses
+from .senses import annotate_senses, disambiguate_sub_senses
 from .tokenize import split_sentences, tokenize
 
 # senses that mark a sentence as a question/task when they LEAD it, and that
@@ -91,6 +91,7 @@ def analyze(
     attach_obligations(reading, reg)
     condense(reading, reg)
     bind(reading, reg)
+    disambiguate_sub_senses(reading, reg)
     return reading
 
 
@@ -529,14 +530,13 @@ def _complete_declared_fact_clause(text: str, reg: Registry) -> bool:
     """A boundary needs a complete fact-emitting grammar on its stated side."""
     from .patterns import SKIPPABLE_SENSES, run_rules
 
-    independent = tuple(rule for rule in reg.rules if rule.independent_clause)
-    if not independent:
+    scoped = reg.independent_clause_registry
+    if not scoped.rules:
         return False
     reading = analyze(text.strip().rstrip(',;:.') + '.', reg, tracing=False)
     content = {u.uid for u in reading.units if u.sense() not in SKIPPABLE_SENSES}
     if not content:
         return False
-    scoped = replace(reg, rules=independent)
 
     def complete():
         return any(

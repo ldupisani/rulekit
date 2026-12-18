@@ -4,16 +4,17 @@ categories:
     parent: noun
   material_forming_verb:
     parent: verb
+    surface_only: true
   relative_extent_noun:
     parent: noun
   relative_extent_adjective:
     parent: adjective
-  recurring_event_source:
-    parent: noun
-    includes: [animal, intentional_agent, production_device]
   recurring_event_verb:
     parent: verb
-  feline_vocalization_verb: {parent: recurring_event_verb}
+  feline_vocalization_verb:
+    parent: recurring_event_verb
+    selectional_roles:
+      actor: feline_source
   feline_source: {parent: animal}
   recurring_event_count:
     parent: noun

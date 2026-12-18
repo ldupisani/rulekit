@@ -108,7 +108,7 @@ rules:
     - opt: [{slot: help, cat: revenue_purpose_support_verb, bare_form: true}]
     - {slot: fund, cat: revenue_purpose_verb, bare_form: true}
     - {slot: owner, cat: group_possessive_determiner}
-    - {slot: purpose, cat: revenue_purpose_noun, uncounted: true}
+    - {slot: purpose, cat: account_activity, uncounted: true}
     - {lit: '.', consume_skipped: true}
   consumes: [be, sell, help, fund]
   satisfies: {be: [subject], sell: [subject], help: [subject], fund: [subject], owner: [refers]}
@@ -183,7 +183,7 @@ rules:
   match:
     sentence:
     - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true, at_start: true}
-    - {slot: quote, cat: commercial_quote_verb, finite_form: true}
+    - {slot: quote, cat: service_tariff_verb, finite_form: true}
     - {slot: price0, cat: currency_unit, counted: true, value_positive: true}
     - {lit: for}
     - {slot: item0, cat: commercial_product, uncounted: true, referential: true}
@@ -206,7 +206,7 @@ rules:
   match:
     sentence:
     - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true, at_start: true}
-    - {slot: quote, cat: commercial_quote_verb, finite_form: true}
+    - {slot: quote, cat: service_tariff_verb, finite_form: true}
     - {slot: price0, cat: currency_unit, counted: true}
     - {lit: for}
     - {slot: item0, cat: commercial_product, uncounted: true}
@@ -246,7 +246,7 @@ asks:
     - {slot: earn, cat: wage_verb, bare_form: true}
     - opt:
       - {lit: for}
-      - {slot: purpose, cat: revenue_purpose_noun, uncounted: true, referential: true, class_only: true}
+      - {slot: purpose, cat: account_activity, uncounted: true, referential: true, class_only: true}
     - opt: [{lit: from}]
     - {slot: sell, cat: sale_activity_verb, present_participle: true}
     - {slot: product, cat: commercial_product, uncounted: true, number: plural, class_only: true}
@@ -264,7 +264,7 @@ asks:
     - {lit: much}
     - {slot: cop, cat: copula}
     - {slot: owner, cat: possessive_determiner}
-    - {slot: sales, cat: sale_revenue_noun, possessed: true, uncounted: true}
+    - {slot: sales, cat: completed_sale, possessed: true, uncounted: true}
     - {lit: for}
     - {lit: this, consume_skipped: true}
     - {slot: period, cat: duration_measure, uncounted: true, bare: true}

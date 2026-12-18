@@ -8,7 +8,7 @@ rules:
     - {lit: there, at_start: true}
     - {slot: be, cat: copula, finite_form: true}
     - {slot: members, cat: cohort_member, counted: true, class_only: true, bare: true}
-    - {slot: prep, cat: cohort_membership_preposition}
+    - {slot: prep, cat: group_total_scope_preposition}
     - {slot: each, cat: distributive_quantifier}
     - {slot: group, cat: variable_size_collective, number: singular, uncounted: true, bare: true}
     - {lit: '.', consume_skipped: true}

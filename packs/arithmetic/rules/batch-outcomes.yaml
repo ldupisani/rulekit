@@ -199,7 +199,7 @@ asks:
     - {lit: how, at_start: true}
     - {lit: many}
     - {slot: item, type: noun, number: plural, uncounted: true}
-    - {slot: remain, cat: inventory_remainder_verb, finite_form: true}
+    - {slot: remain, cat: resource_remnant_verb, finite_form: true}
     - {lit: '?', consume_skipped: true}
   resolves: {consumer: overlapping-batch-outcomes, mode: remaining, item: '{item}'}
   satisfies: {remain: [subject]}

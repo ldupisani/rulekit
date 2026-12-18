@@ -3,7 +3,7 @@ templates:
   per-item-exception:
     parameters:
       scope:
-      - {slot: quantifier, cat: distributive_plan_reference, at_start: true}
+      - {slot: quantifier, cat: universal_item_reference, at_start: true}
       scope_ref: ''
       scope_agreement: [quantifier, need]
       exception: {slot: exception, cat: per_item_plan_member, uncounted: true, referential: true, number: singular}
@@ -1198,7 +1198,7 @@ rules:
       referential: true
       at_start: true
     - slot: make
-      cat: partition_output_verb
+      cat: component_production_verb
       finite_form: true
     - slot: amount
       cat: scheduled_event
@@ -1429,11 +1429,10 @@ asks:
     mode: exact
   where:
   - number_compatible: [who, be]
-  - verb_role_compatible:
+  - verb_roles_compatible:
       verb: act
-      verb_cat: cosmetic_application_action
-      roles: [service]
-      role_cat: cosmetic_application
+      roles: {theme: [service]}
+      frame_categories: [cosmetic_application_action]
   satisfies:
     be:
     - subject

@@ -140,7 +140,7 @@ rules:
     - {slot: item, cat: purchase_item, uncounted: true, number: plural, qualified: true,
         qualifier_cat: marginal_unit_attribute}
     - {lit: if}
-    - {slot: generic, cat: generic_addressee_pronoun}
+    - {slot: generic, cat: addressee_pronoun}
     - {slot: buy, cat: purchase, finite_form: true}
     - {lit: more}
     - {lit: than}
@@ -180,7 +180,7 @@ rules:
     - {slot: item, cat: purchase_item, uncounted: true, number: plural, qualified: true,
         qualifier_cat: marginal_unit_attribute}
     - {lit: if}
-    - {slot: generic, cat: generic_addressee_pronoun}
+    - {slot: generic, cat: addressee_pronoun}
     - {slot: buy, cat: purchase, finite_form: true}
     - {lit: more}
     - {lit: than}
@@ -220,7 +220,7 @@ rules:
     - {slot: totality, cat: group_total_quantifier}
     - {slot: item, cat: purchase_item, uncounted: true, bare: true}
     - {lit: if}
-    - {slot: generic, cat: generic_addressee_pronoun}
+    - {slot: generic, cat: addressee_pronoun}
     - {slot: buy, cat: purchase, finite_form: true}
     - {lit: more}
     - {lit: than}
@@ -256,7 +256,7 @@ rules:
     - {slot: totality, cat: group_total_quantifier}
     - {slot: item, cat: purchase_item, uncounted: true, bare: true, number: plural}
     - {lit: if}
-    - {slot: generic, cat: generic_addressee_pronoun}
+    - {slot: generic, cat: addressee_pronoun}
     - {slot: buy, cat: purchase, finite_form: true}
     - {lit: more}
     - {lit: than}

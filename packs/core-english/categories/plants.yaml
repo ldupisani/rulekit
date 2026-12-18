@@ -9,7 +9,7 @@ categories:
     disjoint_with: [building, clothes, living_agent, vehicle]
     notes: Botanical classification, independent of edibility and exhaustive inventory coverage.
   vegetable:
-    parent: edible_quantity_object
+    parent: inanimate_edible_object
     notes: Culinary vegetables; a counted category distinct from flowers and fruit.
 members:
   flower: [daffodil, daisy, lilac, lily, rose, sunflower, tulip]

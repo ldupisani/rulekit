@@ -43,14 +43,14 @@ variants:
   template: indexed-relative-observation
   arguments:
     head:
-    - {slot: item, cat: recurring_event_source, uncounted: true, qualified: true, qualifier_cat: holder_ordinal, referential: true}
+    - {slot: item, cat: contribution_recipient, uncounted: true, qualified: true, qualifier_cat: holder_ordinal, referential: true}
     - {slot: verb, cat: recurring_event_verb, finite_form: true}
     ratio:
     - {slot: factor, type: multiplier}
     - {lit: as}
     - {slot: extent, cat: event_frequency_modifier}
     - {lit: as}
-    standard: {slot: standard, cat: recurring_event_source, uncounted: true, qualified: true,
+    standard: {slot: standard, cat: contribution_recipient, uncounted: true, qualified: true,
                qualifier_cat: holder_ordinal, referential: true}
     kind: ordinal-event-relation
 - id: arithmetic/ordinal-fractional-event-rate
@@ -69,7 +69,7 @@ variants:
                qualifier_cat: holder_ordinal, referential: true}
     extra_guards:
     - {number_compatible: [item, verb, standard]}
-    - verb_role_compatible: {verb: verb, roles: [item, standard], verb_cat: feline_vocalization_verb, role_cat: feline_source}
+    - verb_roles_compatible: {verb: verb, roles: {actor: [item, standard]}, frame_categories: [feline_vocalization_verb]}
     kind: ordinal-event-relation
 
 rules:
@@ -114,7 +114,7 @@ rules:
 - id: arithmetic/recurring-event-group-context
   match:
     sentence:
-    - {slot: group, cat: recurring_event_source, counted: true, bare: true, at_start: true}
+    - {slot: group, cat: contribution_recipient, counted: true, bare: true, at_start: true}
     - opt:
       - {slot: posture, cat: posture_activity, finite_form: true}
       - {lit: on}
@@ -134,7 +134,7 @@ rules:
 - id: arithmetic/ordinal-event-rate
   match:
     sentence:
-    - {slot: item, cat: recurring_event_source, uncounted: true, qualified: true, qualifier_cat: holder_ordinal, number: singular, referential: true, at_start: true}
+    - {slot: item, cat: contribution_recipient, uncounted: true, qualified: true, qualifier_cat: holder_ordinal, number: singular, referential: true, at_start: true}
     - {slot: verb, cat: recurring_event_verb, finite_form: true}
     - {slot: amount, type: multiplier}
     - {lit: per}
@@ -175,7 +175,7 @@ asks:
     - {slot: number, cat: nominal_count_comparison_head, uncounted: true, bare: true}
     - {lit: of}
     - {slot: events, cat: recurring_event_count, uncounted: true, bare: true, number: plural}
-    - {slot: group, cat: recurring_event_source, counted: true, bare: true}
+    - {slot: group, cat: contribution_recipient, counted: true, bare: true}
     - {slot: verb, cat: event_count_output_verb, finite_form: true}
     - {lit: in}
     - {slot: span, cat: duration_measure, counted: true, bare: true}
@@ -190,7 +190,7 @@ asks:
     - {lit: many}
     - {slot: events, cat: recurring_event_count, uncounted: true, bare: true, number: plural}
     - {slot: aux, cat: do_support_auxiliary}
-    - {slot: group, cat: recurring_event_source, counted: true, bare: true}
+    - {slot: group, cat: contribution_recipient, counted: true, bare: true}
     - {slot: verb, cat: event_count_output_verb, bare_form: true}
     - {lit: in}
     - {slot: span, cat: duration_measure, counted: true, bare: true}

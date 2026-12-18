@@ -13,7 +13,7 @@ rules:
       - slot: also
         cat: additive_discourse_adverb
     - slot: act
-      cat: measured_order_verb
+      cat: itemized_acquisition_verb
       finite_form: true
     - slot: amount
       cat: resource_measure_unit
@@ -81,7 +81,7 @@ rules:
       - slot: also
         cat: additive_discourse_adverb
     - slot: act
-      cat: measured_order_verb
+      cat: itemized_acquisition_verb
       finite_form: true
     - slot: factor
       type: ratio
@@ -150,7 +150,7 @@ rules:
       referential: true
       at_start: true
     - slot: act
-      cat: measured_order_verb
+      cat: itemized_acquisition_verb
       finite_form: true
     - slot: item
       cat: purchase_item

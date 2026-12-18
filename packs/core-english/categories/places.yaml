@@ -7,7 +7,7 @@ categories:
   event_site_noun: {parent: noun}
   city_area_noun: {parent: noun}
   spatial_lookup_action: {parent: verb}
-  spatial_lookup_past: {parent: verb}
+  spatial_lookup_past: {parent: verb, surface_only: true}
   observation_site: {parent: activity_site}
   observation_boundary:
     parent: noun

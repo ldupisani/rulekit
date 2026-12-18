@@ -81,7 +81,7 @@ asks:
         - {lit: to}
         - {slot: activity, cat: area_measure}
         - {slot: shape, cat: geometry_shape, uncounted: true, bare: true}
-        - {slot: prep, cat: costing_dimension_preposition}
+        - {slot: prep, cat: counted_content_preposition}
         - {slot: d1, cat: length_unit, counted: true, qualified: true, qualifier_cat: geometry_dimension}
         - {lit: at}
         - {slot: rate, cat: currency_unit, counted: true, bare: true}

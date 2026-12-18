@@ -6,7 +6,7 @@ templates:
       match:
         question:
           - {lit: what, at_start: true}
-          - {slot: percentage, cat: percentage_quantity_noun}
+          - {slot: percentage, cat: percent_word}
           - {lit: of}
           - {slot: collection, type: plural, uncounted: true, bare: true}
           - {slot: be, cat: plural_copula}

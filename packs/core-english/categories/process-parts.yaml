@@ -11,10 +11,9 @@ categories:
   viewed_work_section: {parent: counted_work_section}
   audio_work_section: {parent: counted_work_section}
   preparation_participle: {parent: verb}
-  relative_source_preposition: {parent: preposition}
   study_activity: {parent: verb}
-  continuation_motion_verb: {parent: verb}
-  clock_indication_verb: {parent: verb}
+  continuation_motion_verb: {parent: verb, surface_only: true}
+  clock_indication_verb: {parent: verb, surface_only: true}
   clock_point_marker: {parent: adverb}
   content_consumption_action: {parent: verb, explicit_frame_only: true}
   text_reading_action:
@@ -30,7 +29,6 @@ categories:
   partitioned_process: {parent: duration_holder}
   process_part: {parent: duration_holder}
   process_partition_verb: {parent: whole_partition_verb}
-  process_elapsed_predicate: {parent: verb}
   completion_ability_descriptor: {parent: adjective}
 members:
   written_work: [novel, report, textbook]
@@ -42,7 +40,6 @@ members:
   audio_work_section: [chapter, episode, section, track]
   playback_duration_unit: [hour, minute, second, seconds]
   preparation_participle: [studying, preparing]
-  relative_source_preposition: [from]
   study_activity: [study, studying, studied]
   continuation_motion_verb: [proceeded, continued]
   clock_indication_verb: [clocked, struck]
@@ -53,5 +50,4 @@ members:
   partitioned_process: [assignment, project, task, test, tutorial]
   process_part: [part]
   process_partition_verb: [divide, divided]
-  process_elapsed_predicate: [take, takes, took]
   completion_ability_descriptor: [able]

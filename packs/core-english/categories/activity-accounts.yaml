@@ -10,6 +10,7 @@ categories:
     parent: initial_state_verb
   past_stock_start_action:
     parent: stock_start_action
+    surface_only: true
     notes: Past-tense initiation verbs required when an activity is being resumed from a prior reporting period.
   activity_pause_action:
     parent: verb
@@ -23,6 +24,7 @@ categories:
     notes: Causes or operational events licensed as subjects of process-interruption clauses (e.g., failure, reboot, delay, break).
   past_obligation_auxiliary:
     parent: verb
+    surface_only: true
   stock_removal_action:
     parent: stock_correction_action
     selectional_roles:

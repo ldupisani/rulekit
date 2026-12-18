@@ -1442,6 +1442,15 @@ entries:
     senses:
     - noun
     plural: chickens
+    sub_senses:
+      animal:
+        base_sense: noun
+        countability: count
+        notes: Living bird / poultry animal.
+      food:
+        base_sense: noun
+        countability: mass
+        notes: Poultry meat as a mass culinary food.
   chihuahua: {senses: [noun], plural: chihuahuas}
   child: {senses: [noun], plural: children}
   chili:
@@ -1776,6 +1785,14 @@ entries:
     senses:
     - noun
     plural: conches
+    sub_senses:
+      animal:
+        base_sense: noun
+        countability: count
+        notes: Living sea snail.
+      food:
+        base_sense: noun
+        notes: Conch meat as a culinary food.
   concrete:
     senses:
     - adjective
@@ -2057,6 +2074,14 @@ entries:
     senses:
     - noun
     plural: crabs
+    sub_senses:
+      animal:
+        base_sense: noun
+        countability: count
+        notes: Living crustacean.
+      food:
+        base_sense: noun
+        notes: Crab as a culinary seafood.
   craft:
     senses:
     - noun
@@ -3265,7 +3290,18 @@ entries:
     - noun
   first: {senses: [adjective]}
   first name: {senses: [noun], plural: first names, lexical_phrase: true}
-  fish: {senses: [noun], plural: fish}
+  fish:
+    senses:
+    - noun
+    plural: fish
+    sub_senses:
+      animal:
+        base_sense: noun
+        countability: count
+        notes: Living aquatic vertebrate.
+      food:
+        base_sense: noun
+        notes: Fish as a culinary food.
   fish-eater:
     senses:
     - noun
@@ -3605,6 +3641,7 @@ entries:
     - verb
     verb:
       lemma: give
+      finite: false
       past_participle: true
   given that: {senses: [verb]}
   gives: {senses: [verb], number: singular, verb: {lemma: give, number: singular}}
@@ -5755,6 +5792,14 @@ entries:
     senses:
     - noun
     plural: oysters
+    sub_senses:
+      animal:
+        base_sense: noun
+        countability: count
+        notes: Living bivalve mollusk.
+      food:
+        base_sense: noun
+        notes: Oyster as a culinary seafood.
   oysters:
     senses:
     - noun
@@ -6286,7 +6331,19 @@ entries:
     senses:
     - noun
     plural: pouches
-  pound: {senses: [noun], plural: pounds}
+  pound:
+    senses:
+    - noun
+    plural: pounds
+    sub_senses:
+      currency:
+        base_sense: noun
+        countability: count
+        notes: British pound sterling denomination.
+      mass:
+        base_sense: noun
+        countability: count
+        notes: Imperial/US avoirdupois unit of mass.
   pound sterling:
     senses:
     - noun
@@ -6603,7 +6660,18 @@ entries:
     - noun
     plural: quotas
   r-rated: {senses: [adjective]}
-  rabbit: {senses: [noun], plural: rabbits}
+  rabbit:
+    senses:
+    - noun
+    plural: rabbits
+    sub_senses:
+      animal:
+        base_sense: noun
+        countability: count
+        notes: Living mammal.
+      food:
+        base_sense: noun
+        notes: Rabbit as a culinary meat.
   race:
     senses:
     - noun
@@ -7252,6 +7320,15 @@ entries:
     senses:
     - noun
     plural: salmon
+    sub_senses:
+      animal:
+        base_sense: noun
+        countability: count
+        notes: Living fish.
+      food:
+        base_sense: noun
+        countability: mass
+        notes: Salmon as a mass culinary food.
   salt:
     senses:
     - noun
@@ -8140,7 +8217,7 @@ entries:
   still: {senses: [adverb]}
   stock: {senses: [noun], plural: stocks}
   stole: {senses: [verb], verb: {lemma: steal}}
-  stolen: {senses: [verb], verb: {lemma: steal, past_participle: true}}
+  stolen: {senses: [verb], verb: {lemma: steal, finite: false, past_participle: true}}
   stone:
     senses:
     - noun
@@ -8413,6 +8490,7 @@ entries:
     - verb
     verb:
       lemma: take
+      finite: false
       past_participle: true
   taken home: {senses: [verb], lexical_phrase: true, verb: {lemma: take home, finite: false, past_participle: true}}
   takes: {senses: [verb], number: singular, verb: {lemma: take}}
@@ -8638,6 +8716,7 @@ entries:
     - verb
     verb:
       lemma: throw
+      finite: false
       past_participle: true
   throws:
     senses:
@@ -9595,6 +9674,7 @@ entries:
     - verb
     verb:
       lemma: write
+      finite: false
       past_participle: true
   wrote: {senses: [verb], verb: {lemma: write}}
   yard:

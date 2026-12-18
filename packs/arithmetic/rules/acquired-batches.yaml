@@ -1239,18 +1239,18 @@ ask_variants:
   arguments:
     body:
     - slot: remain
-      cat: inventory_remainder_verb
+      cat: resource_remnant_verb
       finite_form: true
     tail: []
 - id: ask/acquired-batch-qualified-remain-after-removal
   template: acquired-batch-ask
   arguments:
-    body: [{slot: remain, cat: inventory_remainder_verb, finite_form: true}]
+    body: [{slot: remain, cat: resource_remnant_verb, finite_form: true}]
     tail: *after_disposal_clause
 - id: ask/acquired-batch-qualified-remain-round-removal
   template: acquired-batch-ask
   arguments:
-    body: [{slot: remain, cat: inventory_remainder_verb, finite_form: true}]
+    body: [{slot: remain, cat: resource_remnant_verb, finite_form: true}]
     tail:
     - {lit: after}
     - {slot: disposal, cat: batch_disposal_verb, present_participle: true}
@@ -1339,17 +1339,17 @@ ask_variants:
 - id: ask/acquired-batch-bare-remain-plain
   template: acquired-batch-bare-ask
   arguments:
-    body: [{slot: remain, cat: inventory_remainder_verb, finite_form: true}]
+    body: [{slot: remain, cat: resource_remnant_verb, finite_form: true}]
     tail: []
 - id: ask/acquired-batch-bare-remain-after-removal
   template: acquired-batch-bare-ask
   arguments:
-    body: [{slot: remain, cat: inventory_remainder_verb, finite_form: true}]
+    body: [{slot: remain, cat: resource_remnant_verb, finite_form: true}]
     tail: *after_disposal_clause
 - id: ask/acquired-batch-bare-remain-round-removal
   template: acquired-batch-bare-ask
   arguments:
-    body: [{slot: remain, cat: inventory_remainder_verb, finite_form: true}]
+    body: [{slot: remain, cat: resource_remnant_verb, finite_form: true}]
     tail:
     - {lit: after}
     - {slot: disposal, cat: batch_disposal_verb, present_participle: true}

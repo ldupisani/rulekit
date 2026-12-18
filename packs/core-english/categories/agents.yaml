@@ -13,8 +13,13 @@ categories:
     - animal
     notes: A living actor; unlike personal-pronoun eligibility, this includes animals.
     disjoint_with:
+    - activity_location
     - building
     - clothes
+    - enclosed_place_location
+    - inanimate_transferable_object
+    - portable_quantity_container
+    - tangible_ownable_object
     - vehicle
   membership_collective: {parent: noun, includes: [organization, recipient_cohort, social_group]}
   variable_size_collective:
@@ -26,7 +31,6 @@ categories:
     includes: [recipient_cohort, social_group]
     notes: Human groups (teams, families, clubs, classes) that can jointly place an itemized order; excludes commercial venues such as shops.
   cohort_member: {parent: noun, includes: [person]}
-  cohort_membership_preposition: {parent: preposition}
   social_group:
     parent: quantity_holder
     notes: A collective group of people; the noun does not assert its members or their count.
@@ -93,7 +97,7 @@ categories:
     parent: noun
     includes:
     - activity_site
-    - quantity_location
+    - spatial_venue_location
   enclosed_activity_location:
     parent: activity_location
     includes:
@@ -105,7 +109,6 @@ members:
   group_headcount_unit: [person]
   assembled_group: [group, party]
   cohort_member: [member, player]
-  cohort_membership_preposition: [in, on]
   role_location_preposition:
   - at
   variable_size_social_group:

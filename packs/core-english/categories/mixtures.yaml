@@ -33,7 +33,7 @@ categories:
       They do not license the generic direct count-object comparison frame;
       component recovery keeps its explicit source, solvent and conservation
       evidence in the mixture model.
-  evaporation_perfect_auxiliary: {parent: verb}
+  evaporation_perfect_auxiliary: {parent: verb, surface_only: true}
   component_recovery_verb: {parent: verb}
   mixture_composition_verb: {parent: verb}
   mixture_volume_basis: {parent: noun}
@@ -78,8 +78,6 @@ categories:
   mixture_mass_basis:
     parent: noun
   mixture_mole_basis:
-    parent: noun
-  mixture_mass_quantity:
     parent: noun
   mixture_blending_verb:
     parent: verb
@@ -145,7 +143,6 @@ members:
   mixture_count_measure: [bead]
   mixture_loss_verb: [losing]
   mixture_mass_basis: [mass, weight]
-  mixture_mass_quantity: [mass, weight]
   mixture_material: [alloy, bead mixture, bronze, cereal, gas mixture, mixture, oil blend, resin solution,
       solution]
   continuous_mixture_material: [alloy, bronze, gas mixture, oil blend, resin solution, solution]

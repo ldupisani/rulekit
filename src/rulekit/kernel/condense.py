@@ -241,6 +241,7 @@ def _nominal_pass(reading: Reading, reg: Registry) -> bool:
             merged = reading.new_unit(a.words + b.words, dict(b.features))
             merged.features["fold"] = f"{a.features['fold']} {b.features['fold']}"
             merged.features["perfect_auxiliary"] = a.features["fold"]
+            merged.features["perfect_head_fold"] = b.features["fold"]
             units[i : i + 2] = [merged]
             reading.record(
                 "merge-perfect", merged, {"number": a.features.get("number")},

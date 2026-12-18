@@ -259,7 +259,7 @@ templates:
         - {lit: each}
         - {slot: person, cat: account_payer, number: singular, uncounted: true, bare: true}
         - opt:
-          - {slot: membership, cat: cohort_membership_preposition}
+          - {slot: membership, cat: group_total_scope_preposition}
           - {slot: cohort, cat: membership_collective, number: singular, uncounted: true, class_only: true, qualified: true, qualifier_cat: relative_holder_descriptor, all_qualifiers: true}
         - {slot: pay, cat: payment_verb, bare_form: true}
         - {parameter: condition}
@@ -501,7 +501,7 @@ variants:
     - cat: sale_offer_participle
       present_participle: true
       slot: cost
-    - cat: price_for_marker
+    - cat: transaction_price_preposition
       slot: marker
     satisfaction:
       cost:
@@ -524,7 +524,7 @@ variants:
     - cat: sale_offer_participle
       present_participle: true
       slot: cost
-    - cat: price_for_marker
+    - cat: transaction_price_preposition
       slot: marker
     satisfaction:
       cost:
@@ -628,7 +628,7 @@ variants:
     - cat: sale_offer_participle
       present_participle: true
       slot: cost
-    - cat: price_for_marker
+    - cat: transaction_price_preposition
       slot: marker
     satisfaction:
       cost:
@@ -659,7 +659,7 @@ variants:
     - cat: sale_offer_participle
       present_participle: true
       slot: cost
-    - cat: price_for_marker
+    - cat: transaction_price_preposition
       slot: marker
     satisfaction:
       cost:
@@ -847,7 +847,7 @@ variants:
     - cat: sale_offer_participle
       present_participle: true
       slot: cost
-    - cat: price_for_marker
+    - cat: transaction_price_preposition
       slot: marker
     satisfaction: {cost: [subject], marker: [object]}
     subject: *singular_serving

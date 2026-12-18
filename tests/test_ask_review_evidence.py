@@ -285,6 +285,7 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         "rev-e8782505a5044110": ("pretzels were both silver and purple", "books were both blue and large"),
         "rev-cde08e348a504d9e": ("of ice", "of water"),
         "rev-778de0cb18a4463a": ("his jay", "their jays"),
+        "rev-976b36cedf064db2": ("canteens", "buses"),
     }
     # A resolution retains the original evidence under its own archive ID.
     # Recheck the same boundary before accepting either ID in the audit.

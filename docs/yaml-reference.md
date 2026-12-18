@@ -145,6 +145,13 @@ agreement follows the selected reading.
 are different checks. Use this shared contract for pronoun/possessive
 relations instead of adding gender-specific word lists to a construction.
 
+`sub_senses` distinguishes same-POS homonyms under one lexical entry (for
+example, a currency denomination vs. a mass unit, or a counted living animal
+vs. a mass culinary substance). Each sub-sense declares `base_sense` (which
+must appear in `senses`), optional `countability` (`count` or `mass`), optional
+`number`, and `notes`. Plural inheritance respects `countability`: a
+`mass`-only sub-sense does not propagate onto distinct plural surfaces.
+
 Check quarantine before adding migrated vocabulary. A word's presence in a
 category does not replace its lexical sense declaration.
 
@@ -154,7 +161,11 @@ category does not replace its lexical sense declaration.
 
 `categories` maps a category name to a definition with one `parent`.
 `members` adds lexical surfaces to categories. Descendant membership is
-available through ancestors, subject to sense/root validation.
+available through ancestors, subject to sense/root validation. When an entry
+declares `sub_senses`, a category member may use qualified `word#sub_sense`
+syntax so membership belongs strictly to that sub-sense (and participates in
+`disjoint_with` separation independently of sibling sub-senses). Unqualified
+`word` entries apply to all sub-senses sharing that root sense.
 
 For semantic noun categories, list the singular lemma and declare its plural
 forms once in the lexicon. A declaration such as `snail: {senses: [noun],
@@ -250,6 +261,15 @@ examples through an undocumented typicality filter.
 
 ### Category-owned verb frames
 
+Verb categories inherit across finite and bare verb inflections declared via
+`verb.lemma` in the lexicon (excluding non-finite `-ing` / past-participle
+forms). Set `surface_only: true` on a verb category when membership must stay
+strictly on its explicitly listed forms (for tense-, aspect-, agreement-, or
+participle-locked gates such as `copula`, `past_tense_clause_verb`, or
+`duration_verb`). Closed-class function-word categories should keep one
+canonical category per grammatical role rather than creating rule-local
+duplicate wrappers.
+
 Verb categories may declare `selectional_roles`, mapping semantic role names
 to noun categories. Children inherit roles and may narrow their targets to
 descendants. Optional `selectional_role_numbers` constrain each role to
@@ -304,12 +324,10 @@ These are fields on a `rulekit/categories@1` document:
 | Field | Relationship |
 | --- | --- |
 | `attribute_compatibility` | Descriptor category → noun categories (including adjective, comparative, preposition and nominal routes) |
-| `modifier_host_compatibility` | Modifier category → host categories |
 | `adverb_verb_compatibility` | Adverb category → verb categories |
 | `measure_holder_compatibility` | Measure category → holder categories |
 | `partitive_measure_compatibility` | Partitive measure category → substance categories |
-| `modifier_attachment_compatibility` | Preposition/object/host category records |
-| `adposition_roles` | Role name → one frame or alternative preposition/object/verb frames |
+| `adposition_roles` | Role name → one frame or alternative verb-hosted (`verb_category`) or nominal-hosted (`host_category`) preposition frames |
 | `subject_role_derivations` | Verb lemma → role and preserved prepositions |
 | `context_synonyms` | Named gated surface equivalences |
 | `temporal_offsets` | Deictic temporal lemma → numeric offset |

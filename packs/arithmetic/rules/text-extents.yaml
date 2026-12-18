@@ -42,7 +42,7 @@ rules:
     match:
       sentence:
         - {slot: attribute, cat: textual_attribute, possessed: true, number: singular, at_start: true}
-        - {slot: verb, cat: text_cardinality_state, finite_form: true}
+        - {slot: verb, cat: mixture_composition_verb, finite_form: true}
         - {slot: item, cat: text_letter_measure, counted: true, value_min: 0}
         - {lit: '.', consume_skipped: true}
     where:
@@ -57,7 +57,7 @@ variants:
     description: A signed difference compares the letter counts of two explicitly owned textual attributes.
     arguments: &count_comparison
       comparison:
-        - {slot: verb, cat: text_cardinality_state, finite_form: true}
+        - {slot: verb, cat: mixture_composition_verb, finite_form: true}
         - {slot: n, type: number, value_min: 0}
         - {slot: direction, cat: count_quantity_delta}
         - {slot: item, cat: text_letter_measure, uncounted: true}
@@ -296,7 +296,7 @@ asks:
         - {slot: item, cat: text_letter_measure, number: plural, uncounted: true}
         - {slot: aux, type: future_modal}
         - {slot: attribute, cat: textual_attribute, possessed: true, number: singular}
-        - {slot: verb, cat: text_cardinality_state, bare_form: true}
+        - {slot: verb, cat: mixture_composition_verb, bare_form: true}
         - {lit: '?', consume_skipped: true}
     where:
       - number_compatible: [attribute, aux]

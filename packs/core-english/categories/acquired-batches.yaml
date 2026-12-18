@@ -46,6 +46,7 @@ categories:
   information_acquisition_verb:
     parent: batch_acquisition_verb
     selectional_roles:
+      actor: person
       theme: information_quantity_object
   intentional_batch_acquisition_verb:
     parent: batch_acquisition_verb

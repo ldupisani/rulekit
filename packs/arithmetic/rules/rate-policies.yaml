@@ -11,7 +11,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: earning_quantity_participant, referential: true, bare_reference_category: bare_entity_reference, at_start: true}
-        - {slot: action, cat: repeated_activity_duration_auxiliary}
+        - {slot: action, cat: do_support_auxiliary}
         - {slot: duration, cat: duration_measure, counted: true, value_min: 0}
         - {lit: of}
         - {slot: activity, cat: compensated_activity}

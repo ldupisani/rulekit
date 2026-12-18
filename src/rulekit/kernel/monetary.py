@@ -27,7 +27,7 @@ def retain_price_currency(price, reading, reg):
         for u in reading.units
         if u.features.get("value_kind") == "count"
         and u.features.get("value") == price.value
-        and reg.word_in_category(u.features.get("lemma", u.features.get("fold", "")), "currency_unit")
+        and reg.unit_in_category(u, "currency_unit")
     }
     if len(units) == 1:
         unit = next(iter(units))

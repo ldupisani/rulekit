@@ -52,7 +52,7 @@ templates:
         - {slot: event, cat: attendance_event, uncounted: true}
         - opt:
           - {lit: of}
-          - {slot: organization, cat: attendance_organization, uncounted: true, number: singular, generation_referential: true}
+          - {slot: organization, cat: organization, uncounted: true, number: singular, generation_referential: true}
         - {parameter: membership}
         - {lit: '.', consume_skipped: true}
       where:

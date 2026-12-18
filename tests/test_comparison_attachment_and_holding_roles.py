@@ -139,11 +139,10 @@ def test_pp_relation_family_declares_one_consistent_attachment_contract(
             and predicate.modifier_host_compatible.object == "pp_obj"
             for predicate in rule.where
         )
-        assert any(
-            predicate.slot_not_category
-            == {"slot": "dir", "cat": "age_comparative"}
-            for predicate in rule.where
+        dir_tok = next(
+            tok for tok in rule.match["sentence"] if tok.slot == "dir"
         )
+        assert dir_tok.cat in {"quantity_delta", "count_quantity_delta"}
 
 
 def test_quantitative_left_has_construction_owned_actor_and_theme_maps(
@@ -155,25 +154,18 @@ def test_quantitative_left_has_construction_owned_actor_and_theme_maps(
         "arithmetic/anchored-relation",
         "arithmetic/anchored-relation-possessive-kinship-standard",
     }:
-        mappings = {
-            (
-                predicate.verb_role_compatible.verb_cat,
-                tuple(predicate.verb_role_compatible.roles),
-                predicate.verb_role_compatible.role_cat,
-            )
+        assert any(
+            predicate.verb_roles_compatible is not None
+            and "past_departure_quantity_verb"
+            in predicate.verb_roles_compatible.frame_categories
+            and predicate.verb_roles_compatible.roles
+            == {"actor": ["who"], "theme": ["item"]}
             for predicate in rules[rule_id].where
-            if predicate.verb_role_compatible is not None
-        }
-        assert (
-            "past_departure_quantity_verb",
-            ("who",),
-            "quantity_event_participant",
-        ) in mappings
-        assert (
-            "past_departure_quantity_verb",
-            ("item",),
-            "transferable_quantity_object",
-        ) in mappings
+        )
+    assert project.registry.selectional_roles["past_departure_quantity_verb"] == {
+        "actor": "quantity_event_participant",
+        "theme": "transferable_quantity_object",
+    }
 
 
 @pytest.mark.parametrize("rule_id", sorted(PP_RELATION_RULES))

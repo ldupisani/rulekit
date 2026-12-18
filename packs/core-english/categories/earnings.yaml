@@ -19,9 +19,11 @@ categories:
   service_object: {parent: noun}
   habitual_service_predicate:
     parent: service_activity_verb
+    surface_only: true
     notes: Present habitual declarations offer a service; past work is a separate, counted event.
   past_service_predicate:
     parent: service_activity_verb
+    surface_only: true
     notes: >
       Overt past forms excluded from habitual declarations. Category slots
       accept lemmas too, so the positive present-form category alone does
@@ -57,8 +59,10 @@ categories:
     parent: transaction_adjustment_noun
   completed_receipt_transfer:
     parent: tender_verb
+    surface_only: true
   completed_income_receipt:
     parent: periodic_income_verb
+    surface_only: true
     notes: Completed incoming earnings or supplements; no global loss or transfer polarity is inferred.
   service_client:
     parent: person

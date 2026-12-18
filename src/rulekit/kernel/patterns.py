@@ -236,6 +236,9 @@ class Match:
     token_units: dict[tuple[int, ...], tuple[Unit, ...]] | None = field(
         default=None, compare=False, repr=False
     )
+    sub_sense_narrowings: dict[int, tuple[str, ...]] = field(
+        default_factory=dict, compare=False, repr=False
+    )
 
 
 _trace_positions = ContextVar("trace_pattern_positions", default=False)
@@ -736,10 +739,7 @@ def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
             return sense == "adjective"
         return False
     assert token.cat is not None
-    word = unit.features.get("lemma", unit.features.get("fold", ""))
-    return reg.word_in_category(word, token.cat) or reg.word_in_category(
-        unit.features.get("fold", ""), token.cat
-    )
+    return reg.unit_in_category(unit, token.cat)
 
 
 def _referential_slot_ok(
@@ -911,6 +911,16 @@ def _role_is_proper_name(unit: Unit, reg: Registry) -> bool:
 def _unit_in_category(unit: Unit, category: str, reg: Registry) -> bool:
     """Match category membership through either canonical or surface form."""
 
+    subs = unit.sub_senses()
+    if subs:
+        lemma = _lemma_of(unit)
+        fold = unit.features.get("fold", unit.surface.casefold())
+        forms = (lemma, fold) if lemma != fold else (fold,)
+        return any(
+            reg.word_in_category(form, category, sub_sense=sub)
+            for sub in subs
+            for form in forms
+        )
     return reg.word_in_category(
         _lemma_of(unit), category
     ) or reg.word_in_category(
@@ -1717,9 +1727,19 @@ def _check_where(
                 measure is None
                 or isinstance(measure, tuple)
                 or isinstance(substance, tuple)
-                or not reg.partitive_applies_to(
-                    _lemma_of(measure), _lemma_of(substance)
+            ):
+                return False
+            m_subs = measure.sub_senses() or [None]
+            s_subs = substance.sub_senses() or [None]
+            if not any(
+                reg.partitive_applies_to(
+                    _lemma_of(measure),
+                    _lemma_of(substance),
+                    measure_sub_sense=ms,
+                    substance_sub_sense=ss,
                 )
+                for ms in m_subs
+                for ss in s_subs
             ):
                 return False
         if pred.category_nonoverlap is not None:
@@ -2083,14 +2103,8 @@ def _check_where(
             if unit is not None:
                 # Mirror ordinary category-slot matching: a declarative
                 # boundary may name either the canonical lemma or an overt
-                # inflected form. This remains opt-in to rules that declare
-                # `slot_not_category`.
-                lemma = unit.features.get("lemma", unit.features.get("fold", ""))
-                fold = unit.features.get("fold", "")
-                if (
-                    reg.word_in_category(lemma, cat)
-                    or reg.word_in_category(fold, cat)
-                ):
+                # inflected form, respecting disambiguated lexical sub-senses.
+                if _unit_in_category(unit, cat, reg):
                     return False
         if pred.absent is not None:
             cat = pred.absent["cat"]
@@ -2114,6 +2128,219 @@ def _check_where(
             if any(s in slots for s in pred.unbound):
                 return False
     return True
+
+
+def _consistent_sub_senses(
+    rule: PatternRule | AskRule,
+    slots: dict[str, Unit],
+    reg: Registry,
+) -> dict[int, tuple[str, ...]] | None:
+    """Ensure every sub-sensed unit satisfies all rule constraints under one consistent sub-sense.
+
+    Returns a mapping ``uid -> narrowed_sub_senses`` for any unit narrowed by
+    cross-slot linguistic evidence (selectional frames, partitives, attribute
+    compatibility, or explicit ``rule.disambiguates``), or ``None`` if no
+    consistent sub-sense assignment exists. A bare unary ``token.cat`` gate on
+    an otherwise neutral construction checks consistency without fabricating a
+    committed sub-sense for an unresolved homonym (e.g. "Sam has 3 pounds.").
+    """
+    if not reg.word_sub_senses:
+        return {}
+    original: dict[int, tuple[str, ...]] = {}
+    allowed: dict[int, list[str]] = {}
+    evidenced_uids: set[int] = set()
+    disambiguated_slots = set(getattr(rule, "disambiguates", ()))
+    for value in slots.values():
+        if isinstance(value, Unit):
+            subs = value.sub_senses()
+            if subs:
+                original.setdefault(value.uid, tuple(subs))
+                allowed.setdefault(value.uid, list(subs))
+    if not allowed:
+        return {}
+
+    def _narrow_cat(unit: Unit, cat: str, *, evidenced: bool = False) -> bool:
+        if unit.uid not in allowed:
+            return True
+        kept = list(reg.unit_matching_sub_senses(unit, cat, allowed[unit.uid]))
+        if not kept:
+            return False
+        if evidenced and len(kept) < len(allowed[unit.uid]):
+            evidenced_uids.add(unit.uid)
+        allowed[unit.uid] = kept
+        return True
+
+    for slot_name, token in declared_match_tokens(rule.match).items():
+        unit = slots.get(slot_name)
+        if not isinstance(unit, Unit) or unit.uid not in allowed:
+            continue
+        is_explicit = slot_name in disambiguated_slots
+        if token.cat is not None and not _narrow_cat(unit, token.cat, evidenced=is_explicit):
+            return None
+        if (
+            token.common_noun_cat is not None
+            and unit.sense() == "noun"
+            and not _narrow_cat(unit, token.common_noun_cat, evidenced=is_explicit)
+        ):
+            return None
+
+    for pred in rule.where:
+        if pred.verb_role_compatible is not None:
+            compat = pred.verb_role_compatible
+            verb = slots.get(compat.verb)
+            if isinstance(verb, Unit) and _unit_in_category(verb, compat.verb_cat, reg):
+                if compat.role_cat is not None:
+                    for role_name in compat.roles:
+                        role = slots.get(role_name)
+                        if not isinstance(role, Unit) or role.uid not in allowed:
+                            continue
+                        if _role_is_proper_name(role, reg) or (
+                            compat.allow_plural_class
+                            and role.features.get("number") == "plural"
+                        ):
+                            continue
+                        if not _narrow_cat(role, compat.role_cat, evidenced=True):
+                            return None
+        if pred.verb_roles_compatible is not None:
+            compat = pred.verb_roles_compatible
+            verb = slots.get(compat.verb)
+            if isinstance(verb, Unit):
+                surface = verb.surface.casefold()
+                frames = reg.selectional_frames(surface, compat.frame_categories)
+                if not frames and len(verb.words) > 1 and surface not in reg.lexicon:
+                    frames = reg.selectional_frames(_lemma_of(verb), compat.frame_categories)
+                if frames:
+                    union_kept: dict[int, set[str]] = {}
+                    touched_uids: set[int] = set()
+                    any_frame = False
+                    for _category, frame in frames:
+                        if not set(compat.roles) <= set(frame):
+                            continue
+                        frame_kept: dict[int, set[str]] = {}
+                        frame_ok = True
+                        for semantic_role, role_names in compat.roles.items():
+                            role_cat = frame[semantic_role]
+                            role_number = reg.selectional_role_number(
+                                _category, semantic_role
+                            )
+                            for role_name in role_names:
+                                role = slots.get(role_name)
+                                if not isinstance(role, Unit):
+                                    frame_ok = False
+                                    break
+                                if (
+                                    role_number is not None
+                                    and role.features.get("number") != role_number
+                                ):
+                                    frame_ok = False
+                                    break
+                                if (
+                                    role_name in compat.allow_proper_name
+                                    and _role_is_proper_name(role, reg)
+                                ) or (
+                                    role_name in compat.allow_plural_pronoun
+                                    and role.sense() == "pronoun"
+                                    and role.features.get("number") == "plural"
+                                ) or (
+                                    role_name in compat.allow_plural_class
+                                    and role.features.get("number") == "plural"
+                                ):
+                                    continue
+                                if role.uid in allowed:
+                                    touched_uids.add(role.uid)
+                                    cur = frame_kept.get(role.uid, set(allowed[role.uid]))
+                                    matched = set(
+                                        reg.unit_matching_sub_senses(
+                                            role, role_cat, sorted(cur)
+                                        )
+                                    )
+                                    if not matched:
+                                        frame_ok = False
+                                        break
+                                    frame_kept[role.uid] = matched
+                                elif not _unit_in_category(role, role_cat, reg):
+                                    frame_ok = False
+                                    break
+                            if not frame_ok:
+                                break
+                        if frame_ok:
+                            any_frame = True
+                            for uid, subs in frame_kept.items():
+                                union_kept.setdefault(uid, set()).update(subs)
+                    if not any_frame:
+                        return None
+                    for uid in touched_uids:
+                        kept = [s for s in allowed[uid] if s in union_kept.get(uid, set())]
+                        if not kept:
+                            return None
+                        if len(kept) < len(allowed[uid]):
+                            evidenced_uids.add(uid)
+                        allowed[uid] = kept
+        if pred.partitive_compatible is not None:
+            compat = pred.partitive_compatible
+            measure = slots.get(compat.measure)
+            substance = slots.get(compat.substance)
+            if isinstance(measure, Unit) and isinstance(substance, Unit):
+                if measure.uid in allowed or substance.uid in allowed:
+                    m_opts: list[str | None] = (
+                        list(allowed[measure.uid]) if measure.uid in allowed else [None]
+                    )
+                    s_opts: list[str | None] = (
+                        list(allowed[substance.uid]) if substance.uid in allowed else [None]
+                    )
+                    valid = [
+                        (ms, ss)
+                        for ms in m_opts
+                        for ss in s_opts
+                        if reg.partitive_applies_to(
+                            _lemma_of(measure),
+                            _lemma_of(substance),
+                            measure_sub_sense=ms,
+                            substance_sub_sense=ss,
+                        )
+                    ]
+                    if not valid:
+                        return None
+                    if measure.uid in allowed:
+                        kept_m = [
+                            ms for ms in allowed[measure.uid] if any(v[0] == ms for v in valid)
+                        ]
+                        if len(kept_m) < len(allowed[measure.uid]):
+                            evidenced_uids.add(measure.uid)
+                        allowed[measure.uid] = kept_m
+                    if substance.uid in allowed:
+                        kept_s = [
+                            ss for ss in allowed[substance.uid] if any(v[1] == ss for v in valid)
+                        ]
+                        if len(kept_s) < len(allowed[substance.uid]):
+                            evidenced_uids.add(substance.uid)
+                        allowed[substance.uid] = kept_s
+        if pred.attribute_compatible is not None:
+            compat = pred.attribute_compatible
+            attribute = slots.get(compat.attribute)
+            noun = slots.get(compat.noun)
+            if isinstance(attribute, Unit) and isinstance(noun, Unit) and noun.uid in allowed:
+                kept = [
+                    sub
+                    for sub in allowed[noun.uid]
+                    if reg.attribute_applies_to(
+                        _lemma_of(attribute),
+                        _lemma_of(noun),
+                        when_declared=compat.when_declared,
+                        noun_sub_sense=sub,
+                    )
+                ]
+                if not kept:
+                    return None
+                if len(kept) < len(allowed[noun.uid]):
+                    evidenced_uids.add(noun.uid)
+                allowed[noun.uid] = kept
+
+    return {
+        uid: tuple(subs)
+        for uid, subs in allowed.items()
+        if uid in evidenced_uids and len(subs) < len(original[uid])
+    }
 
 
 _TEMPLATE = re.compile(r"\{(\w+)(?:\.(\w+))?\}")
@@ -2720,6 +2947,7 @@ def _build_fact(
     emit_fields: dict, fact_kind: str, slots: dict[str, Unit], reg: Registry,
     provenance: Provenance, log: ArithmeticLog | None, rule_id: str,
     reading=None, temporal_perspective: str | None = None,
+    sub_sense_narrowings: Mapping[int, tuple[str, ...]] | None = None,
 ) -> Fact | None:
     cls = _FACT_CLASSES[fact_kind]
     if temporal_perspective is not None:
@@ -2772,6 +3000,23 @@ def _build_fact(
             unit = slots.get(binding.group(1)) if binding and binding.group(2) is None else None
             if isinstance(unit, Unit) and unit.features.get("qualifier") is not None:
                 kwargs[item.name] = unit.features["qualifier"]
+        sub_sense_role = item.metadata.get("sub_sense_for")
+        if sub_sense_role and emit_fields.get(item.name) is None:
+            raw = emit_fields.get(sub_sense_role)
+            binding = _TEMPLATE.fullmatch(raw) if isinstance(raw, str) else None
+            unit = slots.get(binding.group(1)) if binding and binding.group(2) is None else None
+            if isinstance(unit, Unit):
+                narrowed = (
+                    sub_sense_narrowings.get(unit.uid)
+                    if sub_sense_narrowings is not None
+                    else None
+                )
+                if narrowed and len(narrowed) == 1:
+                    kwargs[item.name] = narrowed[0]
+                else:
+                    sub = unit.sub_sense()
+                    if sub is not None:
+                        kwargs[item.name] = sub
     _indef_field = {Atom: "pred", VerbalRelation: "obj"}.get(cls)
     if _indef_field is not None and "indef_obj" not in kwargs:
         # composition-design.md Phase 0: record whether the pred/obj span
@@ -2937,6 +3182,10 @@ def run_rules(
             )
             if effective_slots is None or not _check_where(rule, effective_slots, reading, reg):
                 continue
+            narrowings = _consistent_sub_senses(rule, effective_slots, reg)
+            if narrowings is None:
+                continue
+            m.sub_sense_narrowings = narrowings
             provenance = Provenance(
                 source=rule.id,
                 sentence=reading.sentence_index,
@@ -3012,6 +3261,7 @@ def run_rules(
                             e.fields, e.fact, sub_slots, reg, emit_provenance,
                             log, rule.id, reading=reading,
                             temporal_perspective=e.temporal_perspective,
+                            sub_sense_narrowings=narrowings,
                         )
                         if fact is None:
                             break
@@ -3024,6 +3274,7 @@ def run_rules(
                     e.fields, e.fact, effective_slots, reg, emit_provenance, log, rule.id,
                     reading=reading,
                     temporal_perspective=e.temporal_perspective,
+                    sub_sense_narrowings=narrowings,
                 )
                 if fact is None:
                     break
@@ -3146,6 +3397,10 @@ def match_ask(
         m.rule = ask  # type: ignore[assignment]
         if not _check_where(ask, m.slots, reading, reg):
             continue
+        narrowings = _consistent_sub_senses(ask, m.slots, reg)
+        if narrowings is None:
+            continue
+        m.sub_sense_narrowings = narrowings
         try:
             if ask.interpretations:
                 resolved = {

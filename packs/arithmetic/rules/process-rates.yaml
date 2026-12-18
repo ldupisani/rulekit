@@ -18,7 +18,7 @@ rules:
       value_min: 2
     - lit: in
     - slot: extent
-      cat: process_extent_attribute
+      cat: relative_extent_noun
     - lit: ','
       consume_skipped: true
     - slot: verb
@@ -83,6 +83,7 @@ rules:
         - who
         theme:
         - total
+      frame_categories: [digital_transfer_process, fluid_transfer_process, motion_process]
       require_declared_frame: true
   satisfies:
     poss:
@@ -181,6 +182,7 @@ rules:
         - who
         theme:
         - total
+      frame_categories: [digital_transfer_process, fluid_transfer_process, motion_process]
       require_declared_frame: true
   satisfies:
     poss:
@@ -323,7 +325,7 @@ asks:
     - slot: aux
       type: auxiliary
     - slot: dummy
-      cat: impersonal_subject_pronoun
+      cat: expletive_pronoun
     - slot: take
       cat: elapsed_duration_verb
     - slot: inf
@@ -352,7 +354,7 @@ asks:
     - slot: aux
       type: auxiliary
     - slot: dummy
-      cat: impersonal_subject_pronoun
+      cat: expletive_pronoun
     - slot: take
       cat: elapsed_duration_verb
     - slot: inf

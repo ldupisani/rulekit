@@ -63,18 +63,13 @@ class SourceIndex:
     contractions: dict[str, SourceRef] = field(default_factory=dict)
     categories: dict[str, SourceRef] = field(default_factory=dict)
     category_members: dict[tuple[str, str], SourceRef] = field(default_factory=dict)
+    qualified_category_members: dict[tuple[str, str, str], SourceRef] = field(default_factory=dict)
     attribute_compatibility: dict[tuple[str, str], SourceRef] = field(
-        default_factory=dict
-    )
-    modifier_host_compatibility: dict[tuple[str, str], SourceRef] = field(
         default_factory=dict
     )
     adverb_verb_compatibility: dict[tuple[str, str], SourceRef] = field(
         default_factory=dict
     )
-    modifier_attachment_compatibility: dict[
-        tuple[str, str, str], SourceRef
-    ] = field(default_factory=dict)
     measure_holder_compatibility: dict[tuple[str, str], SourceRef] = field(
         default_factory=dict
     )
@@ -107,10 +102,9 @@ class SourceIndex:
             "contractions",
             "categories",
             "category_members",
+            "qualified_category_members",
             "attribute_compatibility",
-            "modifier_host_compatibility",
             "adverb_verb_compatibility",
-            "modifier_attachment_compatibility",
             "measure_holder_compatibility",
             "partitive_measure_compatibility",
             "subject_role_derivations",
@@ -319,6 +313,16 @@ def _index_lexicon(
                 label=f"{surface}.verb.lemma",
                 key="lemma",
             )
+        raw_subs = raw_entry.get("sub_senses")
+        if isinstance(raw_subs, dict):
+            for sub_name in raw_subs:
+                index.morphology[(surface, f"sub_senses.{sub_name}")] = _ref(
+                    path,
+                    raw_subs,
+                    kind="morphology",
+                    label=f"{surface}#{sub_name}",
+                    key=sub_name,
+                )
 
 
 def _index_categories(
@@ -357,13 +361,17 @@ def _index_categories(
         for member_no, member in enumerate(members):
             if member_no >= len(raw_values):
                 continue
-            index.category_members[(category, member)] = _ref(
+            ref = _ref(
                 path,
                 raw_values,
                 kind="category-member",
                 label=f"{member} ∈ {category}",
                 item=member_no,
             )
+            base_word, sep, sub_sense = member.partition("#")
+            index.category_members.setdefault((category, base_word), ref)
+            if sep and sub_sense:
+                index.qualified_category_members[(category, base_word, sub_sense)] = ref
 
     raw_compatibility = raw.get("attribute_compatibility", {})
     for attribute, nouns in doc.attribute_compatibility.items():
@@ -382,20 +390,6 @@ def _index_categories(
     raw_measure_holders = raw.get("measure_holder_compatibility", {})
     raw_partitive_measures = raw.get("partitive_measure_compatibility", {})
 
-    raw_modifier_hosts = raw.get("modifier_host_compatibility", {})
-    for modifier, hosts in doc.modifier_host_compatibility.items():
-        raw_values = raw_modifier_hosts.get(modifier, [])
-        for host_no, host in enumerate(hosts):
-            if host_no >= len(raw_values):
-                continue
-            index.modifier_host_compatibility[(modifier, host)] = _ref(
-                path,
-                raw_values,
-                kind="modifier-host-compatibility",
-                label=f"{modifier} → {host}",
-                item=host_no,
-            )
-
     raw_adverb_verbs = raw.get("adverb_verb_compatibility", {})
     for adverb, verbs in doc.adverb_verb_compatibility.items():
         raw_values = raw_adverb_verbs.get(adverb, [])
@@ -409,23 +403,6 @@ def _index_categories(
                 label=f"{adverb} → {verb}",
                 item=verb_no,
             )
-
-    raw_attachments = raw.get("modifier_attachment_compatibility", [])
-    for frame_no, frame in enumerate(doc.modifier_attachment_compatibility):
-        if frame_no >= len(raw_attachments):
-            continue
-        key = (
-            frame.preposition_category,
-            frame.object_category,
-            frame.host_category,
-        )
-        index.modifier_attachment_compatibility[key] = _ref(
-            path,
-            raw_attachments,
-            kind="modifier-attachment-compatibility",
-            label=" → ".join(key),
-            item=frame_no,
-        )
 
     for measure, holders in doc.measure_holder_compatibility.items():
         raw_values = raw_measure_holders.get(measure, [])

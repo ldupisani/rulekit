@@ -41,7 +41,7 @@ rules:
         - {slot: who, type: entity, common_noun_cat: quantity_event_participant, at_start: true}
         - {slot: motion, cat: sequence_motion_verb, finite_form: true}
         - opt:
-            - {slot: from, cat: sequence_origin_preposition}
+            - {slot: from, cat: locative_source_preposition}
             - {slot: origin, cat: quantity_location, uncounted: true}
         - {slot: frequency, type: multiplier}
         - {lit: every}
@@ -155,7 +155,7 @@ asks:
         - {lit: many}
         - {slot: item, type: plural}
         - {slot: copula, cat: plural_copula}
-        - {slot: prep, cat: sequence_location_preposition}
+        - {slot: prep, cat: group_total_scope_preposition}
         - {slot: series, cat: sequence_carrier, qualified: true, qualifier_cat: sequence_index_descriptor, number:
             singular, referential: true}
         - {lit: '?', consume_skipped: true}
@@ -175,7 +175,7 @@ asks:
         - {lit: many}
         - {slot: item, type: plural}
         - {slot: copula, cat: plural_copula}
-        - {slot: prep, cat: sequence_location_preposition}
+        - {slot: prep, cat: group_total_scope_preposition}
         - {slot: series, cat: sequence_carrier, number: singular, referential: true, bare: true}
         - {slot: who, type: entity, common_noun_cat: quantity_event_participant, referential: true}
         - {slot: verb, cat: carrier_transitive_event_verb, finite_form: true}

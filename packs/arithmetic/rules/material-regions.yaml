@@ -793,7 +793,7 @@ templates:
         - {parameter: tail}
         - opt:
             - {slot: final_prep, cat: completion_frame_preposition}
-            - {slot: boundary, cat: completion_boundary_noun, uncounted: true, bare: true, referential: true}
+            - {slot: boundary, cat: period_end_boundary_noun, uncounted: true, bare: true, referential: true}
         - {lit: {parameter: terminator}, consume_skipped: true}
       satisfies: {parameter: satisfies}
       disambiguates: {parameter: disambiguates}

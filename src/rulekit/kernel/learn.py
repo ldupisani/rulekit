@@ -1757,6 +1757,11 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                 provenance=prov, entity=e.entity, measure=e.measure,
                 value=e.value, verb=e.verb, occurrence=reading.sentence_index,
                 segment=e.position,
+                measure_sub_sense=(
+                    subs[0]
+                    if len(subs := reg.matching_sub_senses(e.measure, "currency")) == 1
+                    else None
+                ),
             ) for e in targeted)
             continue
         is_state = reg.word_in_category(verb.features.get("fold", ""), "state")
@@ -2028,6 +2033,7 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                             qualifier=_qualifier(subject),
                             label=_label(subject),
                             measure=_lemma(dobj),
+                            measure_sub_sense=dobj.sub_sense(),
                             **_partitive_reference_fields(reading, dobj, reg),
                             measure_qualifier=(
                                 _qualifier(dobj) or _measure_substance(reading, dobj, reg)
@@ -2106,6 +2112,7 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                         qualifier=_qualifier(subject),
                         label=_label(subject),
                         measure=_lemma(dobj),
+                        measure_sub_sense=dobj.sub_sense(),
                         **_partitive_reference_fields(reading, dobj, reg),
                         measure_qualifier=_qualifier(dobj) or _measure_substance(reading, dobj, reg),
                         value=float(dobj.features["value"]),
@@ -2184,6 +2191,7 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                                 qualifier=_qualifier(subject),
                                 label=_label(subject),
                                 measure=_lemma(item),
+                                measure_sub_sense=item.sub_sense(),
                                 **_partitive_reference_fields(reading, item, reg),
                                 measure_qualifier=_qualifier(item) or _measure_substance(reading, item, reg),
                                 value=item_qty,
@@ -2235,6 +2243,7 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                                     qualifier=_qualifier(subject),
                                     label=_label(subject),
                                     measure=_lemma(dobj),
+                                    measure_sub_sense=dobj.sub_sense(),
                                     **_partitive_reference_fields(reading, dobj, reg),
                                     measure_qualifier=_qualifier(dobj) or _measure_substance(reading, dobj, reg),
                                     value=bare_value,
@@ -2264,6 +2273,7 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                         qualifier=_qualifier(subject),
                         label=_label(subject),
                         measure=_lemma(dobj),
+                        measure_sub_sense=dobj.sub_sense(),
                         **_partitive_reference_fields(reading, dobj, reg),
                         measure_qualifier=_qualifier(dobj) or _measure_substance(reading, dobj, reg),
                         value=1.0,
@@ -2303,6 +2313,7 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                             qualifier=_qualifier(subject),
                             label=_label(subject),
                             measure=_lemma(item),
+                            measure_sub_sense=item.sub_sense(),
                             **_partitive_reference_fields(reading, item, reg),
                             measure_qualifier=_qualifier(item) or _measure_substance(reading, item, reg),
                             value=item_qty,
@@ -2337,6 +2348,7 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                         qualifier=_qualifier(subject),
                         label=_label(subject),
                         measure=_lemma(dobj),
+                        measure_sub_sense=dobj.sub_sense(),
                         **_partitive_reference_fields(reading, dobj, reg),
                         measure_qualifier=_qualifier(dobj) or _measure_substance(reading, dobj, reg),
                         value=float(value_unit.features["value"]),

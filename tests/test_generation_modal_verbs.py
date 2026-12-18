@@ -143,8 +143,6 @@ def test_modal_occurrence_and_core_ownership_maps_are_complete() -> None:
     assert project.registry.word_categories["can"] == (
         "ability_modal",
         "account_quantity_unit",
-        "activity_location",
-        "allocation_participant",
         "allocation_recipient",
         "allocation_storage",
         "assembled_component_bearer",
@@ -155,7 +153,6 @@ def test_modal_occurrence_and_core_ownership_maps_are_complete() -> None:
         "capacity_subject",
         "collectible_component_bearer",
         "collection_source",
-        "comparable_stock_item",
         "component_bearing_object",
         "containable_quantity_object",
         "countable_event_object",
@@ -173,7 +170,6 @@ def test_modal_occurrence_and_core_ownership_maps_are_complete() -> None:
         "nested_content_container",
         "non_surface_quantity_location",
         "observable_object",
-        "offer_count_unit",
         "one_per_recipient_product",
         "ordinal_quantity_holder",
         "package_distribution_unit",
@@ -192,12 +188,10 @@ def test_modal_occurrence_and_core_ownership_maps_are_complete() -> None:
         "purchase_item",
         "quantity_account",
         "quantity_source",
-        "rate_population",
         "relocatable_population_member",
         "skill_performance_unit",
         "specification_resource",
         "tangible_inventory_item",
-        "tangible_ownable_object",
         "tangible_plan_member",
         "tangible_population_member",
         "tangible_priced_offering",
@@ -205,6 +199,9 @@ def test_modal_occurrence_and_core_ownership_maps_are_complete() -> None:
         "transferable_quantity_object",
         "usable_quantity_resource",
     )
+    assert not project.registry.word_in_category("can", "activity_location")
+    assert not project.registry.word_in_category("can", "allocation_participant")
+    assert project.registry.word_in_category("can", "tangible_ownable_object")
     assert all(
         project.registry.word_categories[word] == ("future_modal",)
         for word in FUTURE - {"would"}

@@ -8,8 +8,8 @@ categories:
     notes: An actor explicitly initiating an allocation; recipients need not be intentional agents.
   allocation_participant:
     parent: noun
-    includes: [allocation_recipient]
-    notes: Explicit recipients of a share; this role implies neither agency nor personal reference eligibility.
+    includes: [collection_agent]
+    notes: Explicit participants in a share (agents, organizations, or devices; excludes inanimate containers).
   allocation_verb: {parent: verb}
   allocation_distribution_preposition: {parent: preposition}
   group_distribution_preposition: {parent: allocation_distribution_preposition}
@@ -33,8 +33,6 @@ categories:
     includes: [allocation_amount_noun]
   personal_ratio_preposition:
     parent: preposition
-  personal_holding_depletion:
-    parent: verb
 members:
   allocatable_resource: [money, prize, profit]
   allocation_distribution_preposition: [among, between, amongst]
@@ -60,13 +58,6 @@ members:
   - to
   - compared to
   - compared with
-  personal_holding_depletion:
-  - spend
-  - spent
-  - spends
-  - use
-  - used
-  - uses
 attribute_compatibility:
   commercial_context_descriptor: [allocation_participant, allocation_source]
   unspecified_amount_descriptor:

@@ -36,7 +36,13 @@ from ..data.registry import Registry
 
 
 def conversion_factor(
-    reg: Registry, from_unit: str, to_unit: str, *, category: str | None = None,
+    reg: Registry,
+    from_unit: str,
+    to_unit: str,
+    *,
+    category: str | None = None,
+    from_sub_sense: str | None = None,
+    strict_sub_sense: bool = False,
 ) -> float | None:
     """A MULTI-HOP factor from_unit -> to_unit over the `reg.conversions`
     graph (BFS; the table itself is small — a handful of declared pairs, both
@@ -55,12 +61,28 @@ def conversion_factor(
     (mining candidate dimension-difference-asks; moved byte-for-byte from
     `totals.py`, which keeps the `_conversion_factor` alias for its existing
     callers.)"""
-    if category is not None and not all(
-        reg.word_in_category(unit, category) for unit in (from_unit, to_unit)
-    ):
-        return None
     if from_unit == to_unit:
+        if category is not None and not reg.word_in_category(
+            from_unit, category, sub_sense=from_sub_sense
+        ):
+            return None
         return 1.0
+    if category is not None:
+        if not reg.word_in_category(from_unit, category, sub_sense=from_sub_sense):
+            return None
+        if not reg.word_in_category(to_unit, category):
+            return None
+    else:
+        subs = reg.word_sub_senses.get(from_unit, ())
+        if from_sub_sense is not None:
+            if reg.sub_sense_disjoint_with_word(from_unit, from_sub_sense, to_unit):
+                return None
+        elif strict_sub_sense and len(subs) > 1 and any(
+            reg.sub_sense_disjoint_with_word(from_unit, sub, to_unit) for sub in subs
+        ):
+            # Unresolved cross-domain homonym (e.g. bare "Sam has 3 pounds." -> "ounces"):
+            # refuse to guess which domain was meant.
+            return None
     seen = {from_unit}
     frontier = [(from_unit, 1.0)]
     while frontier:

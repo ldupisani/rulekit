@@ -97,7 +97,7 @@ templates:
         - parameter: subject
         - opt:
           - slot: mean_prep
-            cat: mean_report_preposition
+            cat: mean_context_preposition
           - slot: mean
             cat: mean_aggregate
         - {lit: '?', consume_skipped: true}

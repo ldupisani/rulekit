@@ -210,7 +210,7 @@ rules:
     - lit: ','
       consume_skipped: true
     - slot: subj
-      cat: task_completion_object_anaphor
+      cat: path_singular_reference
     - slot: be
       cat: singular_copula
     - opt:

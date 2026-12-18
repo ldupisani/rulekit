@@ -810,7 +810,14 @@ def _entity_total(
     return evaluate(expr, {}, log, source="fold")
 
 
-def _conversion_factor(reg: Registry, from_unit: str, to_unit: str) -> float | None:
+def _conversion_factor(
+    reg: Registry,
+    from_unit: str,
+    to_unit: str,
+    *,
+    from_sub_sense: str | None = None,
+    strict_sub_sense: bool = False,
+) -> float | None:
     """The multi-hop conversion factor, DELEGATED to the shared dimensional
     algebra (`dimensions.conversion_factor`) — this module keeps the alias
     its existing callers (`_entity_total_convertible`, the
@@ -820,7 +827,13 @@ def _conversion_factor(reg: Registry, from_unit: str, to_unit: str) -> float | N
     owned in ONE place now."""
     from .dimensions import conversion_factor
 
-    return conversion_factor(reg, from_unit, to_unit)
+    return conversion_factor(
+        reg,
+        from_unit,
+        to_unit,
+        from_sub_sense=from_sub_sense,
+        strict_sub_sense=strict_sub_sense,
+    )
 
 
 def _entity_total_convertible(
@@ -862,7 +875,22 @@ def _entity_total_convertible(
         return None  # facts from DIFFERENT times — time arithmetic is unbuilt
     parts: list[str] = []
     for q in state:
-        factor = _conversion_factor(reg, q.measure, measure)
+        sub_sense = q.measure_sub_sense
+        if sub_sense is None and q.verb == "be":
+            compatible = [
+                sub
+                for sub in reg.word_sub_senses.get(q.measure, ())
+                if not reg.sub_sense_disjoint_with_word(q.measure, sub, measure)
+            ]
+            if len(compatible) == 1:
+                sub_sense = compatible[0]
+        factor = _conversion_factor(
+            reg,
+            q.measure,
+            measure,
+            from_sub_sense=sub_sense,
+            strict_sub_sense=(q.verb != "be"),
+        )
         if factor is None:
             continue  # unrelated to this measure entirely — never folded
         parts.append(str(q.value) if factor == 1.0 else f"{q.value} * {factor}")

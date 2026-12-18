@@ -19,25 +19,17 @@ categories:
     parent: verb
   specification_application_verb:
     parent: verb
-  specification_production_verb:
-    parent: verb
   specification_scope:
     parent: noun
     includes: [social_group]
     notes: The event, project or task to which an explicit specification is applied.
-  specification_preparation_verb:
-    parent: verb
   reference_output_activity:
     parent: verb
+    surface_only: true
     notes: The stated output side of an observed input/output ratio; no ratio is inferred without
       explicit adoption.
   specification_demand_verb:
     parent: verb
-  demand_participant:
-    parent: noun
-    includes:
-    - intentional_agent
-    - production_device
   measured_output_container:
     parent: noun
     includes:
@@ -54,7 +46,6 @@ categories:
   specification_adoption_predicate: {parent: verb}
   specification_infinitive_cause: {parent: verb}
   specification_bare_cause: {parent: verb}
-  specification_result_predicate: {parent: verb}
   intervention_means_preposition: {parent: preposition}
   measured_change_intervention: {parent: noun}
   dietary_intervention_descriptor: {parent: adjective}
@@ -67,7 +58,6 @@ categories:
 members:
   specification_adoption_predicate: [be, is, are, was, were, go, goes, went]
   specification_bare_cause: [make, makes, made]
-  specification_result_predicate: [result, results, resulted]
   intervention_means_preposition: [by, through]
   measured_change_intervention: [exercise, restriction]
   dietary_intervention_descriptor: [dietary]
@@ -97,17 +87,10 @@ members:
   - uses
   - follow
   - follows
-  specification_production_verb:
-  - make
-  - makes
   specification_scope:
   - project
   - job
   - task
-  specification_preparation_verb:
-  - make
-  - makes
-  - making
   reference_output_activity:
   - make
   - makes

@@ -31,7 +31,7 @@ rules:
       uncounted: true
       bare: true
     - slot: get
-      cat: assessment_receipt_verb
+      cat: allocation_receipt_verb
       finite_form: true
     - slot: assessment
       cat: ordered_assessment
@@ -124,7 +124,7 @@ rules:
       uncounted: true
       bare: true
     - slot: get
-      cat: assessment_receipt_verb
+      cat: allocation_receipt_verb
       finite_form: true
     - slot: assessment
       cat: ordered_assessment
@@ -171,7 +171,7 @@ asks:
       cat: population_member
       uncounted: true
     - slot: get
-      cat: assessment_receipt_verb
+      cat: allocation_receipt_verb
     - slot: assessment
       cat: ordered_assessment
       uncounted: true
@@ -211,7 +211,7 @@ asks:
       cat: population_member
       uncounted: true
     - slot: get
-      cat: assessment_receipt_verb
+      cat: allocation_receipt_verb
     - slot: assessment
       cat: ordered_assessment
       uncounted: true
@@ -248,7 +248,7 @@ asks:
       cat: population_member
       uncounted: true
     - slot: get
-      cat: assessment_receipt_verb
+      cat: allocation_receipt_verb
     - slot: assessment
       cat: ordered_assessment
       uncounted: true
@@ -291,7 +291,7 @@ asks:
       cat: population_member
       uncounted: true
     - slot: get
-      cat: assessment_receipt_verb
+      cat: allocation_receipt_verb
     - slot: assessment
       cat: ordered_assessment
       uncounted: true
@@ -343,7 +343,7 @@ templates:
             cat: possessive_determiner
         - parameter: collection
         - slot: get
-          cat: assessment_receipt_verb
+          cat: allocation_receipt_verb
         - slot: assessment
           cat: ordered_assessment
           uncounted: true
@@ -399,7 +399,7 @@ templates:
             cat: possessive_determiner
         - parameter: collection
         - slot: get
-          cat: assessment_receipt_verb
+          cat: allocation_receipt_verb
         - slot: assessment
           cat: ordered_assessment
           generation_indefinite: true

@@ -7,7 +7,7 @@ rules:
   match:
     sentence:
     - slot: dummy
-      cat: impersonal_subject_pronoun
+      cat: expletive_pronoun
       at_start: true
     - slot: cop
       cat: contracted_copula_clitic
@@ -265,7 +265,7 @@ rules:
   match:
     sentence:
     - slot: dummy
-      cat: impersonal_subject_pronoun
+      cat: expletive_pronoun
       at_start: true
     - slot: cop
       cat: singular_copula
@@ -314,7 +314,7 @@ rules:
       cat: container_fill_participle
       finite_form: true
     - slot: target
-      cat: impersonal_subject_pronoun
+      cat: expletive_pronoun
     - lit: with
     - lit: all
     - lit: of

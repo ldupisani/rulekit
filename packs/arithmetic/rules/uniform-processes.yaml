@@ -82,7 +82,7 @@ templates:
         - opt:
             - {lit: in}
             - {slot: unit, cat: duration_measure, uncounted: true, number: plural, bare: true}
-      subject: [{slot: dummy, cat: impersonal_subject_pronoun}]
+      subject: [{slot: dummy, cat: expletive_pronoun}]
       entity: ''
       satisfaction: {dummy: [refers], take: [subject], activity: [subject], inf: [object]}
       extent:
@@ -94,7 +94,7 @@ templates:
           - {parameter: head}
           - {slot: modal, cat: future_modal}
           - {parameter: subject}
-          - {slot: take, cat: process_elapsed_predicate, bare_form: true}
+          - {slot: take, cat: elapsed_duration_verb, bare_form: true}
           - {slot: inf, cat: infinitival_marker}
           - {slot: activity, cat: partition_progress_activity_verb, bare_form: true}
           - {parameter: extent}

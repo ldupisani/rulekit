@@ -219,7 +219,7 @@ categories:
       (excludes bare surface locations like highways, benches, or sidewalks).
   spatial_venue_location:
     parent: quantity_location
-    includes: [enclosed_place_location, quantity_surface_location]
+    includes: [building, enclosed_place_location, quantity_surface_location, room_location]
     notes: >
       Geographic places, buildings, venues, and roadways that traffic or
       activity can pass through (excludes portable containers).
@@ -233,6 +233,7 @@ categories:
   portable_quantity_container:
     parent: quantity_container
     includes: [sized_quantity_container, storage_container, stock_source_container]
+    disjoint_with: [activity_location, activity_site, enclosed_place_location, living_agent]
     notes: >
       Receptacle and package containers that hold counted or bulk contents
       (excludes fixed storage furniture and flat/linear material stock units).
@@ -251,11 +252,6 @@ categories:
   counted_content_preposition:
     parent: preposition
     notes: Links a counted collection to the members or items in it.
-  package_content_preposition:
-    parent: counted_content_preposition
-    notes: >
-      Adpositions linking a counted, size-qualified package to its
-      stated per-package contents inside one acquisition clause.
   package_group_total_quantifier:
     parent: quantifier
     notes: >
@@ -461,6 +457,7 @@ categories:
       Copular and motion predicates remain distinct subcategories.
   spatial_copular_verb:
     parent: spatial_relation_verb
+    surface_only: true
     notes: Copular predicates that anchor a static spatial relation.
   spatial_motion_verb:
     parent: spatial_relation_verb
@@ -486,6 +483,7 @@ categories:
       The kernel reasons over this semantic category, never a word list.
   location_initiating_past_verb:
     parent: location_initiating_verb
+    surface_only: true
     notes: >
       Past arrival forms compatible with a preceding or trailing past-day
       marker in a generated dated-location premise.
@@ -496,6 +494,7 @@ categories:
       a location fluent. Modal uses do not become observed transitions.
   location_terminating_past_verb:
     parent: location_terminating_verb
+    surface_only: true
     notes: >
       Past surfaces used by the factual no-departure construction. Kept
       narrower than the full termination category so bare and present
@@ -532,6 +531,7 @@ categories:
     notes: A definite collective referring to exactly two established participants.
   coordinated_possession_state:
     parent: possession_state
+    surface_only: true
     notes: Possession forms that agree with a coordinated subject.
   clause_subject_personal_pronoun:
     parent: pronoun
@@ -560,11 +560,6 @@ categories:
   temporal_after_preposition:
     parent: temporal_preposition
     notes: Markers locating an event after a stated temporal reference.
-  age_projection_preposition:
-    parent: preposition
-    notes: >
-      Prepositions that introduce a future age offset, as in "in five
-      years" or "after five years".
   temporal_duration_preposition:
     parent: temporal_preposition
     notes: Markers locating an event within or across a stated interval.
@@ -592,7 +587,6 @@ categories:
   manner_preposition: {parent: circumstantial_preposition}
   cause_preposition: {parent: circumstantial_preposition}
   explicit_cause_preposition: {parent: cause_preposition}
-  event_holder_preposition: {parent: preposition}
   material_handling_device: {parent: quantity_event_participant}
   purpose_preposition: {parent: circumstantial_preposition}
   instrument_noun:
@@ -755,9 +749,6 @@ categories:
       Fractions that can precede a determiner without partitive `of`,
       as in "half the water" or "half its water". Other fractions
       require explicit `of` ("three sevenths of its water").
-  partitive_of_preposition:
-    parent: preposition
-    notes: Partitive `of` linking a fraction or measure to its complement.
   storage_fixture_container:
     parent: quantity_container
     notes: Fixed furniture storage units (locker, shelf, cabinet, drawer) excluded from portable package partitives.
@@ -882,14 +873,17 @@ categories:
       subject directly to a possessive quantity standard.
   present_possession_state:
     parent: possession_state
+    surface_only: true
     notes: >
       Present-tense possession forms. This grammatical subtype lets
       temporal/aspectual adverbs declare which holding perspective they
       can modify without putting individual words in a grammar rule.
   past_possession_state:
     parent: possession_state
+    surface_only: true
   singular_possession_state:
     parent: possession_state
+    surface_only: true
     notes: >
       Past-tense possession forms. Number-neutral past morphology stays
       separate from the present agreement categories.
@@ -910,13 +904,9 @@ categories:
       require an ordinarily ownable counted theme; temporal dimensions
       such as years cannot become property merely because they occur in
       a general quantity-question slot.
-  population_total_verb:
-    parent: possession_state
-    notes: >
-      Possession forms that state how many members a population setting
-      has. Ownership predicates remain outside this construction.
   copula:
     parent: state
+    surface_only: true
     notes: >
       Finite forms of "be" used for identity and predication. This is
       deliberately narrower than `state`: possession verbs such as
@@ -924,12 +914,14 @@ categories:
       partition to its attribute or a person to an age predicate.
   plural_copula:
     parent: copula
+    surface_only: true
     notes: >
       The plural-agreeing copula forms. Fractional partitions always denote
       a plural collection on their surface ("half of them ARE red"), so
       they use this closed subcategory instead of the general copula.
   singular_copula:
     parent: copula
+    surface_only: true
     notes: >
       Copula forms compatible with a singular grammatical subject or
       predicate head. This keeps fixed singular question frames such as
@@ -937,12 +929,14 @@ categories:
       plural form merely because every copula shares the same state sense.
   present_copula:
     parent: copula
+    surface_only: true
     notes: >
       Present-tense copulas used when an ask requires evidence asserted
       at the current discourse perspective. Kept distinct from number:
       both singular `is` and plural `are` belong here.
   past_copula:
     parent: copula
+    surface_only: true
     notes: >
       Past-tense copulas used by explicitly past age constructions.
       Keeping this separate from general `copula` prevents "three years
@@ -1097,6 +1091,11 @@ categories:
       from the non-actual purpose-goal construction.
   past_departure_quantity_verb:
     parent: quantity_comparison_verb
+    surface_only: true
+    explicit_frame_only: true
+    selectional_roles:
+      actor: quantity_event_participant
+      theme: transferable_quantity_object
     notes: >
       The ambiguous past departure form when it heads an overt
       quantitative event. It constrains the event actor without making
@@ -1153,7 +1152,7 @@ categories:
       normally extend ownership through the existing object hierarchy.
   tangible_ownable_object:
     parent: ownable_quantity_object
-    includes: [musical_instrument, physical_information_object, inanimate_transferable_object]
+    includes: [musical_instrument, physical_information_object]
     notes: >
       Physical, inanimate ownable objects (excludes vehicles, live animals,
       and purely abstract/digital information units).
@@ -1177,6 +1176,13 @@ categories:
   edible_quantity_object:
     parent: consumable_quantity_object
     notes: Counted objects that can ordinarily be eaten.
+  prey_edible_animal:
+    parent: edible_quantity_object
+    notes: Animal-named prey that non-human animals may eat without making them human culinary food or commercial inventory.
+  culinary_animal_food:
+    parent: edible_quantity_object
+    disjoint_with: [living_agent]
+    notes: Animal-named meats and seafoods that double as human culinary foods (sub-sense #food, disjoint from living #animal).
   inanimate_edible_object:
     parent: edible_quantity_object
     notes: Inanimate foods, produce, baked goods, and meals (excludes animal-named prey/seafood such as beetle, fish, rabbit, snake).
@@ -1332,6 +1338,7 @@ categories:
       (pages), while grammar rules decide which surface is present.
   content_progress_perfect_participle:
     parent: content_progress_quantity_verb
+    surface_only: true
     notes: >
       Irregular or otherwise non-obvious participial surfaces licensed
       after a perfect auxiliary. Membership is morphology data: the
@@ -1349,11 +1356,18 @@ categories:
       successfully realized event amount, rather than bare capacity.
   price_verb:
     parent: quantity_ask_verb
+    explicit_frame_only: true
+    selectional_roles:
+      theme: monetary_amount_measure
     notes: >
       Verbs that state or ask for an item's unit price with the item as
       grammatical subject.
   passive_quantity_participle:
     parent: verb
+    surface_only: true
+    explicit_frame_only: true
+    selectional_roles:
+      theme: passive_quantity_object
     notes: >
       Declared passive participles whose event quantities may be summed
       by an entity-less total ask. Membership supplies the voice evidence
@@ -1451,14 +1465,6 @@ categories:
       `transfer_out`: adding a verb here extends the compatible premise
       and ask grammars without making every ordinary transfer imply an
       exact item count.
-  committed_transfer_decision_verb:
-    parent: verb
-    notes: >
-      Finite decision predicates that introduce an explicit infinitival
-      contribution, as in "her guardian decided to give her $40". The
-      surrounding rule preserves the beneficiary and contributor; this
-      category alone never asserts that an arbitrary decision transfers
-      anything.
   contribution_transfer_verb:
     parent: transfer_out
     notes: >
@@ -1468,6 +1474,10 @@ categories:
       category.
   spend_verb:
     parent: quantity_comparison_verb
+    explicit_frame_only: true
+    selectional_roles:
+      actor: animate
+      theme: monetary_amount_measure
     notes: >
       'pay'/'spend' asks over priced purchases ("3 toys at $10 each") are a
       DERIVED total, not a literal event verb — the purchase-total
@@ -1673,6 +1683,7 @@ categories:
   currency:
     parent: noun
     interchangeable: true
+    disjoint_with: [duration_measure, length_unit, mass_unit]
     notes: >
       money words. A bare how-much ask resolves `measure: currency` to the
       UNIQUE currency measure in the facts; mixed currencies decline.
@@ -1854,6 +1865,9 @@ categories:
     notes: Predicates that name an instrument's observed reading.
   measurement_mass_verb:
     parent: verb
+    explicit_frame_only: true
+    selectional_roles:
+      theme: mass_measure
     notes: Predicates that state an entity's intrinsic measured mass.
   quantity_determiner_attribute:
     parent: adjective
@@ -2158,11 +2172,6 @@ categories:
       Count nouns that can overtly measure a motion comparison, such as
       repetitions or units of distance. Arbitrary transported objects
       do not become motion measures merely because they are countable.
-  destination_preposition:
-    parent: preposition
-    notes: >
-      Destination prepositions paired across a prepositional ratio-frame
-      relative clause.
   remnant:
     parent: noun
     notes: "'the REST' / 'the REMAINDER' — remainder-of-pool referents"
@@ -2353,6 +2362,7 @@ categories:
       specifies a plan; it never asserts that the activity occurred.
   duration_verb:
     parent: verb
+    surface_only: true
     notes: >
       'takes'/'took' in the extraposed-infinitive duration idiom ("it
       TAKES her 5 minutes to paint a lily", mining candidate
@@ -2385,13 +2395,6 @@ categories:
       Directional comparatives for elapsed task-completion time. Their
       polarity describes duration ordering: negative is faster (less
       elapsed time), positive is slower (more elapsed time).
-  task_completion_object_anaphor:
-    parent: pronoun
-    notes: >
-      Singular object anaphor licensed by the tightly bounded
-      two-clause task-completion construction. The rule preserves the
-      first clause's exact task object; this category does not enable a
-      general pronoun fallback.
   task_completion_duration_coordinator:
     parent: conjunction
     notes: >
@@ -2695,11 +2698,14 @@ categories:
       'comparative'/'multiplier' to recognize a comparative/ratio clause
       structurally — the SAME "test a category, never enumerate the word
       in Python" shape as 'clause_marker_prep' below.
-modifier_attachment_compatibility:
-- preposition_category: quantity_surface_preposition
-  object_category: tree_quantity_surface_location
-  host_category: tree_borne_quantity
 adposition_roles:
+  nominal-topic-host:
+    preposition_category: quantity_topic_preposition
+    host_category: topical_quantity_host
+  nominal-surface-attachment:
+    preposition_category: quantity_surface_preposition
+    object_category: tree_quantity_surface_location
+    host_category: tree_borne_quantity
   spatial-location:
   - preposition_category: spatial_location_preposition
     object_category: spatial_reference_noun
@@ -2806,10 +2812,10 @@ members:
   ability_modal: [can, could]
   mean_aggregate: [average]
   mean_context_preposition: [on]
-  a_article_membership_predicate: [bird, book, cat, child, coin, dog, fish, friend, hamster, student, teacher]
+  a_article_membership_predicate: [bird, book, cat, child, coin, dog, fish#animal, friend, hamster, student, teacher]
   academic_course_modifier: [business, humanities, science]
-  accompaniment_compatible_verb: [help, helped, helps, jumped, ran, taught, teach, teaches, travel, traveled,
-      travels, walked, work, worked, works]
+  accompaniment_compatible_verb: [help, helped, helps, jump, jumped, ran, run, taught, teach, teaches, travel, traveled,
+      travels, walk, walked, work, worked, works]
   accompaniment_preposition: [with, without]
   acquire: [add, added, adds, bought, bring, brings, brought, buy, buys, catch, catches, caught, collect,
       collected, collects, earn, earned, earns, find, finds, found, gathered, get, gets, getting, got, order,
@@ -2824,7 +2830,6 @@ members:
   - day
   - hour
   age_noun: [age]
-  age_projection_preposition: [after, in]
   aggregate_contents_label: [content, goodie]
   aggregate_noun: [amount, number]
   animate: [artist, athlete, aunt, baby, babysitter, baker, bodyguard, boy, boyfriend, brother, brunette,
@@ -2863,7 +2868,6 @@ members:
   causative_result_verb: [cause, caused, causes, causing]
   cause_preposition: [because of, due to, from, through]
   explicit_cause_preposition: [because of, due to]
-  event_holder_preposition: [in, into]
   material_handling_device: [conveyor, robot]
   change_receipt_verb: [get, receive, take]
   clause_subject_personal_pronoun: [he, it, she, they]
@@ -2879,7 +2883,6 @@ members:
       paper, pear, pencil, phone, pillowcase, pin, plum, pretzel, puzzle, quilt, rabbit, ribbon, rose, scarf, skirt,
       sofa, sticker, storeroom, sweater, t-shirt, table, thermos, ticket, tire, tomato, towel, toy, umbrella,
       van, vase, watch, watermelon]
-  committed_transfer_decision_verb: [decide, decided, decides]
   compensated_activity: [babysitting, gardening, tutoring]
   complement_boy: [boy]
   complement_girl: [girl]
@@ -2912,7 +2915,7 @@ members:
   count_intensifier: [more]
   count_quantity_delta: [fewer, more]
   cultivation_quantity_verb: [plant, planted, planting, plants]
-  currency: [dollar, money, pound]
+  currency: [dollar, money, pound#currency]
   currency_unit:
   - cent
   - dollar
@@ -2926,9 +2929,8 @@ members:
   day_deictic_marker: [today, tomorrow, yesterday]
   definite_article: [the]
   deictic_temporal_marker: [now, today, tomorrow, yesterday]
-  destination_preposition: [to]
   difference_preposition: [between, in]
-  dimension_difference_measure: [centimeter, foot, gram, inch, kilogram, kilometer, meter, mile, ounce, pound,
+  dimension_difference_measure: [centimeter, foot, gram, inch, kilogram, kilometer, meter, mile, ounce, pound#mass,
       yard]
   dimension_less: [lighter, shorter, smaller]
   dimension_more: [farther, further, heavier, higher, larger, longer, taller, wider]
@@ -2952,6 +2954,7 @@ members:
       scarf, scoop, scrapbook, seed, smartphone, snowball, softball, spoon, stamp, stick, sticker, stone,
       sword, t-shirt, tee, thermos, tile, token, tomato, toothpick, tortilla, towel, toy, umbrella, vase,
       watch, watermelon, woodblock]
+  counted_content_preposition: [of, with]
   duration_dimension_comparative: [longer, shorter]
   duration_measure: [day, hour, minute, month, second, seconds, week, workweek, year]
   duration_total_subject: [gap, journey, tape, telethon, time, tour, tournament, trip, tutorial, vacation,
@@ -2960,17 +2963,18 @@ members:
   earnable_quantity_object: [dollar, money, point]
   earning_quantity_verb: [earn, earned, earns, score, scored, scores]
   eating_quantity_verb: [ate, eat, eats]
-  edible_quantity_object:
+  prey_edible_animal:
   - beetle
-  - chicken
   - bird
-  - conch
-  - crab
-  - fish
-  - oyster
-  - rabbit
-  - salmon
   - snake
+  culinary_animal_food:
+  - chicken#food
+  - conch#food
+  - crab#food
+  - fish#food
+  - oyster#food
+  - rabbit#food
+  - salmon#food
   inanimate_edible_object:
   - acorn
   - apple
@@ -3080,7 +3084,7 @@ members:
   first_person_plural_pronoun: [we]
   food_addition_quantity_verb: [add, added, adding, adds]
   frame_head_preposition: [in, to]
-  frame_prepositional_verb: [threw, throws, travel, traveled, travels]
+  frame_prepositional_verb: [threw, throw, throws, travel, traveled, travels]
   frequency_quantifier: [every]
   future_day_marker: [tomorrow]
   future_modal: [will, would]
@@ -3120,9 +3124,9 @@ members:
   location_terminating_verb: [leave, leaves, leaving, left]
   drinking_quantity_verb: [drank, drink, drinks]
   lose: [ate, broke, drop, dropped, drops, eat, eats, gave, give, gives, lose, loses,
-      lost, paid, pay, pays, sell, sells, sold, spend, spends, spent, threw, throws, use, used, uses]
+      lost, paid, pay, pays, sell, sells, sold, spend, spends, spent, threw, throw, throws, use, used, uses]
   magnitude_noun: [area, litter]
-  manner_compatible_verb: [jumped, ran, travel, traveled, travels, walked, work, worked, works]
+  manner_compatible_verb: [jump, jumped, ran, run, travel, traveled, travels, walk, walked, work, worked, works]
   manner_preposition: [in, with, without]
   many_incompatible_noun: [age, litter, percentage, price, radian, rest, science]
   mass_currency_noun: [balance, cash, earnings, money]
@@ -3130,28 +3134,28 @@ members:
   mass_dimension_comparative: [heavier, lighter]
   mass_dimension_holder: [book, box, gift, macaron, pyramid]
   mass_dimension_noun: [weight]
-  mass_measure: [gram, kilogram, ounce, pound, weight]
+  mass_measure: [gram, kilogram, ounce, pound#mass, weight]
   mass_quantity_delta: [less, more]
   mass_quantity_noun: [air, airflow, applesauce, bacon, bamboo, basil, batter, beef, beeswax, blood,
       bread, brine, bronze, butter, buttercream, cake, candy, cardboard, cereal, charcoal, charcuterie,
-      cheddar cheese, cheese, chicken, clay, cloth, clothing, coffee, copper, corn, cream cheese, custard,
+      cheddar cheese, cheese, chicken#food, clay, cloth, clothing, coffee, copper, corn, cream cheese, custard,
       cutlery, data, dough, electricity, ethanol, fabric, fertilizer, flour, foam, food, frosting,
       frozen yoghurt, frozen yogurt, fudge, fuel, fur, garbage, gas, glass, gloss, gluten, grass,
       guacamole, gum, helium, ice, ice cream, iron, jam, jelly, jewelry, juice, junk, land, lassi,
       laundry, lemonade, lettuce, lip gloss, litter, makeup, meat, merchandise, metal, milk, money, music,
       nitrogen, oatmeal, oil, oregano, paper, pizza, popcorn, pork, rain, rainfall, rainwater, "reese's",
-      resin, rest, rice, rubber, salmon, salt, salt water, saltwater, sand, sauce, seawater, silk, snow,
+      resin, rest, rice, rubber, salmon#food, salt, salt water, saltwater, sand, sauce, seawater, silk, snow,
       soda, soup, spaghetti, stationery, storage, string, stuff, sugar, sugar water, sunflower oil,
       talent, tape, tea, tin, toast, traffic, trail mix, trash, tuition, vanilla, vinegar, water, wax,
       wheat, windfall, winnings, wire, wood, wool, yarn, yield, yoghurt, yogurt]
   scalar_mass_quantity_noun: [cash, money, rest, tuition, windfall, yield]
-  mass_unit: [gram, kilogram, ounce, pound]
+  mass_unit: [gram, kilogram, ounce, pound#mass]
   material_addition_quantity_verb: [add, added, adding, adds]
-  means_compatible_verb: [jumped, ran, travel, traveled, travels, walked]
+  means_compatible_verb: [jump, jumped, ran, run, travel, traveled, travels, walk, walked]
   means_preposition: [aboard, by, via]
   measured_comparative: [farther, fewer, further, heavier, higher, larger, less, lighter, longer, more, older, shorter,
       smaller, taller, wider, younger]
-  measured_comparative_offset_measure: [day, gram, hour, kilogram, minute, month, pound, week, year]
+  measured_comparative_offset_measure: [day, gram, hour, kilogram, minute, month, pound#mass, week, year]
   measured_content_adjustment_verb: [add, added, adding, adds]
   measured_content_substance:
   - applesauce
@@ -3205,8 +3209,9 @@ members:
   - vinegar
   - water
   - wheat
-  - chicken
+  - chicken#food
   measured_content_transfer_verb: [pour, poured, pouring, pours, put, puts, putting]
+  monetary_amount_measure: [pound#currency]
   measurement_container: [barrel, beaker, bottle, bowl, box, bucket, canister, container, drum, flask, jar,
       jug, tank, thermos, tray, vase, vessel, vial]
   measurement_container_entry_preposition: [into]
@@ -3238,8 +3243,8 @@ members:
       quart, radian, remainder, rest, sand, time, watt, week, wool, yard, year]
   intransitive_process_verb: [graduated, rests]
   non_quantity_object_verb: [afford, affords, are, arrive, arrived, arrives, be, came, come, comes, cost,
-      equals, is, jumped, measure, measured, measures, need, needed, needs, put, puts, putting, ran, rose,
-      take, takes, tell, telling, think, thinking, thinks, thought, took, wait, waiting, walked, want, wanted,
+      equals, is, measure, measured, measures, need, needed, needs, put, puts, putting, rise, rose,
+      take, takes, tell, telling, think, thinking, thinks, thought, took, wait, waiting, want, wanted,
       wanting, wants, was, were, wilted, wish, wishes]
   output_quantity_measure: [page]
   output_quantity_product: [book]
@@ -3426,7 +3431,6 @@ members:
   - pouch
   owned_collection_location: [cupboard, garden, pantry, storeroom]
   ownership_state: [own, owned, owns]
-  package_content_preposition: [of, with]
   package_group_total_quantifier: [both]
   pairable_partitive_substance: [pants, shoe, shorts, sock]
   partition_attribute_preposition: [in]
@@ -3439,7 +3443,7 @@ members:
   partitive_slice_measure: [slice]
   partitive_scoop_measure: [scoop]
   partitive_volume_measure: [gallon, liter, milliliter, ml, pint, quart, sack, teaspoon]
-  partitive_weight_measure: [gram, kilogram, ounce, pound]
+  partitive_weight_measure: [gram, kilogram, ounce, pound#mass]
   passive_quantity_object: [alpaca, animal, apple, apricot, ball, bar, bird, book, candle, card, cat, coin,
       cookie, course, cup, dog, dollar, drum, egg, envelope, fish, flower, grape, hamster, key, marble, number,
     pair, paper, pear, pencil, pie, piece, plum, pound, puzzle, quart, rabbit, rose, sticker, student, ticket,
@@ -3465,14 +3469,12 @@ members:
   plural_present_auxiliary: [do]
   plural_subject_quantifier: [all, both]
   pool_pronoun: [it, them, those]
-  population_total_verb: [had, has, have]
   possession_state: [had, has, have]
   singular_possession_state: [had, has]
   possessive_determiner: [her, his, its, my, their, your]
   postpositive_distributive_quantifier: [each]
   predeterminer_multiplier: [double, triple, quadruple]
   bare_pre_determiner_fraction: [half]
-  partitive_of_preposition: [of]
   storage_fixture_container: [cabinet, drawer, locker, shelf]
   prenominal_group_total_marker: [combined, total]
   prenominal_remnant_adj: [remaining]
@@ -3486,7 +3488,7 @@ members:
   production_quantity_verb: [made, make, makes, write, writes, wrote]
   progressive_inquiry_cognition_verb: [wonder, wondered, wondering, wonders]
   purchase: [bought, buy, buying, buys, order, ordered, orders, purchase, purchased, purchases, purchasing]
-  purpose_compatible_verb: [jumped, ran, travel, traveled, travels, walked, work, worked, works]
+  purpose_compatible_verb: [jump, jumped, ran, run, travel, traveled, travels, walk, walked, work, worked, works]
   purpose_noun: [purpose]
   purpose_preposition: [for]
   purpose_resource_goal_activity: [raise, raised, raises, raising, save, saved, saves, saving]
@@ -3506,7 +3508,6 @@ members:
   - bunch
   - cage
   - can
-  - canteen
   - case
   - chest
   - cooler
@@ -3529,8 +3530,8 @@ members:
   quantity_event_verb: [arrange, arranged, leave, leaves, leaving, meet, meets, met, repaint, repainted, repainting, repaints,
       trade, traded, trades]
   quantity_holder: [book, head, house, machine, plank, store, target, watcher, winner]
-  enclosed_place_location: [arcade, area, arena, auditorium, backyard, bookstore, camp, castle, church, city,
-      class, classroom, classrooms, closet, college, country, cupboard, factory, forest, fridge, gallery, garage,
+  enclosed_place_location: [arcade, area, arena, auditorium, backyard, bookstore, camp, canteen, castle, church, city,
+      class, classroom, classrooms, closet, college, country, cupboard, factory, field, forest, fridge, gallery, garage,
       garden, gym, hall, home, house, kitchen, lake, library, mall, market, museum, neighborhood, office, orchard,
       pantry, park, party, pharmacy, plantation, playground, pool, ranch, restaurant, sandbox, school, schoolyard,
       shelter, stadium, station, store, storeroom, studio, subdivision, supermarket, taxi, theater, trailer, train,
@@ -3589,7 +3590,7 @@ members:
   carrier_location_preposition: [aboard]
   spatial_location_preposition: [above, alongside, amid, amidst, at, atop, behind, below, beneath,
       beside, beyond, in, inside, near, next to, on, opposite, outside, over, under, underneath, upon, within]
-  spatial_motion_verb: [go, goes, going, jumped, ran, travel, traveled, traveling, travels, walked, went]
+  spatial_motion_verb: [go, goes, going, jump, jumped, ran, run, travel, traveled, traveling, travels, walk, walked, went]
   spatial_path_preposition: [across, along, around, down, over, past, through, under, via]
   stationary_spatial_reference: [area, avenue, bench, boulevard, cupboard, garden, lane, pantry, park, road,
       storeroom, street, theater, tower, town, track, trail, tree, treehouse, underground, university,
@@ -3607,7 +3608,6 @@ members:
   student_quantity_measure: [student]
   task_completion_duration_coordinator: [while]
   task_completion_faster: [faster]
-  task_completion_object_anaphor: [it]
   task_completion_slower: [slower]
   task_completion_verb: [finish, finished, finishes]
   teaching_quantity_object: [course, puzzle, student]
@@ -3652,7 +3652,7 @@ members:
   wage_verb: [earn, earned, earns, made, make, makes]
   weighable_partitive_substance: [silk, yarn]
   bulk_weighable_substance: [applesauce, bacon, basil, batter, beef, beeswax, bread, buttercream,
-      charcoal, chicken, clay, coffee, custard, dough, flour, food, frosting, fudge, gluten, guacamole, gum,
+      charcoal, chicken#food, clay, coffee, custard, dough, flour, food, frosting, fudge, gluten, guacamole, gum,
       ice, jam, jelly, lettuce, meat, milk, oatmeal, oregano, paper, popcorn, pork, rice, salad, sand, sauce,
       snow, soup, sugar, vanilla, wheat, wool]
   win_quantity_verb: [win, wins, won]
@@ -3688,7 +3688,7 @@ members:
   measure_anaphor: [ones]
   instrument_compatible_verb: [cut, cuts, use, used, uses, write, writes, wrote]
   verb_particle: [away, off, out, up]
-  ratio_particle_verb: [threw, throws]
+  ratio_particle_verb: [threw, throw, throws]
   content_progress_object: [text, textbook]
 attribute_compatibility:
   carrier_location_preposition: [vehicle]
@@ -3723,8 +3723,6 @@ attribute_compatibility:
   temporal_duration_preposition: [timeperiod]
   temporal_in_point_preposition: [temporal_in_point_object]
   temporal_on_point_preposition: [temporal_on_point_object]
-modifier_host_compatibility:
-  quantity_topic_preposition: [topical_quantity_host]
 adverb_verb_compatibility:
   current_holding_anchor_adverb: [present_possession_state]
   flexible_holding_anchor_adverb: [possession_state]

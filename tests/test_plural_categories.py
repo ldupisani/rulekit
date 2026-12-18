@@ -22,6 +22,7 @@ def morphology_registry():
             'scarf': LexiconEntry(senses=['noun'], plural=['scarfs', 'scarves']),
             'duck': LexiconEntry(senses=['noun', 'verb'], plural='ducks'),
             'ducks': LexiconEntry(senses=['verb'], verb={'lemma': 'duck'}),
+            'box': LexiconEntry(senses=['noun', 'verb'], plural='boxes'),
             'time': LexiconEntry(senses=['noun'], plural='times'),
             'cattle': LexiconEntry(senses=['noun'], number='plural'),
             'person': LexiconEntry(senses=['noun'], plural='people'),
@@ -32,12 +33,14 @@ def morphology_registry():
             'garment': {'parent': 'noun'},
             'allocation_target': {'parent': 'noun', 'includes': ['animal', 'garment']},
             'motion': {'parent': 'verb'},
-            'evasion': {'parent': 'verb'},
+            'evasion': {'parent': 'verb', 'surface_only': True},
+            'surface_motion': {'parent': 'verb', 'surface_only': True},
             'multiplier_marker': {'parent': 'noun'},
             'individual': {'parent': 'noun'},
         }, members={
             'animal': ['cattle', 'duck'], 'pet': ['mouse'], 'garment': ['scarf'],
-            'motion': ['duck'], 'evasion': ['ducks'], 'multiplier_marker': ['times'],
+            'motion': ['duck', 'box'], 'evasion': ['ducks'], 'surface_motion': ['duck'],
+            'multiplier_marker': ['times'],
             'individual': ['person'],
         })], fingerprint='morphology',
     )])
@@ -70,9 +73,16 @@ def test_noun_plural_links_do_not_supply_verb_categories():
     assert r.word_in_category('ducks', 'noun')
     assert r.word_in_category('ducks', 'verb')
     assert r.word_in_category('ducks', 'animal')
-    assert not r.word_in_category('ducks', 'motion')
+    # Noun plural links never supply verb categories on a pure noun plural.
+    assert not r.word_in_category('boxes', 'verb')
+    assert not r.word_in_category('boxes', 'motion')
+    # Explicit finite verb inflection inherits non-surface-only verb categories
+    # from verb.lemma, while surface_only stays on its authored form.
+    assert r.word_in_category('ducks', 'motion')
+    assert not r.word_in_category('ducks', 'surface_motion')
     assert r.word_in_category('ducks', 'evasion')
-    assert r.cat_members_deep('motion') == ['duck']
+    assert r.cat_members_deep('surface_motion') == ['duck']
+    assert r.category_membership_path('ducks', 'motion') == ('duck', 'motion')
     assert r.category_membership_path('ducks', 'evasion') == ('ducks', 'evasion')
     assert not r.word_in_category('mice', 'verb')
 

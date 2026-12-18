@@ -213,7 +213,7 @@ rules:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true, at_start: true}
         - {slot: charge, cat: service_tariff_verb, finite_form: true}
         - {slot: amount, cat: currency_unit, counted: true}
-        - {slot: for, cat: price_for_marker}
+        - {slot: for, cat: transaction_price_preposition}
         - {slot: each, cat: postpositive_distributive_quantifier}
         - {lit: '.', consume_skipped: true}
     where: [{number_compatible: [who, charge]}]

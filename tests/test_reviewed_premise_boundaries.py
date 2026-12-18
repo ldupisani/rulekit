@@ -2327,12 +2327,12 @@ def test_batch11_fixed_rules_boundaries_and_generation(reg) -> None:
         ),
         (
             "arithmetic/relative-holder-capacity",
-            "The first tank is twice the size of the second tank.",
+            "The first tub is twice the size of the second tub.",
             [
                 "The tower are triple the size of the sidewalk.",
                 "The tower is once the size of the sidewalk.",
                 "The tower is triple the size of the tower.",
-                "The first tank is twice the size of the first tank.",
+                "The first tub is twice the size of the first tub.",
             ],
         ),
         (

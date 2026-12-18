@@ -99,7 +99,7 @@ rules:
       uncounted: true
       bare: true
     - slot: before
-      cat: retrospective_period_marker
+      cat: temporal_before_preposition
     - lit: .
       consume_skipped: true
   emits:
@@ -159,7 +159,7 @@ asks:
       cat: quantity_event_verb
       past_participle: true
     - slot: within
-      cat: retrospective_window_preposition
+      cat: reporting_period_preposition
     - lit: the
       consume_skipped: true
     - slot: window
@@ -252,7 +252,7 @@ asks:
       cat: quantity_event_verb
       bare_form: true
     - slot: within
-      cat: retrospective_window_preposition
+      cat: reporting_period_preposition
     - lit: the
       consume_skipped: true
     - slot: window

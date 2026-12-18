@@ -20,8 +20,6 @@ categories:
     parent: verb
   availability_descriptor:
     parent: adjective
-  check_in_particle:
-    parent: preposition
   distinct_option_descriptor:
     parent: adjective
   fault_description: {parent: adjective}
@@ -64,8 +62,6 @@ members:
   - checked
   availability_descriptor:
   - available
-  check_in_particle:
-  - in
   distinct_option_descriptor:
   - different
   fault_description: [electrical]

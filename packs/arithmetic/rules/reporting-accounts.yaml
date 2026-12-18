@@ -107,7 +107,7 @@ templates:
           bound: who
           bound_cat: person
           slot: subject
-          cat: third_person_animate_subject_pronoun
+          cat: anaphoric_person_subject
       - same_category_membership:
           slots: [continued, started]
           cat: past_tense_clause_verb

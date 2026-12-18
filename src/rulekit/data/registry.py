@@ -30,6 +30,7 @@ from .schemas import (
     PatternRule,
     RequirementShape,
     RoleObligation,
+    SubSenseDef,
     SynthRule,
 )
 
@@ -119,6 +120,16 @@ class CompileError(Exception):
     pass
 
 
+def split_member_key(raw: str) -> tuple[str, str | None]:
+    """Split a category member key into (word, optional sub_sense)."""
+    if "#" not in raw:
+        return raw, None
+    word, _, sub = raw.partition("#")
+    if not word or not sub or "#" in sub:
+        raise CompileError(f"invalid sub-sense member key {raw!r}")
+    return word, sub
+
+
 @dataclass(frozen=True)
 class Registry:
     lexicon: Mapping[str, LexiconEntry]
@@ -151,14 +162,15 @@ class Registry:
     coordinated_superordinate_categories: frozenset[str]
     dimension_categories: frozenset[str]
     attribute_compatibility: Mapping[str, tuple[str, ...]]
-    modifier_host_compatibility: Mapping[str, tuple[str, ...]]
     adverb_verb_compatibility: Mapping[str, tuple[str, ...]]
-    modifier_attachment_compatibility: tuple[tuple[str, str, str], ...]
     measure_holder_compatibility: Mapping[str, tuple[str, ...]]
     partitive_measure_compatibility: Mapping[str, tuple[str, ...]]
     subject_role_derivations: Mapping[tuple[str, str], str]
     adposition_roles: Mapping[
         str, tuple[tuple[str, str, str, bool], ...]
+    ]
+    nominal_adposition_roles: Mapping[
+        str, tuple[tuple[str, str | None, str], ...]
     ]
     elapsed_time_forms: Mapping[tuple[str, str, str], str]
     temporal_offsets: Mapping[str, float]
@@ -204,6 +216,12 @@ class Registry:
     formula_unit_categories: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
     property_aliases: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
     formula_constants: Mapping[str, float] = field(default_factory=lambda: MappingProxyType({}))
+    surface_only_categories: frozenset[str] = field(default_factory=frozenset)
+    word_sub_senses: Mapping[str, tuple[str, ...]] = field(default_factory=lambda: MappingProxyType({}))
+    word_sub_sense_defs: Mapping[tuple[str, str], SubSenseDef] = field(default_factory=lambda: MappingProxyType({}))
+    sense_word_categories: Mapping[tuple[str, str], tuple[str, ...]] = field(default_factory=lambda: MappingProxyType({}))
+    unqualified_word_categories: Mapping[str, tuple[str, ...]] = field(default_factory=lambda: MappingProxyType({}))
+    qualified_category_members: Mapping[str, tuple[str, ...]] = field(default_factory=lambda: MappingProxyType({}))
 
     @cached_property
     def ask_forms(self) -> tuple[AskRule, ...]:
@@ -311,49 +329,142 @@ class Registry:
             if category in self.cat_ancestors(c)
         )
 
-    def cat_members_deep(self, category: str) -> list[str]:
-        """Member surfaces, including declared noun plurals, sorted.
+    def _is_finite_or_bare_verb_inflection(self, surface: str, lemma: str) -> bool:
+        """Whether ``surface`` inherits non-surface-only verb categories from ``lemma``."""
+        if (" " in surface) != (" " in lemma):
+            return False
+        entry = self.lexicon.get(surface)
+        if entry is None or "verb" not in entry.senses:
+            return surface == lemma
+        if entry.verb is not None and entry.verb.finite is False:
+            return False
+        if surface == lemma:
+            return True
+        if surface.endswith("ing") and surface != lemma:
+            return False
+        return True
 
-        Authored membership stays on the noun lemma. Enumeration must expose
-        the same inflections accepted by ``word_in_category``; noun morphology
-        must never expand a verb or other grammatical category.
-        """
+    def cat_members_deep(self, category: str) -> list[str]:
+        """Member surfaces, including declared noun plurals and finite/bare verb inflections."""
         words: set[str] = set()
+        qualified_source = self.qualified_category_members or self.category_members
+        raw_members: set[str] = set()
         for c in self.cat_descendants(category):
-            words.update(self.category_members.get(c, ()))
-        if self.root_sense(category) == "noun":
-            for word in tuple(words):
+            raw_members.update(qualified_source.get(c, ()))
+        root = self.root_sense(category)
+        for raw in raw_members:
+            word, sub = split_member_key(raw)
+            words.add(word)
+            if root == "noun":
                 entry = self.lexicon.get(word)
                 if entry is not None:
-                    words.update(entry.plurals())
+                    sub_def = entry.sub_senses.get(sub) if sub is not None else None
+                    if sub_def is not None and (
+                        sub_def.countability == "mass" or sub_def.number == "singular"
+                    ):
+                        # Mass-only or singular-only sub-senses do not propagate onto distinct plurals.
+                        for plural in entry.plurals():
+                            if plural == word:
+                                words.add(plural)
+                    else:
+                        words.update(entry.plurals())
+        if root == "verb" and category not in self.surface_only_categories:
+            for form, lemma in self.verb_lemmas.items():
+                if lemma in words and self._is_finite_or_bare_verb_inflection(form, lemma):
+                    words.add(form)
         return sorted(words)
 
-    def category_membership_path(self, word: str, category: str) -> tuple[str, ...]:
+    def category_membership_path(
+        self, word: str, category: str, *, sub_sense: str | None = None
+    ) -> tuple[str, ...]:
         """A deterministic lexical/ancestry/inclusion route for source links."""
-        if not self.word_in_category(word, category):
+        if not self.word_in_category(word, category, sub_sense=sub_sense):
             return ()
-        lemma = (
-            self.plural_to_singular.get(word, word)
-            if self.root_sense(category) == "noun" else word
-        )
-        if lemma != word and not self.word_in_category(lemma, category):
+        root = self.root_sense(category)
+        if root == "noun":
+            lemma = self.plural_to_singular.get(word, word)
+        elif root == "verb" and category not in self.surface_only_categories:
+            lemma = self.verb_lemmas.get(word, word)
+        else:
+            lemma = word
+        if lemma != word and not self.word_in_category(lemma, category, sub_sense=sub_sense):
             # A surface-only grammatical marker must link to its own authored
-            # membership, rather than an unclassified singular.
+            # membership, rather than an unclassified singular or base lemma.
             lemma = word
         for source in self.category_includes.get(category, ()):
-            path = self.category_membership_path(lemma, source)
+            path = self.category_membership_path(lemma, source, sub_sense=sub_sense)
             if path:
                 return (*path, category)
         for child, parent in sorted(self.category_parents.items()):
             if parent == category:
-                path = self.category_membership_path(lemma, child)
+                path = self.category_membership_path(lemma, child, sub_sense=sub_sense)
                 if path:
                     return (*path, category)
         return (lemma, category)
 
     @cached_property
+    def _sense_categories(self) -> Mapping[tuple[str, str], frozenset[str]]:
+        """Category closure per (surface, sub_sense), isolated from sibling sub-senses."""
+        if not self.word_sub_senses:
+            return MappingProxyType({})
+        noun_categories = {"noun"} | {
+            tag for tag in self.category_parents if self.root_sense(tag) == "noun"
+        }
+        inheritable_verb_categories = {
+            tag
+            for tag in self.category_parents
+            if self.root_sense(tag) == "verb"
+            and tag not in self.surface_only_categories
+        }
+        unqualified_closure: dict[str, set[str]] = {}
+        for word in self.word_sub_senses:
+            tags = self.unqualified_word_categories.get(word)
+            if not tags:
+                continue
+            cats = unqualified_closure.setdefault(word, set())
+            for tag in tags:
+                cats.update(self.cat_ancestors(tag))
+
+        declared_sense: dict[tuple[str, str], set[str]] = {}
+        for word, subs in self.word_sub_senses.items():
+            for sub in subs:
+                sub_def = self.word_sub_sense_defs.get((word, sub))
+                base = sub_def.base_sense if sub_def is not None else "noun"
+                cats = declared_sense.setdefault((word, sub), {base})
+                for tag in self.sense_word_categories.get((word, sub), ()):
+                    cats.update(self.cat_ancestors(tag))
+                for cat in unqualified_closure.get(word, ()):
+                    if self.root_sense(cat) == base:
+                        cats.add(cat)
+
+        surfaces = {key: set(cats) for key, cats in declared_sense.items()}
+        for plural, singular in self.plural_to_singular.items():
+            for sub in self.word_sub_senses.get(plural, ()):
+                sub_def = self.word_sub_sense_defs.get((plural, sub))
+                if sub_def is None or sub_def.base_sense != "noun":
+                    continue
+                if sub_def.countability == "mass" or sub_def.number == "singular":
+                    continue
+                if plural == singular:
+                    surfaces.setdefault((plural, sub), {"noun"}).add("plural")
+                else:
+                    inherited = noun_categories.intersection(declared_sense.get((singular, sub), ()))
+                    surfaces.setdefault((plural, sub), {"noun"}).update({"plural", *inherited})
+        for form, lemma in self.verb_lemmas.items():
+            if form == lemma or not self._is_finite_or_bare_verb_inflection(form, lemma):
+                continue
+            for sub in self.word_sub_senses.get(lemma, ()):
+                sub_def = self.word_sub_sense_defs.get((lemma, sub))
+                if sub_def is None or sub_def.base_sense != "verb":
+                    continue
+                inherited = inheritable_verb_categories.intersection(declared_sense.get((lemma, sub), ()))
+                if inherited:
+                    surfaces.setdefault((form, sub), {"verb"}).update(inherited)
+        return MappingProxyType({key: frozenset(cats) for key, cats in surfaces.items()})
+
+    @cached_property
     def _surface_categories(self) -> Mapping[str, frozenset[str]]:
-        """Index lexical senses, category ancestry and noun inflection for this registry."""
+        """Index lexical senses, category ancestry, noun plurals, and finite/bare verb lemmas."""
         declared = {word: set(entry.senses) for word, entry in self.lexicon.items()}
         for word, tags in self.word_categories.items():
             categories = declared.setdefault(word, set())
@@ -363,16 +474,104 @@ class Registry:
         noun_categories = {"noun"} | {
             tag for tag in self.category_parents if self.root_sense(tag) == "noun"
         }
-        surfaces = {word: frozenset(categories) for word, categories in declared.items()}
+        inheritable_verb_categories = {
+            tag
+            for tag in self.category_parents
+            if self.root_sense(tag) == "verb"
+            and tag not in self.surface_only_categories
+        }
+        surfaces = {word: set(categories) for word, categories in declared.items()}
         # Inherit only from the declared singular. A plural may have its own
         # lexical roles or serve as the singular of another inflection.
+        # For sub-sensed nouns, inherit only sub-senses permitted on the plural
+        # (so mass-only culinary sub-senses do not leak onto plural surfaces).
         for plural, singular in self.plural_to_singular.items():
-            inherited = noun_categories.intersection(declared.get(singular, ()))
-            surfaces[plural] = frozenset({"plural", *inherited, *declared.get(plural, ())})
-        return MappingProxyType(surfaces)
+            if plural in self.word_sub_senses and plural != singular:
+                inherited: set[str] = set()
+                for sub in self.word_sub_senses[plural]:
+                    inherited.update(self._sense_categories.get((plural, sub), ()))
+                surfaces[plural] = {"plural", *inherited, *surfaces.get(plural, ())}
+            else:
+                inherited = noun_categories.intersection(declared.get(singular, ()))
+                surfaces[plural] = {"plural", *inherited, *surfaces.get(plural, ())}
+        # Inherit non-surface-only verb categories from canonical verb lemmas
+        # onto finite/bare inflections without crossing into other POS senses
+        # or non-finite participles.
+        for form, lemma in self.verb_lemmas.items():
+            if form == lemma or not self._is_finite_or_bare_verb_inflection(form, lemma):
+                continue
+            inherited = inheritable_verb_categories.intersection(declared.get(lemma, ()))
+            if inherited:
+                surfaces.setdefault(form, set()).update(inherited)
+        return MappingProxyType({word: frozenset(cats) for word, cats in surfaces.items()})
 
-    def word_in_category(self, word: str, category: str) -> bool:
+    @cached_property
+    def independent_clause_registry(self) -> "Registry":
+        """Cached view restricted to independent_clause rules, reusing taxonomy caches."""
+        from dataclasses import replace
+
+        independent = tuple(rule for rule in self.rules if rule.independent_clause)
+        scoped = replace(self, rules=independent)
+        scoped.__dict__["_surface_categories"] = self._surface_categories
+        scoped.__dict__["_sense_categories"] = self._sense_categories
+        return scoped
+
+    def word_in_category(
+        self, word: str, category: str, *, sub_sense: str | None = None
+    ) -> bool:
+        if sub_sense is not None and (word, sub_sense) in self._sense_categories:
+            return category in self._sense_categories[(word, sub_sense)]
         return category in self._surface_categories.get(word, ())
+
+    def matching_sub_senses(
+        self,
+        word: str,
+        category: str,
+        candidates: Sequence[str] | None = None,
+    ) -> tuple[str, ...]:
+        subs = tuple(candidates) if candidates is not None else self.word_sub_senses.get(word, ())
+        return tuple(
+            sub for sub in subs if self.word_in_category(word, category, sub_sense=sub)
+        )
+
+    def unit_matching_sub_senses(
+        self,
+        unit,
+        category: str,
+        candidates: Sequence[str] | None = None,
+    ) -> tuple[str, ...]:
+        fold = unit.features.get("fold", unit.surface.casefold())
+        lemma = unit.features.get("lemma", fold)
+        subs = (
+            tuple(candidates)
+            if candidates is not None
+            else tuple(unit.features.get("sub_senses") or ())
+        )
+        if not subs:
+            return ()
+        head_fold = unit.features.get("perfect_head_fold")
+        forms = tuple(dict.fromkeys(f for f in (lemma, fold, head_fold) if f))
+        return tuple(
+            sub
+            for sub in subs
+            if any(
+                self.word_in_category(form, category, sub_sense=sub)
+                for form in forms
+            )
+        )
+
+    def unit_in_category(self, unit, category: str) -> bool:
+        fold = unit.features.get("fold", unit.surface.casefold())
+        lemma = unit.features.get("lemma", fold)
+        subs = unit.features.get("sub_senses")
+        if subs:
+            return bool(self.unit_matching_sub_senses(unit, category, subs))
+        head_fold = unit.features.get("perfect_head_fold")
+        return (
+            self.word_in_category(lemma, category)
+            or self.word_in_category(fold, category)
+            or bool(head_fold and self.word_in_category(head_fold, category))
+        )
 
     def selectional_frames(
         self, word: str, frame_categories: Sequence[str] = ()
@@ -412,6 +611,52 @@ class Registry:
             for category in most_specific
             if not requested or requested.intersection(self.cat_ancestors(category))
         )
+
+    def all_selectional_frames(
+        self, word: str
+    ) -> tuple[tuple[str, Mapping[str, str]], ...]:
+        """Most-specific selectional frames on a verb, including explicit-only frames.
+
+        Used strictly for non-rejecting lexical sub-sense disambiguation when a
+        bound argument carries multiple same-POS sub-senses.
+        """
+        word = word.casefold()
+        lemma = self.verb_lemmas.get(word, word)
+        applicable = {
+            category
+            for category in self.selectional_roles
+            if self.word_in_category(word, category)
+            or self.word_in_category(lemma, category)
+        }
+        most_specific = sorted(
+            category
+            for category in applicable
+            if not any(
+                category != other
+                and category in self.cat_ancestors(other)[1:]
+                for other in applicable
+            )
+        )
+        return tuple(
+            (category, self.selectional_roles[category])
+            for category in most_specific
+        )
+
+    def sub_sense_disjoint_with_word(
+        self, word: str, sub_sense: str, other: str
+    ) -> bool:
+        """Whether ``word#sub_sense`` belongs to a category disjoint from ``other``."""
+        word = self.plural_to_singular.get(word, word)
+        other = self.plural_to_singular.get(other, other)
+        cats = self._sense_categories.get((word, sub_sense))
+        if not cats:
+            return False
+        other_cats = self._surface_categories.get(other, ())
+        for cat in cats:
+            disjoint = self.category_disjoint.get(cat)
+            if disjoint and any(other_cat in other_cats for other_cat in disjoint):
+                return True
+        return False
 
     def selectional_role_number(
         self, category: str, role: str
@@ -465,7 +710,7 @@ class Registry:
         )
 
     def attribute_compatibility_pairs(
-        self, attribute: str, noun: str
+        self, attribute: str, noun: str, *, noun_sub_sense: str | None = None
     ) -> tuple[tuple[str, str], ...]:
         """Every declared category pair that licenses ATTRIBUTE for NOUN."""
 
@@ -475,7 +720,7 @@ class Registry:
                 for noun_category in self.attribute_compatibility.get(
                     attribute_category, ()
                 ):
-                    if self.word_in_category(noun, noun_category):
+                    if self.word_in_category(noun, noun_category, sub_sense=noun_sub_sense):
                         pairs.add((attribute_category, noun_category))
         return tuple(sorted(pairs))
 
@@ -487,28 +732,63 @@ class Registry:
             for category in self.attribute_compatibility
         ) == 1
 
-    def attribute_applies_to(self, attribute: str, noun: str, *, when_declared: bool = False) -> bool:
+    def attribute_applies_to(
+        self,
+        attribute: str,
+        noun: str,
+        *,
+        when_declared: bool = False,
+        noun_sub_sense: str | None = None,
+    ) -> bool:
         if when_declared and not any(
             self.word_in_category(attribute, category)
             for category in self.attribute_compatibility
         ):
             return True
-        return bool(self.attribute_compatibility_pairs(attribute, noun))
+        return bool(
+            self.attribute_compatibility_pairs(
+                attribute, noun, noun_sub_sense=noun_sub_sense
+            )
+        )
+
+    @cached_property
+    def nominal_host_boundaries(self) -> Mapping[str, tuple[str, ...]]:
+        """Preposition category -> licensed nominal host categories from ``adposition_roles``."""
+        boundaries: dict[str, list[str]] = {}
+        for frames in self.nominal_adposition_roles.values():
+            for prep, obj, host in frames:
+                if obj is None:
+                    boundaries.setdefault(prep, []).append(host)
+        return MappingProxyType({
+            key: tuple(sorted(set(values)))
+            for key, values in boundaries.items()
+        })
 
     def modifier_host_compatibility_pairs(
         self, modifier: str, host: str
     ) -> tuple[tuple[str, str], ...]:
-        """Every declared preposition-category/host-category licence."""
+        """Every declared preposition-category/host-category nominal licence."""
 
         pairs: set[tuple[str, str]] = set()
         for direct in self.word_categories.get(modifier, ()):
             for modifier_category in self.cat_ancestors(direct):
-                for host_category in self.modifier_host_compatibility.get(
+                for host_category in self.nominal_host_boundaries.get(
                     modifier_category, ()
                 ):
                     if self.word_in_category(host, host_category):
                         pairs.add((modifier_category, host_category))
         return tuple(sorted(pairs))
+
+    def nominal_host_role_names(self, modifier: str, host: str) -> tuple[str, ...]:
+        """Nominal adposition role names licensing modifier -> host."""
+        return tuple(sorted({
+            role
+            for role, frames in self.nominal_adposition_roles.items()
+            for prep, obj, host_cat in frames
+            if obj is None
+            and self.word_in_category(modifier, prep)
+            and self.word_in_category(host, host_cat)
+        }))
 
     def adverb_verb_compatibility_pairs(
         self, adverb: str, verb: str
@@ -530,7 +810,7 @@ class Registry:
 
     def modifier_has_host_boundary(self, modifier: str) -> bool:
         return any(
-            category in self.modifier_host_compatibility
+            category in self.nominal_host_boundaries
             for direct in self.word_categories.get(modifier, ())
             for category in self.cat_ancestors(direct)
         )
@@ -572,14 +852,27 @@ class Registry:
     def modifier_attachment_frames(
         self, modifier: str, object_: str
     ) -> tuple[tuple[str, str, str], ...]:
-        """Frames activated by this exact modifier/object pair."""
+        """Object-sensitive nominal attachment frames activated by this modifier/object pair."""
 
-        return tuple(
-            frame
-            for frame in self.modifier_attachment_compatibility
-            if self.word_in_category(modifier, frame[0])
-            and self.word_in_category(object_, frame[1])
-        )
+        return tuple(sorted({
+            (prep, obj, host)
+            for frames in self.nominal_adposition_roles.values()
+            for prep, obj, host in frames
+            if obj is not None
+            and self.word_in_category(modifier, prep)
+            and self.word_in_category(object_, obj)
+        }))
+
+    def nominal_attachment_role_names(self, modifier: str, object_: str) -> tuple[str, ...]:
+        """Nominal adposition role names activated by this modifier/object pair."""
+        return tuple(sorted({
+            role
+            for role, frames in self.nominal_adposition_roles.items()
+            for prep, obj, _ in frames
+            if obj is not None
+            and self.word_in_category(modifier, prep)
+            and self.word_in_category(object_, obj)
+        }))
 
     def modifier_attaches_to(
         self, modifier: str, object_: str, host: str
@@ -659,24 +952,51 @@ class Registry:
         )
 
     def partitive_compatibility_pairs(
-        self, measure: str, substance: str
+        self,
+        measure: str,
+        substance: str,
+        *,
+        measure_sub_sense: str | None = None,
+        substance_sub_sense: str | None = None,
     ) -> tuple[tuple[str, str], ...]:
         """Every declared measure-category/substance-category licence."""
 
         pairs: set[tuple[str, str]] = set()
         measure = self.plural_to_singular.get(measure, measure)
         substance = self.plural_to_singular.get(substance, substance)
-        for direct in self.word_categories.get(measure, ()):
-            for measure_category in self.cat_ancestors(direct):
-                for substance_category in self.partitive_measure_compatibility.get(
-                    measure_category, ()
+        if (
+            measure_sub_sense is not None
+            and (measure, measure_sub_sense) in self._sense_categories
+        ):
+            measure_cats = self._sense_categories[(measure, measure_sub_sense)]
+        else:
+            measure_cats = self._surface_categories.get(measure, ())
+        for measure_category in measure_cats:
+            for substance_category in self.partitive_measure_compatibility.get(
+                measure_category, ()
+            ):
+                if self.word_in_category(
+                    substance, substance_category, sub_sense=substance_sub_sense
                 ):
-                    if self.word_in_category(substance, substance_category):
-                        pairs.add((measure_category, substance_category))
+                    pairs.add((measure_category, substance_category))
         return tuple(sorted(pairs))
 
-    def partitive_applies_to(self, measure: str, substance: str) -> bool:
-        return bool(self.partitive_compatibility_pairs(measure, substance))
+    def partitive_applies_to(
+        self,
+        measure: str,
+        substance: str,
+        *,
+        measure_sub_sense: str | None = None,
+        substance_sub_sense: str | None = None,
+    ) -> bool:
+        return bool(
+            self.partitive_compatibility_pairs(
+                measure,
+                substance,
+                measure_sub_sense=measure_sub_sense,
+                substance_sub_sense=substance_sub_sense,
+            )
+        )
 
     @cached_property
     def partitive_witnesses(self) -> tuple[str, ...]:
@@ -810,16 +1130,18 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
     superordinate_categories: set[str] = set()
     coordinated_superordinate_categories: set[str] = set()
     dimension_categories: set[str] = set()
+    surface_only_categories: set[str] = set()
     attribute_compatibility: dict[str, list[str]] = {}
-    modifier_host_compatibility: dict[str, list[str]] = {}
     adverb_verb_compatibility: dict[str, list[str]] = {}
-    modifier_attachment_compatibility: list[tuple[str, str, str]] = []
     measure_holder_compatibility: dict[str, list[str]] = {}
     partitive_measure_compatibility: dict[str, list[str]] = {}
     subject_role_derivations: dict[tuple[str, str], str] = {}
     subject_role_verbs: set[str] = set()
     adposition_roles: dict[
         str, tuple[tuple[str, str, str, bool], ...]
+    ] = {}
+    nominal_adposition_roles: dict[
+        str, tuple[tuple[str, str | None, str], ...]
     ] = {}
     elapsed_time_forms = {}
     temporal_offsets: dict[str, float] = {}
@@ -866,22 +1188,14 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                     coordinated_superordinate_categories.add(name)
                 if cdef.dimension:
                     dimension_categories.add(name)
+                if cdef.surface_only:
+                    surface_only_categories.add(name)
             for cat, words in doc.members.items():
                 category_members.setdefault(cat, []).extend(words)
             for attribute, nouns in doc.attribute_compatibility.items():
                 attribute_compatibility.setdefault(attribute, []).extend(nouns)
-            for modifier, hosts in doc.modifier_host_compatibility.items():
-                modifier_host_compatibility.setdefault(modifier, []).extend(hosts)
             for adverb, verbs in doc.adverb_verb_compatibility.items():
                 adverb_verb_compatibility.setdefault(adverb, []).extend(verbs)
-            modifier_attachment_compatibility.extend(
-                (
-                    frame.preposition_category,
-                    frame.object_category,
-                    frame.host_category,
-                )
-                for frame in doc.modifier_attachment_compatibility
-            )
             for measure, holders in doc.measure_holder_compatibility.items():
                 measure_holder_compatibility.setdefault(measure, []).extend(
                     holders
@@ -929,20 +1243,31 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                         )
                     subject_role_derivations[(verb, prep)] = derivation.role
             for role, declared in doc.adposition_roles.items():
-                if role in adposition_roles:
+                if role in adposition_roles or role in nominal_adposition_roles:
                     raise CompileError(f"adposition role {role!r} defined twice")
                 definitions = (
                     declared if isinstance(declared, list) else [declared]
                 )
-                adposition_roles[role] = tuple(
-                    (
-                        definition.preposition_category,
-                        definition.object_category,
-                        definition.verb_category,
-                        definition.allow_name_object,
+                if definitions[0].host_category is not None:
+                    nominal_adposition_roles[role] = tuple(
+                        (
+                            definition.preposition_category,
+                            definition.object_category,
+                            definition.host_category,
+                        )
+                        for definition in definitions
+                        if definition.host_category is not None
                     )
-                    for definition in definitions
-                )
+                else:
+                    adposition_roles[role] = tuple(
+                        (
+                            definition.preposition_category,
+                            definition.object_category or "",
+                            definition.verb_category or "",
+                            definition.allow_name_object,
+                        )
+                        for definition in definitions
+                    )
             if doc.elapsed_time:
                 for form, precision in doc.elapsed_time.forms():
                     if form in elapsed_time_forms:
@@ -1049,7 +1374,61 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                 raise CompileError(f"category {target!r} includes unknown category {source!r}")
             if _category_root(source) != "noun":
                 raise CompileError(f"category {target!r} includes non-noun category {source!r}")
-    explicit_members = {c: set(words) for c, words in category_members.items()}
+    # Build word_sub_senses / word_sub_sense_defs across lexicon + plurals + verb inflections.
+    word_sub_senses: dict[str, tuple[str, ...]] = {}
+    word_sub_sense_defs: dict[tuple[str, str], SubSenseDef] = {}
+    for word, entry in sorted(lexicon.items()):
+        if not entry.sub_senses:
+            continue
+        subs = tuple(sorted(entry.sub_senses))
+        word_sub_senses[word] = subs
+        for sub, sub_def in entry.sub_senses.items():
+            word_sub_sense_defs[(word, sub)] = sub_def
+    for plural, singular in sorted(plural_to_singular.items()):
+        if plural == singular:
+            continue
+        sing_entry = lexicon.get(singular)
+        if sing_entry is None or not sing_entry.sub_senses:
+            continue
+        inherited_subs = [
+            sub
+            for sub, sub_def in sorted(sing_entry.sub_senses.items())
+            if sub_def.base_sense == "noun"
+            and sub_def.countability != "mass"
+            and sub_def.number != "singular"
+        ]
+        existing = list(word_sub_senses.get(plural, ()))
+        for sub in inherited_subs:
+            if sub not in existing:
+                existing.append(sub)
+            word_sub_sense_defs.setdefault((plural, sub), sing_entry.sub_senses[sub])
+        if existing:
+            word_sub_senses[plural] = tuple(sorted(existing))
+    for form, lemma in sorted(verb_lemmas.items()):
+        if form == lemma:
+            continue
+        lemma_entry = lexicon.get(lemma)
+        if lemma_entry is None or not lemma_entry.sub_senses:
+            continue
+        verb_subs = [
+            sub
+            for sub, sub_def in sorted(lemma_entry.sub_senses.items())
+            if sub_def.base_sense == "verb"
+        ]
+        if verb_subs:
+            existing = list(word_sub_senses.get(form, ()))
+            for sub in verb_subs:
+                if sub not in existing:
+                    existing.append(sub)
+                word_sub_sense_defs.setdefault((form, sub), lemma_entry.sub_senses[sub])
+            word_sub_senses[form] = tuple(sorted(existing))
+
+    # Preserve qualified word#sub_sense member keys through category_includes so
+    # role unions inherit sub-sense scoping without leaking sibling sub-senses.
+    qualified_category_members: dict[str, list[str]] = {
+        c: list(words) for c, words in category_members.items()
+    }
+    explicit_members = {c: set(words) for c, words in qualified_category_members.items()}
     deep_members: dict[str, set[str]] = {}
     resolving: set[str] = set()
 
@@ -1063,7 +1442,9 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
         for source in category_includes.get(category, ()):
             included.update(_included_members(source))
         if included:
-            category_members[category] = sorted(explicit_members.get(category, set()) | included)
+            qualified_category_members[category] = sorted(
+                explicit_members.get(category, set()) | included
+            )
         result = explicit_members.get(category, set()) | included
         for child in children.get(category, ()):
             result = result | _included_members(child)
@@ -1073,6 +1454,13 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
 
     for category in sorted(category_parents):
         _included_members(category)
+
+    # Plain-word view of category_members for downstream consumers that do not
+    # inspect sub-senses directly.
+    category_members = {
+        c: sorted({split_member_key(raw)[0] for raw in words})
+        for c, words in qualified_category_members.items()
+    }
 
     # A disjoint family excludes its descendants and included families too.
     # Validate both structural overlap and lexical overlap after extensions
@@ -1087,6 +1475,27 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
             regions[category] = frozenset(descendants)
         return regions[category]
 
+    def _expand_disjoint_members(raw_words: set[str]) -> set[tuple[str, str | None]]:
+        expanded: set[tuple[str, str | None]] = set()
+        for raw in raw_words:
+            word, sub = split_member_key(raw)
+            lemma = plural_to_singular.get(word, word)
+            if sub is not None:
+                expanded.add((lemma, sub))
+                continue
+            entry = lexicon.get(lemma) or lexicon.get(word)
+            noun_subs = (
+                [s for s, sd in entry.sub_senses.items() if sd.base_sense == "noun"]
+                if entry is not None and entry.sub_senses
+                else []
+            )
+            if noun_subs:
+                for s in noun_subs:
+                    expanded.add((lemma, s))
+            else:
+                expanded.add((lemma, None))
+        return expanded
+
     category_disjoint: dict[str, set[str]] = {}
     for left, others in sorted(declared_disjoint.items()):
         for right in others:
@@ -1097,11 +1506,15 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
             left_region, right_region = _category_region(left), _category_region(right)
             if left_region & right_region:
                 raise CompileError(f"disjoint categories {left!r}/{right!r} have overlapping families")
-            left_members = {plural_to_singular.get(word, word) for word in deep_members[left]}
-            right_members = {plural_to_singular.get(word, word) for word in deep_members[right]}
-            overlap = (left_members & right_members
-                       | left_region & right_members
-                       | right_region & left_members)
+            left_expanded = _expand_disjoint_members(deep_members[left])
+            right_expanded = _expand_disjoint_members(deep_members[right])
+            left_plain = {w for w, s in left_expanded if s is None}
+            right_plain = {w for w, s in right_expanded if s is None}
+            shared_pairs = {
+                f"{w}#{s}" if s is not None else w
+                for w, s in (left_expanded & right_expanded)
+            }
+            overlap = shared_pairs | (left_region & right_plain) | (right_region & left_plain)
             if overlap:
                 raise CompileError(f"disjoint categories {left!r}/{right!r} share members {sorted(overlap)}")
             for a in left_region:
@@ -1256,34 +1669,6 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                     f"{category!r} is not noun-rooted"
                 )
 
-    for modifier, hosts in sorted(modifier_host_compatibility.items()):
-        if modifier not in category_parents:
-            raise CompileError(
-                f"modifier-host compatibility names unknown category {modifier!r}"
-            )
-        root = modifier
-        while root in category_parents:
-            root = category_parents[root]
-        if root != "preposition":
-            raise CompileError(
-                f"modifier-host compatibility key {modifier!r} is not "
-                "preposition-rooted"
-            )
-        for host in hosts:
-            if host not in category_parents:
-                raise CompileError(
-                    f"modifier-host compatibility {modifier!r} names unknown "
-                    f"host category {host!r}"
-                )
-            root = host
-            while root in category_parents:
-                root = category_parents[root]
-            if root != "noun":
-                raise CompileError(
-                    f"modifier-host compatibility target {host!r} is not "
-                    "noun-rooted"
-                )
-
     for adverb, verbs in sorted(adverb_verb_compatibility.items()):
         if adverb not in category_parents:
             raise CompileError(
@@ -1306,26 +1691,6 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                     "verb-rooted"
                 )
 
-    for preposition, object_, host in modifier_attachment_compatibility:
-        for category, role, expected_root in (
-            (preposition, "preposition", "preposition"),
-            (object_, "object", "noun"),
-            (host, "host", "noun"),
-        ):
-            if category not in category_parents:
-                raise CompileError(
-                    "modifier attachment compatibility names unknown "
-                    f"{role} category {category!r}"
-                )
-            root = category
-            while root in category_parents:
-                root = category_parents[root]
-            if root != expected_root:
-                raise CompileError(
-                    f"modifier attachment {role} category {category!r} is "
-                    f"not {expected_root}-rooted"
-                )
-
     for role, frames in sorted(adposition_roles.items()):
         for frame_no, (prep, obj, verb, _) in enumerate(frames, start=1):
             for category, expected, field_name in (
@@ -1333,6 +1698,28 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                 (obj, "noun", "object"),
                 (verb, "verb", "verb"),
             ):
+                if category not in category_parents and category not in ROOT_SENSES:
+                    raise CompileError(
+                        f"adposition role {role!r} frame {frame_no} names "
+                        f"unknown {field_name} category {category!r}"
+                    )
+                root = _category_root(category)
+                if root != expected:
+                    raise CompileError(
+                        f"adposition role {role!r} frame {frame_no} "
+                        f"{field_name} category {category!r} is {root!r}-rooted, "
+                        f"not {expected!r}-rooted"
+                    )
+
+    for role, frames in sorted(nominal_adposition_roles.items()):
+        for frame_no, (prep, obj, host) in enumerate(frames, start=1):
+            checks = [
+                (prep, "preposition", "preposition"),
+                (host, "noun", "host"),
+            ]
+            if obj is not None:
+                checks.append((obj, "noun", "object"))
+            for category, expected, field_name in checks:
                 if category not in category_parents and category not in ROOT_SENSES:
                     raise CompileError(
                         f"adposition role {role!r} frame {frame_no} names "
@@ -1360,13 +1747,16 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
 
     # invariant: members exist in the lexicon with the root sense
     word_categories: dict[str, list[str]] = {}
-    for cat in sorted(category_members):
+    sense_word_categories: dict[tuple[str, str], list[str]] = {}
+    unqualified_word_categories: dict[str, list[str]] = {}
+    for cat in sorted(qualified_category_members):
         if cat not in category_parents:
             raise CompileError(f"members listed for unregistered category {cat!r}")
         root = cat
         while root in category_parents:
             root = category_parents[root]
-        for word in category_members[cat]:
+        for raw_word in qualified_category_members[cat]:
+            word, sub = split_member_key(raw_word)
             # A declared multiword lexeme ("next to") owns its sense as a
             # whole.  Legacy compositional members such as "give away" still
             # validate through their head when no whole-phrase entry exists.
@@ -1381,12 +1771,27 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
             )
             if entry is None:
                 raise CompileError(
-                    f"category {cat!r} member {word!r} is not in the lexicon"
+                    f"category {cat!r} member {raw_word!r} is not in the lexicon"
                 )
             if root not in entry.senses:
                 raise CompileError(
-                    f"category {cat!r} member {word!r} lacks the root sense {root!r}"
+                    f"category {cat!r} member {raw_word!r} lacks the root sense {root!r}"
                 )
+            if sub is not None:
+                if sub not in entry.sub_senses:
+                    raise CompileError(
+                        f"category {cat!r} member {raw_word!r} names undeclared "
+                        f"sub-sense {sub!r} on {word!r}"
+                    )
+                sub_def = entry.sub_senses[sub]
+                if sub_def.base_sense != root:
+                    raise CompileError(
+                        f"category {cat!r} member {raw_word!r} sub-sense {sub!r} has "
+                        f"base sense {sub_def.base_sense!r}, not {root!r}"
+                    )
+                sense_word_categories.setdefault((word, sub), []).append(cat)
+            else:
+                unqualified_word_categories.setdefault(word, []).append(cat)
             word_categories.setdefault(word, []).append(cat)
 
     for prefix, _, suffix in elapsed_time_forms:
@@ -2819,20 +3224,11 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                 for key, values in attribute_compatibility.items()
             }
         ),
-        modifier_host_compatibility=_freeze(
-            {
-                key: tuple(sorted(set(values)))
-                for key, values in modifier_host_compatibility.items()
-            }
-        ),
         adverb_verb_compatibility=_freeze(
             {
                 key: tuple(sorted(set(values)))
                 for key, values in adverb_verb_compatibility.items()
             }
-        ),
-        modifier_attachment_compatibility=tuple(
-            sorted(set(modifier_attachment_compatibility))
         ),
         measure_holder_compatibility=_freeze(
             {
@@ -2848,6 +3244,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
         ),
         subject_role_derivations=_freeze(subject_role_derivations),
         adposition_roles=_freeze(adposition_roles),
+        nominal_adposition_roles=_freeze(nominal_adposition_roles),
         elapsed_time_forms=_freeze(elapsed_time_forms),
         temporal_offsets=_freeze(temporal_offsets),
         context_synonyms=_freeze(context_synonyms),
@@ -2882,4 +3279,16 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
         guard_config=_freeze(guard_config),
         fingerprint=fingerprint,
         pack_names=tuple(p.name for p in packs),
+        surface_only_categories=frozenset(surface_only_categories),
+        word_sub_senses=_freeze(word_sub_senses),
+        word_sub_sense_defs=_freeze(word_sub_sense_defs),
+        sense_word_categories=_freeze(
+            {k: tuple(sorted(set(v))) for k, v in sense_word_categories.items()}
+        ),
+        unqualified_word_categories=_freeze(
+            {k: tuple(sorted(set(v))) for k, v in unqualified_word_categories.items()}
+        ),
+        qualified_category_members=_freeze(
+            {k: tuple(sorted(set(v))) for k, v in qualified_category_members.items()}
+        ),
     )

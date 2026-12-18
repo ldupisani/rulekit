@@ -10,7 +10,7 @@ templates:
     rule:
       match:
         sentence:
-        - {slot: dummy, cat: impersonal_subject_pronoun, at_start: true}
+        - {slot: dummy, cat: expletive_pronoun, at_start: true}
         - {slot: clitic, cat: elapsed_auxiliary_clitic}
         - {lit: been}
         - {parameter: duration}

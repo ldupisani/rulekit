@@ -51,7 +51,7 @@ categories:
     - mixture_component
   bulk_material_resource:
     parent: material_resource
-    includes: [inanimate_bulk_material, food]
+    includes: [food]
     notes: Bulk materials, sheets, solids, liquids, and foods (excludes wound cordage/ribbon).
   inanimate_bulk_material:
     parent: bulk_material_resource
@@ -121,7 +121,7 @@ categories:
     selectional_roles: {theme: catchable_resource}
   catchable_resource:
     parent: noun
-    includes: [animal, precipitation_resource, precipitation_output]
+    includes: [animal, fishing_catch, precipitation_resource, precipitation_output]
     notes: Whole animals and material collected as it falls or flows.
   fishing_catch:
     parent: noun
@@ -156,7 +156,7 @@ members:
       collect, collected, collects, get, gets, got, order, ordered, orders,
       purchase, purchased, purchases, receive, received, receives]
   catchable_resource: [rainfall, snow]
-  fishing_catch: [fish, crab, conch, oyster]
+  fishing_catch: [fish, crab, conch, oyster, salmon#food]
   volumetric_material: [foam]
   container_loss_cause: [pump, valve]
   bulk_goods_container: [can, drum, pack, package, packet, sack]
@@ -206,8 +206,10 @@ members:
   linear_stock_unit:
   - spool
   material_dimension_state:
+  - are
   - is
   - was
+  - were
   - measure
   - measures
   - measured
@@ -231,8 +233,10 @@ members:
   - tile
   - wood
   material_stock_state:
+  - are
   - is
   - was
+  - were
   - measures
   - holds
   - has

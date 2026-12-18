@@ -4,7 +4,6 @@ categories:
   rectangular_costing_shape: {parent: rectangle_geometry}
   priced_geometry_quantity: {parent: geometry_quantity}
   costing_surface_site: {parent: noun}
-  costing_dimension_preposition: {parent: preposition}
   geometry_dimension: {parent: noun}
   angle_degrees: {parent: noun}
   area_measure: {parent: noun, notes: A resource whose explicitly priced use can depend on area.}
@@ -124,7 +123,6 @@ members:
   rectangular_costing_shape: [rectangle]
   priced_geometry_quantity: [area, perimeter]
   costing_surface_site: [yard, floor, garden, room]
-  costing_dimension_preposition: [of, with]
   geometry_dimension: [base, length, side, radius, width]
   angle_degrees: [degree]
   area_measure: [carpet, tile]

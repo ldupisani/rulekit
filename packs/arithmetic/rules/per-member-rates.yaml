@@ -21,7 +21,6 @@ rules:
       - number_compatible: [item, be]
       - slot_not_category: {slot: item, cat: many_incompatible_noun}
       - verb_roles_compatible: {verb: verb, roles: {actor: [actor], theme: [item]}, require_declared_frame: true}
-      - verb_role_compatible: {verb: verb, roles: [actor], verb_cat: information_acquisition_verb, role_cat: information_operator}
     consumes: [item]
     emits:
       - {fact: rate, entity: '{actor}', measure: '{item}', per: '{period}', value: item, verb: '{verb}', distributive: true}
@@ -108,7 +107,6 @@ templates:
         - number_compatible: [actor, verb]
         - slot_not_category: {slot: item, cat: many_incompatible_noun}
         - verb_roles_compatible: {verb: verb, roles: {actor: [actor], theme: [item]}, require_declared_frame: true}
-        - verb_role_compatible: {verb: verb, roles: [actor], verb_cat: information_acquisition_verb, role_cat: information_operator}
         - {parameter: extra_where}
       consumes: [item, {parameter: extra_consumes}]
       disambiguates: {parameter: selection}
@@ -234,7 +232,6 @@ variants:
         - &agreement2 {number_compatible: [actor2, verb2]}
         - &countable2 {slot_not_category: {slot: item2, cat: many_incompatible_noun}}
         - &roles2 {verb_roles_compatible: {verb: verb2, roles: {actor: [actor2], theme: [item2]}, require_declared_frame: true}}
-        - verb_role_compatible: {verb: verb2, roles: [actor2], verb_cat: information_acquisition_verb, role_cat: information_operator}
       extra_consumes: [item2]
       extra_emits:
         - &rate2 {fact: rate, entity: '{actor2}', measure: '{item2}', per: '{period2}', value: item2, verb: '{verb2}', distributive: true}
@@ -264,11 +261,9 @@ variants:
         - *agreement2
         - *countable2
         - *roles2
-        - verb_role_compatible: {verb: verb2, roles: [actor2], verb_cat: information_acquisition_verb, role_cat: information_operator}
         - number_compatible: [actor3, verb3]
         - slot_not_category: {slot: item3, cat: many_incompatible_noun}
         - verb_roles_compatible: {verb: verb3, roles: {actor: [actor3], theme: [item3]}, require_declared_frame: true}
-        - verb_role_compatible: {verb: verb3, roles: [actor3], verb_cat: information_acquisition_verb, role_cat: information_operator}
       extra_consumes: [item2, item3]
       extra_emits:
         - *rate2
@@ -298,7 +293,6 @@ variants:
         - number_compatible: [actor2, verb2]
         - slot_not_category: {slot: item2, cat: many_incompatible_noun}
         - verb_roles_compatible: {verb: verb2, roles: {actor: [actor2], theme: [item2]}, require_declared_frame: true}
-        - verb_role_compatible: {verb: verb2, roles: [actor2], verb_cat: information_acquisition_verb, role_cat: information_operator}
       extra_consumes: [item2]
       extra_emits:
         - {fact: rate, entity: '{actor2}', measure: '{item2}', per: day, value: item2, verb: '{verb2}', distributive: true}
@@ -326,11 +320,9 @@ variants:
         - number_compatible: [actor2, verb2]
         - slot_not_category: {slot: item2, cat: many_incompatible_noun}
         - verb_roles_compatible: {verb: verb2, roles: {actor: [actor2], theme: [item2]}, require_declared_frame: true}
-        - verb_role_compatible: {verb: verb2, roles: [actor2], verb_cat: information_acquisition_verb, role_cat: information_operator}
         - number_compatible: [actor3, verb3]
         - slot_not_category: {slot: item3, cat: many_incompatible_noun}
         - verb_roles_compatible: {verb: verb3, roles: {actor: [actor3], theme: [item3]}, require_declared_frame: true}
-        - verb_role_compatible: {verb: verb3, roles: [actor3], verb_cat: information_acquisition_verb, role_cat: information_operator}
       extra_consumes: [item2, item3]
       extra_emits:
         - {fact: rate, entity: '{actor2}', measure: '{item2}', per: day, value: item2, verb: '{verb2}', distributive: true}
@@ -352,7 +344,6 @@ variants:
         - number_compatible: [actor2, verb2]
         - slot_not_category: {slot: item2, cat: many_incompatible_noun}
         - verb_roles_compatible: {verb: verb2, roles: {actor: [actor2], theme: [item2]}, require_declared_frame: true}
-        - verb_role_compatible: {verb: verb2, roles: [actor2], verb_cat: information_acquisition_verb, role_cat: information_operator}
       extra_consumes: [item2]
       extra_emits:
         - {fact: rate, entity: '{actor2}', measure: '{item2}', per: '{period}', value: item2, verb: '{verb2}', distributive: true}
@@ -378,11 +369,9 @@ variants:
         - number_compatible: [actor2, verb2]
         - slot_not_category: {slot: item2, cat: many_incompatible_noun}
         - verb_roles_compatible: {verb: verb2, roles: {actor: [actor2], theme: [item2]}, require_declared_frame: true}
-        - verb_role_compatible: {verb: verb2, roles: [actor2], verb_cat: information_acquisition_verb, role_cat: information_operator}
         - number_compatible: [actor3, verb3]
         - slot_not_category: {slot: item3, cat: many_incompatible_noun}
         - verb_roles_compatible: {verb: verb3, roles: {actor: [actor3], theme: [item3]}, require_declared_frame: true}
-        - verb_role_compatible: {verb: verb3, roles: [actor3], verb_cat: information_acquisition_verb, role_cat: information_operator}
       extra_consumes: [item2, item3]
       extra_emits:
         - {fact: rate, entity: '{actor2}', measure: '{item2}', per: '{period}', value: item2, verb: '{verb2}', distributive: true}
@@ -418,7 +407,6 @@ variants:
         - number_compatible: [actor2, verb2]
         - slot_not_category: {slot: item2, cat: many_incompatible_noun}
         - verb_roles_compatible: {verb: verb2, roles: {actor: [actor2], theme: [item2]}, require_declared_frame: true}
-        - verb_role_compatible: {verb: verb2, roles: [actor2], verb_cat: information_acquisition_verb, role_cat: information_operator}
       extra_consumes: [item2]
       extra_emits:
         - {fact: rate, entity: '{actor2}', measure: '{item2}', per: '{period}', value: item2, verb: '{verb2}', distributive: true}
@@ -446,11 +434,9 @@ variants:
         - number_compatible: [actor2, verb2]
         - slot_not_category: {slot: item2, cat: many_incompatible_noun}
         - verb_roles_compatible: {verb: verb2, roles: {actor: [actor2], theme: [item2]}, require_declared_frame: true}
-        - verb_role_compatible: {verb: verb2, roles: [actor2], verb_cat: information_acquisition_verb, role_cat: information_operator}
         - number_compatible: [actor3, verb3]
         - slot_not_category: {slot: item3, cat: many_incompatible_noun}
         - verb_roles_compatible: {verb: verb3, roles: {actor: [actor3], theme: [item3]}, require_declared_frame: true}
-        - verb_role_compatible: {verb: verb3, roles: [actor3], verb_cat: information_acquisition_verb, role_cat: information_operator}
       extra_consumes: [item2, item3]
       extra_emits:
         - {fact: rate, entity: '{actor2}', measure: '{item2}', per: '{period}', value: item2, verb: '{verb2}', distributive: true}

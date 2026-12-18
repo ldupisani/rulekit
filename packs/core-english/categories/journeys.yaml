@@ -30,8 +30,6 @@ categories:
     parent: duration_measure
     notes: Ordinary travel duration units (excluding academic semesters and similar long calendar spans).
   expletive_pronoun: {parent: pronoun}
-  journey_expletive: {parent: expletive_pronoun}
-  journey_duration_ask_verb: {parent: verb}
   journey_goal_verb: {parent: verb}
   nominal_location: {parent: noun}
   locative_source_preposition: {parent: preposition}
@@ -73,6 +71,7 @@ categories:
 members:
   ascent_particle: [up]
   descent_particle: [down]
+  expletive_pronoun: [it]
   conveyance_use: [use, uses, used, using]
   route_segment_unit: [flight, section]
   pedestrian_route: [stairs, staircase, trail]
@@ -92,8 +91,6 @@ members:
   journey_distance_measure: [kilometer, mile]
   motion_distance_comparative: [longer, shorter]
   distance_extension_comparative: [farther, further]
-  journey_duration_ask_verb: [take]
-  journey_expletive: [it]
   journey_goal_verb: [get]
   journey_mode_list_preposition: [with]
   journey_start_verb: [go, goes, going, went]

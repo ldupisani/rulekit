@@ -17,7 +17,7 @@ categories:
   content_loss_verb:
     parent: verb
   content_addition_verb: {parent: verb}
-  content_loss_result_verb: {parent: content_loss_verb}
+  content_loss_result_verb: {parent: content_loss_verb, surface_only: true}
 members:
   content_loss_verb: [leak, leaked, leaks, evaporate, evaporated, evaporates, lose, loses, lost]
   content_addition_verb: [pour, poured, pours]

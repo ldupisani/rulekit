@@ -3,9 +3,6 @@ categories:
   component_measure:
     parent: noun
     includes: [resource_measure_unit]
-  component_material:
-    parent: noun
-    includes: [material_resource, recipe_ingredient]
   component_companion:
     parent: noun
     includes: [generic_purchase_collection_noun]

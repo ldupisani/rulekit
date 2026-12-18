@@ -265,7 +265,7 @@ rules:
       referential: true
       at_start: true
     - slot: spend
-      cat: personal_holding_depletion
+      cat: liability_use_verb
       finite_form: true
     - slot: fraction
       type: fraction
@@ -577,7 +577,7 @@ rules:
       referential: true
       at_start: true
     - slot: spend
-      cat: personal_holding_depletion
+      cat: liability_use_verb
       finite_form: true
     - slot: fraction
       type: fraction
@@ -638,7 +638,7 @@ asks:
       common_noun_cat: quantity_holder
       referential: true
     - slot: remain
-      cat: remainder_state_verb
+      cat: resource_remnant_verb
       bare_form: true
     - slot: with
       cat: residual_complement_link
@@ -672,7 +672,7 @@ asks:
       common_noun_cat: quantity_holder
       referential: true
     - slot: remain
-      cat: remainder_state_verb
+      cat: resource_remnant_verb
       bare_form: true
     - slot: with
       cat: residual_complement_link
@@ -704,7 +704,7 @@ asks:
     - slot: who
       cat: clause_subject_personal_pronoun
     - slot: remain
-      cat: remainder_state_verb
+      cat: resource_remnant_verb
       bare_form: true
     - slot: with
       cat: residual_complement_link
@@ -783,7 +783,7 @@ asks:
     - slot: still
       cat: capacity_residual_adverb
     - slot: spend
-      cat: personal_holding_depletion
+      cat: liability_use_verb
       bare_form: true
     - lit: '?'
       consume_skipped: true
