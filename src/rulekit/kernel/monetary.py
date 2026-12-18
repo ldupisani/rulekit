@@ -11,6 +11,7 @@ from math import isfinite
 
 from .dimensions import conversion_factor
 from .evaluate import evaluate
+from .model import Price, Quantity
 
 
 def canonical_currency(reg):
@@ -27,7 +28,8 @@ def retain_price_currency(price, reading, reg):
         for u in reading.units
         if u.features.get("value_kind") == "count"
         and u.features.get("value") == price.value
-        and reg.unit_in_category(u, "currency_unit")
+        and (reg.unit_in_category(u, "currency_unit")
+             or reg.unit_matching_sub_senses(u, "currency"))
     }
     if len(units) == 1:
         unit = next(iter(units))
@@ -39,6 +41,23 @@ def retain_price_currency(price, reading, reg):
     return price
 
 
+def priced_purchase(price: Price, quantities: list[Quantity]) -> Quantity | None:
+    """Recover the unique event behind a price without guessing its buyer."""
+    source = price.provenance
+    actor = source.attribution.actor if source.attribution else None
+    matches = [
+        q for q in quantities
+        if not q.is_state and q.measure == price.item and q.verb == price.verb
+        and q.measure_qualifier == price.qualifier and q.occurrence == price.occurrence
+        and q.provenance.sentence == source.sentence and q.event_position == price.event_position
+        and q.provenance.assumption == source.assumption
+        and q.provenance.modal == source.modal
+        and q.provenance.temporal_perspective == source.temporal_perspective
+        and (actor is None or q.entity_ref == actor)
+    ]
+    return matches[0] if len(matches) == 1 else None
+
+
 def convert_money(value, source, target, reg, log):
     factor = conversion_factor(reg, source, target, category="currency_unit")
     if factor is None or not isfinite(value):
@@ -47,12 +66,20 @@ def convert_money(value, source, target, reg, log):
 
 
 def canonical_price(price, reg, log):
-    target = canonical_currency(reg)
-    source = price.measure or target
+    return price_in_currency(price, canonical_currency(reg), reg, log)
+
+
+def price_in_currency(price, target, reg, log):
+    source = price.measure or canonical_currency(reg)
     if target is None or source is None or price.per and price.per != price.item:
         return None
-    value = convert_money(price.value, source, target, reg, log)
-    if value is None or value <= 0:
+    # A price supplies the monetary sense. Identical denominations need
+    # no exchange rate, even if the unit also has a physical reading.
+    if source == target and len(reg.matching_sub_senses(source, "currency")) == 1:
+        value = price.value
+    else:
+        value = convert_money(price.value, source, target, reg, log)
+    if value is None or not isfinite(value) or value <= 0:
         return None
     log.consumed_currency_price_keys.add(price.key())
     return value

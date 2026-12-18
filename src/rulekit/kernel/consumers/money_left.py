@@ -51,7 +51,7 @@ def money_left(ctx: ConsumerContext):
                       f"{result.opening.qualifier + ' ' if result.opening.qualifier else ''}"
                       f"{result.opening.account}; this is not a total cash holding")
     measure = ctx.query.get("measure", "currency")
-    singular = _resolve_measure(measure, ctx.store, ctx.reg, journal=ctx.log.journal)
+    singular = _resolve_measure(measure, ctx.store, ctx.reg, journal=ctx.log.journal, entity=entity)
     if singular is None:
         return Answer("decline", None,
                       f"measure {measure!r} is ambiguous across the facts")
@@ -73,7 +73,7 @@ def money_left(ctx: ConsumerContext):
         q.entity == entity and ctx.reg.word_in_category(q.verb, "purchase")
         for q in ctx.store.by_kind(Quantity)
     )
-    spend = _purchase_total(ctx.store, ctx.reg, entity, ctx.log)
+    spend = _purchase_total(ctx.store, ctx.reg, entity, ctx.log, currency=singular)
     if spend is None:
         if buys_exist:
             return Answer(

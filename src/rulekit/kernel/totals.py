@@ -334,6 +334,8 @@ def _purchase_total(
     entity: str,
     log: ArithmeticLog,
     exclude_item: str | None = None,
+    *,
+    currency: str | None = None,
 ) -> float | None:
     """'3 toys at $10 each' priced purchases: Σ qty × unit price over every
     PURCHASE-verb quantity this entity holds. Any purchase whose item has
@@ -365,8 +367,9 @@ def _purchase_total(
     if store is None:
         return None
 
+    quantities = store.by_kind(Quantity)
     buys = [
-        q for q in store.by_kind(Quantity)
+        q for q in quantities
         if q.entity == entity
         and reg.word_in_category(q.verb, "purchase")
         and q.measure != exclude_item
@@ -378,18 +381,35 @@ def _purchase_total(
         for p in store.by_kind(Predication)
     ):
         return None
-    prices = {p.item: p for p in store.by_kind(Price)}
-    from .monetary import price_terms
-    if any(len({price_terms(p, reg) for p in store.by_kind(Price) if p.item == item}) != 1
+    from .monetary import canonical_currency, price_in_currency, price_terms, priced_purchase
+    quotes = store.by_kind(Price)
+    prices = {p.item: p for p in quotes}
+    if any(len({price_terms(p, reg) for p in quotes if p.item == item}) != 1
            for item in prices):
         return None
+    target = canonical_currency(reg)
+    if currency and reg.word_in_category(currency, "currency_unit"):
+        target = currency
+    elif currency:
+        # A generic spending question can report the purchase's own
+        # denomination. A balance or an explicitly named unit constrains it.
+        if (currency in reg.interchangeable_categories
+                or reg.word_in_category(currency, "mass_currency_noun")):
+            units = {prices[q.measure].measure for q in buys if q.measure in prices}
+            currency = next(iter(units)) if len(units) == 1 else None
+        if currency and len(reg.matching_sub_senses(currency, "currency")) == 1:
+            target = currency
     lines: list[tuple[float, float]] = []
     for q in buys:
         price = prices.get(q.measure)
+        if price and price.measure and reg.matching_sub_senses(price.measure, "currency"):
+            # An ambiguous denomination is monetary only within the
+            # purchase that licensed it. A matching item alone is insufficient.
+            price = next((p for p in quotes if p.item == q.measure
+                          and priced_purchase(p, quantities) is q), None)
         if price is None:
             return None
-        from .monetary import canonical_price
-        unit_price = canonical_price(price, reg, log)
+        unit_price = price_in_currency(price, target, reg, log)
         if unit_price is None:
             return None
         lines.append((q.value, unit_price))

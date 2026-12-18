@@ -200,7 +200,7 @@ def _relative_clause_each_price(
         j < len(units)
         and units[j].sense() == "noun"
         and units[j].features.get("value_kind") == "count"
-        and reg.word_in_category(units[j].features.get("lemma", ""), "currency")
+        and reg.unit_in_category(units[j], "currency")
     ):
         return float(units[j].features["value"])
     return None
@@ -586,7 +586,7 @@ def _price_each_value(
             price is None
             and unit.sense() == "noun"
             and unit.features.get("value_kind") == "count"
-            and reg.word_in_category(unit.features.get("lemma", ""), "currency")
+            and reg.unit_in_category(unit, "currency")
         ):
             price = unit
     return None
@@ -642,7 +642,7 @@ def _conjoined_purchase_items(
                 u for u in seg
                 if u.sense() == "noun"
                 and u.features.get("value_kind") == "count"
-                and not reg.word_in_category(u.features.get("lemma", ""), "currency")
+                and not reg.unit_in_category(u, "currency")
             ),
             None,
         )
@@ -655,7 +655,7 @@ def _conjoined_purchase_items(
                         u is not item
                         and u.sense() == "noun"
                         and u.features.get("value_kind") == "count"
-                        and reg.word_in_category(u.features.get("lemma", ""), "currency")
+                        and reg.unit_in_category(u, "currency")
                     ):
                         price = u
             elif qty == 1.0:
@@ -667,7 +667,7 @@ def _conjoined_purchase_items(
                         if u is not item
                         and u.sense() == "noun"
                         and u.features.get("value_kind") == "count"
-                        and reg.word_in_category(u.features.get("lemma", ""), "currency")
+                        and reg.unit_in_category(u, "currency")
                     ),
                     None,
                 )
@@ -687,7 +687,7 @@ def _conjoined_purchase_items(
                 u for u in seg
                 if u.sense() == "noun"
                 and u.features.get("value_kind") != "count"
-                and not reg.word_in_category(u.features.get("lemma", ""), "currency")
+                and not reg.unit_in_category(u, "currency")
             ),
             None,
         )
@@ -698,7 +698,7 @@ def _conjoined_purchase_items(
                 u for u in seg
                 if u.sense() == "noun"
                 and u.features.get("value_kind") == "count"
-                and reg.word_in_category(u.features.get("lemma", ""), "currency")
+                and reg.unit_in_category(u, "currency")
             ),
             None,
         )
@@ -985,7 +985,7 @@ def _flat_purchase_price(reading: Reading, item: Unit, reg: Registry) -> float |
             obj is None
             or obj.sense() != "noun"
             or obj.features.get("value_kind") != "count"
-            or not reg.word_in_category(obj.features.get("lemma", ""), "currency")
+            or not reg.unit_in_category(obj, "currency")
         ):
             continue
         units = reading.units
@@ -1343,6 +1343,11 @@ def _spatial_verbal_relations(
     return relations
 
 
+def _clause_modals(reading: Reading, verb: Unit):
+    return (unit for unit in reading.units
+            if unit.sense() == "modal" and not _crosses_clause_boundary(reading, unit, verb))
+
+
 def _nonfuture_modal_in_clause(
     reading: Reading, verb: Unit, reg: Registry
 ) -> bool:
@@ -1353,13 +1358,8 @@ def _nonfuture_modal_in_clause(
     occurs.  The split is entirely pack-declared through ``future_modal``.
     """
 
-    for unit in reading.units:
-        if unit.sense() != "modal" or _crosses_clause_boundary(reading, unit, verb):
-            continue
-        marker = _lemma(unit)
-        if not reg.word_in_category(marker, "future_modal"):
-            return True
-    return False
+    return any(not reg.word_in_category(_lemma(unit), "future_modal")
+               for unit in _clause_modals(reading, verb))
 
 
 def _location_events_from_spatial(
@@ -1707,6 +1707,7 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
             base_prov,
             distributive=_has_distributive_determiner(reading, subject),
             temporal_perspective=normalize_perspective(verb.surface, reg),
+            modal=any(_clause_modals(reading, verb)),
         )
         polarity = not _negated(reading, verb)
         negated_clause = _clause_negated(reading, verb, reg)

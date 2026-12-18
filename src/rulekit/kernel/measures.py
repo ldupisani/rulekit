@@ -1,10 +1,7 @@
 """Measure resolution: which fact key does the ask's measure word mean?
 
-Moved out of `answer.py` UNCHANGED (session-4 refactor, step C) — each
-function is byte-for-byte the one that lived there, pinned by the consumer
-golden master and the full eight-slice gate. `answer.py` keeps the dispatch
-and the `Answer` type; `totals.py` holds the folds that consume the measure
-this module resolves.
+`answer.py` keeps the dispatch and the `Answer` type. `totals.py` holds
+the folds that consume the measure this module resolves.
 
 The import direction is one-way BY DESIGN: measures -> answer (for `Answer`)
 and nothing in `answer.py` imports back. `totals.py` sits above both.
@@ -18,7 +15,8 @@ from ..data.registry import Registry
 from . import deixis
 from .answer import Answer
 from .facts import FactStore
-from .model import AccountEntry, Expenditure, Price, Quantity
+from .model import EventTime, Price, Quantity
+from .monetary import priced_purchase
 
 
 def _resolve_measure_against(
@@ -31,21 +29,22 @@ def _resolve_measure_against(
 ) -> str | None:
     """Resolve a measure word against a CANDIDATE set of in-play measures.
 
-    - a word matching a candidate resolves to itself ('pounds' in a pounds
-      problem — never collapsed onto some canonical currency);
+    - an exact match or a concrete denomination keeps its own unit.
+      Category membership is never an exchange rate.
     - a CATEGORY name ('currency' in a bare how-much ask) or a category
       member with no candidate of its own ('money') resolves to the UNIQUE
       candidate measure of that category — one currency in play uses it,
       mixed currencies are genuinely ambiguous and return None (decline).
       ONLY categories marked `interchangeable` in the packs resolve this
-      way: currency denominations stand in for each other; sibling count
+      way: currency amounts can answer a generic money ask; sibling count
       nouns never do (a 'cats' ask must not answer from 'dog' facts — a
       real confident-wrong: "20 pets. 8 of them are dogs. How many cats?"
       answered 8 via the unique in-store 'animal' member);
     - anything else passes through unresolved (the singular form, unchanged).
     """
     singular = reg.plural_to_singular.get(measure, measure)
-    if singular in candidates:
+    if (singular in candidates or reg.word_in_category(singular, "currency_unit")
+            or reg.matching_sub_senses(singular, "currency")):
         return singular
     categories = (
         [singular] if singular in reg.category_parents
@@ -66,69 +65,103 @@ def _resolve_measure_against(
         return any(reg.word_in_category(m, c) for c in categories)
 
     present = sorted(m for m in candidates if _candidate_in_categories(m))
-    # THE WEAKEST ORIGO OF ALL THE SITES: no sentence, no span, no entity — an empty
-    # Origo(), because "which measure does this ask mean?" is asked from nowhere at all.
-    # Note the site is TRI-STATE, and only this branch is a deictic resolution: zero
-    # candidates PASSES THROUGH unchanged (a soft non-decline), while two-or-more is a
-    # hard decline. Constant metric => byte-identical to the `len(present) == 1` it
-    # replaces.
+
+    def supported_sense(candidate, _origo):
+        # Never resolve a mixed-denomination tie by discarding an ambiguous
+        # amount. For one denomination, every term of the fold needs support.
+        if len(present) != 1 or measure_sub_senses is None:
+            return True
+        subs = reg.word_sub_senses.get(candidate.key, ())
+        if len(subs) <= 1:
+            return True
+        compatible = {
+            sub for sub in subs
+            if any(reg.word_in_category(candidate.key, c, sub_sense=sub) for c in categories)
+        }
+        observed = measure_sub_senses.get(candidate.key, set())
+        return len(compatible) == len(subs) or (bool(observed) and observed <= compatible)
+
     winner = deixis.resolve(
         [deixis.Referent(dimension=deixis.DISCOURSE, key=m) for m in present],
         deixis.Origo(),
         deixis.constant,
+        filters=(supported_sense,) if measure_sub_senses is not None else (),
         dimension=deixis.DISCOURSE,
         journal=journal,
         source="answer/resolve-measure",
     )
     if winner is not None:
-        # If the unique candidate is a cross-domain homonym whose stored facts
-        # never committed to a sub-sense within the asked interchangeable
-        # category (e.g. bare "Sam has 3 pounds." asked "How much money?"),
-        # refuse to guess across domains.
-        if measure_sub_senses is not None:
-            all_subs = reg.word_sub_senses.get(winner.key, ())
-            if len(all_subs) > 1:
-                observed = measure_sub_senses.get(winner.key, set())
-                has_out_of_cat = any(
-                    not any(reg.word_in_category(winner.key, c, sub_sense=sub) for c in categories)
-                    for sub in all_subs
-                )
-                has_committed_in_cat = any(
-                    sub is not None
-                    and any(reg.word_in_category(winner.key, c, sub_sense=sub) for c in categories)
-                    for sub in observed
-                )
-                if has_out_of_cat and not has_committed_in_cat:
-                    return None
         return winner.key
     if present:
-        return None  # mixed measures of the category — ambiguous
+        return None  # competing denominations or an unsupported sense
     return singular
 
 
-def _resolve_measure(
-    measure: str, store: FactStore, reg: Registry, journal=None
+def _holding_currency_sense(
+    holding: Quantity, quantities: list[Quantity], store: FactStore, reg: Registry,
 ) -> str | None:
-    """Resolve the ask's measure word against the FACTS (see
-    `_resolve_measure_against` for the category-fallback rules)."""
+    """Only a transaction in this holding's own balance can clarify its unit."""
+    if (not holding.is_state or not holding.entity_ref.resolved
+            or holding.measure_qualifier or holding.measurement_axis
+            or not reg.word_in_category(holding.verb, "possession_state")):
+        return None
+    senses = reg.matching_sub_senses(holding.measure, "currency")
+    if len(senses) != 1:
+        return None
+
+    def unbound_time(q):
+        # Some predicates carry a separate relative time even when the
+        # amount lacks an occurrence anchor. Veto an unproven link, never
+        # attach a time to a quantity by sentence proximity.
+        return any(
+            t.provenance.sentence == q.provenance.sentence
+            and t.entity == q.entity and t.verb == q.verb and t.marker != q.time
+            for t in store.by_kind(EventTime)
+        )
+
+    if holding.provenance.modal or unbound_time(holding):
+        return None
+    supported = False
+    for event in quantities:
+        if event.is_state or event.entity_ref != holding.entity_ref:
+            continue
+        payment = event.measure == holding.measure and event.measure_sub_sense == senses[0]
+        purchase = reg.word_in_category(event.verb, "purchase") and any(
+            p.measure == holding.measure and priced_purchase(p, quantities) is event
+            for p in store.by_kind(Price)
+        )
+        if not (payment or purchase):
+            continue
+        # The downstream balance folds the whole history. A compatible
+        # payment cannot license a second transaction in another frame.
+        if (event.provenance.modal or event.time != holding.time
+                or event.provenance.temporal_perspective != holding.provenance.temporal_perspective
+                or event.provenance.assumption != holding.provenance.assumption
+                or event.provenance.sentence < holding.provenance.sentence
+                or unbound_time(event)):
+            return None
+        supported = True
+    return senses[0] if supported else None
+
+
+def _resolve_measure(
+    measure: str, store: FactStore, reg: Registry, journal=None, *,
+    entity: str | None = None, event_verb: str | None = None,
+) -> str | None:
+    """Resolve a measure without pooling a homonym's senses across holders."""
     quantities = store.by_kind(Quantity)
-    in_store = {q.measure for q in quantities}
     sub_senses: dict[str, set[str | None]] = {}
     for q in quantities:
-        sub_senses.setdefault(q.measure, set()).add(q.measure_sub_sense)
-    # Monetary facts (prices, expenditures, account entries) provide document-level
-    # currency context when a homonymous unit (e.g. "pounds") is held alongside purchases.
-    if (
-        store.by_kind(Price)
-        or store.by_kind(Expenditure)
-        or store.by_kind(AccountEntry)
-    ):
-        for m in in_store:
-            curr_subs = reg.matching_sub_senses(m, "currency")
-            if len(curr_subs) == 1 and None in sub_senses.get(m, ()):
-                sub_senses[m].add(curr_subs[0])
+        if entity is not None and q.entity != entity:
+            continue
+        if event_verb is not None and q.verb != event_verb:
+            continue
+        sense = q.measure_sub_sense
+        if sense is None and q.measure in reg.word_sub_senses:
+            sense = _holding_currency_sense(q, quantities, store, reg)
+        sub_senses.setdefault(q.measure, set()).add(sense)
     return _resolve_measure_against(
-        measure, in_store, reg, journal=journal, measure_sub_senses=sub_senses
+        measure, set(sub_senses), reg, journal=journal, measure_sub_senses=sub_senses
     )
 
 
@@ -259,13 +292,8 @@ def _check_req_unit(
     in dollars, ...", mining candidate unit-parenthetical-asks): the
     ask-bound unit must resolve to the SAME concrete measure the ask's own
     `measure` already resolved to (`singular`). Reuses
-    `_resolve_measure_against` unchanged — a generic currency word
-    ("money"/"pounds" standing in for whatever denomination is in play)
-    still resolves via the existing interchangeable-category fallback, but
-    a specific unit from a DIFFERENT, non-interchangeable category (asked
-    dollars, facts in quarters — `currency` and `coin` are distinct
-    categories in this pack) fails to resolve to `singular` and declines
-    rather than silently answering in the wrong unit. `req_unit` absent
+    `_resolve_measure_against` so generic currency words can resolve via
+    the category fallback while a named denomination must match. `req_unit` absent
     (no parenthetical in the question) is always a pass-through."""
     if req_unit is None:
         return True

@@ -37,6 +37,26 @@ Two eligible amounts remain ambiguous even when their values agree.
 “As many” still accepts object counts, and distance comparisons retain
 their own motion and length categories.
 
+## Monetary amounts
+
+“Sam has 20 pounds” leaves the unit open between mass and money. Asking
+about money cannot settle that ambiguity. “He spent 5 pounds” can support
+a balance of 15 because the pronoun resolves to Sam and the payment uses
+the same unit. Mary's payment, a posted price, or a credit limit cannot
+establish the meaning of Sam's holding.
+
+[Measure resolution](../src/rulekit/kernel/measures.py) checks each holding
+against transactions for the same participant, time and assumption scope.
+An amount someone could spend cannot establish an actual payment. One
+eligible payment cannot bring an incompatible transaction into the balance.
+A price must link to a unique purchase event for that buyer. The original
+holding keeps its lexical ambiguity. Event questions select the requested
+activity, and a combined balance requires support for every included amount.
+Mixed denominations stay ambiguous. Naming a unit in the question supplies
+no exchange rate.
+
+See the [monetary scope tests](../tests/test_monetary_disambiguation.py).
+
 ## Participant identity
 
 [Reference identities](../src/rulekit/kernel/reference_identity.py) preserve

@@ -44,6 +44,8 @@ def event_period_total(ctx: ConsumerContext):
         ctx.store,
         ctx.reg,
         journal=ctx.log.journal,
+        entity=entity,
+        event_verb=verb,
     )
     if singular is None:
         return Answer(

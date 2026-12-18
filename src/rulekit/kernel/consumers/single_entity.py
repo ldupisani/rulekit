@@ -143,6 +143,7 @@ def single_entity(ctx: ConsumerContext):
     # everywhere else), never the entity-level `entity_qualifier`.
     measure_qualifier = ctx.query.get("measure_qualifier")
     ask_verb = ctx.query.get("verb", "have")
+    is_state_ask = ask_verb in ("have", "be") or ctx.reg.word_in_category(ask_verb, "state")
     measure_category = ctx.query.get("measure_category")
     if measure_category:
         singular = _resolve_category_measure(
@@ -163,7 +164,8 @@ def single_entity(ctx: ConsumerContext):
         )
     else:
         singular = _resolve_measure(
-            measure, ctx.store, ctx.reg, journal=ctx.log.journal
+            measure, ctx.store, ctx.reg, journal=ctx.log.journal,
+            entity=entity, event_verb=None if is_state_ask else ask_verb,
         )
     if singular is None:
         return Answer("decline", None,
@@ -261,7 +263,6 @@ def single_entity(ctx: ConsumerContext):
             q for q in ctx.store.by_kind(Quantity)
             if q.qualifier is None or q.qualifier == qualifier
         ])
-    is_state_ask = ask_verb in ("have", "be") or ctx.reg.word_in_category(ask_verb, "state")
     def qualified_total(*, invert_events=False):
         # An explicit ask modifier is a constraint, never its own evidence.
         # Share the comparison projection, including bare-extra-event safety.
@@ -307,7 +308,9 @@ def single_entity(ctx: ConsumerContext):
         # event — gated to money asks over spend-family verbs only.
         is_currency_ask = singular == "currency" or ctx.reg.word_in_category(singular, "currency")
         if is_currency_ask and ctx.reg.word_in_category(ask_verb, "spend_verb"):
-            total = _purchase_total(ctx.store, ctx.reg, entity, ctx.log)
+            total = _purchase_total(
+                ctx.store, ctx.reg, entity, ctx.log, currency=req_unit or measure,
+            )
             if total is not None:
                 return Answer(
                     "number", total, f"Σ price × qty over {entity!r}'s purchases"

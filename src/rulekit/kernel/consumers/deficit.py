@@ -31,7 +31,7 @@ def deficit(ctx: ConsumerContext):
     # risking it). Commits only when EXACTLY one Goal fact and exactly
     # one current holding resolve; anything else is a genuine ambiguity.
     entity, measure = ctx.query["entity"], ctx.query["measure"]
-    singular = _resolve_measure(measure, ctx.store, ctx.reg, journal=ctx.log.journal)
+    singular = _resolve_measure(measure, ctx.store, ctx.reg, journal=ctx.log.journal, entity=entity)
     if singular is None:
         return Answer("decline", None,
                       f"measure {measure!r} is ambiguous across the facts")

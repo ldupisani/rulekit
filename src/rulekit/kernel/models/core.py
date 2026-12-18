@@ -271,6 +271,9 @@ class Provenance:
     # than silently treating past, present, and future statements alike.
     temporal_perspective: str | None = field(default=None, repr=False)
     attribution: EventAttribution | None = field(default=None, repr=False, compare=False)
+    # A modal scopes the predicate even when the amount itself is concrete.
+    # It cannot certify an actual payment against an unmodalized balance.
+    modal: bool = field(default=False, repr=False)
 
 
 @dataclass(frozen=True)
