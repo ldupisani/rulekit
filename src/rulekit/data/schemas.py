@@ -24,17 +24,19 @@ class StrictModel(BaseModel):
 
 
 class VerbInfo(StrictModel):
-    lemma: str | None = None
-    past_participle: bool = False
-    number: Literal["singular", "plural"] | None = None
-    finite: bool | None = None
+    """Verb inflection metadata mapping a surface form to its canonical lemma and finiteness."""
+
+    lemma: str | None = Field(default=None, description="Canonical base verb lemma for this inflected surface (e.g., past or 3rd-person form).")
+    past_participle: bool = Field(default=False, description="Marks an explicit irregular or declared past participle surface.")
+    number: Literal["singular", "plural"] | None = Field(default=None, description="Grammatical subject number required by this verb surface, when different from noun number.")
+    finite: bool | None = Field(default=None, description="Whether this form can act as a finite verb (set false on non-finite participles so they do not inherit finite verb categories).")
 
 
 class AnaphoricForm(StrictModel):
     """Pack-owned form family; referent number is not verb agreement number."""
 
-    paradigm: str = Field(min_length=1)
-    referent_numbers: list[Literal["singular", "plural"]] = Field(min_length=1)
+    paradigm: str = Field(min_length=1, description="Anaphoric family identifier grouping compatible pronoun forms.")
+    referent_numbers: list[Literal["singular", "plural"]] = Field(min_length=1, description="Grammatical numbers of antecedents this anaphoric form can refer to.")
 
     @model_validator(mode="after")
     def _unique_numbers(self) -> "AnaphoricForm":
@@ -48,23 +50,25 @@ class AnaphoricForm(StrictModel):
 class SubSenseDef(StrictModel):
     """Named lexical sub-sense distinguishing same-POS homonyms (e.g. currency vs. mass)."""
 
-    base_sense: Literal["noun", "verb", "adjective", "adverb"] = "noun"
-    countability: Literal["count", "mass"] | None = None
-    number: Literal["singular", "plural"] | None = None
-    notes: str | None = None
+    base_sense: Literal["noun", "verb", "adjective", "adverb"] = Field(default="noun", description="Underlying part-of-speech sense declared in the entry's senses list.")
+    countability: Literal["count", "mass"] | None = Field(default=None, description="Countability of this sub-sense; mass-only sub-senses do not propagate onto distinct plural forms.")
+    number: Literal["singular", "plural"] | None = Field(default=None, description="Grammatical number restriction specific to this sub-sense.")
+    notes: str | None = Field(default=None, description="Author notes clarifying the domain and boundaries of this sub-sense.")
 
 
 class LexiconEntry(StrictModel):
-    senses: list[str]
-    plural: str | list[str] | None = None  # noun senses: plural surface(s)
-    number: Literal["singular", "plural"] | None = None  # grammatical number of this surface
-    anaphoric_form: AnaphoricForm | None = None
-    verb: VerbInfo | None = None  # for verb senses: irregular lemma etc.
-    sub_senses: dict[str, SubSenseDef] = Field(default_factory=dict)
+    """Lexical declaration for one word or multiword phrase."""
+
+    senses: list[str] = Field(description="Part-of-speech senses carried by this surface (e.g., noun, verb, adjective, adverb, preposition, pronoun).")
+    plural: str | list[str] | None = Field(default=None, description="Declared plural noun surface(s) inheriting noun categories from this singular lemma.")
+    number: Literal["singular", "plural"] | None = Field(default=None, description="Inherent grammatical number of this lexical surface.")
+    anaphoric_form: AnaphoricForm | None = Field(default=None, description="Anaphoric paradigm metadata for pronoun entries.")
+    verb: VerbInfo | None = Field(default=None, description="Verb morphology metadata linking inflected forms to their canonical lemma and finiteness.")
+    sub_senses: dict[str, SubSenseDef] = Field(default_factory=dict, description="Named same-POS homonym sub-senses (referenced in categories as word#sub_sense).")
     # An explicitly indivisible multiword expression. Unlike an ordinary
     # compositional compound, this phrase owns its full lexical identity.
-    lexical_phrase: bool = False
-    notes: str | None = None
+    lexical_phrase: bool = Field(default=False, description="Marks an indivisible multiword expression that owns its full lexical identity rather than condensing compositionally.")
+    notes: str | None = Field(default=None, description="Optional author notes explaining lexical classification or disambiguation boundaries.")
 
     def plurals(self) -> list[str]:
         if self.plural is None:
@@ -101,8 +105,10 @@ class LexiconEntry(StrictModel):
 
 
 class LexiconDoc(StrictModel):
-    format: Literal["rulekit/lexicon@1"]
-    entries: dict[str, LexiconEntry]
+    """Pack lexicon document declaring words, senses, morphology, and sub-senses."""
+
+    format: Literal["rulekit/lexicon@1"] = Field(description="Document format discriminator for pack lexicon files.")
+    entries: dict[str, LexiconEntry] = Field(description="Map of lowercase lexicon surfaces to their lexical definitions.")
 
 
 # ---------------------------------------------------------------------------
@@ -138,91 +144,36 @@ class DerivedAttributeDef(StrictModel):
 
 
 class CategoryDef(StrictModel):
-    parent: str
-    attrs: dict[str, float] = Field(default_factory=dict)
-    formulas: dict[str, DerivedAttributeDef] = Field(default_factory=dict)
+    """Taxonomy, behavioral flags, and lexical frame contracts for one category."""
+
+    parent: str = Field(description="Immediate parent category in the single-root sense hierarchy (terminates at a root sense like noun, verb, adjective, preposition).")
+    attrs: dict[str, float] = Field(default_factory=dict, description="Fixed numeric properties attached to members of this category (e.g., side count, projection axis).")
+    formulas: dict[str, DerivedAttributeDef] = Field(default_factory=dict, description="Typed arithmetic formulas deriving properties from category member measurements.")
     # Explicit parameter equalities, e.g. both rectangle sides bind to a
     # square's side. Membership alone never supplies these relationships.
-    parameter_bindings: dict[str, str] = Field(default_factory=dict)
+    parameter_bindings: dict[str, str] = Field(default_factory=dict, description="Explicit formula parameter equalities inherited by members (e.g., mapping width to side).")
     # Nominal role sets may include other nominal families (and descendants)
     # without inheriting their taxonomy or behavioral flags. No word copying.
-    includes: list[str] = Field(default_factory=list)
+    includes: list[str] = Field(default_factory=list, description="Other categories whose members are unioned into this category without inheriting their taxonomy or behavioral flags.")
     # Explicitly separate nominal families. Non-membership is otherwise
     # unknown; sibling categories and incomplete word lists are not negation.
-    disjoint_with: list[str] = Field(default_factory=list)
-    antonym: str | None = None
+    disjoint_with: list[str] = Field(default_factory=list, description="Categories guaranteed to share no member (or same word#sub_sense) with this category; enforced at compile and lint time.")
+    antonym: str | None = Field(default=None, description="Symmetric opposite category for antonymous pairs (members must be disjoint and opposite in polarity).")
     # Direction for polarity-pair categories (lose=-1/acquire=+1, fewer=-1/
     # more=+1). Consumed by sign(<slot>) in rule emit expressions — the
     # polarity is DATA, derived nowhere else (the difg LOSS_VERBS lesson).
-    polarity: Literal[1, -1] | None = None
-    # Members denominate the SAME underlying stuff (currency: money/dollars/
-    # pounds). Only such categories let an ask noun with no facts of its own
-    # resolve to the unique in-store member — sibling count nouns (cat/dog in
-    # 'animal') never stand in for each other.
-    interchangeable: bool = False
-    # Members are EXHAUSTIVE, author-vetted SUBTYPES of the category's own
-    # NAME (mining candidate subtype-total-asks: 'child' -> daughter/son) —
-    # the category NAME doubles as the superordinate MEASURE word. Only
-    # such categories let answer.py's `_superordinate_total` sum an
-    # entity's own subtype holdings into an otherwise-factless ask for the
-    # category's name. Deliberately a SEPARATE opt-in flag from
-    # `interchangeable`, never inferred from "has members" alone — `pet`
-    # also declares members for a DIFFERENT purpose (decline-safety
-    # regression coverage in `_resolve_measure_against`'s own docstring)
-    # with a deliberately PARTIAL, non-exhaustive list — if
-    # `_superordinate_total` read `members` directly it would silently sum
-    # only the CAPTURED subset while the text's own uncaptured subtype
-    # (e.g. an unresolved 'fish' relation) drops out unaccounted, a
-    # confident-wrong the dev-train gate itself caught. This flag is the
-    # single mandatory guard against that: a category must be explicitly
-    # author-vetted as exhaustive before this consumer will touch it.
-    superordinate: bool = False
-    # Members are valid SUBTYPES of an open-ended superclass, but are not an
-    # exhaustive ontology. Such a category may be totalled only when every
-    # contributing quantity was emitted by one explicit coordinated premise
-    # (for example, "N penguins and twice as many bears" -> animals). This is
-    # intentionally separate from `superordinate`: closed subtype families
-    # can compose facts across sentences; open classes cannot safely do so.
-    coordinated_superordinate: bool = False
-    # mining candidate dimension-aggregate-asks: a UNIT-FAMILY category —
-    # members are EITHER a concrete unit lemma ('foot'/'pound'/'minute'/...)
-    # OR a DIMENSION word that names the same family without naming a unit
-    # ('height'/'weight'/'age' — all noun-sensed, so they can share a
-    # `parent: noun` category with the concrete units without breaking the
-    # "member carries the root sense" invariant below) OR the CATEGORY
-    # NAME ITSELF, bound directly by an ask that already knows which family
-    # it wants (mirrors `currency`'s own `measure: currency` precedent — a
-    # bare ask noun the fact store has no literal match for still resolves
-    # against the family's UNIQUE in-store member). A SEPARATE opt-in flag
-    # from `interchangeable`: `answer.py`'s `_resolve_dimension_measure` is
-    # consulted ONLY by the 'combined'/'average' consumers when an ask
-    # opts in via `dimension_measure: true` — every other consumer keeps
-    # calling `_resolve_measure`/`_resolve_measure_against`
-    # (`interchangeable_categories`) exactly as before, so a dimension
-    # family can never silently widen what an UNRELATED existing ask
-    # resolves (the shared-function blast-radius HANDOFF invariant).
-    dimension: bool = False
-    # Semantic role -> noun category selected by members of this verb
-    # category.  These contracts are inherited through the category tree;
-    # a child may only replace a target with one of its subcategories.  The
-    # grammar maps its structural slots onto the semantic role names, while
-    # the vocabulary-owning category declares which nouns can fill them.
-    selectional_roles: dict[str, str] = Field(default_factory=dict)
-    # This family's verb sense is selected only by constructions that name
-    # the family in frame_categories. Descendants inherit that boundary.
-    explicit_frame_only: bool = False
-    # Optional grammatical-number refinements for those semantic roles. A
-    # lexical frame may therefore distinguish a plural collection theme from
-    # a singular/mass material theme without putting either vocabulary or
-    # surface-form exceptions in a grammar rule. These constraints inherit
-    # with the role contract and may only be added or retained by children.
+    polarity: Literal[1, -1] | None = Field(default=None, description="Signed direction (+1 or -1) consumed by sign(<slot>) expressions and polarity_compatible checks.")
+    interchangeable: bool = Field(default=False, description="Members denominate the same underlying quantity (e.g., currency), allowing a factless ask to resolve to the unique in-store member.")
+    superordinate: bool = Field(default=False, description="Author-vetted exhaustive closed subtype family whose name can sum its members' quantities across sentences.")
+    coordinated_superordinate: bool = Field(default=False, description="Open-ended superclass that may total member subtypes only when emitted by a single explicit coordinated premise.")
+    dimension: bool = Field(default=False, description="Unit/dimension family (e.g., length, mass) opt-in for dimension-aggregate asks via _resolve_dimension_measure.")
+    selectional_roles: dict[str, str] = Field(default_factory=dict, description="Semantic role -> required noun category contract for verb categories (e.g., actor, theme, recipient), inherited down the taxonomy.")
+    explicit_frame_only: bool = Field(default=False, description="When true, this category's selectional_roles apply only when a rule explicitly names this family in frame_categories.")
     selectional_role_numbers: dict[
         str, Literal["singular", "plural"]
-    ] = Field(default_factory=dict)
-    # When True, membership stays strictly on explicitly listed surface forms
-    # rather than inheriting across finite/bare inflections of a verb lemma.
-    surface_only: bool = False
-    notes: str | None = None
+    ] = Field(default_factory=dict, description="Optional grammatical-number requirement per semantic role in selectional_roles.")
+    surface_only: bool = Field(default=False, description="When true, verb category membership stays strictly on explicitly listed surface forms instead of inheriting across finite/bare inflections.")
+    notes: str | None = Field(default=None, description="Author notes documenting semantic scope, boundaries, and rationale for this category.")
 
     @model_validator(mode="after")
     def _one_superordinate_contract(self) -> "CategoryDef":
@@ -293,19 +244,13 @@ class SubjectRoleDerivation(StrictModel):
 
 
 class AdpositionRoleDef(StrictModel):
-    """One declarative preposition semantic licence (verb-hosted or nominal-hosted).
+    """One declarative preposition semantic licence (verb-hosted or nominal-hosted)."""
 
-    Verb-hosted frames require ``preposition_category``, ``object_category``,
-    and ``verb_category`` (with optional ``allow_name_object``). Nominal-hosted
-    frames require ``preposition_category`` and ``host_category``, with an
-    optional ``object_category`` for object-sensitive attachment boundaries.
-    """
-
-    preposition_category: str
-    object_category: str | None = None
-    verb_category: str | None = None
-    host_category: str | None = None
-    allow_name_object: bool = False
+    preposition_category: str = Field(description="Preposition category licensing this PP relation.")
+    object_category: str | None = Field(default=None, description="Required category of the PP object (required for verb-hosted frames; optional for nominal-hosted frames).")
+    verb_category: str | None = Field(default=None, description="Governing verb category for a verb-hosted PP frame (mutually exclusive with host_category).")
+    host_category: str | None = Field(default=None, description="Governing noun category for a nominal-hosted PP frame (mutually exclusive with verb_category).")
+    allow_name_object: bool = Field(default=False, description="Allow proper names to fill the PP object slot in a verb-hosted frame.")
 
     @model_validator(mode="after")
     def _valid_host_shape(self) -> "AdpositionRoleDef":
@@ -362,70 +307,29 @@ class ElapsedTimeGrammar(StrictModel):
 
 
 class CategoriesDoc(StrictModel):
-    format: Literal["rulekit/categories@1"]
-    categories: dict[str, CategoryDef] = Field(default_factory=dict)
-    members: dict[str, list[str]] = Field(default_factory=dict)
-    # Descriptor category -> one or more noun categories it can describe or
-    # govern.  The original adjective use remains the common case; comparative
-    # and preposition categories declare dimension/unit and adjunct/object
-    # compatibility; noun categories license nominal compounds. Vocabulary
-    # remains in packs.
-    # This is deliberately many-to-many: words may belong to several
-    # categories on either side, and pack extensions may add another target
-    # category without redefining either lexeme.
-    attribute_compatibility: dict[str, list[str]] = Field(default_factory=dict)
-    # Adverb category -> verb categories whose temporal/aspectual form it may
-    # modify.  This keeps tense-sensitive lexical knowledge in pack data: a
-    # rule names the two grammatical slots, while categories decide that
-    # e.g. ``currently`` can modify a present holding but not a past one.
-    adverb_verb_compatibility: dict[str, list[str]] = Field(
-        default_factory=dict
-    )
-    # Measure category -> noun categories whose members can bear that
-    # dimension. This is deliberately separate from descriptor compatibility:
-    # `shorter` can describe both a physical object and a duration, so the
-    # selected unit—not the ambiguous comparative surface—must determine which
-    # holder role is licensed.
-    measure_holder_compatibility: dict[str, list[str]] = Field(
-        default_factory=dict
-    )
-    # Measure category -> noun categories that may fill an ``of NOUN``
-    # partitive complement.  This is pairwise on purpose: independently
-    # declaring ``cup`` and ``shoe`` as partitive-capable must not license
-    # the cross-product "cups of shoes".
-    partitive_measure_compatibility: dict[str, list[str]] = Field(
-        default_factory=dict
-    )
-    # Verb lemma -> subject role plus the PP forms whose restriction survives
-    # in that role. This is lexical knowledge, so the mapping lives in pack
-    # data; the kernel only performs the generic exact-key composition.
-    subject_role_derivations: dict[str, SubjectRoleDerivation] = Field(
-        default_factory=dict
-    )
-    # Semantic role -> one or more category-gated frames that license that
-    # same exact governed PP relation. A singleton mapping retains the compact
-    # form; a list expresses alternate constructions without inventing a new
-    # semantic role name. The kernel joins frames and still refuses zero or
-    # multiple surviving ROLES.
+    """Pack categories document declaring taxonomy, members, and compatibility tables."""
+
+    format: Literal["rulekit/categories@1"] = Field(description="Document format discriminator for pack category files.")
+    categories: dict[str, CategoryDef] = Field(default_factory=dict, description="Category declarations defining parent taxonomy, flags, includes, disjoint_with, and selectional_roles.")
+    members: dict[str, list[str]] = Field(default_factory=dict, description="Category -> list of lexicon words (or word#sub_sense keys) belonging directly to that category.")
+    attribute_compatibility: dict[str, list[str]] = Field(default_factory=dict, description="Descriptor category -> noun categories it may modify or govern (adjectives, comparatives, prepositions, nominal modifiers).")
+    adverb_verb_compatibility: dict[str, list[str]] = Field(default_factory=dict, description="Adverb category -> verb categories whose temporal or aspectual form it may modify.")
+    measure_holder_compatibility: dict[str, list[str]] = Field(default_factory=dict, description="Measure category -> noun categories whose members can bear that measured dimension.")
+    partitive_measure_compatibility: dict[str, list[str]] = Field(default_factory=dict, description="Measure/container category -> noun categories licensed as the complement in 'MEASURE of SUBSTANCE'.")
+    subject_role_derivations: dict[str, SubjectRoleDerivation] = Field(default_factory=dict, description="Verb lemma -> derived subject role and the PP prepositions preserved on that role.")
     adposition_roles: dict[
         str, AdpositionRoleDef | list[AdpositionRoleDef]
-    ] = Field(default_factory=dict)
-    # Time-sensed deictic marker -> signed distance from the document's
-    # present moment.  The words and their ordering are data: the kernel only
-    # compares declared numeric coordinates and never contains a temporal
-    # vocabulary list of its own.
-    temporal_offsets: dict[str, float] = Field(default_factory=dict)
-    elapsed_time: ElapsedTimeGrammar | None = None
-    context_synonyms: dict[str, ContextSynonym] = Field(default_factory=dict)
-    attrs: dict[str, dict[str, float]] = Field(default_factory=dict)
-    formulas: dict[str, dict[str, DerivedAttributeDef]] = Field(default_factory=dict)
-    parameter_bindings: dict[str, dict[str, str]] = Field(default_factory=dict)
-    # Canonical units for the physical bases used by derived properties.
-    # Existing conversion machinery supplies all scale factors.
-    formula_units: dict[str, str | FormulaUnitDef] = Field(default_factory=dict)
-    formula_constants: dict[str, float] = Field(default_factory=dict)
-    property_aliases: dict[str, str] = Field(default_factory=dict)
-    part_counts: dict[str, str] = Field(default_factory=dict)
+    ] = Field(default_factory=dict, description="Semantic PP role -> category-gated verb-hosted or nominal-hosted preposition attachment frames.")
+    temporal_offsets: dict[str, float] = Field(default_factory=dict, description="Time-sensed deictic marker -> signed numeric offset from the document's present moment.")
+    elapsed_time: ElapsedTimeGrammar | None = Field(default=None, description="Surface frame markers around counted or indefinite elapsed-time intervals.")
+    context_synonyms: dict[str, ContextSynonym] = Field(default_factory=dict, description="Concept key -> governing category gate and synonymous surface forms.")
+    attrs: dict[str, dict[str, float]] = Field(default_factory=dict, description="Per-word scalar numeric properties (e.g., side counts, factor values).")
+    formulas: dict[str, dict[str, DerivedAttributeDef]] = Field(default_factory=dict, description="Per-word typed arithmetic formulas deriving secondary attributes.")
+    parameter_bindings: dict[str, dict[str, str]] = Field(default_factory=dict, description="Per-word formula parameter equality bindings.")
+    formula_units: dict[str, str | FormulaUnitDef] = Field(default_factory=dict, description="Canonical base units for physical dimensions used in derived formulas.")
+    formula_constants: dict[str, float] = Field(default_factory=dict, description="Named numeric constants available inside derived property formulas.")
+    property_aliases: dict[str, str] = Field(default_factory=dict, description="Surface property alias -> canonical property name.")
+    part_counts: dict[str, str] = Field(default_factory=dict, description="Part noun -> property name giving the count of those parts on a whole.")
 
     @model_validator(mode="after")
     def _compatibility_targets(self) -> "CategoriesDoc":
@@ -481,18 +385,21 @@ class CategoriesDoc(StrictModel):
 
 
 class NumbersDoc(StrictModel):
-    format: Literal["rulekit/numbers@1"]
-    numbers: dict[str, float] = Field(default_factory=dict)  # "seven" -> 7
-    scales: dict[str, float] = Field(default_factory=dict)  # "dozen" -> 12
-    multipliers: dict[str, float] = Field(default_factory=dict)  # "twice" -> 2
+    """Number words, scales, multipliers, fractions, operators, currencies, and percents."""
+
+    format: Literal["rulekit/numbers@1"] = Field(description="Document format discriminator for pack numbers files.")
+    numbers: dict[str, float] = Field(default_factory=dict, description="Cardinal/ordinal number words mapped to numeric values (e.g., seven -> 7).")
+    scales: dict[str, float] = Field(default_factory=dict, description="Multiplicative scale words (e.g., dozen -> 12, hundred -> 100).")
+    multipliers: dict[str, float] = Field(default_factory=dict, description="Multiplicative frequency/ratio adverbs (e.g., twice -> 2).")
     fractions: dict[str, float | Annotated[str, Field(pattern=r"^[0-9]+/[1-9][0-9]*$")]] = Field(
-        default_factory=dict
+        default_factory=dict,
+        description="Fraction words mapped to exact ratios or floats (e.g., half -> 1/2).",
     )
     # Count-requiring plural surface -> singular fraction lemma.
-    fraction_plurals: dict[str, str] = Field(default_factory=dict)
-    operators: dict[str, str] = Field(default_factory=dict)  # "plus" -> "+"
-    currencies: dict[str, str] = Field(default_factory=dict)  # "$" -> dollar
-    percents: dict[str, float] = Field(default_factory=dict)  # "percent" -> 0.01
+    fraction_plurals: dict[str, str] = Field(default_factory=dict, description="Plural fraction surfaces mapped to their singular fraction lemma (e.g., thirds -> third).")
+    operators: dict[str, str] = Field(default_factory=dict, description="Arithmetic operator words mapped to operator symbols (e.g., plus -> '+').")
+    currencies: dict[str, str] = Field(default_factory=dict, description="Currency symbols mapped to canonical currency lemmas (e.g., '$' -> dollar).")
+    percents: dict[str, float] = Field(default_factory=dict, description="Percent tokens mapped to their scaling factor (e.g., percent -> 0.01).")
 
 
 # ---------------------------------------------------------------------------
@@ -501,10 +408,12 @@ class NumbersDoc(StrictModel):
 
 
 class RoleObligation(StrictModel):
-    needs: list[str]
-    optional: list[str] = Field(default_factory=list)  # subset of needs
-    direction: dict[str, Literal["left", "right", "either"]] = Field(default_factory=dict)
-    notes: str | None = None
+    """Grammatical obligations attached to a lexical sense or word role."""
+
+    needs: list[str] = Field(description="Obligation labels that must be discharged for this role (e.g., subject, object, refers).")
+    optional: list[str] = Field(default_factory=list, description="Subset of needs that may remain unsatisfied without triggering an unmet-obligation decline.")
+    direction: dict[str, Literal["left", "right", "either"]] = Field(default_factory=dict, description="Expected linear direction from the role to its satisfier (left, right, or either).")
+    notes: str | None = Field(default=None, description="Human-readable rationale for this obligation declaration.")
 
     @model_validator(mode="after")
     def _optional_subset(self) -> "RoleObligation":
@@ -515,8 +424,10 @@ class RoleObligation(StrictModel):
 
 
 class ObligationsDoc(StrictModel):
-    format: Literal["rulekit/obligations@1"]
-    roles: dict[str, RoleObligation]
+    """Pack obligations document mapping lexical roles to structural needs."""
+
+    format: Literal["rulekit/obligations@1"] = Field(description="Document format discriminator for pack obligations files.")
+    roles: dict[str, RoleObligation] = Field(description="Role/sense name -> grammatical obligations attached to units carrying that role.")
 
 
 # ---------------------------------------------------------------------------
@@ -610,286 +521,71 @@ class MatchToken(StrictModel):
     # It contributes ZERO gate depth (see patterns._ask_rank) BY DESIGN: an
     # alternation must rank exactly as the N separate rules it replaces, or a
     # collapse stops being a provable no-op.
-    lit: str | list[str] | None = None
-    slot: str | None = None
-    type: str | None = None  # builtin slot type
-    cat: str | None = None  # category gate (slot form)
-    # OPT-IN semantic role boundary for an entity slot. Proper names and
-    # resolved pronouns retain the ordinary `entity` path; a COMMON NOUN must
-    # additionally belong to this pack-declared category. This lets a rule
-    # say which nouns may act as holders/participants without either reducing
-    # the slot to names or maintaining an open-ended negative blacklist.
-    common_noun_cat: str | None = None
-    # A dependent clause can borrow its host's head or an adjacent antecedent
-    # without consuming the host's words as evidence of its own.
-    context_role: Literal["matrix_subject", "matrix_predicate", "antecedent"] | None = None
-    lookahead: bool = False  # Test the right boundary without claiming its unit.
-    # OPT-IN: a category-gated noun must also be a condensed counted unit
-    # ("4 years", not bare "year"/"years"). This is the category-aware
-    # counterpart of `type: counted`: the number/noun agreement remains the
-    # generic counted-unit machinery, while the noun lemma must satisfy the
-    # pack-declared category. Defaults False so every existing category slot
-    # remains byte-identical.
-    counted: bool = False
-    # OPT-IN: a category-gated noun must also be an owned/possessive merged
-    # unit ("Aven's age", not bare "age"). This composes the existing
-    # `type: possessed` structure with a semantic noun category without
-    # weakening the schema invariant that a slot names exactly one type OR
-    # category gate. Defaults False so existing category slots are unchanged.
-    possessed: bool = False
-    # OPT-IN: a category-gated noun must also be an attribute/compound merged
-    # unit ("science courses", not bare "courses"). This composes the
-    # existing `type: qualified` structure with a semantic noun category, so
-    # rules can constrain the head without losing the full qualified phrase.
-    # Defaults False so existing category slots are unchanged.
-    qualified: bool = False
-    # OPT-IN: a qualified noun carries an explicit numeric value on its
-    # hyphenated nominal modifier ("a 100-page book").  The analyzer keeps
-    # this distinct from an ordinary counted head ("100 page books"), and
-    # matching additionally requires the pack-declared modifier-measure ->
-    # head-holder relationship.  This lets vocabulary extend the construction
-    # without teaching the kernel that pages belong to books.
-    attributive_counted: bool = False
-    # OPT-IN category boundary for the retained modifier of a qualified noun.
-    # The head still uses the slot's ordinary `cat`; this independently gates
-    # the internal noun/adjective modifier after condensation.
-    qualifier_cat: str | None = None
-    # OPT-IN: every retained modifier, including nested qualifiers, must be
-    # in `qualifier_cat`. Use when a query or emitter projects the description
-    # to its head and cannot preserve additional identity restrictions.
-    all_qualifiers: bool = False
-    # OPT-IN grammatical-number constraint on any scalar slot. The matched
-    # unit must carry the declared singular/plural feature; it never infers a
-    # word's number. This is separate from `same_number`, which relates slots.
-    number: Literal["singular", "plural"] | None = None
-    # OPT-IN: a `type: number` slot must bind a standalone scalar, not the
-    # condensed counted-noun unit produced from "6 marbles". Both carry
-    # `value_kind: count`, so the ordinary number type intentionally accepts
-    # both; rules whose grammar elides the measure noun need this additional
-    # structural distinction. Multiword scalars such as "twenty three" remain
-    # valid because this checks the unit's sense, not its original word count.
-    standalone: bool = False
-    # An explicit scalar or a counted noun can require a whole number.
-    # Range and grammatical number remain independent constraints.
-    integer: bool = False
-    # OPT-IN: a scalar number must be written as a declared number word rather
-    # than digits (for example pro-form "the previous one", never "the previous 1").
-    word_form: bool = False
-    # OPT-IN inclusive scalar bounds. These are generic numeric structure;
-    # the meaning of a bound (for example, a four-digit calendar year) stays
-    # in the rule pack that declares it.
-    value_positive: bool = False
-    value_min: float | None = None
-    value_max: float | None = None
-    # OPT-IN: a fraction used as a part of one finite whole must remain in
-    # [0, 1]. Improper fractions remain valid in ratios, affine relations, and
-    # other unbounded scalar positions; only an authored part-of-whole slot
-    # declares this semantic magnitude boundary.
-    fraction_within_whole: bool = False
-    # OPT-IN: a `type: fraction` slot must represent a strictly proper
-    # non-empty subset share strictly between 0 and 1 (0 < value < 1),
-    # rejecting trivial whole fractions like "ten tenths" or "two halves".
-    fraction_proper: bool = False
-    # A percentage may explicitly report an empty or universal share even
-    # when a word fraction must name a proper subset.
-    allow_percent_endpoints: bool = False
-    # Prefer nontrivial word fractions even when the reader accepts endpoints.
-    generation_proper_fraction: bool = False
-    generation_positive_fraction: bool = False
-    # OPT-IN: a WORD or slash fraction used as a natural-language comparison
-    # must remain in [0, 1]. Percentage surfaces are deliberately exempt:
-    # "150 percent more" is ordinary English, while "three halves more" and
-    # "seventy ninths as many" should use a percentage or multiplier frame.
-    # This is a surface boundary, unlike `fraction_within_whole`, which also
-    # constrains percentages because the underlying quantity is part of one
-    # finite whole.
-    word_fraction_within_whole: bool = False
-    # OPT-IN: a fraction that contributes a comparison or change magnitude
-    # must be strictly positive.  Zero remains valid for independently useful
-    # part-of-pool and partition statements; rules whose standard would become
-    # mathematically irrelevant declare this narrower boundary explicitly.
-    fraction_positive: bool = False
-    # GENERATION-ONLY rendering choice for standalone unit fractions in
-    # contexts where an explicit numerator is clearer ("one third" rather
-    # than bare "third"). Matcher acceptance remains unchanged.
-    generation_explicit_unit_fraction: bool = False
-    # OPT-IN: a single-word unit fraction outside `bare_pre_determiner_fraction`
-    # ("half") requires an explicit numerator ("one eighth") or immediately
-    # preceding article ("an eighth") at both match and generation time.
-    explicit_unit_fraction: bool = False
-    # A lexical multiplier must license this use. Counted multiplier phrases
-    # carry their own explicit marker and do not require a lexical adverb.
-    multiplier_cat: str | None = None
-    # GENERATION-ONLY: expose both the singular lexicon entry and its declared
-    # plural surfaces for an otherwise number-neutral noun category slot.
-    # Matcher acceptance remains unchanged. This is for constructions whose
-    # grammar genuinely admits either number while deterministic generation
-    # should exercise both (for example, a singular wallet or plural shoes).
-    generation_all_numbers: bool = False
-    generation_number: Literal["singular", "plural"] | None = None
-    # OPT-IN: a common-noun slot must be a complete argument, not a floating
-    # bare singular. Names, resolved pronouns, counted nouns, possessed nouns,
-    # and bare plurals are already complete; another common noun needs a
-    # pack-declared definite article / possessive determiner immediately to
-    # its left. Defaults False so existing slots are unchanged.
-    referential: bool = False
-    # Prefer a complete noun phrase when generating an entity or noun slot.
-    generation_referential: bool = False
-    # Standalone examples introduce an unanchored referent. Definite
-    # descriptions remain valid in an established discourse.
-    generation_indefinite: bool = False
-    generation_qualifier_cat: str | None = None
-    # Prefer including a reader-optional clause in standalone examples.
-    generation_include: bool = False
-    # In a pre-head measure, the head stays singular at any count.
-    attributive_unit: bool = False
-    # The article introduces the modifier only in modifier-first order.
-    article_on_qualifier: bool = False
-    # GENERATION-ONLY rendering choice for a referential noun whose required
-    # determiner is already an explicit preceding literal in the rule. The
-    # matcher still enforces `referential`; realization selects the bare head
-    # so the explicit literal and filler do not produce "the the rest".
-    generation_bare_reference: bool = False
-    # OPT-IN exception to `referential`: nouns in this category may occur bare.
-    # This is for independently licensed adverbial nouns ("by day", "at
-    # night"), not a general weakening of noun-phrase definiteness.
-    bare_reference_category: str | None = None
-    # OPT-IN: nouns in this category must occur without an article or
-    # possessive determiner at this slot. This is narrower than `bare: true`,
-    # which governs compound/possessive noun structure for every filler: a
-    # normal common noun can still be definite while a named calendar member
-    # in the same slot stays bare ("in April", never "in the April").
-    determinerless_category: str | None = None
-    # OPT-IN: require the slot's noun to be BARE — no compound modifier
-    # (condense merge-compound) and no possessive owner. A category gate matches
-    # on the unit's LEMMA, and a compound noun keeps its HEAD's lemma, so "the
-    # dot product" satisfies a `statistic`-gated slot exactly as "the product"
-    # does — and answers 720 (the product of all six components) for a dot
-    # product whose answer is 32.
-    #
-    # This is not the default: many compounds can validly fill a head-noun
-    # category. Use it when a construction cannot preserve the distinction.
-    # The restriction follows resolved pronouns and excludes instance labels.
-    bare: bool = False
-    # Require an explicit instance label ("day three"), distinct from
-    # a preposed attributive ordinal ("the third day").
-    labeled: bool = False
-    # A class-level noun may carry an attribute modifier, but no owner or
-    # instance label. Use when emitted facts preserve the class rather than
-    # the identity of one possessed/labeled object.
-    class_only: bool = False
-    # The noun names an item but states no numeric count or measured extent.
-    uncounted: bool = False
-    # OPT-IN phrase capture: this slot binds a RUN of units (greedy-longest,
-    # backtracking against the rest of the sequence; a FINAL span must reach
-    # the sentence end). Its value is the canonical phrase — per-token lemma
-    # normalization, articles/punct dropped, NOTHING looser: logic prose
-    # distinguishes classes one NP-internal word apart, and a phrase key is
-    # what keeps "opera singer" from answering for "singer" (patterns.
-    # _canonical_phrase, model.Atom). Defaults False: every existing slot
-    # binds exactly one unit, byte-identical.
-    span: bool = False
-    enumeration_cat: str | None = None
-    enumeration_min_members: int = Field(default=1, ge=1)
-    # Realize a name enumeration with two distinct names from the project.
-    generation_name_pair: bool = False
-    # Each list member is one counted nominal rather than an uncounted
-    # class/name. Per-item emission retains that nominal's scalar value and
-    # reference; it does not flatten a count into a textual class key.
-    enumeration_counted: bool = False
-    # Earlier scalar members may take their unit from the final measured member.
-    enumeration_shared_unit: bool = False
-    enumeration_qualified: bool = False
-    # OPT-IN, span-only: name a CATEGORY whose members may never be swallowed
-    # into the captured phrase (e.g. packs/logic's `negation`) — a polarity
-    # word hidden inside a phrase key would bury the negation where no
-    # consumer can see it, so the match FAILS instead. Category name only;
-    # the members live in the pack (constitution rule 1).
-    span_blocks: str | list[str] | None = None
-    # OPT-IN: this token may only match with NOTHING MEANINGFUL BEFORE IT — every
-    # preceding unit must be skippable. A match sequence is contiguous (modulo
-    # SKIPPABLE_SENSES) but FLOATS: match_all retries at every start offset, so a
-    # shape mined on one construction will happily land on another that merely
-    # contains the same token run.
-    #
-    # That is a grammar bug, not a tuning knob. English fronts the auxiliary to
-    # ask a question ("IS Mary a student?" — subject-auxiliary inversion, so the
-    # subject FOLLOWS the copula), but leaves it in place in an embedded
-    # declarative ("…that Jim is a Knicks player" — the subject PRECEDES it).
-    # `is <name> <noun>` reads the first correctly and, floating onto the second,
-    # binds the complement's proper-noun modifier ('Knicks') as the subject and
-    # drops the real one. Anchoring says: this literal is the FRONTED auxiliary,
-    # not any copula that happens to appear.
-    #
-    # Structure, never lexicon — it constrains WHERE a token may match, not which
-    # words exist. Defaults False so every existing ask and pattern rule stays
-    # byte-identical (the "opt-in parameter, defaulted to old behavior" rule for
-    # any change to a shared matcher).
-    at_start: bool = False
-    # OPT-IN: this LITERAL may match a unit whose sense is SKIPPABLE. The
-    # auto-skip loop normally walks straight past articles, so `{lit: any}`
-    # can never see 'any' (an article-sensed word, difg-mined) — with this
-    # flag the skip stops AT the matching word and consumes it as the token.
-    # Only the named word(s) are affected — an ALTERNATION claims whichever
-    # of its options is present: other skippables are still skipped,
-    # and a sentence without the word fails the match exactly as any lit
-    # does. Default False — every existing rule is byte-identical.
-    consume_skipped: bool = False
-    # OPT-IN: fail the match when a unit of the named CATEGORY was skipped
-    # IMMEDIATELY before this token. The auto-skip makes articles invisible,
-    # so "...that A Czech is a European?" binds subj='czech' as if the
-    # existential were a name — the campaign closure's one real hazard
-    # (negative-results §3). `blocks_skipped: indefinite_article` on a subj
-    # slot refuses the indefinite while 'the' (definite reference, "The USS
-    # Lyon") passes. Category name as structure; members live in packs; a
-    # registry without the category is a NO-OP by construction.
-    blocks_skipped: str | None = None
-    # OPT-IN (span slots): the span may not capture a MERGED COUNTED NOUN
-    # ('3 apples' — sense noun carrying a value feature). The verbal logic
-    # rules set this so arithmetic material stays the fold's: a consumed
-    # sentence suppresses fold facts, and 'Tom bought 3 apples' must keep
-    # its Quantity. Bare values ('in 1946') pass — dates are logic prose.
-    span_blocks_counted: bool = False
-    # Require the whole captured span to be a pack-declared relative interval.
-    elapsed_time: bool = False
-    # OPT-IN: this verb slot only matches the verb's BARE form (fold ==
-    # lemma). English marks plural agreement on the bare present ("Writers
-    # CREATE ideas" vs "Mary CREATES ideas"), so on a verb after a
-    # bare-plural/name-fallback subject this is the structural signal that
-    # the sentence is a GENERIC and not a ground statement — the verbal
-    # sibling of the copular rules' plural-agreeing {lit: are}. Defaults
-    # False: every existing verb slot is byte-identical.
-    bare_form: bool = False
-    # OPT-IN: this verb slot must carry a finite-capable surface. Productive
-    # non-finite ``-ing`` forms whose registered lemma differs are refused;
-    # bare present, third-person present, and simple past remain available.
-    # This is intentionally separate from ``bare_form`` because a matrix verb
-    # such as "wants/wanted" is finite without being the lemma surface.
-    finite_form: bool = False
-    # OPT-IN: require a slot to bind one original token, not a unit produced by
-    # condensation. Logic implication keys use this on verb slots because a
-    # merged particle verb intentionally keeps the base verb's lemma ("gets
-    # up" -> "get" for arithmetic event polarity); reusing that lemma as a
-    # logical predicate would conflate "get up early" with "get early".
-    # Defaults False so every existing rule remains byte-identical.
-    single_word: bool = False
-    # OPT-IN: this verb slot only matches an inflected present participle:
-    # the surface fold ends in ``-ing`` and differs from its registered
-    # lemma. This is the grammatical signal for an active reduced relative
-    # ("Everyone carrying boxes ..."), while a finite/bare verb — including
-    # a lemma that happens to end in ``-ing`` — refuses. Defaults False so
-    # every existing rule remains byte-identical.
-    present_participle: bool = False
-    # OPT-IN: this verb slot only matches an inflected past participle whose
-    # surface has regular ``-ed`` or productive ``-en`` morphology and differs
-    # from its registered lemma. This is the grammatical signal used by
-    # direct passive readers ("is produced by ..."); a finite present or bare
-    # verb after the copula must not masquerade as passive syntax. Defaults
-    # False so every existing rule remains byte-identical. Irregular forms
-    # without either suffix deliberately decline until morphology represents
-    # them structurally.
-    past_participle: bool = False
-    opt: list["MatchToken"] | None = None  # optional sub-sequence
+    lit: str | list[str] | None = Field(default=None, description="Grammatical literal word (or alternation list) matched directly on folded surface text.")
+    slot: str | None = Field(default=None, description="Binding name for this matched unit, referenced in where predicates, consumes, emits, and resolves.")
+    type: str | None = Field(default=None, description="Built-in structural slot type (e.g., entity, name, noun, plural, counted, number, fraction, verb, pronoun).")
+    cat: str | None = Field(default=None, description="Pack-declared category gate that the matched unit's lemma/surface (and active sub-sense) must belong to.")
+    common_noun_cat: str | None = Field(default=None, description="Semantic category gate applied only when an entity slot binds a common noun (proper names and pronouns remain open).")
+    context_role: Literal["matrix_subject", "matrix_predicate", "antecedent"] | None = Field(default=None, description="Borrow a host clause's subject, predicate, or adjacent antecedent without consuming its words.")
+    lookahead: bool = Field(default=False, description="Test a right-boundary token at the end of a rule without consuming or claiming that unit.")
+    counted: bool = Field(default=False, description="Require a category-gated noun to be a condensed counted unit (e.g., '4 years', not bare 'years').")
+    possessed: bool = Field(default=False, description="Require a category-gated noun to carry a possessive owner (e.g., 'Aven's age').")
+    qualified: bool = Field(default=False, description="Require a category-gated noun to carry a retained attribute or compound modifier (e.g., 'science courses').")
+    attributive_counted: bool = Field(default=False, description="Require a qualified noun with a hyphenated numeric modifier (e.g., 'a 100-page book') licensed by measure_holder_compatibility.")
+    qualifier_cat: str | None = Field(default=None, description="Category gate applied to the retained modifier of a qualified noun while cat gates its head.")
+    all_qualifiers: bool = Field(default=False, description="Require every retained modifier, including nested qualifiers, to belong to qualifier_cat.")
+    number: Literal["singular", "plural"] | None = Field(default=None, description="Require explicit singular or plural grammatical number on the matched unit.")
+    standalone: bool = Field(default=False, description="Require a number slot to bind a standalone scalar rather than a condensed counted noun.")
+    integer: bool = Field(default=False, description="Require a whole integer value on a number or counted noun slot.")
+    word_form: bool = Field(default=False, description="Require a scalar number written as a declared number word rather than digits (e.g., 'one', not '1').")
+    value_positive: bool = Field(default=False, description="Require a finite numeric value strictly greater than zero.")
+    value_min: float | None = Field(default=None, description="Inclusive minimum numeric value accepted by this number or counted slot.")
+    value_max: float | None = Field(default=None, description="Inclusive maximum numeric value accepted by this number or counted slot.")
+    fraction_within_whole: bool = Field(default=False, description="Bound a fraction or percentage representing a part of a finite whole to [0, 1].")
+    fraction_proper: bool = Field(default=False, description="Require a strictly proper subset share (0 < value < 1), excluding 0 and whole fractions like 'ten tenths'.")
+    allow_percent_endpoints: bool = Field(default=False, description="With fraction_proper, still permit explicit 0% and 100% percentage surfaces.")
+    generation_proper_fraction: bool = Field(default=False, description="Generation-only: prefer strictly proper word fractions (0 < v < 1) even when endpoints are accepted.")
+    generation_positive_fraction: bool = Field(default=False, description="Generation-only: choose a positive fraction, including ratios above one when licensed.")
+    word_fraction_within_whole: bool = Field(default=False, description="Bound word/slash fractions to [0, 1] while exempting percentage surfaces (e.g., '150% more').")
+    fraction_positive: bool = Field(default=False, description="Require a strictly positive fraction magnitude (> 0).")
+    generation_explicit_unit_fraction: bool = Field(default=False, description="Generation-only: spell out the numerator on unit fractions (e.g., 'one third' rather than bare 'third').")
+    explicit_unit_fraction: bool = Field(default=False, description="Require single-word unit fractions outside bare_pre_determiner_fraction to carry an explicit numerator or article ('one eighth', 'an eighth').")
+    multiplier_cat: str | None = Field(default=None, description="Category gate restricting lexical multipliers on a multiplier or ratio slot (e.g., separating frequency from scale).")
+    generation_all_numbers: bool = Field(default=False, description="Generation-only: sample both singular and plural surfaces on a number-neutral noun category slot.")
+    generation_number: Literal["singular", "plural"] | None = Field(default=None, description="Generation-only: prefer singular or plural realization on a number-neutral slot.")
+    referential: bool = Field(default=False, description="Require a complete noun phrase (name, pronoun, counted/possessed/plural, or determiner-bearing singular) rather than a floating bare singular.")
+    generation_referential: bool = Field(default=False, description="Generation-only: prefer realizing a complete referential noun phrase with a determiner.")
+    generation_indefinite: bool = Field(default=False, description="Generation-only: introduce a referential singular noun with an indefinite article ('a/an').")
+    generation_qualifier_cat: str | None = Field(default=None, description="Generation-only: prefer modifiers from this category when realizing a qualified noun.")
+    generation_include: bool = Field(default=False, description="Generation-only: include this reader-optional group when generating standalone examples.")
+    attributive_unit: bool = Field(default=False, description="Allow a counted singular unit in pre-head attributive position regardless of count (e.g., 'a 50-minute extension').")
+    article_on_qualifier: bool = Field(default=False, description="Permit an article before a modifier preceding the count (e.g., 'an additional 6 cents').")
+    generation_bare_reference: bool = Field(default=False, description="Generation-only: omit an extra determiner on a referential slot when a preceding rule literal already supplies one.")
+    bare_reference_category: str | None = Field(default=None, description="Opt-in exception to referential: nouns in this category may occur bare without a determiner (e.g., 'by day', 'at night').")
+    determinerless_category: str | None = Field(default=None, description="Nouns in this category must appear without an article or possessive determiner at this slot (e.g., 'in April').")
+    bare: bool = Field(default=False, description="Require a bare noun head with no compound modifier, possessive owner, or instance label.")
+    labeled: bool = Field(default=False, description="Require an explicit instance label (e.g., 'Jar A', 'day three') without a descriptive qualifier.")
+    class_only: bool = Field(default=False, description="Allow an attribute modifier on a noun but forbid possessive owners and instance labels.")
+    uncounted: bool = Field(default=False, description="Require the noun to carry no attached numeric count or measured extent.")
+    span: bool = Field(default=False, description="Capture a greedy-longest contiguous run of units as a canonical phrase instead of a single unit.")
+    enumeration_cat: str | None = Field(default=None, description="Span-only: require every item in a singleton or conjunctive enumeration to belong to this category.")
+    enumeration_min_members: int = Field(default=1, ge=1, description="Minimum number of enumerated members required on an enumeration span slot.")
+    generation_name_pair: bool = Field(default=False, description="Generation-only: realize an enumeration span as two distinct proper names.")
+    enumeration_counted: bool = Field(default=False, description="Require each enumeration member to be a counted nominal retaining its numeric value and reference.")
+    enumeration_shared_unit: bool = Field(default=False, description="With enumeration_counted, allow earlier scalars to share the final member's unit (e.g., '6, 8 and 12 years').")
+    enumeration_qualified: bool = Field(default=False, description="Allow explicit modifiers on an uncounted category-validated enumeration list.")
+    span_blocks: str | list[str] | None = Field(default=None, description="Span-only: category (or list) whose members cannot be swallowed into the captured phrase.")
+    at_start: bool = Field(default=False, description="Anchor this first match token so only skippable units may precede it in the sentence.")
+    consume_skipped: bool = Field(default=False, description="Allow a literal token to stop the auto-skip loop and explicitly match a skippable unit (e.g., punctuation or articles).")
+    blocks_skipped: str | None = Field(default=None, description="Fail the match if a unit in this category was skipped immediately before this token (e.g., indefinite_article).")
+    span_blocks_counted: bool = Field(default=False, description="Span-only: forbid capturing merged counted nouns (e.g., '3 apples') inside a logic prose span.")
+    elapsed_time: bool = Field(default=False, description="Require the captured span to match a pack-declared relative elapsed-time interval.")
+    bare_form: bool = Field(default=False, description="Require a verb slot to match its bare base form (fold == lemma).")
+    finite_form: bool = Field(default=False, description="Require a finite-capable verb surface, excluding non-finite -ing and non-finite past participles.")
+    single_word: bool = Field(default=False, description="Require the slot to bind one original uncondensed token (not a merged particle/compound unit).")
+    present_participle: bool = Field(default=False, description="Require an inflected -ing present participle surface differing from its lemma.")
+    past_participle: bool = Field(default=False, description="Require an inflected or declared past participle surface.")
+    opt: list["MatchToken"] | None = Field(default=None, description="Optional sub-sequence of match tokens that may be omitted as a unit.")
 
     @property
     def lit_options(self) -> tuple[str, ...]:
@@ -1169,30 +865,22 @@ class MatchToken(StrictModel):
 
 
 class AttributeCompatibilityPredicate(StrictModel):
-    """The descriptor and noun slots participating in a compatibility check.
+    """The descriptor and noun slots participating in a compatibility check."""
 
-    The historical field names remain ``attribute``/``noun`` because the
-    first consumer was adjective/noun compatibility.  The descriptor may now
-    also be comparative- or preposition-rooted; the pack-declared category
-    pair remains the sole lexical authority.
-    """
-
-    attribute: str
-    noun: str
-    # Only these declared compatibility routes can establish the requested role.
-    routes: tuple[str, ...] = ()
-    # Optional boundary: undeclared descriptors retain the existing open frame.
-    when_declared: bool = False
+    attribute: str = Field(description="Slot name of the descriptor (adjective, comparative, preposition, or nominal modifier).")
+    noun: str = Field(description="Slot name of the noun being modified or governed.")
+    routes: tuple[str, ...] = Field(default=(), description="Optional whitelist of descriptor categories allowed to license this pair.")
+    when_declared: bool = Field(default=False, description="When true, only enforce compatibility if the descriptor has at least one declared entry; undeclared descriptors remain open.")
 
 
 class ModifierHostCompatibilityPredicate(StrictModel):
-    """Relate an optional PP to a nominal or verbal host."""
+    """Relate an optional PP to a nominal or verbal host via adposition_roles."""
 
-    modifier: str
-    host: str
-    object: str | None = None
-    host_type: Literal["noun", "verb"] = "noun"
-    nominal_host: str | None = None
+    modifier: str = Field(description="Slot name of the preposition introducing the PP.")
+    host: str = Field(description="Slot name of the governing noun or verb host.")
+    object: str | None = Field(default=None, description="Slot name of the PP object (required when host_type is 'verb').")
+    host_type: Literal["noun", "verb"] = Field(default="noun", description="Whether host is a nominal ('noun') or verbal ('verb') PP host.")
+    nominal_host: str | None = Field(default=None, description="Optional alternative nominal host slot permitted alongside a verbal host.")
 
     @model_validator(mode="after")
     def _different_slots(self) -> "ModifierHostCompatibilityPredicate":
@@ -1215,8 +903,8 @@ class ModifierHostCompatibilityPredicate(StrictModel):
 class AdverbVerbCompatibilityPredicate(StrictModel):
     """Relate an optional adverb to the finite verb it modifies."""
 
-    adverb: str
-    verb: str
+    adverb: str = Field(description="Slot name of the adverbial modifier.")
+    verb: str = Field(description="Slot name of the governing verb checked against adverb_verb_compatibility.")
 
     @model_validator(mode="after")
     def _different_slots(self) -> "AdverbVerbCompatibilityPredicate":
@@ -1230,9 +918,9 @@ class AdverbVerbCompatibilityPredicate(StrictModel):
 class BoundRequiresTypePredicate(StrictModel):
     """Require one slot type only when another optional slot was bound."""
 
-    bound: str
-    slot: str
-    type: str
+    bound: str = Field(description="Optional controller slot whose presence activates this check.")
+    slot: str = Field(description="Target slot that must satisfy the declared built-in type.")
+    type: str = Field(description="Required built-in MatchToken.type when bound is present.")
 
     @model_validator(mode="after")
     def _known_type(self) -> "BoundRequiresTypePredicate":
@@ -1244,30 +932,27 @@ class BoundRequiresTypePredicate(StrictModel):
 class BoundRequiresCategoryPredicate(StrictModel):
     """Require a slot category only when another optional slot was bound."""
 
-    bound: str
-    slot: str
-    cat: str
-    bound_cat: str | None = None
-    # Semantic entity roles commonly license open proper names alongside a
-    # positive common-noun category. This stays opt-in so existing conditional
-    # category predicates retain their exact membership-only behavior.
-    allow_proper_name: bool = False
+    bound: str = Field(description="Optional controller slot whose presence activates this requirement.")
+    slot: str = Field(description="Target slot that must belong to cat when bound is present.")
+    cat: str = Field(description="Required category for the target slot.")
+    bound_cat: str | None = Field(default=None, description="Optional category gate on bound: activate only when bound belongs to bound_cat.")
+    allow_proper_name: bool = Field(default=False, description="Allow proper names to satisfy slot alongside common nouns in cat.")
 
 
 class BoundRejectsCategoryPredicate(StrictModel):
     """Reject a slot category only when an optional slot was bound."""
 
-    bound: str
-    slot: str
-    cat: str
+    bound: str = Field(description="Optional controller slot whose presence activates this exclusion.")
+    slot: str = Field(description="Target slot that must stay outside cat when bound is present.")
+    cat: str = Field(description="Forbidden category for the target slot.")
 
 
 class CategoryRequiresBoundPredicate(StrictModel):
     """Require an optional slot when another slot belongs to a category."""
 
-    slot: str
-    cat: str
-    bound: str
+    slot: str = Field(description="Trigger slot checked for membership in cat.")
+    cat: str = Field(description="Category that triggers the requirement.")
+    bound: str = Field(description="Optional slot that must be bound whenever slot is in cat.")
 
     @model_validator(mode="after")
     def _different_slots(self) -> "CategoryRequiresBoundPredicate":
@@ -1281,16 +966,16 @@ class CategoryRequiresBoundPredicate(StrictModel):
 class BoundRequiresFormPredicate(StrictModel):
     """Require verb morphology only when another optional slot was bound."""
 
-    bound: str
-    slot: str
-    form: Literal["bare", "finite"]
+    bound: str = Field(description="Optional controller slot (e.g., an auxiliary) whose presence activates this form check.")
+    slot: str = Field(description="Verb slot whose morphology is constrained when bound is present.")
+    form: Literal["bare", "finite"] = Field(description="Required verb form ('bare' or 'finite') when bound is present.")
 
 
 class OwnerMatchesPredicate(StrictModel):
     """Require a determiner slot to be the possessed noun's exact owner."""
 
-    owner: str
-    possessed: str
+    owner: str = Field(description="Slot holding the expected possessive determiner or owner entity.")
+    possessed: str = Field(description="Possessed noun slot whose condensed owner must match owner.")
 
     @model_validator(mode="after")
     def _different_slots(self) -> "OwnerMatchesPredicate":
@@ -1302,8 +987,8 @@ class OwnerMatchesPredicate(StrictModel):
 class QualifierMatchesPredicate(StrictModel):
     """Require a qualified noun slot's qualifier to match another slot's lemma."""
 
-    qualifier: str
-    qualified: str
+    qualifier: str = Field(description="Slot supplying the expected qualifier lemma.")
+    qualified: str = Field(description="Qualified noun slot whose retained qualifier must match qualifier.")
 
     @model_validator(mode="after")
     def _different_slots(self) -> "QualifierMatchesPredicate":
@@ -1319,8 +1004,8 @@ class PolarityCompatibilityPredicate(StrictModel):
     A slot with no polarity-bearing membership inside its scope is neutral.
     """
 
-    slots: list[str] = Field(min_length=2)
-    categories: list[str] = Field(min_length=2)
+    slots: list[str] = Field(min_length=2, description="Slots whose declared polarities must not conflict.")
+    categories: list[str] = Field(min_length=2, description="Parallel list of category subtrees scoping polarity lookup for each slot.")
 
     @model_validator(mode="after")
     def _parallel_scopes(self) -> "PolarityCompatibilityPredicate":
@@ -1342,9 +1027,9 @@ class ProportionalDeltaCompatibilityPredicate(StrictModel):
     relation factor.
     """
 
-    fraction: str
-    direction: str
-    direction_cat: str
+    fraction: str = Field(description="Slot supplying the fractional or percentage magnitude.")
+    direction: str = Field(description="Slot supplying the increase/decrease direction word.")
+    direction_cat: str = Field(description="Category subtree supplying polarity (+1/-1) for direction.")
 
     @model_validator(mode="after")
     def _different_slots(self) -> "ProportionalDeltaCompatibilityPredicate":
@@ -1356,31 +1041,15 @@ class ProportionalDeltaCompatibilityPredicate(StrictModel):
 
 
 class VerbRoleCompatibilityPredicate(StrictModel):
-    """Constrain lexical roles only for a declared trigger class.
+    """Constrain lexical roles only for a declared trigger class (legacy rule-local predicate)."""
 
-    The historical field names are ``verb``/``verb_cat`` because quantitative
-    event verbs are the usual trigger. The same structural relation also
-    supports another category-compatible trigger, such as an optional
-    possessive determiner, provided its slot and declared category share a
-    root sense. Positive constraints admit proper names or common nouns in
-    ``role_cat``.
-    A separately declared ``allow_plural_class`` lets a plural noun occupy a
-    comparison-standard role as a measured class rather than an event actor.
-    Negative constraints reject roles in ``excluded_role_cat``. Exactly one
-    role boundary must be declared.
-    """
-
-    verb: str
-    roles: list[str] = Field(min_length=1)
-    verb_cat: str
-    role_cat: str | None = None
-    excluded_role_cat: str | None = None
-    allow_plural_class: bool = False
-    # Some triggers live in optional grammar, such as a third-person
-    # possessive determiner inside an optional PP. When absent, that trigger
-    # contributes no contrary evidence; when present, the ordinary category
-    # and role checks apply unchanged.
-    allow_unbound_trigger: bool = False
+    verb: str = Field(description="Slot name of the trigger (usually the governing verb).")
+    roles: list[str] = Field(min_length=1, description="Role slot names checked when the trigger is in verb_cat.")
+    verb_cat: str = Field(description="Category on the trigger slot that activates this check.")
+    role_cat: str | None = Field(default=None, description="Positive category required on every listed role slot (proper names allowed).")
+    excluded_role_cat: str | None = Field(default=None, description="Negative category forbidden on every listed role slot (mutually exclusive with role_cat).")
+    allow_plural_class: bool = Field(default=False, description="Allow plural comparison classes to satisfy a positive role_cat check.")
+    allow_unbound_trigger: bool = Field(default=False, description="Skip cleanly if an optional trigger slot did not bind.")
 
     @model_validator(mode="after")
     def _valid_boundary(self) -> "VerbRoleCompatibilityPredicate":
@@ -1399,31 +1068,16 @@ class VerbRoleCompatibilityPredicate(StrictModel):
 
 
 class VerbRolesCompatibilityPredicate(StrictModel):
-    """Map construction slots onto category-owned semantic verb roles.
+    """Map construction slots onto category-owned semantic verb roles (CategoryDef.selectional_roles)."""
 
-    The governing verb's most-specific applicable category supplies the role
-    targets through ``CategoryDef.selectional_roles``.  Sibling categories
-    remain alternative complete frames; constraints from two senses are never
-    mixed. Proper names and plural comparison classes are construction-level
-    permissions because they are properties of the surface frame, not lexical
-    properties of the governing verb.
-    """
-
-    verb: str
-    roles: dict[str, list[str]]
-    frame_categories: list[str] = Field(default_factory=list)
-    # Historical role predicates deliberately leave verbs without a declared
-    # lexical frame open. A construction that claims a semantically complete
-    # direct relation can opt into a positive contract instead: at least one
-    # applicable category-owned frame must exist and accept every mapped role.
-    require_declared_frame: bool = False
-    allow_proper_name: list[str] = Field(default_factory=list)
-    allow_plural_class: list[str] = Field(default_factory=list)
-    # A surface group pronoun may name an as-yet unresolved participant
-    # group. Unlike plural-class permission, this never licenses arbitrary
-    # plural common nouns to bypass their actor category.
-    allow_plural_pronoun: list[str] = Field(default_factory=list)
-    allow_unbound_trigger: bool = False
+    verb: str = Field(description="Slot name of the governing verb supplying selectional_roles frames.")
+    roles: dict[str, list[str]] = Field(description="Map from semantic role name (e.g., actor, theme, recipient) to the rule slot names filling that role.")
+    frame_categories: list[str] = Field(default_factory=list, description="Optional list of verb categories to restrict or explicitly activate (required for explicit_frame_only verb families).")
+    require_declared_frame: bool = Field(default=False, description="When true, require at least one matching category-owned frame to exist rather than leaving undeclared verbs open.")
+    allow_proper_name: list[str] = Field(default_factory=list, description="Mapped slot names permitted to bind a proper name regardless of the role's common-noun category.")
+    allow_plural_class: list[str] = Field(default_factory=list, description="Mapped slot names permitted to bind a plural comparison class.")
+    allow_plural_pronoun: list[str] = Field(default_factory=list, description="Mapped slot names permitted to bind a plural group pronoun.")
+    allow_unbound_trigger: bool = Field(default=False, description="Skip this check cleanly when an optional verb trigger slot did not bind.")
 
     @model_validator(mode="after")
     def _complete_unique_mapping(self) -> "VerbRolesCompatibilityPredicate":
@@ -1470,29 +1124,14 @@ class VerbRolesCompatibilityPredicate(StrictModel):
 
 
 class MeasureHolderCompatibilityPredicate(StrictModel):
-    """Require every holder to bear the dimension named by a measure.
+    """Require every holder to bear the dimension named by a measure."""
 
-    The lexical relation lives in ``measure_holder_compatibility`` pack data.
-    Proper names stay an explicit opt-in because open project fixtures cannot
-    carry closed noun-category membership.
-    """
-
-    measure: str
-    # When present, the measure/holder licence must use the noun category
-    # selected by this descriptor's declared attribute compatibility.  This
-    # matters for genuinely polysemous measures such as ``year``: it can name
-    # either age or duration, but ``older`` and ``longer`` select different
-    # routes through those memberships.
-    attribute: str | None = None
-    holders: list[str] = Field(min_length=1)
-    allow_proper_name: bool = False
-    proper_name_measure_categories: list[str] = Field(default_factory=list)
-    # A broad grammar may contain both relational measures and ordinary count
-    # nouns. In that case a declared source-category relationship activates
-    # the boundary, while measures with no relationship remain unchanged.
-    # The default stays strict for dimension rules whose entire measure domain
-    # must have a holder contract.
-    when_declared: bool = False
+    measure: str = Field(description="Slot name of the measured unit or dimension noun.")
+    attribute: str | None = Field(default=None, description="Optional descriptor slot selecting the active route for polysemous measures (e.g., older vs. longer for year).")
+    holders: list[str] = Field(min_length=1, description="Holder slot names that must be licensed to bear measure.")
+    allow_proper_name: bool = Field(default=False, description="Permit proper names in holder slots.")
+    proper_name_measure_categories: list[str] = Field(default_factory=list, description="Restrict allow_proper_name to measures in these categories.")
+    when_declared: bool = Field(default=False, description="Enforce only when measure has a declared holder boundary; undeclared measures stay open.")
 
     @model_validator(mode="after")
     def _unique_holders(self) -> "MeasureHolderCompatibilityPredicate":
@@ -1523,10 +1162,10 @@ class MeasureHolderCompatibilityPredicate(StrictModel):
 
 
 class PartitiveCompatibilityPredicate(StrictModel):
-    """Require a measure and its ``of`` complement to form a licensed pair."""
+    """Require a measure and its 'of' complement to form a licensed pair."""
 
-    measure: str
-    substance: str
+    measure: str = Field(description="Slot name of the measure or container head (left of 'of').")
+    substance: str = Field(description="Slot name of the substance or material complement (right of 'of').")
 
     @model_validator(mode="after")
     def _distinct_slots(self) -> "PartitiveCompatibilityPredicate":
@@ -1540,8 +1179,8 @@ class PartitiveCompatibilityPredicate(StrictModel):
 class DistinctFromOwnerPredicate(StrictModel):
     """Keep an entity distinct from a possessed noun's declared owner."""
 
-    entity: str
-    possessed: str
+    entity: str = Field(description="Entity slot that must not match the possessed noun's owner.")
+    possessed: str = Field(description="Possessed noun slot supplying the condensed owner to exclude.")
 
     @model_validator(mode="after")
     def _different_slots(self) -> "DistinctFromOwnerPredicate":
@@ -1561,10 +1200,10 @@ class SameCategoryMembershipPredicate(StrictModel):
     pronoun forms; those use positive anaphoric paradigm declarations.
     """
 
-    slots: list[str] = Field(min_length=2)
-    cat: str
+    slots: list[str] = Field(min_length=2, description="Slots that must either all belong to cat or all stay outside cat.")
+    cat: str = Field(description="Category checked for uniform membership across slots.")
     # Outside the declared alternation, require an exact repeat.
-    same_lemma_outside: bool = False
+    same_lemma_outside: bool = Field(default=False, description="When slots are outside cat, also require them to share the exact same lemma.")
 
     @model_validator(mode="after")
     def _unique_slots(self) -> "SameCategoryMembershipPredicate":
@@ -1576,8 +1215,8 @@ class SameCategoryMembershipPredicate(StrictModel):
 class DistinctAttributePredicate(StrictModel):
     """Require bound slots to carry distinct values for one pack attribute."""
 
-    slots: list[str] = Field(min_length=2)
-    attr: str = Field(min_length=1)
+    slots: list[str] = Field(min_length=2, description="Slots whose values for attr must all differ.")
+    attr: str = Field(min_length=1, description="Pack-declared category/word attribute name compared across slots.")
 
     @model_validator(mode="after")
     def _unique_slots(self) -> "DistinctAttributePredicate":
@@ -1589,9 +1228,9 @@ class DistinctAttributePredicate(StrictModel):
 class UnboundRequiresCategoryPredicate(StrictModel):
     """Require a slot to belong to `cat` whenever optional `unbound` is absent."""
 
-    unbound: str
-    slot: str
-    cat: str
+    unbound: str = Field(description="Optional slot whose absence activates this category requirement.")
+    slot: str = Field(description="Target slot that must belong to cat when unbound did not bind.")
+    cat: str = Field(description="Required category for slot when unbound is omitted.")
 
     @model_validator(mode="after")
     def _different_slots(self) -> "UnboundRequiresCategoryPredicate":
@@ -1605,8 +1244,8 @@ class UnboundRequiresCategoryPredicate(StrictModel):
 class CategoryContainsPredicate(StrictModel):
     """Require a collection slot to name a category containing member slots."""
 
-    collection: str
-    members: list[str] = Field(min_length=1)
+    collection: str = Field(description="Slot whose lemma names the enclosing category.")
+    members: list[str] = Field(min_length=1, description="Member slots that must belong to the category named by collection.")
 
     @model_validator(mode="after")
     def _distinct_roles(self) -> "CategoryContainsPredicate":
@@ -1622,194 +1261,62 @@ class CategoryContainsPredicate(StrictModel):
 class TextPrefixSplitPredicate(StrictModel):
     """Validate the source spelling against an explicit component layout."""
 
-    text: str
-    prefix: str
-    prefix_attr: Literal["lemma", "owner", "written"] = "lemma"
-    layout: Literal["two-part", "capitalized-tail"] = "two-part"
+    text: str = Field(description="Slot holding the full compound text string to validate.")
+    prefix: str = Field(description="Slot supplying the expected leading prefix component.")
+    prefix_attr: Literal["lemma", "owner", "written"] = Field(default="lemma", description="Which attribute of prefix ('lemma', 'owner', or 'written') is matched against text.")
+    layout: Literal["two-part", "capitalized-tail"] = Field(default="two-part", description="Expected surface layout of the remainder after the prefix.")
 
 
 class WherePredicate(StrictModel):
-    """Closed set of cross-slot constraints."""
+    """Closed set of cross-slot constraints (declare exactly one predicate per list item)."""
 
-    same_lemma: list[str] | None = None
-    # An elliptical continuation may inherit only the nearest preceding verb,
-    # never search past an intervening predicate for a convenient antecedent.
-    preceding_verb_category: dict[str, str] | None = None
-    # All named single-unit slots must expose the same written surface,
-    # case-insensitively. This deliberately differs from ``same_lemma``:
-    # pronoun lemmas follow resolved referents, while repeated possessive/
-    # object forms such as "her ... her" can themselves be the grammatical
-    # evidence that a coordinated construction shares one participant.
-    same_surface: list[str] | None = None
-    text_prefix_split: TextPrefixSplitPredicate | None = None
-    # All named slots must carry the same grammatical number. Count-valued
-    # units derive singular only from value 1 and plural otherwise; lexical
-    # units use their pack-declared `number`. This is grammar structure, not a
-    # word list, and lets a rule declare agreement without teaching the kernel
-    # which words are singular or plural.
-    same_number: list[str] | None = None
-    # All named slots must either belong to `cat` or all remain outside it.
-    # Unlike `same_lemma`, this permits distinct members of the same semantic
-    # class and also distinct nouns that share the absence of that class.
-    same_category_membership: SameCategoryMembershipPredicate | None = None
-    # Reject an EXPLICIT grammatical-number conflict while allowing a
-    # number-neutral form (notably English past tense) to remain compatible.
-    # This differs deliberately from `same_number`, which requires every slot
-    # to carry singular/plural evidence.
-    number_compatible: list[str] | None = None
-    # Conditional phrase structure. An optional prefix may narrow the type of
-    # the following head: an appositive "his friend Sam" requires a proper
-    # name after the bound role, while the prefix-free sibling may still admit
-    # a definite common-noun standard.
-    bound_requires_type: BoundRequiresTypePredicate | None = None
-    # Category-qualified sibling of ``bound_requires_type``.  This is useful
-    # when an optional grammatical continuation changes the lexical class of
-    # an earlier slot, e.g. an optional destination preposition requires a
-    # motion verb while the direct-object form remains open.
-    bound_requires_category: BoundRequiresCategoryPredicate | None = None
-    # Negative conditional sibling: when the optional continuation matched,
-    # the named slot must remain outside the declared category.
-    bound_rejects_category: BoundRejectsCategoryPredicate | None = None
-    # Inverse conditional: a slot in the named category requires an optional
-    # grammatical continuation to have matched. This keeps governed verbs out
-    # of a direct-object surface without making that surface a second rule.
-    category_requires_bound: CategoryRequiresBoundPredicate | None = None
-    # Dual conditional: when an optional grammatical marker is omitted (e.g.
-    # partitive `of`), another slot must belong to the licensing category
-    # (e.g. bare predeterminer fraction `half`).
-    unbound_requires_category: UnboundRequiresCategoryPredicate | None = None
-    # Require bound slots to carry distinct values for a pack-declared semantic
-    # attribute (e.g. `projection_axis` across length/width/height axes).
-    distinct_attribute: DistinctAttributePredicate | None = None
-    # Require the first slot's unit lemma to convert strictly inside the second
-    # slot's unit lemma using pack-declared conversions (e.g. day < week).
-    smaller_unit: list[str] | None = None
-    # Require the first slot's numeric or pack-declared ordinal value to be
-    # strictly less than the second slot's (e.g. initial segment < whole size,
-    # earlier checkpoint ordinal < later checkpoint ordinal).
-    less_than: list[str] | None = None
-    # A stated fractional subset of a discrete population must be realizable.
-    whole_product: tuple[str, str] | None = None
-    # Morphology-qualified sibling. A modal auxiliary, for example, requires
-    # the following verb to be bare while the auxiliary-free clause retains
-    # its ordinary finite surface.
-    bound_requires_form: BoundRequiresFormPredicate | None = None
-    owner_matches: OwnerMatchesPredicate | None = None
-    qualifier_matches: QualifierMatchesPredicate | None = None
-    # Compare only polarity declarations inside each slot's paired category
-    # subtree. Unscoped meanings remain neutral: an explicitly directional
-    # change verb must agree with its direction word, while a general event
-    # verb is not reinterpreted through an unrelated acquire/lose category.
-    polarity_compatible: PolarityCompatibilityPredicate | None = None
-    # A proportional relation emits ``1 + fraction * sign(direction)``.
-    # Declared positive directions remain unbounded; declared negative
-    # directions require fraction <= 1 so the result cannot become negative.
+    same_lemma: list[str] | None = Field(default=None, description="Require all named single-unit slots to share the same canonical lemma.")
+    preceding_verb_category: dict[str, str] | None = Field(default=None, description="Require the nearest preceding verb before a slot to belong to the declared verb category.")
+    same_surface: list[str] | None = Field(default=None, description="Require all named single-unit slots to share the exact same case-insensitive written surface.")
+    text_prefix_split: TextPrefixSplitPredicate | None = Field(default=None, description="Validate a text slot's spelling against an explicit prefix/layout split.")
+    same_number: list[str] | None = Field(default=None, description="Require all named slots to carry explicit, identical singular/plural grammatical number.")
+    same_category_membership: SameCategoryMembershipPredicate | None = Field(default=None, description="Require named slots to either all belong to a category or all stay outside it (optionally requiring same lemma outside).")
+    number_compatible: list[str] | None = Field(default=None, description="Reject explicit singular/plural conflicts across named slots while allowing number-neutral forms (such as English past tense).")
+    bound_requires_type: BoundRequiresTypePredicate | None = Field(default=None, description="Require a target slot to satisfy a built-in type only when an optional controller slot bound.")
+    bound_requires_category: BoundRequiresCategoryPredicate | None = Field(default=None, description="Require a target slot to belong to a category only when an optional controller slot bound (optionally gated by bound_cat).")
+    bound_rejects_category: BoundRejectsCategoryPredicate | None = Field(default=None, description="Reject a target slot category when an optional controller slot bound.")
+    category_requires_bound: CategoryRequiresBoundPredicate | None = Field(default=None, description="Require an optional slot to be bound whenever another slot belongs to the named category.")
+    unbound_requires_category: UnboundRequiresCategoryPredicate | None = Field(default=None, description="Require a slot to belong to a category whenever an optional slot was omitted.")
+    distinct_attribute: DistinctAttributePredicate | None = Field(default=None, description="Require named slots to carry distinct values for a pack-declared numeric attribute (e.g., projection_axis).")
+    smaller_unit: list[str] | None = Field(default=None, description="Require [smaller, larger] unit slots to convert strictly inside each other via pack conversions (e.g., day < week).")
+    less_than: list[str] | None = Field(default=None, description="Require the first slot's numeric or ordinal value to be strictly less than the second slot's.")
+    whole_product: tuple[str, str] | None = Field(default=None, description="Require two numeric slots (e.g., population and share) whose product is a whole integer.")
+    bound_requires_form: BoundRequiresFormPredicate | None = Field(default=None, description="Require bare or finite verb morphology when an optional auxiliary/controller slot bound.")
+    owner_matches: OwnerMatchesPredicate | None = Field(default=None, description="Require a determiner slot to match a possessed noun's exact owner.")
+    qualifier_matches: QualifierMatchesPredicate | None = Field(default=None, description="Require a qualified noun slot's retained qualifier to match another slot's lemma.")
+    polarity_compatible: PolarityCompatibilityPredicate | None = Field(default=None, description="Reject contradictory declared polarities across paired slot/category scopes.")
     proportional_delta_compatible: (
         ProportionalDeltaCompatibilityPredicate | None
-    ) = None
-    # The named optional slots must either all be present or all be absent.
-    # This makes discontinuous paired structure declarative: a repeated
-    # preposition can surround an intervening relative clause without either
-    # half being independently optional.
-    same_presence: list[str] | None = None
-    # At most one named optional slot may bind. This distinguishes alternate
-    # realizations such as "their average age" and "average age of the 5"
-    # without splitting an otherwise identical ask into sibling rules.
-    mutually_exclusive: list[str] | None = None
-    # A verb in ``verb_cat`` requires each named semantic role to be a proper
-    # name or a common noun in ``role_cat``. Verbs outside the triggering
-    # category remain unchanged. This keeps agency knowledge in pack data.
-    verb_role_compatible: VerbRoleCompatibilityPredicate | None = None
-    # Structural sibling backed by category-owned selectional-role contracts.
-    # Unlike ``verb_role_compatible``, the rule contains no lexical category
-    # pair: it only maps surface slots to semantic roles.
-    verb_roles_compatible: VerbRolesCompatibilityPredicate | None = None
-    # A counted dimension only relates entities licensed to bear that measure.
-    # The mapping remains pack-owned; this predicate merely relates slots.
+    ) = Field(default=None, description="Keep a proportional decrease (1 + fraction * sign(dir)) non-negative by bounding negative deltas to <= 1.")
+    same_presence: list[str] | None = Field(default=None, description="Require all named optional slots to be either all bound or all omitted together.")
+    mutually_exclusive: list[str] | None = Field(default=None, description="Allow at most one of the named optional slots to bind.")
+    verb_role_compatible: VerbRoleCompatibilityPredicate | None = Field(default=None, description="Legacy rule-local check: when a trigger belongs to verb_cat, require/exclude role_cat on named role slots.")
+    verb_roles_compatible: VerbRolesCompatibilityPredicate | None = Field(default=None, description="Validate construction slots against category-owned selectional_roles frames on the governing verb.")
     measure_holder_compatible: (
         MeasureHolderCompatibilityPredicate | None
-    ) = None
-    # A MEASURE-of-SUBSTANCE noun phrase must be licensed by one pair in the
-    # pack-owned partitive compatibility table.
-    partitive_compatible: PartitiveCompatibilityPredicate | None = None
-    # Opt-in equality for whole rendered slot values, including span slots.
-    # `same_lemma` deliberately skips spans; constructions with repeated
-    # multi-unit phrases need exact phrase identity, not head-lemma identity.
-    same_phrase: list[str] | None = None
-    distinct: list[str] | None = None
-    # Opt-in semantic complement to lexical ``distinct``. The named entity or
-    # noun roles must not be an unqualified category/member pair in either
-    # direction (``animal`` versus ``hamster``). Sibling members remain
-    # compatible, and the matcher preserves independently distinguished names,
-    # labels, and owners. Category structure stays wholly pack-declared.
+    ) = Field(default=None, description="Require holder slots to be licensed to bear the measure slot via measure_holder_compatibility.")
+    partitive_compatible: PartitiveCompatibilityPredicate | None = Field(default=None, description="Require measure and substance slots to form a licensed pair in partitive_measure_compatibility.")
+    same_phrase: list[str] | None = Field(default=None, description="Require identical rendered phrase values across named slots (including span slots).")
+    distinct: list[str] | None = Field(default=None, description="Require named slots to denote distinct lemmas/identities.")
     category_nonoverlap: list[str] | None = Field(
-        default=None, min_length=2
+        default=None, min_length=2, description="Prevent an unqualified category/member pair (e.g., animal vs. hamster) from appearing across the named slots."
     )
-    # Directional category/member containment. The collection role must name
-    # a noun category and every member role must belong to it. This licenses
-    # "animals are dogs" partitions while refusing both unrelated pairs and
-    # the reversed, uninformative "dogs are animals" partition shape.
-    category_contains: CategoryContainsPredicate | None = None
-    # Every named slot must carry a non-empty possessive owner, and those
-    # owners must be distinct. The noun lemmas may intentionally be identical
-    # ("Aven's age ... Bira's age"); ordinary `distinct` compares lemmas and
-    # therefore cannot express this relation.
-    distinct_owner: list[str] | None = None
-    # Compare one ordinary entity slot with the independently represented
-    # owner of a possessed noun slot. Ordinary ``distinct`` compares slot
-    # lemmas, so "Fia ... Fia's apples" otherwise compares `fia` with `apple`
-    # and misses the self-reference.
-    distinct_from_owner: DistinctFromOwnerPredicate | None = None
-    # The descriptor slot must be licensed for the noun slot by at least one
-    # pack-declared descriptor-category -> noun-category compatibility pair.
-    # Descriptors may be adjectives, comparatives, prepositions, or nominal modifiers.
-    # Both words may belong to multiple categories; this is existential over
-    # the cross-product, never a single hardwired category.
-    attribute_compatible: AttributeCompatibilityPredicate | None = None
-    # When the modifier is present and belongs to a preposition category with
-    # a declared host boundary, its head noun must belong to one of the
-    # corresponding host categories. Undeclared prepositions remain open.
-    modifier_host_compatible: ModifierHostCompatibilityPredicate | None = None
-    # When the adverb is present, its pack-declared category must license the
-    # bound verb category. An omitted optional adverb is neutral.
-    adverb_verb_compatible: AdverbVerbCompatibilityPredicate | None = None
-    # mining candidate qualified-measure-keys: the SAME self-reference
-    # guard as `distinct` (lemma, label), plus each slot's own `qualifier`
-    # feature (condense.py merge-attribute/merge-compound) — "12 more
-    # GREEN apples than RED apples" bare-folds item/std to lemma 'apple'
-    # but carries two DIFFERENT qualifiers, so it is NOT the self-
-    # referential "compares a measure to itself" shape `distinct` exists to
-    # block; two bare (qualifier-less) units still collide exactly as
-    # `distinct` always has. A SEPARATE predicate name, not a widening of
-    # `distinct` itself: `distinct: [who, std]` (entity-holder identity)
-    # must keep its exact pre-existing behavior everywhere it is already
-    # used — this is opt-in per rule, applied only where a measure-noun
-    # slot pair (`item`/`std`) needs the qualifier-aware comparison.
-    distinct_measure: list[str] | None = None
-    name_count: dict[str, int] | None = None  # {"exactly": 2}
-    absent: dict[str, str] | None = None  # {"cat": name} — no such word in sentence
-    # {"slot": name, "cat": name} — that SLOT's bound unit must NOT be in
-    # the category. A SEPARATE predicate rather than a widening of `absent`
-    # (which scans the WHOLE sentence): a relation's standard must not be a
-    # TIME PERIOD, while the sentence may legitimately contain time words
-    # elsewhere ("Last month, he made three fewer tables THAN THIS MONTH" —
-    # 'month' is both the adverbial and the illegal standard). Same opt-in
-    # discipline `distinct_measure` records: no existing rule's behaviour
-    # changes, only rules that name this predicate get the check.
-    slot_not_category: dict[str, str] | None = None
-    # mining candidate elided-comparative-standards: these OPTIONAL slots
-    # must NOT have matched anything — the general, reusable mirror of a
-    # positional negative lookahead this engine otherwise has no way to
-    # express (no rule can require "nothing of shape X follows"). A rule
-    # that WANTS to decline whenever its own trailing optional clause
-    # happens to bind (rather than silently truncating a longer, still-
-    # grammatical continuation it isn't equipped to interpret) matches
-    # that continuation into a slot and lists it here: if a sibling rule
-    # was meant to own that fuller span but itself declines for an
-    # unrelated reason (a different `where` guard elsewhere rejects it),
-    # this rule still won't step in and misread the truncated prefix as
-    # the whole story.
-    unbound: list[str] | None = None
+    category_contains: CategoryContainsPredicate | None = Field(default=None, description="Require the collection slot to name a category that contains every member slot.")
+    distinct_owner: list[str] | None = Field(default=None, description="Require all named possessed slots to carry distinct non-empty possessive owners.")
+    distinct_from_owner: DistinctFromOwnerPredicate | None = Field(default=None, description="Require an entity slot to be distinct from a possessed noun's declared owner.")
+    attribute_compatible: AttributeCompatibilityPredicate | None = Field(default=None, description="Require a descriptor slot to be licensed for a noun slot in attribute_compatibility.")
+    modifier_host_compatible: ModifierHostCompatibilityPredicate | None = Field(default=None, description="Require an optional PP modifier to be licensed for its nominal or verbal host via adposition_roles.")
+    adverb_verb_compatible: AdverbVerbCompatibilityPredicate | None = Field(default=None, description="Require an optional adverb slot to be licensed for the bound verb via adverb_verb_compatibility.")
+    distinct_measure: list[str] | None = Field(default=None, description="Like distinct, but also considers retained noun qualifiers so 'green apples' and 'red apples' stay distinct.")
+    name_count: dict[str, int] | None = Field(default=None, description="Require an exact count of distinct proper names in the sentence (e.g., {exactly: 2}).")
+    absent: dict[str, str] | None = Field(default=None, description="Require that no word in the sentence belongs to the named category ({cat: name}).")
+    slot_not_category: dict[str, str] | None = Field(default=None, description="Forbid a specific bound slot from belonging to the named category ({slot: name, cat: name}). Use sparingly; prefer positive frames.")
+    unbound: list[str] | None = Field(default=None, description="Require all named optional slots to remain unbound (structural negative lookahead).")
 
     @model_validator(mode="after")
     def _one(self) -> "WherePredicate":
@@ -1867,21 +1374,21 @@ class WherePredicate(StrictModel):
 class AttributionSlots(StrictModel):
     """Optional roles attached to the occurrence of a stated effect."""
 
-    predicate: str
-    actor: str | None = None
-    recipient: str | None = None
-    site: tuple[str, str] | None = None
-    recipient_count: str | None = None
-    period: str | None = None
-    subject: str | None = None
-    reason: tuple[str, str] | None = None
-    elapsed_time: str | None = None
-    elapsed_anchors: list[str] = Field(default_factory=list)
-    event_kind: str | None = None
-    reason_tail: str | None = None
-    reason_actor: str | None = None
-    reason_predicate: str | None = None
-    reason_entities: list[str] = Field(default_factory=list)
+    predicate: str = Field(description="Slot name of the event verb or predicate.")
+    actor: str | None = Field(default=None, description="Slot name of the event actor/agent.")
+    recipient: str | None = Field(default=None, description="Slot name of the event recipient or target participant.")
+    site: tuple[str, str] | None = Field(default=None, description="Pair of [preposition_slot, location_slot] naming where the event occurred.")
+    recipient_count: str | None = Field(default=None, description="Slot name supplying an explicit count for the recipient.")
+    period: str | None = Field(default=None, description="Slot name of the recurring or bounding time period.")
+    subject: str | None = Field(default=None, description="Slot name of the grammatical subject when distinct from actor.")
+    reason: tuple[str, str] | None = Field(default=None, description="Pair of [start_slot, end_slot] delimiting a causal/purpose span.")
+    elapsed_time: str | None = Field(default=None, description="Slot name of an elapsed_time span attached to the event.")
+    elapsed_anchors: list[str] = Field(default_factory=list, description="Anchor slot names referenced by elapsed_time.")
+    event_kind: str | None = Field(default=None, description="Optional semantic label classifying the attributed event.")
+    reason_tail: str | None = Field(default=None, description="Trailing slot name inside the reason clause.")
+    reason_actor: str | None = Field(default=None, description="Actor slot inside the reason clause.")
+    reason_predicate: str | None = Field(default=None, description="Predicate slot inside the reason clause.")
+    reason_entities: list[str] = Field(default_factory=list, description="Entity slots referenced inside the reason clause.")
 
 
 class FactEmit(StrictModel):
@@ -1919,44 +1426,15 @@ class FactEmit(StrictModel):
         "alias", "enumerated_disjunction",
         "disjunctive_conditional", "ground_conditional",
         "positive_ground_conditional",
-    ]
-    # remaining fields are fact-kind specific; templated strings "{slot}" or
-    # expressions evaluated by the safe evaluator.
-    fields: dict[str, str | float | bool] = Field(default_factory=dict)
-    # Stage 9g: per-item emission over an ENUMERATION span. Names a span
-    # slot; the emit fires once per comma/conjunction-separated segment of
-    # that span, with the segment bound as the reserved `{item}` slot
-    # ("There are six types of wild turkeys: A, B, …, and F" → one fact per
-    # listed type). Declared here so it never falls into `fields` via the
-    # extra-collector below.
-    # An enumeration_counted span binds each counted member as a scalar Unit,
-    # retaining its numeric value, modifiers and reference identity.
-    each: str | None = None
-    # Stage 9h: whole-list emission over an ENUMERATION span. Names a span
-    # slot; the emit fires ONCE with every comma/conjunction-separated
-    # segment of that span rendered as an option key (fact kind
-    # `enumerated_disjunction` only). Requires a `count` field template —
-    # the fact is minted ONLY when the rendered stated count equals the
-    # number of segments (exhaustiveness is what the count licenses;
-    # mismatch emits nothing, fail closed).
-    options_from: str | None = None
-    # Optional evidence-time metadata. The value may be a literal
-    # (``present``/``past``/``future``) or a normal slot template such as
-    # ``{verb.surface}``; it belongs to Provenance rather than the emitted
-    # Fact's semantic fields and therefore never changes fact identity.
-    temporal_perspective: str | None = None
-    attribution: AttributionSlots | None = None
-    # Optional evidence-shape metadata for a stated per-member quantity or
-    # temporal rate. This distinguishes a class quota from a specific
-    # instance without inventing additional holding facts.
-    distributive: bool = False
-    # Optional evidence-shape marker for a rule-emitted count of packages.
-    # It is provenance rather than quantity identity, like `distributive`.
-    container_count: bool = False
-    # Conditional emission: when set, this fact is emitted only if the named
-    # optional slot bound in the match. Keeps optional clauses from minting
-    # empty placeholder facts when omitted.
-    when_bound: str | None = None
+    ] = Field(description="Closed fact kind emitted into the FactStore (put caret on the value to inspect its payload fields).")
+    fields: dict[str, str | float | bool] = Field(default_factory=dict, description="Fact-specific payload fields using '{slot}' templates or arithmetic expressions (may also be written directly alongside fact).")
+    each: str | None = Field(default=None, description="Span slot name for per-item emission: emits one fact per comma/conjunction segment bound as '{item}'.")
+    options_from: str | None = Field(default=None, description="Span slot name for whole-list emission into enumerated_disjunction (emits only if segment count matches count).")
+    temporal_perspective: str | None = Field(default=None, description="Optional evidence-time provenance ('present', 'past', 'future', or '{verb.surface}').")
+    attribution: AttributionSlots | None = Field(default=None, description="Optional event attribution metadata linking predicate, actor, recipient, site, period, or reason slots.")
+    distributive: bool = Field(default=False, description="Marks a quantity or rate emission as a distributive class quota rather than a single instance holding.")
+    container_count: bool = Field(default=False, description="Marks a quantity emission as a count of packages/containers.")
+    when_bound: str | None = Field(default=None, description="Emit this fact only when the named optional slot bound in the match.")
 
     model_config = ConfigDict(extra="allow")
 
@@ -1974,38 +1452,39 @@ class FactEmit(StrictModel):
 class GenerationContextSentence(StrictModel):
     """One declarative support sentence surrounding a generated target."""
 
-    sentence: list[MatchToken] = Field(min_length=1)
-    where: list[WherePredicate] = Field(default_factory=list)
+    sentence: list[MatchToken] = Field(min_length=1, description="Ordered MatchToken sequence realized as a contextual support sentence.")
+    where: list[WherePredicate] = Field(default_factory=list, description="Cross-slot predicates enforced when generating this support sentence.")
 
 
 class TargetCategoryMembershipLink(StrictModel):
     """Align a context slot's membership in `cat` with a target slot."""
 
-    context_slot: str = Field(min_length=1)
-    target_slot: str = Field(min_length=1)
-    cat: str = Field(min_length=1)
+    context_slot: str = Field(min_length=1, description="Slot in a before/after context sentence.")
+    target_slot: str = Field(min_length=1, description="Slot in the target rule whose membership in cat must match context_slot.")
+    cat: str = Field(min_length=1, description="Category whose membership is synchronized between context_slot and target_slot.")
 
 
 class GenerationContextDef(StrictModel):
     """Minimum adjacent discourse required to review a contextual rule."""
 
-    before: list[GenerationContextSentence] = Field(default_factory=list)
-    after: list[GenerationContextSentence] = Field(default_factory=list)
-    required_fact_counts: dict[str, int] = Field(default_factory=dict)
+    before: list[GenerationContextSentence] = Field(default_factory=list, description="Support sentences realized before the target sentence during generation.")
+    after: list[GenerationContextSentence] = Field(default_factory=list, description="Support sentences realized after the target sentence during generation.")
+    required_fact_counts: dict[str, int] = Field(default_factory=dict, description="Minimum emitted fact counts ({fact_kind: count}) required for generated context validity.")
     # A generated comparison of discrete counts must have whole solutions.
-    positive_integral_quantities: bool = False
+    positive_integral_quantities: bool = Field(default=False, description="Require generated discrete count comparisons to yield positive whole-number solutions.")
     # Context fillers may need the same lexical identity as a target slot while
     # realizing a different surface shape.  For example, target `bags` links
     # to contextual counted `3 large bags`; a surface lock would be impossible,
     # but an identity lock preserves the shared package head generically.
-    target_identity_links: dict[str, str] = Field(default_factory=dict)
+    target_identity_links: dict[str, str] = Field(default_factory=dict, description="Map {context_slot: target_slot} to share canonical lexical identity across sentences.")
     # Counted context slot -> fractional target slot. Sample a whole
     # population whose stated share is an integer number of members.
-    target_integral_share_links: dict[str, str] = Field(default_factory=dict)
+    target_integral_share_links: dict[str, str] = Field(default_factory=dict, description="Map {counted_context_slot: target_fraction_slot} so the fractional share yields an integer count.")
     target_category_membership_links: list[TargetCategoryMembershipLink] = Field(
-        default_factory=list
+        default_factory=list,
+        description="Category membership alignment constraints linking context slots to target slots.",
     )
-    target_commas_after: list[str] = Field(default_factory=list)
+    target_commas_after: list[str] = Field(default_factory=list, description="Target slot names after which generation inserts a comma.")
 
     @model_validator(mode="after")
     def _has_context(self) -> "GenerationContextDef":
@@ -2047,70 +1526,37 @@ def _validate_sense_selection(selected, declared) -> None:
 class RateObject(StrictModel):
     """License an omitted object only under a unique matching activity rate."""
 
-    actor: str
-    predicate: str
-    standalone: str
+    actor: str = Field(description="Slot name of the actor performing the activity.")
+    predicate: str = Field(description="Slot name of the activity verb whose omitted object is licensed by an established rate.")
+    standalone: str = Field(description="Slot name of the standalone duration or frequency span.")
 
 
 class PatternRule(StrictModel):
-    id: str
-    object_from_rate: RateObject | None = None
-    phase: Literal["read", "post-saturation"] = "read"
-    # Most read rules describe prose that the Designer may present as a
-    # candidate premise. A contextual rule is also reviewable, but only with
-    # generator-supplied adjacent discourse; a reader-only rule preserves a
-    # narrow corpus compatibility surface that human review should not
-    # reproduce; a safety consumer recognizes bad or incomplete prose only to
-    # stop fallback folds from asserting a fact. Keeping those distinctions in
-    # rule data prevents the generator from presenting invalid isolated prose.
+    """One declarative premise reading rule matching analyzed sentence units and emitting facts."""
+
+    id: str = Field(description="Unique namespaced rule identifier (e.g., arithmetic/anchored-relation).")
+    object_from_rate: RateObject | None = Field(default=None, description="License an omitted object only when a unique matching activity rate exists in discourse.")
+    phase: Literal["read", "post-saturation"] = Field(default="read", description="Pipeline phase in which this rule runs ('read' during sentence reading or 'post-saturation' after synthesis).")
     generation: Literal[
         "premise", "contextual", "reader-only", "safety"
-    ] = "premise"
-    generation_context: GenerationContextDef | None = None
-    description: str | None = None
-    # Opt in to promotion from an immediately pre-question detached `If`
-    # sentence. Adjacency supplies scope, while this declaration proves that
-    # the stripped clause has assumption semantics. Ordinary conditional
-    # rules remain asserted premises and are never stolen by the splitter.
-    question_assumption: bool = False
-    # Opt-in local-chain matching. Default rules advance past a whole match;
-    # an overlapping rule advances one unit past its match start so adjacent
-    # windows such as N-P-N-P-N can emit both N-P-N links.
-    overlapping: bool = False
-    # Anchor the entire pattern, including an optional subject. A token's
-    # at_start cannot express that boundary when its prefix may be omitted.
-    sentence_initial: bool = False
-    match: dict[Literal["sentence", "sentences", "question"], list[MatchToken] | list[list[MatchToken]]]
-    where: list[WherePredicate] = Field(default_factory=list)
-    # Constraints that shape authored generation without narrowing historical
-    # reader acceptance. This is appropriate for surface-quality contracts
-    # such as agreement when a human has validated the interpretation of a
-    # marginal form. The generator applies the same declarative predicate
-    # vocabulary as `where`; the runtime matcher deliberately does not.
-    generation_where: list[WherePredicate] = Field(default_factory=list)
-    # Invented, valid reader premises excluded by lexical generation preferences.
-    # Lint replays them and requires evidence for every such preference.
-    generation_where_examples: list[str] = Field(default_factory=list)
-    consumes: list[str] = Field(default_factory=list)  # value-accounting slots
-    # A pattern may structurally discharge an obligation that cannot bind to
-    # one ordinary Unit. Coordinated subjects are the first case: the verb's
-    # subject is the whole coordination, so binding either conjunct would be
-    # false. The target becomes the model.PATTERN sentinel; only explicitly
-    # named slot/need pairs are affected.
-    satisfies: dict[str, list[str]] = Field(default_factory=dict)
-    # Complete constructions may explicitly bind a referring slot to another
-    # slot. Unlike `satisfies`, this retains a real Unit target. All forms
-    # sharing a target need a declared compatible anaphoric paradigm; a
-    # repeated explicit name must denote that exact target.
-    # Complete-construction role links retain real Unit targets. Unlike
-    # references these bind a grammatical need (e.g. each.collection), not
-    # an anaphoric identity; unlike satisfies they never use a sentinel.
-    bindings: dict[str, dict[str, str]] = Field(default_factory=dict)
-    references: dict[str, str] = Field(default_factory=dict)
-    disambiguates: list[str] = Field(default_factory=list)
-    independent_clause: bool = False
-    emits: list[FactEmit] = Field(default_factory=list)
-    overrides: dict[str, str] | None = None  # {"rule": id, "reason": ...}
+    ] = Field(default="premise", description="How Designer generation treats this rule: standalone premise, contextual (with generation_context), reader-only, or safety trap.")
+    generation_context: GenerationContextDef | None = Field(default=None, description="Adjacent before/after discourse context required when generation is 'contextual'.")
+    description: str | None = Field(default=None, description="Human-readable explanation of the grammatical construction and semantic contract.")
+    question_assumption: bool = Field(default=False, description="Opt in to promoting an immediately pre-question 'If ...' clause as a question assumption.")
+    overlapping: bool = Field(default=False, description="Advance one unit past match start rather than past the full match, allowing adjacent chain matches.")
+    sentence_initial: bool = Field(default=False, description="Anchor the entire pattern to the beginning of the sentence, including leading optional tokens.")
+    match: dict[Literal["sentence", "sentences", "question"], list[MatchToken] | list[list[MatchToken]]] = Field(description="Ordered sequence of MatchTokens matched against analyzed/condensed units.")
+    where: list[WherePredicate] = Field(default_factory=list, description="Cross-slot structural, agreement, and lexical compatibility predicates enforced at match time.")
+    generation_where: list[WherePredicate] = Field(default_factory=list, description="Extra surface-quality predicates applied only during Designer example generation, not runtime matching.")
+    generation_where_examples: list[str] = Field(default_factory=list, description="Valid reader examples excluded by generation_where preferences (replayed by lint).")
+    consumes: list[str] = Field(default_factory=list, description="Numeric/counted slots claimed by this rule so value-accounting knows their numbers were used.")
+    satisfies: dict[str, list[str]] = Field(default_factory=dict, description="Obligations structurally discharged by this construction ({slot: [need, ...]}).")
+    bindings: dict[str, dict[str, str]] = Field(default_factory=dict, description="Explicit grammatical role links between matched slots ({source_slot: {need: target_slot}}).")
+    references: dict[str, str] = Field(default_factory=dict, description="Explicit anaphoric reference links binding a referring slot to its antecedent slot ({source: target}).")
+    disambiguates: list[str] = Field(default_factory=list, description="Category-gated single-unit slots whose sense (and sub-sense) this construction explicitly commits when matched.")
+    independent_clause: bool = Field(default=False, description="Marks a complete fact-emitting sentence rule usable by clause-boundary validation.")
+    emits: list[FactEmit] = Field(default_factory=list, description="Typed facts emitted into the FactStore when this rule matches.")
+    overrides: dict[str, str] | None = Field(default=None, description="Explicit overlap override declaring why this rule intentionally supersedes another ({rule: id, reason: ...}).")
 
     @model_validator(mode="after")
     def _satisfaction_contract_is_explicit(self) -> "PatternRule":
@@ -2200,14 +1646,14 @@ class PatternRule(StrictModel):
 class AskInterpretation(StrictModel):
     """One explicit semantic reading of an ambiguous ask surface."""
 
-    id: str
-    label: str
-    description: str = ""
-    kind: str
+    id: str = Field(description="Unique identifier for this candidate interpretation within the ask.")
+    label: str = Field(description="Short user-facing label shown in the clarification prompt.")
+    description: str = Field(default="", description="Longer explanation of what this reading computes.")
+    kind: str = Field(description="Semantic reading kind tag distinguishing this interpretation.")
     # Most query fields are one templated scalar. Exact coordinated-holder
     # asks preserve their explicitly named members as a templated list so a
     # consumer never has to recover scope by enumerating every fact holder.
-    resolves: dict[str, str | list[str]]
+    resolves: dict[str, str | list[str]] = Field(description="Query dictionary (with consumer and templated slot fields) executed if this reading is chosen.")
 
 
 class AskEvidenceRule(StrictModel):
@@ -2218,8 +1664,8 @@ class AskEvidenceRule(StrictModel):
     document solver remains the only proof that the resulting set suffices.
     """
 
-    rule: str
-    bindings: dict[str, str] = Field(default_factory=dict)
+    rule: str = Field(description="ID of the premise rule used to realize supporting evidence.")
+    bindings: dict[str, str] = Field(default_factory=dict, description="Map {premise_slot: normalized_query_field} linking generated evidence to the ask.")
 
 
 class AskValidatedSlotBinding(StrictModel):
@@ -2231,64 +1677,42 @@ class AskValidatedSlotBinding(StrictModel):
     specific consumer or sentence shape.
     """
 
-    identity_field: str = Field(min_length=1)
-    value_field: str | None = Field(default=None, min_length=1)
+    identity_field: str = Field(min_length=1, description="Fact field name supplying the lexical identity for this ask slot.")
+    value_field: str | None = Field(default=None, min_length=1, description="Optional fact field name supplying the numeric value for a counted ask slot.")
 
 
 class PropertyParameterSlot(StrictModel):
-    slot: str
-    component: Literal["identity", "qualifier"] = "identity"
+    """Link an ask slot to a property formula parameter."""
+
+    slot: str = Field(description="Ask slot name supplying the parameter value.")
+    component: Literal["identity", "qualifier"] = Field(default="identity", description="Which component of the slot ('identity' or 'qualifier') binds the parameter.")
 
 
 class PropertyGenerationDef(StrictModel):
-    subject: str
-    property: str
-    parameters: list[PropertyParameterSlot]
+    """Bind ask generation slots to declared category/word property formulas."""
+
+    subject: str = Field(description="Ask slot naming the entity or category bearing the property.")
+    property: str = Field(description="Ask slot or literal naming the queried property.")
+    parameters: list[PropertyParameterSlot] = Field(description="Ordered parameter slot bindings for the property formula.")
 
 
 class AskGenerationDef(StrictModel):
-    """Declarative constraints that apply only to ask realization.
+    """Declarative constraints that apply only to ask realization."""
 
-    Some ask grammars are valid only inside a larger clause, while others
-    draw slot values from compiled project data rather than open lexical
-    fixtures. These fields keep both facts in the owning pack instead of
-    teaching the generator individual ask ids or vocabulary.
-    """
-
-    context_required: bool = False
-    # A context-required ask must declare what kind of ordinary document
-    # context makes it valid. ``evidence`` keeps the question intact and
-    # searches generated premise evidence; ``conditional`` embeds one
-    # generated premise as an ``If ..., <question>`` frame so uninverted
-    # indirect-question order is never offered as a standalone sentence.
-    context_strategy: Literal["evidence", "conditional"] | None = None
-    evidence_rules: list[AskEvidenceRule] = Field(default_factory=list)
+    context_required: bool = Field(default=False, description="Whether this ask requires generated premise context to be valid.")
+    context_strategy: Literal["evidence", "conditional"] | None = Field(default=None, description="How context is combined: 'evidence' (preceding sentences) or 'conditional' ('If ..., <question>').")
+    evidence_rules: list[AskEvidenceRule] = Field(default_factory=list, description="Premise rules used to realize minimal answerable evidence for this ask.")
     slot_sources: dict[
         str, Literal["reference_group", "reference_year"]
-    ] = Field(default_factory=dict)
-    slot_categories: dict[str, str | list[str]] = Field(default_factory=dict)
-    where: list[WherePredicate] = Field(default_factory=list)
-    validated_slot_bindings: dict[str, AskValidatedSlotBinding] = Field(
-        default_factory=dict
-    )
-    # Preserve a surface explicitly bound by the reviewed premise rule when
-    # the generated ask has a corresponding slot.  This is intentionally
-    # separate from ``validated_slot_bindings``: those read normalized FACT
-    # fields (for example Rate.per/denominator), while these read the pinned
-    # rule derivation (for example the modal auxiliary that licensed that
-    # Rate).  If reviewed evidence binds the source slot but its surface is
-    # incompatible with the ask slot, that premise/ask pairing is rejected;
-    # silently choosing another surface would change tense or modality.
-    validated_source_bindings: dict[str, str] = Field(default_factory=dict)
-    # Slots in rejection-only optional branches remain part of the reader
-    # grammar so a malformed continuation cannot be ignored as an accepted
-    # prefix. Ask generation must never realize those capture-only branches.
-    omit_slots: list[str] = Field(default_factory=list)
-    # Keep optional phrases out of examples by default. A caller can still
-    # request a binding anywhere in the phrase.
-    prefer_omit_slots: list[str] = Field(default_factory=list)
-    requires_committed_answer: bool = False
-    property_bindings: PropertyGenerationDef | None = None
+    ] = Field(default_factory=dict, description="Bind ask slots to compiled project reference tables instead of open lexical fillers.")
+    slot_categories: dict[str, str | list[str]] = Field(default_factory=dict, description="Restrict generation fillers for an ask slot to specific category/categories without narrowing runtime matching.")
+    where: list[WherePredicate] = Field(default_factory=list, description="Generation-only cross-slot constraints applied when realizing ask examples.")
+    validated_slot_bindings: dict[str, AskValidatedSlotBinding] = Field(default_factory=dict, description="Map ask slots to normalized fact fields on validated premise reviews.")
+    validated_source_bindings: dict[str, str] = Field(default_factory=dict, description="Preserve an exact surface bound by a reviewed premise rule slot when pairing with this ask.")
+    omit_slots: list[str] = Field(default_factory=list, description="Optional capture-only ask slots that generation must never realize.")
+    prefer_omit_slots: list[str] = Field(default_factory=list, description="Optional ask slots omitted by default during generation unless explicitly requested.")
+    requires_committed_answer: bool = Field(default=False, description="Require answerable ask generation to produce a committed solver answer.")
+    property_bindings: PropertyGenerationDef | None = Field(default=None, description="Bind ask slots to declared category/word property formulas for generation.")
 
     @model_validator(mode="after")
     def _context_strategy_is_explicit(self) -> "AskGenerationDef":
@@ -2313,32 +1737,27 @@ class AskGenerationDef(StrictModel):
 class AskForm(StrictModel):
     """An independently matched question pattern with a shared resolution."""
 
-    question: list[MatchToken] = Field(min_length=1)
-    where: list[WherePredicate] = Field(default_factory=list)
-    satisfies: dict[str, list[str]] = Field(default_factory=dict)
-    disambiguates: list[str] = Field(default_factory=list)
-    generation: AskGenerationDef | None = None
-    prefer_for_generation: bool = False
+    question: list[MatchToken] = Field(min_length=1, description="Ordered MatchToken sequence for this alternate question surface.")
+    where: list[WherePredicate] = Field(default_factory=list, description="Cross-slot predicates enforced on this alternate question surface.")
+    satisfies: dict[str, list[str]] = Field(default_factory=dict, description="Obligations structurally discharged by this alternate question surface ({slot: [need, ...]}).")
+    disambiguates: list[str] = Field(default_factory=list, description="Category-gated single-unit slots whose sense/sub-sense this alternate form commits.")
+    generation: AskGenerationDef | None = Field(default=None, description="Optional form-specific ask generation constraints.")
+    prefer_for_generation: bool = Field(default=False, description="Prefer this alternate surface over the default question form during ask generation.")
 
 
 class AskRule(StrictModel):
-    id: str
-    match: dict[Literal["question"], list[MatchToken]]
-    where: list[WherePredicate] = Field(default_factory=list)
-    # Ask-only grammatical material may discharge an obligation without a
-    # discourse antecedent.  The first use is deictic speaker ``we`` inside
-    # "can we safely say ...": it denotes the current reasoners rather than a
-    # previously mentioned plural group.  This mirrors PatternRule.satisfies
-    # and remains explicit per slot/need pair.
-    satisfies: dict[str, list[str]] = Field(default_factory=dict)
-    # A complete selected construction may commit explicitly named category
-    # slots to their declared root sense. Unmatched prose stays ambiguous.
-    disambiguates: list[str] = Field(default_factory=list)
-    resolves: dict[str, str | list[str]] = Field(default_factory=dict)
-    clarification: str | None = None
-    interpretations: list[AskInterpretation] = Field(default_factory=list)
-    generation: AskGenerationDef = Field(default_factory=AskGenerationDef)
-    alternate_forms: dict[str, AskForm] = Field(default_factory=dict)
+    """One declarative question pattern mapping a question surface to an answer consumer query."""
+
+    id: str = Field(description="Unique namespaced ask identifier (e.g., ask/how-many-combined).")
+    match: dict[Literal["question"], list[MatchToken]] = Field(description="Ordered sequence of MatchTokens matched against the question sentence.")
+    where: list[WherePredicate] = Field(default_factory=list, description="Cross-slot structural, agreement, and lexical compatibility predicates for this question.")
+    satisfies: dict[str, list[str]] = Field(default_factory=dict, description="Obligations structurally discharged by this question construction ({slot: [need, ...]}).")
+    disambiguates: list[str] = Field(default_factory=list, description="Category-gated single-unit slots whose sense/sub-sense this ask explicitly commits.")
+    resolves: dict[str, str | list[str]] = Field(default_factory=dict, description="Query dictionary dispatched to answer.py (must include consumer and any templated slot fields).")
+    clarification: str | None = Field(default=None, description="Clarification prompt shown when interpretations lists multiple semantic readings.")
+    interpretations: list[AskInterpretation] = Field(default_factory=list, description="Explicit alternative readings for a genuinely ambiguous ask surface (mutually exclusive with resolves).")
+    generation: AskGenerationDef = Field(default_factory=AskGenerationDef, description="Declarative constraints guiding ask scenario generation and evidence pairing.")
+    alternate_forms: dict[str, AskForm] = Field(default_factory=dict, description="Named alternate question surfaces sharing this ask's resolves/interpretations contract.")
     _question_form: str = PrivateAttr(default="default")
 
     @property
@@ -2491,31 +1910,33 @@ class AskRule(StrictModel):
 class RuleTemplate(StrictModel):
     """Local, data-only defaults and a premise or ask body with parameters."""
 
-    parameters: dict[str, object] = Field(default_factory=dict)
-    rule: dict[str, object]
+    parameters: dict[str, object] = Field(default_factory=dict, description="Default parameter values referenced inside rule via {parameter: name}.")
+    rule: dict[str, object] = Field(description="Parameterized PatternRule or AskRule body expanded by variants.")
 
 
 class TemplateVariant(StrictModel):
     """A stable public identity instantiated from one local template."""
 
-    id: str
-    template: str
-    arguments: dict[str, object] = Field(default_factory=dict)
+    id: str = Field(description="Unique public rule or ask identifier for this template instantiation.")
+    template: str = Field(description="Name of a local template defined in this document's templates mapping.")
+    arguments: dict[str, object] = Field(default_factory=dict, description="Parameter overrides passed into the referenced template.")
 
 
 class RuleVariant(TemplateVariant):
     """Premise variants may also override their author-facing description."""
 
-    description: str | None = None
+    description: str | None = Field(default=None, description="Optional variant-specific description overriding the template's description.")
 
 
 class RulesDoc(StrictModel):
-    format: Literal["rulekit/rules@1"]
-    rules: list[PatternRule] = Field(default_factory=list)
-    asks: list[AskRule] = Field(default_factory=list)
-    templates: dict[str, RuleTemplate] = Field(default_factory=dict)
-    variants: list[RuleVariant] = Field(default_factory=list)
-    ask_variants: list[TemplateVariant] = Field(default_factory=list)
+    """Pack rules document declaring premise rules, ask rules, templates, and variants."""
+
+    format: Literal["rulekit/rules@1"] = Field(description="Document format discriminator for pack rules files.")
+    rules: list[PatternRule] = Field(default_factory=list, description="Premise pattern rules matching statements and emitting facts.")
+    asks: list[AskRule] = Field(default_factory=list, description="Ask rules matching questions and resolving to answer consumers.")
+    templates: dict[str, RuleTemplate] = Field(default_factory=dict, description="Local parameterized rule templates expanded by variants and ask_variants.")
+    variants: list[RuleVariant] = Field(default_factory=list, description="Premise rule instances expanded from local templates.")
+    ask_variants: list[TemplateVariant] = Field(default_factory=list, description="Ask rule instances expanded from local templates.")
     _expanded_variants: list[PatternRule] = PrivateAttr(default_factory=list)
     _expanded_ask_variants: list[AskRule] = PrivateAttr(default_factory=list)
 
@@ -2565,7 +1986,9 @@ class RulesDoc(StrictModel):
 
 
 class FactShape(StrictModel):
-    fact: str
+    """Pattern or emission template for one fact inside a synthesizer rule."""
+
+    fact: str = Field(description="Fact kind matched in when/unless or emitted in emit.")
     model_config = ConfigDict(extra="allow")  # field -> variable or literal
 
     def bindings(self) -> dict[str, object]:
@@ -2573,15 +1996,19 @@ class FactShape(StrictModel):
 
 
 class SynthRule(StrictModel):
-    id: str
-    when: list[FactShape]
-    unless: list[FactShape] = Field(default_factory=list)
-    emit: list[FactShape]
+    """Declarative forward-chaining synthesizer deriving new facts from existing facts."""
+
+    id: str = Field(description="Unique namespaced synthesizer rule identifier.")
+    when: list[FactShape] = Field(description="Fact patterns that must all unify in the FactStore for this synthesizer to fire.")
+    unless: list[FactShape] = Field(default_factory=list, description="Negative fact patterns blocking this synthesizer when present.")
+    emit: list[FactShape] = Field(description="Derived facts added to the FactStore using bound variables/expressions.")
 
 
 class SynthDoc(StrictModel):
-    format: Literal["rulekit/synth@1"]
-    rules: list[SynthRule]
+    """Pack synthesizer document declaring forward-chaining fact derivation rules."""
+
+    format: Literal["rulekit/synth@1"] = Field(description="Document format discriminator for pack synthesizer files.")
+    rules: list[SynthRule] = Field(description="Forward-chaining synthesizer rules run to fixpoint after reading.")
 
 
 # ---------------------------------------------------------------------------
@@ -2590,15 +2017,19 @@ class SynthDoc(StrictModel):
 
 
 class RequirementShape(StrictModel):
-    id: str
-    match: dict[str, list[MatchToken]]
-    needs: list[dict[str, str]]
-    supplied_when: dict[str, dict[str, str]] | None = None
+    """Question requirement shape declaring what evidence a question needs."""
+
+    id: str = Field(description="Unique identifier for this question requirement shape.")
+    match: dict[str, list[MatchToken]] = Field(description="MatchToken sequence recognizing the question surface.")
+    needs: list[dict[str, str]] = Field(description="Required evidence slots/facts expected for an answerable question.")
+    supplied_when: dict[str, dict[str, str]] | None = Field(default=None, description="Conditions under which a required fact is considered already supplied.")
 
 
 class RequirementsDoc(StrictModel):
-    format: Literal["rulekit/requirements@1"]
-    shapes: list[RequirementShape]
+    """Pack question-requirements document."""
+
+    format: Literal["rulekit/requirements@1"] = Field(description="Document format discriminator for pack requirements files.")
+    shapes: list[RequirementShape] = Field(description="Question requirement shapes.")
 
 
 # ---------------------------------------------------------------------------
@@ -2607,34 +2038,40 @@ class RequirementsDoc(StrictModel):
 
 
 class ConversionDef(StrictModel):
-    from_: str = Field(alias="from")
-    to: str
-    factor: float
+    """Linear unit conversion factor (1 `from` = `factor` `to`)."""
+
+    from_: str = Field(alias="from", description="Source unit lemma (e.g., week, kilogram, meter).")
+    to: str = Field(description="Target unit lemma (e.g., day, gram, centimeter).")
+    factor: float = Field(description="Multiplicative factor converting one source unit into target units.")
     # A cross-dimension factor may be valid only for one substance. Water's
     # mass/volume relation, for example, must never make kilograms globally
     # interchangeable with litres. The registry stores these rows separately
     # and only a consumer carrying the matching substance may traverse them.
-    substance: str | None = None
+    substance: str | None = Field(default=None, description="Optional substance restricting a cross-dimension conversion (e.g., water).")
     # Some conventional period factors are valid for projecting a cadence but
     # not for exact elapsed-time comparison (a year is treated as 52 weeks in
     # elementary word problems, while calendar duration is not exactly 364
     # days). Scoped pairs keep that assumption out of general unit folding.
-    scope: Literal["general", "cadence"] = "general"
+    scope: Literal["general", "cadence"] = Field(default="general", description="Conversion scope: 'general' everywhere or 'cadence' only for recurring-rate projection.")
 
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
 
 class ConversionsDoc(StrictModel):
-    format: Literal["rulekit/conversions@1"]
-    conversions: list[ConversionDef]
+    """Pack unit-conversions document."""
+
+    format: Literal["rulekit/conversions@1"] = Field(description="Document format discriminator for pack conversions files.")
+    conversions: list[ConversionDef] = Field(description="Declared pairwise unit conversions.")
 
 
 class AffineScaleDef(StrictModel):
+    """Affine scale conversion: to_value = (from_value + offset) * factor."""
+
     # to_value = (from_value + offset) * factor
-    from_: str = Field(alias="from")
-    to: str
-    offset: float
-    factor: float
+    from_: str = Field(alias="from", description="Source scale unit lemma (e.g., celsius).")
+    to: str = Field(description="Target scale unit lemma (e.g., fahrenheit).")
+    offset: float = Field(description="Additive offset applied before multiplying by factor.")
+    factor: float = Field(description="Multiplicative scale factor applied after offset.")
 
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
@@ -2656,8 +2093,8 @@ class AffineConversionsDoc(StrictModel):
     Nothing but the `affine-convert` consumer reads this.
     """
 
-    format: Literal["rulekit/affine-conversions@1"]
-    scales: list[AffineScaleDef]
+    format: Literal["rulekit/affine-conversions@1"] = Field(description="Document format discriminator for affine scale conversion files.")
+    scales: list[AffineScaleDef] = Field(description="Declared affine scale conversions (read only by affine-convert).")
 
 
 class ContractionsDoc(StrictModel):
@@ -2670,8 +2107,8 @@ class ContractionsDoc(StrictModel):
     table can say which.
     """
 
-    format: Literal["rulekit/contractions@1"]
-    expansions: dict[str, str]
+    format: Literal["rulekit/contractions@1"] = Field(description="Document format discriminator for pack contractions files.")
+    expansions: dict[str, str] = Field(description="Lower-case clitic suffix mapped to its expanded full word.")
 
     @model_validator(mode="after")
     def _clitics_are_suffixes(self) -> "ContractionsDoc":
@@ -2698,8 +2135,8 @@ class ElementsDoc(StrictModel):
     digit and why the formula slot only appears in a chemistry ask.
     """
 
-    format: Literal["rulekit/elements@1"]
-    masses: dict[str, float]
+    format: Literal["rulekit/elements@1"] = Field(description="Document format discriminator for chemical atomic-weight files.")
+    masses: dict[str, float] = Field(description="Element symbol (e.g., H, O, Fe) mapped to standard atomic weight in g/mol.")
 
     @model_validator(mode="after")
     def _symbols_are_well_formed(self) -> "ElementsDoc":
@@ -2732,26 +2169,28 @@ class CalendarDoc(StrictModel):
     family asks for.
     """
 
-    format: Literal["rulekit/calendar@1"]
-    span_units: dict[str, float]
+    format: Literal["rulekit/calendar@1"] = Field(description="Document format discriminator for pack calendar tables.")
+    span_units: dict[str, float] = Field(description="Calendar unit lemma mapped to its length in days (used only by the calendar consumer).")
     # month NAME (and abbreviation) -> its number. Word-specific facts,
     # so they live here and not in the consumer -- the same reason as
     # the span divisors above. English-only by construction: a pack for
     # another language ships its own table and the consumer is unchanged.
-    months: dict[str, int] = Field(default_factory=dict)
+    months: dict[str, int] = Field(default_factory=dict, description="Month name or abbreviation mapped to its 1-based month number (1–12).")
 
 
 class QuantityFormulaDef(StrictModel):
+    """Physical quantity formula evaluated over dimension-bound operands."""
+
     # a named physical quantity -> an expression over DIMENSION names, e.g.
     # quantity=speed expr="distance / time". Sibling of FormulaDef below: that
     # one keys on (shape, quantity) because a geometry formula needs the shape to
     # disambiguate; a physical quantity names its formula on its own.
-    quantity: str
-    expr: str
+    quantity: str = Field(description="Target physical quantity lemma (e.g., speed, force).")
+    expr: str = Field(description="Arithmetic formula over declared dimension names (e.g., 'distance / time').")
     # Where unit-bearing operands may be read. Question-only is the safe,
     # backward-compatible default; document scope is an explicit trade in
     # which the physics consumer owns every accounted premise value too.
-    scope: Literal["question", "document"] = "question"
+    scope: Literal["question", "document"] = Field(default="question", description="Where unit-bearing operands may be read: 'question' only (default) or full 'document'.")
 
 
 class FormulasDoc(StrictModel):
@@ -2771,9 +2210,9 @@ class FormulasDoc(StrictModel):
     precision before coverage.
     """
 
-    format: Literal["rulekit/formulas@1"]
-    dimensions: dict[str, list[str]]
-    formulas: list[QuantityFormulaDef]
+    format: Literal["rulekit/formulas@1"] = Field(description="Document format discriminator for physics formulas files.")
+    dimensions: dict[str, list[str]] = Field(description="Dimension name mapped to its single canonical unit lemma (e.g., mass: [kilogram]).")
+    formulas: list[QuantityFormulaDef] = Field(description="Declared physical quantity formulas.")
 
     @model_validator(mode="after")
     def _one_unit_per_dimension(self) -> "FormulasDoc":
@@ -2796,24 +2235,30 @@ class FormulasDoc(StrictModel):
 
 
 class FormulaDef(StrictModel):
+    """Geometry formula keyed by (shape, quantity)."""
+
     # a geometry formula: (shape, quantity) -> an expression over named dimensions
     # and the constant `pi`, e.g. shape=circle quantity=area expr="pi * radius**2".
     # DECLARATIVE DATA, never a Python branch (constitution: formulas ->
     # synthesizers with category gates). The `geometry` consumer binds the named
     # dimensions from the ask and evaluates expr.
-    shape: str
-    quantity: str
-    expr: str
+    shape: str = Field(description="Geometric shape lemma (e.g., circle, rectangle, triangle).")
+    quantity: str = Field(description="Target geometric measure lemma (e.g., area, perimeter, hypotenuse).")
+    expr: str = Field(description="Arithmetic expression over named dimensions and pi.")
 
 
 class GeometryDoc(StrictModel):
-    format: Literal["rulekit/geometry@1"]
-    formulas: list[FormulaDef]
+    """Pack geometry-formulas document."""
+
+    format: Literal["rulekit/geometry@1"] = Field(description="Document format discriminator for pack geometry files.")
+    formulas: list[FormulaDef] = Field(description="Declared (shape, quantity) geometry formulas.")
 
 
 class QuarantineEntry(StrictModel):
-    tags: list[str] = Field(default_factory=list)
-    reason: str
+    """Documentation entry for a quarantined (deliberately withheld) word."""
+
+    tags: list[str] = Field(default_factory=list, description="Classification tags describing why this word is quarantined.")
+    reason: str = Field(description="Explanation of why this word is withheld from the active lexicon.")
 
 
 class QuarantineDoc(StrictModel):
@@ -2821,27 +2266,33 @@ class QuarantineDoc(StrictModel):
     Loaded as documentation + lint data, never as vocabulary — re-admission
     is a deliberate, firewalled act."""
 
-    format: Literal["rulekit/quarantine@1"]
-    words: dict[str, QuarantineEntry]
+    format: Literal["rulekit/quarantine@1"] = Field(description="Document format discriminator for pack quarantine files.")
+    words: dict[str, QuarantineEntry] = Field(description="Withheld words mapped to their quarantine tags and rationale.")
 
 
 class GuardSetting(StrictModel):
-    enabled: bool = True
+    """Enable/disable setting and optional parameters for one runtime safety guard."""
+
+    enabled: bool = Field(default=True, description="Whether this safety guard is active during reading/answering.")
     model_config = ConfigDict(extra="allow")
 
 
 class GuardsDoc(StrictModel):
-    format: Literal["rulekit/guards@1"]
-    guards: dict[str, GuardSetting]
+    """Pack safety-guards configuration document."""
+
+    format: Literal["rulekit/guards@1"] = Field(description="Document format discriminator for pack guards files.")
+    guards: dict[str, GuardSetting] = Field(description="Guard name mapped to its enabled flag and parameters.")
 
 
 class PackDoc(StrictModel):
-    format: Literal["rulekit/pack@1"]
-    name: str
-    version: str = "0.1.0"
-    requires: list[str] = Field(default_factory=list)
-    activation: dict[str, object] = Field(default_factory=lambda: {"always": True})
-    description: str | None = None
+    """Pack manifest declaring metadata and dependencies."""
+
+    format: Literal["rulekit/pack@1"] = Field(description="Document format discriminator for pack manifests.")
+    name: str = Field(description="Unique pack name referenced by project.yaml and other packs' requires lists.")
+    version: str = Field(default="0.1.0", description="Pack version string.")
+    requires: list[str] = Field(default_factory=list, description="Names of packs that must load before this pack.")
+    activation: dict[str, object] = Field(default_factory=lambda: {"always": True}, description="Pack activation condition (default: always active).")
+    description: str | None = Field(default=None, description="Human-readable summary of what this pack provides.")
 
 
 class DatasetDef(StrictModel):
@@ -2956,8 +2407,8 @@ class ReferenceAttrDef(StrictModel):
     name the sets aggregates run over ("the total population of Europe") and
     are never themselves answerable — the engine has no text answer kind."""
 
-    by: Literal["year"] | None = None
-    group: bool = False
+    by: Literal["year"] | None = Field(default=None, description="Set 'year' for a time-series attribute whose values are {year: number} maps.")
+    group: bool = Field(default=False, description="Marks a text grouping column (e.g., continent) usable as an aggregate filter.")
 
     @model_validator(mode="after")
     def _group_is_not_a_series(self) -> "ReferenceAttrDef":
@@ -2973,10 +2424,10 @@ class ReferenceTableDef(StrictModel):
     error can name the table, row and attribute. `key` names the row field the
     entity slot must match; every other row field must be a declared attribute."""
 
-    name: str
-    key: str
-    attributes: dict[str, ReferenceAttrDef]
-    rows: list[dict[str, object]]
+    name: str = Field(description="Reference table name queried by reference asks.")
+    key: str = Field(description="Row field name matched against the entity slot.")
+    attributes: dict[str, ReferenceAttrDef] = Field(description="Declared column schemas for every non-key row attribute.")
+    rows: list[dict[str, object]] = Field(description="Curated data rows validated at registry compile time.")
 
 
 class ReferenceDoc(StrictModel):
@@ -2988,8 +2439,8 @@ class ReferenceDoc(StrictModel):
     conversions/formulas are. Tables that outgrow YAML arrive with the
     non-frozen resolver seam (plan phase B2), not by bloating this one."""
 
-    format: Literal["rulekit/reference@1"]
-    tables: list[ReferenceTableDef]
+    format: Literal["rulekit/reference@1"] = Field(description="Document format discriminator for pack reference-table files.")
+    tables: list[ReferenceTableDef] = Field(description="Curated reference tables compiled into the registry.")
 
 
 KIND_MODELS: dict[str, type[BaseModel]] = {

@@ -33,8 +33,17 @@
   <aside id="sidebar">
     <div class="pane-title">Pack documents</div>
     <div id="file-tree"></div>
-    <div class="pane-title" id="editor-title">editor</div>
+    <div class="editor-header">
+      <div class="pane-title" id="editor-title">editor</div>
+      <span id="editor-cursor" class="editor-cursor mono dim"></span>
+      <div class="editor-header-controls">
+        <button type="button" id="editor-back-btn" class="editor-mini-btn" title="Previous editor location (Alt+←)" disabled>←</button>
+        <button type="button" id="editor-fwd-btn" class="editor-mini-btn" title="Next editor location (Alt+→)" disabled>→</button>
+        <button type="button" id="editor-help-toggle" class="editor-mini-btn on" aria-pressed="true" title="Toggle contextual help strip (F1 expands details)">Help</button>
+      </div>
+    </div>
     <textarea id="editor" spellcheck="false" placeholder="select a document…"></textarea>
+    <section id="editor-context" class="editor-context" aria-label="Contextual YAML help" aria-live="polite"></section>
     <div class="editor-actions">
       <a class="editor-help" href="/help/yaml-reference" target="_blank" rel="noopener">YAML reference ↗</a>
       <button id="save-btn">Save + validate</button>
@@ -476,5 +485,6 @@
 <script src="/static/explore-graph.js"></script>
 <script src="/static/explore.js"></script>
 <script src="/static/editor.js"></script>
+<script src="/static/editor-help.js"></script>
 </body>
 </html>

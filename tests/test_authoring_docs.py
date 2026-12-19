@@ -187,8 +187,37 @@ def test_designer_help_routes_and_editor_link(monkeypatch):
     status, _, body = asyncio.run(_get(app, "/help/schemas.json"))
     assert status == 200
     assert set(json.loads(body)["documents"]) == set(KIND_MODELS)
+    status, _, body = asyncio.run(_get(app, "/help/editor-catalog.json"))
+    assert status == 200
+    editor_cat = json.loads(body)
+    assert set(editor_cat["formats"]) == set(KIND_MODELS)
+    assert editor_cat["models"]["MatchToken"]["fields"]["cat"]["value_hint"] == "category"
+    assert editor_cat["models"]["MatchToken"]["fields"]["cat"]["description"]
+    assert editor_cat["models"]["CategoryDef"]["fields"]["disjoint_with"]["value_hint"] == "category"
+    assert editor_cat["models"]["LexiconEntry"]["fields"]["sub_senses"]["description"]
+    assert set(editor_cat["slot_types"]) == set(SLOT_TYPES)
+    assert "quantity" in editor_cat["fact_kinds"]
+    assert "combined" in editor_cat["consumers"]
     status, _, _ = asyncio.run(_get(app, "/help/project.yaml"))
     assert status == 404
     status, _, css = asyncio.run(_get(app, "/static/help.css"))
     assert status == 200
     assert "@media" in css
+
+
+def test_editor_catalog_doc_anchors_exist_in_yaml_reference():
+    from rulekit.server.help import editor_catalog
+
+    rendered = render_document("yaml-reference", document_path("yaml-reference").read_text())
+    anchors = set(re.findall(r' id="([^"]+)"', rendered))
+    cat = editor_catalog()
+    for model_name, model in cat["models"].items():
+        assert model["doc_anchor"] in anchors, (model_name, model["doc_anchor"])
+        for field_name, field in model["fields"].items():
+            assert field["doc_anchor"] in anchors, (f"{model_name}.{field_name}", field["doc_anchor"])
+    for slot_type, info in cat["slot_types"].items():
+        assert info["doc_anchor"] in anchors, slot_type
+    for fact_kind, info in cat["fact_kinds"].items():
+        assert info["doc_anchor"] in anchors, fact_kind
+    for consumer, info in cat["consumers"].items():
+        assert info["doc_anchor"] in anchors, consumer

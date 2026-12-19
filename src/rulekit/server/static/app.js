@@ -15,6 +15,9 @@ const state = {
   decisions: [],        // flattened [{sentence, ...decision}]
   cursor: -1,
   currentDoc: null,     // path of the doc in the editor
+  savedDocContent: null,
+  editorBackStack: [],
+  editorForwardStack: [],
   interpretation: null, // explicitly confirmed query reading
   generationRules: [],
   generationAsks: [],
@@ -212,12 +215,16 @@ function renderProjectDocuments(p) {
     tree.append(f);
   }
   state.currentDoc = null;
+  state.savedDocContent = null;
   $("editor").value = "";
   $("editor-title").textContent = "editor";
   $("save-result").textContent = "";
   $("lint-box").replaceChildren();
   window.RulekitEditor?.refresh();
+  window.RulekitEditorHelp?.onDocOpened(null, "");
+  window.RulekitEditorHelp?.onRegistryReloaded(p.fingerprint);
   updateSaveRetestState();
+  updateEditorHistoryButtons();
 }
 
 async function loadProject() {
@@ -245,7 +252,58 @@ async function loadProject() {
   };
 }
 
-async function openDoc(path, node) {
+function editorHasUnsavedChanges() {
+  return Boolean(
+    state.currentDoc &&
+    state.savedDocContent !== null &&
+    $("editor").value !== state.savedDocContent,
+  );
+}
+
+function editorCurrentLine() {
+  const ta = $("editor");
+  const text = ta.value;
+  const pos = ta.selectionStart || 0;
+  let line = 1;
+  let idx = 0;
+  while (true) {
+    const nl = text.indexOf("\n", idx);
+    if (nl < 0 || nl >= pos) break;
+    line++;
+    idx = nl + 1;
+  }
+  return line;
+}
+
+function updateEditorHistoryButtons() {
+  const back = $("editor-back-btn");
+  const fwd = $("editor-fwd-btn");
+  if (back) back.disabled = state.editorBackStack.length === 0;
+  if (fwd) fwd.disabled = state.editorForwardStack.length === 0;
+}
+
+function pushEditorLocation(loc) {
+  if (!loc || !loc.path) return;
+  const top = state.editorBackStack[state.editorBackStack.length - 1];
+  if (top && top.path === loc.path && top.line === loc.line) return;
+  state.editorBackStack.push(loc);
+  if (state.editorBackStack.length > 50) state.editorBackStack.shift();
+  state.editorForwardStack.length = 0;
+  updateEditorHistoryButtons();
+}
+
+function pushCurrentEditorLocation() {
+  if (!state.currentDoc) return;
+  pushEditorLocation({ path: state.currentDoc, line: editorCurrentLine() });
+}
+
+async function openDoc(path, node, { skipUnsavedConfirm = false } = {}) {
+  if (!skipUnsavedConfirm && path !== state.currentDoc && editorHasUnsavedChanges()) {
+    const targetName = path.split("/").slice(-2).join("/");
+    if (!window.confirm(`You have unsaved edits in ${state.currentDoc.split("/").slice(-2).join("/")}. Discard them and open ${targetName}?`)) {
+      return false;
+    }
+  }
   document.querySelectorAll("#file-tree .file.active").forEach((n) => n.classList.remove("active"));
   if (node) node.classList.add("active");
   const doc = await api(
@@ -254,14 +312,18 @@ async function openDoc(path, node) {
   );
   if (doc.detail) {
     setStatus(doc.detail, "err");
-    return;
+    return false;
   }
   state.currentDoc = path;
+  state.savedDocContent = doc.content;
   $("editor").value = doc.content;
   $("editor-title").textContent = path.split("/").slice(-2).join("/");
   $("save-result").textContent = "";
   window.RulekitEditor?.refresh();  // repaint highlighting + syntax lint
+  window.RulekitEditorHelp?.onDocOpened(path, doc.content);
   updateSaveRetestState();
+  updateEditorHistoryButtons();
+  return true;
 }
 
 function updateSaveRetestState() {
@@ -291,8 +353,10 @@ async function saveCurrentDoc({ rerunTrace = true } = {}) {
   }
   out.textContent = "✓ compiled";
   out.style.color = "var(--green)";
+  state.savedDocContent = $("editor").value;
   $("fingerprint").textContent = res.fingerprint;
   window.RulekitExplore?.reload();
+  window.RulekitEditorHelp?.onRegistryReloaded(res.fingerprint);
   for (const f of res.lint) {
     lintBox.append(el("div", `lint-item ${f.level}`, `[${f.code}] ${f.message}`));
   }
@@ -2924,12 +2988,90 @@ function editableSourceNode(source) {
     .find((node) => node.dataset.path === source.path);
 }
 
-async function openGenerationSource(source) {
+async function navigateToEditorSource(source, { pushHistory = true } = {}) {
+  if (!source || !source.path) return false;
   const node = editableSourceNode(source);
-  if (!node) return;
-  await openDoc(source.path, node);
-  window.RulekitEditor?.gotoLine(source.line);
+  if (!node) return false;
+  const targetLine = source.line || 1;
+  const prevLoc = state.currentDoc ? { path: state.currentDoc, line: editorCurrentLine() } : null;
+  const sameDoc = source.path === state.currentDoc;
+  if (!sameDoc) {
+    const ok = await openDoc(source.path, node);
+    if (!ok) return false;
+  }
+  if (pushHistory && prevLoc && (!sameDoc || prevLoc.line !== targetLine)) {
+    pushEditorLocation(prevLoc);
+  }
+  window.RulekitEditor?.gotoLine(targetLine);
+  window.RulekitEditorHelp?.refresh();
+  return true;
 }
+
+async function editorHistoryBack() {
+  if (!state.editorBackStack.length) return;
+  const target = state.editorBackStack[state.editorBackStack.length - 1];
+  const current = state.currentDoc
+    ? { path: state.currentDoc, line: editorCurrentLine() }
+    : null;
+  const ok = await navigateToEditorSource(target, { pushHistory: false });
+  if (!ok) return;
+  state.editorBackStack.pop();
+  if (current) state.editorForwardStack.push(current);
+  updateEditorHistoryButtons();
+}
+
+async function editorHistoryForward() {
+  if (!state.editorForwardStack.length) return;
+  const target = state.editorForwardStack[state.editorForwardStack.length - 1];
+  const current = state.currentDoc
+    ? { path: state.currentDoc, line: editorCurrentLine() }
+    : null;
+  const ok = await navigateToEditorSource(target, { pushHistory: false });
+  if (!ok) return;
+  state.editorForwardStack.pop();
+  if (current) state.editorBackStack.push(current);
+  updateEditorHistoryButtons();
+}
+
+async function openRuleInGenerate(ruleId, ruleKind) {
+  setView("generate");
+  const selectRule = () => {
+    if (ruleKind === "ask") {
+      const sel = $("generation-ask");
+      if (sel && Array.from(sel.options).some((o) => o.value === ruleId)) {
+        sel.value = ruleId;
+        updateAskGenerationState();
+      }
+    } else {
+      const sel = $("generation-rule");
+      if (sel && Array.from(sel.options).some((o) => o.value === ruleId)) {
+        sel.value = ruleId;
+        updateGenerationRuleState();
+      }
+    }
+  };
+  selectRule();
+  if (state.generationLoad) {
+    try { await state.generationLoad; } catch {}
+    selectRule();
+  }
+}
+
+async function openGenerationSource(source) {
+  await navigateToEditorSource(source, { pushHistory: true });
+}
+
+window.RulekitEditorBridge = {
+  navigateToSource: navigateToEditorSource,
+  pushCurrentLocation: pushCurrentEditorLocation,
+  historyBack: editorHistoryBack,
+  historyForward: editorHistoryForward,
+  openExplore(mode, query, display = null) {
+    setView("explore");
+    window.RulekitExplore?.visit(mode, query, display ? { display } : {});
+  },
+  openInGenerate: openRuleInGenerate,
+};
 
 function generationSourceControl(source, compactLabel = null) {
   const fullLabel = `${source.label} · ${source.path.split("/").pop()}:${source.line}`;
@@ -3982,6 +4124,8 @@ $("trace-btn").onclick = () => runTrace();
 $("trace-input").addEventListener("keydown", (e) => { if (e.key === "Enter") runTrace(); });
 $("save-btn").onclick = saveDoc;
 $("save-retest-btn").onclick = saveAndRetest;
+if ($("editor-back-btn")) $("editor-back-btn").onclick = editorHistoryBack;
+if ($("editor-fwd-btn")) $("editor-fwd-btn").onclick = editorHistoryForward;
 $("editor").addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key === "s") {
     e.preventDefault();

@@ -76,6 +76,7 @@ from ..kernel.model import PATTERN, Unit, _jsonable
 from ..kernel.patterns import match_ask, subsumes
 from ..lint.checks import lint_checks
 from ..lint.overlap import lint_overlaps
+from .editor_inspect import EditorInspector, InspectHint
 from .read_worker import ReadWorker
 from .yaml_syntax import yaml_problems
 
@@ -225,6 +226,7 @@ class ServerState:
         self.generation_lock = threading.Lock()
         self._explore_lock = threading.Lock()
         self._explore_index: ExploreIndex | None = None
+        self._editor_inspector: EditorInspector | None = None
 
     @property
     def registry(self) -> Registry:
@@ -244,6 +246,13 @@ class ServerState:
             if self._explore_index is None or self._explore_index.project is not project:
                 self._explore_index = ExploreIndex(project)
             return self._explore_index
+
+    def editor_inspector(self) -> EditorInspector:
+        with self._explore_lock:
+            project = self.project
+            if self._editor_inspector is None or self._editor_inspector.project is not project:
+                self._editor_inspector = EditorInspector(project)
+            return self._editor_inspector
 
 
 def _unit_json(unit: Unit) -> dict[str, Any]:
@@ -1032,6 +1041,13 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
         if not p.exists():
             raise HTTPException(404, f"{path} not found")
         return {"path": path, "content": p.read_text()}
+
+    @read_route("/editor/inspect", explore_reads)
+    def editor_inspect(
+        token: str = Query(min_length=1, max_length=256),
+        hint: InspectHint = "auto",
+    ):
+        return state.editor_inspector().inspect(token, hint=hint)
 
     @router.post("/doc/syntax")
     def check_syntax(body: SyntaxBody):
