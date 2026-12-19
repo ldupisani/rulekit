@@ -1,40 +1,71 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="paper" data-density="standard">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>rulekit designer</title>
+<script>
+(() => {
+  try {
+    const t = localStorage.getItem("rulekit.ui.theme");
+    if (t === "paper" || t === "dark") document.documentElement.dataset.theme = t;
+    const d = localStorage.getItem("rulekit.ui.density");
+    if (d === "compact" || d === "standard" || d === "presentation") document.documentElement.dataset.density = d;
+  } catch {}
+})();
+</script>
 <link rel="stylesheet" href="/static/style.css">
 </head>
-<body>
+<body class="editor-collapsed">
 <header>
-  <span class="logo">rulekit</span><span class="sub">designer</span>
-  <span id="project-name" class="pill"></span>
-  <span id="fingerprint" class="pill mono"></span>
-  <span id="view-toggle" class="toggle">
-    <button id="view-reading" class="on">reading</button
-    ><button id="view-generate">generate</button
-    ><button id="view-reviews">reviews</button
-    ><button id="view-explore">explore</button
-    ><button id="view-semantic">semantic field</button
-    ><button id="view-field">deictic field</button
-    ><button id="view-proof">proof</button>
+  <span class="brand-group">
+    <span class="logo">rulekit</span><span class="sub">Designer</span>
   </span>
-  <span id="status" class="status"></span>
+  <span class="project-pill" title="Active project and frozen registry fingerprint">
+    <span class="project-dot" aria-hidden="true"></span>
+    <span id="project-name"></span>
+    <span class="dim">·</span>
+    <span id="fingerprint" class="mono dim"></span>
+  </span>
+
+  <nav id="view-toggle" class="workspace-nav" aria-label="Primary workspaces">
+    <button type="button" id="ws-analyze-btn" class="on">Analyze</button>
+    <button type="button" id="view-explore">Explore</button>
+    <button type="button" id="view-generate">Generate</button>
+    <button type="button" id="view-reviews">Reviews &amp; Impact</button>
+  </nav>
+
+  <div class="header-controls">
+    <span id="status" class="status" role="status"></span>
+    <button type="button" id="palette-btn" class="header-tool-btn" title="Quick jump to files, categories, words, or rules (Cmd/Ctrl+K)">
+      <span>Jump…</span><span class="kbd-chip">⌘K</span>
+    </button>
+    <button type="button" id="sidebar-toggle" class="header-tool-btn" aria-pressed="false" title="Toggle Pack YAML Editor drawer (Cmd/Ctrl+B)">
+      <span>YAML Editor</span><span class="kbd-chip">⌘B</span>
+    </button>
+    <div class="theme-toggle" role="group" aria-label="Color theme">
+      <button type="button" id="theme-paper" class="on" aria-pressed="true">Paper</button>
+      <button type="button" id="theme-dark" aria-pressed="false">Dark</button>
+    </div>
+    <select id="density-select" aria-label="Text density" title="Adjust interface text scale">
+      <option value="compact">Compact</option>
+      <option value="standard" selected>Standard</option>
+      <option value="presentation">Presentation</option>
+    </select>
+  </div>
 </header>
 
-<div class="tracebar">
-  <input id="trace-input" type="text" spellcheck="false"
-         placeholder="Tom has 3 apples. Mary has 2 more apples than Tom. How many apples does Mary have?">
-  <button id="trace-btn" class="primary">Read</button>
-</div>
-
 <main>
-  <aside id="sidebar">
-    <div class="pane-title">Pack documents</div>
+  <aside id="sidebar" aria-label="Pack YAML editor">
+    <div class="sidebar-head">
+      <div class="pane-title">Pack documents</div>
+      <button type="button" id="sidebar-close-btn" class="editor-mini-btn" title="Hide Pack YAML Editor (Cmd/Ctrl+B)">Hide ✕</button>
+    </div>
+    <input id="file-tree-filter" type="search" spellcheck="false" placeholder="Filter pack files (e.g. core, lexicon, animals)…" aria-label="Filter pack documents">
     <div id="file-tree"></div>
     <div class="editor-header">
       <div class="pane-title" id="editor-title">editor</div>
+      <span id="editor-unsaved-dot" class="unsaved-dot hidden" title="Unsaved changes"></span>
       <span id="editor-cursor" class="editor-cursor mono dim"></span>
       <div class="editor-header-controls">
         <button type="button" id="editor-back-btn" class="editor-mini-btn" title="Previous editor location (Alt+←)" disabled>←</button>
@@ -42,12 +73,12 @@
         <button type="button" id="editor-help-toggle" class="editor-mini-btn on" aria-pressed="true" title="Toggle contextual help strip (F1 expands details)">Help</button>
       </div>
     </div>
-    <textarea id="editor" spellcheck="false" placeholder="select a document…"></textarea>
+    <textarea id="editor" spellcheck="false" placeholder="Select a pack YAML document…"></textarea>
     <section id="editor-context" class="editor-context" aria-label="Contextual YAML help" aria-live="polite"></section>
     <div class="editor-actions">
       <a class="editor-help" href="/help/yaml-reference" target="_blank" rel="noopener">YAML reference ↗</a>
-      <button id="save-btn">Save + validate</button>
-      <button id="save-retest-btn" disabled>Save + retest pinned</button>
+      <button type="button" id="save-btn">Save + validate</button>
+      <button type="button" id="save-retest-btn" disabled>Save + retest pinned</button>
       <span id="save-result"></span>
       <span id="editor-syntax" role="status"></span>
     </div>
@@ -55,12 +86,45 @@
     <div id="lint-box"></div>
   </aside>
 
-  <div id="drag-handle" title="drag to resize"></div>
+  <div id="drag-handle" title="Drag to resize editor"></div>
 
   <section id="trace-view">
+    <div class="tracebar-wrap">
+      <div class="tracebar-top">
+        <label class="pane-title" for="trace-input">Text under analysis</label>
+        <div class="examples-strip" aria-label="Curated example problems">
+          <span class="dim">Examples:</span>
+          <button type="button" class="example-pill" data-example="Tom has 42 apples. Mary has 29 more apples than Tom. How many apples does Mary have?">Additive Relation</button>
+          <button type="button" class="example-pill" data-example="Tom has 6 marbles. Mary has twice as many marbles as Tom. How many marbles do Tom and Mary have together?">Ratio &amp; Combined</button>
+          <button type="button" class="example-pill" data-example="Tom has 6 red apples and 4 green apples. Tom gave 2 apples to Mary. How many red apples does Tom have?">Safe Decline</button>
+          <button type="button" class="example-pill" data-example="What is the population of France in 2020?">Reference Lookup</button>
+        </div>
+      </div>
+      <div class="tracebar">
+        <input id="trace-input" type="text" spellcheck="false"
+               placeholder="Tom has 42 apples. Mary has 29 more apples than Tom. How many apples does Mary have?">
+        <button type="button" id="trace-btn" class="primary">Read</button>
+      </div>
+      <div id="pipeline-stepper" class="hidden" aria-label="Epistemic pipeline stages"></div>
+    </div>
+
+    <div id="analyze-subtabs" role="tablist" aria-label="Analysis lenses">
+      <div class="subtab-list">
+        <button type="button" id="view-reading" class="on" role="tab">Reading Trace</button>
+        <button type="button" id="view-proof" role="tab">Proof &amp; Summary</button>
+        <button type="button" id="view-semantic" role="tab">Semantic Field</button>
+        <button type="button" id="view-field" role="tab">Deictic Field</button>
+      </div>
+      <div class="subtab-actions">
+        <button type="button" id="export-latex-btn" title="Export derivation as LaTeX">Export LaTeX</button>
+        <button type="button" id="export-md-btn" title="Export derivation as Markdown">Copy Markdown</button>
+      </div>
+    </div>
+
     <div id="answer-banner" class="banner hidden"></div>
     <div id="clarification" class="hidden"></div>
     <div id="sentences"></div>
+
     <div id="reading" class="cols">
       <div class="col">
         <div class="pane-title">Decisions <span id="decision-count" class="dim"></span></div>
@@ -68,7 +132,7 @@
       </div>
       <div class="col">
         <div class="pane-title">Decision detail</div>
-        <div id="decision-detail" class="detail dim">step through the reading with ↑/↓ or click a decision</div>
+        <div id="decision-detail" class="detail dim">Enter a problem above or pick a curated example, then step through decisions with ↑/↓ or click any token.</div>
         <div class="pane-title">Facts <span id="fact-count" class="dim"></span></div>
         <div id="facts"></div>
         <div class="pane-title">Gaps &amp; deficiencies</div>
@@ -78,7 +142,7 @@
 
     <section id="explore" class="hidden" aria-labelledby="explore-title">
       <div class="explore-heading">
-        <h1 id="explore-title">Explore the rules</h1>
+        <h1 id="explore-title">Grammar &amp; Ontology Explorer</h1>
         <div class="explore-heading-controls">
           <div class="toggle" aria-label="Explore by">
             <button type="button" id="explore-mode-category" class="on" aria-pressed="true">Categories</button>
@@ -128,140 +192,152 @@
     <!-- Designer-only generation and human review. It round-trips through the
          ordinary reader; no generation state enters the runtime kernel. -->
     <div id="generate" class="hidden">
-      <div class="generation-controls">
-        <div>
-          <div id="generation-rule-title" class="pane-title">Target premise rule</div>
-          <select id="generation-rule" disabled><option value="">Loading premise rules…</option></select>
-          <div id="generation-blocker" class="generation-blocker hidden"></div>
+      <div class="gen-subtabs">
+        <div class="subtab-list" role="tablist" aria-label="Generation workbench mode">
+          <button type="button" id="gen-tab-premise" class="on" role="tab" aria-selected="true">Premise Specimens</button>
+          <button type="button" id="gen-tab-ask" role="tab" aria-selected="false">Ask Scenarios</button>
         </div>
-        <label>
-          <span class="pane-title">Generation mode</span>
-          <select id="generation-mode"
-                  title="Strict expects every slot gate to pass. Lexical boundary widens one category-gated slot and permits the target rule to reject it.">
-            <option value="strict">Strict positive</option>
-            <option value="lexical_boundary">Lexical boundary probe</option>
-            <option value="safety_boundary">Negative safety boundary</option>
-          </select>
-        </label>
-        <div>
-          <div class="pane-title">Lexicon probe</div>
-          <select id="generation-filler" disabled><option value="">Loading lexicon probes…</option></select>
-        </div>
-        <label>
-          <span class="pane-title">Seed</span>
-          <input id="generation-seed" type="number" step="1">
-        </label>
-        <button id="generation-next" class="primary" disabled>Generate next</button>
-        <div id="generation-coverage" class="dim"></div>
-        <details id="generation-structure-controls" class="generation-structure-controls">
-          <summary>Structural coverage &amp; filters</summary>
-          <div class="generation-objective-row">
-            <label>
-              <span class="pane-title">Exploration objective</span>
-              <select id="generation-objective">
-                <option value="least_covered_structure">Least-covered structure</option>
-                <option value="least_attempted_rule">Least-attempted rule</option>
-                <option value="least_generated_rule">Least-generated rule</option>
-                <option value="least_reviewed_rule">Least-reviewed rule</option>
-                <option value="least_validated_rule">Least human-validated rule</option>
-                <option value="review_attention">Live invalid/unclear reviews</option>
-                <option value="random">Random within filters</option>
-              </select>
-            </label>
-            <button id="generation-clear-filters" type="button">Clear filters</button>
-          </div>
-          <div id="generation-filter-groups"></div>
-          <div id="generation-health"></div>
-        </details>
-        <div id="generation-exploration-selection"></div>
+        <span class="dim mono" style="font-size: 0.67rem; padding-bottom: 5px;">Round-trips through the ordinary reader · zero runtime state</span>
       </div>
 
-      <section class="ask-generation-workbench">
-        <div class="generation-premise-heading">
+      <div id="gen-panel-premise" class="gen-panel">
+        <div class="generation-controls">
           <div>
-            <div class="pane-title">Ask &amp; scenario generation</div>
-            <div class="dim">
-              Round-trip one declared question independently, with either no
-              evidence or the smallest generated evidence set the ordinary
-              solver can answer.
-            </div>
-          </div>
-          <div id="generation-ask-coverage" class="dim mono"></div>
-        </div>
-        <div class="ask-generation-controls">
-          <div>
-            <div class="pane-title">Target ask rule</div>
-            <select id="generation-ask" disabled><option value="">Loading ask rules…</option></select>
-            <div id="generation-ask-blocker"
-                 class="generation-blocker hidden"></div>
+            <div id="generation-rule-title" class="pane-title">Target premise rule</div>
+            <select id="generation-rule" disabled><option value="">Loading premise rules…</option></select>
+            <div id="generation-blocker" class="generation-blocker hidden"></div>
           </div>
           <label>
-            <span class="pane-title">Scenario</span>
-            <select id="generation-ask-mode">
-              <option value="ask_only">Ask only</option>
-              <option value="answerable">Smallest answerable</option>
-              <option value="validated_premises">Answerable from validated premises</option>
-              <option value="missing_evidence">Deliberately missing evidence</option>
+            <span class="pane-title">Generation mode</span>
+            <select id="generation-mode"
+                    title="Strict expects every slot gate to pass. Lexical boundary widens one category-gated slot and permits the target rule to reject it.">
+              <option value="strict">Strict positive</option>
+              <option value="lexical_boundary">Lexical boundary probe</option>
+              <option value="safety_boundary">Negative safety boundary</option>
             </select>
           </label>
+          <div>
+            <div class="pane-title">Lexicon probe</div>
+            <select id="generation-filler" disabled><option value="">Loading lexicon probes…</option></select>
+          </div>
           <label>
             <span class="pane-title">Seed</span>
-            <input id="generation-ask-seed" type="number" step="1">
+            <input id="generation-seed" type="number" step="1">
           </label>
-          <button id="generation-ask-next" class="primary" disabled>
-            Generate ask
-          </button>
+          <button type="button" id="generation-next" class="primary" disabled>Generate next</button>
+          <div id="generation-coverage" class="dim"></div>
+          <details id="generation-structure-controls" class="generation-structure-controls">
+            <summary>Structural coverage &amp; filters</summary>
+            <div class="generation-objective-row">
+              <label>
+                <span class="pane-title">Exploration objective</span>
+                <select id="generation-objective">
+                  <option value="least_covered_structure">Least-covered structure</option>
+                  <option value="least_attempted_rule">Least-attempted rule</option>
+                  <option value="least_generated_rule">Least-generated rule</option>
+                  <option value="least_reviewed_rule">Least-reviewed rule</option>
+                  <option value="least_validated_rule">Least human-validated rule</option>
+                  <option value="review_attention">Live invalid/unclear reviews</option>
+                  <option value="random">Random within filters</option>
+                </select>
+              </label>
+              <button id="generation-clear-filters" type="button">Clear filters</button>
+            </div>
+            <div id="generation-filter-groups"></div>
+            <div id="generation-health"></div>
+          </details>
+          <div id="generation-exploration-selection"></div>
         </div>
-        <div class="generation-mode-note">
-          Answerable search only combines generated, supported premise rules
-          and asks the normal solver whether they suffice. It has no benchmark
-          examples, gold answers, or consumer-specific sentence templates.
+
+        <div id="generation-empty" class="generation-empty">
+          Choose a supported premise rule or leave the selector on random, then generate a specimen.
         </div>
-        <div id="generation-ask-candidate" class="hidden">
+
+        <div id="generation-candidate" class="hidden">
           <div class="generation-heading">
             <div>
-              <div id="generation-ask-target" class="mono"></div>
-              <div id="generation-ask-consumer" class="dim"></div>
+              <div id="generation-target" class="mono"></div>
+              <div id="generation-description" class="dim"></div>
             </div>
-            <span id="generation-ask-status" class="generation-status"></span>
+            <span id="generation-status" class="generation-status"></span>
           </div>
-          <div id="generation-ask-question" class="generation-sentence"></div>
+          <div id="generation-sentence" class="generation-sentence"></div>
           <div class="generation-actions">
-            <button id="generation-ask-reading">Inspect scenario in Reading</button>
-            <span id="generation-ask-meta" class="dim mono"></span>
+            <button type="button" id="generation-reading">Inspect in Analyze</button>
+            <span id="generation-meta" class="dim mono"></span>
           </div>
-          <div id="generation-ask-source"></div>
-          <div class="ask-generation-results">
+          <div id="generation-mode-note" class="generation-mode-note hidden"></div>
+          <div id="generation-probe" class="generation-probe hidden"></div>
+
+          <section class="generation-premise-inspector">
+            <div class="generation-premise-heading">
+              <div id="generation-premise-title" class="pane-title">Why the target premise matched</div>
+              <div id="generation-premise-summary" class="dim mono"></div>
+            </div>
+            <div id="generation-premise-list"></div>
+          </section>
+
+          <section id="generation-minimal-pair" class="generation-minimal-pair hidden">
+            <div class="generation-premise-heading">
+              <div class="pane-title">Single-slot minimal pair</div>
+              <div id="generation-minimal-pair-summary" class="dim mono"></div>
+            </div>
+            <div id="generation-minimal-pair-grid"></div>
+          </section>
+
+          <section id="generation-retest" class="generation-retest hidden">
+            <div class="generation-retest-heading">
+              <div class="pane-title">Pinned-sentence retest</div>
+              <div id="generation-retest-summary" class="dim mono"></div>
+            </div>
+            <div id="generation-retest-diff"></div>
+          </section>
+
+          <div class="generation-results">
             <section>
-              <div class="pane-title">Generated premise evidence</div>
-              <div id="generation-ask-premises"></div>
+              <div class="pane-title">Actual rule matches</div>
+              <div id="generation-matches"></div>
+            </section>
+            <section id="generation-safety-section" class="hidden">
+              <div class="pane-title">Safety interceptions</div>
+              <div id="generation-safety-interceptions"></div>
             </section>
             <section>
-              <div class="pane-title">Resolved query</div>
-              <code id="generation-ask-query"></code>
+              <div class="pane-title">Surviving facts</div>
+              <div id="generation-facts"></div>
             </section>
             <section>
-              <div class="pane-title">Ordinary solver result</div>
-              <div id="generation-ask-answer"></div>
+              <div class="pane-title">Collisions &amp; deficiencies</div>
+              <div id="generation-deficiencies"></div>
             </section>
           </div>
-          <div class="ask-generation-review">
+
+          <div class="generation-review">
             <div>
-              <div class="pane-title">Human ask review</div>
-              <div class="review-verdicts" id="generation-ask-verdicts">
-                <button data-verdict="valid">Valid</button>
-                <button data-verdict="invalid">Invalid</button>
-                <button data-verdict="unclear">Unclear</button>
+              <div id="generation-review-title" class="pane-title">Human review</div>
+              <div class="review-verdicts">
+                <button type="button" data-verdict="valid">Valid</button>
+                <button type="button" data-verdict="invalid">Invalid</button>
+                <button type="button" data-verdict="unclear">Unclear</button>
               </div>
             </div>
             <fieldset class="generation-defect-fieldset">
-              <legend class="pane-title">Question and scenario defects</legend>
-              <div id="generation-ask-defects" class="generation-defects"></div>
+              <legend class="pane-title">Defects</legend>
+              <div id="generation-defects" class="generation-defects"></div>
             </fieldset>
-            <div class="ask-review-dimensions">
+            <label>
+              <span class="pane-title">Attach defects to</span>
+              <select id="generation-attachment"></select>
+            </label>
+            <label>
+              <span class="pane-title">Note</span>
+              <textarea id="generation-note" maxlength="4000"
+                        placeholder="What premise or emitted fact appears correct or defective?"></textarea>
+            </label>
+            <div id="generation-premise-review-dimensions" class="ask-review-dimensions">
               <label>
                 <span class="pane-title">Interpretation</span>
-                <select id="generation-ask-interpretation-judgment">
+                <select id="generation-premise-interpretation-judgment">
                   <option value="not_reviewed">Not reviewed</option>
                   <option value="correct">Correct</option>
                   <option value="incorrect">Incorrect</option>
@@ -269,19 +345,18 @@
                 </select>
               </label>
               <label>
-                <span class="pane-title">Answer or decline</span>
-                <select id="generation-ask-result-judgment">
+                <span class="pane-title">Fact result</span>
+                <select id="generation-premise-result-judgment">
                   <option value="not_reviewed">Not reviewed</option>
-                  <option value="correct_answer">Correct answer</option>
-                  <option value="correct_decline">Correct decline</option>
-                  <option value="incorrect">Incorrect</option>
+                  <option value="correct_facts">Correct facts</option>
+                  <option value="incorrect">Incorrect facts</option>
                   <option value="unclear">Unclear</option>
                   <option value="not_applicable">Not applicable</option>
                 </select>
               </label>
               <label>
                 <span class="pane-title">Naturalness</span>
-                <select id="generation-ask-naturalness">
+                <select id="generation-premise-naturalness">
                   <option value="">Not rated</option>
                   <option value="preferred">Preferred</option>
                   <option value="acceptable">Acceptable</option>
@@ -289,165 +364,157 @@
                 </select>
               </label>
             </div>
-            <label>
-              <span class="pane-title">Note</span>
-              <textarea id="generation-ask-note" maxlength="4000"
-                        placeholder="What is correct or defective about the question, query, evidence, answer, or decline?"></textarea>
-            </label>
+            <div id="generation-sentence-review-fields" class="generation-sentence-review-fields hidden">
+              <label>
+                <span class="pane-title">Intended interpretation</span>
+                <textarea id="generation-interpretation" maxlength="4000"
+                          placeholder="In ordinary language, what does this sentence mean?"></textarea>
+              </label>
+              <label>
+                <span class="pane-title">Missing rule suggestion (optional)</span>
+                <textarea id="generation-rule-suggestion" maxlength="4000"
+                          placeholder="What sentence shape or premise rule should recognize it?"></textarea>
+              </label>
+            </div>
             <div class="generation-review-actions">
-              <button id="generation-ask-save-review" disabled>Record ask review</button>
-              <span id="generation-ask-review-result" class="dim"></span>
+              <button type="button" id="generation-form-hypotheses" disabled>Form hypotheses</button>
+              <button type="button" id="generation-save-review" disabled>Record review</button>
+              <span id="generation-review-result" class="dim"></span>
             </div>
           </div>
-        </div>
-      </section>
 
-      <div id="generation-empty" class="generation-empty">
-        Choose a supported rule or leave the selector on random, then generate one specimen.
+          <section id="generation-hypotheses" class="generation-hypotheses hidden">
+            <div class="generation-premise-heading">
+              <div class="pane-title">Advisory hypotheses</div>
+              <div id="generation-hypothesis-summary" class="dim"></div>
+            </div>
+            <div id="generation-hypothesis-list"></div>
+          </section>
+        </div>
       </div>
 
-      <div id="generation-candidate" class="hidden">
-        <div class="generation-heading">
-          <div>
-            <div id="generation-target" class="mono"></div>
-            <div id="generation-description" class="dim"></div>
-          </div>
-          <span id="generation-status" class="generation-status"></span>
-        </div>
-        <div id="generation-sentence" class="generation-sentence"></div>
-        <div class="generation-actions">
-          <button id="generation-reading">Inspect in Reading</button>
-          <span id="generation-meta" class="dim mono"></span>
-        </div>
-        <div id="generation-mode-note" class="generation-mode-note hidden"></div>
-        <div id="generation-probe" class="generation-probe hidden"></div>
-
-        <section class="generation-premise-inspector">
+      <div id="gen-panel-ask" class="gen-panel hidden">
+        <section class="ask-generation-workbench">
           <div class="generation-premise-heading">
-            <div id="generation-premise-title" class="pane-title">Why the target premise matched</div>
-            <div id="generation-premise-summary" class="dim mono"></div>
+            <div>
+              <div class="pane-title">Ask &amp; scenario generation</div>
+              <div class="dim">
+                Round-trip one declared question independently, with either no
+                evidence or the smallest generated evidence set the ordinary
+                solver can answer.
+              </div>
+            </div>
+            <div id="generation-ask-coverage" class="dim mono"></div>
           </div>
-          <div id="generation-premise-list"></div>
-        </section>
-
-        <section id="generation-minimal-pair"
-                 class="generation-minimal-pair hidden">
-          <div class="generation-premise-heading">
-            <div class="pane-title">Single-slot minimal pair</div>
-            <div id="generation-minimal-pair-summary" class="dim mono"></div>
+          <div class="ask-generation-controls">
+            <div>
+              <div class="pane-title">Target ask rule</div>
+              <select id="generation-ask" disabled><option value="">Loading ask rules…</option></select>
+              <div id="generation-ask-blocker" class="generation-blocker hidden"></div>
+            </div>
+            <label>
+              <span class="pane-title">Scenario</span>
+              <select id="generation-ask-mode">
+                <option value="ask_only">Ask only</option>
+                <option value="answerable">Smallest answerable</option>
+                <option value="validated_premises">Answerable from validated premises</option>
+                <option value="missing_evidence">Deliberately missing evidence</option>
+              </select>
+            </label>
+            <label>
+              <span class="pane-title">Seed</span>
+              <input id="generation-ask-seed" type="number" step="1">
+            </label>
+            <button type="button" id="generation-ask-next" class="primary" disabled>Generate ask</button>
           </div>
-          <div id="generation-minimal-pair-grid"></div>
-        </section>
-
-        <section id="generation-retest" class="generation-retest hidden">
-          <div class="generation-retest-heading">
-            <div class="pane-title">Pinned-sentence retest</div>
-            <div id="generation-retest-summary" class="dim mono"></div>
+          <div class="generation-mode-note">
+            Answerable search only combines generated, supported premise rules
+            and asks the normal solver whether they suffice. It has no benchmark
+            examples, gold answers, or consumer-specific sentence templates.
           </div>
-          <div id="generation-retest-diff"></div>
-        </section>
-
-        <div class="generation-results">
-          <section>
-            <div class="pane-title">Actual rule matches</div>
-            <div id="generation-matches"></div>
-          </section>
-          <section id="generation-safety-section" class="hidden">
-            <div class="pane-title">Safety interceptions</div>
-            <div id="generation-safety-interceptions"></div>
-          </section>
-          <section>
-            <div class="pane-title">Surviving facts</div>
-            <div id="generation-facts"></div>
-          </section>
-          <section>
-            <div class="pane-title">Collisions &amp; deficiencies</div>
-            <div id="generation-deficiencies"></div>
-          </section>
-        </div>
-
-        <div class="generation-review">
-          <div>
-            <div id="generation-review-title" class="pane-title">Human review</div>
-            <div class="review-verdicts">
-              <button data-verdict="valid">Valid</button>
-              <button data-verdict="invalid">Invalid</button>
-              <button data-verdict="unclear">Unclear</button>
+          <div id="generation-ask-candidate" class="hidden">
+            <div class="generation-heading">
+              <div>
+                <div id="generation-ask-target" class="mono"></div>
+                <div id="generation-ask-consumer" class="dim"></div>
+              </div>
+              <span id="generation-ask-status" class="generation-status"></span>
+            </div>
+            <div id="generation-ask-question" class="generation-sentence"></div>
+            <div class="generation-actions">
+              <button type="button" id="generation-ask-reading">Inspect scenario in Analyze</button>
+              <span id="generation-ask-meta" class="dim mono"></span>
+            </div>
+            <div id="generation-ask-source"></div>
+            <div class="ask-generation-results">
+              <section>
+                <div class="pane-title">Generated premise evidence</div>
+                <div id="generation-ask-premises"></div>
+              </section>
+              <section>
+                <div class="pane-title">Resolved query</div>
+                <code id="generation-ask-query"></code>
+              </section>
+              <section>
+                <div class="pane-title">Ordinary solver result</div>
+                <div id="generation-ask-answer"></div>
+              </section>
+            </div>
+            <div class="ask-generation-review">
+              <div>
+                <div class="pane-title">Human ask review</div>
+                <div class="review-verdicts" id="generation-ask-verdicts">
+                  <button type="button" data-verdict="valid">Valid</button>
+                  <button type="button" data-verdict="invalid">Invalid</button>
+                  <button type="button" data-verdict="unclear">Unclear</button>
+                </div>
+              </div>
+              <fieldset class="generation-defect-fieldset">
+                <legend class="pane-title">Question and scenario defects</legend>
+                <div id="generation-ask-defects" class="generation-defects"></div>
+              </fieldset>
+              <div class="ask-review-dimensions">
+                <label>
+                  <span class="pane-title">Interpretation</span>
+                  <select id="generation-ask-interpretation-judgment">
+                    <option value="not_reviewed">Not reviewed</option>
+                    <option value="correct">Correct</option>
+                    <option value="incorrect">Incorrect</option>
+                    <option value="unclear">Unclear</option>
+                  </select>
+                </label>
+                <label>
+                  <span class="pane-title">Answer or decline</span>
+                  <select id="generation-ask-result-judgment">
+                    <option value="not_reviewed">Not reviewed</option>
+                    <option value="correct_answer">Correct answer</option>
+                    <option value="correct_decline">Correct decline</option>
+                    <option value="incorrect">Incorrect</option>
+                    <option value="unclear">Unclear</option>
+                    <option value="not_applicable">Not applicable</option>
+                  </select>
+                </label>
+                <label>
+                  <span class="pane-title">Naturalness</span>
+                  <select id="generation-ask-naturalness">
+                    <option value="">Not rated</option>
+                    <option value="preferred">Preferred</option>
+                    <option value="acceptable">Acceptable</option>
+                    <option value="marginal">Marginal</option>
+                  </select>
+                </label>
+              </div>
+              <label>
+                <span class="pane-title">Note</span>
+                <textarea id="generation-ask-note" maxlength="4000"
+                          placeholder="What is correct or defective about the question, query, evidence, answer, or decline?"></textarea>
+              </label>
+              <div class="generation-review-actions">
+                <button type="button" id="generation-ask-save-review" disabled>Record ask review</button>
+                <span id="generation-ask-review-result" class="dim"></span>
+              </div>
             </div>
           </div>
-          <fieldset class="generation-defect-fieldset">
-            <legend class="pane-title">Defects</legend>
-            <div id="generation-defects" class="generation-defects"></div>
-          </fieldset>
-          <label>
-            <span class="pane-title">Attach defects to</span>
-            <select id="generation-attachment"></select>
-          </label>
-          <label>
-            <span class="pane-title">Note</span>
-            <textarea id="generation-note" maxlength="4000"
-                      placeholder="What premise or emitted fact appears correct or defective?"></textarea>
-          </label>
-          <div id="generation-premise-review-dimensions"
-               class="ask-review-dimensions">
-            <label>
-              <span class="pane-title">Interpretation</span>
-              <select id="generation-premise-interpretation-judgment">
-                <option value="not_reviewed">Not reviewed</option>
-                <option value="correct">Correct</option>
-                <option value="incorrect">Incorrect</option>
-                <option value="unclear">Unclear</option>
-              </select>
-            </label>
-            <label>
-              <span class="pane-title">Fact result</span>
-              <select id="generation-premise-result-judgment">
-                <option value="not_reviewed">Not reviewed</option>
-                <option value="correct_facts">Correct facts</option>
-                <option value="incorrect">Incorrect facts</option>
-                <option value="unclear">Unclear</option>
-                <option value="not_applicable">Not applicable</option>
-              </select>
-            </label>
-            <label>
-              <span class="pane-title">Naturalness</span>
-              <select id="generation-premise-naturalness">
-                <option value="">Not rated</option>
-                <option value="preferred">Preferred</option>
-                <option value="acceptable">Acceptable</option>
-                <option value="marginal">Marginal</option>
-              </select>
-            </label>
-          </div>
-          <div id="generation-sentence-review-fields"
-               class="generation-sentence-review-fields hidden">
-            <label>
-              <span class="pane-title">Intended interpretation</span>
-              <textarea id="generation-interpretation" maxlength="4000"
-                        placeholder="In ordinary language, what does this sentence mean?"></textarea>
-            </label>
-            <label>
-              <span class="pane-title">Missing rule suggestion (optional)</span>
-              <textarea id="generation-rule-suggestion" maxlength="4000"
-                        placeholder="What sentence shape or premise rule should recognize it?"></textarea>
-            </label>
-          </div>
-          <div class="generation-review-actions">
-            <button id="generation-form-hypotheses" disabled>
-              Form hypotheses
-            </button>
-            <button id="generation-save-review" disabled>Record review</button>
-            <span id="generation-review-result" class="dim"></span>
-          </div>
-        </div>
-
-        <section id="generation-hypotheses"
-                 class="generation-hypotheses hidden">
-          <div class="generation-premise-heading">
-            <div class="pane-title">Advisory hypotheses</div>
-            <div id="generation-hypothesis-summary" class="dim"></div>
-          </div>
-          <div id="generation-hypothesis-list"></div>
         </section>
       </div>
     </div>
@@ -467,19 +534,45 @@
 
     <!-- Structured proof metadata supplied by the answer consumer. Evidence
          cross-links to fact ids in the semantic field. -->
-    <div id="proof" class="hidden"></div>
+    <div id="proof" class="hidden">
+      <div class="proof-empty">Enter a problem above or select a curated example to inspect its deterministic derivation, semantic field, and deictic grounding.</div>
+    </div>
   </section>
 </main>
 
 <footer id="impact-bar">
-  <select id="impact-target" title="what to run against"></select>
+  <span class="impact-label">Regression Gate</span>
+  <select id="impact-target" title="Evaluation slice to run against"></select>
   <label id="spend-look" class="hidden" title="TEST is one-look and aggregate-only; every look is recorded in the ledger">
     <input type="checkbox" id="spend-look-cb"> spend the TEST look
   </label>
-  <button id="baseline-btn">Set baseline</button>
-  <button id="impact-btn" class="primary">Run impact</button>
-  <span id="impact-summary" class="dim">pick a target, set a baseline, then edit rules and re-run</span>
+  <button type="button" id="baseline-btn">Set baseline</button>
+  <button type="button" id="impact-btn" class="primary">Run impact</button>
+  <span id="impact-summary" class="dim">Pick a target, set a baseline, then edit rules and re-run</span>
 </footer>
+
+<dialog id="cmd-palette" class="designer-dialog" aria-label="Quick jump palette">
+  <div class="dialog-head">
+    <input id="palette-input" type="search" autocomplete="off" spellcheck="false"
+           placeholder="Jump to pack file, category, word, rule, or workspace…">
+    <button type="button" id="palette-close-btn" class="editor-mini-btn">Esc</button>
+  </div>
+  <div id="palette-results" role="listbox"></div>
+</dialog>
+
+<dialog id="export-modal" class="designer-dialog" aria-label="Export output">
+  <div class="dialog-head">
+    <span id="export-modal-title" class="pane-title" style="margin: 0;">Export</span>
+    <button type="button" id="export-close-btn" class="editor-mini-btn" style="margin-left: auto;">Close</button>
+  </div>
+  <div class="dialog-body">
+    <pre id="export-modal-code"></pre>
+    <div class="dialog-foot">
+      <button type="button" id="export-download-btn" class="hidden">Download file</button>
+      <button type="button" id="export-copy-btn" class="primary">Copy to clipboard</button>
+    </div>
+  </div>
+</dialog>
 
 <script src="/static/app.js"></script>
 <script src="/static/explore-graph.js"></script>

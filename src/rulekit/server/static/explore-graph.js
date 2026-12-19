@@ -46,13 +46,80 @@
   };
 
   const MARKERS = [
-    { id: "eg-arrow-accent", color: "#5aa9e6" },
-    { id: "eg-arrow-amber", color: "#e0b25e" },
-    { id: "eg-arrow-green", color: "#66c28f" },
-    { id: "eg-arrow-purple", color: "#a78bd6" },
-    { id: "eg-arrow-red", color: "#e0637a" },
-    { id: "eg-arrow-dim", color: "#7d8492" },
+    { id: "eg-arrow-accent", cssVar: "--accent", fallback: "#1d4e78" },
+    { id: "eg-arrow-amber", cssVar: "--amber", fallback: "#8f5b10" },
+    { id: "eg-arrow-green", cssVar: "--green", fallback: "#1f6845" },
+    { id: "eg-arrow-purple", cssVar: "--purple", fallback: "#5b3f8c" },
+    { id: "eg-arrow-red", cssVar: "--red", fallback: "#9b2c3d" },
+    { id: "eg-arrow-dim", cssVar: "--dim", fallback: "#69707d" },
   ];
+
+  function resolveCssColor(cssVar, fallback) {
+    try {
+      const val = getComputedStyle(document.documentElement).getPropertyValue(cssVar).trim();
+      if (val) return val;
+    } catch {}
+    return fallback;
+  }
+
+  function syncMarkerColors() {
+    if (!dom || !dom.svg) return;
+    for (const m of MARKERS) {
+      const path = dom.svg.querySelector(`#${m.id} path`);
+      if (path) path.setAttribute("fill", resolveCssColor(m.cssVar, m.fallback));
+    }
+  }
+
+  function exportStandaloneSvg() {
+    if (!dom || !dom.svg) return;
+    const clone = dom.svg.cloneNode(true);
+    clone.setAttribute("xmlns", SVG_NS);
+    const rect = dom.svg.getBoundingClientRect();
+    const w = Math.max(400, Math.round(rect.width || 900));
+    const h = Math.max(300, Math.round(rect.height || 520));
+    clone.setAttribute("width", String(w));
+    clone.setAttribute("height", String(h));
+    clone.setAttribute("viewBox", `0 0 ${w} ${h}`);
+
+    // Inline computed SVG styling so exported file renders identically outside the Designer
+    const origEls = dom.svg.querySelectorAll("*");
+    const cloneEls = clone.querySelectorAll("*");
+    const styleProps = [
+      "fill", "fill-opacity", "stroke", "stroke-width", "stroke-dasharray",
+      "stroke-linecap", "stroke-opacity", "opacity", "font-family",
+      "font-size", "font-weight", "text-anchor", "dominant-baseline",
+    ];
+    for (let i = 0; i < origEls.length && i < cloneEls.length; i++) {
+      const cs = getComputedStyle(origEls[i]);
+      for (const prop of styleProps) {
+        const val = cs.getPropertyValue(prop);
+        if (val && val !== "none" && val !== "normal" && val !== "auto") {
+          cloneEls[i].style.setProperty(prop, val);
+        }
+      }
+      if (cs.getPropertyValue("fill") === "none") cloneEls[i].style.setProperty("fill", "none");
+      if (cs.getPropertyValue("stroke") === "none") cloneEls[i].style.setProperty("stroke", "none");
+    }
+
+    const bgRect = svgEl("rect", {
+      x: 0, y: 0, width: w, height: h,
+      fill: resolveCssColor("--bg", "#f7f5f0"),
+    });
+    const defsNode = clone.querySelector("defs");
+    if (defsNode && defsNode.nextSibling) clone.insertBefore(bgRect, defsNode.nextSibling);
+    else clone.prepend(bgRect);
+
+    const serialized = new XMLSerializer().serializeToString(clone);
+    const slug = (state?.root?.label || currentParams?.rootId || "ontology")
+      .toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-|-$/g, "");
+    window.RulekitExportModal?.open(
+      `Explore Graph — Standalone SVG (${document.documentElement.dataset.theme || "paper"} theme)`,
+      serialized,
+      `rulekit-graph-${slug || "ontology"}.svg`,
+    );
+  }
+
+  window.addEventListener("rulekit:themechange", syncMarkerColors);
 
   let helpers = null;
   let host = null;
@@ -301,7 +368,9 @@
       if (currentParams) fetchRoot(currentParams, { pushHistory: false });
     });
     resetBtn.title = "Reset expansions, hidden nodes, and layout";
-    camera.append(zoomOutBtn, fitBtn, zoomInBtn, resetBtn);
+    const exportSvgBtn = btn("Export SVG", () => exportStandaloneSvg());
+    exportSvgBtn.title = "Export current graph as a standalone theme-matched SVG";
+    camera.append(zoomOutBtn, fitBtn, zoomInBtn, resetBtn, exportSvgBtn);
     row3.append(backBtn, fwdBtn, crumbs, camera);
 
     toolbar.append(row1, row2, row3);
@@ -327,7 +396,7 @@
         markerHeight: "7",
         orient: "auto-start-reverse",
       });
-      marker.append(svgEl("path", { d: "M 0 1 L 9 4 L 0 7 z", fill: m.color }));
+      marker.append(svgEl("path", { d: "M 0 1 L 9 4 L 0 7 z", fill: resolveCssColor(m.cssVar, m.fallback) }));
       defs.append(marker);
     }
     svg.append(defs);

@@ -181,7 +181,8 @@ def test_api_editor_inspect_route_and_ui_assets_asgi():
     assert "explicit_frame_only" in data["primary"]["flags"]
     assert data["primary"]["selectional_roles"]["theme"] == "monetary_amount_measure"
 
-    # Designer shell includes docked Context Strip, jump history buttons, and editor-help.js
+    # Designer shell includes docked Context Strip, jump history buttons,
+    # 4-workspace navigation, Paper/Dark theme toggle, Quick Jump, and Export modals
     idx_status, idx_body = asyncio.run(get_raw("/"))
     assert idx_status == 200
     html = idx_body.decode()
@@ -191,8 +192,30 @@ def test_api_editor_inspect_route_and_ui_assets_asgi():
         'id="editor-fwd-btn"',
         'id="editor-help-toggle"',
         '/static/editor-help.js',
+        'id="ws-analyze-btn"',
+        'id="palette-btn"',
+        'id="sidebar-toggle"',
+        'id="theme-paper"',
+        'id="theme-dark"',
+        'id="density-select"',
+        'id="file-tree-filter"',
+        'id="pipeline-stepper"',
+        'id="analyze-subtabs"',
+        'id="gen-tab-premise"',
+        'id="gen-tab-ask"',
+        'id="cmd-palette"',
+        'id="export-modal"',
+        'id="export-latex-btn"',
+        'id="export-md-btn"',
     ):
         assert needle in html
+
+    css_status, css_body = asyncio.run(get_raw("/static/style.css"))
+    assert css_status == 200
+    css = css_body.decode()
+    assert 'html[data-theme="paper"]' in css
+    assert 'html[data-theme="dark"]' in css
+    assert 'html[data-density="presentation"]' in css
 
     js_status, js_body = asyncio.run(get_raw("/static/editor-help.js"))
     assert js_status == 200

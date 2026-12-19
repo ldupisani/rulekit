@@ -18,6 +18,14 @@ const state = {
   savedDocContent: null,
   editorBackStack: [],
   editorForwardStack: [],
+  projectName: "",
+  projectFingerprint: "",
+  projectDocs: [],
+  projectRules: [],
+  projectAsks: [],
+  lastAnalyzeView: "reading",
+  generateTab: "premise",
+  sidebarOpen: false,
   interpretation: null, // explicitly confirmed query reading
   generationRules: [],
   generationAsks: [],
@@ -198,22 +206,75 @@ function setStatus(text, cls) {
 
 /* ---------- project / file tree ---------- */
 
+function docRoleLabel(name) {
+  const n = (name || "").toLowerCase();
+  if (n.startsWith("rules/") || n.includes("/rules/")) return "Rules";
+  if (n.startsWith("categories/") || n.includes("/categories/")) return "Categories";
+  if (n.startsWith("lexicon/") || n.includes("/lexicon/")) return "Lexicon";
+  if (n.startsWith("synth/") || n.includes("/synth/")) return "Synth";
+  if (n.includes("conversion")) return "Units";
+  if (n.includes("obligation")) return "Obligations";
+  if (n.includes("number")) return "Numbers";
+  if (n.includes("guard")) return "Guards";
+  if (n.includes("reference")) return "Reference";
+  if (n.includes("formula") || n.includes("geometry") || n.includes("element") || n.includes("calendar")) return "Domain";
+  if (n.includes("quarantine")) return "Quarantine";
+  return "Pack";
+}
+
+function renderFileTree(filterText = "") {
+  const tree = $("file-tree");
+  if (!tree) return;
+  tree.replaceChildren();
+  const q = filterText.trim().toLowerCase();
+  const byPack = new Map();
+  for (const doc of state.projectDocs) {
+    if (!byPack.has(doc.pack)) byPack.set(doc.pack, []);
+    byPack.get(doc.pack).push(doc);
+  }
+  for (const [pack, docs] of byPack.entries()) {
+    const visibleDocs = q
+      ? docs.filter((d) =>
+          d.name.toLowerCase().includes(q) ||
+          d.pack.toLowerCase().includes(q) ||
+          docRoleLabel(d.name).toLowerCase().includes(q))
+      : docs;
+    if (q && !visibleDocs.length) continue;
+    const group = el("details", "pack-group");
+    group.open = Boolean(q) || byPack.size <= 3 || docs.some((d) => d.path === state.currentDoc);
+    const sum = el("summary", "", `${pack} (${visibleDocs.length})`);
+    group.append(sum);
+    const list = el("div", "pack-group-files");
+    for (const doc of visibleDocs) {
+      const f = el("div", `file${doc.path === state.currentDoc ? " active" : ""}`);
+      f.dataset.path = doc.path;
+      f.title = `${doc.pack}/${doc.name}`;
+      f.append(
+        el("span", "file-name", doc.name),
+        el("span", "file-role", docRoleLabel(doc.name)),
+      );
+      f.onclick = () => openDoc(doc.path, f);
+      list.append(f);
+    }
+    group.append(list);
+    tree.append(group);
+  }
+}
+
+function updateUnsavedIndicator() {
+  const dot = $("editor-unsaved-dot");
+  if (dot) dot.classList.toggle("hidden", !editorHasUnsavedChanges());
+}
+
 function renderProjectDocuments(p) {
+  state.projectName = p.name || "";
+  state.projectFingerprint = p.fingerprint || "";
+  state.projectDocs = p.docs || [];
+  state.projectRules = p.rules || [];
+  state.projectAsks = p.asks || [];
   $("project-name").textContent = p.name;
   $("fingerprint").textContent = p.fingerprint;
-  const tree = $("file-tree");
-  tree.replaceChildren();
-  let pack = null;
-  for (const doc of p.docs) {
-    if (doc.pack !== pack) {
-      pack = doc.pack;
-      tree.append(el("div", "pack", pack));
-    }
-    const f = el("div", "file", doc.name);
-    f.dataset.path = doc.path;
-    f.onclick = () => openDoc(doc.path, f);
-    tree.append(f);
-  }
+  renderFileTree($("file-tree-filter")?.value || "");
   state.currentDoc = null;
   state.savedDocContent = null;
   $("editor").value = "";
@@ -225,6 +286,7 @@ function renderProjectDocuments(p) {
   window.RulekitEditorHelp?.onRegistryReloaded(p.fingerprint);
   updateSaveRetestState();
   updateEditorHistoryButtons();
+  updateUnsavedIndicator();
 }
 
 async function loadProject() {
@@ -323,6 +385,11 @@ async function openDoc(path, node, { skipUnsavedConfirm = false } = {}) {
   window.RulekitEditorHelp?.onDocOpened(path, doc.content);
   updateSaveRetestState();
   updateEditorHistoryButtons();
+  updateUnsavedIndicator();
+  if (node) {
+    const parentDetails = node.closest("details");
+    if (parentDetails) parentDetails.open = true;
+  }
   return true;
 }
 
@@ -354,7 +421,9 @@ async function saveCurrentDoc({ rerunTrace = true } = {}) {
   out.textContent = "✓ compiled";
   out.style.color = "var(--green)";
   state.savedDocContent = $("editor").value;
+  state.projectFingerprint = res.fingerprint;
   $("fingerprint").textContent = res.fingerprint;
+  updateUnsavedIndicator();
   window.RulekitExplore?.reload();
   window.RulekitEditorHelp?.onRegistryReloaded(res.fingerprint);
   for (const f of res.lint) {
@@ -410,6 +479,7 @@ async function runTrace(interpretation = null) {
     s.decisions.map((d) => ({ ...d, sentence: s.index, is_question: s.is_question }))
   );
   state.cursor = state.decisions.length - 1;
+  renderPipelineStepper(t);
   renderAnswer(t);
   renderClarification(t);
   renderSentences(t);
@@ -426,6 +496,91 @@ async function runTrace(interpretation = null) {
     (declines ? ` · ${declines} deictic decline(s)` : ""),
     "ok",
   );
+}
+
+function renderPipelineStepper(t) {
+  const bar = $("pipeline-stepper");
+  if (!bar) return;
+  bar.replaceChildren();
+  bar.classList.remove("hidden");
+
+  let totalTokens = 0;
+  let unknownTokens = 0;
+  let totalObs = 0;
+  let metObs = 0;
+  for (const s of t.sentences || []) {
+    for (const u of s.units || []) {
+      if ((u.senses || []).includes("punct")) continue;
+      totalTokens++;
+      if (u.unknown) unknownTokens++;
+      for (const ob of u.obligations || []) {
+        totalObs++;
+        if (ob.met) metObs++;
+      }
+    }
+  }
+  const unmetObs = totalObs - metObs;
+  const ruleMatches = (state.decisions || []).filter((d) =>
+    String(d.kind || "").includes("rule") || String(d.kind || "").includes("pattern")
+  ).length;
+  const factCount = (t.facts || []).length;
+  const collisionCount = (t.collisions || []).length;
+  const gapCount = (t.gaps || []).length + (t.deficiencies || []).length;
+  const ans = t.answer || {};
+  const clarPending = Boolean(ans.clarification && !ans.clarification.selected);
+  const verdictState = clarPending
+    ? "warn"
+    : ans.kind === "decline" || (ans.kind === "verdict" && ans.value === "undetermined")
+      ? "warn"
+      : "ok";
+  const verdictText = clarPending
+    ? "Needs clarification"
+    : ans.kind === "decline"
+      ? "Safe decline"
+      : `${formatAnswerValue(ans, t.ask?.query?.measure_surface)}`;
+
+  const stages = [
+    {
+      label: "1. Lexical Analysis",
+      meta: `${totalTokens} tokens · ${unknownTokens} unknown`,
+      cls: unknownTokens > 0 ? "warn" : "ok",
+      target: "reading",
+    },
+    {
+      label: "2. Obligations",
+      meta: totalObs ? `${metObs}/${totalObs} met` : "0 required",
+      cls: unmetObs > 0 ? "warn" : "ok",
+      target: "reading",
+    },
+    {
+      label: "3. Rule Matching",
+      meta: `${ruleMatches || state.decisions.length} decisions · ${t.rounds || 1} rd`,
+      cls: gapCount > 0 ? "warn" : "ok",
+      target: "reading",
+    },
+    {
+      label: "4. Fact Store",
+      meta: `${factCount} fact${factCount === 1 ? "" : "s"}${collisionCount ? ` · ${collisionCount} collision` : ""}`,
+      cls: collisionCount > 0 ? "err" : "ok",
+      target: "semantic",
+    },
+    {
+      label: "5. Verdict",
+      meta: verdictText,
+      cls: verdictState,
+      target: "proof",
+    },
+  ];
+
+  for (const st of stages) {
+    const btn = el("button", `pipe-stage ${st.cls}`);
+    btn.type = "button";
+    const head = el("div", "pipe-stage-head");
+    head.append(el("span", "pipe-dot"), el("span", "", st.label));
+    btn.append(head, el("div", "pipe-stage-meta", st.meta));
+    btn.onclick = () => setView(st.target);
+    bar.append(btn);
+  }
 }
 
 function renderAnswer(t) {
@@ -600,6 +755,7 @@ function renderSentences(t) {
   box.replaceChildren();
   for (const s of t.sentences) {
     const card = el("div", "sentence");
+    card.dataset.sentenceIndex = String(s.index);
     const label = el("div", "label");
     label.append(
       s.is_question ? el("span", "q", "question · ") : el("span", "", `sentence ${s.index} · `),
@@ -614,6 +770,22 @@ function renderSentences(t) {
       if (u.unknown) chip.classList.add("unknown");
       if (u.ambiguous) chip.classList.add("ambiguous");
       if (u.pattern_consumed) chip.classList.add("consumed");
+      if (!u.senses.includes("punct")) {
+        const highlightMatches = (on) => {
+          state.decisions.forEach((d, idx) => {
+            if (d.sentence === s.index && d.target === u.uid) {
+              document.querySelector(`.decision[data-index="${idx}"]`)?.classList.toggle("dec-hl", on);
+            }
+          });
+        };
+        chip.addEventListener("mouseenter", () => highlightMatches(true));
+        chip.addEventListener("mouseleave", () => highlightMatches(false));
+        chip.addEventListener("click", (ev) => {
+          if (ev.target.closest("details")) return;
+          const idx = state.decisions.findIndex((d) => d.sentence === s.index && d.target === u.uid);
+          if (idx >= 0) selectDecision(idx, true);
+        });
+      }
       chip.append(el("div", "", u.surface));
       const badges = el("div", "badges");
       for (const sense of u.senses.slice(0, 3)) {
@@ -776,6 +948,7 @@ async function promoteReadingSentence(sentence, ruleId, button) {
       updateGenerationRuleState();
     }
     renderGenerationCandidate(candidate);
+    setGenerateTab("premise");
     setView("generate");
     const source = reviewSource({
       target_rule: candidate.target_rule,
@@ -878,6 +1051,14 @@ function renderFacts(t) {
   $("fact-count").textContent = `(${t.facts.length})`;
   for (const f of t.facts) {
     const card = el("div", "fact");
+    if (f.sentence !== undefined && f.sentence !== null) {
+      card.addEventListener("mouseenter", () => {
+        document.querySelector(`.sentence[data-sentence-index="${f.sentence}"]`)?.classList.add("sent-hl");
+      });
+      card.addEventListener("mouseleave", () => {
+        document.querySelector(`.sentence[data-sentence-index="${f.sentence}"]`)?.classList.remove("sent-hl");
+      });
+    }
     const header = el("div", "reading-fact-head");
     const source = el("span", "src");
     source.append(el("span", "", `${f.source} · s${f.sentence}`));
@@ -889,7 +1070,10 @@ function renderFacts(t) {
       header,
       el("span", "reading-fact-fields", Object.entries(f.fields)
         .filter(([k]) => k !== "polarity" || f.fields[k] !== true)
-        .map(([k, v]) => `${k}=${f.exact_fields?.[k] || v}`).join("  ")),
+        .map(([k, v]) => {
+          const val = f.exact_fields?.[k] ?? v;
+          return `${k}=${val && typeof val === "object" ? JSON.stringify(val) : val}`;
+        }).join("  ")),
     );
     appendElapsedTime(card, f);
     box.append(card);
@@ -921,7 +1105,7 @@ function renderGaps(t) {
 function semanticFields(fields) {
   return Object.entries(fields || {})
     .filter(([k, v]) => !(k === "polarity" && v === true))
-    .map(([k, v]) => `${k}=${v}`)
+    .map(([k, v]) => `${k}=${v && typeof v === "object" ? JSON.stringify(v) : v}`)
     .join("  ");
 }
 
@@ -1081,6 +1265,27 @@ function renderProof(t) {
       "proof-empty",
       `No structured proof is available for this consumer. ${t.answer.reason}`,
     ));
+    if ((t.facts || []).length) {
+      const card = el("section", "proof-summary-card");
+      card.append(el("div", "pane-title", "Fact derivation summary"));
+      const list = el("ol", "proof-derivation-list");
+      t.facts.forEach((f, idx) => {
+        const li = el("li", "proof-derivation-item");
+        const head = el("div", "reading-fact-head");
+        head.append(
+          el("span", "mono", `P${idx + 1} · ${f.type}`),
+          el("span", "dim mono", `${f.source} · s${f.sentence}`),
+        );
+        const fields = Object.entries(f.fields || {})
+          .filter(([k]) => k !== "polarity" || f.fields[k] !== true)
+          .map(([k, v]) => `${k}=${f.exact_fields?.[k] || v}`).join("  ");
+        li.append(head, el("div", "mono", fields));
+        if (f.source_ref) li.append(generationSourceControl(f.source_ref, "Open rule YAML"));
+        list.append(li);
+      });
+      card.append(list);
+      box.append(card);
+    }
     return;
   }
   if (!proof.steps.length) {
@@ -1257,6 +1462,13 @@ function renderField(t) {
   if (!d) return;
   const f = d.field;
 
+  const note = el("details", "academic-note");
+  note.append(
+    el("summary", "", "Why are degenerate deictic axes shown without coordinates?"),
+    el("p", "", "Rulekit's epistemic honesty rule renders ungrounded axes as absences rather than plotting synthetic coordinates. Only explicitly declared temporal or discourse relations appear on an ordered track."),
+  );
+  box.append(note);
+
   const sources = new Map();
   const spineWrap = el("div", "axis");
   spineWrap.append(el("div", "axis-name", "NARRATIVE"));
@@ -1405,17 +1617,70 @@ function renderField(t) {
   box.append(res);
 }
 
+const ANALYZE_VIEWS = new Set(["reading", "proof", "semantic", "field"]);
+
 function setView(which) {
   for (const view of ["reading", "generate", "reviews", "explore", "semantic", "field", "proof"]) {
-    $(view).classList.toggle("hidden", which !== view);
-    $(`view-${view}`).classList.toggle("on", which === view);
+    $(view)?.classList.toggle("hidden", which !== view);
+    $(`view-${view}`)?.classList.toggle("on", which === view);
   }
+  const isAnalyze = ANALYZE_VIEWS.has(which);
+  if (isAnalyze) state.lastAnalyzeView = which;
+  $("ws-analyze-btn")?.classList.toggle("on", isAnalyze);
   document.body.classList.toggle("generate-mode", which === "generate");
   document.body.classList.toggle("reviews-mode", which === "reviews");
   document.body.classList.toggle("explore-mode", which === "explore");
   if (which === "explore") window.RulekitExplore?.activate();
   if (which === "reviews") loadReviews();
   if (which === "generate") loadGenerationPane();
+}
+
+function setGenerateTab(tab) {
+  const next = tab === "ask" ? "ask" : "premise";
+  state.generateTab = next;
+  $("gen-tab-premise")?.classList.toggle("on", next === "premise");
+  $("gen-tab-premise")?.setAttribute("aria-selected", String(next === "premise"));
+  $("gen-tab-ask")?.classList.toggle("on", next === "ask");
+  $("gen-tab-ask")?.setAttribute("aria-selected", String(next === "ask"));
+  $("gen-panel-premise")?.classList.toggle("hidden", next !== "premise");
+  $("gen-panel-ask")?.classList.toggle("hidden", next !== "ask");
+}
+
+function setTheme(theme, { persist = true } = {}) {
+  const next = theme === "dark" ? "dark" : "paper";
+  document.documentElement.dataset.theme = next;
+  if (persist) {
+    try { localStorage.setItem("rulekit.ui.theme", next); } catch {}
+  }
+  $("theme-paper")?.classList.toggle("on", next === "paper");
+  $("theme-paper")?.setAttribute("aria-pressed", String(next === "paper"));
+  $("theme-dark")?.classList.toggle("on", next === "dark");
+  $("theme-dark")?.setAttribute("aria-pressed", String(next === "dark"));
+  window.dispatchEvent(new CustomEvent("rulekit:themechange", { detail: { theme: next } }));
+}
+
+function setDensity(density, { persist = true } = {}) {
+  const next = ["compact", "standard", "presentation"].includes(density) ? density : "standard";
+  document.documentElement.dataset.density = next;
+  if (persist) {
+    try { localStorage.setItem("rulekit.ui.density", next); } catch {}
+  }
+  const sel = $("density-select");
+  if (sel && sel.value !== next) sel.value = next;
+}
+
+function setSidebarOpen(open, { persist = true } = {}) {
+  state.sidebarOpen = Boolean(open);
+  document.body.classList.toggle("editor-collapsed", !state.sidebarOpen);
+  const btn = $("sidebar-toggle");
+  if (btn) {
+    btn.classList.toggle("on", state.sidebarOpen);
+    btn.setAttribute("aria-pressed", String(state.sidebarOpen));
+  }
+  if (persist) {
+    try { localStorage.setItem("rulekit.ui.editorOpen", String(state.sidebarOpen)); } catch {}
+  }
+  if (state.sidebarOpen) window.RulekitEditor?.refresh();
 }
 
 /* ---------- review history ----------
@@ -2984,14 +3249,27 @@ function generationFactCard(fact, index) {
 }
 
 function editableSourceNode(source) {
-  return Array.from(document.querySelectorAll("#file-tree .file"))
+  if (!source || !source.path) return null;
+  const domNode = Array.from(document.querySelectorAll("#file-tree .file"))
     .find((node) => node.dataset.path === source.path);
+  if (domNode) return domNode;
+  return state.projectDocs.some((d) => d.path === source.path) ? { dataset: { path: source.path }, _virtual: true } : null;
 }
 
 async function navigateToEditorSource(source, { pushHistory = true } = {}) {
   if (!source || !source.path) return false;
-  const node = editableSourceNode(source);
+  let node = editableSourceNode(source);
   if (!node) return false;
+  if (node._virtual) {
+    const filter = $("file-tree-filter");
+    if (filter && filter.value) {
+      filter.value = "";
+      renderFileTree("");
+    }
+    node = Array.from(document.querySelectorAll("#file-tree .file"))
+      .find((n) => n.dataset.path === source.path) || null;
+  }
+  setSidebarOpen(true);
   const targetLine = source.line || 1;
   const prevLoc = state.currentDoc ? { path: state.currentDoc, line: editorCurrentLine() } : null;
   const sameDoc = source.path === state.currentDoc;
@@ -3034,6 +3312,7 @@ async function editorHistoryForward() {
 }
 
 async function openRuleInGenerate(ruleId, ruleKind) {
+  setGenerateTab(ruleKind === "ask" ? "ask" : "premise");
   setView("generate");
   const selectRule = () => {
     if (ruleKind === "ask") {
@@ -4127,14 +4406,255 @@ async function setBaseline() {
   setStatus(`baseline [${r.target}]: ${r.aggregates.correct}/${r.aggregates.items} correct`, "ok");
 }
 
+/* ---------- export modal (LaTeX / Markdown / SVG) ---------- */
+
+const exportModalState = { content: "", filename: null };
+
+function openExportModal(title, content, filename = null) {
+  const dlg = $("export-modal");
+  if (!dlg) return;
+  exportModalState.content = content || "";
+  exportModalState.filename = filename;
+  $("export-modal-title").textContent = title;
+  $("export-modal-code").textContent = exportModalState.content;
+  const dlBtn = $("export-download-btn");
+  if (dlBtn) dlBtn.classList.toggle("hidden", !filename);
+  const copyBtn = $("export-copy-btn");
+  if (copyBtn) copyBtn.textContent = "Copy to clipboard";
+  if (typeof dlg.showModal === "function") dlg.showModal();
+  else dlg.setAttribute("open", "");
+}
+
+window.RulekitExportModal = { open: openExportModal };
+
+function formatTraceExport(kind) {
+  const t = state.trace;
+  if (!t) {
+    setStatus("Run Read on a problem first before exporting.", "err");
+    return null;
+  }
+  const inputText = (t.sentences || []).map((s) => s.text).join(" ");
+  const ans = t.answer || {};
+  const val = ans.kind === "decline"
+    ? "Declined"
+    : formatAnswerValue(ans, t.ask?.query?.measure_surface);
+  const proof = t.semantic?.proof;
+  const stamp = `${state.projectName || "rulekit"} · ${state.projectFingerprint || ""}`.trim();
+
+  if (kind === "latex") {
+    const esc = (s) => String(s || "").replace(/[\\_{}&%$#]/g, (ch) => `\\${ch}`);
+    const rows = [];
+    if (proof && proof.steps && proof.steps.length) {
+      proof.steps.forEach((step, idx) => {
+        const conc = `${step.conclusion?.kind || ""}(${semanticFields(step.conclusion?.fields)})`;
+        rows.push(`  \\text{Step ${idx + 1}} &: && \\texttt{${esc(conc)}} && \\text{(${esc(step.rule)})}`);
+      });
+    } else {
+      (t.facts || []).forEach((f, idx) => {
+        const flds = Object.entries(f.fields || {})
+          .filter(([k]) => k !== "polarity" || f.fields[k] !== true)
+          .map(([k, v]) => `${k}=${f.exact_fields?.[k] || v}`).join(", ");
+        rows.push(`  \\text{P${idx + 1}} &: && \\texttt{${esc(f.type)}(${esc(flds)})} && \\text{(${esc(f.source)})}`);
+      });
+    }
+    rows.push(`  \\vdash\\ \\text{Verdict} &: && \\textbf{${esc(val)}} && \\text{(${esc(ans.reason || ans.kind)})}`);
+    return [
+      `% Rulekit Deterministic Derivation (${stamp})`,
+      `% Input: ${inputText}`,
+      "\\begin{align*}",
+      rows.join(" \\\\\n"),
+      "\\end{align*}",
+    ].join("\n");
+  }
+
+  const lines = [
+    `> ${inputText}`,
+    "",
+    `**Verdict:** ${val} (${ans.kind || "unknown"} — ${ans.reason || ""})`,
+    `**Registry:** \`${stamp}\``,
+    "",
+  ];
+  if (proof && proof.steps && proof.steps.length) {
+    lines.push("### Proof Steps");
+    proof.steps.forEach((step, idx) => {
+      const conc = `${step.conclusion?.kind || ""}(${semanticFields(step.conclusion?.fields)})`;
+      lines.push(`${idx + 1}. \`${conc}\` — \`${step.rule}\`${step.detail ? ` (${step.detail})` : ""}`);
+    });
+  } else if ((t.facts || []).length) {
+    lines.push("### Surviving Facts");
+    t.facts.forEach((f, idx) => {
+      const flds = Object.entries(f.fields || {})
+        .filter(([k]) => k !== "polarity" || f.fields[k] !== true)
+        .map(([k, v]) => `${k}=${f.exact_fields?.[k] || v}`).join(", ");
+      lines.push(`${idx + 1}. **P${idx + 1}** \`${f.type}(${flds})\` ← \`${f.source}\` (s${f.sentence})`);
+    });
+  }
+  return lines.join("\n");
+}
+
+/* ---------- Quick Jump Command Palette (Cmd/Ctrl+K) ---------- */
+
+let paletteItems = [];
+let paletteIndex = 0;
+let paletteTimer = null;
+let paletteReq = 0;
+
+function collectLocalPaletteItems(q) {
+  const needle = q.trim().toLowerCase();
+  const out = [];
+  const push = (item) => { if (out.length < 40) out.push(item); };
+
+  const views = [
+    { kind: "View", label: "Analyze · Proof & Summary", detail: "Formal derivation and verdict", action: () => setView("proof") },
+    { kind: "View", label: "Analyze · Reading Trace", detail: "Decision stepper, facts, and obligations", action: () => setView("reading") },
+    { kind: "View", label: "Analyze · Semantic Field", detail: "FactStore epistemic roles", action: () => setView("semantic") },
+    { kind: "View", label: "Analyze · Deictic Field", detail: "Deictic axes and arbitration", action: () => setView("field") },
+    { kind: "View", label: "Explore · Grammar & Graph", detail: "Categories, word uses, rules, SVG graph", action: () => setView("explore") },
+    { kind: "View", label: "Generate · Premise Specimens", detail: "Synthesize and review premise rules", action: () => { setGenerateTab("premise"); setView("generate"); } },
+    { kind: "View", label: "Generate · Ask Scenarios", detail: "Synthesize and review ask rules", action: () => { setGenerateTab("ask"); setView("generate"); } },
+    { kind: "View", label: "Reviews & Impact", detail: "Human review ledger & regression gate", action: () => setView("reviews") },
+  ];
+  for (const v of views) {
+    if (!needle || v.label.toLowerCase().includes(needle) || v.detail.toLowerCase().includes(needle)) push(v);
+  }
+
+  for (const doc of state.projectDocs) {
+    const label = `${doc.pack}/${doc.name}`;
+    if (!needle || label.toLowerCase().includes(needle)) {
+      push({
+        kind: "File",
+        kindCls: "kind-file",
+        label,
+        detail: docRoleLabel(doc.name),
+        action: () => navigateToEditorSource({ path: doc.path, line: 1 }),
+      });
+    }
+  }
+
+  if (needle) {
+    for (const id of state.projectRules) {
+      if (id.toLowerCase().includes(needle)) {
+        push({
+          kind: "Rule",
+          kindCls: "kind-rule",
+          label: id,
+          detail: "Explore rule in Graph",
+          action: () => window.RulekitEditorBridge.openExplore("rule", id),
+        });
+      }
+    }
+    for (const id of state.projectAsks) {
+      if (id.toLowerCase().includes(needle)) {
+        push({
+          kind: "Ask",
+          kindCls: "kind-rule",
+          label: id,
+          detail: "Explore ask rule",
+          action: () => window.RulekitEditorBridge.openExplore("rule", id),
+        });
+      }
+    }
+  }
+  return out;
+}
+
+function renderPaletteList(items) {
+  paletteItems = items;
+  if (paletteIndex >= paletteItems.length) paletteIndex = 0;
+  const host = $("palette-results");
+  if (!host) return;
+  host.replaceChildren();
+  if (!paletteItems.length) {
+    host.append(el("div", "dim", "No matching pack files, symbols, or views."));
+    return;
+  }
+  paletteItems.forEach((it, idx) => {
+    const btn = el("button", `palette-item${idx === paletteIndex ? " active" : ""}`);
+    btn.type = "button";
+    btn.setAttribute("role", "option");
+    const left = el("span", "palette-item-left");
+    left.append(
+      el("span", `palette-kind ${it.kindCls || ""}`, it.kind),
+      el("span", "palette-label", it.label),
+    );
+    btn.append(left, el("span", "palette-detail", it.detail || ""));
+    btn.onclick = () => {
+      $("cmd-palette")?.close();
+      it.action();
+    };
+    host.append(btn);
+  });
+}
+
+function updatePalette(query) {
+  const local = collectLocalPaletteItems(query);
+  paletteIndex = 0;
+  renderPaletteList(local);
+
+  clearTimeout(paletteTimer);
+  const q = query.trim();
+  if (q.length < 2) return;
+  const reqId = ++paletteReq;
+  paletteTimer = setTimeout(async () => {
+    try {
+      const [catRes, wordRes] = await Promise.all([
+        api("GET", `/api/explore/search?mode=category&q=${encodeURIComponent(q)}&limit=8`),
+        api("GET", `/api/explore/search?mode=word&q=${encodeURIComponent(q)}&limit=8`),
+      ]);
+      if (reqId !== paletteReq) return;
+      const remote = [];
+      for (const c of catRes.suggestions || []) {
+        remote.push({
+          kind: "Category",
+          label: c,
+          detail: "Explore category",
+          action: () => window.RulekitEditorBridge.openExplore("category", c),
+        });
+      }
+      for (const w of wordRes.suggestions || []) {
+        remote.push({
+          kind: "Word",
+          kindCls: "kind-word",
+          label: w,
+          detail: "Explore word uses",
+          action: () => window.RulekitEditorBridge.openExplore("word", w),
+        });
+      }
+      renderPaletteList([...remote, ...local].slice(0, 40));
+    } catch {}
+  }, 110);
+}
+
+function openCommandPalette() {
+  const dlg = $("cmd-palette");
+  const input = $("palette-input");
+  if (!dlg || !input) return;
+  input.value = "";
+  paletteIndex = 0;
+  updatePalette("");
+  if (typeof dlg.showModal === "function") dlg.showModal();
+  else dlg.setAttribute("open", "");
+  input.focus();
+}
+
 /* ---------- wiring ---------- */
 
 $("trace-btn").onclick = () => runTrace();
 $("trace-input").addEventListener("keydown", (e) => { if (e.key === "Enter") runTrace(); });
+document.querySelectorAll(".example-pill").forEach((btn) => {
+  btn.onclick = () => {
+    $("trace-input").value = btn.dataset.example || "";
+    runTrace();
+  };
+});
 $("save-btn").onclick = saveDoc;
 $("save-retest-btn").onclick = saveAndRetest;
 if ($("editor-back-btn")) $("editor-back-btn").onclick = editorHistoryBack;
 if ($("editor-fwd-btn")) $("editor-fwd-btn").onclick = editorHistoryForward;
+if ($("file-tree-filter")) {
+  $("file-tree-filter").addEventListener("input", (e) => renderFileTree(e.target.value));
+}
+$("editor").addEventListener("input", updateUnsavedIndicator);
 $("editor").addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key === "s") {
     e.preventDefault();
@@ -4144,6 +4664,8 @@ $("editor").addEventListener("keydown", (e) => {
 });
 $("impact-btn").onclick = runImpact;
 $("baseline-btn").onclick = setBaseline;
+
+if ($("ws-analyze-btn")) $("ws-analyze-btn").onclick = () => setView(state.lastAnalyzeView || "reading");
 $("view-reading").onclick = () => setView("reading");
 $("view-generate").onclick = () => setView("generate");
 $("view-reviews").onclick = () => setView("reviews");
@@ -4151,6 +4673,84 @@ $("view-explore").onclick = () => setView("explore");
 $("view-semantic").onclick = () => setView("semantic");
 $("view-field").onclick = () => setView("field");
 $("view-proof").onclick = () => setView("proof");
+
+if ($("gen-tab-premise")) $("gen-tab-premise").onclick = () => setGenerateTab("premise");
+if ($("gen-tab-ask")) $("gen-tab-ask").onclick = () => setGenerateTab("ask");
+
+if ($("theme-paper")) $("theme-paper").onclick = () => setTheme("paper");
+if ($("theme-dark")) $("theme-dark").onclick = () => setTheme("dark");
+if ($("density-select")) {
+  $("density-select").onchange = (e) => setDensity(e.target.value);
+}
+if ($("sidebar-toggle")) $("sidebar-toggle").onclick = () => setSidebarOpen(!state.sidebarOpen);
+if ($("sidebar-close-btn")) $("sidebar-close-btn").onclick = () => setSidebarOpen(false);
+
+if ($("export-latex-btn")) {
+  $("export-latex-btn").onclick = () => {
+    const out = formatTraceExport("latex");
+    if (out) openExportModal("Derivation Export — LaTeX", out, "rulekit-derivation.tex");
+  };
+}
+if ($("export-md-btn")) {
+  $("export-md-btn").onclick = () => {
+    const out = formatTraceExport("markdown");
+    if (out) openExportModal("Derivation Export — Markdown", out, "rulekit-derivation.md");
+  };
+}
+if ($("export-close-btn")) $("export-close-btn").onclick = () => $("export-modal")?.close();
+if ($("export-copy-btn")) {
+  $("export-copy-btn").onclick = async () => {
+    try { await navigator.clipboard.writeText(exportModalState.content); } catch {}
+    $("export-copy-btn").textContent = "Copied ✓";
+    setTimeout(() => { $("export-copy-btn").textContent = "Copy to clipboard"; }, 1200);
+  };
+}
+if ($("export-download-btn")) {
+  $("export-download-btn").onclick = () => {
+    if (!exportModalState.filename) return;
+    const mime = exportModalState.filename.endsWith(".svg") ? "image/svg+xml" : "text/plain;charset=utf-8";
+    const blob = new Blob([exportModalState.content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = exportModalState.filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+}
+
+if ($("palette-btn")) $("palette-btn").onclick = openCommandPalette;
+if ($("palette-close-btn")) $("palette-close-btn").onclick = () => $("cmd-palette")?.close();
+if ($("palette-input")) {
+  $("palette-input").addEventListener("input", (e) => updatePalette(e.target.value));
+  $("palette-input").addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (paletteItems.length) {
+        paletteIndex = (paletteIndex + 1) % paletteItems.length;
+        renderPaletteList(paletteItems);
+      }
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (paletteItems.length) {
+        paletteIndex = (paletteIndex - 1 + paletteItems.length) % paletteItems.length;
+        renderPaletteList(paletteItems);
+      }
+    } else if (e.key === "Enter" && paletteItems[paletteIndex]) {
+      e.preventDefault();
+      const act = paletteItems[paletteIndex].action;
+      $("cmd-palette")?.close();
+      act();
+    }
+  });
+}
+
+// Restore persisted theme, density, and sidebar state
+try {
+  setTheme(localStorage.getItem("rulekit.ui.theme") || "paper", { persist: false });
+  setDensity(localStorage.getItem("rulekit.ui.density") || "standard", { persist: false });
+  setSidebarOpen(localStorage.getItem("rulekit.ui.editorOpen") === "true", { persist: false });
+} catch {}
 $("generation-next").onclick = generateNext;
 $("generation-ask-next").onclick = generateAskScenario;
 $("generation-ask-reading").onclick = inspectAskGenerationReading;
@@ -4195,10 +4795,31 @@ document.querySelectorAll("#generation-ask-verdicts button").forEach((button) =>
 updateGenerationReviewState();
 updateAskGenerationReviewState();
 document.addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey) {
+    const k = e.key.toLowerCase();
+    if (k === "k") {
+      e.preventDefault();
+      openCommandPalette();
+      return;
+    }
+    if (k === "b") {
+      e.preventDefault();
+      setSidebarOpen(!state.sidebarOpen);
+      return;
+    }
+  }
   if (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT") return;
   if (e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); selectDecision(state.cursor + 1); }
   if (e.key === "ArrowUp" || e.key === "k") { e.preventDefault(); selectDecision(state.cursor - 1); }
 });
+for (const dlgId of ["cmd-palette", "export-modal"]) {
+  const dlg = $(dlgId);
+  if (dlg) {
+    dlg.addEventListener("click", (e) => {
+      if (e.target === dlg) dlg.close();
+    });
+  }
+}
 
 /* ---------- resizable sidebar ---------- */
 
