@@ -239,22 +239,62 @@ def test_nested_supply_units_support_recipient_capacity(reg):
     number(reg, supply().replace("3 boxes", "5 boxes"), 40)
 
 
-def test_exact_service_plan_can_supply_a_meal(reg):
-    capacity = "Each bottle of juice will hold enough juice for 3 people's meal. "
-    plan = (
-        "Selene decides to bring 3 boxes of juice, each of which holds 2 bottles of juice, "
-        "and this will be the exact amount she needs for everyone's meal. "
-    )
+def exact_service_plan(package="bottle", packages="bottles", *, plan=None):
+    capacity = f"Each {package} of juice will hold enough juice for 3 people's meal. "
+    if plan is None:
+        plan = (
+            f"Selene decides to bring 3 boxes of juice, each of which holds 2 {packages} of juice, "
+            "and this will be the exact amount she needs for everyone's meal. "
+        )
     question = "How many people is Selene serving with the meal?"
-    text = capacity + plan + question
+    return capacity + plan + question
+
+
+def test_exact_service_plan_can_supply_a_meal(reg):
+    text = exact_service_plan()
     number(reg, text, 18)
     cosmetics = text.replace("juice", "lip gloss").replace("meal", "makeup")
     number(reg, cosmetics.replace("serving", "painting"), 18)
     assert not solve(text.replace("serving", "painting"), reg).answer.committed
     assert not solve(text.replace("the meal?", "makeup?"), reg).answer.committed
     assert not solve(
-        capacity + supply().split("Each bottle")[0] + question, reg
+        exact_service_plan(plan=supply().split("Each bottle")[0]), reg
     ).answer.committed
+
+
+def limited_stock_plan(package="pouch", packages="pouches"):
+    return (
+        f"The only meal Selene has limited stock of is juice so she counts how many {packages} she needs. "
+        + exact_service_plan(package, packages)
+    )
+
+
+def test_counting_context_follows_the_package_in_the_supply_chain(reg):
+    text = limited_stock_plan()
+    number(reg, text, 18)
+    number(reg, text.replace("many pouches", "many boxes"), 18)
+    cosmetics = (
+        limited_stock_plan("tube", "tubes")
+        .replace("juice", "lip gloss").replace("meal", "makeup").replace("serving", "painting")
+    )
+    number(reg, cosmetics, 18)
+    # The application is a valid material in its own right, but the tubes
+    # here contain lip gloss. Finding both words in the plan is insufficient.
+    mismatched = solve(cosmetics.replace("is lip gloss so", "is makeup so"), reg)
+    assert not mismatched.answer.committed
+    assert "counted package" in mismatched.answer.reason
+
+
+@pytest.mark.parametrize("before,after", [
+    ("many pouches", "many jars"),
+    ("is juice so", "is water so"),
+    ("only meal Selene", "only meal Nora"),
+    ("only meal", "only makeup"),
+    ("she counts", "he counts"),
+    ("she counts", "she counted"),
+])
+def test_counting_context_cannot_reassign_participants_materials_or_package(reg, before, after):
+    assert not solve(limited_stock_plan().replace(before, after), reg).answer.committed
 
 
 @pytest.mark.parametrize(

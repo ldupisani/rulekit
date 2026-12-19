@@ -518,10 +518,12 @@ templates:
           bare: true
         - parameter: cadence
         - slot: per
+          number: singular
           cat: duration_measure
           uncounted: true
           bare: true
         - lit: over
+        - {lit: the, consume_skipped: true}
         - slot: span
           cat: duration_measure
           counted: true

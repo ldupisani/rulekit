@@ -21,6 +21,22 @@ PHRASES = ['as many', 'twice as many', 'half as many',
            '3 fewer than twice as many', '3 fewer than half as many']
 
 
+@pytest.mark.parametrize("seed", [1, 2, 7])
+def test_inventory_generator_uses_an_equative_and_a_local_standard(project, seed):
+    candidate = generate_candidate(
+        project, rule_id="arithmetic/relative-item-difference-and-multiple",
+        seed=seed, generation_mode="strict",
+    )
+    assert candidate.clean_reading and candidate.target_status == "matched"
+    assert not candidate.grammar_deficiencies
+    bindings = candidate.target_bindings
+    assert bindings["link"] == "as"
+    nouns = project.registry.plural_to_singular
+    assert nouns.get(bindings["second"], bindings["second"]) == nouns.get(
+        bindings["standard"], bindings["standard"]
+    )
+
+
 @pytest.mark.parametrize('phrase', PHRASES)
 @pytest.mark.parametrize('frame', [
     'The cottage deletes {phrase} cats as Nora.',

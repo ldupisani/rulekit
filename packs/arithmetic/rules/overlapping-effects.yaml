@@ -35,6 +35,7 @@ rules:
     - {slot: other_item, cat: treatment_target, uncounted: true, bare: true, number: plural}
     - {lit: ., consume_skipped: true}
   where:
+  - same_category_membership: {slots: [act, also_act], cat: past_tense_clause_verb}
   - number_compatible: [first, act]
   - number_compatible: [other, also_act]
   - verb_roles_compatible: {verb: act, roles: {theme: [item]}, frame_categories: [population_removal_action], require_declared_frame: false}

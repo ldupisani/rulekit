@@ -191,14 +191,6 @@ def consume(ctx):
         return fail(
             "the plan context, exact use and question must name the same application"
         )
-    resources = {r.attribute for r in links} | {r.acquisition for r in links}
-    if any(
-        r.kind == "unit-plan-context"
-        and r.attribute == "limited-resource"
-        and r.container not in resources
-        for r in rows
-    ):
-        return fail("the limited resource and quantity plan must agree")
     if objects and objects[0].attribute and objects[0].attribute != target[1]:
         return fail("the object assessment and requirement name different materials")
     if objects and ctx.query.get("scope"):
@@ -221,6 +213,16 @@ def consume(ctx):
                 r.per_member or 1,
             )
         )
+    # A stock count identifies one endpoint. Joining a package on one link
+    # to a material on another would invent a packaging relationship.
+    endpoints = {endpoint for dest, src, _, _ in ratios for endpoint in (dest, src)}
+    if any(
+        r.kind == "unit-plan-context"
+        and r.attribute == "limited-resource"
+        and (r.marker, r.container) not in endpoints
+        for r in rows
+    ):
+        return fail("the counted package must contain the limited material in this plan")
     try:
         result = quantity_through_ratios(value, start, target, ratios, ctx.reg, ctx.log)
         if cancellations:

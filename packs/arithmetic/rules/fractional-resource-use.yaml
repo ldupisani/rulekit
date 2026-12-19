@@ -69,7 +69,7 @@ templates:
       match:
         sentence:
           - {parameter: prefix}
-          - {slot: fraction, type: fraction, fraction_within_whole: true}
+          - {slot: fraction, type: fraction, fraction_within_whole: true, explicit_unit_fraction: true, generation_explicit_unit_fraction: true}
           - {parameter: reference}
           - {slot: for, cat: purpose_preposition}
           - {slot: product, cat: fabrication_product, uncounted: true, referential: true,

@@ -223,6 +223,23 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
     changed_evidence = renamed_activity | situated_roles | measured_actors | {
         population_review, participant_total,
     }
+    # Replay old binary products against their exact rational values. Keep
+    # the strict comparison for every other value, binding and source.
+    corrected_ratios = {
+        "rev-bfe6665c5e4c4118": {"value": {0.6000000000000001: 3 / 5}},
+        "rev-535baac5d6474e03": {"factor": {1.4285714285714284: 10 / 7}},
+        "rev-7c267dd57a524d56": {"fraction": {0.6000000000000001: 3 / 5}},
+        "rev-8c2512e030cc4700": {"fraction": {0.6000000000000001: 3 / 5}},
+        "rev-89fa5144e72d426f": {"value": {0.7000000000000001: 7 / 10}},
+        "rev-fe7428a5f1154bc2": {"factor": {0.30000000000000004: 3 / 10}},
+        "rev-78925db491174e9b": {"value": {0.6000000000000001: 3 / 5}},
+        "rev-ba8c032892cc43b5": {
+            "first_fraction": {0.7142857142857142: 5 / 7},
+            "value": {7.142857142857142: 50 / 7, 1.4285714285714288: 10 / 7},
+        },
+    }
+    corrected_ratios["rev-3f95fa78efea4c56"] = corrected_ratios["rev-bfe6665c5e4c4118"]
+    changed_evidence.update(corrected_ratios)
     checked_evidence = set()
     for history_id, review in history.items():
         review_id = review.get("resolves") or history_id
@@ -230,6 +247,15 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
             continue
         requested = dict(review["requested_bindings"])
         expected = deepcopy(review["premise_evidence"])
+        if review_id in corrected_ratios:
+            for key, replacements in corrected_ratios[review_id].items():
+                seen = set()
+                for fact in expected["facts"]:
+                    old = fact["fields"].get(key)
+                    if old in replacements:
+                        seen.add(old)
+                        fact["fields"][key] = replacements[old]
+                assert seen == set(replacements)
         if review_id == participant_total:
             # The counted group lost a measured amount. The old suffix
             # matcher was shadowed and contributed no facts. Check the
@@ -286,6 +312,10 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         "rev-cde08e348a504d9e": ("of ice", "of water"),
         "rev-778de0cb18a4463a": ("his jay", "their jays"),
         "rev-976b36cedf064db2": ("canteens", "buses"),
+        "rev-b5147c5358f348b5": ("triple as many", "twice as many"),
+        "rev-20b0be2ca797492e": ("quadruple as many", "twice as many"),
+        "rev-6dd950855ab04bfe": ("must hold 8 piggy banks each and a desk which should",
+                                 "can hold 8 piggy banks each and a desk which can"),
     }
     # A resolution retains the original evidence under its own archive ID.
     # Recheck the same boundary before accepting either ID in the audit.

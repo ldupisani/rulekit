@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from .facts import FactStore
 
+from ..numeric import magnitude, whole_product
 from ..data.registry import Registry
 from ..data.schemas import AskRule, MatchToken, PatternRule, declared_match_tokens
 from .evaluate import ArithmeticLog, EvaluationError, evaluate
@@ -415,7 +416,8 @@ def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
         return False
     if token.counted and not (
         unit.sense() == "noun"
-        and unit.features.get("value_kind") == "count"
+        and (unit.features.get("value_kind") == "count"
+             or token.attributive_unit and unit.features.get("value_kind") == "attributive_count")
     ):
         # OPT-IN (schemas.MatchToken.counted): category membership alone
         # admits the bare noun because a condensed count keeps its noun lemma.
@@ -433,7 +435,7 @@ def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
         and unit.features.get("qualifier") is not None
         and (
             unit.features.get("value_kind") != "attributive_count"
-            or token.attributive_counted
+            or token.attributive_counted or token.attributive_unit
         )
     ):
         # OPT-IN (schemas.MatchToken.qualified): category membership follows
@@ -486,6 +488,10 @@ def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
         and unit.features.get("number") != token.number
     ):
         return False
+    if (token.multiplier_cat and unit.features.get("value_kind") == "multiplier"
+            and len(unit.words) == 1
+            and not reg.word_in_category(unit.features["fold"], token.multiplier_cat)):
+        return False
     if token.standalone and unit.sense() == "noun":
         # A condensed count ("6 marbles") deliberately retains
         # value_kind=count, so it satisfies the broad `number` type. Elided
@@ -494,34 +500,35 @@ def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
         return False
     if token.integer:
         value = unit.features.get("value")
-        if not isinstance(value, (int, float)) or not float(value).is_integer():
+        if not isinstance(value, (int, float)) or not value.is_integer():
             return False
     if token.word_form:
         if not any(ch.isalpha() for ch in unit.surface):
             return False
     if token.value_positive:
         value = unit.features.get("value")
-        if not isinstance(value, (int, float)) or not 0 < float(value) < float("inf"):
+        if not isinstance(value, (int, float)) or not 0 < magnitude(value) < float("inf"):
             return False
     if token.value_min is not None:
         value = unit.features.get("value")
-        if not isinstance(value, (int, float)) or float(value) < token.value_min:
+        if not isinstance(value, (int, float)) or magnitude(value) < token.value_min:
             return False
     if token.value_max is not None:
         value = unit.features.get("value")
-        if not isinstance(value, (int, float)) or float(value) > token.value_max:
+        if not isinstance(value, (int, float)) or magnitude(value) > token.value_max:
             return False
     if token.fraction_within_whole:
         value = unit.features.get("value")
         if not (
             isinstance(value, (int, float))
-            and 0.0 <= float(value) <= 1.0
+            and 0.0 <= magnitude(value) <= 1.0
         ):
             return False
     if token.fraction_proper:
         value = unit.features.get("value")
         if not isinstance(value, (int, float)):
             return False
+        value = magnitude(value)
         endpoints = token.allow_percent_endpoints and unit.features.get("percent")
         if not (0.0 < value < 1.0 or (endpoints and value in (0.0, 1.0))):
             return False
@@ -534,13 +541,13 @@ def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
         value = unit.features.get("value")
         if not (
             isinstance(value, (int, float))
-            and 0.0 <= float(value) <= 1.0
+            and 0.0 <= magnitude(value) <= 1.0
         ):
             return False
     if token.fraction_positive:
         value = unit.features.get("value")
         if not (
-            isinstance(value, (int, float)) and float(value) > 0.0
+            isinstance(value, (int, float)) and magnitude(value) > 0.0
         ):
             return False
     if token.type is not None:
@@ -807,6 +814,10 @@ def _referential_slot_ok(
     lemma = _lemma_of(unit)
     if (
         token.bare_reference_category is not None
+        and (token.bare_reference_category != "bare_pp_object"
+             or not reg.word_in_category(lemma, "means_noun")
+             or index > 0 and reg.word_in_category(
+                 units[index - 1].features.get("fold", ""), "bare_means_marker"))
         and (
             reg.word_in_category(lemma, token.bare_reference_category)
             or (
@@ -1142,6 +1153,13 @@ def _try_match_at(
             # loop above — an anchor that tripped on a leading article would be a
             # different rule than the one the author wrote.
             return None
+        if token.article_on_qualifier:
+            first = units[i].words[0].surface.casefold()
+            has_article = i > 0 and units[i - 1].sense() == "article"
+            if has_article and units[i - 1].uid not in consumed:
+                return None
+            if has_article != (units[i].features.get("qualifier") == first):
+                return None
         if not _referential_slot_ok(units, i, units[i], token, reg):
             return None
         if (
@@ -1881,8 +1899,13 @@ def _check_where(
                 if factor is None or factor <= 1.0:
                     return False
                 smaller_val = smaller_unit.features.get("value")
-                if isinstance(smaller_val, (int, float)) and float(smaller_val) > factor:
+                if isinstance(smaller_val, (int, float)) and magnitude(smaller_val) > factor:
                     return False
+        if pred.whole_product is not None:
+            left, right = (slots.get(key) for key in pred.whole_product)
+            if not (isinstance(left, Unit) and isinstance(right, Unit)
+                    and whole_product(left.features.get("value"), right.features.get("value"))):
+                return False
         if pred.less_than is not None:
             left_slot, right_slot = pred.less_than
             left_unit = slots.get(left_slot)
@@ -1894,7 +1917,7 @@ def _check_where(
                 def _order_value(unit: Unit) -> float | None:
                     raw = unit.features.get("value")
                     if isinstance(raw, (int, float)):
-                        return float(raw)
+                        return raw
                     for key in (
                         unit.features.get("qualifier"),
                         _lemma_of(unit),
@@ -1908,7 +1931,7 @@ def _check_where(
 
                 left_val = _order_value(left_unit)
                 right_val = _order_value(right_unit)
-                if left_val is None or right_val is None or not (left_val < right_val):
+                if left_val is None or right_val is None or not (magnitude(left_val) < magnitude(right_val)):
                     return False
         if pred.bound_requires_form is not None:
             requirement = pred.bound_requires_form
@@ -2009,6 +2032,7 @@ def _check_where(
                 or isinstance(noun, tuple)
                 or not reg.attribute_applies_to(
                     _lemma_of(attribute), _lemma_of(noun),
+                    routes=pred.attribute_compatible.routes,
                     when_declared=pred.attribute_compatible.when_declared
                 )
             ):
@@ -2328,6 +2352,7 @@ def _consistent_sub_senses(
                     if reg.attribute_applies_to(
                         _lemma_of(attribute),
                         _lemma_of(noun),
+                        routes=compat.routes,
                         when_declared=compat.when_declared,
                         noun_sub_sense=sub,
                     )
@@ -2902,7 +2927,7 @@ def _resolve_field(
     expr = _SIGN.sub(lambda mm: str(_polarity_of(slots[mm.group(1)], reg)), raw)
     expr = _TEMPLATE.sub(lambda mm: mm.group(1), expr)  # allow {n} in expressions too
     env = {
-        name: float(u.features["value"])
+        name: u.features["value"]
         for name, u in slots.items()
         if isinstance(u, Unit) and "value" in u.features
     }
@@ -3153,12 +3178,45 @@ def subsumes(a: Match, b: Match, reg: Registry) -> bool:
     return set(a.consumed) >= set(b.consumed) and specificity(a, reg) > specificity(b, reg)
 
 
+def _licensed_object(link, slots, reading, reg, document, log):
+    """A transitive activity can inherit the object of one established rate.
+
+    Only earlier explicit facts are available. Repeated rates remain distinct
+    even if both their values and their objects happen to agree.
+    """
+    from . import deixis
+    from .rate_query import rate_subject_reference
+
+    actor, verb = slots.get(link.actor), slots.get(link.predicate)
+    if not isinstance(verb, Unit) or not isinstance(actor, Unit):
+        return False
+    if _unit_in_category(verb, link.standalone, reg):
+        return True
+    if document is None:
+        return False
+    subject = reference_from_unit(actor)
+    candidates = [
+        deixis.Referent(deixis.DISCOURSE, (index, rate.key()), sentence=index, payload=rate)
+        for index, results in document.rule_results.items() if index < reading.sentence_index
+        for result in results for rate in result.facts
+        if isinstance(rate, Rate) and rate.measure and not rate.provenance.assumption
+        and rate.verb == _lemma_of(verb)
+        and rate_subject_reference(rate, document.readings, reg) == subject
+    ]
+    return deixis.resolve(
+        candidates, deixis.Origo(sentence=reading.sentence_index), deixis.constant,
+        dimension=deixis.DISCOURSE, journal=log.journal if log else None,
+        source="activity-object",
+    ) is not None
+
+
 def run_rules(
     reading: Reading,
     reg: Registry,
     phase: str,
     log: ArithmeticLog | None = None,
     is_question: bool = False,
+    *, document=None,
 ) -> list[RuleMatchResult]:
     """Match ALL rules of the phase against the sentence; no short-circuit."""
     results: list[RuleMatchResult] = []
@@ -3196,6 +3254,10 @@ def run_rules(
                 construction_references(rule, m.slots), m.slots, reg, sentence_index=reading.sentence_index
             )
             if effective_slots is None or not _check_where(rule, effective_slots, reading, reg):
+                continue
+            if rule.object_from_rate and not _licensed_object(
+                rule.object_from_rate, effective_slots, reading, reg, document, log
+            ):
                 continue
             narrowings = _consistent_sub_senses(rule, effective_slots, reg)
             if narrowings is None:

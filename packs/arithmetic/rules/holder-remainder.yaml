@@ -196,7 +196,7 @@ rules:
     - {slot: population, cat: ordinal_quantity_holder, counted: true, bare: true}
     - {lit: and}
     - {lit: the, consume_skipped: true}
-    - {slot: holders, cat: ordinal_quantity_holder, counted: true, qualified: true, qualifier_cat: holder_prefix_order, all_qualifiers: true}
+    - {slot: holders, cat: ordinal_quantity_holder, counted: true, value_min: 2, qualified: true, qualifier_cat: holder_prefix_order, all_qualifiers: true}
     - {slot: verb, cat: possession_state, finite_form: true}
     - {slot: contents, cat: ownable_quantity_object, counted: true, bare: true}
     - {slot: each, cat: postpositive_distributive_quantifier}
@@ -231,7 +231,7 @@ rules:
     - {slot: place, cat: spatial_reference_noun, bare: true, referential: true, bare_reference_category: bare_pp_object}
     - {lit: and}
     - {lit: the, consume_skipped: true}
-    - {slot: holders, cat: ordinal_quantity_holder, counted: true, qualified: true, qualifier_cat: holder_prefix_order, all_qualifiers: true}
+    - {slot: holders, cat: ordinal_quantity_holder, counted: true, value_min: 2, qualified: true, qualifier_cat: holder_prefix_order, all_qualifiers: true}
     - {slot: verb, cat: possession_state, finite_form: true}
     - {slot: contents, cat: ownable_quantity_object, counted: true, bare: true}
     - {slot: each, cat: postpositive_distributive_quantifier}
@@ -261,7 +261,7 @@ rules:
   match:
     sentence:
     - {lit: the, at_start: true, consume_skipped: true}
-    - {slot: holders, cat: ordinal_quantity_holder, counted: true, qualified: true, qualifier_cat: holder_prefix_order, all_qualifiers: true}
+    - {slot: holders, cat: ordinal_quantity_holder, counted: true, value_min: 2, qualified: true, qualifier_cat: holder_prefix_order, all_qualifiers: true}
     - {slot: verb, cat: possession_state, finite_form: true}
     - {slot: contents, cat: ownable_quantity_object, counted: true, bare: true}
     - {slot: each, cat: postpositive_distributive_quantifier}
@@ -380,11 +380,13 @@ rules:
     sentence:
     - {lit: the, at_start: true, consume_skipped: true}
     - {slot: holders, cat: ordinal_quantity_holder, counted: true, qualified: true, qualifier_cat: holder_prefix_order}
-    - {slot: verb, cat: possession_state, finite_form: true}
+    - {slot: verb, cat: plain_have_state, finite_form: true}
+    - {lit: a, consume_skipped: true}
     - {lit: total}
     - {lit: of}
     - {slot: contents, cat: ownable_quantity_object, counted: true, bare: true}
     - {lit: ., consume_skipped: true}
+  where: [number_compatible: [holders, verb]]
   consumes: [holders, contents]
   emits:
   - {fact: batch_evidence, kind: holder-subtotal, entity: '{holders}', measure: '{contents}', value: holders, position: '{holders.span_start}',

@@ -1,0 +1,29 @@
+format: rulekit/categories@1
+categories:
+  frequency_multiplier: {parent: multiplier}
+  comparison_multiplier: {parent: multiplier}
+  meal_application: {parent: resource_application}
+  art_application: {parent: resource_application}
+  art_medium: {parent: noun}
+  stock_package: {parent: noun}
+  companion_activity: {parent: care_activity}
+  companion_marker: {parent: preposition}
+  activity_operator: {parent: noun, includes: [intentional_agent, production_device]}
+  swimming_movement: {parent: population_entry_verb}
+  singular_specification_application: {parent: specification_application_verb, surface_only: true}
+  bare_means_marker: {parent: means_preposition}
+  vertical_degree: {parent: vertical_displacement}
+members:
+  frequency_multiplier: [once, twice, thrice]
+  comparison_multiplier: [twice, thrice]
+  meal_application: [meal]
+  art_application: [painting]
+  art_medium: [paper, fabric]
+  stock_package: [jar, box, bag, bottle, packet, can]
+  companion_activity: [play, playing, walk, walking]
+  companion_marker: [with]
+  activity_operator: [machine]
+  swimming_movement: [swim, swam, swims]
+  singular_specification_application: [used, followed, uses, follows]
+  bare_means_marker: [by, via]
+  vertical_degree: [high, deep]

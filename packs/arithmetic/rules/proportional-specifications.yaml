@@ -170,6 +170,7 @@ templates:
         - {lit: for}
         - slot: scope
           cat: specification_scope
+          referential: true
           bare: true
           uncounted: true
     rule:
@@ -184,13 +185,18 @@ templates:
             type: future_modal
         - slot: use
           cat: specification_application_verb
+        - {lit: [the, this], consume_skipped: true}
         - slot: ratio
           cat: proportional_relation_noun
+          number: singular
           qualifier_cat: same_ratio_descriptor
           qualified: true
         - parameter: scope_clause
         - lit: .
           consume_skipped: true
+      where:
+      - bound_requires_form: {bound: future, slot: use, form: bare}
+      - unbound_requires_category: {unbound: future, slot: use, cat: singular_specification_application}
       emits:
       - fact: specification_evidence
         kind: reuse
@@ -438,6 +444,7 @@ rules:
         cat: possessive_determiner
     - slot: actor
       cat: production_quantity_participant
+      referential: true
       uncounted: true
     - slot: activity
       cat: reference_output_activity
@@ -449,6 +456,9 @@ rules:
     - lit: of
     - slot: output_item
       cat: specification_resource
+      referential: true
+      bare_reference_category: mass_quantity_noun
+      blocks_skipped: article
       bare: true
       uncounted: true
     - lit: and
@@ -461,6 +471,9 @@ rules:
     - lit: of
     - slot: input_item
       cat: specification_resource
+      referential: true
+      bare_reference_category: mass_quantity_noun
+      blocks_skipped: article
       bare: true
       uncounted: true
     - lit: .
@@ -476,7 +489,14 @@ rules:
     value: input
     output_measure: '{output.qualifier}'
     output_value: output
-  where: [{number_compatible: [actor, activity]}, {number_compatible: [actor, use]}]
+  where:
+  - number_compatible: [actor, activity]
+  - number_compatible: [actor, use]
+  - same_category_membership: {slots: [activity, use], cat: past_tense_clause_verb}
+  - partitive_compatible: {measure: input, substance: input_item}
+  generation_where_examples: ["The worker makes a 10-gram cup of clay and needs 2 grams of clay."]
+  generation_where:
+  - bound_requires_category: {bound: input, slot: output_item, cat: consumable_specification_resource}
   bindings: {activity: {subject: actor}, use: {subject: actor}}
   consumes:
   - input

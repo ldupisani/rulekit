@@ -553,6 +553,9 @@ rules:
     - lit: of
     - slot: component
       cat: mixture_component
+      referential: true
+      blocks_skipped: article
+      bare_reference_category: mass_quantity_noun
       uncounted: true
     - lit: from
     - slot: source
@@ -568,7 +571,7 @@ rules:
     - opt:
       - lit: any
         consume_skipped: true
-    - {slot: retained, cat: mixture_component, uncounted: true}
+    - {slot: retained, referential: true, bare_reference_category: mass_quantity_noun, blocks_skipped: article, cat: mixture_component, uncounted: true}
     - lit: .
       consume_skipped: true
   emits:
@@ -582,7 +585,14 @@ rules:
     retained: '{retained}'
   consumes:
   - amount
+  generation_where:
+  - bound_requires_category: {bound: amount, slot: component, cat: mixture_solvent}
+  generation_where_examples: ["The worker removed 19 grams of salt from the solution in the pool without losing sugar."]
   where:
+  - measure_holder_compatible: {measure: component, holders: [source]}
+  - distinct: [component, retained]
+  - measure_holder_compatible: {measure: retained, holders: [source]}
+  - bound_requires_category: {bound: amount, bound_cat: mixture_count_measure, slot: component, cat: discrete_mixture_component}
   - number_compatible:
     - who
     - verb
@@ -606,17 +616,20 @@ rules:
     - opt:
       - lit: in
       - slot: solvent
-        cat: mixture_component
+        cat: mixture_solvent
         uncounted: true
     - {lit: [that, which]}
     - {slot: copula, cat: singular_copula}
     - {slot: share, type: percent}
-    - {slot: component, cat: mixture_component, uncounted: true}
+    - {slot: component, referential: true, bare_reference_category: mass_quantity_noun, blocks_skipped: article, cat: mixture_component, uncounted: true}
     - opt:
       - {lit: by}
       - {slot: basis, cat: mixture_basis, uncounted: true}
     - {lit: ., consume_skipped: true}
   where:
+  - same_category_membership: {slots: [verb, copula], cat: past_tense_clause_verb}
+  - bound_requires_category: {bound: basis, bound_cat: mixture_count_basis, slot: component, cat: discrete_mixture_component}
+  - bound_requires_category: {bound: basis, bound_cat: mixture_count_basis, slot: amount, cat: mixture_count_measure}
   - number_compatible:
     - who
     - verb
@@ -625,6 +638,8 @@ rules:
       bound_cat: continuous_mixture_material
       slot: amount
       cat: continuous_mixture_measure
+  - measure_holder_compatible: {measure: component, holders: [source]}
+  - bound_requires_category: {bound: amount, bound_cat: mixture_count_measure, slot: component, cat: discrete_mixture_component}
   - distinct:
     - solvent
     - component
@@ -772,8 +787,9 @@ variants:
         referential: true
     - {slot: verb, cat: mixture_composition_verb, finite_form: true}
     - {slot: share, type: percent}
-    - {slot: component, cat: mixture_component, uncounted: true}
+    - {slot: component, referential: true, bare_reference_category: mass_quantity_noun, blocks_skipped: article, cat: mixture_component, uncounted: true}
     guards:
+    - bound_requires_category: {bound: basis, bound_cat: mixture_count_basis, slot: component, cat: discrete_mixture_component}
     - number_compatible:
       - source
       - verb

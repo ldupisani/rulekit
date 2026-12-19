@@ -1056,7 +1056,7 @@ class ExploreIndex:
             ]
             if frames:
                 attributes = [
-                    (p.attribute, p.noun, p.when_declared)
+                    (p.attribute, p.noun, p.when_declared, p.routes)
                     for predicate in predicates
                     if (p := predicate.attribute_compatible) is not None
                 ]

@@ -136,12 +136,13 @@ rules:
     sentence:
     - {slot: item, cat: contribution_recipient, uncounted: true, qualified: true, qualifier_cat: holder_ordinal, number: singular, referential: true, at_start: true}
     - {slot: verb, cat: recurring_event_verb, finite_form: true}
-    - {slot: amount, type: multiplier}
+    - {slot: amount, type: multiplier, multiplier_cat: frequency_multiplier}
     - {lit: per}
-    - {slot: time, cat: duration_measure, uncounted: true, bare: true}
+    - {slot: time, cat: duration_measure, uncounted: true, number: singular, bare: true}
     - {lit: '.', consume_skipped: true}
   where:
   - {number_compatible: [item, verb]}
+  - verb_roles_compatible: {verb: verb, roles: {actor: [item]}, frame_categories: [recurring_event_verb], require_declared_frame: false}
   consumes: [verb, amount]
   satisfies: {verb: [subject]}
   emits:

@@ -8,7 +8,7 @@ JSON Schema is exported from them.
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 import math
 
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
@@ -485,7 +485,9 @@ class NumbersDoc(StrictModel):
     numbers: dict[str, float] = Field(default_factory=dict)  # "seven" -> 7
     scales: dict[str, float] = Field(default_factory=dict)  # "dozen" -> 12
     multipliers: dict[str, float] = Field(default_factory=dict)  # "twice" -> 2
-    fractions: dict[str, float] = Field(default_factory=dict)  # "half" -> 0.5
+    fractions: dict[str, float | Annotated[str, Field(pattern=r"^[0-9]+/[1-9][0-9]*$")]] = Field(
+        default_factory=dict
+    )
     # Count-requiring plural surface -> singular fraction lemma.
     fraction_plurals: dict[str, str] = Field(default_factory=dict)
     operators: dict[str, str] = Field(default_factory=dict)  # "plus" -> "+"
@@ -715,12 +717,16 @@ class MatchToken(StrictModel):
     # ("half") requires an explicit numerator ("one eighth") or immediately
     # preceding article ("an eighth") at both match and generation time.
     explicit_unit_fraction: bool = False
+    # A lexical multiplier must license this use. Counted multiplier phrases
+    # carry their own explicit marker and do not require a lexical adverb.
+    multiplier_cat: str | None = None
     # GENERATION-ONLY: expose both the singular lexicon entry and its declared
     # plural surfaces for an otherwise number-neutral noun category slot.
     # Matcher acceptance remains unchanged. This is for constructions whose
     # grammar genuinely admits either number while deterministic generation
     # should exercise both (for example, a singular wallet or plural shoes).
     generation_all_numbers: bool = False
+    generation_number: Literal["singular", "plural"] | None = None
     # OPT-IN: a common-noun slot must be a complete argument, not a floating
     # bare singular. Names, resolved pronouns, counted nouns, possessed nouns,
     # and bare plurals are already complete; another common noun needs a
@@ -737,6 +743,8 @@ class MatchToken(StrictModel):
     generation_include: bool = False
     # In a pre-head measure, the head stays singular at any count.
     attributive_unit: bool = False
+    # The article introduces the modifier only in modifier-first order.
+    article_on_qualifier: bool = False
     # GENERATION-ONLY rendering choice for a referential noun whose required
     # determiner is already an explicit preceding literal in the rule. The
     # matcher still enforces `referential`; realization selects the bare head
@@ -1077,6 +1085,8 @@ class MatchToken(StrictModel):
                 "`explicit_unit_fraction` only qualifies a "
                 "`type: fraction` or `type: ratio` slot"
             )
+        if self.generation_number and (not self.slot or self.number):
+            raise ValueError("generation_number requires a number-neutral slot")
         if self.generation_all_numbers and (
             self.cat is None or self.number is not None
         ):
@@ -1090,8 +1100,14 @@ class MatchToken(StrictModel):
             raise ValueError("`generation_referential` only qualifies a slot")
         if self.generation_indefinite and not (self.referential or self.generation_referential):
             raise ValueError("generation_indefinite requires a referential slot")
-        if self.attributive_unit and not (self.counted and self.number == "singular" and self.bare):
-            raise ValueError("attributive_unit requires a bare, counted, singular unit")
+        if self.attributive_unit and not (
+            self.counted and self.number == "singular" and (self.bare or self.qualified)
+        ):
+            raise ValueError("attributive_unit requires a counted, singular unit or qualified head")
+        if self.article_on_qualifier and not (self.counted and self.qualified):
+            raise ValueError("article_on_qualifier requires a qualified count")
+        if self.multiplier_cat and self.type not in {"ratio", "multiplier", "nonunit_multiplier"}:
+            raise ValueError("multiplier_cat requires a multiplier or ratio")
         if self.generation_bare_reference and not self.referential:
             raise ValueError(
                 "`generation_bare_reference` requires `referential: true`"
@@ -1163,6 +1179,8 @@ class AttributeCompatibilityPredicate(StrictModel):
 
     attribute: str
     noun: str
+    # Only these declared compatibility routes can establish the requested role.
+    routes: tuple[str, ...] = ()
     # Optional boundary: undeclared descriptors retain the existing open frame.
     when_declared: bool = False
 
@@ -1670,6 +1688,8 @@ class WherePredicate(StrictModel):
     # strictly less than the second slot's (e.g. initial segment < whole size,
     # earlier checkpoint ordinal < later checkpoint ordinal).
     less_than: list[str] | None = None
+    # A stated fractional subset of a discrete population must be realizable.
+    whole_product: tuple[str, str] | None = None
     # Morphology-qualified sibling. A modal auxiliary, for example, requires
     # the following verb to be bare while the auxiliary-free clause retains
     # its ordinary finite surface.
@@ -1810,7 +1830,7 @@ class WherePredicate(StrictModel):
                 self.unbound_requires_category,
                 self.distinct_attribute,
                 self.smaller_unit,
-                self.less_than,
+                self.less_than, self.whole_product,
                 self.bound_requires_form, self.polarity_compatible,
                 self.owner_matches,
                 self.qualifier_matches,
@@ -2024,8 +2044,17 @@ def _validate_sense_selection(selected, declared) -> None:
             raise ValueError('sense selection requires a named, category-gated single-unit slot')
 
 
+class RateObject(StrictModel):
+    """License an omitted object only under a unique matching activity rate."""
+
+    actor: str
+    predicate: str
+    standalone: str
+
+
 class PatternRule(StrictModel):
     id: str
+    object_from_rate: RateObject | None = None
     phase: Literal["read", "post-saturation"] = "read"
     # Most read rules describe prose that the Designer may present as a
     # candidate premise. A contextual rule is also reviewable, but only with

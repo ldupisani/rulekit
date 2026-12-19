@@ -1413,7 +1413,7 @@ def run_document(
     # round 0: pattern rules per sentence (their matches never change across
     # rounds — rules see one sentence; discourse changes only the fold)
     for reading in premises:
-        results = run_rules(reading, reg, phase="read", log=log)
+        results = run_rules(reading, reg, phase="read", log=log, document=doc)
         doc.rule_results[reading.sentence_index] = results
         consumed = doc.consumed_uids.setdefault(reading.sentence_index, set())
         for r in results:
@@ -1491,7 +1491,7 @@ def run_document(
         for reading in premises:
             if reading.sentence_index not in sentence_indexes:
                 continue
-            results = run_rules(reading, reg, phase="read", log=log)
+            results = run_rules(reading, reg, phase="read", log=log, document=doc)
             doc.rule_results[reading.sentence_index] = results
             consumed = doc.consumed_uids.setdefault(reading.sentence_index, set())
             for r in results:

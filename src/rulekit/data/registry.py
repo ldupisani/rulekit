@@ -15,12 +15,14 @@ from __future__ import annotations
 
 import hashlib
 import re
+from fractions import Fraction
 from dataclasses import dataclass, field
 from functools import cached_property
 from math import isfinite
 from types import MappingProxyType
 from typing import Iterable, Mapping, Sequence
 
+from ..numeric import ExactNumber
 from .packs import LoadedPack, PackError
 from .properties import DerivedAttribute, PropertyOrigin, PropertyError, compile_properties
 from .schemas import (
@@ -738,8 +740,16 @@ class Registry:
         noun: str,
         *,
         when_declared: bool = False,
+        routes: tuple[str, ...] = (),
         noun_sub_sense: str | None = None,
     ) -> bool:
+        if routes:
+            return any(
+                category in routes
+                for category, _ in self.attribute_compatibility_pairs(
+                    attribute, noun, noun_sub_sense=noun_sub_sense
+                )
+            )
         if when_declared and not any(
             self.word_in_category(attribute, category)
             for category in self.attribute_compatibility
@@ -1077,7 +1087,10 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
             numbers.update(doc.numbers)
             scales.update(doc.scales)
             multipliers.update(doc.multipliers)
-            fractions.update(doc.fractions)
+            fractions.update({
+                word: ExactNumber(Fraction(value)) if isinstance(value, str) else value
+                for word, value in doc.fractions.items()
+            })
             for plural, singular in doc.fraction_plurals.items():
                 prior = fraction_plurals.get(plural)
                 if prior is not None and prior != singular:
@@ -2188,6 +2201,9 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                         raise CompileError(
                             f"rule {rule.id!r} gates on unknown category {cat!r}"
                         )
+                    if tok.multiplier_cat and (tok.multiplier_cat not in valid_gates
+                                               or _category_chain(tok.multiplier_cat)[-1] != "multiplier"):
+                        raise CompileError(f"rule {rule.id!r} needs a multiplier category")
                     if tok.enumeration_cat and tok.enumeration_cat not in valid_gates:
                         raise CompileError(
                             f"rule {rule.id!r} enumeration gates on unknown category {tok.enumeration_cat!r}"
@@ -2308,6 +2324,12 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                         f"{category!r} is {root!r}-rooted, not "
                         f"{expected_root!r}-rooted"
                     )
+        if link := rule.object_from_rate:
+            if (link.actor not in slots or link.predicate not in slots
+                    or _slot_root(slots[link.predicate]) != "verb"
+                    or link.standalone not in valid_gates
+                    or _category_chain(link.standalone)[-1] != "verb"):
+                raise CompileError(f"rule {rule.id!r} needs actor, predicate and standalone verb category")
         for predicate in (*rule.where, *rule.generation_where):
             _validate_text_prefix_split(predicate, slots, rule.id)
             _validate_preceding_verb(predicate, slots, rule.id)
@@ -2358,6 +2380,9 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                             f"rule {rule.id!r} smaller_unit predicate "
                             f"names unknown slot {slot_name!r}"
                         )
+            for slot_name in predicate.whole_product or ():
+                if slot_name not in slots:
+                    raise CompileError(f"rule {rule.id!r} whole_product names unknown slot {slot_name!r}")
             less_than = predicate.less_than
             if less_than is not None:
                 for slot_name in less_than:
@@ -2376,6 +2401,9 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                         )
             compatibility = predicate.attribute_compatible
             if compatibility is not None:
+                for route in compatibility.routes:
+                    if route not in category_defs:
+                        raise CompileError(f"rule {rule.id!r} unknown compatibility route {route!r}")
                 attribute = slots.get(compatibility.attribute)
                 noun = slots.get(compatibility.noun)
                 if attribute is None or noun is None:

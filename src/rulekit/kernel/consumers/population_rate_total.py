@@ -1,8 +1,9 @@
 """Weight per-member average rates by disjoint population shares."""
 from collections import Counter, defaultdict
 from dataclasses import replace
-from math import isclose, isfinite
+from math import isfinite
 
+from ...numeric import magnitude, whole_product
 from . import consumer
 from ..answer import Answer
 from ..evaluate import evaluate
@@ -76,11 +77,12 @@ def consume(ctx):
     for row in (*shares, *rests):
         if (not isfinite(row.value) or row.value < 0 or row.measure != unit
                 or row in shares and (row.entity_ref is None or not constrains(row.entity_ref, population_ref)
-                                     or not isfinite(row.fraction) or not 0 < row.fraction < 1)
+                                     or not isfinite(row.fraction) or not 0 < magnitude(row.fraction) < 1)
                 or contexts and row.container and row.container != contexts[0].measure):
             return decline('subgroup rates must describe the same population and measured attribute')
         if row in shares:
-            total_share += row.fraction
+            total_share = evaluate('assigned + share', {'assigned': total_share, 'share': row.fraction},
+                                   ctx.log, source='assigned-population-share')
             expected[row.provenance.sentence][row.fraction] += 1
             share = row.fraction
         else:
@@ -95,11 +97,11 @@ def consume(ctx):
                 return decline('the complementary group must follow its explicit same-population share')
             share = evaluate('1 - assigned', {'assigned': total_share}, ctx.log, source='unassigned-population-share')
         expected[row.provenance.sentence][row.value] += 1
-        if total_share > 1 or share < 0:
+        if magnitude(total_share) > 1 or magnitude(share) < 0:
             return decline('population shares cannot exceed the whole')
         members = evaluate('population * share', {'population': count.value, 'share': share},
                            ctx.log, source='subgroup-member-count')
-        if not isclose(members, round(members), rel_tol=0, abs_tol=1e-8):
+        if not whole_product(count.value, share):
             return decline('the subgroup shares must describe whole population members')
         periods = convert_duration(1, ctx.query['period'], row.marker, ctx.reg, ctx.log,
                                    source='population-rate-period')
@@ -114,7 +116,8 @@ def consume(ctx):
     if (uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed)
             or audit_numeric_mentions((*ctx.premises, ctx.question), expected, missing='missing', duplicate='duplicate')):
         return decline('every reported rate, population and observation condition must be read')
-    value = evaluate(' + '.join(str(v) for v in weighted), {}, ctx.log, source='population-period-total')
+    amounts = {f"group_{i}": value for i, value in enumerate(weighted)}
+    value = evaluate(' + '.join(amounts), amounts, ctx.log, source='population-period-total')
     if ctx.reg.word_in_category(ctx.query['measure'], 'currency_measure'):
         value = convert_units(value, unit, ctx.query['measure'], ctx.reg, ctx.log, source='population-total-unit')
         if value is None:

@@ -1,5 +1,6 @@
 format: rulekit/categories@1
 categories:
+  component_attachment_preposition: {parent: preposition}
   countable_component:
     parent: noun
     includes:
@@ -57,6 +58,7 @@ categories:
       actor: intentional_agent
       theme: component_bearing_object
 members:
+  component_attachment_preposition: [with]
   collectible_component_bearer:
   - conch
   - crab

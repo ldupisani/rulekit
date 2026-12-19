@@ -198,6 +198,55 @@ def test_relative_item_category_accounts(reg, text, value):
 
 
 @pytest.mark.parametrize(
+    "text,value",
+    [
+        ("A farm produced 23 carrots, 4 fewer potatoes and twice as many peppers than the potatoes. "
+         "How many vegetables did the farm produce?", 80),
+        ("A store sold 16 shirts, 3 more pants and three times as many coats than the shirts. "
+         "How many clothes did the store sell?", 83),
+    ],
+)
+def test_mixed_comparison_needs_a_named_local_standard(reg, text, value):
+    mixed = number(reg, text, value)
+    assert [(a.id, a.sentences) for a in mixed.answer.assumptions] == [
+        ("local-multiplier-standard", (0,))
+    ]
+    canonical = number(reg, text.replace(" than ", " as "), value)
+    assert not canonical.answer.assumptions
+
+
+def test_mixed_comparison_cannot_borrow_a_standard_from_another_clause(reg):
+    text = (
+        "A farm produced 7 onions. A farm produced 23 carrots, 4 fewer potatoes "
+        "and twice as many peppers than the onions. How many vegetables did the farm produce?"
+    )
+    assert not solve(text, reg).answer.committed
+    number(reg, text.replace("than the onions", "as the onions"), 63)
+
+
+@pytest.mark.parametrize(
+    "before,after",
+    [
+        ("the potatoes", "the peppers"),
+        ("the potatoes", "the onions"),
+        ("the farm", "the garden"),
+        ("twice", "once"),
+        ("twice", "double"),
+        ("4 fewer potatoes and ", ""),
+        ("23 carrots,", "23 carrots. It produced"),
+        ("4 fewer potatoes", "4 fewer potato"),
+        ("4 fewer potatoes", "4 fewer carrots"),
+    ],
+)
+def test_mixed_comparison_rejects_incomplete_or_inconsistent_lists(reg, before, after):
+    text = (
+        "A farm produced 23 carrots, 4 fewer potatoes and twice as many peppers than the potatoes. "
+        "How many vegetables did the farm produce?"
+    )
+    assert not solve(text.replace(before, after), reg).answer.committed
+
+
+@pytest.mark.parametrize(
     "text",
     [
         "A garden produced 5 apples and 8 fewer pears. How many flowers did the garden produce?",

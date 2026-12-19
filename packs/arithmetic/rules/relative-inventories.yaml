@@ -198,6 +198,7 @@ rules:
       cat: quantity_source
       uncounted: true
       bare: true
+      generation_referential: true
       at_start: true
     - slot: act
       cat: inventory_account_verb
@@ -219,27 +220,48 @@ rules:
       cat: inventory_item
       uncounted: true
       bare: true
+      generation_all_numbers: true
     - lit:
       - ','
       - and
       consume_skipped: true
     - slot: factor
       type: multiplier
+      multiplier_cat: comparison_multiplier
     - lit: as
     - lit: many
     - slot: third
       cat: inventory_item
       uncounted: true
       bare: true
-    - lit:
-      - as
-      - than
+      number: plural
+    - slot: link
+      cat: comparison_standard_marker
     - slot: standard
       cat: inventory_item
       uncounted: true
       bare: true
+      number: plural
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [who, act]
+  - number_compatible: [delta, second]
+  - distinct: [first, second, third]
+  - distinct: [third, standard]
+  - verb_roles_compatible:
+      verb: act
+      frame_categories: [inventory_account_verb]
+      roles: {theme: [first, second, third, standard]}
+  generation_where:
+  - bound_requires_category: {bound: factor, slot: link, cat: equative_marker}
+  - same_lemma: [second, standard]
+  # A sales frame supports varied items. An increase avoids negative generated inventories.
+  - bound_requires_category: {bound: act, slot: who, cat: retail_organization}
+  - bound_requires_category: {bound: who, slot: act, cat: sell}
+  - bound_requires_category: {bound: delta, slot: direction, cat: more_dir}
+  generation_where_examples:
+  - A farm produced 23 carrots, 4 fewer potatoes and twice as many peppers than the carrots.
   emits:
   - fact: batch_evidence
     kind: item-amount
@@ -265,6 +287,7 @@ rules:
     value: 0
     position: '{factor.span_start}'
     container: '{standard}'
+    marker: '{link}'
     fraction: factor
     verb: '{act}'
   consumes:
@@ -277,8 +300,8 @@ rules:
     - subject
     delta:
     - quantifies
-  description: A complete source clause preserves absolute and cross-item relative counts; no detached comparison
-    edge changes another comparison family.
+  description: In a single inventory with a stated count and a difference, retain the multiplier's
+    explicit standard and its linking particle. Generate the ordinary equative construction.
 - id: arithmetic/relative-item-multiple
   phase: read
   match:
@@ -302,6 +325,7 @@ rules:
       consume_skipped: true
     - slot: factor
       type: nonunit_multiplier
+      multiplier_cat: comparison_multiplier
     - lit: as
     - lit: many
     - slot: second
@@ -309,9 +333,7 @@ rules:
       uncounted: true
       bare: true
       number: plural
-    - lit:
-      - as
-      - than
+    - lit: as
     - slot: standard
       cat: inventory_item
       uncounted: true
@@ -321,7 +343,6 @@ rules:
       consume_skipped: true
   where:
   - number_compatible: [who, act]
-  - slot_not_category: {slot: factor, cat: predeterminer_multiplier}
   - slot_not_category: {slot: second, cat: mass_quantity_noun}
   - slot_not_category: {slot: standard, cat: mass_quantity_noun}
   - distinct: [second, standard]
@@ -356,8 +377,7 @@ rules:
   description: A complete source clause preserves absolute and cross-item relative counts; no detached comparison
     edge changes another comparison family.
 
-# These clause linkers are grammatical literals because the premise generator
-# does not realize particle-category slots.
+# Continued lists lack a local absolute count and require canonical linkers.
 variants:
 - id: arithmetic/continued-relative-item-difference
   description: An omitted count standard can refer to one prior absolute count from the same source and activity.
@@ -381,11 +401,11 @@ variants:
   arguments:
     difference: []
     suffix:
-    - {slot: factor, type: multiplier}
+    - {slot: factor, type: multiplier, multiplier_cat: comparison_multiplier}
     - {lit: as}
     - {lit: many}
     - {slot: third, cat: inventory_item, uncounted: true, bare: true, number: plural}
-    - {lit: [as, than]}
+    - {lit: as}
     - {slot: standard, cat: inventory_item, uncounted: true, bare: true, number: plural}
     extra_guards:
     - {distinct: [third, standard]}
@@ -403,12 +423,13 @@ variants:
     - {slot: direction, cat: count_quantity_delta}
     - {slot: second, cat: inventory_item, uncounted: true, bare: true}
     suffix:
-    - {lit: [',', and], consume_skipped: true}
-    - {slot: factor, type: multiplier}
+    - opt: [{lit: ',', consume_skipped: true}]
+    - {lit: and, consume_skipped: true}
+    - {slot: factor, type: multiplier, multiplier_cat: comparison_multiplier}
     - {lit: as}
     - {lit: many}
     - {slot: third, cat: inventory_item, uncounted: true, bare: true, number: plural}
-    - {lit: [as, than]}
+    - {lit: as}
     - {slot: standard, cat: inventory_item, uncounted: true, bare: true, number: plural}
     extra_guards:
     - {number_compatible: [delta, second]}

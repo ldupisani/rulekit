@@ -2328,6 +2328,9 @@ categories:
     notes: >
       Prepositions licensed by the supported nominal difference frame,
       as in "the difference in" and "the difference between".
+  stated_capacity_modal:
+    parent: capacity_modal
+    notes: An affirmative capability establishes usable capacity for a definite plan.
   capacity_modal:
     parent: modal
     notes: >
@@ -2409,8 +2412,12 @@ categories:
     parent: task_completion_speed_comparative
     antonym: task_completion_faster
     polarity: 1
-  relational_marker:
+  comparison_standard_marker:
     parent: particle
+  equative_marker:
+    parent: comparison_standard_marker
+  relational_marker:
+    parent: comparison_standard_marker
     notes: >
       the comparative/ratio clause-boundary word 'than' — sensed
       'particle' in the lexicon (core.yaml), unchanged. engine.py's
@@ -2863,6 +2870,7 @@ members:
   capacity_assessment_activity: [examine, examined, examines, examining, measure, measured, measures,
       measuring, studied, studies, study, studying]
   capacity_inquiry_activity: [check, checked, checking, checks]
+  stated_capacity_modal: [can]
   capacity_modal: [can, could, may, might, must, should]
   capacity_residual_adverb: [still]
   causative_result_verb: [cause, caused, causes, causing]
@@ -3558,6 +3566,7 @@ members:
   quantity_topic: [topic]
   quantity_topic_preposition: [about]
   realized_ability_adjective: [able]
+  equative_marker: [as]
   relational_marker: [than]
   remainder_collection_noun: [alpaca, apple, apricot, area, ball, bench, bird, book, card, cat, child, coin,
       cookie, cupboard, dog, dollar, drum, egg, envelope, fish, flower, friend, garden, gardener, grape,

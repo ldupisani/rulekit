@@ -3,7 +3,7 @@
 from collections import Counter, defaultdict
 from math import isfinite
 from . import consumer
-from ..answer import Answer
+from ..answer import Answer, AnswerAssumption
 from ..composition_evidence import closed_evidence, finish_batch_answer
 from ..evaluate import evaluate
 from ..model import BatchEvidence, Quantity
@@ -75,7 +75,25 @@ def consume(ctx):
         amounts[row.measure] = row.value
         expected[row.provenance.sentence][row.value] += 1
     standards = {}
+    assumptions = []
     for row in pending:
+        # A mixed comparison construction needs its own stated basis in
+        # this list. A similarly named item elsewhere cannot supply it.
+        if row.marker and ctx.reg.word_in_category(row.marker, "relational_marker"):
+            if not any(
+                base.provenance.sentence == row.provenance.sentence
+                and base.position < row.position
+                and base.measure == row.container
+                for base in rows
+            ):
+                return decline("the comparison standard must occur earlier in the same inventory")
+            assumptions.append(
+                AnswerAssumption(
+                    "local-multiplier-standard",
+                    f"Read the mixed comparison as a multiplier of the earlier {row.container} count.",
+                    (row.provenance.sentence,),
+                )
+            )
         if row.members or row.container:
             standards[row] = row.members or (row.container,)
             continue
@@ -169,6 +187,7 @@ def consume(ctx):
         "number",
         value,
         "sum resolved item quantities belonging to the requested category",
+        assumptions=tuple(assumptions),
     )
 
 

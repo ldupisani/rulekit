@@ -2028,6 +2028,7 @@ entries:
     - noun
     plural: couples
   coupon:
+    plural: coupons
     senses:
     - noun
   course: {senses: [noun], plural: courses}

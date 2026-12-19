@@ -50,6 +50,10 @@ def _matched_rules(text: str, registry) -> set[str]:
         ),
         (
             "arithmetic/anaphoric-multiplier-standard-much",
+            "Arden paid once this much.",
+        ),
+        (
+            "arithmetic/anaphoric-multiplier-standard-much",
             "Merry-go-round cough once this much.",
         ),
         (
@@ -107,7 +111,7 @@ def test_invalid_possessive_standard_cannot_fall_back_to_elision(registry) -> No
         ),
         (
             "arithmetic/anaphoric-multiplier-standard-much",
-            "Arden paid once this much.",
+            "Arden paid twice this much.",
         ),
         (
             "arithmetic/fraction-of-pool",

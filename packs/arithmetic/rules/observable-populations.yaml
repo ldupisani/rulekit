@@ -185,6 +185,8 @@ templates:
       opening:
       - *share
       reporting_slots: []
+      preferences: []
+      examples: []
       agreement: []
       observer: ''
       obligations: &partition {be: [subject], cop: [subject]}
@@ -203,11 +205,13 @@ templates:
     rule:
       generation: {parameter: generation}
       generation_context: {parameter: generation_context}
+      generation_where: {parameter: preferences}
+      generation_where_examples: {parameter: examples}
       match:
         sentence:
         - {parameter: opening}
         - {lit: of, consume_skipped: true}
-        - {slot: item, cat: {parameter: population}, uncounted: true, bare: true, number: plural}
+        - {slot: item, cat: {parameter: population}, uncounted: true, bare: true, number: plural, generation_referential: true}
         - *plural_be
         - {parameter: split.first}
         - {lit: and, consume_skipped: true}
@@ -419,24 +423,28 @@ variants:
 # The direction of vertical displacement must agree with the second position.
 - id: arithmetic/vertical-visibility-limit
   template: visibility-partition
-  arguments: &vertical_limit
-    <<: *location
-    split: &limited_height
-      <<: *boundary
-      second:
-      - *too
-      - &extent {slot: extent, cat: vertical_displacement}
-      - *second_position
-      - *other_place
-      - *to
-      - *passive
-      - *seen
-      constraints:
-      - bound_requires_category: {bound: extent, bound_cat: upward_displacement, slot: second, cat: threshold_upper}
-      - bound_requires_category: {bound: extent, bound_cat: downward_displacement, slot: second, cat: threshold_lower}
-      slots: [first, place, extent, second, other, to, passive, see]
-      sign: 1
-    obligations: &sight_roles {<<: [*location_roles, *passive_roles]}
+  arguments:
+    <<: &vertical_limit
+      <<: *location
+      split: &limited_height
+        <<: *boundary
+        second:
+        - *too
+        - &extent {slot: extent, cat: vertical_displacement}
+        - *second_position
+        - *other_place
+        - *to
+        - *passive
+        - *seen
+        constraints:
+        - bound_requires_category: {bound: extent, bound_cat: upward_displacement, slot: second, cat: threshold_upper}
+        - bound_requires_category: {bound: extent, bound_cat: downward_displacement, slot: second, cat: threshold_lower}
+        slots: [first, place, extent, second, other, to, passive, see]
+        sign: 1
+      obligations: &sight_roles {<<: [*location_roles, *passive_roles]}
+    preferences:
+    - bound_requires_category: {bound: extent, slot: extent, cat: vertical_degree}
+    examples: ["Half of the apples are at the horizon and the rest are too low below the horizon to be seen."]
 - id: arithmetic/only-vertical-visibility-limit
   template: visibility-partition
   arguments: {<<: [*only, *vertical_limit]}
@@ -470,6 +478,10 @@ variants:
   arguments:
     <<: [*report, *distance_limit]
     obligations: *reported_sight_roles
+    preferences:
+    - same_category_membership: {slots: [report, be], cat: past_tense_clause_verb}
+    examples:
+    - "Mira was counting apples in the garden. She noticed that half of the apples are above the waterline and the rest are too far below the waterline to be seen."
 - id: arithmetic/vertical-visibility-limit-active
   template: visibility-partition
   arguments: &active_height

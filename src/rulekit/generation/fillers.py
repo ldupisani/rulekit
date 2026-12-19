@@ -16,6 +16,7 @@ from typing import Any, Callable, Literal
 
 from ruamel.yaml import YAML
 
+from ..numeric import scaled_fraction
 from ..data.project import Project
 from ..data.registry import Registry
 from ..data.schemas import (
@@ -98,6 +99,7 @@ _SUPPORTED_CATEGORY_ROOTS = frozenset(
         "modal",
         "aggregate",
         "comparative",
+        "particle",
         "complementizer",
         "quantifier",
         "conjunction",
@@ -454,6 +456,12 @@ def _generation_predicates(rule: PatternRule | AskRule) -> tuple[WherePredicate,
     """Reader predicates plus generator-only surface-quality constraints."""
 
     extra = rule.generation.where if isinstance(rule, AskRule) else rule.generation_where
+    if isinstance(rule, PatternRule) and (link := rule.object_from_rate):
+        # In isolation there is no prior rate to supply a missing object.
+        standalone = WherePredicate(bound_requires_category={
+            "bound": link.predicate, "slot": link.predicate, "cat": link.standalone,
+        })
+        return (*rule.where, *extra, standalone)
     return (*rule.where, *extra)
 
 
@@ -481,6 +489,7 @@ def _where_blocker(rule: PatternRule) -> list[str]:
             or pred.distinct_attribute is not None
             or pred.smaller_unit is not None
             or pred.less_than is not None
+            or pred.whole_product is not None
             or pred.bound_requires_form is not None
             or pred.polarity_compatible is not None
             or pred.proportional_delta_compatible is not None
@@ -656,7 +665,7 @@ def _fraction_fillers(reg: Registry) -> list[_Filler]:
             surface,
             reg.fraction_plurals.get(surface, surface),
             number="singular",
-            value=float(reg.fractions[surface]),
+            value=reg.fractions[surface],
         )
         for surface in sorted(reg.fractions)
         if (
@@ -669,7 +678,7 @@ def _fraction_fillers(reg: Registry) -> list[_Filler]:
             f"{count_surface} {plural}",
             singular,
             number="plural",
-            value=float(value) * float(reg.fractions[plural]),
+            value=scaled_fraction(value, reg.fractions[plural]),
         )
         for count_surface, value in sorted(reg.numbers.items())
         for plural, singular in sorted(reg.fraction_plurals.items())
@@ -1291,7 +1300,7 @@ def _expected_indefinite_article(
         (char.casefold() for char in following.surface if char.isalpha()),
         None,
     )
-    if initial is None and isinstance(following.value, (int, float)):
+    if (initial is None or following.surface[:1].isdigit()) and isinstance(following.value, (int, float)):
         val = abs(int(following.value)) if float(following.value).is_integer() else None
         if val is not None:
             word = next(
@@ -1362,6 +1371,9 @@ def _qualify_domain(
             if isinstance(filler.value, (int, float))
             and 0.0 < float(filler.value) < 1.0
         ]
+    if token.multiplier_cat:
+        fillers = [f for f in fillers if f.surface not in reg.multipliers
+                   or reg.word_in_category(f.surface, token.multiplier_cat)]
     if token.word_fraction_within_whole:
         # `_fraction_fillers` realizes word fractions, never percentages.
         # Percentage input remains matcher-valid above one, and multiplier
@@ -1513,16 +1525,20 @@ def _qualify_domain(
             )
             or filler.reference_form in {None, "bare"}
         ]
+    if token.article_on_qualifier:
+        fillers = [f if f.surface.startswith(f.qualifier + " ") else
+                   replace(f, surface=f"{f.qualifier} {f.surface.replace(f.qualifier + ' ', '', 1)}")
+                   for f in fillers if f.qualifier]
     if token.attributive_unit:
         fillers = [
-            replace(f, surface=f"{int(f.value)}-{f.identity}", number="singular")
+            replace(f, surface=(f"{int(f.value)}-{f.qualifier} {f.identity}" if f.qualifier
+                                else f"{int(f.value)}-{f.identity}"), number="singular")
             for f in fillers if f.value is not None and f.value.is_integer()
         ]
-    if token.number is None:
+    number = token.number or token.generation_number
+    if number is None:
         return fillers
-    return [
-        filler for filler in fillers if filler.number == token.number
-    ]
+    return [filler for filler in fillers if filler.number == number]
 
 
 def _domain(

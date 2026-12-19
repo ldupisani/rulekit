@@ -265,6 +265,45 @@ def _slot_excludes_token(
     return False
 
 
+def _conflicting_surface_guards(a: PatternRule, b: PatternRule, reg: Registry) -> bool:
+    """Prove a contradiction between positive gates on identical bindings.
+
+    A conditional gate only applies if its trigger is guaranteed by a
+    required slot or another unconditional gate. Tense agreement alone
+    cannot prove this, since a perfect verb can agree with both tenses.
+    """
+    if a.match != b.match:
+        return False
+    slots = {t.slot: t for t in a.match["sentence"] if t.slot}
+    gates = [
+        gate for rule in (a, b) for pred in rule.where
+        if (gate := pred.bound_requires_category) is not None
+        and gate.bound in slots and gate.slot in slots and not gate.allow_proper_name
+    ]
+    required = {(name, token.cat) for name, token in slots.items() if token.cat}
+    required.update((g.slot, g.cat) for g in gates if not g.bound_cat)
+    for gate in gates:
+        if gate.bound_cat and (gate.bound, gate.bound_cat) not in required:
+            continue
+        required.add((gate.slot, gate.cat))
+
+    # Compare surface-only verb classes conservatively. The matcher can
+    # also see a lemma or the lexical head of a condensed perfect verb.
+    domains: dict[str, set[str]] = {}
+    for slot, cat in required:
+        if cat not in reg.surface_only_categories or reg.root_sense(cat) != "verb":
+            continue
+        members = set(reg.cat_members_deep(cat))
+        forms = members | {word for word, lemma in reg.verb_lemmas.items() if lemma in members}
+        if slot in domains:
+            domains[slot] &= forms
+            if not domains[slot]:
+                return True
+        else:
+            domains[slot] = forms
+    return False
+
+
 def rules_overlap(a: PatternRule, b: PatternRule, reg: Registry) -> str | None:
     """A witness sentence both rules can match, or None."""
     sa, sb = _sentence_seq(a), _sentence_seq(b)
@@ -286,6 +325,8 @@ def rules_overlap(a: PatternRule, b: PatternRule, reg: Registry) -> str | None:
         if tb.type == "ratio" and ta.type in {"fraction", "multiplier", "nonunit_multiplier"}:
             pick = ta
         words.append(_witness_word(pick, reg))
+    if _conflicting_surface_guards(a, b, reg):
+        return None
     return " ".join(words)
 
 

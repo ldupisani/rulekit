@@ -22,7 +22,7 @@ rules:
     sentence:
     - {slot: kept, type: number, standalone: true, integer: true, value_min: 0, at_start: true}
     - {lit: of}
-    - {slot: item, cat: relocatable_population_member, uncounted: true, bare: true}
+    - {slot: item, cat: relocatable_population_member, number: plural, referential: true, uncounted: true, bare: true}
     - {slot: stay, cat: local_retention_verb, finite_form: true}
     - {lit: in}
     - {slot: owner, cat: group_possessive_determiner}
@@ -30,12 +30,17 @@ rules:
     - {slot: origin, cat: quantity_container, uncounted: true, bare: true}
     - opt: [{lit: ',', consume_skipped: true}]
     - {lit: and}
-    - {slot: rest, cat: relocatable_population_member, uncounted: true, qualified: true, qualifier_cat: remaining_quantity_descriptor, all_qualifiers: true}
+    - {slot: rest, cat: relocatable_population_member, number: plural, referential: true, uncounted: true, qualified: true, qualifier_cat: remaining_quantity_descriptor, all_qualifiers: true}
     - {slot: move, cat: population_entry_verb, finite_form: true}
-    - {slot: into, cat: spatial_goal_preposition}
+    - {slot: into, cat: measurement_container_entry_preposition}
     - {slot: target, cat: quantity_container, uncounted: true, referential: true}
     - {lit: '.', consume_skipped: true}
-  where: [{same_lemma: [item, rest]}]
+  where:
+  - same_lemma: [item, rest]
+  - bound_requires_category: {bound: move, bound_cat: swimming_movement, slot: rest, cat: animal}
+  - number_compatible: [rest, move]
+  - number_compatible: [kept, stay]
+  - same_category_membership: {slots: [stay, move], cat: past_tense_clause_verb}
   consumes: [kept, stay, move]
   satisfies: {kept: [quantifies], stay: [subject], move: [subject], owner: [refers], into: [object]}
   emits:

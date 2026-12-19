@@ -39,8 +39,10 @@ def stated(ctx, row, value, role, *, unit="", factor=1, supporting=()):
     detail = f"Explicit {role} in sentence {row.provenance.sentence + 1}"
     kind = "text" if isinstance(value, str) else "number"
     if kind == "number":
-        expression = str(value) if factor == 1 else f"{value} * {factor}"
-        value = evaluate(expression, {}, ctx.log, source=role)
+        if factor == 1:
+            value = evaluate("value", {"value": value}, ctx.log, source=role)
+        else:
+            value = evaluate("value * factor", {"value": value, "factor": factor}, ctx.log, source=role)
     result = SemanticNode("stated-value", (("value", value), ("unit", unit)))
     proof = AnswerProof(SemanticNode("stated", (("role", role),)), (
         ProofStep("inference/stated-value", result, (row, *supporting), detail),

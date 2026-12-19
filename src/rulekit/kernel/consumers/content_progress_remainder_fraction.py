@@ -15,6 +15,7 @@ def content_progress_remainder_fraction(ctx: ConsumerContext):
     remainder.
     """
 
+    from ...numeric import magnitude
     from ..answer import Answer
     from ..evaluate import evaluate
     from ..facts import FactStore
@@ -29,10 +30,10 @@ def content_progress_remainder_fraction(ctx: ConsumerContext):
     capacity_verb = ctx.query["capacity_verb"]
 
     try:
-        fraction = float(ctx.query["fraction"])
-    except (KeyError, TypeError, ValueError):
+        fraction = ctx.query_number("fraction")
+    except (KeyError, TypeError, ValueError, ZeroDivisionError):
         return Answer("decline", None, "the requested remainder fraction is unreadable")
-    if not 0 < fraction <= 1:
+    if not 0 < magnitude(fraction) <= 1:
         return Answer(
             "decline", None,
             f"requested remainder fraction {fraction} is outside one whole",
@@ -139,7 +140,7 @@ def content_progress_remainder_fraction(ctx: ConsumerContext):
 
     capacity = capacities[0].value
     remaining = evaluate(
-        f"{capacity} - {completed}", {}, ctx.log,
+        "capacity - completed", {"capacity": capacity, "completed": completed}, ctx.log,
         source="content-progress-remainder",
     )
     if remaining < 0:
@@ -148,7 +149,7 @@ def content_progress_remainder_fraction(ctx: ConsumerContext):
             f"completed progress {completed} exceeds capacity {capacity}",
         )
     planned = evaluate(
-        f"{remaining} * {fraction}", {}, ctx.log,
+        "remaining * fraction", {"remaining": remaining, "fraction": fraction}, ctx.log,
         source="content-progress-remainder-fraction",
     )
     return Answer(

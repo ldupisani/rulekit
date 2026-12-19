@@ -9,7 +9,7 @@ from ..data.registry import Registry
 from .fillers import GenerationError, _Filler
 
 ModifierFrame = tuple[str, str, str | None, str, str | None]
-AttributePair = tuple[str, str, bool]
+AttributePair = tuple[str, str, bool, tuple[str, ...]]
 
 
 class ModifierSearchLimit(GenerationError):
@@ -55,9 +55,9 @@ class ModifierFrames:
         self._distinct_domain = lru_cache(maxsize=48)(self._distinct_domain)
         self._licensed = lru_cache(maxsize=4096)(self._licensed)
 
-    def _attribute_ok(self, modifier: str, obj: str, when_declared: bool) -> bool:
+    def _attribute_ok(self, modifier: str, obj: str, when_declared: bool, routes: tuple[str, ...]) -> bool:
         self.budget.spend()
-        return self._reg.attribute_applies_to(modifier, obj, when_declared=when_declared)
+        return self._reg.attribute_applies_to(modifier, obj, when_declared=when_declared, routes=routes)
 
     def _verb_frames(self, modifier: str, verb: str):
         self.budget.spend()
@@ -110,10 +110,10 @@ class ModifierFrames:
             for _, host, _, kind, nominal in self.frames:
                 if kind == "verb" and (nominal is None or not nominal_possible):
                     domains[host] = self._verb_domain(modifier, domains[host])
-            for _, noun, when_declared in self.attributes:
+            for _, noun, when_declared, routes in self.attributes:
                 domains[noun] = tuple(
                     filler for filler in domains[noun] if self._attribute_ok(
-                        modifier, filler.identity, when_declared,
+                        modifier, filler.identity, when_declared, routes,
                     )
                 )
         except ModifierSearchLimit:

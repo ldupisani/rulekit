@@ -19,6 +19,21 @@ Implementation: [server API](../src/rulekit/server/api.py),
 [Designer](../src/rulekit/server/static/app.js), and
 [source indexing](../src/rulekit/data/sources.py).
 
+## Check a YAML draft
+
+The editor highlights text locally. After a pause in typing it sends the
+current text to `POST /api/doc/syntax`. The [syntax checker](../src/rulekit/server/yaml_syntax.py)
+uses the [pack parser](../src/rulekit/data/packs.py) and reports the first
+error with a one-based line and column. Select the error to jump to that
+line. For an unfinished quote or collection the location points to its
+opening delimiter when the parser supplies it.
+
+Checking a draft leaves files and the active registry unchanged. A later
+edit or document switch discards stale diagnostics. If the checker is
+unavailable the editor says so and highlighting continues. **Save + validate**
+also checks the document schema, compiles the registry and reports rule
+lint findings. A draft can be valid YAML and still fail these checks.
+
 ## Explore categories, word uses, and rules
 
 Open **Explore → Categories** to browse a category's parent and children,

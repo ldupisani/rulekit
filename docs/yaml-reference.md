@@ -429,6 +429,19 @@ fraction_plurals, operators, currencies, percents`. Fraction plurals map back
 to their singular fraction form; a plural unit fraction still needs an
 explicit count to form a complete value.
 
+Declare an exact fraction as a ratio such as `third: 1/3`. The reader
+retains the numerator and denominator through counted fractions, slash
+fractions, decimal literals and percentages. Pass values to the arithmetic
+evaluator as named operands. Interpolating the decimal display into a new
+expression loses the original ratio. Arithmetic on known ratios and whole
+counts can then check a discrete result before rounding. Operations with
+approximate inputs can still return a numeric result.
+
+The Designer trace keeps the numeric `answer.value`. When available,
+`answer.exact_value` gives the reduced ratio as a string, for example
+`"1/3"`. Facts expose the same information by field name in `exact_fields`.
+Do not infer a denominator from an approximate result.
+
 An atomic numeric compound takes its own declared value during lexical
 condensation, independently of its components' numeric meanings. This does
 not reinterpret an ordinary counted noun as a fraction.
@@ -476,6 +489,7 @@ verbs belong in their category-owned frames.
 | `phase` | Use `read`; post-saturation patterns are not scheduled |
 | `match.sentence` | Ordered analyzed-unit pattern |
 | `where` | Shared semantic/morphological predicates |
+| `object_from_rate` | Name the `actor` and `predicate` slots and the `standalone` verb category. An omitted object outside this category needs one explicit earlier rate for this actor and activity. |
 | `consumes` | Slots whose numeric values this construction accounts for |
 | `satisfies` | Slot → named obligations discharged structurally |
 | `bindings` | Slot → need → actual target slot, for complete grammatical constructions |
@@ -574,9 +588,18 @@ with a `qualifier_cat` under `grammatical_noun_modifier`. For example,
 “neither instrument” retains `instrument` as the head and `neither` as its
 modifier. Descriptive qualifiers still use `attribute_compatibility`.
 
-A bare, counted, singular unit can use `attributive_unit: true` when
-modifying another noun. The unit stays singular even in “a 50-minute
-extension”. An independent duration still follows ordinary count agreement.
+A counted singular unit can use `attributive_unit: true` when modifying
+another noun, either bare or as a qualified head. The unit stays singular
+even in “a 50-minute extension”. An independent duration still follows
+ordinary count agreement.
+
+`article_on_qualifier: true` permits an article before a modifier that
+precedes the count, as in “an additional 6 cents”. A modifier after the
+count can appear in “6 additional cents”.
+
+`multiplier_cat` restricts lexical multipliers in a multiplier or ratio
+slot. This separates frequency words from comparison scales. A counted
+expression with an explicit multiplier marker retains its own structure.
 
 The following options affect generation only. Each retains the reader’s
 ordinary checks on the resulting example.
@@ -586,6 +609,7 @@ ordinary checks on the resulting example.
 | `generation_referential`, `generation_bare_reference` | Choose a determiner or a licensed bare form |
 | `generation_indefinite` | Introduce a referential noun with an indefinite article |
 | `generation_all_numbers` | Consider both grammatical numbers |
+| `generation_number` | Prefer singular or plural on a number-neutral slot |
 | `generation_qualifier_cat` | Prefer a category of modifiers on a qualified noun |
 | `generation_include` | Include a reader-optional group in a generated example |
 | `generation_proper_fraction` | Choose a share strictly between zero and one on a `fraction_within_whole` slot |
@@ -602,6 +626,7 @@ roots; compile the pack to validate these contracts.
 | --- | --- |
 | `same_lemma, same_surface, same_phrase` | Match lexical, written, or phrase identity |
 | `same_number, number_compatible` | Number identity or subject/verb agreement |
+| `whole_product` | Require two numeric slots whose product is integral, for example a population and the share assigned to a subgroup |
 | `same_presence, mutually_exclusive` | Coupled or alternative optional branches |
 | `distinct, distinct_owner, distinct_from_owner, distinct_measure` | Explicit identity separation |
 | `owner_matches` | Possessed argument belongs to the named owner |
@@ -622,6 +647,11 @@ Prefer `verb_roles_compatible` for a coherent positive lexical frame.
 facets, negative exclusions, or a construction-specific role mapping that
 cannot be represented as a complete frame. Do not duplicate verb/object
 vocabulary pairs in every rule.
+
+The optional `routes` list in `attribute_compatible` restricts the
+attribute categories that can license a pair. In a holding construction,
+use a declared containment or support relation. A time boundary or a
+nearby object alone cannot establish a holder.
 
 `modifier_host_compatible` defaults to a noun host. With `host_type: verb`,
 it requires an object slot and a declared verb–preposition–object licence in

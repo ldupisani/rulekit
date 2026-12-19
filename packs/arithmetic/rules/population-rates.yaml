@@ -53,6 +53,8 @@ templates:
       extra_consumed: []
       roles: {receive: [subject]}
       extra_agreement: []
+      preferences: []
+      examples: ["Half of 12 machines receive an average of $8 per hour."]
       rest_evidence: []
     rule:
       question_assumption: true
@@ -73,7 +75,14 @@ templates:
           - {lit: '.', consume_skipped: true}
       consumes: [fraction, population, receive, average, amount, {parameter: extra_consumed}]
       satisfies: {parameter: roles}
-      where: [{number_compatible: [population, receive]}, {parameter: extra_agreement}]
+      generation_where:
+      - bound_requires_category: {bound: receive, slot: population, cat: person}
+      - {parameter: preferences}
+      generation_where_examples: {parameter: examples}
+      where:
+      - whole_product: [fraction, population]
+      - number_compatible: [population, receive]
+      - {parameter: extra_agreement}
       emits:
         - {fact: batch_evidence, kind: population-rate-whole, entity: '', measure: '{population}',
             container: '{population}', value: population, position: '{population.span_start}'}
@@ -211,7 +220,11 @@ variants:
         - {slot: rest_period, cat: duration_measure, uncounted: true, bare: true, number: singular}
       extra_consumed: [rest_receive, rest_average, rest_amount]
       roles: {receive: [subject], rest_receive: [subject]}
-      extra_agreement: [{number_compatible: [rest, rest_receive]}]
+      preferences: [{same_lemma: [period, rest_period]}]
+      examples: ["Half of 12 machines receive an average of $8 per hour while the rest gets an average of $4 per day."]
+      extra_agreement:
+        - same_lemma: [amount, rest_amount]
+        - same_category_membership: {slots: [receive, rest_receive], cat: past_tense_clause_verb}
       rest_evidence:
         - {fact: batch_evidence, kind: population-rate-rest, entity: '', measure: '{rest_amount}',
             value: rest_amount, marker: '{rest_period}', container: '{rest_attribute.optional}',

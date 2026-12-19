@@ -3,7 +3,7 @@ templates:
   recurring-target-session:
     parameters:
       frequency:
-      - {slot: times, type: multiplier}
+      - {slot: times, type: multiplier, multiplier_cat: frequency_multiplier}
       - {lit: a, consume_skipped: true}
       frequency_slots: [times]
       frequency_senses: []
@@ -33,7 +33,7 @@ templates:
           - {lit: and, consume_skipped: true}
           - {slot: other, cat: care_activity, present_participle: true}
         - opt:
-          - {lit: with, consume_skipped: true}
+          - {slot: companion, cat: companion_marker}
         - {slot: owner, cat: possessive_determiner}
         - {slot: target, cat: routine_target, uncounted: true}
         - {lit: ., consume_skipped: true}
@@ -41,6 +41,9 @@ templates:
       - number_compatible: [who, spend]
       - smaller_unit: [unit, period]
       - distinct: [act, other]
+      - bound_requires_category: {bound: companion, slot: act, cat: companion_activity}
+      - unbound_requires_category: {unbound: companion, slot: act, cat: transitive_care_activity}
+      - same_category_membership: {slots: [act, other], cat: companion_activity}
       - unbound_requires_category: {unbound: of_prep, slot: share, cat: bare_pre_determiner_fraction}
       references: {owner: who}
       satisfies: {parameter: obligations}

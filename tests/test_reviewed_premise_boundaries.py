@@ -590,9 +590,10 @@ def _matched_rules(sentence: str, reg) -> set[str]:
         ),
         (
             "arithmetic/contained-mixture-relative-composition",
-            "The jug had 60 liters of solution that is 19% water.",
+            "The jug had 60 liters of solution that was 19% water.",
             [
-                "The jug had 60 beads of solution that is 19% water.",
+                "The jug had 60 beads of solution that was 19% water.",
+                "The jug has 60 liters of solution that was 19% water.",
             ],
         ),
         (
@@ -2212,12 +2213,22 @@ def test_batch8_saving_plan_obligations_and_strict_roundtrips(reg):
 
 
 
-def test_batch9_strict_roundtrips_and_workbench_probe_reachability(reg):
-    from rulekit.generation import generate_candidate
+@pytest.fixture
+def isolated_workbench(monkeypatch, tmp_path):
+    """Strict probes must not record attempts in the user's Designer ledger."""
+    from rulekit.generation import exploration
     from rulekit.generation.workbench import GenerationWorkbench
 
+    monkeypatch.setattr(exploration, "exploration_path", lambda project: tmp_path / "attempts.jsonl")
+    monkeypatch.setattr(exploration, "exploration_failure_path", lambda project: tmp_path / "failures.jsonl")
+    return GenerationWorkbench(Path("projects/curated"))
+
+
+def test_batch9_strict_roundtrips_and_workbench_probe_reachability(reg, isolated_workbench):
+    from rulekit.generation import generate_candidate
+
     project = load_project(Path("projects/curated"))
-    wb = GenerationWorkbench(Path("projects/curated"))
+    wb = isolated_workbench
 
     # Reader-only Batch 9 rules stay out of standalone strict generation while still matching real clauses.
     rules_by_id = {r.id: r for r in reg.rules}
@@ -2401,7 +2412,7 @@ def test_batch11_fixed_rules_boundaries_and_generation(reg) -> None:
         assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)
 
 
-def test_batch12_fixed_rules_boundaries_and_generation(reg) -> None:
+def test_batch12_fixed_rules_boundaries_and_generation(reg, isolated_workbench) -> None:
     from rulekit.generation.sample import generate_candidate
 
     cases = [
@@ -2490,9 +2501,8 @@ def test_batch12_fixed_rules_boundaries_and_generation(reg) -> None:
         assert not cand.deficiencies, (rule_id, cand.deficiencies, cand.sentence)
 
     # Workbench exploration probe filtering respects partitive_compatible
-    from rulekit.generation.workbench import GenerationWorkbench
 
-    wb = GenerationWorkbench(Path("projects/curated"))
+    wb = isolated_workbench
     wb_cand = wb.generate_candidate(
         rule_id="arithmetic/measured-packaged-purchase",
         seed=77712,

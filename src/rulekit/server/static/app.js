@@ -418,7 +418,7 @@ function renderAnswer(t) {
         isUndetermined
           ? "undetermined"
           : isAnswer
-            ? String(t.answer.value)
+            ? formatAnswerValue(t.answer)
             : "declined",
       );
   b.replaceChildren(valueNode, reason);
@@ -486,6 +486,9 @@ function formatAnswerValue(answer, measureSurface = "") {
     return answer.value
       .map((row) => `${titleAnswerEntity(row?.entity)}: ${row?.status || "unknown"}`)
       .join("; ");
+  }
+  if (answer.exact_value?.includes("/")) {
+    return `${answer.exact_value} (≈ ${formatAnswerNumber(answer.value)})`;
   }
   return String(answer.value);
 }
@@ -822,7 +825,7 @@ function renderFacts(t) {
       header,
       el("span", "reading-fact-fields", Object.entries(f.fields)
         .filter(([k]) => k !== "polarity" || f.fields[k] !== true)
-        .map(([k, v]) => `${k}=${v}`).join("  ")),
+        .map(([k, v]) => `${k}=${f.exact_fields?.[k] || v}`).join("  ")),
     );
     appendElapsedTime(card, f);
     box.append(card);

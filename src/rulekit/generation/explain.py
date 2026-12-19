@@ -621,6 +621,7 @@ _WHERE_FIELDS = (
     "category_requires_bound",
     "unbound_requires_category",
     "distinct_attribute",
+    "whole_product",
     "smaller_unit",
     "less_than",
     "bound_requires_form",
@@ -844,6 +845,8 @@ def _where_reason(
             f"{pred.smaller_unit[0]!r} converted strictly within "
             f"{pred.smaller_unit[1]!r} via pack unit conversions"
         )
+    if pred.whole_product is not None:
+        return f"the product of {pred.whole_product[0]} and {pred.whole_product[1]} is whole"
     if pred.less_than is not None:
         return (
             f"{pred.less_than[0]!r} was strictly less than "

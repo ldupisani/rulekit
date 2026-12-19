@@ -331,7 +331,7 @@ def test_modifier_predicates_must_use_the_same_object(agreement_catalog):
     assert reg.modifier_frame_compatible("beside", "finch", "finch")
     assert reg.attribute_applies_to("beside", "wren")
     frames = ModifierFrames(
-        "prep", [("prep", "host", "object", "noun", None)], [("prep", "object", False)],
+        "prep", [("prep", "host", "object", "noun", None)], [("prep", "object", False, ())],
     )
     known = {"prep": _Filler("beside", "beside"), "host": _Filler("finch", "finch")}
 

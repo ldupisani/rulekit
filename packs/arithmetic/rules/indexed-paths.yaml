@@ -34,6 +34,8 @@ templates:
         checkpoint: '{points}'
   path-checkpoint-count:
     parameters:
+      preferences: []
+      examples: []
       predicate:
         tokens:
         - {slot: travel, cat: finite_path_travel_verb, finite_form: true}
@@ -43,6 +45,8 @@ templates:
       - {slot: points, cat: path_checkpoint, counted: true, bare: true}
     rule:
       phase: read
+      generation_where: {parameter: preferences}
+      generation_where_examples: {parameter: examples}
       description: Ordered route evidence with explicit checkpoints, distances and terminal boundaries.
       match:
         sentence:
@@ -92,6 +96,7 @@ templates:
         - {parameter: who}
         - {slot: travel, cat: path_travel_verb, finite_form: true}
         - opt:
+          - {lit: a, consume_skipped: true}
           - {lit: total}
           - {lit: of}
         - {slot: distance, cat: path_distance_measure, counted: true, bare: true}
@@ -540,6 +545,9 @@ variants:
   template: path-checkpoint-count
   arguments:
     predicate: *required_travel
+    preferences:
+    - same_category_membership: {slots: [travel, require], cat: past_tense_clause_verb}
+    examples: ["The truck must drive through the ring that required 8 left-hand turns."]
     points: *qualified_checkpoints
 - id: arithmetic/path-total-distance
   template: path-total-distance

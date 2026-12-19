@@ -135,6 +135,7 @@ rules:
       consume_skipped: true
     - slot: bank
       cat: bank_site
+      referential: true
       uncounted: true
       bare: true
     - lit: ','
@@ -155,12 +156,14 @@ rules:
       consume_skipped: true
     - slot: coin
       cat: coin
+      number: plural
       uncounted: true
       bare: true
     - slot: be
       cat: copula
     - slot: special
       cat: coin
+      number: plural
       uncounted: true
       qualified: true
       qualifier_cat: currency_material_attribute
@@ -175,6 +178,8 @@ rules:
     - lit: .
       consume_skipped: true
   where:
+  - number_compatible: [coin, be]
+  - same_lemma: [coin, special]
   - number_compatible: [who, discover]
   - same_lemma: [coin, special]
   emits:

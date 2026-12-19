@@ -13,6 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from ..numeric import exact_value
 from ..data.registry import Registry
 from . import deixis
 from .evaluate import ArithmeticLog
@@ -110,6 +111,11 @@ class Answer:
     proof: AnswerProof | None = None
     clarification: ClarificationRequest | None = None
     assumptions: tuple[AnswerAssumption, ...] = ()
+
+    @property
+    def exact_value(self) -> str | None:
+        """Reduced rational spelling when the computation has an exact result."""
+        return exact_value(self.value)
 
     @property
     def committed(self) -> bool:

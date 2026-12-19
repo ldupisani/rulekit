@@ -8,7 +8,7 @@ import pytest
 from rulekit.data.packs import load_pack, load_packs
 from rulekit.data.registry import compile_registry
 from rulekit.lint.blast_radius import blast_radius
-from rulekit.lint.overlap import lint_overlaps
+from rulekit.lint.overlap import lint_overlaps, rules_overlap
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -86,6 +86,26 @@ def test_disjoint_gates_do_not_overlap(tmp_path):
         RULE_TMPL.format(rid="r/number", gate="type: number"),
     )
     assert lint_overlaps(reg) == []
+
+
+def test_conditional_surface_gate_requires_a_proven_trigger(registry):
+    rules = {r.id: r for r in registry.rules}
+    ordinary = rules["arithmetic/acquired-batch-classification"]
+    continuing = rules["arithmetic/reported-continuing-classification"]
+    assert rules_overlap(ordinary, continuing, registry) is None
+    assert rules_overlap(continuing, ordinary, registry) is None
+
+    # Removing either the condition or the guarantee that triggers it
+    # leaves a possible shared reading. Agreement alone is insufficient.
+    def without_gate(rule, slot):
+        where = [
+            pred for pred in rule.where
+            if not pred.bound_requires_category or pred.bound_requires_category.slot != slot
+        ]
+        return rule.model_copy(update={"where": where})
+
+    assert rules_overlap(without_gate(ordinary, "copula"), continuing, registry)
+    assert rules_overlap(ordinary, without_gate(continuing, "realize"), registry)
 
 
 def test_slot_category_exclusion_makes_literal_sibling_disjoint(tmp_path):

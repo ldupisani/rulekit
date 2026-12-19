@@ -275,7 +275,8 @@ def test_curated_compatibility_domain_is_the_current_complete_domain() -> None:
     # Shared vocabulary includes the former alphabetic source dictionaries.
     # Count morphology and justified person/object/location roles expand this
     # domain; descriptor compatibility still follows declared category pairs.
-    assert len(plural_nouns) == 1105
+    assert len(plural_nouns) == 1106
+    assert registry.lexicon["coupon"].plural == "coupons"
     assert "fraction" in plural_nouns
     assert {
         "incentive payment",
@@ -332,7 +333,7 @@ def test_curated_compatibility_domain_is_the_current_complete_domain() -> None:
         registry.attribute_applies_to(attribute, noun)
         for attribute in adjectives
         for noun in plural_nouns
-    ) == 15636
+    ) == 15642  # Coupon accepts the six existing modifiers for this class of good.
 
 
 def test_only_reviewed_descriptor_or_pp_rules_have_compatibility_premises() -> None:

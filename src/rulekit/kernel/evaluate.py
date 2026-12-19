@@ -13,6 +13,8 @@ import operator
 from dataclasses import dataclass, field
 from typing import Any
 
+from ..numeric import ExactNumber, rational
+
 _BIN_OPS = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
@@ -135,7 +137,17 @@ def _eval_node(node: ast.AST, env: dict[str, float]) -> float:
             return env[node.id]
         raise EvaluationError(f"unbound variable {node.id!r}")
     if isinstance(node, ast.BinOp) and type(node.op) in _BIN_OPS:
-        return _BIN_OPS[type(node.op)](_eval_node(node.left, env), _eval_node(node.right, env))
+        op = _BIN_OPS[type(node.op)]
+        left, right = _eval_node(node.left, env), _eval_node(node.right, env)
+        # Promote stated ratios and divisions of whole counts. Keep powers
+        # bounded and leave non-rational functions on the ordinary math path.
+        if (isinstance(node.op, ast.Div) or isinstance(left, ExactNumber)
+                or isinstance(right, ExactNumber)):
+            a, b = rational(left), rational(right)
+            if (a is not None and b is not None
+                    and (op is not operator.pow or (b.denominator == 1 and abs(b) <= 32))):
+                return ExactNumber(op(a, b))
+        return op(left, right)
     if isinstance(node, ast.UnaryOp) and type(node.op) in _UNARY_OPS:
         return _UNARY_OPS[type(node.op)](_eval_node(node.operand, env))
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in _FUNCS:

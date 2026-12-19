@@ -191,6 +191,8 @@ def test_modal_occurrence_and_core_ownership_maps_are_complete() -> None:
         "relocatable_population_member",
         "skill_performance_unit",
         "specification_resource",
+        "stated_capacity_modal",
+        "stock_package",
         "tangible_inventory_item",
         "tangible_plan_member",
         "tangible_population_member",

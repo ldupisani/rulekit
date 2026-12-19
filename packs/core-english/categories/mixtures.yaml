@@ -59,7 +59,7 @@ categories:
     parent: noun
     includes:
     - volume_measure
-    - mass_measure
+    - mass_unit
     - mixture_mole_measure
     notes: Continuous physical measures (volume, mass, mole) applicable to aqueous/liquid mixtures, excluding discrete item counts like beads.
   mixture_mole_measure:

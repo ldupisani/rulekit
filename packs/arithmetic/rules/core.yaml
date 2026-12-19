@@ -88,8 +88,17 @@ rules:
             - {slot: conjunction_verb, cat: state}
             - {slot: conjunction_seen, type: counted}
         - opt:
-            - {lit: [in, during]}
-            - {slot: scoped_period_seen, cat: repeating_event, uncounted: true, qualified: true}
+            # An unscoped relation cannot discard a trailing event, date
+            # or place. The indexed reader licenses only within-period
+            # comparisons. Adjacent events need their own evidence.
+            - {slot: event_prep, cat: temporal_preposition}
+            - {slot: scoped_period_seen, cat: repeating_event, uncounted: true}
+        - opt:
+            - {slot: time_prep, cat: temporal_preposition}
+            - {slot: scoped_time_seen, cat: timeperiod, uncounted: true}
+        - opt:
+            - {slot: place_prep, cat: spatial_location_preposition}
+            - {slot: scoped_place_seen, cat: quantity_location, uncounted: true}
     where:
       - slot_not_category: {slot: standard_tail_verb, cat: intransitive_process_verb}
       - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
@@ -129,7 +138,7 @@ rules:
       - distinct_measure: [item, std]
       # a TIME PERIOD is not a holder — see slot_not_category in schemas.py
       - slot_not_category: {slot: std, cat: timeperiod}
-      - unbound: [conjunction_seen, standard_tail_item, scoped_period_seen]
+      - unbound: [conjunction_seen, standard_tail_item, scoped_period_seen, scoped_time_seen, scoped_place_seen]
       - bound_requires_category: {bound: standard_tail_verb, slot: standard_tail_verb, cat: quantity_comparison_verb}
       - same_category_membership: {slots: [verb, standard_tail_verb], cat: present_possession_state, same_lemma_outside: true}
       - same_category_membership: {slots: [verb, standard_tail_verb], cat: past_tense_clause_verb}
@@ -2845,9 +2854,9 @@ rules:
       so they cannot share the explicit-item guard required by "as many".
     match:
       sentence:
-        - {slot: who, type: entity, common_noun_cat: quantity_holder}
+        - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true}
         - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
-        - {slot: k, type: multiplier}
+        - {slot: k, type: multiplier, multiplier_cat: comparison_multiplier}
         - {lit: [that, this], consume_skipped: true}
         - {lit: much}
         - opt:
@@ -2860,7 +2869,6 @@ rules:
     where:
       - slot_not_category: {slot: verb, cat: intransitive_process_verb}
       - number_compatible: [who, verb]
-      - slot_not_category: {slot: k, cat: predeterminer_multiplier}
       - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
       - verb_role_compatible: {verb: verb, roles: [who], verb_cat: animate_subject_verb, role_cat: quantity_event_participant}
       - slot_not_category: {slot: verb, cat: copula}
@@ -2951,9 +2959,9 @@ rules:
       measure, as in "three times that many pounds".
     match:
       sentence:
-        - {slot: who, type: entity, common_noun_cat: quantity_holder}
+        - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true}
         - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
-        - {slot: k, type: multiplier}
+        - {slot: k, type: multiplier, multiplier_cat: comparison_multiplier}
         - {lit: [that, this], consume_skipped: true}
         - {lit: many}
         - opt:
@@ -2966,7 +2974,6 @@ rules:
     where:
       - slot_not_category: {slot: verb, cat: intransitive_process_verb}
       - number_compatible: [who, verb]
-      - slot_not_category: {slot: k, cat: predeterminer_multiplier}
       - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
       - verb_role_compatible: {verb: verb, roles: [who], verb_cat: animate_subject_verb, role_cat: quantity_event_participant}
       - slot_not_category: {slot: verb, cat: copula}
@@ -3709,7 +3716,11 @@ rules:
       - slot_not_category: {slot: item, cat: existential_incompatible_noun}
       - slot_not_category: {slot: item, cat: many_incompatible_noun}
       - slot_not_category: {slot: prep, cat: spatial_goal_preposition}
-      - attribute_compatible: {attribute: prep, noun: place}
+      - attribute_compatible: &located_quantity_attachment
+          attribute: prep
+          noun: place
+          routes: [quantity_location_preposition, quantity_surface_preposition,
+                   quantity_site_preposition, quantity_topic_preposition, carrier_location_preposition]
       - modifier_host_compatible: {modifier: prep, host: item}
     consumes: [item]
     emits:
@@ -3758,8 +3769,9 @@ rules:
       - slot_not_category: {slot: item, cat: existential_incompatible_noun}
       - slot_not_category: {slot: item, cat: many_incompatible_noun}
       - slot_not_category: {slot: prep, cat: spatial_goal_preposition}
-      - attribute_compatible: {attribute: prep, noun: place}
+      - attribute_compatible: *located_quantity_attachment
       - modifier_host_compatible: {modifier: prep, host: item}
+    satisfies: {verb: [subject]}
     consumes: [item]
     emits:
       - fact: quantity
@@ -4877,7 +4889,7 @@ rules:
       sentence:
         - {slot: who, type: name}
         - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
-        - {slot: r, cat: remnant}
+        - {slot: r, cat: remnant, referential: true}
     where:
       - number_compatible: [who, verb]
       - slot_not_category: {slot: verb, cat: non_quantity_object_verb}
@@ -5043,7 +5055,7 @@ rules:
         - {slot: verb, cat: copula}
         - opt:
             - {slot: focus, cat: restrictive_focus_adverb}
-        - {slot: f, type: fraction, fraction_positive: true}
+        - {slot: f, type: fraction, fraction_positive: true, explicit_unit_fraction: true, generation_explicit_unit_fraction: true}
         - {lit: as}
         - {lit: many}
         - {slot: target, type: qualified, qualifier_cat: color_attribute, number: plural}
@@ -5054,7 +5066,9 @@ rules:
         - {lit: and}
         - {slot: second_standard, type: qualified, qualifier_cat: color_attribute, number: plural}
     where:
-      - same_lemma: [verb, standard_verb]
+      - number_compatible: [verb, target]
+      - number_compatible: [standard_verb, second_standard]
+      - same_category_membership: {slots: [verb, standard_verb], cat: past_tense_clause_verb}
       - same_lemma: [target, second_standard]
       - distinct_measure: [target, second_standard]
       - attribute_compatible: {attribute: first_attr, noun: target}

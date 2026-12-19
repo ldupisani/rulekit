@@ -16,6 +16,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
+from ..numeric import exact_value
 from ..data.packs import PackError
 from ..data.project import Project, load_project
 from ..data.registry import CompileError, Registry
@@ -47,7 +48,6 @@ from ..generation import (
     promote_sentence_review_candidate,
     premise_review_evidence,
     read_review_history,
-    read_reviews,
     resolve_review,
     retest_candidate,
     update_review,
@@ -77,6 +77,7 @@ from ..kernel.patterns import match_ask, subsumes
 from ..lint.checks import lint_checks
 from ..lint.overlap import lint_overlaps
 from .read_worker import ReadWorker
+from .yaml_syntax import yaml_problems
 
 
 # module-level (not nested in build_router): `from __future__ import
@@ -84,6 +85,11 @@ from .read_worker import ReadWorker
 # globals — a locally-scoped model silently degrades to a query param
 class DocBody(BaseModel):
     path: str
+    content: str
+
+
+class SyntaxBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     content: str
 
 
@@ -307,6 +313,9 @@ def _fact_json(
         "source": fact.provenance.source,
         "sentence": fact.provenance.sentence,
     }
+    ratios = {k: exact_value(v) for k, v in fields.items() if exact_value(v)}
+    if ratios:
+        payload["exact_fields"] = ratios
     if fact.provenance.assumption:
         payload["scope"] = "question-assumption"
     if fact.provenance.attribution is not None:
@@ -847,6 +856,7 @@ def trace_project(project: Project, body: TraceBody) -> dict[str, Any]:
         "answer": {
             "kind": result.answer.kind,
             "value": result.answer.value,
+            **({"exact_value": result.answer.exact_value} if result.answer.exact_value else {}),
             "reason": result.answer.reason,
             "committed": result.answer.committed,
             "clarification": _clarification_json(result.answer.clarification),
@@ -1022,6 +1032,10 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
         if not p.exists():
             raise HTTPException(404, f"{path} not found")
         return {"path": path, "content": p.read_text()}
+
+    @router.post("/doc/syntax")
+    def check_syntax(body: SyntaxBody):
+        return {"problems": yaml_problems(body.content)}
 
     @router.put("/doc")
     def write_doc(body: DocBody):

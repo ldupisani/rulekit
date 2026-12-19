@@ -5,6 +5,7 @@ from collections import Counter
 from dataclasses import dataclass
 import math
 
+from ...numeric import magnitude, whole_product
 from . import ConsumerContext, consumer
 from ..reference_identity import ReferenceIdentity, constrains, distinct_references, flat_reference
 
@@ -57,11 +58,14 @@ def mixture_component(ctx: ConsumerContext):
         require(len(matches) == 1, "mixture quantity needs an unambiguous measurement basis")
         return matches[0]
 
+    def calculate(expression, **operands):
+        return evaluate(expression, operands, ctx.log, source="mixture-component")
+
     def convert(value, unit, sample):
         require(dimension(unit) == sample.dimension, "mixture quantities have incompatible dimensions")
         factor = 1.0 if unit == sample.measure else ctx.reg.conversions.get((unit, sample.measure))
         require(factor is not None, "no compatible mixture unit conversion is declared")
-        converted = value * factor
+        converted = calculate("amount * factor", amount=value, factor=factor)
         require(math.isfinite(converted), "mixture conversion is not finite")
         return converted
 
@@ -106,17 +110,17 @@ def mixture_component(ctx: ConsumerContext):
             require(share.key() not in used_shares, "one composition cannot silently describe multiple samples")
             used_shares.add(share.key())
             require(share.component == target_component, "the requested component has no stated share")
-            require(0 <= share.value <= 1, "invalid component percentage")
+            require(0 <= magnitude(share.value) <= 1, "invalid component percentage")
             dim = dimension(sample.measure)
             require(not share.basis or dimension(share.basis, True) == dim,
                     "component percentage and sample amount have incompatible bases")
             if dim == "count":
                 require(ctx.reg.word_in_category(target_component, "discrete_mixture_component"),
                         "count basis needs a discrete component")
-                require(float(sample.value).is_integer() and (sample.value * share.value).is_integer(),
+                require(sample.value.is_integer() and whole_product(sample.value, share.value),
                         "discrete mixture counts must be whole numbers")
             state.append(_Sample(sample.entity, sample.source, sample.value,
-                                 sample.value * share.value, sample.measure, dim, sample.solvent,
+                                 calculate("total * share", total=sample.value, share=share.value), sample.measure, dim, sample.solvent,
                                  reference(sample, "entity"), reference(sample, "source")))
         require(len(used_shares) == len(shares), "unused mixture composition")
         last_initial = max(e.provenance.sentence for e in (*samples, *shares))
@@ -151,8 +155,10 @@ def mixture_component(ctx: ConsumerContext):
                 require(other is not sample, "a sample cannot be blended with itself")
                 require(sample.total is not None and other.total is not None, "mixture total is unknown after separation")
                 require(sample.dimension != "volume" or additive_volumes, "blending volumes needs explicit volume-additivity evidence")
-                sample.component += convert(other.component, other.measure, sample)
-                sample.total += convert(other.total, other.measure, sample)
+                sample.component = calculate("left + right", left=sample.component,
+                                             right=convert(other.component, other.measure, sample))
+                sample.total = calculate("left + right", left=sample.total,
+                                             right=convert(other.total, other.measure, sample))
                 # No destination or uniformity is inferred merely from combination.
                 sample.entity = ""
                 sample.entity_reference = flat_reference("")
@@ -166,17 +172,18 @@ def mixture_component(ctx: ConsumerContext):
                 require(sample.total is not None, "mixture total is unknown after separation")
                 require(sample.dimension != "volume" or additive_volumes, "adding volumes needs explicit volume-additivity evidence")
                 amount = convert(event.value, event.measure, sample)
-                sample.total += amount
+                sample.total = calculate("initial + amount", initial=sample.total, amount=amount)
                 if event.component == target_component:
-                    sample.component += amount
+                    sample.component = calculate("initial + amount", initial=sample.component, amount=amount)
                 sample.uniform = False
             elif event.kind == "withdraw":
                 require(sample.uniform, "proportional withdrawal needs explicit uniform mixing")
                 require(sample.total is not None and sample.total > 0, "withdrawal needs a positive known total")
                 amount = convert(event.value, event.measure, sample)
                 require(amount <= sample.total, "withdrawal exceeds the sample")
-                sample.component *= (sample.total - amount) / sample.total
-                sample.total -= amount
+                sample.component = calculate("component * (total - amount) / total",
+                                             component=sample.component, total=sample.total, amount=amount)
+                sample.total = calculate("total - amount", total=sample.total, amount=amount)
             elif event.kind == "recover":
                 require(event.retained == target_component and event.component != target_component,
                         "separation needs explicit retention of the requested component")
@@ -193,7 +200,7 @@ def mixture_component(ctx: ConsumerContext):
                 amount = convert(event.value, event.measure, sample)
                 require(amount <= sample.total - sample.component,
                         "selective removal exceeds the available non-target material")
-                sample.total -= amount
+                sample.total = calculate("total - amount", total=sample.total, amount=amount)
                 sample.uniform = False
             else:
                 raise Unsupported("unsupported mixture process")
@@ -235,14 +242,14 @@ def mixture_component(ctx: ConsumerContext):
                     "requested quantity has an incompatible basis")
         if ctx.query.get("result") == "percentage":
             require(sample.total is not None and sample.total > 0, "percentage needs a positive known mixture total")
-            value = evaluate(f"100 * {sample.component} / {sample.total}", {}, ctx.log, source="mixture-component")
+            value = calculate("100 * component / total", component=sample.component, total=sample.total)
             explanation = f"{sample.component:g} / {sample.total:g} × 100 = {value:g}% ({sample.dimension})"
         else:
             unit = ctx.query.get("target_measure") or sample.measure
             require(dimension(unit) == sample.dimension, "requested quantity has an incompatible dimension")
             factor = 1.0 if unit == sample.measure else ctx.reg.conversions.get((sample.measure, unit))
             require(factor is not None, "no compatible mixture unit conversion is declared")
-            value = evaluate(f"{sample.component} * {factor}", {}, ctx.log, source="mixture-component")
+            value = calculate("component * factor", component=sample.component, factor=factor)
             explanation = f"{sample.component:g} {sample.measure} × {factor:g} = {value:g} {unit}"
         require(math.isfinite(value), "mixture calculation is not finite")
         ctx.log.consumed_mixture_keys.update(e.key() for e in evidence)
@@ -261,7 +268,7 @@ def mixture_component(ctx: ConsumerContext):
                 "The declared aqueous evaporation convention retains the requested component completely.",
                 (ctx.question.sentence_index,),
             ))
-        return Answer("number", float(value), explanation + convention,
+        return Answer("number", value, explanation + convention,
                       assumptions=tuple(assumptions))
     except Unsupported as exc:
         return Answer("decline", None, str(exc))

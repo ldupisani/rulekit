@@ -400,3 +400,10 @@ def test_composition_premises_round_trip_through_generation(rule_id, seed):
     candidate = generate_candidate(load_project(Path('projects/curated')), rule_id=rule_id, seed=seed)
     assert candidate.target_status == 'matched'
     assert not candidate.grammar_deficiencies
+
+
+def test_relative_extent_is_limited_by_elapsed_time_not_the_ratio(reg):
+    # 40 and 60 hours each fit in the week. 200 hours cannot.
+    number(reg, wages().replace("half that much", "three halves that much"), 1020)
+    too_long = wages().replace("half that much", "5 times that much")
+    assert not solve(too_long, reg).answer.committed

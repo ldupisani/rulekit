@@ -8,6 +8,8 @@ from rulekit.data.project import load_project
 from rulekit.kernel.affine_graph import AffineGraph, AffineError
 from rulekit.kernel.engine import solve
 from rulekit.kernel.evaluate import ArithmeticLog
+from rulekit.kernel.model import BatchEvidence
+from rulekit.kernel.patterns import run_rules
 
 
 @pytest.fixture(scope="module")
@@ -197,6 +199,38 @@ def indexed():
 ])
 def test_scoped_round_comparisons_and_frequency(reg, intro):
     number(reg, intro + indexed(), 11)
+
+
+@pytest.mark.parametrize("marker", ["in", "during", "for", "over", "throughout"])
+def test_indexed_comparison_does_not_also_assert_an_unscoped_difference(reg, marker):
+    text = indexed().replace("in the", f"{marker} the")
+    result = number(reg, text, 11)
+    comparisons = [r for r in result.store.by_kind(BatchEvidence) if r.kind == "indexed-relation"]
+    assert {(r.marker, r.attribute) for r in comparisons} == {("round", "first"), ("round", "last")}
+    for reading in result.premises[1:3]:
+        matches = {hit.match.rule.id for hit in run_rules(reading, reg, "read")}
+        assert "arithmetic/indexed-additive-performance-comparison" in matches
+        assert "arithmetic/anchored-relation" not in matches
+    assert not solve(text.replace("last round", "first round"), reg).answer.committed
+
+
+@pytest.mark.parametrize("marker", ["before", "after"])
+def test_adjacent_times_do_not_establish_performance_within_a_round(reg, marker):
+    assert not solve(indexed().replace("in the", f"{marker} the"), reg).answer.committed
+
+
+@pytest.mark.parametrize("scope", [
+    "over the first round", "after the last session", "before the first round",
+    "during the session", "in March", "on Monday", "at the park", "in the library",
+])
+def test_unscoped_comparison_cannot_drop_a_trailing_time_or_place(reg, scope):
+    text = "Nora sold 6 books. Mira sold 4 more books than Nora. How many books did Mira sell?"
+    number(reg, text, 10)
+    scoped = solve(text.replace("than Nora.", f"than Nora {scope}."), reg)
+    assert not scoped.answer.committed
+    assert "arithmetic/anchored-relation" not in {
+        hit.match.rule.id for hit in run_rules(scoped.premises[1], reg, "read")
+    }
 
 
 def test_frequency_baseline_during_every_round(reg):

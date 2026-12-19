@@ -18,6 +18,7 @@ from typing import Any, Callable, Literal
 from ruamel.yaml import YAML
 
 from ..data.project import Project
+from ..numeric import whole_product
 from ..data.registry import Registry
 from ..data.schemas import (
     AdverbVerbCompatibilityPredicate,
@@ -756,6 +757,7 @@ def _rule_blockers(
                 or noun_token is None
                 or not any(
                     reg.attribute_applies_to(attribute.identity, noun.identity,
+                                             routes=pred.attribute_compatible.routes,
                                              when_declared=pred.attribute_compatible.when_declared)
                     for attribute in safe_domain(attribute_token)
                     for noun in safe_domain(noun_token)
@@ -1232,7 +1234,7 @@ def _constraint_groups(
     category_bound_requirements: list[tuple[str, str, str]] = []
     bound_form_requirements: list[tuple[str, str, str]] = []
     same_presence: list[set[str]] = []
-    attribute_pairs: list[tuple[str, str, bool]] = []
+    attribute_pairs: list[tuple[str, str, bool, tuple[str, ...]]] = []
     adverb_verb_pairs: list[tuple[str, str]] = []
     modifier_host_pairs: list[tuple[str, str, str | None, str, str | None]] = []
     verb_role_requirements: list[
@@ -1345,6 +1347,7 @@ def _constraint_groups(
                     pred.attribute_compatible.attribute,
                     pred.attribute_compatible.noun,
                     pred.attribute_compatible.when_declared,
+                    pred.attribute_compatible.routes,
                 )
             )
         if pred.adverb_verb_compatible is not None:
@@ -1436,7 +1439,7 @@ def _allowed_fillers(
     category_nonoverlap_groups: list[set[str]],
     distinct_owner_groups: list[set[str]],
     distinct_measure_groups: tuple[tuple[str, ...], ...],
-    attribute_pairs: list[tuple[str, str, bool]],
+    attribute_pairs: list[tuple[str, str, bool, tuple[str, ...]]],
     adverb_verb_pairs: list[tuple[str, str]],
     tokens_by_slot: dict[str, MatchToken],
     active_slots: set[str],
@@ -1541,6 +1544,7 @@ def _allowed_fillers(
     partitive_pairs: tuple[tuple[str, str], ...] = (),
     distinct_attribute_requirements: tuple[tuple[tuple[str, ...], str], ...] = (),
     smaller_unit_pairs: tuple[tuple[str, str], ...] = (),
+    whole_products: tuple[tuple[str, str], ...] = (),
     less_than_pairs: tuple[tuple[str, str], ...] = (),
     unbound_category_requirements: tuple[tuple[str, str, str], ...] = (),
     preceding_is_possessive: bool = False,
@@ -1982,6 +1986,12 @@ def _allowed_fillers(
                     if other.value is not None and other.value > factor:
                         return False
 
+        for pair in whole_products:
+            if token.slot in pair:
+                other_slot = pair[1] if token.slot == pair[0] else pair[0]
+                other = known_filler(other_slot)
+                if other is not None and not whole_product(filler.value, other.value):
+                    return False
         if less_than_pairs:
             def _filler_order_value(item: _Filler) -> float | None:
                 if item.value is not None:
@@ -2120,12 +2130,12 @@ def _allowed_fillers(
                 ):
                     return False
 
-        for attribute_name, noun_name, when_declared in attribute_pairs:
+        for attribute_name, noun_name, when_declared, routes in attribute_pairs:
             noun = known_identity(noun_name)
             attribute = known_identity(attribute_name)
             if token.slot == attribute_name and noun is not None:
                 if not reg.attribute_applies_to(
-                    filler.identity, noun, when_declared=when_declared
+                    filler.identity, noun, when_declared=when_declared, routes=routes
                 ):
                     return False
             if (
@@ -2133,14 +2143,14 @@ def _allowed_fillers(
                 and noun is None
                 and noun_name in active_slots
                 and not any(
-                    reg.attribute_applies_to(filler.identity, candidate, when_declared=when_declared)
+                    reg.attribute_applies_to(filler.identity, candidate, when_declared=when_declared, routes=routes)
                     for candidate in possible_identities(noun_name)
                 )
             ):
                 return False
             if token.slot == noun_name and attribute is not None:
                 if not reg.attribute_applies_to(
-                    attribute, filler.identity, when_declared=when_declared
+                    attribute, filler.identity, when_declared=when_declared, routes=routes
                 ):
                     return False
             if (
@@ -2148,7 +2158,7 @@ def _allowed_fillers(
                 and attribute is None
                 and attribute_name in active_slots
                 and not any(
-                    reg.attribute_applies_to(candidate, filler.identity, when_declared=when_declared)
+                    reg.attribute_applies_to(candidate, filler.identity, when_declared=when_declared, routes=routes)
                     for candidate in possible_identities(attribute_name)
                 )
             ):

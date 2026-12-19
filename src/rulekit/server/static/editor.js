@@ -14,12 +14,9 @@
 
   const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;" };
   const esc = (s) => s.replace(/[&<>]/g, (c) => ESC[c]);
+  const escAttr = (s) => esc(s).replace(/"/g, "&quot;");
 
-  /* ---------- tokenizer ----------
-
-     YAML is line-oriented, so the tokenizer is too. The only cross-line state
-     we must carry is block scalars (`|` / `>`), whose bodies are opaque text
-     and must not be parsed as mappings — packs use them for message strings. */
+  /* Highlighting is local and approximate. Only the pack parser diagnoses errors. */
 
   const RE_INDENT = /^[ \t]*/;
   const RE_DOC_MARKER = /^(---|\.\.\.)\s*$/;
@@ -29,12 +26,25 @@
   const RE_ANCHOR = /^[&*][\w-]+/;
   const RE_TAG = /^!{1,2}[\w:/.-]*/;
 
-  function tokenizeValue(text, out) {
+  function tokenizeValue(text, out, st) {
     let i = 0;
     while (i < text.length) {
       const rest = text.slice(i);
       const ch = rest[0];
 
+      if (st.quote || ch === '"' || ch === "'") {
+        const q = st.quote || ch;
+        let end = st.quote ? 0 : 1;
+        st.quote = q;
+        while (end < rest.length) {
+          if (q === '"' && rest[end] === "\\") { end += 2; continue; }
+          if (q === "'" && rest.startsWith("''", end)) { end += 2; continue; }
+          if (rest[end++] === q) { st.quote = null; break; }
+        }
+        out.push(["tok-str", rest.slice(0, end)]);
+        i += end;
+        continue;
+      }
       if (ch === " " || ch === "\t") {
         const ws = rest.match(/^[ \t]+/)[0];
         // a `#` only opens a comment when preceded by whitespace
@@ -42,17 +52,9 @@
         i += ws.length;
         continue;
       }
-      if (ch === "#") {
+      if (ch === "#" && (i === 0 || /\s/.test(text[i - 1]))) {
         out.push(["tok-comment", rest]);
         return;
-      }
-      if (ch === '"' || ch === "'") {
-        const m = ch === '"'
-          ? rest.match(/^"(?:[^"\\]|\\.)*"?/)
-          : rest.match(/^'(?:[^']|'')*'?/);
-        out.push(["tok-str", m[0]]);
-        i += m[0].length;
-        continue;
       }
       let m;
       if ((m = rest.match(RE_ANCHOR))) { out.push(["tok-anchor", m[0]]); i += m[0].length; continue; }
@@ -70,7 +72,7 @@
       if (ch === ":") { out.push(["tok-punct", ch]); i += 1; continue; }
 
       // plain scalar: run to the next structural character
-      m = rest.match(/^[^\s{}\[\],:#]+/) || [ch];
+      m = rest.match(/^[^\s{}\[\],:]+/) || [ch];
       out.push(["tok-plain", m[0]]);
       i += m[0].length;
     }
@@ -78,6 +80,11 @@
 
   function tokenizeLine(line, st) {
     const out = [];
+
+    if (st.quote) {
+      tokenizeValue(line, out, st);
+      return out;
+    }
 
     // inside an open block scalar: opaque text until the indent drops back
     if (st.blockIndent !== null) {
@@ -120,12 +127,12 @@
         return out;
       }
     }
-    tokenizeValue(rest, out);
+    tokenizeValue(rest, out, st);
     return out;
   }
 
   function highlight(text) {
-    const st = { blockIndent: null };
+    const st = { blockIndent: null, quote: null };
     return text.split("\n").map((line) => {
       const toks = tokenizeLine(line, st);
       // a trailing \n in a <pre> is swallowed, so empty lines need a filler
@@ -136,156 +143,17 @@
     }).join("\n");
   }
 
-  /* ---------- linter ----------
-
-     Every rule below fires only when it is CERTAIN the YAML is wrong. A false
-     squiggle on valid pack source is worse than a missed one: it trains you to
-     ignore the gutter. Anything ambiguous is left to the Python validator on
-     save. Returns [{line (1-based), level, code, message}]. */
-
-  /* Index just past the quote that closes the one opening at 0, or -1 if the
-     line never closes it. Only ever called when the value STARTS with a quote:
-     scanning arbitrary text for quotes would flag the apostrophe in a plain
-     scalar like `note: don't do this`. */
-  function closeQuoteEnd(val) {
-    const q = val[0];
-    let i = 1;
-    while (i < val.length) {
-      if (q === '"' && val[i] === "\\") { i += 2; continue; }
-      if (val[i] === q) {
-        if (q === "'" && val[i + 1] === "'") { i += 2; continue; }  // '' escape
-        return i + 1;
-      }
-      i++;
-    }
-    return -1;
-  }
-
-  function lint(text) {
-    const problems = [];
-    const lines = text.split("\n");
-    const add = (line, level, code, message) =>
-      problems.push({ line: line + 1, level, code, message });
-
-    const indents = [0];          // open indentation levels
-    const keysAt = new Map();     // indent -> Set of keys seen in this mapping
-    let flowDepth = 0;            // inside {...} / [...] structure is free-form
-    let blockIndent = null;
-
-    lines.forEach((raw, n) => {
-      const ws = raw.match(RE_INDENT)[0];
-      const indent = ws.length;
-      const body = raw.slice(indent);
-
-      // block scalar bodies are opaque text, not structure
-      if (blockIndent !== null) {
-        if (body === "" || indent > blockIndent) return;
-        blockIndent = null;
-      }
-      if (body === "" || body.startsWith("#")) return;
-
-      // --- tabs in indentation: YAML forbids them outright
-      if (ws.includes("\t")) {
-        add(n, "error", "tab-indent",
-            "tab character in indentation — YAML forbids tabs for indenting");
-        return; // column maths below would be meaningless
-      }
-
-      if (flowDepth === 0 && !RE_DOC_MARKER.test(body)) {
-        // --- indentation must return to a level that was actually opened
-        if (indent > indents[indents.length - 1]) {
-          indents.push(indent);
-        } else {
-          while (indents.length > 1 && indents[indents.length - 1] > indent) {
-            indents.pop();
-            for (const k of [...keysAt.keys()]) if (k > indent) keysAt.delete(k);
-          }
-          if (indents[indents.length - 1] !== indent) {
-            add(n, "error", "bad-indent",
-                `indent ${indent} matches no open block (expected ` +
-                `${indents[indents.length - 1]})`);
-          }
-        }
-
-        // --- duplicate keys silently overwrite in PyYAML: a real pack hazard
-        let keyIndent = indent;
-        let rest = body;
-        while (rest.startsWith("- ") || rest === "-") {
-          // each dash opens a fresh mapping, so its key set starts empty
-          rest = rest.slice(1).replace(RE_INDENT, "");
-          keyIndent = indent + (body.length - rest.length);
-          keysAt.delete(keyIndent);
-        }
-        /* NOT SHIPPED — the "orphan indent" rule. A key with a scalar value
-           cannot have children, so this is invalid YAML:
-
-               one: 1
-                two: 2        <- nothing may nest under `one: 1`
-
-           It is the one common mistake the rules above miss (a deeper indent
-           always looks like a legal new block). It is unshipped because a
-           legal multi-line PLAIN scalar is textually identical:
-
-               note: this is a long
-                 continuation line   <- valid YAML, would be flagged
-
-           Whether that shape ever appears in a pack is a judgment about this
-           corpus, not about YAML. A naive prototype fired 286 times on the
-           current packs; most were a dash-stripping bug, but the plain-scalar
-           hazard survives any fix. Implement here if you want it — the loop
-           already has `indent`, and `prevIndent` / `prevHadValue` would need
-           threading through from the previous iteration. */
-
-        // A line that opens a flow collection is not a block mapping entry:
-        // `- {lit: "'s"}` would otherwise read as key `{lit` with the value
-        // running to `}`. Flow interiors are left to the Python validator.
-        const isFlow = rest.startsWith("{") || rest.startsWith("[");
-        const km = isFlow ? null : rest.match(RE_KEY);
-        if (km) {
-          const key = km[0].slice(0, km[0].lastIndexOf(":")).trim();
-          if (!keysAt.has(keyIndent)) keysAt.set(keyIndent, new Set());
-          const seen = keysAt.get(keyIndent);
-          if (seen.has(key)) {
-            add(n, "error", "duplicate-key",
-                `duplicate key '${key}' — the later value silently wins`);
-          }
-          seen.add(key);
-
-          // --- a value opening with a quote must close on the same line
-          const val = rest.slice(km[0].length).trim();
-          const q = val[0];
-          if (q === '"' || q === "'") {
-            const end = closeQuoteEnd(val);
-            if (end < 0) {
-              add(n, "error", "unclosed-quote",
-                  `unterminated ${q === '"' ? "double" : "single"}-quoted string`);
-            } else if (!/[{}[\],]/.test(val)) {
-              // outside flow context nothing may follow the closing quote but
-              // whitespace or a comment; inside it, `, b: 2}` is legal so skip
-              const tail = val.slice(end);
-              if (tail.trim() && !tail.trimStart().startsWith("#")) {
-                add(n, "error", "quote-trailing",
-                    "unexpected text after the closing quote");
-              }
-            }
-          }
-          if (/^\s*[|>][+-]?\d*\s*$/.test(rest.slice(km[0].length))) {
-            blockIndent = indent;
-          }
-        }
-      }
-
-      // track flow depth last so a line opening `{` still lints as structure
-      for (const ch of body.replace(/#.*$/, "")) {
-        if (ch === "{" || ch === "[") flowDepth++;
-        else if (ch === "}" || ch === "]") flowDepth = Math.max(0, flowDepth - 1);
-      }
+  // Validate only the draft. Pack schema and semantic checks still run on save.
+  async function lint(text) {
+    const response = await fetch("/api/doc/syntax", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ content: text }),
+      signal: AbortSignal.timeout(15000),
     });
-
-    if (flowDepth > 0) {
-      add(lines.length - 1, "error", "unclosed-flow",
-          "unclosed { or [ — flow collection never terminates");
-    }
+    if (!response.ok) throw new Error("Syntax check failed");
+    const { problems } = await response.json();
+    if (!Array.isArray(problems)) throw new Error("Invalid syntax response");
     return problems;
   }
 
@@ -319,7 +187,7 @@
       const p = byLine.get(i);
       rows.push(
         p
-          ? `<div class="gl ${p.level}" data-line="${i}" title="${esc(p.code)}: ${esc(p.message)}">${i}</div>`
+          ? `<div class="gl ${p.level}" data-line="${i}" title="${escAttr(p.code)}: ${escAttr(p.message)}">${i}</div>`
           : `<div class="gl" data-line="${i}">${i}</div>`
       );
     }
@@ -334,7 +202,7 @@
     for (const p of problems) {
       const row = document.createElement("div");
       row.className = `lint-item ${p.level}`;
-      row.textContent = `line ${p.line} · [${p.code}] ${p.message}`;
+      row.textContent = `line ${p.line}, column ${p.column} · [${p.code}] ${p.message}`;
       row.onclick = () => gotoLine(p.line);
       box.append(row);
     }
@@ -358,19 +226,56 @@
     gutter.scrollTop = ta.scrollTop;
   }
 
+  const badge = document.getElementById("editor-syntax");
   let pending = null;
-  function refresh() {
-    pre.innerHTML = highlight(ta.value);
-    problems = lint(ta.value);
+  let timer;
+  let revision = 0;
+  let checking = false;
+  let queued = false;
+
+  function showProblems(next, status = "") {
+    problems = next;
     renderGutter();
     renderProblems();
     sync();
-    const badge = document.getElementById("editor-syntax");
     if (badge) {
-      const errs = problems.filter((p) => p.level === "error").length;
-      badge.textContent = errs ? `${errs} syntax error${errs > 1 ? "s" : ""}` : "";
-      badge.style.color = "var(--red)";
+      badge.textContent = problems.length ? "YAML syntax error" : status;
+      badge.style.color = problems.length ? "var(--red)" : "var(--dim)";
     }
+  }
+
+  // At most one parse in flight. If the user edits a large document while
+  // it parses, retain only the latest draft that has finished debouncing.
+  async function validate() {
+    if (checking) {
+      queued = true;
+      return;
+    }
+    checking = true;
+    const version = revision;
+    const text = ta.value;
+    try {
+      const result = await lint(text);
+      if (version === revision && text === ta.value) showProblems(result);
+    } catch {
+      if (version === revision && text === ta.value) showProblems([], "Syntax check unavailable");
+    } finally {
+      checking = false;
+      if (queued) {
+        queued = false;
+        validate();
+      }
+    }
+  }
+
+  function refresh() {
+    revision++;
+    clearTimeout(timer);
+    queued = false;
+    pre.innerHTML = highlight(ta.value);
+    const hasText = ta.value.trim() !== "";
+    showProblems([], hasText ? "Checking YAML…" : "");
+    if (hasText) timer = setTimeout(validate, 350);
   }
 
   function schedule() {
@@ -381,8 +286,7 @@
   ta.addEventListener("input", schedule);
   ta.addEventListener("scroll", sync);
 
-  // Tab indents instead of leaving the field — YAML editing needs it, and the
-  // linter above treats a literal tab as an error, so insert spaces.
+  // Tab indents with spaces instead of leaving the field.
   ta.addEventListener("keydown", (e) => {
     if (e.key !== "Tab" || e.metaKey || e.ctrlKey || e.altKey) return;
     e.preventDefault();

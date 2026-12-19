@@ -48,6 +48,8 @@ templates:
   scoped-activity-extent:
     parameters:
       tail: []
+      coordination: []
+      examples: ["Mira works 2 days at her main job."]
       extra: []
       consumed: []
       satisfaction: {work: [subject]}
@@ -56,12 +58,12 @@ templates:
         duration.
       match:
         sentence:
-        - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare: true, at_start: true}
+        - {slot: who, type: entity, common_noun_cat: activity_operator, referential: true, bare: true, at_start: true}
         - {slot: work, cat: scheduled_activity_verb, finite_form: true}
         - {slot: amount, cat: duration_measure, counted: true, value_min: 0}
         - opt:
           - {lit: [per, each, every, a, an], consume_skipped: true}
-          - {slot: window, cat: duration_measure, uncounted: true, bare: true}
+          - {slot: window, cat: duration_measure, uncounted: true, bare: true, number: singular}
         - {slot: prep, cat: activity_context_preposition}
         - opt: [{slot: owner, cat: possessive_determiner}]
         - {slot: scope, cat: activity_context, uncounted: true, qualified: true, qualifier_cat:
@@ -75,12 +77,21 @@ templates:
             - an
             consume_skipped: true
           - slot: later_window
+            number: singular
             cat: duration_measure
             uncounted: true
             bare: true
         - {parameter: tail}
         - {lit: ., consume_skipped: true}
-      where: [number_compatible: [who, work]]
+      generation_where:
+      - bound_requires_category: {bound: work, slot: amount, cat: playback_duration_unit}
+      - {parameter: coordination}
+      generation_where_examples: {parameter: examples}
+      where:
+      - number_compatible: [who, work]
+      - same_lemma: [window, later_window]
+      - smaller_unit: [amount, window]
+      - smaller_unit: [amount, later_window]
       consumes: [work, amount, parameter: consumed]
       satisfies: {parameter: satisfaction}
       emits:
@@ -131,12 +142,16 @@ variants:
 - id: arithmetic/coordinated-relative-activity-extent
   template: scoped-activity-extent
   arguments:
+    coordination: [{same_lemma: [window, other_window]}, {same_lemma: [later_window, other_window]}]
+    examples: ["Mira works 2 days at her main job and half that much at her second job.",
+      "Mira works 2 hours per day at her main job and half that much at her second job per week.",
+      "Mira works 2 hours at her main job per day and half that much at her second job per week."]
     tail:
     - opt:
       - lit: ','
         consume_skipped: true
     - {lit: and}
-    - {slot: factor, type: ratio, value_positive: true}
+    - {slot: factor, type: ratio, value_positive: true, generation_explicit_unit_fraction: true, multiplier_cat: comparison_multiplier}
     - lit: that
     - slot: much
       cat: mass_amount_quantifier
@@ -153,6 +168,7 @@ variants:
         - an
         consume_skipped: true
       - slot: other_window
+        number: singular
         cat: duration_measure
         uncounted: true
         bare: true
@@ -165,12 +181,16 @@ variants:
 - id: arithmetic/coordinated-relative-activity-extent-as-much
   template: scoped-activity-extent
   arguments:
+    coordination: [{same_lemma: [window, other_window]}, {same_lemma: [later_window, other_window]}]
+    examples: ["Mira works 2 days at her main job and half as much at her second job.",
+      "Mira works 2 hours per day at her main job and half as much at her second job per week.",
+      "Mira works 2 hours at her main job per day and half as much at her second job per week."]
     tail:
     - opt:
       - lit: ','
         consume_skipped: true
     - {lit: and}
-    - {slot: factor, type: ratio, value_positive: true}
+    - {slot: factor, type: ratio, value_positive: true, generation_explicit_unit_fraction: true, multiplier_cat: comparison_multiplier}
     - lit: as
     - slot: much
       cat: mass_amount_quantifier
@@ -187,6 +207,7 @@ variants:
         - an
         consume_skipped: true
       - slot: other_window
+        number: singular
         cat: duration_measure
         uncounted: true
         bare: true
@@ -203,12 +224,16 @@ variants:
 - id: arithmetic/coordinated-relative-activity-extent-amount
   template: scoped-activity-extent
   arguments:
+    coordination: [{same_lemma: [window, other_window]}, {same_lemma: [later_window, other_window]}]
+    examples: ["Mira works 2 days at her main job and half that amount at her second job.",
+      "Mira works 2 hours per day at her main job and half that amount at her second job per week.",
+      "Mira works 2 hours at her main job per day and half that amount at her second job per week."]
     tail:
     - opt:
       - lit: ','
         consume_skipped: true
     - {lit: and}
-    - {slot: factor, type: ratio, value_positive: true}
+    - {slot: factor, type: ratio, value_positive: true, generation_explicit_unit_fraction: true, multiplier_cat: comparison_multiplier}
     - lit: that
     - slot: reference_amount
       cat: allocation_amount_noun
@@ -227,6 +252,7 @@ variants:
         - an
         consume_skipped: true
       - slot: other_window
+        number: singular
         cat: duration_measure
         uncounted: true
         bare: true

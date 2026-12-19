@@ -1923,7 +1923,7 @@ def test_quantitative_verb_boundaries_keep_valid_neighboring_forms(
             "The teacher has 20 more fish than your student.",
         "arithmetic/anaphoric-price-standard":
             "Animal is double that price.",
-        "arithmetic/rest-of-pool": "Eron ate remainder.",
+        "arithmetic/rest-of-pool": "Eron ate the remainder.",
     }
 
     for rule_id, text in valid.items():
@@ -3699,6 +3699,12 @@ def test_demonstrative_quantity_proforms_exclude_predeterminers() -> None:
     rules = {rule.id: rule for rule in registry.rules}
 
     for rule_id in DEMONSTRATIVE_QUANTITY_PROFORM_RULES:
+        if any(token.slot == "k" and token.multiplier_cat == "comparison_multiplier"
+               for token in rules[rule_id].match["sentence"]):
+            assert not any(registry.word_in_category(word, "comparison_multiplier")
+                           and registry.word_in_category(word, "predeterminer_multiplier")
+                           for word in registry.multipliers)
+            continue
         assert any(
             predicate.slot_not_category
             == {"slot": "k", "cat": "predeterminer_multiplier"}
@@ -3740,7 +3746,7 @@ def test_reviewed_predeterminer_proform_cannot_be_regenerated() -> None:
             rule_id="arithmetic/anaphoric-multiplier-standard-many",
             seed=907190546063107,
             locked_bindings={
-                "who": "storeroom",
+                "who": "Bira",
                 "verb": "had",
                 "k": "triple",
             },

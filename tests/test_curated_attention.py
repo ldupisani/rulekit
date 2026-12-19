@@ -10,6 +10,7 @@ from rulekit.data.project import load_project
 from rulekit.generation import GenerationError, generate_candidate
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import BatchEvidence, PartitionQuantity, Quantity
+from rulekit.kernel.patterns import run_rules
 
 
 @pytest.fixture(scope="module")
@@ -271,6 +272,32 @@ def test_pronoun_binding_does_not_replace_the_denominator(project):
     result = solve(text, project.registry)
     assert result.value == 24, result.answer
     assert solve(text.replace("40", "60"), project.registry).value == 39
+
+
+@pytest.mark.parametrize("report, copula, source", [
+    ("realizes", "are", "acquired-batch-classification"),
+    ("realized", "were", "acquired-batch-classification"),
+    ("realized", "are", "reported-continuing-classification"),
+    ("has realized", "were", "acquired-batch-classification"),
+    ("has realized", "are", "reported-continuing-classification"),
+    ("has noticed", "are", "reported-continuing-classification"),
+    ("had confirmed", "are", "reported-continuing-classification"),
+    ("has confirmed", "were", "acquired-batch-classification"),
+])
+def test_report_time_and_classification_time_have_one_reading(project, report, copula, source):
+    story = f"Nora received 50 books. Nora {report} that half of them {copula} helpful. "
+    result = solve(story + f"How many books {copula} helpful?", project.registry)
+    assert result.value == 25
+    # Inspect candidates before subsumption so a priority win cannot hide a duplicate.
+    candidates = run_rules(result.premises[1], project.registry, "read")
+    assert [
+        hit.match.rule.id for hit in candidates
+        if any(isinstance(f, BatchEvidence) and f.kind == "batch-classify" for f in hit.facts)
+    ] == ["arithmetic/" + source]
+    classification, = result.store.by_kind(BatchEvidence)
+    assert classification.marker == copula
+    other_time = "were" if copula == "are" else "are"
+    assert not solve(story + f"How many books {other_time} helpful?", project.registry).answer.committed
 
 
 @pytest.mark.parametrize("predicate, rule", [

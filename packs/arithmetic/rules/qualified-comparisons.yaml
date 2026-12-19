@@ -92,6 +92,7 @@ rules:
           verb: verb
           roles: {actor: [who], theme: [item]}
           allow_proper_name: [who]
+      - bound_requires_category: {bound: verb, bound_cat: supply_transport_verb, slot: item, cat: tangible_ownable_object}
     emits:
       - {fact: quantity_event_context, entity: '{who}', measure: '{item}', verb: '{verb}', place: '{place}'}
 

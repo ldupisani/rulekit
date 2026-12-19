@@ -648,13 +648,14 @@ rules:
       bare: true
     - slot: who
       type: entity
-      common_noun_cat: collection_agent
+      common_noun_cat: person
       referential: true
     - slot: have
-      cat: possession_state
+      cat: plain_have_state
       finite_form: true
     - slot: stock
       cat: stock_resource_noun
+      number: singular
       uncounted: true
       qualified: true
       qualifier_cat: stock_limit_attribute
@@ -678,7 +679,7 @@ rules:
     - lit: many
       consume_skipped: true
     - slot: package
-      cat: quantity_container
+      cat: portable_quantity_container
       uncounted: true
       bare: true
       number: plural
@@ -698,6 +699,7 @@ rules:
     position: '0'
     container: '{resource}'
     attribute: limited-resource
+    marker: '{package}'
   consumes:
   - have
   - be
@@ -717,11 +719,19 @@ rules:
   - number_compatible: [service, be]
   - number_compatible: [counting_subject, count]
   - number_compatible: [requirement_subject, need]
+  - same_category_membership: {slots: [have, be, count, need], cat: past_tense_clause_verb}
+  - same_surface: [counting_subject, requirement_subject]
+  - bound_requires_category: {bound: service, bound_cat: meal_application, slot: resource, cat: food_material}
+  - bound_requires_category: {bound: service, bound_cat: cosmetic_application, slot: resource, cat: cosmetic_material}
+  - bound_requires_category: {bound: service, bound_cat: art_application, slot: resource, cat: art_medium}
+  generation_where:
+  - bound_requires_category: {bound: count, slot: package, cat: stock_package}
+  generation_where_examples:
+  - The only makeup Selene has limited stock of is lip gloss so she counts how many tubes she needs.
   references:
     counting_subject: who
     requirement_subject: who
-  description: Preserve a declared object, resource, application or unit ratio in one quantity plan; the
-    consumer checks identity and actual use versus capacity.
+  description: Keep the counted package with the limited material and the person's intended application.
 - id: arithmetic/discovered-object-resource-assessment
   match:
     sentence:
@@ -912,6 +922,8 @@ rules:
     - subject
   where:
   - number_compatible: [who, need]
+  - partitive_compatible: {measure: amount, substance: resource}
+  - partitive_compatible: {measure: extra, substance: resource2}
   - same_lemma: [amount, extra]
   - same_lemma:
     - resource
@@ -1185,7 +1197,9 @@ rules:
     - subject
     work:
     - subject
-  where: []
+  where:
+  - number_compatible: [who, need]
+  - partitive_compatible: {measure: extra, substance: resource}
   description: Preserve a declared object, resource, application or unit ratio in one quantity plan; the
     consumer checks identity and actual use versus capacity.
   disambiguates: [work]

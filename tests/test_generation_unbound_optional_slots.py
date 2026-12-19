@@ -31,6 +31,8 @@ EXPECTED_PATHS = {
         (9, 1): ("standard_tail_item",),
         (10,): ("conjunction_seen",),
         (11,): ("scoped_period_seen",),
+        (12,): ("scoped_time_seen",),
+        (13,): ("scoped_place_seen",),
     },
     "arithmetic/anchored-relation-fully-elided": {
         (4,): ("item_seen",),
@@ -204,6 +206,8 @@ def test_unbound_branch_class_inventory() -> None:
         "std_seen": 8,
         "tail_prep_seen": 1,
         "scoped_period_seen": 3,
+        "scoped_time_seen": 1,
+        "scoped_place_seen": 1,
     }
     assert {
         rule_id: _unbound_optional_paths(

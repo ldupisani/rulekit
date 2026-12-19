@@ -133,6 +133,19 @@ def test_explicit_partitive_fraction_of_remaining_progress(project) -> None:
     )
 
     assert result.answer.value == 15
+    assert result.answer.exact_value == "15"
+
+
+def test_exact_fraction_of_remaining_progress_is_bound_in_the_ask(project):
+    result = solve(
+        "Bira is reading a 92-page book. "
+        "Last week Bira was able to read 10 pages, and today Bira read twice "
+        "as many pages. How many pages should Bira read tomorrow if Bira "
+        "wants to read one third of the remaining pages?",
+        project.registry,
+    )
+    assert result.answer.exact_value == "62/3"
+    assert result.answer.value == 62 / 3
 
 
 def test_conditional_first_fraction_of_remaining_progress(project) -> None:

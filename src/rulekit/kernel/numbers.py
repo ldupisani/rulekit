@@ -11,7 +11,9 @@ Value accounting (guards.py) requires every "count" to be consumed.
 from __future__ import annotations
 
 import re
+from fractions import Fraction
 
+from ..numeric import ExactNumber, scaled_fraction
 from ..data.registry import Registry
 from .model import Reading, Word
 
@@ -147,7 +149,7 @@ def annotate_numbers(reading: Reading, reg: Registry) -> Reading:
         if sf and int(sf.group(2)) != 0:
             reading.record(
                 "annotate-number", unit,
-                {"value": int(sf.group(1)) / int(sf.group(2)), "value_kind": "fraction"},
+                {"value": ExactNumber(Fraction(int(sf.group(1)), int(sf.group(2)))), "value_kind": "fraction"},
                 f"slash fraction {unit.surface!r}",
             )
             i += 1
@@ -168,11 +170,12 @@ def annotate_numbers(reading: Reading, reg: Registry) -> Reading:
         numeric = sign + unsigned[len(symbol):] if symbol is not None else fold
         m = _DIGIT.match(numeric)
         if m:
-            value = float(m.group(2).replace(",", "")) * (-1 if m.group(1) else 1)
+            digits = sign + m.group(2).replace(",", "")
+            value = ExactNumber(Fraction(digits)) if "." in digits else float(digits)
             kind = "count"
             changes: dict = {"value": value, "value_kind": kind}
             if m.group(3) == "%":
-                changes = {"value": value / 100.0, "value_kind": "fraction", "percent": True}
+                changes = {"value": ExactNumber(Fraction(digits) / 100), "value_kind": "fraction", "percent": True}
             if symbol is not None:
                 changes["currency"] = True
                 changes["currency_unit"] = reg.currencies[symbol]
@@ -302,7 +305,7 @@ def annotate_numbers(reading: Reading, reg: Registry) -> Reading:
                 units[j : j + 2] = [merged]
                 reading.record(
                     "merge-number", merged,
-                    {"value": a.features["value"] * b.features["value"],
+                    {"value": scaled_fraction(a.features["value"], b.features["value"]),
                      "value_kind": "fraction",
                      "requires_count": False,
                      "fraction_count": a.features["value"]},
@@ -355,7 +358,7 @@ def annotate_numbers(reading: Reading, reg: Registry) -> Reading:
                 units[j : j + 2] = [merged]
                 reading.record(
                     "merge-number", merged,
-                    {"value": a.features["value"] * factor,
+                    {"value": scaled_fraction(a.features["value"], ExactNumber(Fraction(str(factor)))),
                      "value_kind": "fraction", "percent": True},
                     f"{merged.surface!r} reads as a fraction",
                 )

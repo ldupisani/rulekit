@@ -36,12 +36,12 @@ def session_time(ctx):
 @consumer("installment-duration-total")
 def installment_time(ctx):
     rows = closed_batch_rows(ctx, {"installment-count": ("value",), "installment-duration": ("value",),
-                                  "relative-installment-duration": ("value",)})
+                                  "relative-named-extent": ("value",)})
     if not rows:
         return Answer("decline", None, "every named series needs a count and a per-installment duration")
     counts = [r for r in rows if r.kind == "installment-count"]
     lengths = [r for r in rows if r.kind == "installment-duration"]
-    relatives = [r for r in rows if r.kind == "relative-installment-duration"]
+    relatives = [r for r in rows if r.kind == "relative-named-extent"]
     titles = {r.container for r in counts}
     if (not counts or len({r.entity_ref for r in counts}) != 1 or len(titles) != len(counts)
             or len({r.measure for r in counts}) != 1 or len(lengths) + len(relatives) != len(titles)

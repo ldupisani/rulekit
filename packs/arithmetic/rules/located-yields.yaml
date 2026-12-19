@@ -28,7 +28,7 @@ rules:
     - slot: ref
       cat: animate_pronoun
     - slot: get
-      cat: acquire
+      cat: allocation_receipt_verb
       finite_form: true
     - slot: amount
       cat: component_quantity_measure
@@ -73,7 +73,7 @@ rules:
       type: name
       at_start: true
     - slot: get
-      cat: acquire
+      cat: allocation_receipt_verb
       finite_form: true
     - slot: amount
       cat: component_quantity_measure
@@ -95,6 +95,7 @@ rules:
         cat: possessive_determiner
     - slot: place
       cat: local_yield_site
+      referential: true
       uncounted: true
     - {lit: ., consume_skipped: true}
   emits:
@@ -282,7 +283,7 @@ asks:
     - slot: who
       type: name
     - slot: get
-      cat: acquire
+      cat: allocation_receipt_verb
     - opt:
       - lit: than
       - slot: other

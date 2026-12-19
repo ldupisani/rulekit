@@ -79,6 +79,30 @@ class ConsumerContext:
     # presence is discovered while composing premise evidence.
     interpretation: str | None = None
 
+    def query_number(self, role: str) -> float:
+        """Keep a numeric slot's original value through textual ask rendering."""
+        from fractions import Fraction
+
+        from ...numeric import ExactNumber
+        from ..patterns import _TEMPLATE
+
+        value = self.query[role]
+        if isinstance(value, ExactNumber):
+            return value
+        raw = self.ask.resolves.get(role) if self.ask is not None else None
+        if isinstance(raw, str):
+            if raw == value:
+                # A literal supplied by the pack, independent of surface text.
+                return ExactNumber(Fraction(raw))
+            binding = _TEMPLATE.fullmatch(raw)
+            if binding and binding.group(2) == "value" and self.match is not None:
+                slot = self.match.slots.get(binding.group(1))
+                if slot is not None and not isinstance(slot, tuple):
+                    source = slot.features.get("value")
+                    if isinstance(source, ExactNumber) and source == float(value):
+                        return source
+        return float(value)
+
     def query_reference(self, role: str = "entity"):
         """Preserve the full identity projected by an ask's declared role."""
         from ..reference_identity import ReferenceIdentity

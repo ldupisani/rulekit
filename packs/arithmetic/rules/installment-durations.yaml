@@ -77,7 +77,7 @@ rules:
   disambiguates: [be, time, cop, long]
   emits:
   - {fact: batch_evidence, kind: installment-duration, entity: '{title}', measure: '{time}', value: time, position: '{time.span_start}'}
-  - {fact: batch_evidence, kind: relative-installment-duration, entity: '{other}', measure: '', value: scale, position: '{scale.span_start}',
+  - {fact: batch_evidence, kind: relative-named-extent, entity: '{other}', measure: '', value: scale, position: '{scale.span_start}',
     container: '{title}'}
 - id: arithmetic/named-installment-duration
   phase: read
@@ -117,23 +117,49 @@ rules:
   - {fact: batch_evidence, kind: installment-duration, entity: '{title}', measure: '{time}', value: time, position: '{time.span_start}'}
 - id: arithmetic/relative-named-installment-duration
   phase: read
+  generation: contextual
+  generation_context:
+    before:
+    - sentence:
+      - {slot: ctx_who, type: name, at_start: true}
+      - {slot: ctx_act, cat: content_consumption_action, finite_form: true}
+      - {slot: ctx_n, cat: counted_work_section, counted: true, bare: true}
+      - {lit: of, consume_skipped: true}
+      - {slot: ctx_title, type: name}
+      - {lit: and, consume_skipped: true}
+      - {slot: ctx_second, cat: counted_work_section, counted: true, bare: true}
+      - {lit: of, consume_skipped: true}
+      - {slot: ctx_other, type: name}
+      - {lit: '.', consume_skipped: true}
+      where:
+      - number_compatible: [ctx_who, ctx_act]
+      - distinct: [ctx_who, ctx_title, ctx_other]
+      - same_lemma: [ctx_n, ctx_second]
+      - verb_roles_compatible:
+          verb: ctx_act
+          frame_categories: [content_consumption_action]
+          require_declared_frame: true
+          roles: {section: [ctx_n, ctx_second]}
+    target_identity_links: {ctx_title: title, ctx_other: other}
+    required_fact_counts: {batch_evidence: 3}
   independent_clause: true
   match:
     sentence:
     - {slot: other, type: name, at_start: true}
     - {slot: cop, cat: singular_copula}
-    - {slot: scale, type: multiplier}
+    - {slot: scale, type: multiplier, multiplier_cat: comparison_multiplier}
     - {lit: as, consume_skipped: true}
     - {slot: long, cat: elapsed_extent_adjective}
     - {lit: as, consume_skipped: true}
     - {slot: title, type: name}
     - {lit: ., consume_skipped: true}
+  where: [{distinct: [other, title]}]
   satisfies:
     cop: [subject]
   consumes: [cop, scale, long]
   disambiguates: [cop, long]
   emits:
-  - {fact: batch_evidence, kind: relative-installment-duration, entity: '{other}', measure: '', value: scale, position: '{scale.span_start}',
+  - {fact: batch_evidence, kind: relative-named-extent, entity: '{other}', measure: '', value: scale, position: '{scale.span_start}',
     container: '{title}'}
 asks:
 - id: ask/media-consumption-duration

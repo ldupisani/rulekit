@@ -110,7 +110,10 @@ def test_recursive_optional_class_inventory() -> None:
     # further occurrences of the optional modifier before "total".
     # The discount premise can now identify the recipient of the benefit.
     # A comparison particle now blocks standard elision without a nested noun guard.
-    assert _optional_profile(project) == (642, 1079, 96, 3)
+    # Two payment forms, a coordinated comparison and an itemized charge.
+    # An unscoped comparison guards against a trailing time or place in
+    # addition to the existing event guard. Both new groups are top-level.
+    assert _optional_profile(project) == (645, 1085, 96, 3)
 
 
 def test_optional_branches_rule_availability(curated_availability) -> None:

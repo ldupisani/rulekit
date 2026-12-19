@@ -115,11 +115,16 @@ rules:
     - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, at_start: true}
     - {slot: add, cat: collection_addition_quantity_verb, finite_form: true}
     - {slot: amount, cat: currency_unit, counted: true}
-    - {slot: fee, cat: surcharge_noun, uncounted: true, qualified: true, qualifier_cat: surcharge_type}
+    - opt: [{lit: in, consume_skipped: true}]
+      generation_include: true
+    - {slot: fee, cat: surcharge_noun, generation_number: plural, uncounted: true, qualified: true, qualifier_cat: surcharge_type}
     - opt:
       - {slot: marker, cat: explicit_cause_preposition}
       - {slot: reason, cat: event_cause_noun, uncounted: true}
     - {lit: '.', consume_skipped: true}
+  generation_where:
+  - bound_requires_category: {bound: add, slot: who, cat: intentional_agent, allow_proper_name: true}
+  generation_where_examples: ["The machine added a £20 delivery fee."]
   where:
   - number_compatible: [who, add]
   emits:

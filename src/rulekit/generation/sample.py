@@ -233,6 +233,8 @@ def _realize(
         (p.smaller_unit[0], p.smaller_unit[1])
         for p in _generation_predicates(rule) if p.smaller_unit is not None
     )
+    whole_products = tuple(p.whole_product for p in _generation_predicates(rule)
+                           if p.whole_product is not None)
     less_than_pairs = tuple(
         (p.less_than[0], p.less_than[1])
         for p in _generation_predicates(rule) if p.less_than is not None
@@ -580,6 +582,7 @@ def _realize(
                 partitive_pairs=partitive_pairs,
                 distinct_attribute_requirements=distinct_attribute_requirements,
                 smaller_unit_pairs=smaller_unit_pairs,
+                whole_products=whole_products,
                 less_than_pairs=less_than_pairs,
                 unbound_category_requirements=unbound_category_requirements,
                 preceding_is_possessive=bool(realized) and reg.word_in_category(

@@ -2,6 +2,7 @@
 
 from math import isclose, isfinite
 
+from ..numeric import ExactNumber
 from .answer import Answer, AnswerAssumption
 from .composition_evidence import closed_evidence, finish_batch_answer
 from .evaluate import evaluate
@@ -20,7 +21,10 @@ def require(condition, reason):
 def whole_count(value, reason):
     """Accept only nonnegative whole counts, allowing arithmetic roundoff."""
     require(
-        isfinite(value) and value >= 0 and isclose(value, round(value), rel_tol=0, abs_tol=1e-9), reason
+        isfinite(value) and value >= 0 and (
+            value.is_integer() if isinstance(value, ExactNumber)
+            else isclose(value, round(value), rel_tol=0, abs_tol=1e-9)
+        ), reason
     )
     return round(value)
 

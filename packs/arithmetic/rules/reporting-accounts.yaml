@@ -777,6 +777,7 @@ rules:
   description: Preserve the actor, activity, quantity and occurrence in one scoped account; a duration does
     not imply creation.
 - id: arithmetic/account-activity-duration
+  object_from_rate: {actor: who, predicate: activity, standalone: intransitive_account_activity}
   match:
     sentence:
     - slot: who
@@ -810,6 +811,9 @@ rules:
   satisfies:
     activity:
     - subject
+  generation_where_examples: ["Mira writes for 2 days."]
+  generation_where:
+  - bound_requires_category: {bound: activity, slot: span, cat: playback_duration_unit}
   where:
   - number_compatible:
     - who

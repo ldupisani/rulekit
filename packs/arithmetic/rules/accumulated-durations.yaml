@@ -164,6 +164,10 @@ templates:
 variants:
 - id: arithmetic/relative-finite-activity-tenure
   template: accumulated-tenure
+  arguments:
+    preferences:
+    - bound_requires_category: {bound: act, slot: direction, cat: mass_quantity_delta}
+    examples: ["The brother practices for 18 minutes shorter."]
 - id: arithmetic/relative-accumulated-activity-time
   template: accumulated-tenure
   arguments:

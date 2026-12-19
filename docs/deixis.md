@@ -144,6 +144,20 @@ Implementation: [location witnesses](../src/rulekit/kernel/consumers/location_wi
 Tests: [spatial prepositions](../tests/test_spatial_prepositions.py) and
 [temporal location witnesses](../tests/test_temporal_location_witnesses.py).
 
+## Scope of reports and comparisons
+
+A reported classification keeps the time of the property separate from
+the time of the observation. In “Nora has realized that half of them are
+helpful”, the present copula supports a present question. Changing it to
+“were” supports the past question. Both readings require a unique collection.
+The [classification tests](../tests/test_curated_attention.py) check the
+candidate rules before precedence can hide a second interpretation.
+
+A comparison limited to a round, calendar period or place cannot establish
+an unrestricted difference between holders. The [indexed comparison rules](../packs/arithmetic/rules/indexed-comparisons.yaml)
+retain an explicit period. A comparison before or after a round does not
+establish performance within it. See the [scope tests](../tests/test_scoped_quantity_compositions.py).
+
 An indexed progress observation can continue the immediately preceding named
 actor's initial-period average. This requires the same period unit, the next
 consecutive index, one explicit subject, and no competing names in that sentence.

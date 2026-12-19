@@ -125,10 +125,10 @@ templates:
         sentence:
         - {parameter: unit_scope}
         - {slot: have, cat: plain_have_state, finite_form: true, number: singular}
-        - {slot: multiple, cat: occupancy_fitting, counted: true, class_only: true}
+        - {slot: multiple, cat: occupancy_fitting, counted: true, value_positive: true, class_only: true}
         - opt: [{lit: ',', consume_skipped: true}]
         - {lit: which}
-        - {slot: can, cat: capacity_modal}
+        - {slot: can, cat: stated_capacity_modal}
         - {slot: fit, cat: occupancy_capacity_verb, bare_form: true}
         - {slot: shared, cat: allocation_recipient, counted: true, bare: true}
         - {slot: each, cat: postpositive_distributive_quantifier}
@@ -138,7 +138,7 @@ templates:
         - {slot: single, cat: occupancy_fitting, uncounted: true, class_only: true, number: singular}
         - opt: [{lit: ',', consume_skipped: true}]
         - {lit: which}
-        - {slot: other_can, cat: capacity_modal}
+        - {slot: other_can, cat: stated_capacity_modal}
         - {slot: other_fit, cat: occupancy_capacity_verb, bare_form: true}
         - {slot: other, cat: allocation_recipient, counted: true, bare: true}
         - {lit: '.', consume_skipped: true}

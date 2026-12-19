@@ -878,10 +878,8 @@ def _is_rate(
     stop_at_list_boundary additionally stops the DISTRIBUTIVE scan at a
     bare comma or conjunction: in a purchase list ("a hat for $10 and 3
     shirts at $5 each") the second item's trailing 'each' must never leak
-    backward and misclassify the FIRST, flat-priced item as a rate. Off by
-    default — mirrors _price_each_value's own flag (increment 11 lesson:
-    a shared clause-boundary scan must never be widened globally; only the
-    purchase-conjunction caller opts in)."""
+    backward and misclassify the FIRST, flat-priced item as a rate. The object event scan
+    opts in for both purchases and transfers."""
     units = reading.units
     try:
         i = units.index(counted)
@@ -916,50 +914,37 @@ def _is_rate(
 def _distributive_event_recipient_count(
     reading: Reading, counted: Unit, reg: Registry
 ) -> float | None:
-    """'gave 4 stickers EACH to 3 friends' — mining candidate distributive-
-    each-totals, event half. `_is_rate` (above) already flags the counted
-    noun as per-recipient the moment a bare distributive quantifier
-    ('each'/'every') trails it within the clause — that is what makes
-    `dobj_is_rate` true for this shape in `learn()`. `_price_each_value`
-    then looks for a CURRENCY noun after the quantifier ('$5 each') and
-    finds none here, so the caller reaches this function next: the OTHER
-    reading of a bare distributive count is a per-recipient event total,
-    not a price — 'N ITEM each to M RECIPIENT' means N*M items changed
-    hands, not N.
+    """A single counted recipient group must be governed by the transfer.
 
-    Structural, no lexicon: scans strictly within the counted noun's own
-    clause (stops at a clause boundary, a second finite verb, or a
-    comma/conjunction — the same coordination caution
-    `_conjoined_purchase_items` uses, never leaking into a sibling
-    conjunct or a later sentence) for a counted noun distinct from
-    `counted` itself. Exactly one such noun is the recipient count M;
-    zero or more than one is ambiguous and declines (returns None) —
-    the caller's existing silent skip is unchanged in that case, so this
-    is purely additive: no previously-declining item can newly commit a
-    WRONG value, only a previously-declining recipient-count shape can
-    newly resolve."""
-    units = reading.units
-    try:
-        i = units.index(counted)
-    except ValueError:
+    The distributive can follow the item or introduce a partitive group.
+    Additional recipient groups need their own account. Never multiply the
+    first group alone or search later clauses for a convenient count.
+    """
+    tail = reading.units[reading.units.index(counted) + 1:]
+    if len(tail) < 3:
         return None
-    candidates: list[Unit] = []
-    for unit in units[i + 1 :]:
-        if unit.sense() == "complementizer" or unit.surface in (".", "?", "!"):
-            break
-        if unit.sense() == "verb":
-            break  # a second finite clause — never a sibling of this one
-        if unit.surface == "," or unit.sense() == "conjunction":
-            break
-        if (
-            unit is not counted
-            and unit.sense() == "noun"
-            and unit.features.get("value_kind") == "count"
-        ):
-            candidates.append(unit)
-    if len(candidates) != 1:
+
+    def in_category(unit, category):
+        return reg.word_in_category(_lemma(unit), category)
+
+    if (in_category(tail[0], "postpositive_distributive_quantifier")
+            and in_category(tail[1], "recipient_receipt_preposition")):
+        group = tail[2:]
+    elif (in_category(tail[0], "recipient_receipt_preposition")
+          and in_category(tail[1], "partitive_distributive_quantifier")
+          and in_category(tail[2], "partitive")):
+        group = tail[3:]
+    else:
         return None
-    return float(candidates[0].features["value"])
+    if group and group[0].sense() == "article":
+        group = group[1:]
+    if not group or any(unit.sense() != "punct" for unit in group[1:]):
+        return None
+    recipient = group[0]
+    if (recipient.sense() != "noun" or recipient.features.get("value_kind") != "count"
+            or not in_category(recipient, "allocation_recipient")):
+        return None
+    return recipient.features["value"]
 
 
 def _flat_purchase_price(reading: Reading, item: Unit, reg: Registry) -> float | None:
@@ -1911,8 +1896,14 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
             )
         ):
             continue
-        dobj_is_rate = dobj is not None and _is_rate(
-            reading, dobj, stop_at_list_boundary=is_purchase_verb
+        # A quantifier inside a component phrase distributes the parts,
+        # never the host. Conjuncts also have independent quantifier scope.
+        tail = reading.units[reading.units.index(dobj) + 1:] if dobj is not None else ()
+        has_parts = (len(tail) >= 2
+                     and reg.word_in_category(_lemma(tail[0]), "component_attachment_preposition")
+                     and tail[1].sense() == "noun" and "value" in tail[1].features)
+        dobj_is_rate = dobj is not None and not has_parts and _is_rate(
+            reading, dobj, stop_at_list_boundary=True
         )
         dobj_is_counted_noun = (
             dobj is not None
@@ -2021,7 +2012,8 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                 # or a genuinely unbuilt multi-recipient list.
                 recipient_count = (
                     _distributive_event_recipient_count(reading, dobj, reg)
-                    if dobj.features.get("value_kind") == "count" and dobj.sense() == "noun"
+                    if reg.word_in_category(verb_lemma, "transfer_out")
+                    and dobj.features.get("value_kind") == "count" and dobj.sense() == "noun"
                     else None
                 )
                 if recipient_count is not None and not negated_clause:

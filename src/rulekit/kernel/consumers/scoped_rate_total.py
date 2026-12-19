@@ -7,6 +7,7 @@ unique preceding quote of the same role, before any extent is reported.
 from collections import Counter, defaultdict
 from math import isfinite
 
+from ...numeric import magnitude
 from . import consumer
 from ..answer import Answer, AnswerAssumption
 from ..evaluate import evaluate
@@ -190,6 +191,13 @@ def consume(ctx):
             )
         if role == "extent":
             period = row.marker or row.attribute or period
+            # A comparison may exceed one. Check the derived elapsed time
+            # against its own reporting period, including an inherited period.
+            window = period or reporting
+            if window:
+                limit = ctx.reg.unit_conversion_factor(window, measure, allow_cadence=True)
+                if limit is not None and magnitude(value) > limit:
+                    return decline("one activity exceeds its reporting period")
         quotes[role][scope] = (value, measure, period, verb)
         sources[role][scope] = row
     rates, extents = quotes["rate"], quotes["extent"]

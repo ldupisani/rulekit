@@ -161,12 +161,13 @@ rules:
     sentence:
     - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true, at_start: true}
     - {slot: sale, cat: sell, finite_form: true}
-    - {slot: factor, type: multiplier}
+    - {slot: factor, type: multiplier, multiplier_cat: comparison_multiplier}
     - {lit: as}
     - {lit: much}
     - {lit: this, consume_skipped: true}
-    - {slot: period, cat: duration_measure, uncounted: true, bare: true}
+    - {slot: period, cat: duration_measure, number: singular, uncounted: true, bare: true}
     - {lit: ., consume_skipped: true}
+  where: [number_compatible: [who, sale]]
   consumes:
   - factor
   emits:

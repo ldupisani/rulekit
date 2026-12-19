@@ -209,6 +209,9 @@ members:
   - yesterday
   past_tense_clause_verb:
   - accounted
+  - counted
+  - remained
+  - stayed
   - added
   - arranged
   - assembled
@@ -272,6 +275,7 @@ members:
   - jumped
   - kept
   - killed
+  - knew
   - knocked
   - leaked
   - learned

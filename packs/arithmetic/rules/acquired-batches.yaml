@@ -996,10 +996,13 @@ rules:
       cat: batch_quality
     - lit: .
       consume_skipped: true
-  where: &grounded_classification
-  - number_compatible: [who, realize]
-  - same_category_membership: {slots: [realize, copula], cat: past_tense_clause_verb}
+  where:
+  - &report_agreement {number_compatible: [who, realize]}
+  - &report_tense {same_category_membership: {slots: [realize, copula], cat: past_tense_clause_verb}}
   - &grounded_collection {bound_requires_type: {bound: share, slot: them, type: name}}
+  # A perfect report can agree with either tense. When its lexical head
+  # also licenses the continuing report, the copula selects one reading.
+  - bound_requires_category: {bound: realize, bound_cat: past_tense_clause_verb, slot: copula, cat: past_copula}
   consumes:
   - share
   emits: &classification_evidence
@@ -1023,7 +1026,7 @@ rules:
   generation_where_examples: ["The dragon collected 12 books. The dragon realized that half of them are irrelevant."]
   match: *reported_classification
   where:
-  - number_compatible: [who, realize]
+  - *report_agreement
   - bound_requires_category: {bound: realize, slot: realize, cat: past_tense_clause_verb}
   - bound_requires_category: {bound: copula, slot: copula, cat: present_copula}
   - *grounded_collection
@@ -1062,7 +1065,7 @@ rules:
       cat: batch_quality
     - lit: .
       consume_skipped: true
-  where: *grounded_classification
+  where: [*report_agreement, *report_tense, *grounded_collection]
   consumes:
   - share
   emits:

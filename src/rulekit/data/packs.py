@@ -12,8 +12,11 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any, TextIO
 
 from ruamel.yaml import YAML
+from ruamel.yaml.constructor import ConstructorError
+from ruamel.yaml.nodes import ScalarNode
 
 from .sources import SourceIndex, index_document
 from .schemas import (
@@ -38,7 +41,25 @@ from .schemas import (
     SynthDoc,
 )
 
-_yaml = YAML(typ="rt")  # round-trip: the designer writes comments back
+
+def parse_pack_yaml(source: str | TextIO) -> Any:
+    """Use the same round-trip parser for disk and unsaved Designer text.
+
+    A parser holds mutable document state and cannot be reused after an
+    exception. Keep concurrent checks and incomplete drafts isolated.
+    """
+    parser = YAML(typ="rt")
+    try:
+        return parser.load(source)
+    except (ValueError, OverflowError, LookupError, AttributeError) as exc:
+        # Some scalar constructors (dates, incomplete explicit tags) raise
+        # native exceptions without a mark. The last unfinished node still
+        # holds the source position. Never relabel unrelated parser failures.
+        node = next(reversed(getattr(parser.constructor, "recursive_objects", {})), None)
+        if not isinstance(node, ScalarNode):
+            raise
+        kind = node.tag.rsplit(":", 1)[-1]
+        raise ConstructorError(None, None, f"invalid value for {kind}", node.start_mark) from exc
 
 
 class PackError(Exception):
@@ -74,7 +95,7 @@ class LoadedPack:
 
 def _read_yaml(path: Path) -> dict:
     with path.open() as fh:
-        data = _yaml.load(fh)
+        data = parse_pack_yaml(fh)
     if not isinstance(data, dict):
         raise PackError(f"{path}: not a mapping document")
     return data

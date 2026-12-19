@@ -376,13 +376,14 @@ templates:
           referential: true
           at_start: true
         - parameter: payment_action
-        - lit: an
-          consume_skipped: true
+        - opt: [{lit: an, consume_skipped: true}]
+          generation_include: true
         - slot: amount
           cat: currency_unit
           counted: true
           qualified: true
           qualifier_cat: supplemental_payment_descriptor
+          article_on_qualifier: true
           all_qualifiers: true
         - slot: purpose
           cat: spend_target_prep
@@ -437,6 +438,7 @@ templates:
           value_positive: true
           qualified: true
           qualifier_cat: supplemental_payment_descriptor
+          article_on_qualifier: true
           all_qualifiers: true
         - slot: deposit
           cat: initial_payment_noun
