@@ -4073,6 +4073,10 @@ async function runImpact() {
   s.append(el("span", "bucket", `[${r.target}]`));
   s.append(el("span", "bucket", `✓ ${a.correct}`));
   s.append(el("span", "bucket", `✗ ${a.wrong} wrong`));
+  if (a.approved_discrepancies !== undefined) {
+    s.append(el("span", "bucket", `${a.approved_discrepancies} approved discrepancies`));
+    s.append(el("span", "bucket", `${a.unresolved_wrong} unresolved wrong answers`));
+  }
   s.append(el("span", "bucket", `− ${a.declined} declined`));
   s.append(el("span", "bucket", `precision ${a.precision === null ? "n/a" : (a.precision * 100).toFixed(1) + "%"}`));
   s.append(el("span", "bucket", `coverage ${(a.coverage * 100).toFixed(1)}%`));
@@ -4089,7 +4093,12 @@ async function runImpact() {
   }
   if (r.note) s.append(el("span", "dim", `· ${r.note}`));
   if (r.items) {
-    const wrongs = Object.entries(r.items).filter(([, v]) => v.outcome === "wrong");
+    const wrongs = Object.entries(r.items).filter(([, v]) => v.outcome === "wrong" && !v.approval);
+    for (const [id, item] of Object.entries(r.items)) {
+      if (!item.approval) continue;
+      const { approved_by, approved_on, justification } = item.approval;
+      s.append(el("span", "dim", `· ${id} published ${item.expected}, accepted ${item.got} (${approved_by}, ${approved_on}) ${justification}`));
+    }
     if (wrongs.length) {
       s.append(el("span", "dim",
         "· wrongs: " + wrongs.slice(0, 5).map(([id, v]) => `${id} (${v.expected}→${v.got})`).join(", ")));

@@ -410,6 +410,13 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
         # "$goal:subject$" from the derived current quantity.
         if rel.standard == _GOAL_STANDARD:
             continue
+        if rel.standard_members and any(
+            q.entity in rel.standard_members and q.measure == rel.measure
+            for q in store.by_kind(Quantity)
+        ):
+            # Individual amounts need independent reconciliation with the
+            # group. Counting the members and a derived group would overlap.
+            continue
         if rel.provenance.scope and (
             rel.provenance.scope.unresolved or rel.provenance.standard_scope.unresolved
         ):

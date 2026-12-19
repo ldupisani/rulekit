@@ -816,11 +816,23 @@ categories:
   non_quantity_object_verb:
     parent: verb
     notes: >
-      Verb forms known not to license the direct quantitative object
-      frame used by arithmetic comparative premises. Complete nominal
-      comparisons additionally require a positive quantity-predicate
-      boundary; older constructions combine this exclusion with their
-      own role and frame contracts.
+      Predicates for which a direct count alone is insufficient.
+      A comparison can license a transitive sense through a declared
+      role frame and any required complement.
+  framed_count_predicate:
+    parent: verb
+    notes: >
+      Ambiguous predicates with an explicit counted-object reading.
+      Placement also needs its location. The frame licenses the comparison
+      without asserting a transfer of ownership or a new financial balance.
+  counted_taking_verb:
+    parent: quantity_ask_verb
+    explicit_frame_only: true
+    selectional_roles: {actor: quantity_event_participant, theme: taking_quantity_object}
+  taking_quantity_object:
+    parent: noun
+    includes: [transferable_quantity_object, depiction_noun, duration_measure]
+    notes: Objects taken, images captured, or counted steps and time spent on an activity.
   intransitive_process_verb:
     parent: non_quantity_object_verb
     notes: >
@@ -2945,6 +2957,9 @@ members:
       put, puts, receive, received, receives, sell, sells, sold]
   count_intensifier: [more]
   count_quantity_delta: [fewer, more]
+  framed_count_predicate: [put, raise, save, take]
+  counted_taking_verb: [take, takes, took]
+  taking_quantity_object: [step]
   standalone_product: [button, cookie, pencil, toy]
   depiction_noun: [drawing, photo, photograph, picture]
   standalone_count_predicate: [have, sell, earn, make, begin, find, play, eat]
@@ -3531,7 +3546,7 @@ members:
   quantified_group_total_marker: [together]
   fronted_group_total_marker: [altogether, combined]
   quantity_anaphor: [amount, distance, number]
-  quantity_ask_verb: [enroll, enrolled, enrolling, enrolls, had, has, have, own, owns, take, takes, took]
+  quantity_ask_verb: [enroll, enrolled, enrolling, enrolls, had, has, have, own, owns]
   quantity_container:
   - house
   portable_quantity_container:

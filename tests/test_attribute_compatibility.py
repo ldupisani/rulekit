@@ -190,7 +190,7 @@ def test_curated_compatibility_domain_is_the_current_complete_domain() -> None:
         if "noun" in entry.senses and entry.plural is not None
     }
 
-    assert len(adjectives) == 381
+    assert len(adjectives) == 382
     assert adjectives >= {
         "equal", "living", "odd", "square", "rectangular", "separate", "cubic", "uncut",
         "early", "late", "long",
@@ -201,7 +201,7 @@ def test_curated_compatibility_domain_is_the_current_complete_domain() -> None:
         "uneaten", "personal", "monthly", "current",
         "helpful", "useful", "relevant", "valuable", "irrelevant",
         "unrelated", "unhelpful", "useless", "second", "third", "fourth", "fifth", "sixth",
-        "entire", "full", "specific", "particular", "stranded",
+        "entire", "full", "specific", "specified", "particular", "stranded",
         "additive", "pure", "homogeneous", "uniform",
         "favorite", "favourite", "same",
         "weekend",
@@ -312,6 +312,9 @@ def test_curated_compatibility_domain_is_the_current_complete_domain() -> None:
     assert registry.attribute_applies_to("first", "apartment")
     assert registry.attribute_applies_to("last", "restaurant")
     assert registry.attribute_applies_to("other", "team")
+    # A reference to a specified partition does not classify inventory.
+    assert not registry.attribute_applies_to("specified", "sticker")
+    assert not registry.word_in_category("specified", "relative_holder_descriptor")
     assert registry.attribute_applies_to("green", "candy")
     assert registry.attribute_applies_to("original", "clay")
     # The three ownable musical instruments each inherit twelve descriptive modifiers.

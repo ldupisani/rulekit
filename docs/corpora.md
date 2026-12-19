@@ -34,9 +34,11 @@ The corpus gold, raw scores, snapshot outcomes and `diff` exit status remain
 unchanged. Report the disagreement and its approval separately; an exception
 does not waive regressions or new wrong answers on other items.
 
-| Project / slice | Item ID | Published gold | Accepted answer | Approval |
-| --- | --- | --- | --- | --- |
-| GSM8K / `dev-train` | `fe6df6166d8c` | $41 | $574 | Project owner, 2026-11-05 |
+The [GSM8K project register](../projects/gsm8k/project.yaml) records the
+owner's approval for `fe6df6166d8c`. The benchmark and Designer separate
+approved discrepancies from unresolved wrong answers on `dev-train`.
+The project, dataset, slice, item ID, two numeric values and complete set
+of assumption IDs must match. A change to any of these needs fresh review.
 
 For this repeated pill-cost item, the published calculation finds the daily
 cost but omits the stated 14-day duration. The daily cost is

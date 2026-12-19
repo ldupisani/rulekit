@@ -499,6 +499,7 @@ verbs belong in their category-owned frames.
 | `sentence_initial` | Start the pattern at the beginning of the sentence, including when an optional prefix is omitted |
 | `question_assumption` | Explicitly allow the supported detached conditional promotion |
 | `independent_clause` | Opt a fact-emitting sentence reader into complete-clause coordination and comma-boundary recovery; both sides still require full grammar coverage |
+| `complete_comparison` | Require a sentence reader emitting a relation to account for the comparison and its restrictions before publishing the relation. Attached time and place evidence may extend the match. A separate coordinated predicate has its own scope. |
 | `generation, generation_context, generation_where, generation_where_examples, generation_minimum_counts` | Authoring controls, described below |
 
 `satisfies` records structural satisfaction, not a referent. `references`
@@ -628,7 +629,7 @@ roots; compile the pack to validate these contracts.
 | `same_lemma, same_surface, same_phrase` | Match lexical, written, or phrase identity |
 | `same_number, number_compatible` | Number identity or subject/verb agreement |
 | `whole_product` | Require two numeric slots whose product is integral, for example a population and the share assigned to a subgroup |
-| `same_presence, mutually_exclusive` | Coupled or alternative optional branches |
+| `same_presence, mutually_exclusive` | Coupled or alternative optional branches. For mutually exclusive sibling branches, generation chooses one available branch or omits all of them. Explicit bindings take precedence. |
 | `distinct, distinct_owner, distinct_from_owner, distinct_measure` | Explicit identity separation |
 | `owner_matches` | Possessed argument belongs to the named owner |
 | `same_category_membership` | Bound slots share membership under a declared category. With `same_lemma_outside: true`, non-members must also share a lemma, allowing alternation only within the named family. |

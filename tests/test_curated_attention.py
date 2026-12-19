@@ -470,6 +470,15 @@ def test_occupation_tenure_singular_role_requires_one_person(project):
     ({"identity_bindings": {"who": "member"}}, "no filler for who"),
 ])
 def test_standalone_occupation_tenure_rejects_unanchored_bindings(project, bindings, reason):
+    if "locked_bindings" in bindings:
+        # The author can inspect the exact sentence. A missing possessor
+        # must stay visible and prevent a clean reading.
+        candidate = generate_candidate(project, rule_id="arithmetic/occupation-tenure", generation_mode="strict",
+                                       seed=161220301, **bindings)
+        assert candidate.target_status == "matched" and not candidate.clean_reading
+        assert not candidate.context_before
+        assert any("refers" in gap for gap in candidate.deficiencies)
+        bindings = {"identity_bindings": {"owner": bindings["locked_bindings"]["owner"]}}
     with pytest.raises(GenerationError, match=reason):
         generate_candidate(project, rule_id="arithmetic/occupation-tenure", generation_mode="strict",
                            seed=161220301, **bindings)

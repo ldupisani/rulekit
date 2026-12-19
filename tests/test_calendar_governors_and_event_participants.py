@@ -6,6 +6,7 @@ import pytest
 
 from rulekit.data.project import load_project
 from rulekit.generation import generate_candidate, retest_candidate
+from rulekit.generation.sample import GenerationError
 from rulekit.kernel.engine import solve
 
 
@@ -242,32 +243,35 @@ def test_anaphoric_that_many_requires_a_nonunit_multiplier(project) -> None:
 
 
 @pytest.mark.parametrize(
-    "identity_bindings",
+    "identity_bindings, verb_form",
     [
-        {"who": "teacher", "verb": "begin", "item": "course", "std": "cato"},
-        {"who": "shopper", "verb": "earn", "item": "dollar", "std": "cato"},
-        {"who": "teacher", "verb": "make", "item": "pencil", "std": "cato"},
-        {
+        ({"who": "teacher", "verb": "begin", "item": "course", "std": "cato"}, "begins"),
+        ({"who": "shopper", "verb": "earn", "item": "dollar", "std": "cato"}, "earns"),
+        ({"who": "teacher", "verb": "make", "item": "pencil", "std": "cato"}, "makes"),
+        ({
             "who": "teacher",
             "verb": "have",
             "item": "book",
             "pp_prep": "in",
             "pp_obj": "april",
             "std": "cato",
-        },
+        }, "has"),
     ],
 )
 def test_affine_rule_generates_each_new_boundary_neighbour(
-    project, identity_bindings: dict[str, str]
+    project, identity_bindings: dict[str, str], verb_form: str,
 ) -> None:
-    candidate = generate_candidate(
-        project,
-        rule_id="arithmetic/affine-times-as-many",
-        seed=11,
-        identity_bindings=identity_bindings,
-    )
-
-    assert candidate.target_status in {"matched", "shadowed"}
+    rule = "arithmetic/affine-times-as-many"
+    # Exploration chooses physical stock examples. An author can still
+    # supply an ordinary count predicate or a calendar modifier.
+    with pytest.raises(GenerationError, match="no filler for verb"):
+        generate_candidate(project, rule_id=rule, seed=11, identity_bindings=identity_bindings)
+    locks = {"who": "the " + identity_bindings["who"], "verb": verb_form,
+             "item": identity_bindings["item"] + "s", "std": "Cato"}
+    if "pp_prep" in identity_bindings:
+        locks.update(pp_prep="in", pp_obj="April")
+    candidate = generate_candidate(project, rule_id=rule, seed=11, locked_bindings=locks)
+    assert candidate.target_status == "matched" and candidate.clean_reading
 
 
 def test_anaphoric_rule_generates_compatible_subject_owned_pp(project) -> None:

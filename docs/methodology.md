@@ -118,9 +118,11 @@ evidence is a reason to preserve the decline.
 
 The [overlap controls](../tests/test_stated_observation_scope.py) exercise
 two ways a working question can remain unverified for a particular reader.
-The repeated-predicate comparisons, owned color inventory and work span
-have alternative readings that recover the answer after removal. The paired
-cohort and removal examples use separate clause readers, and the area
+The comparisons with a repeated full verb, owned color inventory and work
+span have alternative readings that recover the answer after removal.
+For auxiliary count differences and multiples, removing the corresponding
+general reader must now withdraw both the stated answer and projections.
+The paired cohort and removal examples use separate clause readers. The area
 comparison uses the reader for explicit squared units. Keep the competing
 readings available. Certify the original reader only when a distinct
 question demonstrates its contribution.
@@ -224,8 +226,9 @@ registry provenance are known. A partial run cannot stand in for a complete
 slice. Do not present a broad run followed by repairs as an uninterrupted
 full-suite pass; report the actual checks performed.
 
-Explicitly approved DEV gold discrepancies are recorded in the
-[corpus reference](corpora.md#approved-dev-gold-exceptions). Keep their raw
+Record owner-approved numeric discrepancies in the project's
+`approved_dev_discrepancies` register with the evidence and approval date.
+See the [corpus reference](corpora.md#approved-dev-gold-exceptions). Keep their raw
 outcomes visible alongside the approval; they do not silently become passing
 scores or relax the gate for unrelated items.
 

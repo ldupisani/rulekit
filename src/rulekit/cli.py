@@ -191,6 +191,7 @@ def cmd_bench(args) -> int:
         items = items[: args.limit]
 
     report = run_suite(items, reg, jobs=args.jobs, project_dir=args.project)
+    report = report.with_dev_review(project.doc, args.slice)
     inspectable = (
         not project.doc.datasets
         or args.slice in INSPECTABLE_SLICES
@@ -330,7 +331,8 @@ def cmd_stats(args) -> int:
         items = _dataset_items(project, slice_name)
     else:
         items = project.suite_items()
-    report = run_suite(items, reg)
+        slice_name = "suite"
+    report = run_suite(items, reg).with_dev_review(project.doc, slice_name)
 
     unknown = Counter()
     reasons = Counter()

@@ -16,10 +16,12 @@ import json
 import multiprocessing
 import re
 import time
-from dataclasses import dataclass, field
+from collections import Counter
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from ..data.registry import Registry
+from ..data.schemas import DevGoldApproval, ProjectDoc
 from ..kernel.engine import solve
 from .firewall import TypedGold
 
@@ -54,6 +56,7 @@ class ItemResult:
     rules: list[str] = field(default_factory=list)
     collisions: int = 0
     unknown_words: list[str] = field(default_factory=list)
+    assumption_ids: tuple[str, ...] = ()
 
     @property
     def fully_read(self) -> bool:
@@ -65,6 +68,26 @@ class BenchReport:
     results: list[ItemResult]
     fingerprint: str
     elapsed: float
+    approvals: dict[str, DevGoldApproval] | None = None
+
+    def with_dev_review(self, project: ProjectDoc, target: str | None) -> BenchReport:
+        """Annotate exact, unique disagreements only after ordinary judging."""
+        if target != "dev-train":
+            return replace(self, approvals=None)
+        entries = {
+            a.item_id: a for a in project.approved_dev_discrepancies
+            if a.dataset == project.primary_dataset and a.slice == target
+        }
+        counts = Counter(r.id for r in self.results)
+        approved = {}
+        for row in self.results:
+            entry = entries.get(row.id)
+            if (entry and counts[row.id] == 1 and row.outcome == "wrong"
+                    and type(row.expected) in (int, float) and type(row.got) in (int, float)
+                    and (row.expected, row.got) == (entry.published, entry.accepted)
+                    and sorted(row.assumption_ids) == sorted(entry.assumptions)):
+                approved[row.id] = entry
+        return replace(self, approvals=approved)
 
     @property
     def counts(self) -> dict[str, int]:
@@ -102,12 +125,19 @@ class BenchReport:
     def aggregates(self) -> dict:
         c = self.counts
         return {
+            **self._review_counts(c["wrong"]),
             "items": len(self.results),
             **c,
             "precision": self.precision,
             "coverage": self.coverage,
             "fully_read": self.fully_read_count,
         }
+
+    def _review_counts(self, wrong: int) -> dict[str, int]:
+        if self.approvals is None:
+            return {}
+        return {"approved_discrepancies": len(self.approvals),
+                "unresolved_wrong": wrong - len(self.approvals)}
 
     def summary(self, items_visible: bool = True) -> str:
         c = self.counts
@@ -127,6 +157,16 @@ class BenchReport:
             f"elapsed    {self.elapsed:.2f}s",
         ]
         wrongs = [r for r in self.results if r.outcome == "wrong"]
+        if items_visible and self.approvals is not None:
+            review = self._review_counts(c["wrong"])
+            lines.extend([
+                f"approved DEV discrepancies  {review['approved_discrepancies']}",
+                f"unresolved wrong answers    {review['unresolved_wrong']}",
+            ])
+            for item_id, a in self.approvals.items():
+                lines.append(f"  {item_id}  published {a.published:g}, accepted {a.accepted:g} "
+                             f"({a.approved_by}, {a.approved_on})  {a.justification}")
+            wrongs = [r for r in wrongs if r.id not in self.approvals]
         if wrongs and items_visible:
             lines.append("confident-wrongs (the worklist):")
             for r in wrongs[:25]:
@@ -345,6 +385,7 @@ def _solve_item(index: int, item: dict, reg: Registry) -> ItemResult:
             rules=rules,
             collisions=len(result.store.collisions),
             unknown_words=unknown,
+            assumption_ids=tuple(a.id for a in result.answer.assumptions),
         )
     except Exception as exc:  # noqa: BLE001 — errored is a taxonomy bucket
         return ItemResult(item_id, "errored", expected, None, reason=repr(exc))

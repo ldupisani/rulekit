@@ -1069,7 +1069,7 @@ def _qualified_variant_total(
 
 def _combined_holder_totals(
     store: FactStore, reg: Registry, query: dict, log: ArithmeticLog,
-    *, exclude_entity: str | None = None,
+    *, exclude_entity: str | None = None, allow_group_subtotals: bool = False,
 ) -> tuple[list[str], list[float]] | Answer:
     """The 'combined' consumer's holder enumeration, factored out so the
     'average' consumer (mining candidate average-asks) can reuse it
@@ -1237,6 +1237,26 @@ def _combined_holder_totals(
                 f"a combined ask needs at least two holders of {singular!r}; "
                 f"found {entities}",
             )
+
+    # A known collective amount covers the whole set exactly once. It
+    # supplies no individual values for averages or partial selections.
+    groups = {r.standard: r.standard_members for r in store.by_kind(Relation)
+              if r.standard_members and r.measure == singular}
+    for group, members in groups.items():
+        if not any(q.entity == group and q.measure == singular for q in store.by_kind(Quantity)):
+            continue
+        selected = set(entities)
+        if group not in selected and not selected.intersection(members):
+            continue
+        if not allow_group_subtotals or query.get("holder_count") is not None:
+            return Answer("decline", None, "a group subtotal cannot stand for individual holdings")
+        if group in selected:
+            if selected.intersection(members):
+                return Answer("decline", None, "a group subtotal overlaps a selected member")
+        elif selected.issuperset(members):
+            entities = [e for e in entities if e not in members] + [group]
+        else:
+            return Answer("decline", None, "a group subtotal does not determine a member's share")
 
     # An exact discourse group can ask through a declared superordinate even
     # when none of its members directly holds that head measure ("the crew

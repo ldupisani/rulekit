@@ -315,8 +315,14 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         "rev-b5147c5358f348b5": ("triple as many", "twice as many"),
         "rev-20b0be2ca797492e": ("quadruple as many", "twice as many"),
         "rev-36f270c0d08f410a": ("quadruple as many", "twice as many"),
+        "rev-1359ef7e29534dc0": ("less fights than Bira does", "fewer fights than Bira did"),
         "rev-6dd950855ab04bfe": ("must hold 8 piggy banks each and a desk which should",
                                  "can hold 8 piggy banks each and a desk which can"),
+    }
+    # Archived votes keep the original target. Exercise the same boundary on its successor.
+    successors = {
+        "rev-36f270c0d08f410a": "arithmetic/times-as-many",
+        "rev-1359ef7e29534dc0": "arithmetic/anchored-relation",
     }
     # A resolution retains the original evidence under its own archive ID.
     # Recheck the same boundary before accepting either ID in the audit.
@@ -341,10 +347,11 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
             continue
         original = review["sentence"]
         corrected = original.replace(*boundaries[source_id])
+        target = successors.get(source_id, review["target_rule"])
         for text, accepted in ((original, False), (corrected, True)):
             result = solve(text, curated.registry)
             matches = result.document.rule_results.get(0, ())
-            assert any(m.match.rule.id == review["target_rule"] for m in matches) == accepted, text
+            assert any(m.match.rule.id == target for m in matches) == accepted, text
         checked_boundaries.add(review_id)
     premise_regressions = [
         group

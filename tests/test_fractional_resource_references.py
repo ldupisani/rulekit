@@ -165,10 +165,16 @@ def test_unusual_explicit_inputs_are_readable_but_not_sampled(project, kind, amo
         "resource-production-goal", material, product.removeprefix("the "),
     )
     assert not result.deficiencies()
-    with pytest.raises(GenerationError, match="constraints left no filler"):
+    rule = f"arithmetic/acquired-measured-resource-{kind}"
+    candidate = generate_candidate(
+        project, rule_id=rule, seed=0,
+        locked_bindings={"acquire": "bought", "material": material, "product": product},
+    )
+    assert candidate.target_status == "matched" and candidate.clean_reading
+    with pytest.raises(GenerationError, match="constraints left no filler for material"):
         generate_candidate(
-            project, rule_id=f"arithmetic/acquired-measured-resource-{kind}", seed=0,
-            locked_bindings={"acquire": "bought", "material": material, "product": product},
+            project, rule_id=rule, seed=0,
+            identity_bindings={"acquire": "buy", "material": material, "product": product.removeprefix("the ")},
         )
 
 

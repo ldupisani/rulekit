@@ -233,6 +233,9 @@ class Relation(Fact):
     anaphor_same_action: bool | None = None
     subject_ref: ReferenceIdentity | None = field(default=None, metadata={"reference_for": "subject"})
     standard_ref: ReferenceIdentity | None = field(default=None, metadata={"reference_for": "standard"})
+    # The standard of a comparison against a named group is their combined
+    # amount. Keep the members for discourse without assigning anyone a share.
+    standard_members: tuple[str, ...] | None = None
 
     def __post_init__(self):
         if self.subject_ref is None:

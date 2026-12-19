@@ -49,7 +49,7 @@ class Project:
 
         if not self.doc.datasets:
             raise ValueError("project has no datasets")
-        _name, splits = next(iter(sorted(self.doc.datasets.items())))
+        splits = self.doc.datasets[self.doc.primary_dataset]
         # `gold` is None for every project but difg's typed corpus, and None is
         # load_dataset's pre-existing float path (schemas.DatasetDef.gold).
         train = load_dataset(

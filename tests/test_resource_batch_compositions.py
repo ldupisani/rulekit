@@ -6,6 +6,9 @@ import pytest
 
 from rulekit.data.project import load_project
 from rulekit.kernel.engine import solve, analyze
+from rulekit.kernel.patterns import match_ask
+from rulekit.generation.ask_generation import generate_ask_scenario
+from rulekit.generation.sample import generate_candidate
 from rulekit.kernel.affine_graph import AffineError
 from rulekit.kernel.evaluate import ArithmeticLog
 from rulekit.kernel.quantity_ratios import quantity_through_ratios
@@ -215,7 +218,7 @@ def test_repeated_supply_prices_apply_across_complete_calendar_periods(reg):
     "before,after",
     [
         ("Of these 8", "Of these 9"),
-        ("on the pills?", "on the other pills?"),
+        ("on the pills?", "on the red pills?"),
         ("on the pills?", "on the cards?"),
         ("3 pills cost", "9 pills cost"),
         ("Selene spend", "Daro spend"),
@@ -224,6 +227,124 @@ def test_repeated_supply_prices_apply_across_complete_calendar_periods(reg):
 )
 def test_partition_prices_need_a_complete_matching_population(reg, before, after):
     assert not solve(repeated_prices().replace(before, after), reg).answer.committed
+
+
+def spending_question(scope):
+    return repeated_prices().replace("in total on the pills", scope)
+
+
+@pytest.mark.parametrize("scope,expected", [
+    ("on the pills", 180),
+    ("on the pills in total", 180),
+    ("over the five days", 180),
+    ("in total over the 5 days", 180),
+    ("per day", 36),
+    ("a day on the pills", 36),
+    ("on the pills each day", 36),
+    ("in total on the pills per day", 36),
+    ("on the 3 pills", 30),
+    ("on these 3 pills each day", 6),
+    ("on the 3 pills over the 5 days", 30),
+    ("on the specified pills per day", 6),
+    ("on the other pills in total", 150),
+    ("in total on the other pills", 150),
+    ("on the remaining pills", 150),
+    ("per day on the other 5 pills", 30),
+    ("during the 5 days on the remaining pills", 150),
+    ("on the remaining 5 pills over the 5 days", 150),
+    ("on the remaining pills over 120 hours", 150),
+])
+def test_price_scope_preserves_partition_and_period(reg, scope, expected):
+    r = number(reg, spending_question(scope), expected)
+    assert match_ask(r.question, reg, store=r.store)[0].id == "ask/partitioned-item-expenditure"
+    assert [a.id for a in r.answer.assumptions] == ["repeated-partition-composition"]
+    assert not r.deficiencies()
+
+
+@pytest.mark.parametrize("scope", [
+    "per week", "during the 4 days", "over the 6 days", "over 0 days",
+    "on the pills over the next 5 days", "on the pills last month",
+    "on the pills per day over 5 days", "per day per week",
+    "on a pill", "in total on the other pill", "on the first 3 pills",
+    "on 3 pills", "on the 4 pills", "on the 5 pills", "on other pills",
+    "on the remaining 3 pills", "on the specified 5 pills", "on the red other pills",
+    "on the other cards", "on the other pills over 4 days",
+])
+def test_price_scope_never_substitutes_a_convenient_total(reg, scope):
+    assert not solve(spending_question(scope), reg).answer.committed
+
+
+def test_equal_partition_sizes_need_a_role(reg):
+    def paired(scope):
+        return spending_question(scope).replace("8 pills", "6 pills")
+
+    assert not solve(paired("on the 3 pills per day"), reg).answer.committed
+    number(reg, paired("on the specified 3 pills per day"), 6)
+    number(reg, paired("on the other 3 pills per day"), 18)
+
+
+def test_calendar_partition_and_pronoun_select_the_same_evidence(reg):
+    def stickers(scope):
+        return (spending_question(scope).replace("took", "used").replace("pills", "stickers")
+                .replace("a day for 5 days", "per month for one year")
+                .replace("did Selene", "did she"))
+
+    number(reg, stickers("per month"), 36)
+    number(reg, stickers("on the other stickers each month"), 30)
+    number(reg, stickers("on the other stickers over 12 months"), 360)
+    for scope in ("per year", "over 365 days", "over 11 months"):
+        assert not solve(stickers(scope), reg).answer.committed
+
+
+@pytest.mark.parametrize("before,after", [
+    ("did Selene", "did Daro"), ("did Selene", "will Selene"),
+    ("took", "takes"), ("took", "might take"), ("took", "will take"),
+    ("$4 more", "$4 less"), ("Of these 8", "Of these 9"),
+    ("$4 more.", "$4 more. Selene bought 2 books."),
+    ("$4 more.", "$4 more. Selene took 6 pills a day for 5 days."),
+])
+def test_selecting_a_share_still_requires_one_complete_account(reg, before, after):
+    text = spending_question("on the specified pills each day")
+    assert not solve(text.replace(before, after), reg).answer.committed
+
+
+def test_ordinary_budget_spending_keeps_its_own_reader(reg):
+    text = ("Mira has a budget of $150. Mira spent $20 on a hat and $35 on a coat. "
+            "Mira purchased shoes. Mira has $25 left from her budget. "
+            "How much did Mira spend on the shoes?")
+    result = number(reg, text, 70)
+    assert match_ask(result.question, reg, store=result.store)[0].id == "ask/how-much-pay-for-item"
+
+
+def test_new_lot_count_keeps_the_quantity_price_reader(reg):
+    r = solve("How much did Selene spend on 3 stickers?", reg)
+    assert match_ask(r.question, reg)[1]["consumer"] == "cost-of-quantity"
+
+
+@pytest.mark.parametrize("form", [
+    "default", "per-period", "full-span", "item-first", "counted-item-first", "partition-first",
+])
+def test_partitioned_expenditure_ask_generation(project, form):
+    rule = "ask/partitioned-item-expenditure"
+    for seed in range(5):
+        candidate = generate_ask_scenario(project, ask_id=rule, ask_form=form, seed=seed)
+        r = solve(candidate.question, project.registry)
+        chosen = match_ask(r.question, project.registry)
+        assert chosen and (chosen[0].id, chosen[0].question_form) == (rule, form)
+        assert not r.deficiencies(), candidate.question
+        assert " an day" not in candidate.question and " 0 " not in candidate.question
+
+
+def test_generated_repetitions_have_positive_complete_periods(project):
+    for seed in range(8):
+        c = generate_candidate(project, rule_id="arithmetic/repeated-item-population",
+                               seed=seed, generation_mode="strict")
+        assert c.target_status == "matched" and c.clean_reading
+        assert not c.grammar_deficiencies
+        (fact,) = c.facts
+        pool = fact["fields"]
+        assert pool["marker"] == pool["attribute"]
+        assert pool["value"] > 0 and pool["per_member"] > 0
 
 
 def supply():

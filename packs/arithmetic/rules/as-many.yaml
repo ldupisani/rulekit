@@ -48,14 +48,12 @@ templates:
           - same_category_membership: {slots: [verb, standard_tail_verb], cat: present_possession_state, same_lemma_outside: true}
           - same_category_membership: {slots: [verb, standard_tail_verb], cat: past_tense_clause_verb}
           - number_compatible: [std, standard_tail_verb]
-          - slot_not_category: {slot: standard_tail_verb, cat: non_quantity_object_verb}
           - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
           - bound_requires_category: {bound: appos_det, bound_cat: third_person_possessive_determiner, slot: who, cat: quantity_event_participant, allow_proper_name: true}
           - modifier_host_compatible: {modifier: pp_prep, host: verb, object: pp_obj, host_type: verb, nominal_host: item}
           - modifier_host_compatible: {modifier: pp_prep, host: item, object: pp_obj}
           - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
           - verb_role_compatible: {verb: verb, roles: [std], verb_cat: quantity_event_verb, role_cat: quantity_event_participant, allow_plural_class: true}
-          - slot_not_category: {slot: verb, cat: non_quantity_object_verb}
           - slot_not_category: {slot: std, cat: non_quantity_holder}
           - measure_holder_compatible: {measure: item, holders: [who, std], allow_proper_name: true, when_declared: true}
           - attribute_compatible: {attribute: pp_prep, noun: pp_obj}
@@ -73,10 +71,12 @@ templates:
       comparative_head: [{lit: as}, {lit: many}]
       extra_guards: []
       surface_guards: []
+      standard_predicate: {complete: false, guards: [], preferences: []}
       generation_guards: []
       generation_examples: []
     rule:
       phase: read
+      complete_comparison: {parameter: standard_predicate.complete}
       match:
         sentence:
           - {parameter: subject}
@@ -104,10 +104,12 @@ templates:
             allow_proper_name: {parameter: layout.proper_names}
             allow_plural_class: {parameter: plural_classes}
         - {parameter: layout.guards}
+        - {parameter: standard_predicate.guards}
         - {parameter: ratio.guards}
         - {parameter: extra_guards}
       generation_where:
         - {parameter: surface_guards}
+        - {parameter: standard_predicate.preferences}
         - {parameter: generation_guards}
       generation_where_examples: {parameter: generation_examples}
       consumes:
@@ -185,8 +187,15 @@ variants:
     template: as-many
     description: Two holders have equal counts of the same item.
     arguments:
+      standard_predicate: &implicit_standard
+        complete: false
+        guards:
+          - slot_not_category: {slot: standard_tail_verb, cat: non_quantity_object_verb}
+          - slot_not_category: {slot: verb, cat: non_quantity_object_verb}
+        preferences:
+          - unbound: [standard_tail_verb, past_support, present_support]
       generation_guards: &common_examples
-        - unbound: [addition, pp_prep, appos_det, standard_tail_verb, past_support, present_support]
+        - unbound: [addition, pp_prep, appos_det]
         - bound_requires_category: {bound: who, slot: who, cat: person, allow_proper_name: true}
         - bound_requires_category: {bound: std, slot: std, cat: person, allow_proper_name: true}
         - bound_requires_category: {bound: verb, slot: verb, cat: standalone_count_predicate}
@@ -200,6 +209,7 @@ variants:
       generation_examples:
         - "The road has as many trees as the park."
         - "Nora bought as many books in the library as Mira."
+        - "Nora sold as many books as the clerk did."
         - "Mira has as many hours as Nora."
         - "The cat ate as many birds as the dog."
         - "Nora made as many pages as Mira."
@@ -212,9 +222,24 @@ variants:
   - id: arithmetic/times-as-many
     template: as-many
     description: >
-      Two holders compare counts using an adverbial multiplier, such as
-      twice or three times. Predeterminers belong before noun phrases.
+      Two holders compare counts using an adverbial multiplier.
+      The standard can repeat the action, use an agreeing auxiliary,
+      or inherit the action from the first clause.
     arguments:
+      standard_predicate:
+        complete: true
+        preferences: []
+        guards:
+          - slot_not_category: {slot: standard_tail_verb, cat: intransitive_process_verb}
+          - bound_requires_category: {bound: past_support, slot: past_support, cat: do_support_auxiliary}
+          - bound_requires_category: {bound: verb, bound_cat: non_quantity_object_verb, slot: verb, cat: framed_count_predicate}
+          - verb_roles_compatible:
+              verb: verb
+              roles: {actor: [who, std], theme: [item]}
+              frame_categories: [counted_taking_verb, savings_retention_verb]
+              allow_proper_name: [who, std]
+          - bound_requires_category: {bound: verb, bound_cat: container_totality_transfer_verb, slot: pp_prep, cat: spatial_location_preposition}
+          - bound_requires_category: {bound: verb, bound_cat: container_totality_transfer_verb, slot: pp_obj, cat: quantity_location}
       generation_guards: *common_examples
       generation_examples:
         - "The road has twice as many trees as the park."
@@ -226,12 +251,12 @@ variants:
         - "Nora found twice as many cats as Mira."
         - "Nora played twice as many violins as Mira."
         - "Nora sold twice as many shirts as Mira."
-      ratio: &adverbial_ratio
+      ratio:
         tokens: [{slot: k, type: nonunit_multiplier}]
         factor: k
         guards:
           - slot_not_category: {slot: k, cat: predeterminer_multiplier}
-        consumes: []
+        consumes: [k]
       extra_guards: *apposition_actor
 
   - id: arithmetic/fraction-as-many
@@ -240,10 +265,12 @@ variants:
       Two holders compare counts using a positive fraction within one whole.
       Both common-noun holders need positive quantity-holder evidence.
     arguments:
+      standard_predicate: *implicit_standard
       generation_guards: *common_examples
       generation_examples:
         - "The road has half as many trees as the park."
         - "Nora bought half as many books in the library as Mira."
+        - "Nora sold half as many books as the clerk did."
         - "Mira has half as many hours as Nora."
         - "The cat ate half as many birds as the dog."
         - "Nora made half as many pages as Mira."
@@ -272,6 +299,7 @@ variants:
     template: as-many
     description: A fraction of a nominal count compares two holders of the same item.
     arguments:
+      standard_predicate: *implicit_standard
       generation_guards: *common_examples
       surface_guards:
         - bound_requires_category: {bound: amount, slot: amount, cat: countable_aggregate_noun}
@@ -279,6 +307,7 @@ variants:
         - "Mira bought half the amount of books as Nora."
         - "The road has half the number of trees as the park."
         - "Nora bought half the number of books in the library as Mira."
+        - "Nora sold half the number of books as the clerk did."
         - "Mira has half the number of hours as Nora."
         - "The cat ate half the number of birds as the dog."
         - "Nora made half the number of pages as Mira."
@@ -304,12 +333,13 @@ variants:
       Two holders compare counts with an offset after multiplication.
       Reading retains established multiplier compatibility; generation uses nonunit adverbial multipliers.
     arguments:
+      standard_predicate: *implicit_standard
       subject: *referential_holder
       verb: &finite_verb {slot: verb, cat: quantity_comparison_verb, finite_form: true}
       surface_guards: &discrete
         - bound_requires_category: {bound: dir, slot: dir, cat: count_quantity_delta}
       generation_guards:
-        - unbound: [addition, appos_det, pp_det, past_support, present_support, standard_tail_verb]
+        - unbound: [addition, appos_det, pp_det]
         - bound_requires_category: {bound: verb, slot: verb, cat: physical_stock_comparison_verb}
         - bound_requires_category: {bound: pp_prep, slot: verb, cat: delivery_verb}
         - bound_requires_category: {bound: pp_prep, slot: pp_prep, cat: spatial_goal_preposition}
@@ -320,6 +350,7 @@ variants:
         - bound_requires_category: {bound: item, slot: item, cat: inanimate_transferable_object}
       generation_examples:
         - Mira also has 3 less than twice as many cards as Nora.
+        - Nora sold 3 fewer than twice as many books as the clerk did.
         - Mira uses 3 fewer than twice as many books throughout December as Nora.
         - Mira delivered 3 fewer than twice as many books into the library as Nora.
         - Mira delivered 3 fewer than twice as many trees into the garden as Nora.
@@ -333,7 +364,7 @@ variants:
         value: n * sign(dir)
         consumes: [n]
         satisfies: {n: [quantifies]}
-      ratio:
+      ratio: &adverbial_ratio
         tokens: [{slot: k, type: nonunit_multiplier}]
         factor: k
         guards:
@@ -368,10 +399,12 @@ variants:
     template: as-many
     description: Two holders compare counts with an offset after a fractional factor.
     arguments:
+      standard_predicate: *implicit_standard
       generation_guards: *common_examples
       generation_examples:
         - "The road has 3 fewer than half as many trees as the park."
         - "Nora bought 3 fewer than half as many books in the library as Mira."
+        - "Nora sold 3 fewer than half as many books as the clerk did."
         - "Mira has 3 fewer than half as many hours as Nora."
         - "The cat ate 3 fewer than half as many birds as the dog."
         - "Nora made 3 fewer than half as many pages as Mira."

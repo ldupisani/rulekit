@@ -2328,7 +2328,7 @@ def test_batch11_fixed_rules_boundaries_and_generation(reg) -> None:
             ],
         ),
         (
-            "arithmetic/comparison-repeated-predicate-difference-auxiliary",
+            "arithmetic/anchored-relation",
             "Eron added 40 fewer fights than Bira did.",
             [
                 "Eron added 40 less fights than Bira does.",
@@ -2398,7 +2398,7 @@ def test_batch11_fixed_rules_boundaries_and_generation(reg) -> None:
     for rule_id in (
         "arithmetic/continued-relative-item-difference",
         "arithmetic/fraction-of-owned-holding-spent",
-        "arithmetic/comparison-repeated-predicate-difference-auxiliary",
+        "arithmetic/anchored-relation",
         "arithmetic/relative-holder-capacity",
         "arithmetic/nested-content-remainder",
         "arithmetic/group-total-sum-of-age",

@@ -101,6 +101,9 @@ members:
   group_possessive_determiner: [their]
   anaphoric_person_possessive: [her, his, their]
   anaphoric_person_subject: [he, she, they]
+  # These descriptions can also identify a contrasted cohort.
+  # A stated item count alone cannot establish a cohort index.
+  relative_holder_descriptor: [other, remaining]
   holder_ordinal: [fifth, first, fourth, second, sixth, third]
   holder_prefix_order: [first]
   holder_terminal_order: [final, last, remaining]

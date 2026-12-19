@@ -8,6 +8,7 @@ JSON Schema is exported from them.
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Annotated, Literal
 import math
 
@@ -1559,6 +1560,7 @@ class PatternRule(StrictModel):
     references: dict[str, str] = Field(default_factory=dict, description="Explicit anaphoric reference links binding a referring slot to its antecedent slot ({source: target}).")
     disambiguates: list[str] = Field(default_factory=list, description="Category-gated single-unit slots whose sense (and sub-sense) this construction explicitly commits when matched.")
     independent_clause: bool = Field(default=False, description="Marks a complete fact-emitting sentence rule usable by clause-boundary validation.")
+    complete_comparison: bool = Field(default=False, description="Require the comparison clause to cover its predicate and any restrictions on its operands.")
     emits: list[FactEmit] = Field(default_factory=list, description="Typed facts emitted into the FactStore when this rule matches.")
     overrides: dict[str, str] | None = Field(default=None, description="Explicit overlap override declaring why this rule intentionally supersedes another ({rule: id, reason: ...}).")
 
@@ -1579,6 +1581,11 @@ class PatternRule(StrictModel):
                 raise ValueError("clause context and boundaries require a single sentence")
         if self.independent_clause and (self.phase != 'read' or 'sentence' not in self.match or not self.emits):
             raise ValueError('independent_clause requires a fact-emitting read-phase sentence rule')
+        if self.complete_comparison and (
+            self.phase != "read" or "sentence" not in self.match
+            or not any(e.fact == "relation" for e in self.emits)
+        ):
+            raise ValueError("complete_comparison requires a read-phase sentence emitting a relation")
         _validate_sense_selection(self.disambiguates, declared_match_tokens(self.match))
         declared = declared_match_tokens(self.match)
         for emission in self.emits:
@@ -2381,14 +2388,53 @@ class ProjectionProjectDef(StrictModel):
         return self
 
 
+class DevGoldApproval(StrictModel):
+    """A reviewed numeric disagreement, scoped to one project's training slice."""
+
+    dataset: str = Field(min_length=1)
+    slice: Literal["dev-train"]
+    item_id: str = Field(pattern=r"^\S+$")
+    published: float = Field(strict=True, allow_inf_nan=False)
+    accepted: float = Field(strict=True, allow_inf_nan=False)
+    assumptions: list[str] = Field(default_factory=list)
+    justification: str = Field(pattern=r"\S")
+    approved_by: str = Field(pattern=r"\S")
+    approved_on: date
+
+    @model_validator(mode="after")
+    def _distinct_answers(self) -> "DevGoldApproval":
+        if self.published == self.accepted:
+            raise ValueError("an approval needs two different answers")
+        if len(set(self.assumptions)) != len(self.assumptions) or any(not a.strip() for a in self.assumptions):
+            raise ValueError("assumption IDs must be distinct and nonempty")
+        return self
+
+
 class ProjectDoc(StrictModel):
     format: Literal["rulekit/project@1"]
     name: str
     packs: list[str]
     datasets: dict[str, dict[str, DatasetDef]] = Field(default_factory=dict)
+    approved_dev_discrepancies: list[DevGoldApproval] = Field(default_factory=list)
     splits: dict[str, SplitDef] = Field(default_factory=dict)
     projection: ProjectionProjectDef | None = None
     suite: str | None = None  # path to a curated YAML suite (small projects)
+
+    @property
+    def primary_dataset(self) -> str | None:
+        return min(self.datasets, default=None)
+
+    @model_validator(mode="after")
+    def _validate_approvals(self) -> "ProjectDoc":
+        seen = set()
+        for entry in self.approved_dev_discrepancies:
+            if "train" not in self.datasets.get(entry.dataset, {}):
+                raise ValueError("approved discrepancies require a declared training dataset")
+            key = (entry.dataset, entry.slice, entry.item_id)
+            if key in seen:
+                raise ValueError(f"duplicate DEV approval for {key}")
+            seen.add(key)
+        return self
 
     @model_validator(mode="after")
     def _one_evaluation_shape(self) -> "ProjectDoc":

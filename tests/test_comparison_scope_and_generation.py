@@ -121,6 +121,67 @@ def test_a_predicated_standard_can_have_an_independent_event(registry):
     assert not solve(story + "Mira sold 5 cards. How many did Mira sell?", registry).answer.committed
 
 
+@pytest.mark.parametrize("comparison", ["3 more books than", "twice as many books as"])
+@pytest.mark.parametrize("ending", [
+    "could", "can", "will", "would", "did not", "did yesterday", "did last week",
+    "did in the first round", "did after school", "did before the game",
+])
+def test_incomplete_comparison_cannot_support_projection(registry, comparison, ending):
+    relation = f"Mira sold {comparison} Nora {ending}."
+    for known, unknown in (("Nora", "Mira"), ("Mira", "Nora")):
+        result = solve(f"{known} sold 6 books. {relation} How many books did {unknown} sell?", registry)
+        assert not result.answer.committed
+        assert not any(q.entity == unknown.lower() for q in result.store.by_kind(Quantity))
+
+
+@pytest.mark.parametrize("comparison, expected", [
+    ("3 more books on Tuesday than", 9), ("twice as many books on Tuesday as", 12),
+])
+def test_auxiliary_date_is_evidence_for_the_standard_only(registry, comparison, expected):
+    text = (f"Nora sold 6 books on Monday. Mira sold {comparison} Nora did on Monday. "
+            "How many books did Mira sell on Tuesday?")
+    result = solve(text, registry)
+    assert result.value == expected
+    relation, = result.store.by_kind(Relation)
+    assert relation.provenance.scope.time == "tuesday"
+    assert relation.provenance.standard_scope.time == "monday"
+    assert not solve(text.replace("Monday", "Wednesday", 1), registry).answer.committed
+    assert not solve(text.replace("Tuesday?", "Monday?"), registry).answer.committed
+
+
+@pytest.mark.parametrize("comparison,subtotal", [
+    ("3 more books than", 9), ("twice as many books as", 6),
+])
+def test_combined_standard_is_one_operand_and_never_an_individual_share(registry, comparison, subtotal):
+    statement = f"Mira has {comparison} Nora and Cato combined. "
+    story = "Mira has 12 books. " + statement
+    total = solve(story + "How many books do they have combined?", registry)
+    assert total.value == 12 + subtotal
+    relation, = total.store.by_kind(Relation)
+    assert relation.standard_members == ("cato", "nora")
+    assert {(q.entity, q.value) for q in total.store.by_kind(Quantity)} == {
+        ("mira", 12), (relation.standard, subtotal),
+    }
+    for member in ("Nora", "Cato"):
+        assert not solve(story + f"How many books does {member} have?", registry).answer.committed
+        partial = f"{member} has 6 books. " + statement
+        assert not solve(partial + "How many books does Mira have?", registry).answer.committed
+    for bad in ("Nora or Cato", "Nora and Nora", "Mira and Cato"):
+        assert not comparisons(statement.replace("Nora and Cato", bad), registry)
+
+
+@pytest.mark.parametrize("comparison", ["3 more books than", "twice as many books as"])
+def test_trailing_day_does_not_attach_across_a_clause(registry, comparison):
+    text = f"Nora sold 6 books. Mira sold {comparison} Nora did"
+    dated = solve(text + " yesterday. How many books did Mira sell?", registry)
+    relation, = dated.store.by_kind(Relation)
+    assert relation.provenance.standard_scope.unresolved
+    assert not dated.answer.committed
+    independent = solve(text + " and Cato sold 3 cards yesterday.", registry)
+    relation, = independent.store.by_kind(Relation)
+    assert not relation.provenance.standard_scope
+
+
 @pytest.mark.parametrize("container", ["basket", "box"])
 def test_holder_relative_inventory_keeps_each_owner(registry, container):
     story = (f"Nora has 6 cards in her {container}. Mira has 2 more cards in her {container}. "
@@ -174,6 +235,32 @@ def test_comparison_contract_applies_before_precedence(registry, invalid, valid)
     assert comparisons(valid, registry)
 
 
+@pytest.mark.parametrize("frame", ["3 more {} than", "twice as many {} as"])
+@pytest.mark.parametrize("verb,item", [
+    ("taught", "courses"), ("took", "photos"), ("saved", "dollars"), ("raised", "chickens"),
+])
+def test_counting_frames_survive_each_predicate_form(registry, frame, verb, item):
+    for ending in ("", " did", f" {verb}"):
+        text = f"Mira {verb} {frame.format(item)} Nora{ending}."
+        assert comparisons(text, registry), text
+
+
+@pytest.mark.parametrize("frame", ["3 more {} than", "twice as many {} as"])
+def test_standard_agreement_and_governed_location(registry, frame):
+    statement = f"Mira sells {frame.format('books')} "
+    for standard in ("the clerks do", "Nora does"):
+        assert comparisons(statement + standard + ".", registry)
+    for standard in ("the clerks does", "Nora do", "Nora did"):
+        assert not comparisons(statement + standard + ".", registry)
+    for obj in ("books in the box", "books in the basket"):
+        assert comparisons(f"Mira put {frame.format(obj)} Nora did.", registry)
+    for obj in ("books", "books on Monday", "books about the teacher"):
+        assert not comparisons(f"Mira put {frame.format(obj)} Nora did.", registry)
+    for verb, obj in (("met", "courses"), ("taught", "heaters"), ("raised", "books"),
+                      ("placed", "hours"), ("saved", "teachers")):
+        assert not comparisons(f"Mira {verb} {frame.format(obj)} Nora did.", registry)
+
+
 @pytest.mark.parametrize("delta, expected", [
     ("1 more book", 7), ("1 fewer book", 5), ("0 fewer books", 6), ("2 fewer books", 4),
 ])
@@ -208,6 +295,30 @@ def test_an_explicit_lock_preserves_reader_roles_and_does_not_mutate_defaults(pr
     assert draw().sentence == initial.sentence
 
 
+@pytest.mark.parametrize("reader", ["arithmetic/anchored-relation", "arithmetic/times-as-many"])
+def test_canonical_comparison_generates_each_standard(project, reader):
+    endings = {"standard_tail_verb", "past_support", "present_support"}
+    observed = set()
+    for seed in (1, 2, 5, 9):
+        candidate = generate_candidate(project, rule_id=reader, seed=seed, generation_mode="strict")
+        assert candidate.target_status == "matched" and candidate.clean_reading, candidate.sentence
+        assert not candidate.grammar_deficiencies and not candidate.lexical_relaxations
+        bound = endings.intersection(candidate.target_bindings)
+        assert len(bound) <= 1
+        observed.add(next(iter(bound), None))
+        relation, = solve(candidate.sentence, project.registry).store.by_kind(Relation)
+        assert relation.provenance.source == reader
+    assert observed == {None, *endings}
+
+    locks = {"who": "the clerk", "verb": "sold", "item": "books", "std": "the buyer", "past_support": "did"}
+    forced = generate_candidate(project, rule_id=reader, seed=2, generation_mode="strict",
+                                locked_bindings=locks)
+    assert forced.target_status == "matched" and forced.sentence.endswith("the buyer did.")
+    with pytest.raises(GenerationError):
+        generate_candidate(project, rule_id=reader, seed=2, generation_mode="strict",
+                           locked_bindings={**locks, "standard_tail_verb": "sold"})
+
+
 @pytest.mark.parametrize("suffix", [
     "anchored-relation", "anchored-relation-conjoined-measures",
     "anchored-relation-postfix", "anchored-relation-possessive-kinship-standard",
@@ -221,7 +332,7 @@ def test_an_explicit_lock_preserves_reader_roles_and_does_not_mutate_defaults(pr
     "comparison-repeated-predicate-fraction-auxiliary",
     *("comparison-repeated-predicate-" + kind + ending
       for kind in ("difference", "multiple")
-      for ending in ("", "-auxiliary", "-content", "-auxiliary-content")),
+      for ending in ("", "-content", "-auxiliary-content")),
 ])
 def test_strict_examples_have_semantic_support(project, suffix):
     reg = project.registry

@@ -65,7 +65,42 @@ def _merge(left, right):
     return replace(left if left.site else right, time=left.time or right.time)
 
 
-def scope_relation(fact, reading, slots, fields, reg):
+def _group_members(standard, tail, reg):
+    """A marked sum of named participants is one comparison operand."""
+    from .patterns import _named_enumeration
+
+    if not standard or not tail or not reg.unit_in_category(tail[-1], "group_total_marker"):
+        return None
+    members = _named_enumeration((standard, *tail[:-1]), reg)
+    return tuple(sorted(members)) if members else None
+
+
+def _complete_standard(tail, standard, predicated, reg):
+    """Check the right boundary of this match, independently of other readers.
+
+    An introductory phrase or the subject's possessor precedes the comparison.
+    A relative or coordinated clause can supply an independent anchor after it.
+    Neither licenses ignoring a predicate or modifier within the standard.
+    """
+    from .patterns import _RELATIVE_MARKER_SENSES
+
+    if not tail:
+        return True
+    first = tail[0]
+    if first.sense() == "conjunction" or first.sense() in _RELATIVE_MARKER_SENSES:
+        if any(u.sense() == "verb" for u in tail[1:]):
+            return True
+    if predicated or not standard:
+        return False
+    # A place identified by its own relative clause may modify the named
+    # participant. Never use that exception after an explicit predicate.
+    return (len(tail) >= 4 and reg.unit_in_category(first, "spatial_location_preposition")
+            and _bound(first, "anchor") is standard and _bound(first, "object") is tail[1]
+            and tail[2].sense() in _RELATIVE_MARKER_SENSES
+            and any(u.sense() == "verb" for u in tail[3:]))
+
+
+def scope_relation(fact, reading, slots, fields, reg, *, consumed=None):
     """A modifier of the compared amount scopes both sides unless both are explicit."""
     def operand(name):
         raw = fields.get(name)
@@ -81,12 +116,23 @@ def scope_relation(fact, reading, slots, fields, reg):
     # Only a bare item class ("more apples than pears") can defer to
     # the same-holder resolver. Plural participants keep their scope.
     predicated = any(key in slots for key in ("past_support", "present_support", "standard_tail_verb"))
-    if (standard and standard.sense() == "noun" and not predicated
-            and standard.features.get("number") == "plural"
-            and not fact.standard_ref.described and not _article_licenses_noun(reading, standard, reg)
-            and not reg.unit_in_category(standard, "quantity_holder")):
+    item_class = (
+        standard and standard.sense() == "noun" and not predicated
+        and standard.features.get("number") == "plural"
+        and not fact.standard_ref.described and not _article_licenses_noun(reading, standard, reg)
+        and not reg.unit_in_category(standard, "quantity_holder")
+    )
+    if consumed is not None:
+        last = max((i for i, u in enumerate(reading.units) if u.uid in consumed), default=-1)
+        if last < 0:
+            return None
+        remainder = [u for u in reading.units[last + 1:] if u.sense() not in {"article", "punct"}]
+    if item_class:
+        if consumed is not None and not _complete_standard(remainder, standard, predicated, reg):
+            return None
         return fact
     left = right = None
+    covered = set()
     heads = {item.uid, verb.uid}
     if standard:
         heads.add(standard.uid)
@@ -102,12 +148,32 @@ def scope_relation(fact, reading, slots, fields, reg):
         if head.uid not in heads:
             continue
         scope = _adjunct(prep, obj, fact.verb, reg)
+        if scope and not scope.unresolved:
+            covered.update((prep.uid, obj.uid))
+            if scope.site and scope.site.owner:
+                covered.add(obj.features.get("owner_ref_uid"))
         if not scope and prep == slots.get("pp_prep"):
             scope = ComparisonScope(unresolved=True)
         if standard and prep.span[0] > standard.span[0]:
             right = _merge(right, scope)
         else:
             left = _merge(left, scope)
+    if consumed is not None:
+        remainder = [u for u in remainder if u.uid not in covered]
+        # A trailing relative day has no paired date for the other operand.
+        # Preserve the relation for inspection but block either projection.
+        if remainder and reg.unit_in_category(remainder[0], "day_deictic_marker"):
+            right = ComparisonScope(unresolved=True)
+            remainder = remainder[1:]
+        if not predicated and (members := _group_members(standard, remainder, reg)):
+            if (fact.subject in members or len(set(members)) != len(members)
+                    or fact.standard_ref.described or left or right):
+                return None
+            # A separate key prevents a member's quantity from satisfying
+            # the group or an inverse projection from answering for a member.
+            return replace(fact, standard="+".join(members), standard_ref=None, standard_members=members)
+        if not _complete_standard(remainder, standard, predicated, reg):
+            return None
     # A person's own inventory identifies the holding. Keep the site in
     # evidence, without extending it to somebody else's possessions.
     if left and left.role == "inventory" and left.site.owner != fact.subject_ref:

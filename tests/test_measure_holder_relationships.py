@@ -154,6 +154,19 @@ def test_strict_generation_uses_the_declared_student_holder_boundary(
     rule_id: str,
 ) -> None:
     project = load_project(CURATED)
+    if rule_id == "arithmetic/anchored-relation-conjoined-anchor":
+        # Random examples here pair two small container items. Lock the
+        # wording to exercise the underlying holder constraint on students.
+        with pytest.raises(GenerationError, match="no filler for item"):
+            generate_candidate(project, rule_id=rule_id, seed=13,
+                               identity_bindings={"who": "teacher", "item": "student"})
+        candidate = generate_candidate(project, rule_id=rule_id, seed=13,
+                                       locked_bindings={"who": "the teacher", "item": "students"})
+        assert candidate.target_status == "matched" and candidate.clean_reading
+        with pytest.raises(GenerationError, match="no filler for item"):
+            generate_candidate(project, rule_id=rule_id, seed=13,
+                               locked_bindings={"who": "the book", "item": "students"})
+        return
     candidate = generate_candidate(
         project,
         rule_id=rule_id,

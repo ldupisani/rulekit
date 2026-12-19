@@ -26,6 +26,7 @@ format: rulekit/rules@1
 # mixture recovery retains its own source and conservation evidence.
 rules:
   - id: arithmetic/anchored-relation
+    complete_comparison: true
     phase: read
     description: >
       "X has N more/fewer ITEM than Y" — a Relation fact; the relation
@@ -67,7 +68,7 @@ rules:
       - &counted_play_object {bound_requires_category: {bound: verb, bound_cat: play_quantity_verb, slot: item, cat: counted_play_object}}
       - &droppable_quantity_object {bound_requires_category: {bound: verb, bound_cat: transfer_out, slot: item, cat: droppable_quantity_object}}
       - &discrete_direction {bound_requires_category: {bound: dir, slot: dir, cat: count_quantity_delta}}
-      - unbound: [pp_prep, appos_det, scoped_time_seen, standard_tail_verb, past_support, present_support]
+      - unbound: [pp_prep, appos_det, scoped_time_seen]
     generation_where_examples:
       - "Nora sold 3 more books in the library than Mira."
       - "The cat ate 2 more birds than the dog."
@@ -129,6 +130,7 @@ rules:
       - same_number: [n, item]
       - mutually_exclusive: [standard_tail_verb, past_support, present_support]
       - number_compatible: [std, present_support]
+      - bound_requires_category: {bound: past_support, slot: past_support, cat: do_support_auxiliary}
       - bound_requires_category: {bound: past_support, slot: verb, cat: past_tense_clause_verb}
       - bound_rejects_category: {bound: present_support, slot: verb, cat: past_tense_clause_verb}
       - slot_not_category: {slot: standard_tail_verb, cat: intransitive_process_verb}
@@ -143,7 +145,6 @@ rules:
           allow_proper_name: [who, std]
           allow_plural_class: [std]
       - verb_role_compatible: {verb: verb, roles: [who, std], verb_cat: animate_subject_verb, role_cat: quantity_event_participant}
-      - verb_role_compatible: {verb: verb, roles: [item], verb_cat: animate_object_verb, role_cat: quantity_event_participant}
       - verb_role_compatible: {verb: verb, roles: [who], verb_cat: transfer_out, role_cat: quantity_event_participant}
       - verb_roles_compatible:
           verb: verb
@@ -153,7 +154,14 @@ rules:
           frame_categories: [past_departure_quantity_verb]
           allow_proper_name: [who]
       - measure_holder_compatible: {measure: item, holders: [who], allow_proper_name: true, when_declared: true}
-      - slot_not_category: {slot: verb, cat: non_quantity_object_verb}
+      - bound_requires_category: {bound: verb, bound_cat: non_quantity_object_verb, slot: verb, cat: framed_count_predicate}
+      - verb_roles_compatible:
+          verb: verb
+          roles: {actor: [who, std], theme: [item]}
+          frame_categories: [counted_taking_verb, savings_retention_verb]
+          allow_proper_name: [who, std]
+      - bound_requires_category: {bound: verb, bound_cat: container_totality_transfer_verb, slot: pp_prep, cat: spatial_location_preposition}
+      - bound_requires_category: {bound: verb, bound_cat: container_totality_transfer_verb, slot: pp_obj, cat: quantity_location}
       - slot_not_category: {slot: who, cat: non_quantity_holder}
       - slot_not_category: {slot: std, cat: non_quantity_holder}
       - slot_not_category: {slot: item, cat: many_incompatible_noun}

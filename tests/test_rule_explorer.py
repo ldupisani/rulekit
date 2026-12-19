@@ -413,7 +413,7 @@ def test_generated_asks_agree_and_choose_words_for_their_roles():
     assert " spend " in result["text"]
 
 
-def test_affine_modifier_preflight_distinguishes_exclusion_and_missing_joint_fillers():
+def test_affine_modifier_preflight_distinguishes_reader_and_generation_constraints():
     project = load_project(Path(__file__).resolve().parents[1] / "projects" / "curated")
     catalog = ExploreIndex(project)
     identifier = "arithmetic/affine-times-as-many"
@@ -424,16 +424,15 @@ def test_affine_modifier_preflight_distinguishes_exclusion_and_missing_joint_fil
         hit = next(hit for hit in rule["positions"] if hit["path"] == path)
         if word == "with":
             assert hit["constraints"][0]["name"] == "slot_not_category"
-        elif word == "of":
+        elif word in {"of", "in"}:
             assert hit["example"]["status"] == "unavailable"
-            assert "modifier conditions for 'of'" in hit["example"]["detail"]
+            assert f"category requirements exclude '{word}' at pp_prep" in hit["example"]["detail"]
             assert generate_use(catalog, *lookup(catalog, word, identifier, "category", path), 42, None) == {
                 "status": "unavailable", "detail": hit["example"]["detail"],
             }
         else:
             assert hit["example"]["status"] == "can_try"
-            seed = 7 if word == "into" else 42
-            generated = generate_use(catalog, *lookup(catalog, word, identifier, "category", path), seed, None)
+            generated = generate_use(catalog, *lookup(catalog, word, identifier, "category", path), 7, None)
             assert generated["status"] == "confirmed", generated
             assert generated["bindings"] == [word]
 

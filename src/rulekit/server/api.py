@@ -1220,6 +1220,7 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
             report = run_suite(items, state.registry)
         finally:
             state.run_lock.release()
+        report = report.with_dev_review(state.project.doc, target)
         snapshot = report.to_snapshot()
         inspectable = target in ("suite", "dev-train")
 
@@ -1254,7 +1255,9 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
             "items": (
                 {
                     r.id: {"outcome": r.outcome, "expected": _jsonable(r.expected),
-                           "got": _jsonable(r.got), "reason": r.reason[:120]}
+                           "got": _jsonable(r.got), "reason": r.reason[:120],
+                           **({"approval": report.approvals[r.id].model_dump(mode="json")}
+                              if report.approvals and r.id in report.approvals else {})}
                     for r in report.results
                     if r.outcome in ("wrong", "errored") or target == "suite"
                 }
@@ -1284,6 +1287,7 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
         finally:
             state.run_lock.release()
         state.baselines[body.target] = report.to_snapshot()
+        report = report.with_dev_review(state.project.doc, body.target)
         return {"error": None, "target": body.target, "aggregates": report.aggregates()}
 
     @router.get("/lint")

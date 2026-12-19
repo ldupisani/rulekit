@@ -806,10 +806,10 @@ def _realize_ask(
                     filler = replace(filler, surface=f"{filler.qualifier} {filler.value:g} {noun}")
             if token.slot is not None:
                 chosen[token.slot] = filler
-            # A literal article alternation depends on the following
-            # surface, including pronunciation exceptions in the pack.
-            if token_no and isinstance(options := tokens[token_no - 1].lit, list) and all(
-                project.registry.word_in_category(word, "indefinite_article") for word in options
+            # A mixed alternation can also license non-articles. Adjust
+            # pronunciation only when the selected surface is an article.
+            if token_no and isinstance(options := tokens[token_no - 1].lit, list) and (
+                project.registry.word_in_category(surfaces[-1], "indefinite_article")
             ):
                 article = _expected_indefinite_article(filler, project.registry)
                 if article in options:

@@ -64,7 +64,7 @@ def combined(ctx: ConsumerContext):
             return stated(ctx, row, row.value, "scene-total", unit=row.measure)
     holders = _combined_holder_totals(
         ctx.store, ctx.reg, ctx.query, ctx.log,
-        exclude_entity=ctx.query.get("exclude_entity"),
+        exclude_entity=ctx.query.get("exclude_entity"), allow_group_subtotals=True,
     )
     if isinstance(holders, Answer):
         return holders

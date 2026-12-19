@@ -22,6 +22,48 @@ KINDS = {
 }
 
 
+def _expenditure_targets(ctx, pool, amounts, shares, rest, count):
+    """Select only after closing the ledger, including the price standard."""
+    item = ctx.match.slots.get("item")
+    if item is None:
+        return amounts.keys()
+    ref = reference_from_unit(item)
+    if ref.head != pool.measure or ref.owner or ref.label or len(ref.qualifiers) > 1:
+        return ()
+    if count is None and item.features.get("number") != "plural":
+        return ()
+    # A number alone can introduce a new lot. Require a definite or plural
+    # demonstrative article before using a description as a back-reference.
+    if (ref.qualifiers or count is not None) and not any(
+        u.span[1] + 1 == item.span[0] and u.sense() == "article"
+        and (u.features.get("number") == "plural"
+             or ctx.reg.word_in_category(u.features.get("lemma"), "definite_article"))
+        for u in ctx.question.units
+    ):
+        return ()
+    if ref.qualifiers:
+        (modifier,) = ref.qualifiers
+        if ctx.reg.word_in_category(modifier, "complementary_partition_attribute"):
+            row = rest
+        elif (ctx.reg.word_in_category(modifier, "stated_partition_attribute")
+              and len(shares) == 1):
+            row = shares[0]
+        else:
+            return ()
+        target = (row.container_ref, row.attribute)
+        if count is not None and count != amounts[target]:
+            return ()
+        return (target,)
+    if count is None or count == pool.value:
+        return amounts.keys()
+    # A bare count may refer back to a stated share. A computed remainder
+    # is not such an antecedent, and equal-sized parts need an explicit label.
+    matches = [key for key, value in amounts.items() if value == count]
+    if len(matches) != 1 or matches[0] == (rest.container_ref, rest.attribute):
+        return ()
+    return matches
+
+
 @consumer(
     "partitioned-account",
     applicable=lambda s: any(r.kind in KINDS for r in s.by_kind(BatchEvidence)),
@@ -181,12 +223,28 @@ def consume(ctx):
     ):
         return fail("discrete partitions must contain whole nonnegative counts")
     operation = ctx.query.get("operation", "amount")
+    question_values = []
     if operation == "value":
-        asked_item = reference_from_unit(ctx.match.slots["item"])
-        if asked_item.head != measure or asked_item.described:
-            return fail(
-                "the expenditure question must identify the same complete item population"
-            )
+        period = ctx.query.get("period")
+        span = ctx.query.get("span_unit")
+        if (
+            not pools or not pool.marker or any(r.provenance.assumption for r in rows)
+            or not ctx.reg.word_in_category(pool.verb, "past_tense_clause_verb")
+        ):
+            return fail("past expenditure requires a completed repeated activity")
+        if period:
+            if span or period != pool.marker:
+                return fail("the question must select only the stated recurrence")
+            scale = 1
+        elif span and convert_exact_duration(
+            float(ctx.query["span_value"]),
+            span,
+            pool.marker,
+            ctx.reg,
+            ctx.log,
+            source="partition-requested-span",
+        ) != scale:
+            return fail("the question must cover the complete stated duration")
         if not rests or len(quotes) != len(amounts):
             return fail("every exhaustive partition needs its own unit price")
         prices = {}
@@ -211,8 +269,8 @@ def consume(ctx):
                 return fail("unit prices must be finite and nonnegative")
             operands.append((row, [row.value]))
         unit = ctx.query.get("measure") or next(iter(prices.values()))[1]
-        terms = [
-            convert_units(
+        terms = {
+            k: convert_units(
                 prices[k][0] * amount,
                 prices[k][1],
                 unit,
@@ -221,12 +279,18 @@ def consume(ctx):
                 source="partition-price-unit",
             )
             for k, amount in amounts.items()
-        ]
-        if any(v is None for v in terms):
+        }
+        if any(v is None for v in terms.values()):
             return fail("partition prices must use compatible currencies")
+        count = float(ctx.query["count"]) if ctx.query.get("count") else None
+        targets = _expenditure_targets(ctx, pool, amounts, shares, rests[0], count)
+        if not targets:
+            return fail("the requested items must identify one established partition or the pool")
+        if count is not None:
+            question_values.append(count)
         value = evaluate(
             "subtotal * periods",
-            dict(subtotal=sum(terms), periods=scale),
+            dict(subtotal=sum(terms[k] for k in targets), periods=scale),
             ctx.log,
             source="partition-valued-total",
         )
@@ -279,7 +343,9 @@ def consume(ctx):
         footprint = quantity_ledger_source_units(reading, [q], ctx.reg)
         if footprint:
             covered[reading.sentence_index] = footprint
-    if not closed_evidence(ctx, [*rows, *quantities], operands, covered=covered):
+    if not closed_evidence(
+        ctx, [*rows, *quantities], operands, covered=covered, question_values=question_values
+    ):
         return fail("every total, package, fraction, price and condition must be read")
     return finish_batch_answer(
         ctx,

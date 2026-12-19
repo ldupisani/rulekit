@@ -925,7 +925,7 @@ def solve(
             for entity in (
                 (
                     fact.subject,
-                    fact.standard,
+                    *(fact.standard_members or (fact.standard,)),
                 )
                 if isinstance(fact, Relation)
                 else (getattr(fact, "entity", None),)

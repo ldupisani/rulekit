@@ -401,6 +401,26 @@ def _realize(
             forced_optional_paths.update(paths)
         if paths & forced_omitted_paths:
             forced_omitted_paths.update(paths)
+    # Sibling alternatives share one draw, including the option to omit
+    # them all. An explicit choice takes precedence over random sampling.
+    for predicate in _generation_predicates(rule):
+        if not predicate.mutually_exclusive:
+            continue
+        alternatives = [optional_path_by_slot.get(s) for s in predicate.mutually_exclusive]
+        if (None in alternatives or len(set(alternatives)) != len(alternatives)
+                or len({p[:-1] for p in alternatives}) != 1
+                or any(set(alternatives) & group for group in presence_path_groups)):
+            continue
+        required = forced_optional_paths.intersection(alternatives)
+        if len(required) > 1:
+            raise _OptionalBindingConflict("mutually exclusive branches were requested together")
+        available = [path for path in alternatives if path not in forced_omitted_paths]
+        if not available:
+            continue
+        selected_path = next(iter(required)) if required else rng.choice([None, *available])
+        forced_omitted_paths.update(path for path in available if path != selected_path)
+        if selected_path is not None:
+            forced_optional_paths.add(selected_path)
     conflicting_paths = forced_optional_paths & forced_omitted_paths
     if conflicting_paths:
         path = min(conflicting_paths)

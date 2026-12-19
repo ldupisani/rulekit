@@ -8,3 +8,13 @@ datasets:
   gsm8k:
     train: {parquet: data/gsm8k_train.parquet, question: question, answer: answer}
     test: {parquet: data/gsm8k_test.parquet, question: question, answer: answer}
+approved_dev_discrepancies:
+  - dataset: gsm8k
+    slice: dev-train
+    item_id: fe6df6166d8c
+    published: 41
+    accepted: 574
+    assumptions: [repeated-partition-composition]
+    justification: The published answer covers one day. The requested total spans 14 days at the same composition and prices.
+    approved_by: Project owner
+    approved_on: "2026-11-05"

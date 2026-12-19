@@ -104,7 +104,7 @@ def test_comparative_category_class_inventory() -> None:
         "more_dir": 1,
         "activity_continuation_marker": 2,
         "quantity_delta": 11,
-        "count_quantity_delta": 37,
+        "count_quantity_delta": 36,
         "area_excess_comparative": 2,
         "mass_quantity_delta": 11,
         "duration_delta_comparative": 3,

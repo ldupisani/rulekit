@@ -455,6 +455,7 @@ rules:
       cat: purchase_item
       counted: true
       bare: true
+      generation_positive_count: true
     - lit:
       - a
       - per
@@ -463,6 +464,7 @@ rules:
       cat: duration_measure
       uncounted: true
       bare: true
+      number: singular
     - lit: for
       consume_skipped: true
     - slot: span
@@ -470,6 +472,7 @@ rules:
       counted: true
       bare: true
       value_min: 0
+      generation_positive_count: true
     - lit: .
       consume_skipped: true
   emits:
@@ -478,6 +481,7 @@ rules:
     entity: '{who}'
     measure: '{amount}'
     value: amount
+    verb: '{act.surface}'
     position: '{amount.span_start}'
     marker: '{period}'
     per_member: span
@@ -496,6 +500,13 @@ rules:
       roles: {theme: [amount]}
       frame_categories: [partition_input_activity]
       require_declared_frame: false
+  generation_where:
+  - bound_requires_category: {bound: act, slot: who, cat: person}
+  - bound_requires_category: {bound: act, slot: amount, cat: inanimate_edible_object}
+  - bound_requires_category: {bound: act, slot: period, cat: calendar_span_unit}
+  - same_lemma: [period, span]
+  generation_where_examples:
+  - The business used 2 ribbons per hour for 3 days.
   description: A repeated, counted input population can be valued using an exhaustive price partition.
     Consumptive readings of taking require a consumable item.
 - id: arithmetic/counted-partition-price
@@ -682,38 +693,133 @@ asks:
 - id: ask/partitioned-item-expenditure
   match:
     question:
-    - lit: how
-      consume_skipped: true
-    - slot: amount_query
-      cat: mass_amount_interrogative
-    - slot: aux
-      cat: auxiliary
-    - slot: who
-      type: entity
-      common_noun_cat: collection_agent
-      referential: true
-    - slot: spend
-      cat: spend_verb
-      bare_form: true
-    - slot: link
-      cat: group_total_preposition
-    - slot: total
-      cat: group_total_marker
-    - lit: on
-      consume_skipped: true
-    - slot: item
-      type: entity
-      common_noun_cat: purchase_item
-      referential: true
-    - lit: '?'
-      consume_skipped: true
+    - &how {lit: how, at_start: true, consume_skipped: true}
+    - &much {slot: amount_query, cat: mass_amount_interrogative}
+    - &did {slot: aux, cat: past_factual_auxiliary}
+    - &actor {slot: who, type: entity, common_noun_cat: collection_agent, referential: true}
+    - &spend {slot: spend, cat: budget_spend_verb, bare_form: true}
+    - &link {slot: link, cat: group_total_preposition}
+    - &total {slot: total, cat: prepositional_group_total_marker}
+    - &on {slot: target, cat: spend_on_prep}
+    - &item {slot: item, cat: purchase_item, class_only: true, referential: true, generation_number: plural, generation_all_numbers: true}
+    - &by_period
+      opt:
+      - &per {lit: [per, each, every, a, an], consume_skipped: true}
+      - &period {slot: period, cat: duration_measure, number: singular, uncounted: true, bare: true}
+    - &over_span
+      opt:
+      - &interval {slot: interval, cat: temporal_interval_preposition}
+      - &span {slot: span, cat: duration_measure, counted: true, bare: true, value_min: 0, generation_positive_count: true}
+    - &end {lit: '?', consume_skipped: true}
+  where: &one_time_scope
+  - mutually_exclusive: [period, span]
   resolves:
     consumer: partitioned-account
     entity: '{who}'
     item: '{item}'
+    count: '{item.value}'
     operation: value
-  satisfies:
-    spend:
-    - subject
-    link:
-    - object
+    period: '{period}'
+    span_unit: '{span}'
+    span_value: '{span.value}'
+  satisfies: &spending {spend: [subject], link: [object]}
+  generation:
+    slot_categories: &goods_and_span
+      who: person
+      item: tangible_commercial_product
+      interval: reporting_period_preposition
+      span: calendar_span_unit
+    prefer_omit_slots: [period]
+  alternate_forms:
+    per-period:
+      generation:
+        slot_categories: {who: person, item: tangible_commercial_product, period: calendar_span_unit}
+        prefer_omit_slots: [link]
+      question:
+      - *how
+      - *much
+      - *did
+      - *actor
+      - *spend
+      - &in_total {opt: [*link, *total]}
+      - *per
+      - *period
+      - &on_item {opt: [*on, *item]}
+      - *end
+      satisfies: *spending
+    full-span:
+      generation:
+        slot_categories: *goods_and_span
+        prefer_omit_slots: [link]
+      question:
+      - *how
+      - *much
+      - *did
+      - *actor
+      - *spend
+      - *in_total
+      - *interval
+      - *span
+      - *on_item
+      - *end
+      satisfies: *spending
+    item-first:
+      generation: &goods_first
+        slot_categories:
+          who: person
+          item: tangible_commercial_product
+          interval: reporting_period_preposition
+          period: calendar_span_unit
+          span: calendar_span_unit
+        prefer_omit_slots: [link]
+      question:
+      - *how
+      - *much
+      - *did
+      - *actor
+      - *spend
+      - *on
+      - {slot: item, cat: purchase_item, bare: true, referential: true, number: plural, uncounted: true}
+      - *in_total
+      - *by_period
+      - *over_span
+      - *end
+      where: *one_time_scope
+      satisfies: *spending
+    # A new count belongs to the ordinary cost-of-quantity question. A
+    # partition selector must refer back to an identified set of items.
+    counted-item-first:
+      generation: *goods_first
+      question:
+      - *how
+      - *much
+      - *did
+      - *actor
+      - *spend
+      - *on
+      - &back_reference {lit: [the, these, those], consume_skipped: true}
+      - {slot: item, cat: purchase_item, class_only: true, counted: true, number: plural, generation_positive_count: true}
+      - *in_total
+      - *by_period
+      - *over_span
+      - *end
+      where: *one_time_scope
+      satisfies: *spending
+    partition-first:
+      generation: *goods_first
+      question:
+      - *how
+      - *much
+      - *did
+      - *actor
+      - *spend
+      - *on
+      - *back_reference
+      - {slot: item, cat: purchase_item, qualified: true, uncounted: true, qualifier_cat: partition_target_attribute,
+         all_qualifiers: true, class_only: true, number: plural, referential: true, generation_bare_reference: true}
+      - *in_total
+      - *by_period
+      - *over_span
+      - *end
+      where: *one_time_scope
+      satisfies: *spending

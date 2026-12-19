@@ -2635,6 +2635,16 @@ targets:
         expect: 150
         verification: projection
         assumptions: ["repeated-partition-composition"]
+        variations:
+          - {question: "How much did Selene spend per day?", expect: 30}
+          - {question: "How much did Selene spend on the pills in total?", expect: 150}
+          - {question: "How much did Selene spend over the 5 days?", expect: 150}
+          - {question: "How much did Selene spend on the 3 pills each day?", expect: 6}
+          - {question: "How much did Selene spend on the remaining pills in total?", expect: 120}
+          - {question: "How much did Selene spend on the other pills per day?", expect: 24}
+          - {question: "How much did Selene spend over the 4 days?", expect: null}
+          - {question: "How much did Selene spend on the other 3 pills each day?", expect: null}
+          - {premise: "Of these 7 pills, 3 pills cost $2 each, and the other pills each cost $4 more.", expect: null}
     arithmetic/counted-partition-price: *arithmetic-repeated-item-population
     arithmetic/elapsed-activity-tenure:
       - ask: ask/projected-savings-purchase-balance
@@ -3455,6 +3465,23 @@ targets:
         expect: 45
     arithmetic/times-as-many:
       - ask: ask/stated-count-factor
+        premise: "Mira took twice as many photos as Nora did."
+        question: "How many times as many photos did Mira take as Nora?"
+        expect: 2
+        verification: recall
+        evidence: proof
+        variations:
+          - {premise: "Mira raised twice as many dollars as Nora did.", question: "How many times as many dollars did Mira raise as Nora?", expect: 2}
+          - {premise: "Mira raised twice as many chickens as Nora did.", question: "How many times as many chickens did Mira raise as Nora?", expect: 2}
+          - {premise: "Mira took twice as many photos as Nora does.", expect: null}
+      - ask: ask/how-many-entity
+        premise: "Nora took 6 photos. Mira took twice as many photos as Nora did."
+        question: "How many photos did Mira take?"
+        expect: 12
+        verification: projection
+        variations:
+          - {premise: "Mira took 12 photos. Mira took twice as many photos as Nora did.", question: "How many photos did Nora take?", expect: 6}
+      - ask: ask/stated-count-factor
         premise: "Mira has twice as many apples as Nora."
         question: "How many times as many apples does Mira have as Nora?"
         expect: 2
@@ -3511,6 +3538,23 @@ targets:
         expect: "Nora"
         evidence: "proof"
     arithmetic/anchored-relation:
+      - ask: ask/how-many-more
+        premise: "Mira taught 3 more courses than Nora did."
+        question: "How many more courses did Mira teach than Nora?"
+        expect: 3
+        verification: recall
+        evidence: proof
+        variations:
+          - {premise: "Mira saved 3 more dollars than Nora did.", question: "How many more dollars did Mira save than Nora?", expect: 3}
+          - {premise: "Mira taught 3 more courses than Nora does.", expect: null}
+      - ask: ask/how-many-entity
+        premise: "Nora taught 6 courses. Mira taught 3 more courses than Nora did."
+        question: "How many courses did Mira teach?"
+        expect: 9
+        verification: projection
+        variations:
+          - {premise: "Mira taught 12 courses. Mira taught 3 more courses than Nora did.", question: "How many courses did Nora teach?", expect: 9}
+
       - ask: ask/how-many-more
         premise: "Mira has 5 more apples than Nora."
         question: "How many more apples does Mira have than Nora?"
@@ -5496,6 +5540,7 @@ targets:
           - {premise: "Cato bought 14 flower cards and twice as many truck cards as rose cards.", expect: null}
           - {premise: "Cato bought 14 flower cards and twice as many truck cards as rose cards. Nora bought 10 rose cards.", expect: null}
   dependent:
+    arithmetic/remaining-partition-relative-unit-price: *arithmetic-repeated-item-population
     arithmetic/times-as-much-elided:
       - ask: ask/shared-resource-total
         premise: "Mira shared money between Aven and Bira. Aven got $240, and Bira got twice as much as Aven."
@@ -5534,10 +5579,6 @@ unverified:
     - arithmetic/owned-scaled-area-difference
     - arithmetic/comparison-repeated-predicate-difference
     - arithmetic/comparison-repeated-predicate-multiple
-    # Both auxiliary readings now survive removal as well. Their proof,
-    # alternate source and refusals are checked in test_stated_observation_scope.
-    - arithmetic/comparison-repeated-predicate-difference-auxiliary
-    - arithmetic/comparison-repeated-predicate-multiple-auxiliary
   dependent:
     - arithmetic/acquired-batch-disposal
     - arithmetic/acquired-batch-disposal-reason
@@ -5734,7 +5775,6 @@ unverified:
     - arithmetic/nested-subset-observed-elided-count
     - arithmetic/owned-output-scope-fraction-continuation
     - arithmetic/scoped-output-explicit-remainder
-    - arithmetic/remaining-partition-relative-unit-price
     - arithmetic/relative-additive-rate-premium
     - arithmetic/remaining-transfer-stock
     - arithmetic/remaining-relative-receipt

@@ -57,6 +57,27 @@ no exchange rate.
 
 See the [monetary scope tests](../tests/test_monetary_disambiguation.py).
 
+### Repeated expenditure
+
+A repeated activity supplies a participant, an item count per period and a
+duration. The [partition account](../src/rulekit/kernel/consumers/partitioned_account.py)
+checks the complete price breakdown against that count. An offset needs a
+unique price in the same currency, even when the question asks only for the
+remaining items. The answer records the assumption that the composition and
+prices hold across periods.
+
+“Each month” selects one stated month. “Over one year” needs an explicit
+duration matching the entire activity, such as 12 months. A monthly
+recurrence gives no evidence about a particular calendar month. An omitted
+item is safe only when the question supplies a matching period or duration
+and there is a single complete account.
+
+“The three stickers” can refer to an explicitly counted share if it has a
+unique size. “The other stickers” selects the complement. If both shares
+have three stickers, a count alone cannot distinguish them. A new lot in
+“spend on three stickers” still needs ordinary unit-price evidence.
+See the [scope and routing tests](../tests/test_resource_batch_compositions.py).
+
 ## Participant identity
 
 [Reference identities](../src/rulekit/kernel/reference_identity.py) preserve
@@ -164,6 +185,21 @@ than Nora sold on Monday.” licenses ten for Mira on Tuesday. It cannot
 supply a Monday total for Mira. A single date before the standard applies
 to both operands. The comparison needs evidence for the standard on that
 date, even when the requested answer is for the other holder.
+
+“Mira sold three more books than Nora did” and “Mira sold twice as many
+books as Nora did” use the same rules as their shorter versions. The
+auxiliary licenses the same predicate with its own participant and
+agreement. It does not establish the size of Nora's sale. If Nora's
+clause continues with a restriction, the reader must account for it
+before recording the relation. For example, “than Nora could” compares
+against a possibility. Using a known sale for Nora would give an
+unjustified result in either direction.
+
+If the standard names several people together, the comparison is against
+their combined amount. “Mira has twice as many books as Nora and Cato
+combined” and “Mira has 12 books” establish six for the pair and 18 for
+all three. Neither person's individual share follows. An average or a
+request for a subset needs its own evidence.
 
 For a shared location, the place, preposition and attachment role must
 agree. A separately predicated standard can identify an independent

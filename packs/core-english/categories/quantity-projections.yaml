@@ -15,7 +15,14 @@ categories:
   person_measurement_property: {parent: measured_property_descriptor}
   age_measurement_property: {parent: person_measurement_property}
   employment_context: {parent: noun}
-  savings_retention_verb: {parent: quantity_comparison_verb}
+  savings_retention_verb:
+    parent: quantity_comparison_verb
+    explicit_frame_only: true
+    selectional_roles: {actor: quantity_event_participant, theme: saved_quantity_resource}
+  saved_quantity_resource:
+    parent: noun
+    includes: [currency_unit, duration_measure, transferable_quantity_object]
+    notes: Counted savings may concern money, time or retained goods.
   retained_balance_verb: {parent: verb, surface_only: true}
   elapsed_auxiliary_clitic: {parent: possessive}
 members:

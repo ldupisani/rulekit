@@ -105,7 +105,8 @@ def test_new_location_and_colour_compatibility_is_explicit(registry) -> None:
 def test_new_core_words_are_reachable_generator_fillers(curated_fillers) -> None:
     identities = set(curated_fillers)
 
-    assert len(identities) == 2746
+    assert len(identities) == 2747
+    assert "specified" in identities
     assert "sew" in identities and "sews" not in identities
     assert {"fraction", "often"} <= identities
     assert "namely" in identities
