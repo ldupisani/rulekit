@@ -45,10 +45,23 @@ def combined(ctx: ConsumerContext):
             "the collective pronoun has no definitive antecedent group",
         )
 
-    # `exclude_entity` (mining candidate entityless-total-recut): bound
-    # ONLY by ask/how-many-there-combined (`exclude_entity: world` in
-    # its own resolves block) — see `_combined_holder_totals`'s
-    # docstring for why that ask alone needs an entity dropped.
+    # Existential and passive aggregates both exclude scene totals from
+    # sums across holders. Only a bare existential can read a scene state
+    # directly. A count of objects cannot establish a passive event.
+    slots = ctx.match.slots if ctx.match else {}
+    verb = slots.get("verb")
+    if (ctx.query.get("exclude_entity") and len(ctx.store.facts) == 1
+            and verb and ctx.reg.word_in_category(verb.features["fold"], "copula")
+            and "grp" not in slots and "substance" not in slots
+            and not slots["item"].features.get("qualifier")):
+        from ..model import Quantity
+        from .stated import stated, unscoped
+        row = ctx.store.facts[0]
+        if (isinstance(row, Quantity) and row.is_state and not row.provenance.distributive
+                and row.entity == ctx.query["exclude_entity"]
+                and row.measure == ctx.query["measure"] and not row.measure_qualifier
+                and not ctx.query.get("measure_qualifier") and not unscoped(ctx)):
+            return stated(ctx, row, row.value, "scene-total", unit=row.measure)
     holders = _combined_holder_totals(
         ctx.store, ctx.reg, ctx.query, ctx.log,
         exclude_entity=ctx.query.get("exclude_entity"),

@@ -44,6 +44,7 @@ rules:
   emits:
   - fact: batch_evidence
     kind: measured-item-amount
+    attribution: {predicate: act, actor: who, subject: item}
     entity: '{who}'
     measure: '{amount}'
     value: amount

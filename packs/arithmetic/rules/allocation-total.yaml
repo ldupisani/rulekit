@@ -23,7 +23,8 @@ templates:
       satisfies:
         owner: [refers]
       emits:
-      - {fact: allocation_group, source: '{source}', resource: '{resource}', members: '{recipients.members}',
+      - {fact: allocation_group, attribution: {predicate: sharing, actor: source, subject: resource},
+          source: '{source}', resource: '{resource}', members: '{recipients.members}',
           value: group}
 variants:
 - id: arithmetic/named-allocation-group
@@ -50,7 +51,8 @@ rules:
   consumes: []
   satisfies: {}
   emits:
-  - {fact: allocation_group, source: '{source}', resource: '{resource}', members: '{recipients.members}'}
+  - {fact: allocation_group, attribution: {predicate: sharing, actor: source, subject: resource},
+          source: '{source}', resource: '{resource}', members: '{recipients.members}'}
   id: arithmetic/explicit-allocation-recipients
 asks:
 - id: ask/shared-resource-total

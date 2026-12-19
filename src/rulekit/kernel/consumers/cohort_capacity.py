@@ -6,6 +6,7 @@ from . import consumer
 from ..answer import Answer, AnswerAssumption
 from ..composition_evidence import closed_evidence, finish_batch_answer
 from ..evaluate import evaluate
+from ..event_evidence import ONE_ITEM_PER_RECIPIENT
 from ..model import BatchEvidence
 from ..reference_identity import constrains
 
@@ -41,7 +42,7 @@ def _provision(ctx, rows):
         return Answer("decline", None, "all groups and the requested output must belong to the same plan")
     total = _grouped_total(ctx, plan.per_member, plan.value, plan.subtotal)
     assumption = AnswerAssumption(
-        "one-item-per-recipient",
+        ONE_ITEM_PER_RECIPIENT,
         f"Allow one {plan.measure} for each recipient in the stated groups.",
         (plan.provenance.sentence,),
     )

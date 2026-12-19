@@ -251,7 +251,7 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
     ] == sorted([
         "actively", "actually", "afterward", "all-around", "already", "always", "back", "continuously", "correctly", "downhill", "earlier", "exactly", "forever", "forth", "initially", "instead", "later", "normally", "otherwise", "quickly", "separately", "strictly", "incorrectly", "very",
         "usually", "o'clock", "again", "ago", "also", "away", "back and forth", "completely", MOVED_WORD, "daily", "down", "entirely", "equally", "evenly", "far", "finally", "fully", "further", "however", "immediately", "individually",
-        "frequently", "halfway", "just", "namely", "next", "off", "once again", "online", "only", "originally", "out", "outside", "recently", "respectively", "safely", "still", "then", "thereafter", "too", "up", "upstairs", "vertically", "yet",
+        "frequently", "halfway", "just", "namely", "next", "off", "often", "once again", "online", "only", "originally", "out", "outside", "recently", "respectively", "safely", "still", "then", "thereafter", "too", "up", "upstairs", "vertically", "yet",
     ])
 
 
@@ -369,7 +369,8 @@ def test_combined_project_exposes_only_declared_holding_anchor_adverbs() -> None
         for item in exploration_status(project)["fillers"]
     }
 
-    assert len(adverbs) == 68
+    assert len(adverbs) == 69
+    assert project.registry.word_in_category("often", "frequency_interrogative_adverb")
     assert "evenly" in adverbs
     holding_anchor_adverbs = {
         word

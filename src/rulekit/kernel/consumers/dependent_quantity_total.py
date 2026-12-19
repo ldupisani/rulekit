@@ -145,6 +145,19 @@ def consume(ctx):
             return decline("the purchase account must distinguish additional containers from the opening purchase")
         who = reference_from_unit(ctx.match.slots["who"])
         item = reference_from_unit(ctx.match.slots["item"])
+        # Per-package prices carry a literal lot count on the expense.
+        # Never infer a count by dividing money, or conflate a lot with
+        # the number of objects inside it.
+        if expenses and not (targets or quantities or annotations):
+            from .stated import select, stated, unscoped
+            lot = select(ctx, (e for e in expenses if e.basis == "purchase"
+                               and e.entity == who.head and e.verb == ctx.query["verb"]
+                               and e.lot_measure == ctx.query["measure"] and e.item == item.head
+                               and not e.qualifier and e.lot_quantity is not None), "lot")
+            if (lot and not unscoped(ctx) and not who.described and not item.described
+                    and len(expenses) == 1 and who.resolved and item.resolved):
+                ctx.log.consumed_expenditure_keys.add(lot.key())
+                return stated(ctx, lot, lot.lot_quantity, "lot", unit=lot.lot_measure)
         purchases = [
             q for q in quantities if q.entity_ref == who
             and (q.measure_ref.head if q.measure_ref else q.measure) == ctx.query["measure"]

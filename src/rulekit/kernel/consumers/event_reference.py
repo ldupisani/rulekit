@@ -20,7 +20,7 @@ def choose_reference(ctx, candidates):
     """Multiple observations of the same answer are supporting evidence, not a tie."""
     field = ctx.query["field"]
     dim = {"actor": deixis.PERSON, "time": deixis.TIME, "place": deixis.PLACE,
-           "period": deixis.DISCOURSE}[field]
+           "period": deixis.DISCOURSE, "text": deixis.DISCOURSE}[field]
     pool = defaultdict(list)
     for key, evidence in candidates:
         if key:

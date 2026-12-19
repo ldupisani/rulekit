@@ -227,6 +227,10 @@ def consumer(
 
 
 from . import (  # noqa: E402,F401  (import registers each handler)
+    stated as _stated,
+    stated_context as _stated_context,
+    stated_observations as _stated_observations,
+    stated_relations as _stated_relations,
     partitioned_account as _partitioned_account,
     event_reference as _event_reference,
     component_accounts as _component_accounts,

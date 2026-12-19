@@ -530,6 +530,17 @@ def _counted_compound_licenses_noun(reading: Reading, unit: Unit, reg: Registry)
     previous = reading.units[index - 1]
     if previous.sense() == "value":
         return True
+    # In a comparison of classes the head noun is repeated on both
+    # sides of the particle. A compatible modifier can be homographic
+    # with a finite verb. Require the parallel nominal heads.
+    if previous.sense() == "particle" and index >= 3:
+        left, right = reading.units[index - 2], reading.units[index + 1]
+        head = right.features.get("fold", "")
+        if (left.sense() == "noun"
+                and left.features.get("fold") == head
+                and reg.attribute_applies_to(unit.features.get("fold", ""),
+                                             reg.plural_to_singular.get(head, head))):
+            return True
     word = previous.features.get("fold", "")
     if reg.word_in_category(word, "relational_marker"):
         return True

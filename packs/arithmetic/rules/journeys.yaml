@@ -77,7 +77,7 @@ templates:
       satisfies: {parameter: satisfaction}
       consumes: {parameter: numeric_slots}
       emits:
-        - {fact: journey_schedule, entity: '{who}', mode: {parameter: mode}, destination: '{destination}', value: count, period: '{period}', legs: 2}
+        - {fact: journey_schedule, entity: '{who}', mode: {parameter: mode}, destination: '{destination}', attribution: {predicate: action, actor: who}, value: count, period: '{period}', legs: 2}
         - {parameter: tail_emits}
 variants:
   - id: arithmetic/one-way-journey-duration
@@ -165,7 +165,7 @@ variants:
         - {lit: a, consume_skipped: true}
         - {slot: period2, cat: duration_measure, uncounted: true, bare: true}
       tail_emits:
-        - {fact: journey_schedule, entity: '{who}', mode: '{vehicle2}', destination: '{destination2}', value: count2, period: '{period2}', legs: 2}
+        - {fact: journey_schedule, entity: '{who}', mode: '{vehicle2}', destination: '{destination2}', attribution: {predicate: action2, actor: who}, value: count2, period: '{period2}', legs: 2}
       numeric_slots: [count, count2]
       satisfaction: {owner2: [refers], action2: [subject]}
   - id: arithmetic/conjoined-return-vehicle-journey-schedules
@@ -188,7 +188,7 @@ variants:
         - {lit: a, consume_skipped: true}
         - {slot: period2, cat: duration_measure, uncounted: true, bare: true}
       tail_emits:
-        - {fact: journey_schedule, entity: '{who}', mode: '{action2}', destination: '{destination2}', value: count2, period: '{period2}', legs: 2}
+        - {fact: journey_schedule, entity: '{who}', mode: '{action2}', destination: '{destination2}', attribution: {predicate: action2, actor: who}, value: count2, period: '{period2}', legs: 2}
       numeric_slots: [count, count2]
       satisfaction: {owner: [refers], action2: [subject]}
 asks:

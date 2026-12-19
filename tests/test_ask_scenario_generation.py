@@ -32,6 +32,20 @@ def gsm8k():
     return load_project(GSM8K)
 
 
+def test_generation_excludes_self_comparisons_but_reader_explains_them(curated):
+    bindings = {"dir": "more", "item": "books", "aux": "does",
+                "a": "Mary", "verb": "have", "b": "Dena"}
+    options = dict(ask_id="ask/how-many-more", seed=2,
+                   scenario_mode="ask_only", max_attempts=1)
+    case = generate_ask_scenario(curated, **options, locked_bindings=bindings)
+    assert case.question == "How many more books does Mary have than Dena?"
+    with pytest.raises(GenerationError):
+        generate_ask_scenario(curated, **options, locked_bindings={**bindings, "b": "Mary"})
+    result = solve("Mary has 5 books. How many more books does Mary have than Mary?",
+                   curated.registry)
+    assert not result.answer.committed and "self-comparison" in result.answer.reason
+
+
 def test_service_ask_generation_accepts_a_meal_application(curated):
     case = generate_ask_scenario(
         curated,
@@ -44,6 +58,19 @@ def test_service_ask_generation_accepts_a_meal_application(curated):
     )
     assert case.target_ask == "ask/material-service-recipient-count"
     assert case.query["resource"] == "meal"
+
+
+@pytest.mark.parametrize("subject,phrase", [
+    ("tip", "a tip?"), ("incentive payment", "an incentive payment?"),
+])
+def test_generated_explanation_agrees_with_the_following_noun(curated, subject, phrase):
+    for seed in range(3):
+        scenario = generate_ask_scenario(
+            curated, ask_id="ask/transfer-explanation", seed=seed,
+            scenario_mode="ask_only", locked_bindings={"subject": subject},
+        )
+        assert scenario.question.endswith(phrase)
+        assert not solve(scenario.text, curated.registry).deficiencies()
 
 
 def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
@@ -61,9 +88,10 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
         "validated_premises",
     )
     assert any("antecedent discourse group" in blocker for blocker in contextual.blockers)
-    # The reusable physics pack adds the independently generatable
-    # ask/physics-quantity surface to curated.
-    assert sum(item.supported for item in availability.values()) == 587
+    # Every direct recall question must have an independent realization.
+    assert all(item.supported for key, item in availability.items()
+               if key.startswith("ask/stated-"))
+    assert sum(item.supported for item in availability.values()) == 649
     for rule_id in (
         "ask/stated-equal-bill-person-modal",
         "ask/equal-itemized-bill-person-modal",
@@ -94,7 +122,7 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     assert availability["ask/measured-content-in-container-unit"].blockers == (
         "ask requires generated premise evidence; standalone realization is disabled",
     )
-    assert len(availability) == 634
+    assert len(availability) == 696
     assert {
         item.id for item in availability.values() if not item.supported
     } == {'ask/available-unit-assignments-with-vacancy',

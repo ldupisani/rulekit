@@ -543,11 +543,12 @@ arbitrary definite plural references. Live schemas lists all `SLOT_TYPES`.
 | --- | --- |
 | `common_noun_cat` | Restrict the common-noun route of an entity slot |
 | `counted, uncounted, possessed, qualified, attributive_counted` | Structural noun requirements |
+| `labeled` | Require a retained index label, such as the letter in *Jar A*, without a descriptive qualifier |
 | `qualifier_cat, number` | Qualifier and grammatical-number requirements |
 | `all_qualifiers` | Require every retained modifier to belong to `qualifier_cat`, including nested qualifiers |
 | `referential, bare_reference_category, determinerless_category` | Referential completeness and explicit exceptions |
 | `bare, class_only, standalone, single_word` | Additional shape restrictions |
-| `integer, value_positive, value_min, value_max` | Numeric restrictions; `value_positive` requires a finite value strictly above zero |
+| `integer, value_positive, value_min, value_max` | `integer` requires a whole number on a scalar number or counted noun. `value_positive` requires a finite value strictly above zero. |
 | `fraction_within_whole, word_fraction_within_whole, fraction_positive` | Part-of-whole and positivity contracts |
 | `fraction_proper, allow_percent_endpoints` | Require a value strictly between zero and one. The optional second flag also admits explicit 0% and 100% shares. |
 | `bare_form, finite_form, present_participle, past_participle` | Verb morphology |
@@ -711,9 +712,18 @@ cannot express on their own:
 Special emission metadata includes `temporal_perspective`,
 `distributive` (quantity/rate), and `container_count` (quantity).
 `attribution` attaches stated roles to the fact's provenance. It names the
-`predicate` slot and can name `actor` and `subject` slots. Two `reason`
-slots delimit an explicit explanation. A bound `reason_tail` can extend the
-span. `reason_actor`, `reason_predicate`, and `reason_entities` identify
+`predicate` slot and can name `actor`, `subject` and `recipient` slots.
+On a transfer, give both ledger entries the same attribution. The recipient's
+reference and source span let the reader distinguish transfers to different
+people. A question naming a recipient requires evidence for that person.
+`recipient_count` names the slot carrying the group's stated value and
+requires a `recipient`. Use `site: [preposition, place]` for an occurrence's
+location. The adposition must license a spatial location for the predicate
+and place. Use `period` for the reference that qualifies a reporting period.
+When a comparison elides a verb, bind each count's own site or period
+explicitly even if both counts share the predicate.
+Two `reason` slots delimit an explicit explanation. A bound `reason_tail`
+can extend the span. `reason_actor`, `reason_predicate`, and `reason_entities` identify
 roles inside that span. These roles leave the arithmetic fact's identity intact.
 `each` emits per enumeration segment; `options_from` supports the declared
 exhaustive disjunction form. These are structural contracts, not arbitrary
@@ -778,6 +788,13 @@ the shared resolution needs. Forms inherit the rule's `generation` settings
 unless they supply their own. Set `prefer_for_generation: true` to try a
 form first when generation can use it with the requested bindings. Traces
 identify the matched form by name and use `default` for the main pattern.
+
+Use `generation.where` on an ask to restrict the examples the generator
+produces while preserving a broader reading. For example, the comparison
+ask uses `distinct: [a, b]` there so generated comparisons name two people.
+The reader can still recognize a self-comparison and explain the decline
+after resolving both references. A constraint that applies to every reading
+belongs in the ask's own `where`.
 
 Exactly one of `resolves` or `interpretations` is required. Alternatives
 need a `clarification` prompt and unique interpretation ids, labels, kinds,

@@ -676,6 +676,7 @@ rules:
     value: first
     position: '{first.span_start}'
     verb: '{activity}'
+    attribution: {predicate: took, actor: who, subject: break, event_kind: following-pause}
   - fact: activity_account_evidence
     kind: activity-account-duration
     entity: '{who}'

@@ -30,12 +30,26 @@ def single_entity(ctx: ConsumerContext):
     from ..totals import _entity_total, _purchase_total, _qualified_variant_total, _revenue_total, _superordinate_total, _verb_total
 
     entity, measure = ctx.query["entity"], ctx.query["measure"]
-    from ..model import BatchEvidence
+    from ..model import BatchEvidence, InventoryScope, InventoryWithdrawal
+    if (ctx.query.get("measure_qualifier") and ctx.query.get("verb")
+            and ctx.store.by_kind(InventoryScope) and not ctx.store.by_kind(InventoryWithdrawal)):
+        from .stated_observations import inventory
+        return inventory(ctx)
+    if ctx.query.get("axis") and any(
+        q.entity_ref == ctx.query_reference() and q.measurement_axis
+        for q in ctx.store.by_kind(Quantity)
+    ):
+        from .stated_context import axis
+        return axis(ctx)
     from .relative_stock import has_stock_links, relative_stock
     if has_stock_links(ctx.store):
         return relative_stock(ctx)
 
     if ctx.store.by_kind(BatchEvidence):
+        from .stated_context import explicit_batch_amount
+        amount = explicit_batch_amount(ctx)
+        if amount is not None:
+            return amount
         from .portion_remainder import has_shared_lot, individual_stock_view, relative_use
         if has_shared_lot(ctx.store):
             return relative_use(ctx)
@@ -302,7 +316,12 @@ def single_entity(ctx: ConsumerContext):
             )
             total = _verb_total(scoped, entity, singular, ask_verb, ctx.log)
         if total is not None:
-            return Answer("number", total, f"Σ {ask_verb!r} events of {entity!r}/{singular!r}")
+            from .event_period_total import event_total_answer
+            return event_total_answer(
+                total, f"Σ {ask_verb!r} events of {entity!r}/{singular!r}",
+                (q for q in ctx.store.by_kind(Quantity)
+                 if q.entity == entity and q.verb == ask_verb and q.measure == singular),
+            )
         # "how much did X pay/spend?" over priced purchases ("3 toys at
         # $10 each") is a DERIVED total, not a literal 'pay'/'spend'
         # event — gated to money asks over spend-family verbs only.
@@ -348,6 +367,21 @@ def single_entity(ctx: ConsumerContext):
     # `place_fallback_entity` precedent: a shared consumer widened for one
     # caller via a defaulted-off parameter, never globally).
     invert = ctx.query.get("start_state") == "true"
+    if invert:
+        # An explicit initial observation precedes the changes that would
+        # otherwise have to be inverted against a closing anchor.
+        from .stated import decline, select, stated, unscoped
+        openings = [
+            q for q in ctx.store.by_kind(Quantity)
+            if q.entity == entity and q.measure == singular
+            and ctx.reg.word_in_category(q.verb, "initial_state_verb")
+        ]
+        if openings:
+            row = select(ctx, openings, "opening")
+            if (not row or unscoped(ctx)
+                    or (row.measure_qualifier or "") != (measure_qualifier or "")):
+                return decline("an initial holding needs one explicitly scoped opening")
+            return stated(ctx, row, row.value, "opening", unit=row.measure)
     if invert and measure_qualifier:
         # A qualified current anchor does not prove that a differently
         # qualified event is outside its history. "new toy cars" currently
@@ -473,6 +507,10 @@ def single_entity(ctx: ConsumerContext):
     holder_fallback = ctx.query.get("owned_place_holder_fallback")
     if (total is None and holder_fallback and not invert
             and not qualifier and not measure_qualifier):
+        from ..event_scope import shared_place
+        if not shared_place(ctx.query, ctx.question, ctx.question.units.index(ctx.match.slots["prep"]),
+                            ctx.premises, location_source_store, ctx.reg, ctx.log):
+            return Answer("decline", None, "no count links this holder to the requested place")
         total = _entity_total(
             location_source_store, ctx.reg, holder_fallback, singular, ctx.log
         )

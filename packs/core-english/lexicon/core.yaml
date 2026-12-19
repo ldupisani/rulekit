@@ -3465,6 +3465,7 @@ entries:
   fox:
     senses:
     - noun
+  fraction: {senses: [noun], plural: fractions}
   frame:
     senses:
     - noun
@@ -5610,6 +5611,7 @@ entries:
       lemma: offer
       number: singular
   office: {senses: [noun], plural: offices}
+  often: {senses: [adverb]}
   oil:
     senses:
     - noun

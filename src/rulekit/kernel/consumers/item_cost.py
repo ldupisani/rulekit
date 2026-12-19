@@ -16,6 +16,7 @@ from ..pricing import resolve_unit_quotes, consume_unit_quotes
 def item_cost(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import evaluate
+    from ..learn import _lemma
     from ..model import Price, Quantity
 
     # "how much do/does/did ITEM cost" — the item-subject cost ask.
@@ -35,7 +36,14 @@ def item_cost(ctx: ConsumerContext):
             f"{len(prices)} price facts known for {item!r} — an "
             "item-cost ask needs exactly one",
         )
-    quantities = [q for q in ctx.store.by_kind(Quantity) if q.measure == item]
+    # An indefinite singular requests the unit quote, even when a purchased
+    # lot is present. The definite form can still refer to the stated lot.
+    noun = ctx.match.slots.get("item") if ctx.match else None
+    unit_request = noun is not None and noun.features.get("number") == "singular" and any(
+        u.span[1] + 1 == noun.span[0] and ctx.reg.word_in_category(_lemma(u), "indefinite_article")
+        for u in ctx.question.units
+    )
+    quantities = [] if unit_request else [q for q in ctx.store.by_kind(Quantity) if q.measure == item]
     if not quantities:
         bare = evaluate(str(price.value), {}, ctx.log, source="item-cost")
         consume_unit_quotes(prices, ctx.log)

@@ -365,8 +365,13 @@ def answer(
         store = scoped
 
     store = _temporal_evidence_store(query, store, reg)
+    from .event_scope import select_events, unsupported_adjunct
+    unsupported_scope = unsupported_adjunct(query, question, _match, premises or (), store, reg, log)
 
     def finish(result: Answer) -> Answer:
+        # Preserve a consumer's more specific reason for declining.
+        if unsupported_scope and result.committed:
+            return Answer("decline", None, "the ask does not establish the requested place or period")
         if clarification is not None:
             result.clarification = clarification
         return result
@@ -400,7 +405,6 @@ def answer(
     # THE TEMPORAL ORIGO (docs/deixis.md).
     # Event restrictions must select one coherent set of occurrences before
     # either folding or accounting. State questions retain their own time lens.
-    from .event_scope import select_events
     scope = select_events(query, question, _match, premises or (), store, reg, log)
     if scope is not None:
         log.event_scope = scope

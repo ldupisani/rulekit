@@ -369,6 +369,15 @@ def cmd_lint(args) -> int:
         print(blast_radius(reg, args.category).summary())
         return 0
     findings = lint_overlaps(reg) + lint_checks(reg)
+    if (_project.root / "ask-coverage.yaml").is_file():
+        from ruamel.yaml.error import YAMLError
+        from .generation.ask_coverage import AskCoverage
+        from .lint.overlap import Finding
+
+        try:
+            AskCoverage.read(_project.root).validate_inventory(_project)
+        except (ValueError, YAMLError) as exc:
+            findings.append(Finding("error", "ask-coverage", str(exc)))
     errors = 0
     for f in findings:
         if f.level == "info" and not args.verbose:

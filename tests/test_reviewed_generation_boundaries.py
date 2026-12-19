@@ -872,15 +872,16 @@ def test_standalone_only_qualifies_number_slots() -> None:
         MatchToken(slot="item", type="counted", standalone=True)
 
 
-def test_integer_only_qualifies_number_slots() -> None:
-    token = MatchToken(slot="year", type="number", integer=True)
-    assert token.integer is True
+def test_integer_qualifies_number_and_counted_slots() -> None:
+    assert MatchToken(slot="year", type="number", integer=True).integer
+    assert MatchToken(slot="item", type="counted", integer=True).integer
+    assert MatchToken(slot="people", cat="animate", counted=True, integer=True).integer
 
     with pytest.raises(
         ValidationError,
-        match="`integer` only qualifies a `type: number` slot",
+        match="`integer` only qualifies number or counted slots",
     ):
-        MatchToken(slot="item", type="counted", integer=True)
+        MatchToken(slot="item", cat="animate", integer=True)
 
 
 def test_numeric_bounds_qualify_scalar_and_counted_slots() -> None:

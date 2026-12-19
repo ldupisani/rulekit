@@ -176,9 +176,6 @@ rules:
     act:
     - subject
   generation: premise
-  overrides:
-    rule: arithmetic/indexed-completion-amount-label
-    reason: An ordinal qualifier supplies the explicit index rather than an absent numeric label.
   where:
   - number_compatible:
     - who
@@ -201,6 +198,7 @@ rules:
       at_start: true
     - slot: period
       cat: duration_measure
+      labeled: true
       uncounted: true
       number: singular
     - slot: who

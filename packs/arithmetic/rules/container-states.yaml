@@ -150,6 +150,7 @@ rules:
   emits:
   - fact: batch_evidence
     kind: content-opening-amount
+    attribution: {predicate: hold, actor: container, subject: content}
     entity: ''
     measure: '{volume}'
     value: volume

@@ -3,6 +3,24 @@
 from __future__ import annotations
 
 from . import ConsumerContext, consumer
+from ..event_evidence import ONE_ITEM_PER_RECIPIENT, inferred_from_recipients
+
+
+def event_total_answer(value, reason, quantities):
+    """A count of people is explicit. Its conversion to goods is defeasible."""
+    from ..answer import Answer, AnswerAssumption
+
+    inferred = [q for q in quantities if inferred_from_recipients(q)]
+    if not inferred:
+        return Answer("number", value, reason)
+    if any(not float(q.value).is_integer() for q in inferred):
+        return Answer("decline", None, "the assumed transfer does not yield whole item counts")
+    assumption = AnswerAssumption(
+        ONE_ITEM_PER_RECIPIENT,
+        "Each counted recipient received one item in the initial transfer.",
+        tuple(sorted({q.provenance.sentence for q in inferred})),
+    )
+    return Answer("number", value, reason, assumptions=(assumption,))
 
 
 @consumer("event-period-total", time_scoped=True)
@@ -86,8 +104,8 @@ def event_period_total(ctx: ConsumerContext):
         ctx.log,
         source="event-period-total",
     )
-    return Answer(
-        "number",
+    return event_total_answer(
         value,
         f"Σ {verb!r} events for {entity!r}/{singular!r} over {raw_periods}",
+        matching,
     )

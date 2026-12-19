@@ -1,0 +1,153 @@
+"""Retrieve an explicitly bound participant, circumstance or extent."""
+from __future__ import annotations
+
+from . import consumer
+from .event_reference import choose_reference
+from .stated import decline, select, stated, unscoped
+from ..dimensions import conversion_factor
+from ..model import (BatchEvidence, JourneyLeg, JourneySchedule, Predication,
+                     Quantity, TextValue, VerbalRelation)
+from ..source_coverage import uncovered_document_units
+from ..totals import _sign
+
+
+@consumer("stated-context", time_scoped=True)
+def context(ctx):
+    q = ctx.query
+    if (unscoped(ctx) or uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed)
+            or any(r.unknown_words() for r in (*ctx.premises, ctx.question))):
+        return decline("the reference needs a complete reading")
+    ref = ctx.query_reference()
+    if not ref or not ref.resolved:
+        return decline("the question needs a resolved participant")
+    if q["role"] == "encounter":
+        matches = [(r.dobj, (r,)) for r in ctx.store.by_kind(Predication)
+                   if r.polarity and r.subject_ref == ref and r.verb == q["verb"]
+                   and (a := r.provenance.attribution) and a.event_kind == "encounter"]
+    elif q["role"] == "location":
+        matches = [(r.obj, (r,)) for r in ctx.store.by_kind(VerbalRelation)
+                   if r.polarity and not r.indef_obj and (r.entity, r.verb) == (q["entity"], q["verb"])
+                   and ctx.reg.word_in_category(r.prep, "class_restriction_preposition")
+                   and ctx.reg.word_in_category(r.obj, "class_restriction_place")]
+    elif q["role"] == "attribute":
+        matches = [(r.text, (r,)) for r in ctx.store.by_kind(TextValue) if r.entity_ref == ref]
+    elif q["role"] == "schedule":
+        matches = [(f"{r.value:g}/{r.period}", (r,)) for r in ctx.store.by_kind(JourneySchedule)
+                   if (a := r.provenance.attribution) and a.actor == ref and a.predicate == q["verb"]
+                   and r.destination == q["destination"] and r.period]
+    elif q["role"] == "arrival":
+        rows = [r for r in ctx.store.by_kind(BatchEvidence)
+                if r.kind == "supplier-arrival" and (a := r.provenance.attribution)
+                and a.predicate == q["verb"] and (r.entity, r.measure, r.marker)
+                == (q["entity"], q["measure"], q["marker"])]
+        if any(not r.container for r in rows):
+            return decline("an arrival lacks an explicit time")
+        matches = [(r.container, (r,)) for r in rows]
+    else:
+        return decline("unsupported circumstance")
+    return choose_reference(ctx, matches)
+
+
+@consumer("stated-member-payment", time_scoped=True)
+def member_payment(ctx):
+    if unscoped(ctx):
+        return decline("the per-member payment needs an unambiguous event")
+    actor, recipient = ctx.query_reference("actor"), ctx.query_reference("recipient")
+    rows = [r for r in ctx.store.by_kind(BatchEvidence)
+            if r.kind == "account-product" and (a := r.provenance.attribution)
+            and a.actor and a.recipient and a.subject and r.per_member > 0]
+    row = select(ctx, (r for r in rows if (a := r.provenance.attribution)
+                       and a.predicate == ctx.query["verb"] and a.actor == actor
+                       and a.recipient == recipient), "member-payment")
+    if not row:
+        return decline("one explicit payment must match both participants")
+    ctx.log.consumed_batch_keys.update(r.key() for r in rows)
+    return stated(ctx, row, row.per_member, "member-payment", unit=row.measure)
+
+
+def _extent(ctx, row, category, role):
+    if not row or unscoped(ctx):
+        return decline("one stated extent must match the requested reference")
+    source = row.unit if isinstance(row, JourneyLeg) else row.measure
+    unit = ctx.query.get("unit") or ctx.query.get("measure") or source
+    factor = conversion_factor(ctx.reg, source, unit, category=category)
+    if factor is None:
+        return decline("there is no stated conversion to this unit")
+    return stated(ctx, row, row.value, role, unit=unit, factor=factor)
+
+
+@consumer("stated-duration", time_scoped=True)
+def duration(ctx):
+    q = ctx.query
+    actor = ctx.query_reference()
+    standard = ctx.query_reference("standard")
+    kind = "duration-relative" if standard else "duration-amount"
+    rows = [r for r in ctx.store.by_kind(BatchEvidence) if r.kind == kind]
+    candidates = [r for r in rows if r.entity_ref == actor and r.verb == q["verb"]
+                  and r.attribute == q.get("attribute", "") and r.container_ref == standard
+                  and (not standard or r.sign == _sign(q["direction"], ctx.reg, strict=True))]
+    if not standard and not q.get("attribute"):
+        candidates.extend(r for r in ctx.store.by_kind(Quantity)
+                          if r.entity_ref == actor and r.verb == q["verb"]
+                          and not r.measure_qualifier
+                          and ctx.reg.word_in_category(r.measure, "duration_measure"))
+    row = select(ctx, candidates, "duration")
+    if row:
+        ctx.log.consumed_batch_keys.update(r.key() for r in rows)
+    return _extent(ctx, row, "duration_measure", "duration")
+
+
+@consumer("stated-axis", time_scoped=True)
+def axis(ctx):
+    ref = ctx.query_reference()
+    axes = [r for r in ctx.store.by_kind(Quantity) if r.measurement_axis]
+    row = select(ctx, (r for r in axes if r.entity_ref == ref
+                       and r.measurement_axis == ctx.query["axis"]), "axis")
+    if row:
+        ctx.log.consumed_component_keys.update(r.key() for r in axes)
+    return _extent(ctx, row, "length_measure", "axis")
+
+
+@consumer("stated-distance", time_scoped=True)
+def distance(ctx):
+    q = ctx.query
+    rows = [r for r in ctx.store.by_kind(JourneyLeg) if not r.mode and r.destination_owner]
+    row = select(ctx, (r for r in rows if r.destination_owner == q["owner"]
+                       and r.destination == q["destination"]), "distance")
+    if row:
+        ctx.log.consumed_journey_keys.update(r.key() for r in rows)
+    return _extent(ctx, row, "journey_distance_measure", "distance")
+
+
+@consumer("stated-members", time_scoped=True)
+def members(ctx):
+    groups = [r for r in ctx.store.by_kind(BatchEvidence) if r.kind == "group-members"]
+    row = select(ctx, (r for r in groups if r.entity_ref == ctx.query_reference()), "member")
+    if (unscoped(ctx) or not row or len({r.provenance.sentence for r in groups}) != 1
+            or uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed)):
+        return decline("the question must identify a member of a single group")
+    ctx.log.consumed_batch_keys.update(r.key() for r in groups)
+    return stated(ctx, row, row.value, "membership", unit=row.entity)
+
+
+def explicit_batch_amount(ctx):
+    """Narrow projections of an event count or a process's stated capacity."""
+    q = ctx.query
+    if (unscoped(ctx) or q.get("measure_qualifier") or ctx.store.by_kind(Quantity)
+            or q.get("recipient") or q.get("start_state")):
+        return None
+    rows = list(ctx.store.by_kind(BatchEvidence))
+    if all(r.kind in {"cash-sale", "cash-receipt"} for r in rows):
+        candidates = [r for r in rows if r.kind == "cash-sale" and r.verb == q.get("verb")]
+    elif (all(r.kind == "bounded-process" for r in rows)
+          and ctx.reg.word_in_category(q.get("verb", ""), "occupancy_capacity_verb")
+          and ctx.reg.word_in_category(q["measure"], "volume_measure")):
+        candidates = rows
+    else:
+        return None
+    row = select(ctx, (r for r in candidates if r.entity_ref == ctx.query_reference()
+                       and r.measure == q["measure"]), "batch-amount")
+    if not row:
+        return None
+    ctx.log.consumed_batch_keys.update(r.key() for r in rows)
+    return stated(ctx, row, row.value, row.kind, unit=row.measure)

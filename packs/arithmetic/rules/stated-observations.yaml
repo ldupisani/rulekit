@@ -1,0 +1,392 @@
+format: rulekit/rules@1
+# A stated observation keeps the interval, reference class, or dimension
+# that gives the number its meaning. None of these shapes projects a total.
+asks:
+- id: ask/stated-closing-progress
+  match:
+    question:
+    - &how {lit: how, at_start: true}
+    - &many {lit: many}
+    - {slot: item, cat: account_quantity_unit, bare: true, uncounted: true, number: plural}
+    - {lit: had, consume_skipped: true}
+    - &who {slot: who, type: name}
+    - {slot: action, cat: quantity_account_activity, past_participle: true}
+    - {lit: by, consume_skipped: true}
+    - {lit: the, consume_skipped: true}
+    - {slot: end, cat: period_end_boundary_noun, bare: true, uncounted: true}
+    - &of {lit: of, consume_skipped: true}
+    - &period {slot: period, cat: reporting_period_unit, qualified: true, qualifier_cat: past_relative_period_attribute,
+               all_qualifiers: true, number: singular, uncounted: true, class_only: true,
+               referential: true, bare_reference_category: past_deictic_period_attribute,
+               determinerless_category: past_deictic_period_attribute, generation_qualifier_cat: past_deictic_period_attribute}
+    - &stop {lit: '?', consume_skipped: true}
+  where:
+  - verb_roles_compatible: {verb: action, roles: {actor: [who], theme: [item]}, frame_categories: [quantity_account_activity], allow_proper_name: [who], require_declared_frame: false}
+  generation: {slot_categories: {action: progress_account_activity, period: calendar_week_unit}}
+  satisfies: {action: [subject, dobj]}
+  resolves: {consumer: stated-activity, role: activity-account-closing, entity: '{who}', measure: '{item}', verb: '{action}', period: '{period}'}
+
+- id: ask/stated-activity-period
+  match:
+    question:
+    - *how
+    - *many
+    - &duration {slot: item, cat: duration_measure, number: plural, bare: true, uncounted: true}
+    - {slot: aux, cat: past_factual_auxiliary}
+    - *who
+    - &activity {slot: action, cat: quantity_account_activity, bare_form: true}
+    - {lit: during, consume_skipped: true}
+    - *period
+    - *stop
+  where: [{number_compatible: [who, aux]}, {smaller_unit: [item, period]}]
+  generation: {slot_categories: {item: rate_hour_unit, period: calendar_week_unit}}
+  resolves: {consumer: stated-activity, role: activity-account-duration, entity: '{who}', measure: '{item}', verb: '{action}', period: '{period}'}
+
+- id: ask/stated-activity-before-pause
+  match:
+    question:
+    - *how
+    - *many
+    - *duration
+    - &aux {slot: aux, cat: do_support_auxiliary}
+    - *who
+    - *activity
+    - {slot: before, cat: temporal_before_preposition}
+    - {slot: pause, cat: activity_pause_noun, referential: true, number: singular, uncounted: true, bare: true}
+    - *stop
+  where: &agree [{number_compatible: [who, aux]}]
+  generation: {slot_categories: {item: rate_hour_unit, aux: past_factual_auxiliary}}
+  resolves: {consumer: stated-activity, role: activity-account-duration, entity: '{who}', measure: '{item}', verb: '{action}', pause: '{pause}'}
+
+- id: ask/stated-indexed-progress
+  match:
+    question:
+    - *how
+    - *many
+    - {slot: item, cat: goal_progress_measure, number: plural, bare: true, uncounted: true}
+    - *aux
+    - *who
+    - {slot: action, cat: goal_quantity_activity, bare_form: true}
+    - {slot: prep, cat: progress_temporal_preposition}
+    - {slot: period, cat: duration_measure, number: singular, uncounted: true, qualified: true,
+       qualifier_cat: holder_ordinal, all_qualifiers: true, class_only: true, referential: true}
+    - *stop
+  where:
+  - number_compatible: [who, aux]
+  - verb_roles_compatible: {verb: action, roles: {actor: [who], theme: [item]}, allow_proper_name: [who], require_declared_frame: true}
+  resolves: {consumer: stated-observation, role: completion-amount, entity: '{who}', measure: '{item}', verb: '{action}', attribute: '{period}', acquisition: '{period.qualifier}'}
+
+- id: ask/stated-collection-attribute
+  match:
+    question:
+    - &what {lit: what, at_start: true}
+    - {slot: attribute, cat: nominal_attribute_noun, bare: true, uncounted: true, number: singular}
+    - *aux
+    - {slot: subset, cat: indefinite_subset_quantifier}
+    - *of
+    - &collection {slot: collection, cat: depiction_bearing_noun, number: plural, referential: true, uncounted: true, bare: true}
+    - &have {slot: have, cat: plain_have_state, bare_form: true}
+    - *stop
+  where: &plural [{number_compatible: [collection, aux]}]
+  satisfies: {have: [subject]}
+  resolves: {consumer: stated-attributes, collection: '{collection}', attribute: '{attribute}', subset: '{subset}'}
+
+- id: ask/stated-collection-attributes
+  match:
+    question:
+    - *what
+    - {slot: attribute, cat: nominal_attribute_noun, bare: true, uncounted: true, number: plural}
+    - *aux
+    - *collection
+    - *have
+    - *stop
+  where: *plural
+  resolves: {consumer: stated-attributes, collection: '{collection}', attribute: '{attribute}'}
+
+- id: ask/stated-motion-fraction
+  match:
+    question:
+    - *what
+    - &fraction {slot: share, cat: fraction_word, uncounted: true, bare: true}
+    - *of
+    - {slot: extent, cat: motion_comparison_measure, possessed: true, number: singular, uncounted: true}
+    - *aux
+    - *who
+    - {slot: action, cat: motion_comparison_verb, bare_form: true}
+    - *stop
+  where:
+  - number_compatible: [who, aux]
+  - bound_requires_category: {bound: extent, slot: extent, cat: dimension_noun}
+  generation: {slot_categories: {extent: length_measure}}
+  resolves: {consumer: stated-factor, a: '{who}', b: '{extent.owner}', measure: '{extent}', verb: '{action}'}
+
+- id: ask/stated-nested-share
+  match:
+    question:
+    - *what
+    - *fraction
+    - *of
+    - {slot: item, cat: inventory_item, uncounted: true, class_only: true, qualified: true, qualifier_cat: intrinsic_attribute, all_qualifiers: true, number: plural}
+    - {slot: be, cat: plural_copula}
+    - {slot: detail, cat: intrinsic_attribute}
+    - *stop
+  where: [{attribute_compatible: {attribute: detail, noun: item}}]
+  satisfies: {be: [subject]}
+  resolves: {consumer: stated-observation, role: subset-nested-attribute-share, measure: '{item}', parent: '{item.qualifier}', marker: '{detail}'}
+
+- id: ask/stated-calibrated-output
+  match:
+    question:
+    - *how
+    - *many
+    - {slot: output, cat: resource_measure_unit, number: plural, uncounted: true, bare: true}
+    - *aux
+    - *who
+    - {slot: action, cat: calibrated_collection_verb, bare_form: true}
+    - {lit: for, consume_skipped: true}
+    - {lit: each, consume_skipped: true}
+    - {slot: input, cat: resource_measure_unit, number: singular, uncounted: true, bare: true}
+    - *of
+    - {slot: material, cat: material_resource, uncounted: true, bare: true}
+    - *stop
+  where: *agree
+  generation: {slot_categories: {input: mass_unit, material: bulk_weighable_material, output: volume_measure}}
+  resolves: {consumer: stated-observation, role: measured-calibration, entity: '{who}', verb: '{action}', container: '{output}', measure: '{input}', attribute: '{material}'}
+
+- id: ask/stated-earning-target
+  match:
+    question:
+    - *how
+    - {lit: much}
+    - {slot: money, cat: currency_quantity_attribute, bare: true, uncounted: true}
+    - *aux
+    - *who
+    - {slot: need, cat: infinitival_requirement_predicate, bare_form: true}
+    - {slot: to, cat: infinitival_marker}
+    - {slot: action, cat: wage_verb, bare_form: true}
+    - *stop
+  where: *agree
+  satisfies: {to: [object], action: [subject]}
+  resolves: {consumer: stated-observation, role: contribution-target, entity: '{who}', verb: '{action}'}
+
+- id: ask/stated-scheduled-count
+  match:
+    question:
+    - *how
+    - *many
+    - {slot: item, cat: scheduled_event, uncounted: true, class_only: true, number: plural}
+    - {slot: be, cat: plural_copula}
+    - {slot: there, cat: existential}
+    - {lit: during, consume_skipped: true}
+    - {slot: period, cat: duration_measure, counted: true, bare: true, value_min: 1}
+    - *stop
+  satisfies: {be: [subject]}
+  resolves: {consumer: stated-observation, role: unit-plan-link, measure: '{item}', container: '{period}', span: '{period.value}', qualifier: '{item.qualifier}'}
+
+- id: ask/stated-source-fraction
+  match:
+    question:
+    - *what
+    - *fraction
+    - *of
+    - {slot: extent, cat: quantity_attribute, number: singular, bare: true, uncounted: true, generation_referential: true}
+    - *aux
+    - {slot: who, type: entity, common_noun_cat: contribution_recipient, referential: true, bare: true}
+    - {slot: action, cat: contribution_change_verb, bare_form: true}
+    - {lit: from, consume_skipped: true}
+    - {slot: source, cat: contribution_source, uncounted: true, bare: true, generation_referential: true}
+    - *stop
+  where: *agree
+  generation: {slot_categories: {extent: mass_dimension_noun, action: measured_gain_verb, source: culinary_resource_or_product}}
+  resolves: {consumer: stated-observation, role: contribution-fraction, entity: '{who}', verb: '{action}', measure: '{extent}', container: '{source}'}
+
+- id: ask/stated-route-extent
+  match:
+    question:
+    - *how
+    - *many
+    - {slot: unit, cat: vertical_segment, uncounted: true, number: plural, bare: true}
+    - *of
+    - {slot: path, cat: stair_route, uncounted: true, bare: true}
+    - *aux
+    - *who
+    - *have
+    - {slot: to, cat: infinitival_marker}
+    - {slot: action, cat: journey_activity_verb, bare_form: true}
+    - {lit: up, consume_skipped: true}
+    - *stop
+  where: *agree
+  satisfies: {to: [object], action: [subject]}
+  generation: {slot_categories: {action: pedestrian_motion}}
+  resolves: {consumer: stated-observation, role: route-extent, entity: '{who}', verb: '{action}', measure: '{unit}', container: '{path}'}
+
+- id: ask/stated-modal-pace
+  match:
+    question:
+    - *how
+    - {lit: fast}
+    - {slot: modal, cat: capacity_modal}
+    - *who
+    - {slot: action, cat: journey_activity_verb, bare_form: true}
+    - *stop
+  resolves: {consumer: stated-pace, entity: '{who}', verb: '{action}', modal: '{modal}'}
+
+- id: ask/stated-stock-size
+  match:
+    question:
+    - *what
+    - {slot: size, cat: size_property_noun, bare: true, uncounted: true}
+    - {slot: be, cat: singular_copula}
+    - {slot: material, cat: rectangular_stock_material, uncounted: true, bare: true, generation_referential: true}
+    - *stop
+  satisfies: {be: [subject]}
+  resolves: {consumer: stated-stock-size, material: '{material}'}
+
+- id: ask/stated-resulting-weight
+  match:
+    question:
+    - *how
+    - *many
+    - {slot: unit, cat: mass_unit, number: plural, bare: true, uncounted: true}
+    - *aux
+    - {slot: vessel, cat: measurement_container, uncounted: true, referential: true, bare: true}
+    - {slot: weigh, cat: measurement_mass_verb, bare_form: true}
+    - {lit: after, consume_skipped: true}
+    - *who
+    - {slot: addition, cat: measured_content_adjustment_verb, finite_form: true}
+    - {slot: material, cat: measured_content_substance, uncounted: true, bare: true}
+    - *stop
+  where: [{number_compatible: [vessel, aux]}, {number_compatible: [who, addition]}]
+  resolves: {consumer: stated-resulting-weight, entity: '{who}', container: '{vessel}', content: '{material}', unit: '{unit}'}
+
+- id: ask/stated-earnings-share
+  match:
+    question:
+    - *what
+    - *fraction
+    - *of
+    - {slot: income, cat: cash_proceeds_noun, possessed: true, uncounted: true}
+    - *aux
+    - *who
+    - {slot: action, cat: wage_verb, bare_form: true}
+    - *stop
+  where:
+  - number_compatible: [who, aux]
+  - bound_requires_category: {bound: income, slot: income, cat: mass_currency_noun}
+  resolves: {consumer: stated-observation, role: joint-relative, entity: '{who}', container: '{income.owner}', verb: '{action}'}
+
+- id: ask/stated-promotion-recipients
+  match:
+    question:
+    - {lit: which, at_start: true}
+    - {slot: people, cat: promotion_recipient, number: plural, bare: true, uncounted: true}
+    - {slot: action, cat: acquire, finite_form: true}
+    - {slot: good, cat: promotion_good, uncounted: true, qualified: true, class_only: true, qualifier_cat: complimentary_descriptor, all_qualifiers: true, generation_referential: true}
+    - opt:
+      - {lit: at, consume_skipped: true}
+      - {slot: site, cat: transaction_supplier, uncounted: true, possessed: true, number: singular}
+    - *stop
+  where: [{number_compatible: [people, action]}]
+  generation: {slot_categories: {action: benefit_receipt_verb}}
+  resolves: {consumer: stated-observation, role: periodic-promotion, recipients: '{people}', measure: '{good}', attribute: '{good.qualifier}', verb: '{action}', site: '{site.optional}'}
+
+- id: ask/stated-task-difference
+  match:
+    question:
+    - *how
+    - *many
+    - *duration
+    - {slot: direction, cat: duration_delta_comparative}
+    - *aux
+    - *who
+    - {slot: take, cat: elapsed_duration_verb, bare_form: true}
+    - {slot: to, cat: infinitival_marker}
+    - {slot: action, cat: transitive_care_activity, bare_form: true}
+    - {slot: owner, cat: third_person_animate_possessive_determiner}
+    - {slot: target, cat: routine_target, uncounted: true}
+    - {lit: than, consume_skipped: true}
+    - {slot: standard, type: name}
+    - *stop
+  where:
+  - number_compatible: [who, aux]
+  - distinct: [who, standard]
+  - verb_roles_compatible: {verb: action, roles: {theme: [target]}, frame_categories: [transitive_care_activity]}
+  satisfies: {to: [object], action: [subject], direction: [standard]}
+  generation: {slot_categories: {item: rate_hour_unit, target: service_object}}
+  resolves: {consumer: stated-observation, role: task-difference, measure: '{item}', entity: '{who}', direction: '{direction}', container: '{target}', verb: '{action}', marker: '{standard}'}
+
+- id: ask/stated-cohort-count
+  match:
+    question:
+    - *how
+    - *many
+    - &member {slot: item, cat: cohort_member, uncounted: true, bare: true, number: plural}
+    - *aux
+    - {slot: group, cat: variable_size_collective, counted: true, value_min: 1, value_max: 1, number: singular, bare: true}
+    - *have
+    - *stop
+  where: [{number_compatible: [group, aux]}]
+  resolves: {consumer: stated-cohort, entity: '{group}', count: '{group.value}', measure: '{item}', verb: '{have}'}
+
+- id: ask/stated-counterpart-count
+  match:
+    question:
+    - *how
+    - *many
+    - *member
+    - *aux
+    - {slot: group, cat: variable_size_collective, qualified: true, qualifier_cat: contrastive_counterpart,
+       all_qualifiers: true, class_only: true, uncounted: true, number: singular, referential: true}
+    - *have
+    - *stop
+  where: [{number_compatible: [group, aux]}]
+  resolves: {consumer: stated-cohort, entity: '{group}', counterpart: '{group.qualifier}', measure: '{item}', verb: '{have}'}
+
+- id: ask/stated-removal-share
+  match:
+    question:
+    - *what
+    - &percent {slot: percent, cat: percent_word, bare: true, uncounted: true}
+    - *of
+    - &affected {slot: item, cat: treatment_target, uncounted: true, number: plural, bare: true}
+    - *aux
+    - {slot: agent, cat: treatment_agent, counted: true, bare: true, value_min: 1, value_max: 1}
+    - &removal {slot: action, cat: population_removal_action, bare_form: true}
+    - *stop
+  where: &removal_guards
+  - number_compatible: [agent, aux]
+  - verb_roles_compatible: {verb: action, roles: {theme: [item]}, frame_categories: [population_removal_action], require_declared_frame: false}
+  resolves: {consumer: stated-observation, role: removal-share, entity: '{agent}', count: '{agent.value}', measure: '{item}', verb: '{action}', attribute: counted}
+
+- id: ask/stated-additional-removal-share
+  match:
+    question:
+    - *what
+    - *percent
+    - *of
+    - *affected
+    - *aux
+    - {lit: another, consume_skipped: true}
+    - {slot: agent, cat: treatment_agent, uncounted: true, number: singular, bare: true}
+    - *removal
+    - *stop
+  where: *removal_guards
+  resolves: {consumer: stated-observation, role: removal-share, entity: '{agent}', measure: '{item}', verb: '{action}', attribute: additional}
+
+- id: ask/stated-scaled-area-difference
+  match:
+    question:
+    - *how
+    - *many
+    - {slot: power, cat: area_unit_modifier}
+    - {slot: unit, cat: length_unit, uncounted: true, number: plural, bare: true}
+    - {slot: greater, cat: area_excess_comparative}
+    - {slot: be, cat: singular_copula}
+    - {slot: site, cat: area_comparison_holder, possessed: true, uncounted: true, number: singular}
+    - {lit: than, consume_skipped: true}
+    - {slot: scale, type: nonunit_multiplier}
+    - {slot: other, cat: area_comparison_holder, possessed: true, uncounted: true, number: singular}
+    - *stop
+  satisfies: {be: [subject], greater: [standard]}
+  disambiguates: [power, unit, greater, be, site, other]
+  resolves: {consumer: stated-observation, role: owned-area-comparison, entity: '{site}', measure: '{unit}', container: '{other}', scale: '{scale.value}'}

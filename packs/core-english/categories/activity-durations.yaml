@@ -1,5 +1,6 @@
 format: rulekit/categories@1
 categories:
+  task_comparison_coordinator: {parent: conjunction}
   speed_adverb: {parent: adverb}
   care_activity: {parent: quantity_comparison_verb, surface_only: true}
   transitive_care_activity:
@@ -77,6 +78,7 @@ categories:
   study_activity_object:
     parent: timed_activity_object
 members:
+  task_comparison_coordinator: [and, while, but]
   speed_adverb: [quickly]
   care_activity: [walk, walking, play, playing, feed, feeding, wash, washing, clean, cleaning]
   living_care_activity: [walk, walking, feed, feeding]

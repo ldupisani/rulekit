@@ -105,6 +105,11 @@ def _tokens_intersect(a: MatchToken, b: MatchToken, reg: Registry) -> bool:
     ca, cb = count_form(a), count_form(b)
     if ca is not None and cb is not None and ca != cb:
         return False
+    # A postposed instance label excludes attributive ordinals.
+    for label, other in ((a, b), (b, a)):
+        if label.labeled and (other.bare or other.class_only or other.qualified
+                              or other.qualifier_cat or other.type == "qualified"):
+            return False
     # A bare reference cannot also carry a qualifier or possessive owner.
     # These gates constrain the condensed unit independently of its noun category.
     if ((a.bare and (b.qualified or b.possessed or b.qualifier_cat or b.type in {"qualified", "possessed"}))

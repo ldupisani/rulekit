@@ -36,6 +36,10 @@ _NUMERIC_KINDS = {"sample", "share", "add", "withdraw", "selective-remove"}
 
 @consumer("mixture-component")
 def mixture_component(ctx: ConsumerContext):
+    from .stated_relations import direct_composition
+    direct = direct_composition(ctx)
+    if direct is not None:
+        return direct
     from ..answer import Answer, _ACCOUNTED_VALUE_KINDS
     from ..evaluate import evaluate
     from ..model import MixtureEvidence

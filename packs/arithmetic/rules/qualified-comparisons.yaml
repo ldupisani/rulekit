@@ -1,5 +1,41 @@
 format: rulekit/rules@1
 rules:
+  - id: arithmetic/qualified-item-conjunct-multiple
+    phase: read
+    description: >
+      A counted item and a scaled class share a holder and predicate.
+      The overt class after the second comparison particle supplies the
+      standard. Its quantity must be established independently.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference, bare: true, at_start: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
+        - {slot: anchor, cat: inventory_item, qualified: true, number: plural, counted: true, class_only: true, generation_qualifier_cat: color_attribute}
+        - {lit: and}
+        - {slot: factor, type: nonunit_multiplier}
+        - {lit: as}
+        - {lit: many}
+        - {slot: item, cat: inventory_item, qualified: true, number: plural, uncounted: true, class_only: true, generation_qualifier_cat: color_attribute}
+        - {lit: as}
+        - {slot: standard, cat: inventory_item, qualified: true, number: plural, uncounted: true, class_only: true, generation_qualifier_cat: color_attribute}
+        - {lit: '.', consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - same_lemma: [anchor, item, standard]
+      - distinct_measure: [item, standard]
+      - distinct_measure: [anchor, item]
+      - slot_not_category: {slot: factor, cat: predeterminer_multiplier}
+      - slot_not_category: {slot: item, cat: many_incompatible_noun}
+      - verb_roles_compatible:
+          verb: verb
+          roles: {actor: [who], theme: [anchor, item, standard]}
+          allow_proper_name: [who]
+      - measure_holder_compatible: {measure: item, holders: [who], allow_proper_name: true, when_declared: true}
+    consumes: [anchor, factor]
+    emits:
+      - {fact: quantity, entity: '{who}', measure: '{anchor}', measure_qualifier: '{anchor.qualifier}', value: anchor, verb: '{verb}'}
+      - {fact: relation, subject: '{who}', standard: '{standard}', measure: '{item}', measure_qualifier: '{item.qualifier}', standard_qualifier: '{standard.qualifier}', verb: '{verb}', factor: factor, offset: 0.0}
+
   - id: arithmetic/qualified-item-comparison-clause
     phase: read
     description: >

@@ -270,7 +270,8 @@ rules:
       - {slot: purpose_prep, cat: purpose_preposition}
       - {lit: another, consume_skipped: true}
   emits:
-  - {fact: region_evidence, stage: removal, material: '{material.optional}', entity: '{who.optional}', shape: '',
+  - {fact: region_evidence, stage: removal,
+    attribution: {predicate: use, actor: who, subject: material}, material: '{material.optional}', entity: '{who.optional}', shape: '',
     dimension: '', value: first, unit: '{first}', position: '{first.uid}', quantity: length}
   consumes:
   - first
@@ -333,7 +334,8 @@ rules:
       - {slot: purpose_prep, cat: purpose_preposition}
       - {lit: another, consume_skipped: true}
   emits:
-  - {fact: region_evidence, stage: removal, material: '{material.optional}', entity: '{who.optional}', shape: '',
+  - {fact: region_evidence, stage: removal,
+    attribution: {predicate: use, actor: who, subject: material}, material: '{material.optional}', entity: '{who.optional}', shape: '',
     dimension: '', value: first, unit: '{first}', position: '{first.uid}', quantity: mass}
   consumes:
   - first
@@ -394,7 +396,8 @@ rules:
       - {slot: purpose_prep, cat: purpose_preposition}
       - {lit: another, consume_skipped: true}
   emits:
-  - {fact: region_evidence, stage: removal, material: '{material.optional}', entity: '{who.optional}', shape: '',
+  - {fact: region_evidence, stage: removal,
+    attribution: {predicate: use, actor: who, subject: material}, material: '{material.optional}', entity: '{who.optional}', shape: '',
     dimension: '', value: first, unit: '{first}', position: '{first.uid}', quantity: volume}
   consumes:
   - first

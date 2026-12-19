@@ -77,6 +77,34 @@ def test_field_projects_the_same_selection_as_accounting(reg):
     assert [r["times"] for r in field["selection"]["counts"]] == [["yesterday"], ["today"]]
 
 
+def test_field_keeps_conjunct_sites_and_their_owners(reg):
+    from rulekit.server.api import _field_json
+    result = solve("Nora picked 8 apples in her garden and twice as many at the park. "
+                   "How many apples did Nora pick at the park?", reg)
+    assert result.value == 16
+    field = _field_json(result)
+    counts = field["selection"]["counts"]
+    assert [(r["places"], r["outcome"]) for r in counts] == [
+        (["in garden"], "excluded"), (["at park"], "included")]
+    places = field["place"]["loci"]
+    assert [p["event"] for p in places] == [r["event"] for r in counts]
+    assert places[0]["reference"]["owner"]["head"] == "nora"
+    assert places[1]["reference"]["owner"] is None
+
+
+def test_field_distinguishes_people_from_inferred_item_counts(reg):
+    from rulekit.server.api import _field_json
+    result = solve("Mira sold stickers to 32 students in March, and then she sold "
+                   "one fourth as many stickers in April. How many students did Mira sell stickers to in March?", reg)
+    field = _field_json(result)
+    group, = field["discourse"]["groups"]
+    assert (group["object"], group["value"]) == ("student", 32)
+    initial, later = field["selection"]["counts"]
+    assert group["event"] == initial["event"] != later["event"]
+    assert initial["assumption"] == later["assumption"] == "one-item-per-recipient"
+    assert not result.answer.assumptions
+
+
 def test_field_distinguishes_landmarks_from_visibility_and_occupancy(reg):
     from rulekit.server.api import _field_json
     f = _field_json(solve(

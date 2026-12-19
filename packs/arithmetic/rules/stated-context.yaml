@@ -1,0 +1,198 @@
+format: rulekit/rules@1
+# Direct circumstances of asserted events. Each query binds the distinguishing
+# roles, including the destination for schedules and the recipient for causes.
+templates:
+  journey-frequency:
+    parameters:
+      action: journey_activity_verb
+    rule:
+      match:
+        question:
+          - {lit: how, at_start: true}
+          - {slot: often, cat: frequency_interrogative_adverb}
+          - {slot: aux, cat: singular_auxiliary}
+          - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true}
+          - {slot: action, cat: {parameter: action}, bare_form: true}
+          - {slot: prep, cat: locative_goal_preposition}
+          - {slot: place, cat: journey_destination, uncounted: true, bare: true, referential: true, bare_reference_category: bare_journey_destination, determinerless_category: determinerless_journey_destination}
+          - {lit: '?', consume_skipped: true}
+      where: [{number_compatible: [who, aux]}]
+      satisfies: {action: [subject], prep: [object]}
+      resolves: {consumer: stated-context, role: schedule, field: period, entity: '{who}', verb: '{action}', destination: '{place}'}
+ask_variants:
+  - id: ask/stated-journey-frequency
+    template: journey-frequency
+  - id: ask/stated-vehicle-frequency
+    template: journey-frequency
+    arguments: {action: journey_vehicle_verb}
+asks:
+  - id: ask/stated-group-count
+    match:
+      question:
+        - {lit: how}
+        - {lit: many}
+        - {slot: member, cat: cohort_member, uncounted: true, number: plural, bare: true}
+        - {slot: cop, cat: plural_copula}
+        - {lit: in}
+        - {slot: group, cat: collection_group_noun, referential: true, uncounted: true, bare: true, number: singular}
+        - {lit: '?', consume_skipped: true}
+    satisfies: {cop: [subject]}
+    resolves: {consumer: stated-members, entity: '{member}'}
+
+  - id: ask/encounter-participant
+    match:
+      question:
+        - {lit: who, at_start: true}
+        - &aux {slot: aux, type: auxiliary}
+        - &actor {slot: actor, type: entity, common_noun_cat: intentional_agent, referential: true}
+        - {slot: action, cat: interpersonal_encounter, bare_form: true}
+        - &end {lit: '?', consume_skipped: true}
+    where: &agreement [{number_compatible: [actor, aux]}]
+    satisfies: {action: [subject, dobj]}
+    resolves: {consumer: stated-context, role: encounter, field: actor, entity: '{actor}', verb: '{action}'}
+
+  - id: ask/shipment-arrival-time
+    match:
+      question:
+        - {lit: when, at_start: true}
+        - *aux
+        - {slot: shipment, cat: sequence_carrier, possessed: true}
+        - {slot: action, cat: arrival_motion_verb, bare_form: true}
+        - *end
+    where: [{number_compatible: [shipment, aux]}]
+    satisfies: {action: [subject]}
+    resolves: {consumer: stated-context, role: arrival, field: time, entity: '{shipment.owner}', measure: '{shipment}', marker: '{shipment.qualifier}', verb: '{action}'}
+
+  - id: ask/stated-text-attribute
+    match:
+      question:
+        - {lit: what, at_start: true}
+        - &be {slot: be, cat: singular_copula}
+        - {slot: property, cat: simple_textual_attribute, possessed: true, uncounted: true, number: singular}
+        - *end
+    satisfies: {be: [subject]}
+    resolves: {consumer: stated-context, role: attribute, field: text, entity: '{property}'}
+
+  - id: ask/transfer-explanation
+    generation: {slot_categories: {actor: person, recipient: person}}
+    match:
+      question:
+        - {lit: why, at_start: true}
+        - *aux
+        - *actor
+        - &give {slot: action, cat: tender_verb, bare_form: true}
+        - &recipient {slot: recipient, type: entity, common_noun_cat: intentional_agent, referential: true}
+        - {lit: [a, an], consume_skipped: true}
+        - {slot: subject, cat: supplemental_receipt_noun, number: singular, uncounted: true, bare: true}
+        - *end
+    where:
+      - number_compatible: [actor, aux]
+      - distinct: [actor, recipient]
+    satisfies: {action: [subject]}
+    resolves: {consumer: event-attribution, role: reason, predicate: '{action}', actor: '{actor}', recipient: '{recipient}', subject: '{subject}'}
+
+  - id: ask/stated-member-payment
+    generation: {slot_categories: {actor: person, recipient: person}}
+    match:
+      question:
+        - &how {lit: how, at_start: true}
+        - {lit: much}
+        - *aux
+        - {lit: each, consume_skipped: true}
+        - {slot: actor, cat: intentional_agent, number: singular, uncounted: true, bare: true}
+        - *give
+        - *recipient
+        - *end
+    where: *agreement
+    satisfies: {action: [subject]}
+    resolves: {consumer: stated-member-payment, actor: '{actor}', recipient: '{recipient}', verb: '{action}'}
+
+  - id: ask/stated-activity-duration
+    match:
+      question:
+        - *how
+        - {slot: extent, cat: elapsed_extent_adjective}
+        - *aux
+        - *actor
+        - &activity {slot: action, cat: accumulated_activity_verb, bare_form: true}
+        - *end
+    where: *agreement
+    satisfies: {action: [subject]}
+    resolves: {consumer: stated-duration, entity: '{actor}', verb: '{action}'}
+
+  - id: ask/stated-time-spent
+    match:
+      question:
+        - *how
+        - &many {lit: many}
+        - &time {slot: unit, cat: duration_measure, number: plural, uncounted: true, bare: true}
+        - *aux
+        - *actor
+        - {slot: spend, cat: spend_action_verb, bare_form: true}
+        - {slot: action, cat: accumulated_activity_verb, present_participle: true}
+        - *end
+    where: *agreement
+    satisfies: {action: [subject], spend: [subject]}
+    resolves: {consumer: stated-duration, entity: '{actor}', verb: '{action}', unit: '{unit}'}
+
+  - id: ask/stated-duration-difference
+    match:
+      question:
+        - *how
+        - *many
+        - *time
+        - {slot: direction, cat: duration_delta_comparative}
+        - *aux
+        - *actor
+        - *activity
+        - {lit: than, consume_skipped: true}
+        - {slot: other, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
+        - *end
+    where: [{number_compatible: [actor, aux]}, {distinct: [actor, other]}]
+    satisfies: {action: [subject], direction: [standard]}
+    resolves: {consumer: stated-duration, entity: '{actor}', verb: '{action}', unit: '{unit}', direction: '{direction}', standard: '{other}'}
+
+  - id: ask/stated-role-duration
+    match:
+      question:
+        - *how
+        - *many
+        - *time
+        - {slot: be, cat: past_copula}
+        - *actor
+        - {lit: [a, an], consume_skipped: true}
+        - {slot: role, cat: situated_role, number: singular, uncounted: true, bare: true}
+        - *end
+    where: [{number_compatible: [actor, be]}]
+    satisfies: {be: [subject]}
+    resolves: {consumer: stated-duration, entity: '{actor}', verb: '{be}', unit: '{unit}', attribute: '{role}'}
+
+  - id: ask/stated-axis-extent
+    match:
+      question:
+        - *how
+        - opt:
+          - *many
+          - {slot: unit, cat: length_measure, uncounted: true, number: plural, bare: true}
+        - {slot: axis, cat: linear_axis_adjective}
+        - {slot: be, cat: copula}
+        - {slot: holder, type: entity, common_noun_cat: quantity_holder, referential: true}
+    # Stop at the holder so the more specific unit + named subject shape
+    # retains its projection route. The consumer checks all remaining units.
+    where: [{number_compatible: [holder, be]}]
+    satisfies: {be: [subject]}
+    resolves: {consumer: stated-axis, entity: '{holder}', axis: '{axis}', unit: '{unit.optional}'}
+
+  - id: ask/stated-destination-distance
+    match:
+      question:
+        - *how
+        - *many
+        - {slot: unit, cat: journey_distance_measure, uncounted: true, number: plural, bare: true}
+        - {slot: away, cat: distance_separation_adverb}
+        - *be
+        - {slot: owner, cat: possessive_determiner}
+        - {slot: destination, cat: journey_destination, number: singular, uncounted: true}
+        - *end
+    satisfies: {be: [subject], owner: [refers]}
+    resolves: {consumer: stated-distance, owner: '{owner}', destination: '{destination.qualified}', unit: '{unit}'}

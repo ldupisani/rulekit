@@ -1,0 +1,172 @@
+"""Read an explicitly asserted value with its original evidence and scope."""
+from __future__ import annotations
+
+from . import consumer
+from .. import deixis
+from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
+from ..dimensions import conversion_factor
+from ..evaluate import evaluate
+from ..model import (BatchEvidence, Goal, MeasuredComponent, MeasuredContentChange,
+                     Quantity, RegionEvidence, ResourceAllocation, ResourceBalance)
+from ..reference_identity import constrains, reference_from_unit, resolve_reference
+from ..source_coverage import uncovered_units
+
+
+def decline(reason):
+    return Answer("decline", None, reason)
+
+
+def unscoped(ctx):
+    """Extra question material might name a competing time, place or condition."""
+    return (not ctx.match or not ctx.question or ctx.store.collisions or ctx.store.quarantined
+            or any(p.assumption for p in ctx.premises)
+            or any(f.provenance.assumption for f in ctx.store.facts)
+            or uncovered_units(ctx.question, ctx.match.consumed))
+
+
+def select(ctx, candidates, role):
+    """Keep repeated occurrences distinct even when their values are equal."""
+    bound = deixis.resolve(
+        [deixis.Referent(deixis.DISCOURSE, row.key(), payload=row,
+                         sentence=row.provenance.sentence) for row in candidates],
+        deixis.Origo(sentence=ctx.question.sentence_index), deixis.constant,
+        dimension=deixis.DISCOURSE, journal=ctx.log.journal, source="ask/" + role,
+    )
+    return bound.payload if bound else None
+
+
+def stated(ctx, row, value, role, *, unit="", factor=1, supporting=()):
+    detail = f"Explicit {role} in sentence {row.provenance.sentence + 1}"
+    kind = "text" if isinstance(value, str) else "number"
+    if kind == "number":
+        expression = str(value) if factor == 1 else f"{value} * {factor}"
+        value = evaluate(expression, {}, ctx.log, source=role)
+    result = SemanticNode("stated-value", (("value", value), ("unit", unit)))
+    proof = AnswerProof(SemanticNode("stated", (("role", role),)), (
+        ProofStep("inference/stated-value", result, (row, *supporting), detail),
+    ))
+    return Answer(kind, value, detail, proof)
+
+
+@consumer("stated-recipients", time_scoped=True)
+def recipients(ctx):
+    q = ctx.query
+    if unscoped(ctx):
+        return decline("a recipient count needs one supported transfer")
+    row = select(ctx, (r for r in ctx.store.by_kind(Quantity)
+                       if r.entity_ref == ctx.query_reference() and r.verb == q["verb"]
+                       and r.measure == q["item"] and r.time == q["period"]
+                       and (a := r.provenance.attribution) and a.recipient_count is not None
+                       # The question names the bare class. Counting that
+                       # group never requires guessing its possessor.
+                       and a.recipient and a.recipient.head == q["people"]),
+                 "recipient-count")
+    if not row or not float(row.provenance.attribution.recipient_count).is_integer():
+        return decline("no unique counted audience for the requested transfer and period")
+    return stated(ctx, row, row.provenance.attribution.recipient_count, "recipient-count", unit=q["people"])
+
+
+def _measurement(row):
+    if isinstance(row, MeasuredComponent) and not row.reference:
+        return row.component, row.measure
+    if (isinstance(row, RegionEvidence) and not row.shape
+            and (row.stage == "opening" or row.stage == "removal" and row.provenance.attribution)):
+        return row.material, row.unit
+    if isinstance(row, MeasuredContentChange) and row.operation == "add_quantity":
+        return row.content, row.measure
+    if isinstance(row, BatchEvidence):
+        if row.kind == "content-opening-amount":
+            return row.attribute, row.measure
+        if row.kind == "measured-item-amount":
+            return row.container, row.measure
+    return None
+
+
+def has_measurement(store):
+    return any(_measurement(row) for row in store.facts)
+
+
+@consumer("stated-measure", applicable=has_measurement, time_scoped=True)
+def measured(ctx):
+    if unscoped(ctx):
+        return decline("the measured event has an unresolved restriction")
+    actor = ctx.query_reference("actor")
+    target = ctx.query_reference("material")
+    destination = ctx.match.slots.get("destination")
+    rows = [r for r in ctx.store.facts if _measurement(r)]
+    identity = resolve_reference(actor, (a.actor for r in rows
+                                 if (a := r.provenance.attribution) and a.actor))
+    if identity is None:
+        return decline("the measured subject is missing or ambiguous")
+    candidates = []
+    for row in rows:
+        event = row.provenance.attribution
+        if not event or not event.subject or not event.actor:
+            return decline("an amount has no predicate-bound participants")
+        if (event.actor != identity or event.predicate != ctx.query["predicate"]
+                or not constrains(target, event.subject)):
+            continue
+        if destination:
+            place = reference_from_unit(destination)
+            if place.described or not place.resolved or getattr(row, "container", None) != place.head:
+                continue
+        candidates.append(row)
+    row = select(ctx, candidates, "measured-occurrence")
+    if not row:
+        return decline("one stated measurement must match all requested roles")
+    material, source = _measurement(row)
+    unit = ctx.query["unit"]
+    family = "component_measure" if isinstance(row, MeasuredComponent) else "resource_measure_unit"
+    factor = conversion_factor(ctx.reg, source, unit, category=family)
+    if material != target.head or factor is None:
+        return decline("no licensed measurement conversion for this substance")
+    # Account for the entire typed selection. Only the selected row supplies
+    # an operand. Distinct actors, substances and predicates are out of scope.
+    for other in rows:
+        if isinstance(other, (RegionEvidence, MeasuredComponent)):
+            ctx.log.consumed_component_keys.add(other.key())
+        if isinstance(other, BatchEvidence):
+            ctx.log.consumed_batch_keys.add(other.key())
+    if isinstance(row, MeasuredComponent):
+        for comparison in ctx.store.by_kind(MeasuredComponent):
+            if (comparison.provenance.sentence == row.provenance.sentence
+                    and comparison.entity == row.entity and comparison.reference
+                    and comparison.component != row.component):
+                ctx.log.consumed_component_keys.add(comparison.key())
+    return stated(ctx, row, row.value, "measurement", unit=unit, factor=factor)
+
+
+@consumer("stated-goal", time_scoped=True)
+def goal(ctx):
+    q = ctx.query
+    if unscoped(ctx):
+        return decline("the target needs an unambiguous goal")
+    row = select(ctx, (
+        g for g in ctx.store.by_kind(Goal)
+        if (g.entity, g.measure, g.verb) == (q["entity"], q["measure"], q["verb"])
+        and (a := g.provenance.attribution) and a.predicate == q.get("action", q["verb"])
+        and a.actor == ctx.query_reference() and a.subject == ctx.query_reference("measure")
+    ), "goal")
+    if not row:
+        return decline("no unique target was stated for this participant and action")
+    return stated(ctx, row, row.value, "goal", unit=row.measure)
+
+
+@consumer("stated-budget", time_scoped=True)
+def budget(ctx):
+    q = ctx.query
+    if unscoped(ctx) or not q.get("entity"):
+        return decline("the allocation needs an unambiguous owner")
+    balances = list(ctx.store.by_kind(ResourceBalance))
+    row = select(ctx, (
+        b for b in balances if b.stage == "opening" and b.entity == q["entity"]
+        and b.account == q["account"] and b.qualifier == q.get("qualifier", "")
+    ), "budget")
+    if not row:
+        return decline("one explicitly attributed opening allocation is required")
+    for allocation in ctx.store.by_kind(ResourceAllocation):
+        if (allocation.provenance.sentence == row.provenance.sentence
+                and allocation.head_span == row.allocation_span and not allocation.period):
+            ctx.log.consumed_resource_balance_keys.add(allocation.key())
+    ctx.log.consumed_resource_balance_keys.add(row.key())
+    return stated(ctx, row, row.value, "budget", unit=row.measure)

@@ -132,6 +132,7 @@ rules:
       - unbound: [conjunction_seen, standard_tail_item, scoped_period_seen]
       - bound_requires_category: {bound: standard_tail_verb, slot: standard_tail_verb, cat: quantity_comparison_verb}
       - same_category_membership: {slots: [verb, standard_tail_verb], cat: present_possession_state, same_lemma_outside: true}
+      - same_category_membership: {slots: [verb, standard_tail_verb], cat: past_tense_clause_verb}
     satisfies:
       n: [quantifies]
     consumes: [n]
@@ -1554,14 +1555,11 @@ rules:
         - {lit: as}
         - {lit: many}
         - {slot: item2, type: plural}
+        # A standard marker blocks ellipsis even when its complement
+        # cannot be read as an entity (for example a class of objects).
         - opt:
-            - {lit: as}
-            - opt:
-                - {slot: appos_det, cat: possessive_determiner}
-                - {slot: appos_role, cat: animate}
-            - {slot: std_seen, type: entity}
+            - {slot: std_seen, cat: particle}
     where:
-      - bound_requires_type: {bound: appos_role, slot: std_seen, type: proper_name}
       - number_compatible: [who, verb]
       - slot_not_category: {slot: k, cat: predeterminer_multiplier}
       - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
@@ -1664,12 +1662,14 @@ rules:
       - unbound: [item2_seen, std_seen]
     emits:
       - fact: quantity
+        attribution: {predicate: verb, actor: who, site: [pp_prep, pp_obj]}
         entity: "{who}"
         measure: "{item1}"
         measure_qualifier: "{item1.qualifier}"
         value: "item1"
         verb: "{verb}"
       - fact: quantity
+        attribution: {predicate: verb, actor: who, site: [pp2_prep, pp2_obj]}
         entity: "{who}"
         measure: "{item1}"
         measure_qualifier: "{item1.qualifier}"
@@ -5796,6 +5796,7 @@ rules:
     consumes: [item]
     emits:
       - fact: goal
+        attribution: {predicate: verb, actor: who, subject: item}
         entity: "{who}"
         measure: "{item}"
         value: "item"
@@ -5832,6 +5833,7 @@ rules:
     consumes: [item, marker, action, output]
     emits:
       - fact: goal
+        attribution: {predicate: need, actor: who, subject: item}
         entity: "{who}"
         measure: "{item}"
         value: "item"
@@ -6507,7 +6509,7 @@ rules:
         - {slot: first_verb, cat: unit_recipient_transfer_verb, finite_form: true}
         - {slot: item, cat: transferable_quantity_object, number: plural}
         - {slot: recipient_prep, cat: locative_goal_preposition}
-        - {slot: recipient_count, type: number}
+        - {slot: recipient_count, type: number, integer: true, value_min: 1}
         - {lit: of}
         - {slot: possessor, cat: third_person_animate_possessive_determiner}
         - {slot: recipients, cat: animate, number: plural}
@@ -6551,6 +6553,7 @@ rules:
         measure: "{item}"
         measure_qualifier: "{item.qualifier}"
         value: recipient_count
+        attribution: {predicate: first_verb, actor: who, recipient: recipients, recipient_count: recipient_count, event_kind: unit-recipient-transfer}
         verb: "{first_verb}"
         time: "{first_period}"
       - fact: quantity
@@ -6558,6 +6561,7 @@ rules:
         measure: "{second_item}"
         measure_qualifier: "{second_item.qualifier}"
         value: "recipient_count * share"
+        attribution: {predicate: second_verb, actor: who, event_kind: unit-recipient-transfer}
         verb: "{second_verb}"
         time: "{second_period}"
 
@@ -6577,7 +6581,7 @@ rules:
         - {slot: first_verb, cat: unit_recipient_transfer_verb, finite_form: true}
         - {slot: item, cat: transferable_quantity_object, number: plural}
         - {slot: recipient_prep, cat: locative_goal_preposition}
-        - {slot: recipients, cat: animate, counted: true, number: plural, value_min: 1}
+        - {slot: recipients, cat: animate, counted: true, number: plural, integer: true, value_min: 1}
         - {slot: first_time_prep, cat: temporal_in_point_preposition}
         - {slot: first_period, cat: named_month}
         - {lit: and}
@@ -6616,6 +6620,7 @@ rules:
         measure: "{item}"
         measure_qualifier: "{item.qualifier}"
         value: recipients
+        attribution: {predicate: first_verb, actor: who, recipient: recipients, recipient_count: recipients, event_kind: unit-recipient-transfer}
         verb: "{first_verb}"
         time: "{first_period}"
       - fact: quantity
@@ -6623,6 +6628,7 @@ rules:
         measure: "{second_item}"
         measure_qualifier: "{second_item.qualifier}"
         value: "recipients * share"
+        attribution: {predicate: second_verb, actor: who, event_kind: unit-recipient-transfer}
         verb: "{second_verb}"
         time: "{second_period}"
 
@@ -6685,12 +6691,14 @@ rules:
         value: "item_a"
         verb: "{verb_a}"
         time: "{prior_period.qualified}"
+        attribution: {predicate: verb_a, actor: who_a, period: prior_period}
       - fact: quantity
         entity: "{who_b}"
         measure: "{item_b}"
         value: "k * item_a"
         verb: "{verb_b}"
         time: "{current_period}"
+        attribution: {predicate: verb_b, actor: who_b, period: current_period}
 
   - id: arithmetic/realized-progress-deictic-anaphoric-multiplier
     phase: read
@@ -6951,6 +6959,9 @@ rules:
       `type: percent` disjointness argument.
     match:
       sentence:
+        - opt:
+            - {slot: actor, type: name, at_start: true}
+            - {slot: receive, cat: benefit_receipt_verb, finite_form: true}
         - {slot: pct, type: percent}
         - {lit: discount}
     where:
@@ -6958,6 +6969,7 @@ rules:
     consumes: [pct]
     emits:
       - fact: discount
+        attribution: {predicate: receive, actor: actor}
         value: "pct"
         percent: true
         scope: total
@@ -7760,11 +7772,18 @@ asks:
         - {slot: b, type: name}
     resolves:
       consumer: difference
+      direction: "{dir}"
+      qualifier: "{item.qualifier}"
       a: "{a}"
       b: "{b}"
       measure: "{item}"
       verb: "{verb}"
     generation:
+      where:
+        # The reader keeps co-referent forms for the self-comparison guard.
+        - distinct: [a, b]
+        - number_compatible: [a, aux]
+        - verb_roles_compatible: {verb: verb, roles: {actor: [a, b], theme: [item]}, allow_proper_name: [a, b]}
       slot_categories:
         verb:
           [possession_state, purchase, eating_quantity_verb,
@@ -9636,9 +9655,8 @@ asks:
   - id: ask/how-many-unit-dimension-is
     # Unit-qualified dimension question: "how many inches tall is Jake?"
     # The adjective identifies a dimension frame and the stated unit selects
-    # the exact measure. Do not add a unit-less sibling such as "how tall is
-    # Jake?" An elided measure can confuse physical dimensions with duration
-    # or other meanings; requiring the unit makes the rule safe.
+    # the exact measure for projection. A unitless question can only read
+    # an explicitly labelled axis (ask/stated-axis-extent).
     match:
       question:
         - {lit: how}
@@ -9654,6 +9672,7 @@ asks:
       entity: "{who}"
       measure: "{item}"
       verb: "{verb}"
+      axis: "{adj.optional}"
     alternate_forms:
       weigh:
         # The fronted mass unit supplies the object of the measurement verb.
@@ -9854,6 +9873,7 @@ asks:
       - absent: {cat: spatial_goal_preposition}
     resolves:
       consumer: partition-complement
+      scene: world
       item: "{item}"
       attribute: "{item.qualifier}"
       negated: "false"

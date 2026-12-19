@@ -7,6 +7,16 @@ from typing import Iterable
 
 from .facts import FactStore
 from .model import EventTime, Quantity, Reading, VerbalRelation
+from .reference_identity import ReferenceIdentity
+
+
+ONE_ITEM_PER_RECIPIENT = "one-item-per-recipient"
+
+
+def inferred_from_recipients(quantity: Quantity) -> bool:
+    """Both the initial item count and its dependent amounts need this assumption."""
+    event = quantity.provenance.attribution
+    return event is not None and event.event_kind == "unit-recipient-transfer"
 
 
 def event_id(sentence: int, uid: int) -> str:
@@ -43,7 +53,13 @@ class EventEvidence:
         return labels
 
     def places(self, role: str) -> set[str]:
-        return {rel.obj for rel in self.relations if rel.role == role and rel.polarity}
+        return {ref.head for ref in self.place_references(role)}
+
+    def place_references(self, role: str) -> set[ReferenceIdentity]:
+        event = self.quantity.provenance.attribution
+        if role == "spatial-location" and event and event.site:
+            return {event.site}
+        return {ReferenceIdentity(r.obj) for r in self.relations if r.role == role and r.polarity}
 
 
 def quantity_events(readings: Iterable[Reading], store: FactStore) -> list[EventEvidence]:

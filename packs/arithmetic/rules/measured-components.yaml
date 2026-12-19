@@ -125,6 +125,7 @@ templates:
       - fact: measured_component
         entity: '{who}'
         component: '{item0}'
+        attribution: {predicate: need, actor: who, subject: item0}
         measure: '{unit0}'
         value: unit0
         product: '{product.optional}'
@@ -210,6 +211,7 @@ templates:
       - fact: measured_component
         entity: '{who}'
         component: '{item0}'
+        attribution: {predicate: need, actor: who, subject: item0}
         measure: '{unit0}'
         value: unit0
         product: '{product.optional}'
@@ -217,6 +219,7 @@ templates:
       - fact: measured_component
         entity: '{who}'
         component: '{item1}'
+        attribution: {predicate: need, actor: who, subject: item1}
         measure: '{unit1}'
         value: unit1
         product: '{product.optional}'
@@ -354,6 +357,7 @@ rules:
   - fact: measured_component
     entity: '{who}'
     component: '{item0}'
+    attribution: {predicate: need, actor: who, subject: item0}
     measure: '{unit0}'
     value: unit0
     product: '{product.optional}'
@@ -401,6 +405,7 @@ rules:
   - fact: measured_component
     entity: '{who}'
     component: '{item0}'
+    attribution: {predicate: need, actor: who, subject: item0}
     measure: '{unit0}'
     value: unit0
     product: '{product.optional}'
@@ -408,6 +413,7 @@ rules:
   - fact: measured_component
     entity: '{who}'
     component: '{item1}'
+    attribution: {predicate: need, actor: who, subject: item1}
     measure: '{unit1}'
     value: unit1
     product: '{product.optional}'
@@ -464,6 +470,7 @@ rules:
   - fact: measured_component
     entity: '{who}'
     component: '{item0}'
+    attribution: {predicate: need, actor: who, subject: item0}
     measure: '{unit0}'
     value: unit0
     product: '{product.optional}'
@@ -471,6 +478,7 @@ rules:
   - fact: measured_component
     entity: '{who}'
     component: '{item1}'
+    attribution: {predicate: need, actor: who, subject: item1}
     measure: '{unit1}'
     value: unit1
     product: '{product.optional}'
@@ -478,6 +486,7 @@ rules:
   - fact: measured_component
     entity: '{who}'
     component: '{item2}'
+    attribution: {predicate: need, actor: who, subject: item2}
     measure: '{unit2}'
     value: unit2
     product: '{product.optional}'

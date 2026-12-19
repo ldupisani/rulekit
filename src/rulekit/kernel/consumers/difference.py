@@ -78,6 +78,11 @@ def difference(ctx: ConsumerContext):
             f"a difference ask resolved both sides to {a!r} — a self-"
             f"comparison is a misreading, not a question with answer 0",
         )
+    from .stated_relations import direct_difference
+    direct = direct_difference(ctx)
+    if direct is not None:
+        return direct
+
     # mining candidate partitive-measure-asks: the SAME opt-in
     # decline-safety guard `single-entity`/`unique-entity`/`combined`
     # already call (answer.py's `_measure_substance_guard`,

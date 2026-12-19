@@ -112,9 +112,10 @@ def test_qualified_location_never_drops_the_content_attribute(project, question)
 
 
 def test_explicit_subject_owned_location_retains_its_holder_path(project):
-    result = solve("Mira has 7 fish. "
-                   "How many fish does Mira have in her jar?", project.registry)
+    question = " How many fish does Mira have in her jar?"
+    result = solve("Mira has 7 fish in her jar." + question, project.registry)
     assert result.value == 7
+    assert not solve("Mira has 7 fish." + question, project.registry).answer.committed
 
 
 @pytest.mark.parametrize("question", [

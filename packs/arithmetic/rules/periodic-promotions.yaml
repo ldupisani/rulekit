@@ -13,7 +13,7 @@ rules:
   consumes: [every, recipient, gets, good]
   emits:
   - {fact: batch_evidence, kind: periodic-promotion, entity: '{recipient}', measure: '{good}', value: 0, position: '{recipient.span_start}',
-    marker: '{recipient.qualifier}', attribute: '{good.qualifier}'}
+    marker: '{recipient.qualifier}', attribute: '{good.qualifier}', verb: '{gets}', acquisition: '{every}'}
   disambiguates: [every, recipient, gets, good]
 - id: arithmetic/seller-periodic-complimentary-item
   independent_clause: true
@@ -35,7 +35,7 @@ rules:
   emits:
   - {fact: batch_evidence, kind: promotion-seller, entity: '{who}', measure: '', value: 0, position: '{site.span_start}', container: '{site}'}
   - {fact: batch_evidence, kind: periodic-promotion, entity: '{recipient}', measure: '{good}', value: 0, position: '{recipient.span_start}',
-    marker: '{recipient.qualifier}', attribute: '{good.qualifier}'}
+    marker: '{recipient.qualifier}', attribute: '{good.qualifier}', verb: '{gets}', acquisition: '{every}'}
   disambiguates: [own, goods, site, every, recipient, gets, good]
 - id: arithmetic/promotion-business-ownership
   independent_clause: true

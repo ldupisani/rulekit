@@ -67,6 +67,69 @@ shares the checked-in packs and read-only generation fixtures for its session.
 Tests that edit data use temporary projects or explicit pack copies.
 Set `RULEKIT_TEST_CACHE=0` to exercise the loaders without their test caches.
 
+## Premise and ask coverage
+
+The curated [coverage contract](../projects/curated/ask-coverage.yaml) assigns
+each compiled premise ID one role. A direct assertion can supply a value,
+participant or attribute. A relation states a difference, rate, proportion or
+policy. A frame supplies context such as a place. A dependent clause requires
+an antecedent or operand. A guard protects a decline. The role describes the
+premise's main contribution. A sentence can have several question targets.
+
+Keep examples synthetic. For each supported target record the winning ask,
+premise, question and expected value. Include variations that change a value
+or referent, paraphrase the question, add a competing event or remove an
+antecedent. A null expected value requires a decline. A dependent target
+must include a missing-context control. An explicit amount never establishes
+a related total, outcome or remainder by itself.
+
+The runner checks the ordinary reader and winning ask. By default it also
+requires a fact from the named premise. Use `evidence: proof` when the
+answer cites that fact, or `evidence: match` when the rule establishes a
+frame and a separate reader records the observation. A passing case covers
+only its declared target. `unverified` records the remaining inventory and
+makes no claim about whether a question would work. Guard rules have no
+positive targets and go through the existing safety-boundary generation tests.
+
+### Certifying a question target
+
+Classify the **question** independently of the premise role. Use
+`verification: recall` for retrieval of an asserted value, relation or
+participant. An antecedent may still be needed to identify it. Use
+`verification: projection` for a computed, synthesized or inferred answer.
+List the IDs of any defeasible answer assumptions in `assumptions`. A
+recall cannot rely on one. Preserve the full ordered records for a series
+or witness list. Unclassified examples retain their existing checks.
+
+For each classified positive, require a retained fact from the named reader
+outside any question assumption. Replay the same text with only that reader
+removed. A decline or a different value is necessary. If another reader
+recovers the same answer, record the overlap and look for a discriminating
+example. Each alias in a shared scenario gets its own removal test.
+
+Review the actual operands too. Removing a rule may disturb an unrelated
+reference or accounting check. Verify that the story entails the expected
+answer under the declared assumptions and that the named rule supplies a
+necessary operand. Probe changes to the participant, event, date, place or
+unit separately. A total does not certify retrieval of an individual event.
+For competing asks, compare eligible alternatives on the same reading. A
+lower-ranked answer that drops a restriction or accepts contradictory
+evidence is a reason to preserve the decline.
+
+The [overlap controls](../tests/test_stated_observation_scope.py) exercise
+two ways a working question can remain unverified for a particular reader.
+The repeated-predicate comparisons, owned color inventory and work span
+have alternative readings that recover the answer after removal. The paired
+cohort and removal examples use separate clause readers, and the area
+comparison uses the reader for explicit squared units. Keep the competing
+readings available. Certify the original reader only when a distinct
+question demonstrates its contribution.
+
+Run `uv run rulekit --project projects/curated lint` for missing, stale or
+duplicate declarations and `uv run pytest tests/test_premise_ask_coverage.py`
+to replay the examples. The contract is authoring data and never participates
+in choosing an answer.
+
 ## Reviewing literals
 
 Use `lit` sparingly. For each literal in a new or changed rule, identify the

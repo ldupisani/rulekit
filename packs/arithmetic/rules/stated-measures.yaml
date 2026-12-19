@@ -1,0 +1,66 @@
+format: rulekit/rules@1
+# Ask for one explicit measurement of an event or state. Keep the complete
+# partitive and predicate together. The unit alone cannot identify a resource.
+templates:
+  stated-measure:
+    parameters:
+      unit: resource_measure_unit
+      substance: material_resource
+      actor: [{slot: actor, type: entity, common_noun_cat: intentional_agent, referential: true}]
+      predicate: stock_sourcing_verb
+      destination: []
+      samples: {actor: person, unit: volume_measure, substance: volume_partitive_substance, predicate: allocation_receipt_verb}
+    rule:
+      match:
+        question:
+          - {lit: how}
+          - {lit: many}
+          - {slot: unit, cat: {parameter: unit}, number: plural, uncounted: true, bare: true}
+          - {slot: part, cat: partitive}
+          - {slot: substance, cat: {parameter: substance}, uncounted: true, bare: true}
+          - {slot: aux, type: auxiliary}
+          - {parameter: actor}
+          - {slot: predicate, cat: {parameter: predicate}, bare_form: true}
+          - {parameter: destination}
+          - {lit: '?', consume_skipped: true}
+      generation: {slot_categories: {parameter: samples}}
+      where:
+        - number_compatible: [actor, aux]
+      satisfies: {predicate: [subject]}
+      resolves:
+        consumer: stated-measure
+        actor: '{actor}'
+        predicate: '{predicate}'
+        material: '{substance}'
+        unit: '{unit}'
+ask_variants:
+  - id: ask/stated-acquired-measure
+    template: stated-measure
+  - id: ask/stated-used-measure
+    template: stated-measure
+    arguments:
+      actor: [{slot: actor, type: entity, common_noun_cat: resource_user, referential: true}]
+      predicate: resource_usage_verb
+      samples: {actor: person, unit: volume_measure, substance: volume_partitive_substance}
+  - id: ask/stated-content-measure
+    template: stated-measure
+    arguments:
+      unit: volume_measure
+      samples: {substance: volume_partitive_substance}
+      predicate: container_content_state_verb
+      actor: [{slot: actor, cat: volumetric_container, number: singular, uncounted: true, referential: true}]
+  - id: ask/stated-added-measure
+    template: stated-measure
+    arguments:
+      unit: volume_measure
+      samples: {substance: volume_partitive_substance}
+      predicate: content_addition_verb
+      destination:
+        - {slot: entry, cat: measurement_container_entry_preposition}
+        - {slot: destination, cat: volumetric_container, number: singular, uncounted: true, referential: true}
+  - id: ask/stated-component-requirement
+    template: stated-measure
+    arguments:
+      unit: component_measure
+      samples: {unit: mass_unit, substance: food_material}
+      predicate: direct_quantity_goal_predicate

@@ -1,0 +1,90 @@
+format: rulekit/rules@1
+asks:
+  - id: ask/stated-transfer-recipient-count
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: people, cat: animate, number: plural, uncounted: true, bare: true}
+        - {slot: aux, cat: do_support_auxiliary}
+        - {slot: who, type: name}
+        - {slot: action, cat: unit_recipient_transfer_verb, bare_form: true}
+        - {slot: item, cat: transferable_quantity_object, number: plural, uncounted: true, bare: true}
+        - {slot: goal, cat: locative_goal_preposition}
+        - {slot: prep, cat: temporal_in_point_preposition}
+        - {slot: period, cat: named_month}
+        - {lit: '?', consume_skipped: true}
+    where:
+      - number_compatible: [who, aux]
+      - attribute_compatible: {attribute: prep, noun: period}
+      - verb_roles_compatible:
+          verb: action
+          roles: {actor: [who], theme: [item], recipient: [people]}
+          allow_proper_name: [who]
+    satisfies: {goal: [object]}
+    resolves: {consumer: stated-recipients, entity: '{who}', item: '{item}', verb: '{action}', people: '{people}', period: '{period}'}
+
+  - id: ask/stated-goal
+    match:
+      question:
+        - {lit: how}
+        - {lit: many}
+        - {slot: item, type: plural, bare: true}
+        - {slot: aux, type: auxiliary}
+        - {slot: actor, type: name}
+        - {slot: goal, cat: direct_quantity_goal_predicate, bare_form: true}
+        - {lit: '?', consume_skipped: true}
+    where: [{number_compatible: [actor, aux]}]
+    resolves:
+      consumer: stated-goal
+      entity: '{actor}'
+      measure: '{item}'
+      verb: '{goal}'
+  - id: ask/stated-intention
+    match:
+      question:
+        - {lit: how}
+        - {lit: many}
+        - {slot: item, type: plural, bare: true}
+        - {slot: aux, type: auxiliary}
+        - {slot: actor, type: name}
+        - {slot: goal, cat: finite_infinitival_goal_predicate, bare_form: true}
+        - {slot: marker, cat: infinitival_marker}
+        - {slot: action, cat: infinitival_goal_action, bare_form: true}
+        - {lit: '?', consume_skipped: true}
+    where: [{number_compatible: [actor, aux]}]
+    resolves:
+      consumer: stated-goal
+      entity: '{actor}'
+      measure: '{item}'
+      verb: '{goal}'
+      action: '{action}'
+    satisfies: {marker: [object], action: [subject], goal: [subject]}
+    generation: {slot_categories: {item: purchase_item, action: purchase}}
+  - id: ask/stated-budget
+    match:
+      question:
+        - {lit: what}
+        - {slot: be, cat: singular_copula}
+        - {slot: owner, type: name}
+        - {slot: poss, cat: possessive_clitic}
+        - {slot: account, cat: resource_budget_noun, uncounted: true}
+        - {lit: '?', consume_skipped: true}
+    satisfies: {be: [subject], poss: [owner, owned]}
+    disambiguates: [account]
+    resolves:
+      consumer: stated-budget
+      entity: '{owner}'
+      account: '{account}'
+      qualifier: '{account.qualifier}'
+  - id: ask/stated-discount-percentage
+    match:
+      question:
+        - {lit: what}
+        - {slot: reduction, cat: price_discount_noun, number: singular, qualified: true, qualifier_cat: percent_word, uncounted: true}
+        - {slot: aux, type: auxiliary}
+        - {slot: actor, type: name}
+        - {slot: action, cat: benefit_receipt_verb, bare_form: true}
+        - {lit: '?', consume_skipped: true}
+    where: [{number_compatible: [actor, aux]}]
+    resolves: {consumer: stated-discount, entity: '{actor}', verb: '{action}'}

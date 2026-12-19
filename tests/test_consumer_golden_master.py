@@ -345,6 +345,11 @@ GOLDEN = [
      'rate-span-inverse', 'decline', None, "0 rates known for 'nora'/'cookie' — the inverse span"),
     ('gsm8k', 'How many apples are in the bowl?',
      'single-entity', 'decline', None, "no quantity known for 'bowl' of 'apple' (ask ask/how"),
+    ('curated', 'Mira has 7 cards. How many cards does Mira have in her box?',
+     'single-entity', 'decline', None, "no count links this holder to the requested place"),
+    ("curated", "Mira sold stickers to 31 students in March, and then she sold one fourth as many stickers in April. "
+     "How many stickers did Mira sell altogether in March and April?",
+     'event-period-total', 'decline', None, "the assumed transfer does not yield whole item count"),
     ('gsm8k', 'How many apples did Carla eat?',
      'single-entity', 'decline', None, "no 'eat' events known for 'carla'/'apple'"),
     ('gsm8k', 'How many apples did Sam eat?',
@@ -1019,9 +1024,9 @@ def test_no_extracted_consumer_silently_loses_the_time_filter():
     from rulekit.kernel.consumers import CONSUMERS, TIME_SCOPED
 
     src = (ROOT / "src" / "rulekit" / "kernel" / "answer.py").read_text().split("\n")
-    origo = next(i for i, l in enumerate(src) if "THE TEMPORAL ORIGO" in l)
-    phase1 = next(i for i, l in enumerate(src) if "Phase 1: consumers that lived ABOVE" in l)
-    phase2 = next(i for i, l in enumerate(src) if "Phase 2: consumers that lived BELOW" in l)
+    origo = next(i for i, line in enumerate(src) if "THE TEMPORAL ORIGO" in line)
+    phase1 = next(i for i, line in enumerate(src) if "Phase 1: consumers that lived ABOVE" in line)
+    phase2 = next(i for i, line in enumerate(src) if "Phase 2: consumers that lived BELOW" in line)
 
     assert phase1 < origo < phase2, (
         "the two dispatch points must straddle the origo, or the flag means nothing"

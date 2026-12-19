@@ -667,8 +667,8 @@ class MatchToken(StrictModel):
     # structural distinction. Multiword scalars such as "twenty three" remain
     # valid because this checks the unit's sense, not its original word count.
     standalone: bool = False
-    # OPT-IN: a scalar number must be integral. Calendar-year coordinates are
-    # the first consumer; range or era policy remains independently authored.
+    # An explicit scalar or a counted noun can require a whole number.
+    # Range and grammatical number remain independent constraints.
     integer: bool = False
     # OPT-IN: a scalar number must be written as a declared number word rather
     # than digits (for example pro-form "the previous one", never "the previous 1").
@@ -763,6 +763,9 @@ class MatchToken(StrictModel):
     # category. Use it when a construction cannot preserve the distinction.
     # The restriction follows resolved pronouns and excludes instance labels.
     bare: bool = False
+    # Require an explicit instance label ("day three"), distinct from
+    # a preposed attributive ordinal ("the third day").
+    labeled: bool = False
     # A class-level noun may carry an attribute modifier, but no owner or
     # instance label. Use when emitted facts preserve the class rather than
     # the identity of one possessed/labeled object.
@@ -1024,8 +1027,8 @@ class MatchToken(StrictModel):
             raise ValueError(
                 "`standalone` only qualifies a `type: number` slot"
             )
-        if self.integer and self.type != "number":
-            raise ValueError("`integer` only qualifies a `type: number` slot")
+        if self.integer and self.type not in {"number", "counted"} and not self.counted:
+            raise ValueError("`integer` only qualifies number or counted slots")
         if self.word_form and self.type != "number":
             raise ValueError("`word_form` only qualifies a `type: number` slot")
         if (
@@ -1846,6 +1849,10 @@ class AttributionSlots(StrictModel):
 
     predicate: str
     actor: str | None = None
+    recipient: str | None = None
+    site: tuple[str, str] | None = None
+    recipient_count: str | None = None
+    period: str | None = None
     subject: str | None = None
     reason: tuple[str, str] | None = None
     elapsed_time: str | None = None
@@ -2105,8 +2112,11 @@ class PatternRule(StrictModel):
                 raise ValueError("elapsed_anchors require timing attribution")
             if self.phase != "read" or "sentence" not in self.match or emission.options_from:
                 raise ValueError("attribution requires a sentence event emission")
-            slots = (roles.predicate, roles.actor, roles.subject, roles.reason_tail, roles.reason_actor,
-                     roles.reason_predicate, *(roles.reason or ()), *roles.reason_entities)
+            slots = (roles.predicate, roles.actor, roles.recipient, roles.subject, roles.reason_tail, roles.reason_actor,
+                     roles.reason_predicate, *(roles.reason or ()), *roles.reason_entities,
+                     roles.period, roles.recipient_count, *(roles.site or ()))
+            if roles.recipient_count and not roles.recipient:
+                raise ValueError("a counted recipient needs a recipient role")
             if any(name is not None and (name not in declared or declared[name].span) for name in slots):
                 raise ValueError("attribution must name declared single-unit slots")
             if (roles.reason_tail or roles.reason_actor or roles.reason_predicate or roles.reason_entities) and not roles.reason:
@@ -2362,7 +2372,7 @@ class AskRule(StrictModel):
         if self.alternate_forms:
             self.question_forms()  # Apply the ordinary question validation to every form.
         for predicate in self.generation.where:
-            slots = predicate.number_compatible or predicate.same_lemma
+            slots = predicate.number_compatible or predicate.same_lemma or predicate.distinct
             if category := predicate.bound_requires_category:
                 slots = [category.bound, category.slot]
             if frame := predicate.verb_roles_compatible:

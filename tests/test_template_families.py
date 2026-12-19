@@ -78,7 +78,14 @@ def test_measurement_templates_preserve_operation_and_context_boundaries(rules, 
     direct = rules["measured-content-resulting-total"]
     preposed = rules["measured-content-resulting-total-preposed-goal"]
     gapped = rules["measured-content-resulting-total-gapped"]
-    assert direct.emits == preposed.emits == gapped.emits
+    assert direct.emits == preposed.emits
+    # The gapped form has the same measurement but no locally named actor.
+    explicit, = direct.emits
+    inherited, = gapped.emits
+    assert explicit.attribution.actor == "actor"
+    assert inherited == explicit.model_copy(update={
+        "attribution": explicit.attribution.model_copy(update={"actor": None}),
+    })
     assert direct.where == preposed.where
     assert gapped.generation == "reader-only"
     guard, = gapped.where

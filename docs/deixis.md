@@ -180,6 +180,25 @@ resolve *then* or *there*. A tie stays unresolved. A relative-day comparison
 requires declared offsets on both sides. Weekday and month labels alone
 cannot establish an interval.
 
+A relative period keeps its unit and offset. *Last week* and *the previous
+week* can identify the same period. Yesterday alone does not establish
+membership in that week. A question about last week's stated count and a
+question about today's multiple select different occurrences, even when the
+two counts share a sentence.
+
+A question that adds a place needs support for that attachment. Ownership
+of the items does not place them in the owner's jar. A comparison can extend
+a single situated count when the predicate and measure agree, including
+members of a declared closed category. A competing location blocks this
+shortcut. A place attached to a purpose (such as *to share at the park*)
+only supports a question that preserves that purpose.
+
+When a transfer states how many people received something, the recipient
+count belongs to the recipient group. A projection from that group to an
+item count carries the `one-item-per-recipient` assumption, including when
+a later period depends on the initial transfer. The Designer shows the
+group separately from the inferred counts.
+
 [Reference questions](../src/rulekit/kernel/consumers/event_reference.py)
 can select a person, place or time directly. An arrival can establish presence
 on its stated day. Continuing presence on a later day needs independent

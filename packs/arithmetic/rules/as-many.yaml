@@ -40,6 +40,7 @@ templates:
         guards:
           - bound_requires_category: {bound: standard_tail_verb, slot: standard_tail_verb, cat: quantity_comparison_verb}
           - same_category_membership: {slots: [verb, standard_tail_verb], cat: present_possession_state, same_lemma_outside: true}
+          - same_category_membership: {slots: [verb, standard_tail_verb], cat: past_tense_clause_verb}
           - number_compatible: [std, standard_tail_verb]
           - slot_not_category: {slot: standard_tail_verb, cat: non_quantity_object_verb}
           - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}

@@ -747,14 +747,11 @@ class Goal(Fact):
     Surface constructions include direct requirements, infinitival intentions,
     and resource-building activities linked to a priced purpose. They normalize
     here because arithmetic needs the target, not a vocabulary-specific fact
-    class. USE-GATED for value accounting, like Rate/Price:
-    a goal that merely EXISTS has not been read — only the deficit consumer
-    actually subtracting a holding from it counts as use (a wanted purchase
-    is not a purchase, the increment-14 kirsty lesson generalized to
-    goal predicates). `verb` retains the surface predicate for traceability;
-    consumers deliberately do not use it to distinguish otherwise-compatible
-    goals. The target action verb ('collect') is not captured here — the goal
-    is the quantity, not the activity."""
+    class. A goal can supply the target of a deficit calculation or
+    directly answer a question about that target. It cannot establish a
+    purchase, a holding or a completed activity.
+    The matrix verb identifies the kind of goal. Provenance can separately
+    name the intended action without asserting its completion."""
 
     entity: str
     measure: str

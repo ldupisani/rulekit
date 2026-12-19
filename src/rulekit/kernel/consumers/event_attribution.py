@@ -39,6 +39,7 @@ def consume(ctx):
 
     requested = ctx.query_reference("subject")
     requested_actor = ctx.query_reference("actor")
+    requested_recipient = ctx.query_reference("recipient")
     occurrences = {}
     holder = ctx.query.get("holder")
     destination = ctx.reg.word_in_category(ctx.query.get("holder_marker", ""),
@@ -48,8 +49,17 @@ def consume(ctx):
         if attribution is None or fact.provenance.assumption:
             continue
         predicate = ctx.query.get("predicate")
-        if predicate and attribution.predicate != predicate:
+        if requested_recipient and (not attribution.recipient or not constrains(
+                requested_recipient, attribution.recipient)):
             continue
+        if predicate and attribution.predicate != predicate:
+            # Only a transfer's receipt projection licenses the recipient as
+            # the subject of the inverse predicate. Keep its own source span.
+            if not (ctx.query["role"] == "actor" and isinstance(fact, Quantity)
+                    and attribution.event_kind == "recipient-transfer"
+                    and predicate == fact.verb and attribution.recipient
+                    and fact.entity == attribution.recipient.head):
+                continue
         if holder and getattr(fact, "container", None) != holder:
             continue
         if destination and getattr(fact, "operation", None) != "add_quantity":
@@ -70,14 +80,15 @@ def consume(ctx):
     reading = next(r for r in ctx.premises if r.sentence_index == sentence)
     role = ctx.query["role"]
     if role == "actor":
-        actor = attribution.actor
+        inverse = bool(ctx.query.get("predicate") and ctx.query["predicate"] != attribution.predicate)
+        actor = attribution.recipient if inverse else attribution.actor
+        span = attribution.recipient_span if inverse else attribution.actor_span
         actor_class = ctx.query.get("actor_class")
         if (
-            actor is None or not actor.resolved or attribution.actor_span is None
+            actor is None or not actor.resolved or span is None
             or actor_class and not ctx.reg.category_term_contains(actor_class, actor.head)
         ):
             return decline("the effect needs an explicitly identified actor of the requested type")
-        span = attribution.actor_span
     else:
         span = attribution.reason_span
         if span is None or attribution.reason_actor is not None and not attribution.reason_actor.resolved:
@@ -85,7 +96,8 @@ def consume(ctx):
     value = _source_phrase(reading, span)
     if not value:
         return decline("the supporting phrase is missing")
-    query = SemanticNode("event-attribution", (("role", role), ("predicate", attribution.predicate)))
+    predicate = ctx.query.get("predicate") or attribution.predicate
+    query = SemanticNode("event-attribution", (("role", role), ("predicate", predicate)))
     conclusion = SemanticNode("stated-attribution", (("value", value),))
     detail = f"The {role} is stated with the effect in sentence {sentence + 1}."
     return Answer("text", value, detail, AnswerProof(query, (ProofStep(

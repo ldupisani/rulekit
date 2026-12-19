@@ -27,7 +27,7 @@ from .candidate import (
     AskScenarioMode,
 )
 from .constraints import _reference_form_allowed
-from .fillers import _generation_predicates
+from .fillers import _expected_indefinite_article, _generation_predicates
 from .reviews import (
     ask_review_consumer_counts,
     ask_review_surface_counts,
@@ -47,7 +47,6 @@ from .sample import (
     _load_fixtures,
     _measure_holder_assignment_compatible,
     _selectional_assignment_compatible,
-    _token_nodes,
     generate_candidate,
     list_rule_availability,
 )
@@ -807,6 +806,14 @@ def _realize_ask(
                     filler = replace(filler, surface=f"{filler.qualifier} {filler.value:g} {noun}")
             if token.slot is not None:
                 chosen[token.slot] = filler
+            # A literal article alternation depends on the following
+            # surface, including pronunciation exceptions in the pack.
+            if token_no and isinstance(options := tokens[token_no - 1].lit, list) and all(
+                project.registry.word_in_category(word, "indefinite_article") for word in options
+            ):
+                article = _expected_indefinite_article(filler, project.registry)
+                if article in options:
+                    surfaces[-1] = article
             surfaces.append(filler.surface)
             previous_filler = filler
 

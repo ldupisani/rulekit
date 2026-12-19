@@ -194,6 +194,17 @@ rules:
       - slot_not_category: {slot: when, cat: future_day_marker}
 
 asks:
+  - id: ask/subject-role-location
+    match:
+      question:
+        - {lit: where, at_start: true}
+        - {slot: aux, cat: singular_auxiliary}
+        - {slot: actor, type: name}
+        - {slot: act, cat: subject_role_predicate, bare_form: true}
+        - {lit: '?', consume_skipped: true}
+    satisfies: {act: [subject]}
+    resolves: {consumer: stated-context, role: location, field: place, entity: '{actor}', verb: '{act}'}
+
   # Finite-domain temporal location selection. `them` must already denote one
   # conservative prior named-subject group; the ask never enumerates every
   # name or fact holder on its own. Day-grained time deliberately excludes

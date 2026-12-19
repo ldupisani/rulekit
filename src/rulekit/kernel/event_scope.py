@@ -1,13 +1,16 @@
 """Select the occurrences of an activity that a quantity question actually names."""
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, replace
 
 from . import deixis
 from .event_evidence import EventEvidence, quantity_events
 from .facts import FactStore
 from .learn import _bound, _lemma
-from .model import Quantity
+from .model import Quantity, Relation
+from .reference_identity import ReferenceIdentity, reference_from_unit, resolve_reference
+from .reporting_periods import ReportingPeriod, period_annotation, reporting_period
 
 
 @dataclass(frozen=True)
@@ -35,15 +38,37 @@ class Restriction:
     relation: str
     key: str
     marker: str = ""
+    participant: ReferenceIdentity | None = None
+    site: ReferenceIdentity | None = None
+    period: ReportingPeriod | None = None
 
     def test(self, row: EventEvidence, reg) -> bool | None:
+        if self.dimension == deixis.PERSON:
+            event = row.quantity.provenance.attribution
+            if not event or event.predicate != row.quantity.verb or not event.recipient:
+                return None
+            if not event.recipient.resolved:
+                return None
+            return event.recipient == self.participant
         if self.dimension == deixis.PLACE:
+            event = row.quantity.provenance.attribution
+            if event and event.site:
+                if (event.predicate != row.quantity.verb or self.relation != "spatial-location"
+                        or not event.site.resolved):
+                    return None
+                if event.site.head != self.key:
+                    return False
+                if self.marker and self.marker != event.site_preposition:
+                    return None
+                return event.site == self.site
             sites = {(r.prep, r.obj) for r in row.relations
                      if r.role == self.relation and r.polarity and not r.indef_obj}
             if len(sites) != 1:
                 return None
             prep, obj = next(iter(sites))
             if self.marker and prep != self.marker:
+                return None
+            if self.site and self.site.described and obj == self.site.head:
                 return None
             return obj == self.key
         if len(row.moments) != 1:
@@ -54,6 +79,22 @@ class Restriction:
             # A named weekday may be today or fall in a named month.
             if moment == self.key:
                 return True
+            event = row.quantity.provenance.attribution
+            if event and event.period:
+                observed = reporting_period(event.period, reg)
+                requested = self.period or reporting_period(ReferenceIdentity(self.key), reg)
+                if not observed or not requested:
+                    return None
+                if observed.unit == requested.unit:
+                    return observed == requested
+                # A current day cannot be in a previous week or month.
+                # Other cross-grain comparisons require calendar evidence.
+                if ((observed.offset == 0 and reg.word_in_category(moment, "day_deictic_marker")
+                     and requested.offset != 0)
+                        or (requested.offset == 0 and reg.word_in_category(self.key, "day_deictic_marker")
+                            and observed.offset != 0)):
+                    return False
+                return None
             if any(reg.word_in_category(moment, category) != reg.word_in_category(self.key, category)
                    for category in ("named_month", "named_weekday", "day_deictic_marker")):
                 return None
@@ -69,33 +110,183 @@ class Restriction:
         return None
 
 
-def _restrictions(question, match, reg, verb):
-    """Read adjuncts outside the ask's operands using the same PP frames as learning."""
+def _operands(match):
     taken = set(match.consumed)
     for slot in match.slots.values():
         taken.update(u.uid for u in (slot if isinstance(slot, tuple) else (slot,)))
+    return taken
+
+
+def _relative_period(unit, reg):
+    return (unit.sense() == "noun"
+            and reg.word_in_category(_lemma(unit), "duration_measure")
+            and reg.word_in_category(unit.features.get("qualifier") or "", "relative_period_attribute"))
+
+
+def _object_index(units, i):
+    j = i + 1
+    if j + 1 < len(units) and (units[j].sense() == "article"
+                               or units[j + 1].features.get("owner_ref_uid") == units[j].uid):
+        j += 1
+    return j
+
+
+def _event_query(query, reg):
+    verb = query.get("verb")
+    return (query.get("consumer") in {"single-entity", "single-entity-elided-measure"}
+            and verb and not query.get("evidence_temporal_perspective")
+            and not any(reg.word_in_category(verb, c) for c in ("copula", "state", "possession_state")))
+
+
+def _place_frame(units, i, reg):
+    """Keep an infinitive's site distinct from the main predicate's site."""
+    obj = units[_object_index(units, i)]
+    governor = _bound(units[i], "anchor")
+    purpose = (i >= 2 and units[i-1].sense() == "verb"
+               and reg.word_in_category(_lemma(units[i-2]), "infinitival_marker"))
+    return (_lemma(units[i]), reference_from_unit(obj),
+            _lemma(governor) if purpose and governor is units[i-1] else "")
+
+
+def shared_place(query, question, index, premises, store, reg, log):
+    """A single situated count may anchor a chain of comparisons.
+
+    A place mentioned elsewhere in the document cannot license an aggregate.
+    Require the same predicate, attachment and referent, and a single base
+    observation. Every other count must be relative to that observation.
+    """
+    measure = query.get("measure")
+    if not measure or query.get("consumer") not in {"single-entity", "combined"}:
+        return False
+    rows = list(store.by_kind(Quantity))
+    relations = list(store.by_kind(Relation))
+    if not rows or len(rows) != len(relations) + 1:
+        return False
+    # A sentence may state an independent count alongside a comparison.
+    # Only a result actually derived by the comparison inherits the site.
+    comparisons = Counter(r.provenance.sentence for r in relations)
+    roots = [r for r in rows if r.provenance.sentence not in comparisons]
+    derived = Counter(r.provenance.sentence for r in rows
+                      if r.provenance.source == "synth/relation")
+    if len(roots) != 1 or derived != comparisons:
+        return False
+    root = roots[0]
+    # Use only closed superordinates. The ordinary total consumer still
+    # has to prove that the members can be combined without double counting.
+    measures = {measure}
+    if measure in reg.superordinate_categories:
+        measures.update(reg.category_members.get(measure, ()))
+    if (not root.entity_ref.resolved or any(r.provenance.assumption for r in rows)
+            or any(not r.measure or r.measure.partition("[")[0] not in measures or r.verb != root.verb
+                   for r in (*rows, *relations))
+            or not any(u.sense() == "verb" and _lemma(u) == root.verb for u in question.units)):
+        return False
+    prep, site, purpose = _place_frame(question.units, index, reg)
+    if not site.resolved or "spatial-location" not in reg.matching_adposition_roles(
+            prep, site.head, purpose or root.verb):
+        return False
+    sites = []
+    for sentence in premises:
+        if sentence.sentence_index != root.provenance.sentence and sentence.sentence_index not in comparisons:
+            continue
+        units = sentence.units
+        for i, u in enumerate(units[:-1]):
+            if u.sense() != "preposition" or not reg.word_in_category(_lemma(u), "spatial_preposition"):
+                continue
+            obj = units[_object_index(units, i)]
+            if obj.sense() != "noun" or not any(reg.word_in_category(_lemma(obj), c)
+                                                 for c in ("quantity_location", "spatial_reference_noun")):
+                continue
+            if sentence.sentence_index != root.provenance.sentence:
+                return False
+            marker, ref, subverb = _place_frame(units, i, reg)
+            if marker != prep or subverb != purpose or not ref.resolved:
+                return False
+            # The PP must modify this count, its predicate, or its
+            # infinitival purpose. Do not propagate across another clause.
+            anchor = _bound(u, "anchor")
+            if purpose:
+                anchor = _bound(units[i-2], "anchor")
+            if not anchor or not (_lemma(anchor) == root.measure.partition("[")[0]
+                                  and anchor.features.get("value") == root.value
+                                  or anchor.sense() == "verb" and _lemma(anchor) == root.verb):
+                return False
+            sites.append(deixis.Referent(deixis.PLACE, ref.binding_key(), payload=ref,
+                                         sentence=sentence.sentence_index))
+    winner = deixis.resolve(sites, deixis.Origo(sentence=question.sentence_index),
+                            filters=[lambda r, _: r.payload == site], dimension=deixis.PLACE,
+                            journal=log.journal, source="ask/shared-place")
+    return len(sites) == 1 and winner is not None
+
+
+def unsupported_adjunct(query, question, match, premises, store, reg, log):
+    """Prefix asks cannot silently discard a place or reporting period.
+
+    Predicate-bound event queries select their occurrences below. Other
+    consumers must claim these constraints in their own grammar.
+    """
+    if _event_query(query, reg):
+        return False
+    taken = _operands(match)
+    units = question.units
+    for i, u in enumerate(units):
+        if u.uid in taken:
+            continue
+        if _relative_period(u, reg):
+            return True
+        if u.sense() != "preposition" or not reg.word_in_category(_lemma(u), "spatial_preposition"):
+            continue
+        j = _object_index(units, i)
+        if j >= len(units) or units[j].uid in taken:
+            continue
+        obj = units[j]
+        if obj.sense() in {"noun", "name"} and "value" not in obj.features and any(
+            reg.word_in_category(_lemma(obj), cat) for cat in ("quantity_location", "spatial_reference_noun")
+        ):
+            if not shared_place(query, question, i, premises, store, reg, log):
+                return True
+    return False
+
+
+def _restrictions(question, match, reg, verb):
+    """Read adjuncts outside the ask's operands using the same PP frames as learning."""
+    taken = _operands(match)
     units = question.units
     used = set()
     restrictions = []
+    recipient = match.slots.get("recipient")
+    if recipient is not None:
+        ref = reference_from_unit(recipient)
+        restrictions.append(Restriction(deixis.PERSON, "recipient", ref.head, participant=ref))
     for i, u in enumerate(units):
         if u.uid in taken or u.uid in used:
             continue
         word = _lemma(u)
-        if reg.word_in_category(word, "event_time_anaphor"):
+        if _relative_period(u, reg):
+            ref = reference_from_unit(u)
+            period = reporting_period(ref, reg)
+            if period is None:
+                return None
+            restrictions.append(Restriction(deixis.TIME, "temporal-point", period_annotation(ref),
+                                            period=period))
+        elif reg.word_in_category(word, "event_time_anaphor"):
             restrictions.append(Restriction(deixis.TIME, "temporal-point", ""))
         elif reg.word_in_category(word, "event_place_anaphor"):
             restrictions.append(Restriction(deixis.PLACE, "spatial-location", ""))
         elif u.sense() == "time" and word in reg.temporal_offsets:
             restrictions.append(Restriction(deixis.TIME, "temporal-point", word))
         elif u.sense() == "preposition" and i + 1 < len(units):
+            if reg.word_in_category(verb, "transfer_out") and reg.word_in_category(
+                word, "locative_goal_preposition"
+            ):
+                # An unread destination cannot license an unrestricted transfer total.
+                return None
             # An adjunct of an embedded predicate describes that predicate.
             # A place inside a purpose clause need not be the action site.
             governor = _bound(u, "anchor")
             if governor and governor.sense() == "verb" and governor.uid not in taken:
                 continue
-            j = i + 1
-            if units[j].sense() == "article" and j + 1 < len(units):
-                j += 1
+            j = _object_index(units, i)
             obj = units[j]
             key = _lemma(obj)
             if obj.uid in taken or "value" in obj.features:
@@ -118,9 +309,14 @@ def _restrictions(question, match, reg, verb):
                     spatial or reg.word_in_category(key, "quantity_location")
                     or reg.word_in_category(key, "spatial_reference_noun")
                 ):
-                    if len(spatial) != 1 or obj.features.get("qualifier") or obj.features.get("owner"):
+                    if len(spatial) != 1:
                         return None
-                    restrictions.append(Restriction(deixis.PLACE, spatial[0], key, word))
+                    restrictions.append(Restriction(deixis.PLACE, spatial[0], key, word,
+                                                    site=reference_from_unit(obj)))
+                elif reg.word_in_category(verb, "transfer_out") and (
+                    obj.sense() == "name" or reg.word_in_category(key, "allocation_recipient")
+                ):
+                    return None
                 else:
                     continue
             else:
@@ -137,14 +333,48 @@ def _restrictions(question, match, reg, verb):
 
 def _bind(restriction, rows, question, log):
     dim = restriction.dimension
+    if dim == deixis.PLACE:
+        sites = {}
+        for row in rows:
+            for ref in sorted(row.place_references(restriction.relation), key=lambda r: r.head):
+                sites.setdefault(ref, deixis.Referent(
+                    dim, ref.binding_key(), payload=ref, sentence=row.quantity.provenance.sentence))
+        identity = resolve_reference(restriction.site, sites) if restriction.site else None
+        winner = deixis.resolve(
+            list(sites.values()), deixis.Origo(sentence=question.sentence_index),
+            filters=[lambda c, _: c.payload == identity] if restriction.site else [],
+            dimension=dim, journal=log.journal, source=f"ask/reference-{dim}",
+        )
+        return replace(restriction, site=winner.payload, key=winner.payload.head) if winner else None
+    if restriction.participant is not None:
+        # Keep the actual participants and their source sentences in the
+        # deictic field, including the alternatives excluded by the reference.
+        people = {}
+        for row in rows:
+            event = row.quantity.provenance.attribution
+            if event and event.recipient and event.predicate == row.quantity.verb:
+                ref = event.recipient
+                people.setdefault(ref, deixis.Referent(
+                    dim, ref.binding_key(), payload=ref, sentence=row.quantity.provenance.sentence,
+                ))
+        identity = resolve_reference(restriction.participant, people)
+
+        def requested_participant(candidate, _origo):
+            return candidate.payload == identity
+
+        winner = deixis.resolve(
+            list(people.values()), deixis.Origo(sentence=question.sentence_index),
+            filters=[requested_participant], dimension=dim, journal=log.journal,
+            source=f"ask/reference-{dim}",
+        )
+        return replace(restriction, participant=winner.payload) if winner else None
     if restriction.key:
         candidates = [deixis.Referent(dim, restriction.key, sentence=question.sentence_index)]
     else:
         # Repetition of one landmark is not a rival interpretation.
         options = {}
         for row in rows:
-            keys = row.moments if dim == deixis.TIME else row.places(restriction.relation)
-            for key in sorted(keys):
+            for key in sorted(row.moments):
                 options.setdefault(key, deixis.Referent(
                     dim, key, sentence=row.quantity.provenance.sentence))
         candidates = list(options.values())
@@ -156,12 +386,9 @@ def _bind(restriction, rows, question, log):
 
 def select_events(query, question, match, premises, store, reg, log):
     """None means ordinary dispatch. A failed selection must never fall back to a total."""
-    if query.get("consumer") not in {"single-entity", "single-entity-elided-measure"}:
+    if not _event_query(query, reg):
         return None
     verb = query.get("verb")
-    if (not verb or query.get("evidence_temporal_perspective")
-            or any(reg.word_in_category(verb, c) for c in ("copula", "state", "possession_state"))):
-        return None
     restrictions = _restrictions(question, match, reg, verb)
     if restrictions is None:
         return EventScope((), "the event restriction has no unique supported relation")
@@ -177,7 +404,7 @@ def select_events(query, question, match, premises, store, reg, log):
         return EventScope((), "multiple references compete within one dimension")
     bound = [_bind(r, rows, question, log) for r in restrictions]
     if None in bound:
-        reason = "a time or place reference has no unique antecedent"
+        reason = "an event restriction has no unique antecedent"
         return EventScope(tuple(Decision(row, "unresolved", reason) for row in rows), reason)
     if not rows or any(r.quantity.is_state or r.quantity.provenance.assumption for r in rows):
         return EventScope((), "the requested activity has no grounded event counts")
@@ -191,7 +418,7 @@ def select_events(query, question, match, premises, store, reg, log):
         decisions.append(Decision(row, outcome, reason))
     failure = ""
     if any(d.outcome == "unresolved" for d in decisions):
-        failure = "an event has no unique evidence for the requested time or place"
+        failure = "an event has no unique evidence for the requested scope"
     elif not any(d.outcome == "included" for d in decisions):
         failure = "no stated event satisfies all the requested restrictions"
     return EventScope(tuple(decisions), failure)

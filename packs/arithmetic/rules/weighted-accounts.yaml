@@ -1237,7 +1237,7 @@ templates:
       emits:
       - fact: batch_evidence
         kind: account-product
-        attribution: {predicate: give, actor: givers, subject: adjustment, reason: [reason, reason], reason_entities: [reason]}
+        attribution: {predicate: give, actor: givers, recipient: recipient, subject: adjustment, reason: [reason, reason], reason_entities: [reason]}
         entity: '{recipient}'
         measure: '{amount}'
         value:

@@ -175,11 +175,19 @@ def test_counted_container_class_does_not_erase_other_measure_rival(registry, ri
 
 
 def test_owned_place_fallback_resolves_the_full_holder(registry):
-    checked("Aven has 7 cards. How many cards does Aven have in his box?", registry, 7)
-    checked("The teacher A has 7 cards. The teacher B has 3 cards. "
+    checked("Aven has 7 cards in his box. How many cards does Aven have in his box?", registry, 7)
+    checked("The teacher A has 7 cards in his box. The teacher B has 3 cards in his box. "
             "How many cards does the teacher A have in his box?", registry, 7)
-    checked("Aven's teacher has 7 cards. Bira's teacher has 3 cards. "
+    checked("Aven's teacher has 7 cards in her box. Bira's teacher has 3 cards in her box. "
             "How many cards does Aven's teacher have in her box?", registry, 7)
+
+
+def test_holder_identity_alone_does_not_establish_a_location(registry):
+    checked("Aven has 7 cards. How many cards does Aven have in his box?", registry, None)
+    checked("The teacher A has 7 cards. The teacher B has 3 cards in his box. "
+            "How many cards does the teacher A have in his box?", registry, None)
+    checked("Aven's teacher has 7 cards. Bira's teacher has 3 cards. "
+            "How many cards does Aven's teacher have in her box?", registry, None)
 
 
 def test_conflicting_labeled_comparison_keeps_both_activated_sides(registry):

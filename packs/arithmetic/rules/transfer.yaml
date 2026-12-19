@@ -38,7 +38,7 @@ templates:
           measure: '{item}'
           value: item
           verb: '{verb}'
-          attribution: &transfer_event {predicate: verb, actor: giver, event_kind: recipient-transfer,
+          attribution: &transfer_event {predicate: verb, actor: giver, subject: item, recipient: recipient, event_kind: recipient-transfer,
             elapsed_time: delay, elapsed_anchors: [transfer-opening, recipient-transfer]}
         - fact: quantity
           entity: '{recipient}'
@@ -64,3 +64,27 @@ variants:
         - {lit: to}
         - {slot: recipient, type: entity, common_noun_cat: allocation_recipient,
             referential: true}
+
+asks:
+  - id: ask/transfer-count-to-recipient
+    generation: {slot_categories: {item: transferable_quantity_object, recipient: person}}
+    match:
+      question:
+        - {lit: how}
+        - {lit: many}
+        - {slot: item, type: plural}
+        - {slot: aux, type: auxiliary}
+        - {slot: giver, type: name}
+        - {slot: verb, cat: transfer_out, bare_form: true}
+        - opt: [{slot: goal, cat: locative_goal_preposition}]
+        - {slot: recipient, type: entity, common_noun_cat: allocation_recipient, referential: true}
+    where:
+      - distinct: [giver, recipient]
+      - number_compatible: [giver, aux]
+    resolves:
+      consumer: single-entity
+      entity: "{giver}"
+      measure: "{item}"
+      measure_qualifier: "{item.qualifier}"
+      verb: "{verb}"
+      recipient: "{recipient}"

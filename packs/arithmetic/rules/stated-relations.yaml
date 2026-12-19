@@ -1,0 +1,159 @@
+format: rulekit/rules@1
+asks:
+  - id: ask/stated-relative-extent
+    match:
+      question:
+        - {lit: what}
+        - {slot: scale, cat: fraction_word}
+        - {slot: part, cat: partitive}
+        - {slot: standard, cat: indexed_material_form, qualified: true, qualifier_cat: holder_ordinal, number: singular, uncounted: true, referential: true}
+        - {slot: cop, cat: singular_copula}
+        - {slot: subject, cat: indexed_material_form, qualified: true, qualifier_cat: holder_ordinal, number: singular, uncounted: true, referential: true}
+        - {lit: '?', consume_skipped: true}
+    where: [{same_lemma: [subject, standard]}, {distinct_measure: [subject, standard]}]
+    satisfies: {cop: [subject]}
+    resolves: {consumer: stated-extent-fraction, entity: '{subject}', standard: '{standard}'}
+
+  - id: ask/stated-marginal-discount
+    match:
+      question:
+        - {lit: what}
+        - {slot: cop, cat: singular_copula}
+        - {slot: discount, cat: price_discount_noun, number: singular, uncounted: true, referential: true}
+        - {lit: on, consume_skipped: true}
+        - {slot: item, cat: purchase_item, number: plural, uncounted: true, qualified: true, qualifier_cat: marginal_unit_attribute, all_qualifiers: true}
+        - {lit: '?', consume_skipped: true}
+    satisfies: {cop: [subject]}
+    resolves: {consumer: stated-policy, item: '{item}'}
+
+  - id: ask/stated-age-offset
+    match:
+      question:
+        - {lit: how}
+        - {lit: many}
+        - {slot: unit, cat: age_measure, number: plural, uncounted: true}
+        - {slot: direction, cat: age_comparative}
+        - {slot: be, cat: copula}
+        - {slot: a, type: entity, common_noun_cat: intentional_agent, referential: true}
+        - {lit: than}
+        - {slot: b, type: entity, common_noun_cat: intentional_agent, referential: true}
+        - {lit: '?', consume_skipped: true}
+    where: [{number_compatible: [a, be]}, {distinct: [a, b]}]
+    resolves: {consumer: scoped-comparison, operation: age-difference, a: '{a}', b: '{b}', measure: '{unit}', direction: '{direction}'}
+    satisfies: {be: [subject]}
+
+  - id: ask/stated-count-factor
+    match:
+      question:
+        - {lit: how}
+        - {lit: many}
+        - {lit: times}
+        - {lit: as}
+        - {lit: many}
+        - {slot: item, type: plural, bare: true}
+        - {slot: aux, type: auxiliary}
+        - {slot: a, type: name}
+        - {slot: action, cat: quantity_comparison_verb, bare_form: true}
+        - {lit: as}
+        - {slot: b, type: name}
+        - {lit: '?', consume_skipped: true}
+    where: [{number_compatible: [a, aux]}, {distinct: [a, b]}]
+    generation: {slot_categories: {action: plain_have_state, item: ownable_quantity_object}}
+    resolves: {consumer: stated-factor, a: '{a}', b: '{b}', measure: '{item}', verb: '{action}'}
+
+  - id: ask/stated-holder-ratio
+    match:
+      question:
+        - {lit: what}
+        - {slot: be, cat: singular_copula}
+        - {lit: the, consume_skipped: true}
+        - {slot: ratio, cat: allocation_ratio_noun, uncounted: true}
+        - {slot: of, cat: partitive}
+        - {slot: left, cat: ownable_quantity_object, uncounted: true, possessed: true, number: plural}
+        - {slot: link, cat: personal_ratio_preposition}
+        - {slot: right, cat: ownable_quantity_object, uncounted: true, possessed: true, number: plural}
+        - {lit: '?', consume_skipped: true}
+    satisfies: {be: [subject]}
+    where:
+      - same_lemma: [left, right]
+    resolves: {consumer: stated-ratio, first: '{left.owner}', second: '{right.owner}', item: '{left}'}
+
+  - id: ask/stated-visibility-share
+    generation: {slot_categories: {population: animal}}
+    match:
+      question:
+        - {lit: what}
+        - {slot: percent, cat: percent_word}
+        - {slot: of, cat: partitive}
+        - {slot: population, cat: observable_population_member, uncounted: true, number: plural, referential: true}
+        - {slot: be, cat: plural_copula}
+        - {slot: attribute, cat: visibility_state}
+        - {lit: '?', consume_skipped: true}
+    resolves: {consumer: stated-share, role: visibility, item: '{population}', attribute: '{attribute}'}
+
+  - id: ask/stated-activity-rate
+    match:
+      question:
+        - {lit: how}
+        - {lit: many}
+        - {slot: amount, type: plural, bare: true}
+        - {slot: aux, type: auxiliary}
+        - {slot: actor, type: name}
+        - {slot: action, type: verb, bare_form: true}
+        - {lit: [a, an, each, every, per], consume_skipped: true}
+        # Leave the output-specific projection eligible on equal span.
+        # Any additional question material still fails the coverage check.
+        - {slot: period, cat: duration_measure, number: singular, uncounted: true}
+    where: [{number_compatible: [actor, aux]}]
+    resolves: {consumer: stated-rate, entity: '{actor}', verb: '{action}', measure: '{amount}', per: '{period}'}
+    generation: {slot_categories: {action: timed_activity_verb, amount: rate_hour_unit, period: calendar_week_unit}}
+
+  - id: ask/stated-activity-duration-per-period
+    generation: {slot_categories: {amount: rate_hour_unit, period: calendar_week_unit, activity: musical_instrument}}
+    match:
+      question:
+        - {lit: how}
+        - {lit: many}
+        - {slot: amount, cat: duration_measure, number: plural, uncounted: true}
+        - {lit: [a, an, each, every, per], consume_skipped: true}
+        - {slot: period, cat: duration_measure, number: singular, uncounted: true}
+        - {slot: aux, type: auxiliary}
+        - {slot: actor, type: name}
+        - {slot: action, cat: timed_activity_verb, bare_form: true}
+        - {slot: activity, cat: timed_activity_object, uncounted: true, referential: true}
+        - {lit: '?', consume_skipped: true}
+    where: [{number_compatible: [actor, aux]}]
+    resolves: {consumer: stated-rate, entity: '{actor}', verb: '{action}', measure: '{amount}', per: '{period}', activity: '{activity}'}
+
+templates:
+  stated-event-share:
+    parameters:
+      scale: percent_word
+      action: quantity_comparison_verb
+      samples: {action: eating_quantity_verb, item: inanimate_edible_object}
+    rule:
+      match:
+        question:
+          - {lit: what}
+          - {slot: scale, cat: {parameter: scale}}
+          - {slot: part, cat: partitive}
+          - {slot: item, type: plural, referential: true, bare: true}
+          - {slot: aux, type: auxiliary}
+          - {slot: actor, type: name}
+          - {slot: action, cat: {parameter: action}, bare_form: true}
+          - {lit: '?', consume_skipped: true}
+      where: [{number_compatible: [actor, aux]}]
+      generation: {slot_categories: {parameter: samples}}
+      resolves: {consumer: stated-share, role: event, scale: '{scale}', entity: '{actor}', item: '{item}', verb: '{action}'}
+ask_variants:
+  - id: ask/stated-event-percentage
+    template: stated-event-share
+  - id: ask/stated-event-fraction
+    template: stated-event-share
+    arguments: {scale: fraction_word}
+  - id: ask/stated-discard-percentage
+    template: stated-event-share
+    arguments: {action: batch_disposal_verb, samples: {item: information_quantity_object, action: information_batch_disposal_verb}}
+  - id: ask/stated-rejection-fraction
+    template: stated-event-share
+    arguments: {action: entry_denial_action, scale: fraction_word, samples: {item: cohort_member}}

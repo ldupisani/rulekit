@@ -38,7 +38,7 @@ templates:
       - group1
       - {parameter: extra_senses}
       emits:
-      - {fact: batch_evidence, kind: group-rejected, entity: '{who}', measure: '{group1}', value: group1, position: '{group1.span_start}',
+      - {fact: batch_evidence, kind: group-rejected, attribution: {predicate: denied, actor: who}, entity: '{who}', measure: '{group1}', value: group1, position: '{group1.span_start}',
         fraction: fraction1, container: '{source1}'}
       - {parameter: extra_evidence}
 variants:
@@ -59,7 +59,7 @@ variants:
     extra_quantities: [fraction2, group2]
     extra_senses: [group2]
     extra_evidence:
-    - {fact: batch_evidence, kind: group-rejected, entity: '{who}', measure: '{group2}', value: group2, position: '{group2.span_start}',
+    - {fact: batch_evidence, kind: group-rejected, attribution: {predicate: denied, actor: who}, entity: '{who}', measure: '{group2}', value: group2, position: '{group2.span_start}',
       fraction: fraction2, container: '{source2}'}
 - id: arithmetic/group-entry-rejections-list
   template: named-group-rejections
@@ -87,9 +87,9 @@ variants:
     extra_quantities: [fraction2, group2, fraction3, group3]
     extra_senses: [group2, group3]
     extra_evidence:
-    - {fact: batch_evidence, kind: group-rejected, entity: '{who}', measure: '{group2}', value: group2, position: '{group2.span_start}',
+    - {fact: batch_evidence, kind: group-rejected, attribution: {predicate: denied, actor: who}, entity: '{who}', measure: '{group2}', value: group2, position: '{group2.span_start}',
       fraction: fraction2, container: '{source2}'}
-    - {fact: batch_evidence, kind: group-rejected, entity: '{who}', measure: '{group3}', value: group3, position: '{group3.span_start}',
+    - {fact: batch_evidence, kind: group-rejected, attribution: {predicate: denied, actor: who}, entity: '{who}', measure: '{group3}', value: group3, position: '{group3.span_start}',
       fraction: fraction3, container: '{source3}'}
 rules:
 - id: arithmetic/event-entry-screening

@@ -14,6 +14,7 @@ categories:
   stat_max: {parent: statistic}
   stat_min: {parent: statistic}
   percent_word: {parent: noun}
+  fraction_word: {parent: noun}
 members:
   statistic_inquiry_verb: [find]
   statistic_assessment_verb: [calculate, calculates, calculated, calculating, determine, determines, determined, determining]
@@ -24,6 +25,9 @@ members:
   stat_max: [maximum]
   stat_min: [minimum]
   percent_word: [percent, percentage]
+  fraction_word: [fraction]
+attribute_compatibility:
+  percent_word: [price_discount_noun]
 context_synonyms:
   daily_interval:
     gate: duration_measure

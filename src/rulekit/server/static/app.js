@@ -1222,8 +1222,10 @@ function renderField(t) {
     return pill;
   }
   function relation(row, dimension) {
+    const owner = row.reference?.resolved && row.reference.owner;
+    const object = owner?.resolved ? [owner.head, row.object].join(" · ") : row.object;
     const label = [row.subject, row.polarity === false && "not", row.relation,
-      row.indefinite && "a", row.object].filter(Boolean).join(" ");
+      row.indefinite && "a", row.value, object].filter(part => part || part === 0).join(" ");
     return evidence(row, dimension, label, row.role);
   }
 
@@ -1316,7 +1318,8 @@ function renderField(t) {
     for (const count of f.selection.counts) {
       const label = [count.entity, count.verb, count.value + " " + count.measure,
         ...count.places, ...count.times].filter(Boolean).join(" · ");
-      const detail = [count.outcome, count.reason].filter(Boolean).join(" · ");
+      const assumption = count.assumption && "assumes " + count.assumption.replaceAll("-", " ");
+      const detail = [count.outcome, count.reason, assumption].filter(Boolean).join(" · ");
       row.append(evidence(count, count.outcome || "", label, detail));
     }
     selection.append(row);

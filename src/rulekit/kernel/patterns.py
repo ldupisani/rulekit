@@ -403,6 +403,8 @@ def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
         unit.features.get(key) is not None for key in ("owner", "label")
     )):
         return False
+    if token.labeled and (not unit.features.get("label") or unit.features.get("qualifier")):
+        return False
     if token.bare and not is_bare_referent(unit):
         # OPT-IN (schemas.MatchToken.bare, default False — every pre-existing
         # slot is byte-identical): a compound noun keeps its HEAD's lemma, so a
@@ -3062,6 +3064,13 @@ def _event_attribution(roles, slots, reading, reg) -> EventAttribution | None:
     if predicate is None:
         return None
     actor = slots.get(roles.actor)
+    recipient = slots.get(roles.recipient)
+    count = slots.get(roles.recipient_count)
+    period = slots.get(roles.period)
+    prep, site = (slots.get(name) for name in roles.site) if roles.site else (None, None)
+    if site and (not prep or "spatial-location" not in reg.matching_adposition_roles(
+            _lemma_of(prep), _lemma_of(site), _lemma_of(predicate), name_object=site.sense() == "name")):
+        site = None
     subject = slots.get(roles.subject)
     reason_actor = slots.get(roles.reason_actor)
     reason_predicate = slots.get(roles.reason_predicate)
@@ -3084,7 +3093,13 @@ def _event_attribution(roles, slots, reading, reg) -> EventAttribution | None:
         event_kind=roles.event_kind,
         position=predicate.span[0],
         actor=reference_from_unit(actor) if actor is not None else None,
+        recipient=reference_from_unit(recipient) if recipient is not None else None,
+        recipient_count=count.features.get("value") if count else None,
+        site=reference_from_unit(site) if site else None,
+        site_preposition=_lemma_of(prep) if site else None,
+        period=reference_from_unit(period) if period else None,
         actor_span=actor.span if actor is not None else None,
+        recipient_span=recipient.span if recipient is not None else None,
         actor_indefinite=actor_indefinite,
         subject=reference_from_unit(subject) if subject is not None else None,
         elapsed_time=(elapsed_time(slots[roles.elapsed_time], reg, roles.elapsed_anchors)

@@ -13,7 +13,7 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass, field
 from typing import Any, Iterator
-from ..reference_identity import ReferenceIdentity, flat_reference
+from ..reference_identity import ReferenceIdentity
 
 # Sentinel target: an obligation discharged by a pattern rule rather than by
 # binding to another unit (difg's _PATTERN_UNIT).
@@ -231,10 +231,17 @@ class EventAttribution:
     reason_entities: tuple[ReferenceIdentity, ...] = ()
     elapsed_time: ElapsedTime | None = None
     event_kind: str | None = None
+    recipient: ReferenceIdentity | None = None
+    recipient_span: tuple[int, int] | None = None
+    site: ReferenceIdentity | None = None
+    site_preposition: str | None = None
+    period: ReferenceIdentity | None = None
+    recipient_count: float | None = None
 
     def to_dict(self):
         return {key: _jsonable(value) for key, value in vars(self).items()
-                if key not in ("elapsed_time", "event_kind") or value is not None}
+                if key not in ("elapsed_time", "event_kind", "recipient", "recipient_span",
+                               "site", "site_preposition", "period", "recipient_count") or value is not None}
 
 
 @dataclass(frozen=True)

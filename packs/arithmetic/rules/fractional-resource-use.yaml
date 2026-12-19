@@ -44,7 +44,7 @@ templates:
         - {parameter: generation_guards}
       generation_where_examples: {parameter: generation_examples}
       emits:
-        - {fact: region_evidence, stage: opening, material: '{material}', entity: '{who}', entity_number: '{who.number}', shape: '',
+        - {fact: region_evidence, stage: opening, attribution: {predicate: acquire, actor: who, subject: material}, material: '{material}', entity: '{who}', entity_number: '{who.number}', shape: '',
             dimension: '', value: amount, unit: '{amount}', quantity: {parameter: quantity}, position: '{amount.span_start}'}
         - {fact: batch_evidence, when_bound: product, kind: resource-production-goal, entity: '{who}', measure: '{material}',
             value: 0, container: '{product}', position: '{amount.span_start}'}

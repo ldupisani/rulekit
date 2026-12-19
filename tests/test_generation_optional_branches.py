@@ -108,7 +108,9 @@ def test_recursive_optional_class_inventory() -> None:
     # Elided "as many" checks for an explicit item phrase before a second "as".
     # Holding totals add an optional pair, a fronted marker and three
     # further occurrences of the optional modifier before "total".
-    assert _optional_profile(project) == (641, 1079, 97, 3)
+    # The discount premise can now identify the recipient of the benefit.
+    # A comparison particle now blocks standard elision without a nested noun guard.
+    assert _optional_profile(project) == (642, 1079, 96, 3)
 
 
 def test_optional_branches_rule_availability(curated_availability) -> None:

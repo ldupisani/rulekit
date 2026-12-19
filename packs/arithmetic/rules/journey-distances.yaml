@@ -87,7 +87,8 @@ rules:
         - {lit: '.', consume_skipped: true}
     consumes: [speed]
     emits:
-      - {fact: journey_pace, entity: '{who}', measure: mile, per: hour, value: speed, mode: '{action}'}
+      - {fact: journey_pace, entity: '{who}', measure: mile, per: hour, value: speed, mode: '{action}',
+         attribution: {predicate: modal, actor: who, event_kind: modal-pace}}
 asks:
   - id: ask/scheduled-travel-time
     match:

@@ -15,6 +15,7 @@ templates:
           - {slot: actor, type: entity, common_noun_cat: intentional_agent, referential: true}
         guards:
           - {number_compatible: [actor, verb]}
+        attribution: {predicate: verb, actor: actor, subject: content}
         generation: premise
       complements:
         - {slot: content, cat: measured_content_substance, qualified: true, qualifier_cat:
@@ -42,6 +43,7 @@ templates:
           container: '{container}'
           content: '{content}'
           operation: set_total
+          attribution: {parameter: actor.attribution}
           value: amount
           dimension: '{dimension}'
           measure: '{amount}'
@@ -129,6 +131,7 @@ variants:
     arguments:
       actor:
         tokens: []
+        attribution: {predicate: verb, subject: content}
         guards: [{preceding_verb_category: {slot: verb, cat: measurement_placement_verb}}]
         generation: reader-only
 

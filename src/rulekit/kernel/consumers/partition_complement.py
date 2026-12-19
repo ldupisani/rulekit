@@ -40,6 +40,17 @@ def partition_complement(ctx: ConsumerContext):
     # together with the other batch questions. A locative or sequential
     # partition cannot be established by this predicate alone.
     batches = ctx.store.by_kind(BatchEvidence)
+    if (ctx.query.get("scene") and not parts and not negated
+            and not batches and not ctx.store.by_kind(PartitionQuantity)):
+        from .stated import select, stated, unscoped
+        group = [q for q in ctx.store.by_kind(Quantity) if q.measure.split("[", 1)[0] == item]
+        if group and all(q.entity == ctx.query["scene"] and q.is_state
+                         and q.measure_qualifier and not q.provenance.distributive
+                         for q in group) and not unscoped(ctx):
+            row = select(ctx, (q for q in group if q.measure_qualifier == attribute),
+                         "qualified-count")
+            if row:
+                return stated(ctx, row, row.value, "qualified-count", unit=item)
     if not parts and len(batches) == 1 and batches[0].kind == "batch-classify":
         from .batch_outcomes import consume
 

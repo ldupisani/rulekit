@@ -1,7 +1,7 @@
 """Read-only projection of reference evidence for the Designer."""
 from __future__ import annotations
 
-from ..kernel.event_evidence import quantity_events
+from ..kernel.event_evidence import ONE_ITEM_PER_RECIPIENT, inferred_from_recipients, quantity_events
 from ..kernel.model import (
     Atom, BatchEvidence, IndexedPathEvidence, JourneyLeg, JourneySchedule,
     LocationEvent, SpatialPlacement, VerbalRelation,
@@ -67,15 +67,30 @@ def field_evidence(result):
         if not row.event and not q.time:
             continue
         decision = next((d for d in scope.decisions if d.row.quantity == q), None) if scope else None
+        event = q.provenance.attribution
+        places = [f"{r.prep} {r.obj}" for r in row.relations
+                  if r.role.startswith("spatial-") and r.polarity]
+        if event and event.site:
+            site = event.site
+            places.append(f"{event.site_preposition} {site.head}")
+            add(loci, q, "spatial-location", q.entity, f"{q.verb} {event.site_preposition}",
+                site.head, row.event)
+            loci[-1].update(reference=site.to_dict())
+        if event and event.period and q.time:
+            add(periods, q, "period", q.entity, q.verb, q.time, row.event)
+        if event and event.recipient_count is not None and event.recipient:
+            add(groups, q, "recipient", q.entity, q.verb, event.recipient.head, row.event)
+            groups[-1].update(value=event.recipient_count, reference=event.recipient.to_dict())
         counts.append({
             "sentence": q.provenance.sentence, "event": row.event, "segment": q.segment,
             "assumed": q.provenance.assumption, "source": q.provenance.source,
             "entity": q.entity, "verb": q.verb, "measure": q.measure, "value": q.value,
             "times": sorted(row.moments),
-            "places": [f"{r.prep} {r.obj}" for r in row.relations
-                       if r.role.startswith("spatial-") and r.polarity],
+            "places": list(dict.fromkeys(places)),
             "outcome": decision.outcome if decision else None,
             "reason": decision.reason if decision else "",
         })
+        if inferred_from_recipients(q):
+            counts[-1]["assumption"] = ONE_ITEM_PER_RECIPIENT
     return {"loci": loci, "groups": groups, "periods": periods, "counts": counts,
             "failure": scope.failure if scope else ""}
