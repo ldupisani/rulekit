@@ -791,11 +791,16 @@ def _check_number(
                         totals.append(None)
                         continue
                     scoped, quantities, measure = projection
-                    # Relation has no event-period field. Do not equate a
-                    # dated subtotal or an offset with an unscoped total, or
+                    from .comparison_scope import compatible_evidence
+                    if rel.provenance.scope and not compatible_evidence(
+                        rel, reference, quantities, replace(log, entries=[], journal=None)
+                    ):
+                        totals.append(None)
+                        continue
+                    # Do not equate a dated subtotal or an offset with an unscoped total, or
                     # silently select one qualifier/tense among several.
                     if ((rel.subject_offset or 0) or (rel.standard_offset or 0)
-                            or any(q.time is not None
+                            or any((q.time is not None and not rel.provenance.scope)
                                    or normalize_perspective(q.provenance.temporal_perspective, reg)
                                       != perspective for q in quantities)):
                         totals.append(None)

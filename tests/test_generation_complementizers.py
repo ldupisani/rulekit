@@ -135,7 +135,7 @@ def test_optional_complementizer_can_remain_present_or_absent() -> None:
     omitted = generate_candidate(
         project,
         rule_id="arithmetic/fraction-frame-relation",
-        seed=1,
+        seed=2,
     )
     included_row = next(row for row in included.premises if row.slot == "c")
     omitted_row = next(row for row in omitted.premises if row.slot == "c")

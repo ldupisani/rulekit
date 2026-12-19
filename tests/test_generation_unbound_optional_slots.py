@@ -29,10 +29,9 @@ EXPECTED_PATHS = {
     },
     "arithmetic/anchored-relation": {
         (9, 1): ("standard_tail_item",),
-        (10,): ("conjunction_seen",),
-        (11,): ("scoped_period_seen",),
-        (12,): ("scoped_time_seen",),
-        (13,): ("scoped_place_seen",),
+        (12,): ("conjunction_seen",),
+        (13,): ("scoped_period_seen",),
+        (15,): ("scoped_place_seen",),
     },
     "arithmetic/anchored-relation-fully-elided": {
         (4,): ("item_seen",),
@@ -206,12 +205,11 @@ def test_unbound_branch_class_inventory() -> None:
         "std_seen": 8,
         "tail_prep_seen": 1,
         "scoped_period_seen": 3,
-        "scoped_time_seen": 1,
         "scoped_place_seen": 1,
     }
     assert {
         rule_id: _unbound_optional_paths(
-            rule, _flat_sentence(rule) or []
+            rule, _flat_sentence(rule) or [], include_generation=False
         )
         for rule_id, rule in rules.items()
     } == EXPECTED_PATHS

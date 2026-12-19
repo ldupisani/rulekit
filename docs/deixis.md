@@ -158,6 +158,23 @@ an unrestricted difference between holders. The [indexed comparison rules](../pa
 retain an explicit period. A comparison before or after a round does not
 establish performance within it. See the [scope tests](../tests/test_scoped_quantity_compositions.py).
 
+In a count comparison each operand can have its own observation scope.
+“Nora sold six books on Monday. Mira sold four more books on Tuesday
+than Nora sold on Monday.” licenses ten for Mira on Tuesday. It cannot
+supply a Monday total for Mira. A single date before the standard applies
+to both operands. The comparison needs evidence for the standard on that
+date, even when the requested answer is for the other holder.
+
+For a shared location, the place, preposition and attachment role must
+agree. A separately predicated standard can identify an independent
+event. A question that elides the item can refer back to a unique such
+event. This does not license an unrestricted total across sites.
+In a possession comparison, parallel references to each participant's own
+inventory preserve the respective owners. A different holder's container
+cannot stand in for the subject's. An omitted comparison standard requires
+one compatible antecedent. The [comparison tests](../tests/test_comparison_scope_and_generation.py)
+exercise these boundaries in both directions.
+
 An indexed progress observation can continue the immediately preceding named
 actor's initial-period average. This requires the same period unit, the next
 consecutive index, one explicit subject, and no competing names in that sentence.

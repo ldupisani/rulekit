@@ -2778,7 +2778,7 @@ entries:
     senses:
     - noun
   eat: {senses: [verb], number: plural, verb: {lemma: eat}}
-  eaten: {senses: [verb], verb: {lemma: eat}}
+  eaten: {senses: [verb], verb: {lemma: eat, finite: false, past_participle: true}}
   eating:
     senses:
     - verb
@@ -7582,12 +7582,14 @@ entries:
   sew:
     senses:
     - verb
+    verb: {lemma: sew, number: plural}
   sewer:
     senses:
     - noun
   sews:
     senses:
     - verb
+    verb: {lemma: sew, number: singular}
   shade:
     senses:
     - noun

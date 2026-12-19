@@ -225,6 +225,10 @@ def unsupported_adjunct(query, question, match, premises, store, reg, log):
     Predicate-bound event queries select their occurrences below. Other
     consumers must claim these constraints in their own grammar.
     """
+    from .comparison_scope import requested_scope
+    comparison = requested_scope(query, question, store, reg)
+    if comparison is False:
+        return True
     if _event_query(query, reg):
         return False
     taken = _operands(match)
@@ -243,7 +247,7 @@ def unsupported_adjunct(query, question, match, premises, store, reg, log):
         if obj.sense() in {"noun", "name"} and "value" not in obj.features and any(
             reg.word_in_category(_lemma(obj), cat) for cat in ("quantity_location", "spatial_reference_noun")
         ):
-            if not shared_place(query, question, i, premises, store, reg, log):
+            if not comparison and not shared_place(query, question, i, premises, store, reg, log):
                 return True
     return False
 

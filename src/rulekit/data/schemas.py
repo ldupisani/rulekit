@@ -545,6 +545,7 @@ class MatchToken(StrictModel):
     fraction_proper: bool = Field(default=False, description="Require a strictly proper subset share (0 < value < 1), excluding 0 and whole fractions like 'ten tenths'.")
     allow_percent_endpoints: bool = Field(default=False, description="With fraction_proper, still permit explicit 0% and 100% percentage surfaces.")
     generation_proper_fraction: bool = Field(default=False, description="Generation-only: prefer strictly proper word fractions (0 < v < 1) even when endpoints are accepted.")
+    generation_positive_count: bool = Field(default=False, description="Generate a positive count while retaining valid zero readings.")
     generation_positive_fraction: bool = Field(default=False, description="Generation-only: choose a positive fraction, including ratios above one when licensed.")
     word_fraction_within_whole: bool = Field(default=False, description="Bound word/slash fractions to [0, 1] while exempting percentage surfaces (e.g., '150% more').")
     fraction_positive: bool = Field(default=False, description="Require a strictly positive fraction magnitude (> 0).")
@@ -758,10 +759,12 @@ class MatchToken(StrictModel):
             raise ValueError(
                 "`fraction_proper` only qualifies a `type: fraction` slot"
             )
+        if self.generation_positive_count and self.type not in {"number", "counted"} and not self.counted:
+            raise ValueError("generation_positive_count requires a number or counted noun")
         if self.generation_positive_fraction and self.type != "fraction":
             raise ValueError("generation_positive_fraction requires a fraction slot")
-        if self.generation_proper_fraction and not self.fraction_within_whole:
-            raise ValueError("`generation_proper_fraction` requires `fraction_within_whole`")
+        if self.generation_proper_fraction and not (self.fraction_within_whole or self.fraction_positive):
+            raise ValueError("`generation_proper_fraction` requires `fraction_within_whole` or `fraction_positive`")
         if self.word_fraction_within_whole and self.type not in {"fraction", "ratio"}:
             raise ValueError(
                 "`word_fraction_within_whole` only qualifies a "
@@ -1534,6 +1537,7 @@ class RateObject(StrictModel):
 class PatternRule(StrictModel):
     """One declarative premise reading rule matching analyzed sentence units and emitting facts."""
 
+    generation_minimum_counts: int = Field(default=0, ge=0, description="Minimum number of positive whole quantities that a self-contained generated example must establish.")
     id: str = Field(description="Unique namespaced rule identifier (e.g., arithmetic/anchored-relation).")
     object_from_rate: RateObject | None = Field(default=None, description="License an omitted object only when a unique matching activity rate exists in discourse.")
     phase: Literal["read", "post-saturation"] = Field(default="read", description="Pipeline phase in which this rule runs ('read' during sentence reading or 'post-saturation' after synthesis).")

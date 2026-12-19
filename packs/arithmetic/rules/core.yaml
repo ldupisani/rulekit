@@ -55,13 +55,37 @@ rules:
       qualified sibling and tag the derived quantity with its own
       qualifier, letting facts.py's existing measure-qualifier collision
       split (increment 70) re-key both cleanly instead of colliding.
+    generation_where:
+      - &actor {bound_requires_category: {bound: who, slot: who, cat: person, allow_proper_name: true}}
+      - &other_actor {bound_requires_category: {bound: std, slot: std, cat: person, allow_proper_name: true}}
+      - &standalone_count {bound_requires_category: {bound: verb, slot: verb, cat: standalone_count_predicate}}
+      - &held_item {bound_requires_category: {bound: verb, bound_cat: possession_state, slot: item, cat: holding_comparison_item}}
+      - &food_item {bound_requires_category: {bound: verb, bound_cat: eating_quantity_verb, slot: item, cat: food}}
+      - &standalone_product {bound_requires_category: {bound: verb, bound_cat: production_quantity_verb, slot: item, cat: standalone_product}}
+      - &currency_unit {bound_requires_category: {bound: verb, bound_cat: earning_quantity_verb, slot: item, cat: currency_unit}}
+      - &tangible_ownable_object {bound_requires_category: {bound: verb, bound_cat: find_quantity_verb, slot: item, cat: tangible_ownable_object}}
+      - &counted_play_object {bound_requires_category: {bound: verb, bound_cat: play_quantity_verb, slot: item, cat: counted_play_object}}
+      - &droppable_quantity_object {bound_requires_category: {bound: verb, bound_cat: transfer_out, slot: item, cat: droppable_quantity_object}}
+      - &discrete_direction {bound_requires_category: {bound: dir, slot: dir, cat: count_quantity_delta}}
+      - unbound: [pp_prep, appos_det, scoped_time_seen, standard_tail_verb, past_support, present_support]
+    generation_where_examples:
+      - "Nora sold 3 more books in the library than Mira."
+      - "The cat ate 2 more birds than the dog."
+      - "Nora made 2 more pages than Mira."
+      - "Nora earned 2 more points than Mira."
+      - "Nora found 2 more cats than Mira."
+      - "Nora played 2 more violins than Mira."
+      - "Nora sold 2 more shirts than Mira."
+      - "The road has 3 more trees than the park."
+      - "Nora bought 3 more books than Mira."
+      - "Nora has 3 less hours than Mira."
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
         - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
-        - {slot: n, type: number}
+        - {slot: n, type: number, generation_positive_count: true}
         - {slot: dir, cat: quantity_delta}
-        - {slot: item, type: plural}
+        - {slot: item, cat: noun, uncounted: true}
         - opt:
             - {slot: pp_prep, cat: preposition}
             - opt:
@@ -78,6 +102,8 @@ rules:
             - {slot: standard_tail_verb, type: verb, finite_form: true}
             - opt:
                 - {slot: standard_tail_item, type: noun}
+        - opt: [{slot: past_support, cat: past_factual_auxiliary}]
+        - opt: [{slot: present_support, cat: present_do_support}]
         - opt:
             # Negative lookahead for the fuller same-clause anchor shape.
             # A bare coordinated next clause ("..., and Karen has ...") is
@@ -100,6 +126,11 @@ rules:
             - {slot: place_prep, cat: spatial_location_preposition}
             - {slot: scoped_place_seen, cat: quantity_location, uncounted: true}
     where:
+      - same_number: [n, item]
+      - mutually_exclusive: [standard_tail_verb, past_support, present_support]
+      - number_compatible: [std, present_support]
+      - bound_requires_category: {bound: past_support, slot: verb, cat: past_tense_clause_verb}
+      - bound_rejects_category: {bound: present_support, slot: verb, cat: past_tense_clause_verb}
       - slot_not_category: {slot: standard_tail_verb, cat: intransitive_process_verb}
       - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
       - number_compatible: [who, verb]
@@ -109,11 +140,6 @@ rules:
           roles:
             actor: [who, std]
             theme: [item]
-          # The legacy rule already carries construction-local guards for its
-          # other verb families. Opt these complete category-owned frames into
-          # the shared check without replacing teaching's deliberately
-          # broader animate-object contract.
-          frame_categories: [initiation_quantity_verb, find_quantity_verb, task_completion_verb]
           allow_proper_name: [who, std]
           allow_plural_class: [std]
       - verb_role_compatible: {verb: verb, roles: [who, std], verb_cat: animate_subject_verb, role_cat: quantity_event_participant}
@@ -138,7 +164,12 @@ rules:
       - distinct_measure: [item, std]
       # a TIME PERIOD is not a holder — see slot_not_category in schemas.py
       - slot_not_category: {slot: std, cat: timeperiod}
-      - unbound: [conjunction_seen, standard_tail_item, scoped_period_seen, scoped_time_seen, scoped_place_seen]
+      - unbound: [conjunction_seen, standard_tail_item, scoped_period_seen, scoped_place_seen]
+      # A second calendar point only makes sense with an explicit first
+      # point. The relation carries each side's own date through synthesis.
+      - bound_requires_category: {bound: scoped_time_seen, slot: pp_obj, cat: named_calendar_period}
+      - bound_requires_category: {bound: scoped_time_seen, slot: scoped_time_seen, cat: named_calendar_period}
+      - bound_requires_category: {bound: scoped_time_seen, slot: pp_prep, cat: temporal_preposition}
       - bound_requires_category: {bound: standard_tail_verb, slot: standard_tail_verb, cat: quantity_comparison_verb}
       - same_category_membership: {slots: [verb, standard_tail_verb], cat: present_possession_state, same_lemma_outside: true}
       - same_category_membership: {slots: [verb, standard_tail_verb], cat: past_tense_clause_verb}
@@ -184,20 +215,50 @@ rules:
       stickers", an elliptical MEASURE comparison on one holder) can
       appear in either conjunct independently, so a single check would
       leave the other conjunct unguarded.
+    generation_where:
+      - *actor
+      - *other_actor
+      - *standalone_count
+      - *food_item
+      - *standalone_product
+      - *currency_unit
+      - *tangible_ownable_object
+      - *counted_play_object
+      - *droppable_quantity_object
+      - *held_item
+      - bound_requires_category: {bound: verb, bound_cat: eating_quantity_verb, slot: item2, cat: food}
+      - {bound_requires_category: {bound: verb, bound_cat: production_quantity_verb, slot: item2, cat: standalone_product}}
+      - {bound_requires_category: {bound: verb, bound_cat: earning_quantity_verb, slot: item2, cat: currency_unit}}
+      - {bound_requires_category: {bound: verb, bound_cat: find_quantity_verb, slot: item2, cat: tangible_ownable_object}}
+      - {bound_requires_category: {bound: verb, bound_cat: play_quantity_verb, slot: item2, cat: counted_play_object}}
+      - {bound_requires_category: {bound: verb, bound_cat: transfer_out, slot: item2, cat: droppable_quantity_object}}
+      - bound_requires_category: {bound: verb, bound_cat: possession_state, slot: item2, cat: holding_comparison_item}
+    generation_where_examples:
+      - "The road has 3 more trees and 2 more flowers than the park."
+      - "Nora bought 3 more books and 2 fewer cards than Mira."
+      - "The cat ate 2 more birds and 2 fewer mice than the dog."
+      - "Nora made 2 more pages and 2 fewer coins than Mira."
+      - "Nora earned 2 more grants and 2 fewer fees than Mira."
+      - "Nora found 2 more cats and 2 fewer dogs than Mira."
+      - "Nora played 2 more violins and 2 fewer guitars than Mira."
+      - "Nora sold 2 more shirts and 2 fewer hats than Mira."
+      - "Nora has 3 more hours and 2 more days than Mira."
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
         - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
-        - {slot: n, type: number}
+        - {slot: n, type: number, generation_positive_count: true}
         - {slot: dir, cat: count_quantity_delta}
-        - {slot: item, type: plural}
+        - {slot: item, cat: noun, uncounted: true}
         - {lit: and}
-        - {slot: n2, type: number}
+        - {slot: n2, type: number, generation_positive_count: true}
         - {slot: dir2, cat: count_quantity_delta}
-        - {slot: item2, type: plural}
+        - {slot: item2, cat: noun, uncounted: true}
         - {lit: than}
         - {slot: std, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
     where:
+      - same_number: [n2, item2]
+      - same_number: [n, item]
       - number_compatible: [who, verb]
       - verb_roles_compatible:
           verb: verb
@@ -272,13 +333,39 @@ rules:
       by `subsumes` (facts.py) exactly the way the file's other "bare vs.
       fuller" sibling pairs already rely on (e.g. arithmetic/times-as-
       many-elided-standard vs. arithmetic/times-as-many).
+    generation_where:
+      - *actor
+      - *standalone_count
+      - *food_item
+      - *standalone_product
+      - *currency_unit
+      - *tangible_ownable_object
+      - *counted_play_object
+      - *droppable_quantity_object
+      - *held_item
+      - *discrete_direction
+      - bound_requires_category: {bound: std, slot: std, cat: personal_relation_role}
+      - bound_requires_category: {bound: std_det, slot: std_det, cat: externally_deictic_possessive_determiner}
+      - unbound: [pp_prep]
+    generation_where_examples:
+      - "The road has 3 more trees than my friend."
+      - "Nora bought 3 more books than her cousin."
+      - "The cat ate 2 more birds than my brother."
+      - "Nora made 2 more pages than my brother."
+      - "Nora earned 2 more points than my brother."
+      - "Nora found 2 more cats than my brother."
+      - "Nora played 2 more violins than my brother."
+      - "Nora sold 2 more shirts than my brother."
+      - "Nora has 4 less hours than my friend."
+      - "Nora has 4 fewer apples than my nurse."
+      - "Nora has 4 more books in the library than my aunt."
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
         - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
-        - {slot: n, type: number}
+        - {slot: n, type: number, generation_positive_count: true}
         - {slot: dir, cat: quantity_delta}
-        - {slot: item, type: plural}
+        - {slot: item, cat: noun, uncounted: true}
         - opt:
             - {slot: pp_prep, cat: preposition}
             - opt:
@@ -288,6 +375,7 @@ rules:
         - {slot: std_det, cat: possessive_determiner}
         - {slot: std, cat: animate}
     where:
+      - same_number: [n, item]
       - number_compatible: [who, verb]
       - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
       - verb_role_compatible: {verb: verb, roles: [std], verb_cat: quantity_event_verb, role_cat: quantity_event_participant, allow_plural_class: true}
@@ -335,6 +423,7 @@ rules:
         standard_owner: "{std.owner}"
 
   - id: arithmetic/anchored-relation-conjoined-anchor
+    generation_minimum_counts: 2
     phase: read
     description: >
       mining candidate cross-measure-relation-fixes: "Clinton has 2 more
@@ -387,13 +476,24 @@ rules:
       follows 'than STD': the mandatory 'and' literal simply fails to
       match there, so only the unmodified anchored-relation rule (still
       present, untouched) ever fires on that shorter shape.
+    generation_where:
+      - *actor
+      - bound_requires_category: {bound: item, slot: item, cat: small_container_item}
+      - bound_requires_category: {bound: std, slot: std, cat: small_container_item}
+      - unbound: [pp_prep, appos_det]
+      - bound_requires_category: {bound: trailing_adv, slot: trailing_adv, cat: current_holding_anchor_adverb}
+    generation_where_examples:
+      - "Mira has 4 more books in the library than cards and has 8 cards."
+      - "Nora has 3 more pens than pencils and then has 5 pencils."
+      - "The library has 4 more books than cards and currently has 8 cards."
+      - "Nora has 3 more cats than dogs and has 5 dogs."
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
         - {slot: verb, cat: possession_state, finite_form: true}
-        - {slot: n, type: number}
+        - {slot: n, type: number, generation_positive_count: true}
         - {slot: dir, cat: count_quantity_delta}
-        - {slot: item, type: plural}
+        - {slot: item, cat: noun, uncounted: true}
         - opt:
             - {slot: pp_prep, cat: preposition}
             - opt:
@@ -410,6 +510,7 @@ rules:
         - {slot: trailing_verb, cat: possession_state, finite_form: true}
         - {slot: std_echo, type: counted}
     where:
+      - same_number: [n, item]
       - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
       - number_compatible: [who, verb]
       - number_compatible: [who, trailing_verb]
@@ -456,6 +557,21 @@ rules:
 
   - id: arithmetic/anchored-relation-elided
     phase: read
+    generation: contextual
+    generation_context: &prior_holding
+      before:
+        - sentence:
+            - {slot: previous, type: entity, common_noun_cat: person, referential: true}
+            - &prior_action {slot: action, cat: possession_state, finite_form: true}
+            - &prior_count {slot: things, cat: holding_comparison_item, counted: true, value_min: 2, bare: true}
+          where: &prior_agreement
+            - number_compatible: [previous, action]
+            - measure_holder_compatible: {measure: things, holders: [previous], allow_proper_name: true, when_declared: true}
+      target_identity_links: {action: verb, previous: std}
+      target_category_membership_links:
+        - {context_slot: action, target_slot: verb, cat: past_tense_clause_verb}
+      required_fact_counts: {quantity: 2, relation: 1}
+      positive_integral_quantities: true
     description: >
       mining candidate elided-measure-relations: "Ben has 3 more than Ann" —
       the additive comparative with the MEASURE NOUN elided entirely (no
@@ -479,11 +595,21 @@ rules:
       separate postfix-elided rule is needed. `who`/`std, type: entity`:
       same widening and same self-reference guard as arithmetic/
       anchored-relation.
+    generation_where:
+      - *actor
+      - *other_actor
+      - *discrete_direction
+      - bound_requires_category: {bound: verb, slot: verb, cat: possession_state}
+      - unbound: [appos_det]
+    generation_where_examples:
+      - "Mira has 8 books. Nora has 3 more than her friend Mira."
+      - "The box has 6 cards. The basket has 2 less than the box."
+      - "Mira bought 6 cards. Nora bought 3 more than Mira."
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
         - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
-        - {slot: n, type: number, standalone: true}
+        - {slot: n, type: number, generation_positive_count: true, standalone: true}
         - {slot: dir, cat: quantity_delta}
         - {lit: than}
         - opt:
@@ -520,6 +646,16 @@ rules:
 
   - id: arithmetic/anchored-relation-elided-standard
     phase: read
+    generation: contextual
+    generation_context: &prior_named_holding
+      <<: *prior_holding
+      before:
+        - sentence:
+            - {slot: previous, type: name}
+            - *prior_action
+            - *prior_count
+          where: *prior_agreement
+      target_identity_links: {action: verb, things: item}
     description: >
       "Tom has 3 apples. Mary has 5 more apples." — a possession-state
       comparative states its measure but elides the comparison standard.
@@ -545,13 +681,13 @@ rules:
       - unbound: [pp_prep]
     generation_where_examples:
       - "The basket had 3 more apples."
-      - "Nora had 1 less hour."
-      - "Mary has 5 more books about the topic."
+      - "Mira had 5 hours. Nora had 1 less hour."
+      - "Nora has 7 books. Mary has 5 more books about the topic."
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true}
         - {slot: verb, cat: possession_state}
-        - {slot: n, type: number, standalone: true}
+        - {slot: n, type: number, generation_positive_count: true, standalone: true}
         - {slot: dir, cat: quantity_delta}
         - {slot: item, cat: noun}
         - opt:
@@ -592,6 +728,10 @@ rules:
 
   - id: arithmetic/anchored-relation-fully-elided
     phase: read
+    generation: contextual
+    generation_context:
+      <<: *prior_named_holding
+      target_identity_links: {action: verb}
     description: >
       "Tom has 3 apples. Mary has 5 more." — a possession-state comparison
       elides both the measure and standard. The Relation keeps those
@@ -609,11 +749,16 @@ rules:
       "5 more apples than Tom"; those surfaces remain owned by their
       stated-measure or stated-standard siblings. Event/change verbs are
       excluded because "Mary buys 5 more" adds to Mary's own quantity.
+    generation_where:
+      - *actor
+      - *discrete_direction
+    generation_where_examples:
+      - "Mira has 7 apples. The basket has 3 less."
     match:
       sentence:
         - {slot: who, type: entity, referential: true}
         - {slot: verb, cat: possession_state}
-        - {slot: n, type: number, standalone: true}
+        - {slot: n, type: number, generation_positive_count: true, standalone: true}
         - {slot: dir, cat: quantity_delta}
         - opt:
             - {slot: item_seen, cat: noun}
@@ -624,7 +769,7 @@ rules:
       - absent: {cat: relational_marker}
       - absent: {cat: conjunction}
       - unbound: [item_seen]
-    satisfies: {n: [quantifies]}
+    satisfies: {n: [quantifies], dir: [standard]}
     consumes: [n]
     emits:
       - fact: relation
@@ -650,11 +795,35 @@ rules:
       such as `than can`. The qualifier-aware `distinct_measure: [item,
       std]` guard remains the same as arithmetic/anchored-relation — see its
       comment (mining candidate qualified-measure-keys).
+    generation_where:
+      - *actor
+      - *other_actor
+      - *standalone_count
+      - *food_item
+      - *standalone_product
+      - *currency_unit
+      - *tangible_ownable_object
+      - *counted_play_object
+      - *droppable_quantity_object
+      - *held_item
+      - *discrete_direction
+      - unbound: [appos_det]
+    generation_where_examples:
+      - "Nora has 3 books more than her friend Mira."
+      - "The road has 3 trees more than the park."
+      - "Nora bought 3 books more than Mira."
+      - "The cat ate 2 birds more than the dog."
+      - "Nora made 2 pages more than Mira."
+      - "Nora earned 2 points more than Mira."
+      - "Nora found 2 cats more than Mira."
+      - "Nora played 2 violins more than Mira."
+      - "Nora sold 2 shirts more than Mira."
+      - "Nora has 3 hours less than Mira."
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
         - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
-        - {slot: item, type: counted}
+        - {slot: item, type: counted, generation_positive_count: true}
         - {slot: dir, cat: quantity_delta}
         - {lit: than}
         - opt:
@@ -672,8 +841,8 @@ rules:
           roles:
             actor: [who, std]
             theme: [item]
-          frame_categories: [motion_comparison_verb, shucking_verb, task_completion_verb]
           allow_proper_name: [who, std]
+          allow_plural_class: [std]
       - verb_role_compatible: {verb: verb, roles: [who, std], verb_cat: animate_subject_verb, role_cat: quantity_event_participant}
       - verb_role_compatible: {verb: verb, roles: [item], verb_cat: animate_object_verb, role_cat: quantity_event_participant}
       - verb_role_compatible: {verb: verb, roles: [who], verb_cat: transfer_out, role_cat: quantity_event_participant}

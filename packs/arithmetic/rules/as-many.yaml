@@ -29,6 +29,8 @@ templates:
               - {slot: pp_obj, type: noun, referential: true, bare_reference_category: bare_pp_object, determinerless_category: named_calendar_period}
         ending:
           - opt: [{slot: standard_tail_verb, type: verb, finite_form: true}]
+          - opt: [{slot: past_support, cat: past_factual_auxiliary}]
+          - opt: [{slot: present_support, cat: present_do_support}]
         actors: [who, std]
         themes: [item]
         proper_names: [who, std]
@@ -38,6 +40,10 @@ templates:
         measure_qualifier: null
         standard_qualifier: null
         guards:
+          - mutually_exclusive: [standard_tail_verb, past_support, present_support]
+          - number_compatible: [std, present_support]
+          - bound_requires_category: {bound: past_support, slot: verb, cat: past_tense_clause_verb}
+          - bound_rejects_category: {bound: present_support, slot: verb, cat: past_tense_clause_verb}
           - bound_requires_category: {bound: standard_tail_verb, slot: standard_tail_verb, cat: quantity_comparison_verb}
           - same_category_membership: {slots: [verb, standard_tail_verb], cat: present_possession_state, same_lemma_outside: true}
           - same_category_membership: {slots: [verb, standard_tail_verb], cat: past_tense_clause_verb}
@@ -66,6 +72,7 @@ templates:
       plural_classes: []
       comparative_head: [{lit: as}, {lit: many}]
       extra_guards: []
+      surface_guards: []
       generation_guards: []
       generation_examples: []
     rule:
@@ -100,6 +107,7 @@ templates:
         - {parameter: ratio.guards}
         - {parameter: extra_guards}
       generation_where:
+        - {parameter: surface_guards}
         - {parameter: generation_guards}
       generation_where_examples: {parameter: generation_examples}
       consumes:
@@ -177,6 +185,28 @@ variants:
     template: as-many
     description: Two holders have equal counts of the same item.
     arguments:
+      generation_guards: &common_examples
+        - unbound: [addition, pp_prep, appos_det, standard_tail_verb, past_support, present_support]
+        - bound_requires_category: {bound: who, slot: who, cat: person, allow_proper_name: true}
+        - bound_requires_category: {bound: std, slot: std, cat: person, allow_proper_name: true}
+        - bound_requires_category: {bound: verb, slot: verb, cat: standalone_count_predicate}
+        - bound_requires_category: {bound: verb, bound_cat: eating_quantity_verb, slot: item, cat: food}
+        - {bound_requires_category: {bound: verb, bound_cat: production_quantity_verb, slot: item, cat: standalone_product}}
+        - {bound_requires_category: {bound: verb, bound_cat: earning_quantity_verb, slot: item, cat: currency_unit}}
+        - {bound_requires_category: {bound: verb, bound_cat: find_quantity_verb, slot: item, cat: tangible_ownable_object}}
+        - {bound_requires_category: {bound: verb, bound_cat: play_quantity_verb, slot: item, cat: counted_play_object}}
+        - {bound_requires_category: {bound: verb, bound_cat: transfer_out, slot: item, cat: droppable_quantity_object}}
+        - bound_requires_category: {bound: verb, bound_cat: possession_state, slot: item, cat: holding_comparison_item}
+      generation_examples:
+        - "The road has as many trees as the park."
+        - "Nora bought as many books in the library as Mira."
+        - "Mira has as many hours as Nora."
+        - "The cat ate as many birds as the dog."
+        - "Nora made as many pages as Mira."
+        - "Nora earned as many points as Mira."
+        - "Nora found as many cats as Mira."
+        - "Nora played as many violins as Mira."
+        - "Nora sold as many shirts as Mira."
       extra_guards: &apposition_actor []
 
   - id: arithmetic/times-as-many
@@ -185,6 +215,17 @@ variants:
       Two holders compare counts using an adverbial multiplier, such as
       twice or three times. Predeterminers belong before noun phrases.
     arguments:
+      generation_guards: *common_examples
+      generation_examples:
+        - "The road has twice as many trees as the park."
+        - "Nora bought twice as many books in the library as Mira."
+        - "Mira has twice as many hours as Nora."
+        - "The cat ate twice as many birds as the dog."
+        - "Nora made twice as many pages as Mira."
+        - "Nora earned twice as many points as Mira."
+        - "Nora found twice as many cats as Mira."
+        - "Nora played twice as many violins as Mira."
+        - "Nora sold twice as many shirts as Mira."
       ratio: &adverbial_ratio
         tokens: [{slot: k, type: nonunit_multiplier}]
         factor: k
@@ -199,11 +240,22 @@ variants:
       Two holders compare counts using a positive fraction within one whole.
       Both common-noun holders need positive quantity-holder evidence.
     arguments:
+      generation_guards: *common_examples
+      generation_examples:
+        - "The road has half as many trees as the park."
+        - "Nora bought half as many books in the library as Mira."
+        - "Mira has half as many hours as Nora."
+        - "The cat ate half as many birds as the dog."
+        - "Nora made half as many pages as Mira."
+        - "Nora earned half as many points as Mira."
+        - "Nora found half as many cats as Mira."
+        - "Nora played half as many violins as Mira."
+        - "Nora sold half as many shirts as Mira."
       subject: &referential_holder
         {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true}
       verb: {slot: verb, cat: quantity_comparison_verb, finite_form: true}
       ratio: &fraction_ratio
-        tokens: [{slot: f, type: fraction, fraction_positive: true}]
+        tokens: [{slot: f, type: fraction, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}]
         factor: f
         guards: []
         consumes: [f]
@@ -220,6 +272,20 @@ variants:
     template: as-many
     description: A fraction of a nominal count compares two holders of the same item.
     arguments:
+      generation_guards: *common_examples
+      surface_guards:
+        - bound_requires_category: {bound: amount, slot: amount, cat: countable_aggregate_noun}
+      generation_examples:
+        - "Mira bought half the amount of books as Nora."
+        - "The road has half the number of trees as the park."
+        - "Nora bought half the number of books in the library as Mira."
+        - "Mira has half the number of hours as Nora."
+        - "The cat ate half the number of birds as the dog."
+        - "Nora made half the number of pages as Mira."
+        - "Nora earned half the number of points as Mira."
+        - "Nora found half the number of cats as Mira."
+        - "Nora played half the number of violins as Mira."
+        - "Nora sold half the number of shirts as Mira."
       subject: *referential_holder
       verb: {slot: verb, cat: quantity_comparison_verb, finite_form: true}
       ratio: *fraction_ratio
@@ -240,20 +306,28 @@ variants:
     arguments:
       subject: *referential_holder
       verb: &finite_verb {slot: verb, cat: quantity_comparison_verb, finite_form: true}
+      surface_guards: &discrete
+        - bound_requires_category: {bound: dir, slot: dir, cat: count_quantity_delta}
       generation_guards:
-        - bound_requires_category: {bound: pp_prep, slot: verb, cat: physical_stock_comparison_verb}
-        - bound_requires_category: {bound: pp_prep, bound_cat: spatial_goal_preposition, slot: pp_obj, cat: portable_quantity_container}
-        - bound_requires_category: {bound: pp_prep, slot: who, cat: intentional_agent, allow_proper_name: true}
-        - bound_requires_category: {bound: pp_prep, slot: std, cat: intentional_agent, allow_proper_name: true}
-        - bound_requires_category: {bound: pp_prep, slot: item, cat: inanimate_transferable_object}
+        - unbound: [addition, appos_det, pp_det, past_support, present_support, standard_tail_verb]
+        - bound_requires_category: {bound: verb, slot: verb, cat: physical_stock_comparison_verb}
+        - bound_requires_category: {bound: pp_prep, slot: verb, cat: delivery_verb}
+        - bound_requires_category: {bound: pp_prep, slot: pp_prep, cat: spatial_goal_preposition}
+        - bound_requires_category: {bound: pp_prep, slot: item, cat: packable_goods}
+        - bound_requires_category: {bound: pp_prep, bound_cat: spatial_goal_preposition, slot: pp_obj, cat: shipping_container}
+        - bound_requires_category: {bound: who, slot: who, cat: person, allow_proper_name: true}
+        - bound_requires_category: {bound: std, slot: std, cat: person, allow_proper_name: true}
+        - bound_requires_category: {bound: item, slot: item, cat: inanimate_transferable_object}
       generation_examples:
+        - Mira also has 3 less than twice as many cards as Nora.
         - Mira uses 3 fewer than twice as many books throughout December as Nora.
         - Mira delivered 3 fewer than twice as many books into the library as Nora.
+        - Mira delivered 3 fewer than twice as many trees into the garden as Nora.
         - The cupboard has 3 fewer than twice as many books about the topic as the shelf.
         - Mira has 3 fewer than twice as many dogs in the park as Nora.
       offset: &signed_offset
         tokens:
-          - {slot: n, type: number, standalone: true}
+          - {slot: n, type: number, standalone: true, generation_positive_count: true}
           - {slot: dir, cat: quantity_delta}
           - {lit: than}
         value: n * sign(dir)
@@ -294,6 +368,19 @@ variants:
     template: as-many
     description: Two holders compare counts with an offset after a fractional factor.
     arguments:
+      generation_guards: *common_examples
+      generation_examples:
+        - "The road has 3 fewer than half as many trees as the park."
+        - "Nora bought 3 fewer than half as many books in the library as Mira."
+        - "Mira has 3 fewer than half as many hours as Nora."
+        - "The cat ate 3 fewer than half as many birds as the dog."
+        - "Nora made 3 fewer than half as many pages as Mira."
+        - "Nora earned 3 fewer than half as many points as Mira."
+        - "Nora found 3 fewer than half as many cats as Mira."
+        - "Nora played 3 fewer than half as many violins as Mira."
+        - "Nora sold 3 fewer than half as many shirts as Mira."
+        - Mira has 3 less than half as many cards as Nora.
+      surface_guards: *discrete
       subject: *referential_holder
       verb: *finite_verb
       offset: *signed_offset
@@ -320,10 +407,17 @@ variants:
     template: as-many
     description: A holder has equal counts of two explicitly different item types.
     arguments:
+      generation_guards: &item_examples
+        - unbound: [addition]
+        - bound_requires_category: {bound: who, slot: who, cat: person, allow_proper_name: true}
+        - bound_requires_category: {bound: item, slot: item, cat: clothes}
+      generation_examples:
+        - "The basket also has as many red cards as blue cards."
+        - "Mira has as many black cats as white cats."
       subject: &bare_holder {<<: *holder, bare: true}
       verb: &holding_verb {slot: verb, cat: plain_have_state, finite_form: true}
       layout: &item_layout
-        item: {slot: item, type: qualified, number: plural, uncounted: true}
+        item: {slot: item, cat: noun, qualified: true, number: plural, uncounted: true, generation_qualifier_cat: color_attribute}
         item_tail: []
         ending: [{lit: ".", consume_skipped: true}]
         actors: [who]
@@ -342,13 +436,17 @@ variants:
           - bound_requires_type: {bound: standard, slot: standard, type: generic_plural}
           - measure_holder_compatible: {measure: item, holders: [who], allow_proper_name: true, when_declared: true}
       standard: &item_standard
-        [{slot: standard, type: qualified, number: plural, uncounted: true}]
+        [{slot: standard, cat: noun, qualified: true, number: plural, uncounted: true, generation_qualifier_cat: color_attribute}]
       apposition: []
 
   - id: arithmetic/times-as-many-qualified-measures
     template: as-many
     description: A holder compares two item types using an adverbial multiplier.
     arguments:
+      generation_guards: *item_examples
+      generation_examples:
+        - "The basket also has twice as many red cards as blue cards."
+        - "Mira has twice as many black cats as white cats."
       subject: *bare_holder
       verb: *holding_verb
       layout: *item_layout
@@ -360,6 +458,10 @@ variants:
     template: as-many
     description: A holder compares two item types using a positive fraction within one whole.
     arguments:
+      generation_guards: *item_examples
+      generation_examples:
+        - "The basket also has half as many red cards as blue cards."
+        - "Mira has half as many black cats as white cats."
       subject: *bare_holder
       verb: *holding_verb
       layout: *item_layout
@@ -371,6 +473,11 @@ variants:
     template: as-many
     description: A holder compares two item types with an offset after an adverbial multiplier.
     arguments:
+      generation_guards: *item_examples
+      surface_guards: *discrete
+      generation_examples:
+        - "The basket also has 3 less than twice as many red cards as blue cards."
+        - "Mira has 3 less than twice as many black cats as white cats."
       subject: *bare_holder
       verb: *holding_verb
       layout: *item_layout
@@ -379,7 +486,7 @@ variants:
       ratio: *adverbial_ratio
       offset: &nonnegative_offset
         tokens:
-          - {slot: n, type: number, value_min: 0, standalone: true}
+          - {slot: n, type: number, value_min: 0, standalone: true, generation_positive_count: true}
           - {slot: dir, cat: quantity_delta}
           - {lit: than}
         value: n * sign(dir)
@@ -392,13 +499,18 @@ variants:
       A holder compares two item types with an offset after a fractional
       factor. Both item modifiers survive in the ordinary Relation.
     arguments:
+      generation_guards: *item_examples
+      surface_guards: *discrete
+      generation_examples:
+        - "The basket also has 3 less than half as many red cards as blue cards."
+        - "Mira has 3 less than half as many black cats as white cats."
       subject: *bare_holder
       verb: *holding_verb
       layout: *item_layout
       standard: *item_standard
       apposition: []
       ratio:
-        tokens: [{slot: fraction, type: fraction, fraction_positive: true}]
+        tokens: [{slot: fraction, type: fraction, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}]
         factor: fraction
         guards: []
         consumes: []

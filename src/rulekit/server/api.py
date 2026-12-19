@@ -327,6 +327,7 @@ def _fact_json(
         payload["exact_fields"] = ratios
     if fact.provenance.assumption:
         payload["scope"] = "question-assumption"
+    payload.update(fact.comparison_evidence())
     if fact.provenance.attribution is not None:
         payload["attribution"] = fact.provenance.attribution.to_dict()
     source_ref = _identifier_source_json(

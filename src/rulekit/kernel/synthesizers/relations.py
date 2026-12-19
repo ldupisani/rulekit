@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 
 from ...data.registry import Registry
 from .. import deixis
+from ..comparison_scope import compatible_evidence, derived_fields
 from ..evaluate import ArithmeticLog, EvaluationError, evaluate
 from ..facts import FactStore
 from ..measures import _resolve_measure, _resolve_measure_against
@@ -196,9 +197,16 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
 
     out: list[Fact] = []
 
-    def relation_provenance(rel: Relation, anchor: Quantity) -> Provenance:
+    def relation_provenance(rel: Relation, anchor: Quantity, *, inverse=False) -> Provenance:
+        scope = rel.provenance.standard_scope if inverse else rel.provenance.scope
+        if inverse and scope and scope.role == "inventory" and scope == rel.provenance.scope:
+            scope = None  # No site was asserted for the standard.
+        event = rel.provenance.attribution
         return Provenance(
             source="synth/relation",
+            scope=scope,
+            attribution=replace(event, site=scope.site, site_preposition=scope.marker)
+            if scope and event else None,
             sentence=rel.provenance.sentence,
             temporal_perspective=rel.provenance.temporal_perspective,
             assumption=rel.provenance.assumption or anchor.provenance.assumption,
@@ -324,6 +332,8 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
         if projection is None:
             return None
         scoped, candidates, resolved_measure = projection
+        if not compatible_evidence(rel, reference, candidates, log):
+            return None
         if len({q.time for q in candidates}) != 1:
             return None
         from ..totals import _verb_total, _sign
@@ -374,6 +384,10 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
         legacy flat projections may omit a correctly preserved owner/label."""
         return (
             reg.word_in_category(rel.standard, "noun")
+            # A common noun with its own matching count is already a
+            # participant. Inverting the equation must not count that noun.
+            and not any(q.measure.partition("[")[0] == rel.measure
+                        for q in participant_quantities(rel.standard_ref))
             and not rel.subject_ref.label
             and not rel.standard_ref.label
             and not rel.standard_ref.owner
@@ -395,6 +409,10 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
         # bidirectional affine solver materialize a fictitious holder named
         # "$goal:subject$" from the derived current quantity.
         if rel.standard == _GOAL_STANDARD:
+            continue
+        if rel.provenance.scope and (
+            rel.provenance.scope.unresolved or rel.provenance.standard_scope.unresolved
+        ):
             continue
         # mining candidate temporal-offset-age-recut: a genuinely SELF-
         # referential relation ("he will be 3 times as old as he was 11
@@ -609,6 +627,9 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
             )
             if anchor is not None:
                 anchor_q = anchor.payload
+                if (not compatible_anchor(rel, anchor_q)
+                        or not compatible_evidence(rel, rel.standard_ref, [anchor_q], log)):
+                    continue
                 resolved_measure = rel.measure or anchor_q.measure
                 already = already_known(
                     rel.subject,
@@ -626,10 +647,9 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
                         continue
                     out.append(
                         Quantity(
-                            provenance=Provenance(
-                                source="synth/relation", sentence=rel.provenance.sentence
-                            ),
+                            provenance=relation_provenance(rel, anchor_q),
                             entity=rel.subject, entity_ref=rel.subject_ref, measure=resolved_measure, value=value,
+                            **derived_fields(rel, reg),
                             verb=rel.verb, measure_qualifier=rel.measure_qualifier,
                             label=rel.subject_label or None,
                             owner=rel.subject_owner or None,
@@ -687,6 +707,7 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
                     Quantity(
                         provenance=relation_provenance(rel, known),
                         entity=rel.subject, entity_ref=rel.subject_ref, measure=measure, value=value, verb=rel.verb,
+                        **derived_fields(rel, reg),
                         label=rel.subject_label or None,
                         owner=rel.subject_owner or None,
                         measure_qualifier=rel.measure_qualifier or None,
@@ -742,6 +763,7 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
         )
         if (
             subtype_known is not None
+            and not rel.provenance.scope
             and compatible_anchor(rel, subtype_known)
             and not already_derived
         ):
@@ -846,6 +868,7 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
         )
         if (
             subject_known is not None
+            and not rel.provenance.scope
             and compatible_anchor(rel, subject_known)
             and rel.factor != 0
             and is_subtype_standard(rel)
@@ -897,7 +920,7 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
             resolved is not None
             and compatible_anchor(rel, resolved[1])
             and rel.factor != 0
-            and not is_subtype_standard(rel)
+            and (rel.provenance.scope or not is_subtype_standard(rel))
         ):
             measure, known = resolved
             already = already_known(
@@ -922,8 +945,9 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
                     continue
                 out.append(
                     Quantity(
-                        provenance=relation_provenance(rel, known),
+                        provenance=relation_provenance(rel, known, inverse=True),
                         entity=rel.standard, entity_ref=rel.standard_ref, measure=measure, value=value, verb=rel.verb,
+                        **derived_fields(rel, reg, inverse=True),
                         label=rel.standard_label or None,
                         owner=rel.standard_owner or None,
                         measure_qualifier=rel.measure_qualifier or None,
@@ -1137,6 +1161,8 @@ def _sum_constraint_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -
         if len(rels) != 1:
             continue  # more than one relation over this measure — ambiguous
         (rel,) = rels
+        if rel.provenance.scope:
+            continue  # an unrestricted group total cannot anchor a restricted comparison
         # A leading total marker retains its grammatical subject as an exact
         # scope ("Combined John receives 70 apples" -> scope='john').  That
         # 70 is local to John; it is not evidence that Eron + Aven = 70 just

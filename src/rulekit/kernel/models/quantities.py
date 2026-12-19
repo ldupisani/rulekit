@@ -116,6 +116,8 @@ class Quantity(Fact):
 
     def key(self) -> tuple:
         key = ("quantity", self.entity, self.measure, self.verb, self.time, self.occurrence)
+        if self.provenance.scope and self.provenance.scope.site:
+            key += (self.provenance.scope.key(),)
         if self.measurement_axis:
             key += ("axis", self.measurement_axis)
         return key + ((self.entity_ref.key(),) if self.entity_ref.described else ())
@@ -248,7 +250,8 @@ class Relation(Fact):
             self.subject_offset, self.standard_offset,
             self.anaphor_measure_category, self.anaphor_verb_category, self.anaphor_same_action,
             self.subject_ref.key(), self.standard_ref.key(),
-        )
+        ) + ((self.provenance.scope.key(), self.provenance.standard_scope.key())
+             if self.provenance.scope else ())
 
     def value_part(self) -> Any:
         return (self.factor, self.offset)

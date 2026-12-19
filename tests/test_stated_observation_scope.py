@@ -29,6 +29,25 @@ def test_valid_alternates_do_not_prove_unique_coverage(registry, premise, questi
     assert any(row.provenance.source.split("/")[-1] == alternate for row in control.store.facts)
 
 
+@pytest.mark.parametrize("stem,question,ask,value,kind,alternate", [
+    ("Nora bought 5 more books than Ezra", "How many more books did Nora buy than Ezra?",
+     "ask/how-many-more", 5, "difference", "anchored-relation"),
+    ("Nora collected twice as many books as Ezra", "How many times as many books did Nora collect as Ezra?",
+     "ask/stated-count-factor", 2, "multiple", "times-as-many"),
+])
+def test_auxiliary_overlap_preserves_predication(registry, stem, question, ask, value, kind, alternate):
+    source = f"arithmetic/comparison-repeated-predicate-{kind}-auxiliary"
+    reduced = replace(registry, rules=tuple(r for r in registry.rules if r.id != source))
+    for reg, reader in ((registry, source), (reduced, "arithmetic/" + alternate)):
+        result = solve(f"{stem} did. {question}", reg)
+        assert result.value == value and not result.answer.assumptions
+        assert match_ask(result.question, reg, store=result.store)[0].id == ask
+        assert any(row.provenance.source == reader and not row.provenance.assumption
+                   for step in result.answer.proof.steps for row in step.evidence)
+        for ending in ("can", "does", "did not"):
+            assert not solve(f"{stem} {ending}. {question}", reg).answer.committed
+
+
 @pytest.mark.parametrize("ending", ["buys", "sold", "does", "can", "did not"])
 @pytest.mark.parametrize("comparison,question", [
     ("5 more books than", "How many more books did Nora buy than Ezra?"),

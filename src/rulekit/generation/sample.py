@@ -160,6 +160,40 @@ class _OptionalBindingConflict(GenerationError):
     """Requested structure contradicts an omitted branch before sampling."""
 
 
+def _author_preferences(rule: PatternRule, locks: dict[str, str]) -> PatternRule:
+    """A supplied surface is not a random choice. Keep all reader constraints."""
+    predicates = []
+    for pred in rule.generation_where:
+        gate = pred.bound_requires_category
+        if gate and gate.slot in locks:
+            continue
+        if pred.unbound:
+            remaining = [name for name in pred.unbound if name not in locks]
+            if not remaining:
+                continue
+            pred = pred.model_copy(update={"unbound": remaining})
+        predicates.append(pred)
+
+    def surface(token):
+        if token.opt:
+            return token.model_copy(update={"opt": [surface(t) for t in token.opt]})
+        if token.slot not in locks or not token.fraction_positive or not token.generation_proper_fraction:
+            return token
+        # A reader may accept a positive ratio above one, or a bare
+        # denominator. Its own fraction bounds and morphology still apply.
+        return token.model_copy(update={
+            "generation_proper_fraction": False,
+            "generation_explicit_unit_fraction": (
+                token.generation_explicit_unit_fraction and " " in locks[token.slot]
+            ),
+        })
+
+    return rule.model_copy(update={
+        "generation_where": predicates,
+        "match": {"sentence": [surface(t) for t in rule.match["sentence"]]},
+    })
+
+
 def _realize(
     rule: PatternRule,
     reg: Registry,
@@ -873,6 +907,7 @@ def _fact_json(
         "sentence": fact.provenance.sentence,
     }
     attribution = fact.provenance.attribution
+    payload.update(fact.comparison_evidence())
     if attribution and attribution.elapsed_time:
         payload["attribution"] = attribution.to_dict()
     if project is not None:
@@ -1481,6 +1516,8 @@ def generate_candidate(
                 f"{rule.id} is blocked: {'; '.join(blockers)}"
             )
 
+    if locked_bindings and rule.generation_where:
+        rule = _author_preferences(rule, locked_bindings)
     last_sentence = ""
     pending_reference = False
     last_bindings: dict[str, str] = {}
@@ -1558,14 +1595,18 @@ def generate_candidate(
             )
             failure_causes[str(last_realization_error)] += 1
             continue
-        if rule.generation_context is not None:
-            if rule.generation_context.positive_integral_quantities and any(
+        if rule.generation_minimum_counts or (
+            rule.generation_context and rule.generation_context.positive_integral_quantities
+        ):
+            amounts = doc.store.by_kind(Quantity)
+            if len(amounts) < rule.generation_minimum_counts or any(
                 fact.value <= 0 or not isclose(fact.value, round(fact.value), rel_tol=0, abs_tol=1e-9)
-                for fact in doc.store.by_kind(Quantity)
+                for fact in amounts
             ):
                 last_realization_error = GenerationError("context needs positive whole counts")
                 failure_causes[str(last_realization_error)] += 1
                 continue
+        if rule.generation_context is not None:
             actual_fact_counts = Counter(
                 "".join(
                     ("_" + char.lower()) if char.isupper() else char

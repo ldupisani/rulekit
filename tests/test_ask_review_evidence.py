@@ -314,6 +314,7 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         "rev-976b36cedf064db2": ("canteens", "buses"),
         "rev-b5147c5358f348b5": ("triple as many", "twice as many"),
         "rev-20b0be2ca797492e": ("quadruple as many", "twice as many"),
+        "rev-36f270c0d08f410a": ("quadruple as many", "twice as many"),
         "rev-6dd950855ab04bfe": ("must hold 8 piggy banks each and a desk which should",
                                  "can hold 8 piggy banks each and a desk which can"),
     }

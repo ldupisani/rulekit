@@ -3355,6 +3355,9 @@ def run_rules(
                 )
                 if fact is None:
                     break
+                if isinstance(fact, Relation):
+                    from .comparison_scope import scope_relation
+                    fact = scope_relation(fact, reading, effective_slots, e.fields, reg)
                 facts.append(fact)
                 # intersective decomposition (atom_variants): a no-op unless
                 # the registry declares the opt-in category AND the emitted

@@ -143,7 +143,7 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
                            'arithmetic/affine-times-as-many': ((1, 0), 'addition', ((1,),)),
                            'arithmetic/affine-times-as-many-qualified-measures': ((1, 0), 'addition', ((1,),)),
                            'arithmetic/allocation-retained-remainder': ((6,), 'equal', ()),
-                           'arithmetic/anchored-relation': ((10, 1, 0), 'conjunction_adv', ((10,), (10, 1))),
+                           'arithmetic/anchored-relation': ((12, 1, 0), 'conjunction_adv', ((12,), (12, 1))),
                            'arithmetic/anchored-relation-conjoined-anchor': ((10, 0), 'trailing_adv', ((10,),)),
                            'arithmetic/as-many': ((1, 0), 'addition', ((1,),)),
                            'arithmetic/as-many-qualified-measures': ((1, 0), 'addition', ((1,),)),

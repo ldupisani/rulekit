@@ -38,6 +38,13 @@ categories:
     parent: verb
   repetition_performance_verb:
     parent: quantity_comparison_verb
+  repeated_motion_verb:
+    parent: repetition_performance_verb
+    selectional_roles: {actor: motion_participant, theme: performance_measure}
+    notes: A repeated motion can be counted by repetitions or distance. Completion can also take a finished product.
+  performance_measure:
+    parent: noun
+    includes: [repetition_count_unit, motion_comparison_measure]
   repetition_count_unit:
     parent: noun
   indexed_activity_context:
@@ -92,7 +99,7 @@ members:
   - cause
   - caused
   - causes
-  repetition_performance_verb:
+  repeated_motion_verb:
   - skip
   - skips
   - skipped

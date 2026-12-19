@@ -5,6 +5,9 @@ categories:
     parent: noun
     includes: [playable_activity, playable_class_name]
     notes: Countable games, performances, tracks, sports, and instruments that can serve as direct objects of 'play' in quantity premises.
+  counted_play_object:
+    parent: playable_quantity_object
+    notes: Discrete rounds, games or works that can be played. A sport name alone does not count its sessions.
   play_quantity_verb:
     parent: quantity_comparison_verb
     selectional_roles: {actor: living_agent, theme: playable_quantity_object}
@@ -27,7 +30,7 @@ categories:
     parent: adjective
 members:
   play_quantity_verb: [play, plays, played, playing]
-  playable_quantity_object: [album, card, concert, game, match, puzzle, round, song, track]
+  counted_play_object: [album, card, concert, game, match, puzzle, round, song, track]
   play_action: [play, plays, played, playing]
   sport:
   - softball

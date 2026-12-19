@@ -1395,7 +1395,7 @@ def _qualify_domain(
             if isinstance(filler.value, (int, float))
             and float(filler.value) > 0.0
         ]
-    if token.value_positive:
+    if token.value_positive or token.generation_positive_count:
         fillers = [filler for filler in fillers
                    if isinstance(filler.value, (int, float))
                    and 0 < float(filler.value) < float("inf")]

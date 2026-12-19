@@ -2,6 +2,8 @@ format: rulekit/categories@1
 categories:
   do_support_auxiliary:
     parent: auxiliary
+  present_do_support:
+    parent: do_support_auxiliary
   restriction_adverb:
     parent: adverb
   contracted_copula_clitic:
@@ -35,6 +37,7 @@ categories:
 members:
   do_support_auxiliary:
   - did
+  present_do_support:
   - does
   - do
   restriction_adverb:

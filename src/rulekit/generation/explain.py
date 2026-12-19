@@ -1436,6 +1436,7 @@ def _explain_candidate(
     resolved_optional_choices: dict[tuple[int, ...], bool] = {}
     requested_optional_choices = optional_choices or {}
     unbound_optional_paths = _unbound_optional_paths(rule, seq or [])
+    reader_omissions = _unbound_optional_paths(rule, seq or [], include_generation=False)
 
     def optional_group_has_match_evidence(token: MatchToken) -> bool:
         assert token.opt is not None
@@ -1465,10 +1466,13 @@ def _explain_candidate(
                 sentinels = ", ".join(
                     repr(name) for name in unbound_optional_paths[path]
                 )
-                reason = (
-                    "this negative-lookahead branch was omitted because "
-                    f"where requires {sentinels} to remain unbound"
-                )
+                if path in reader_omissions:
+                    reason = (
+                        "this negative-lookahead branch was omitted because "
+                        f"where requires {sentinels} to remain unbound"
+                    )
+                else:
+                    reason = f"generation_where prefers to leave {sentinels} unbound"
             elif not parent_active:
                 state = "inactive"
                 included = False

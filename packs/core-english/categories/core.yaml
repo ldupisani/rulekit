@@ -951,12 +951,17 @@ categories:
     parent: quantity_event_verb
     selectional_roles:
       actor: quantity_event_participant
-      theme: transferable_quantity_object
+      theme: placeable_quantity_object
       destination: quantity_location
     notes: >
-      Intentional placement of portable objects. Complete placement rules
-      retain a destination; a bare object-only arithmetic comparison is
-      not a complete use of this predicate.
+      Intentional placement of portable objects. A count comparison can
+      contrast the items placed without asserting a destination.
+  placeable_quantity_object:
+    parent: noun
+    includes: [transferable_quantity_object, portable_quantity_container]
+  throwing_quantity_verb:
+    parent: quantity_event_verb
+    selectional_roles: {actor: quantity_event_participant, theme: droppable_quantity_object}
   animate_subject_verb:
     parent: verb
     notes: >
@@ -1134,6 +1139,7 @@ categories:
     notes: Counted classes that can ordinarily be enrolled or taken.
   teaching_quantity_object:
     parent: noun
+    includes: [animate]
     notes: Counted people or subjects that can ordinarily be taught.
   holding_comparison_item:
     parent: noun
@@ -1143,6 +1149,10 @@ categories:
       or organisation can have possessions or an associated student
       population. The student relationship still requires a compatible
       holder and does not license literal ownership.
+  personal_inventory:
+    parent: noun
+    includes: [portable_quantity_container]
+    notes: A holder's own collection or receptacle can identify their inventory in a possession comparison.
   ownable_quantity_object:
     parent: noun
     includes: [vehicle, musical_instrument]
@@ -2156,6 +2166,18 @@ categories:
       Positive verb boundary for explicit quantitative comparisons. It
       unites ordinary quantity predicates and narrowly licensed motion
       comparisons without admitting motion into general quantity asks.
+  standalone_product:
+    parent: noun
+    includes: [fabrication_product]
+    notes: Items that an individual can make without an implied crop or industrial process.
+  depiction_noun:
+    parent: noun
+    notes: Representations that can take a depicted subject as their content.
+  standalone_count_predicate:
+    parent: verb
+    notes: >
+      Standalone generation can supply the actor and counted theme of
+      these predicates without guessing a destination, purpose or period.
   motion_comparison_verb:
     parent: quantity_comparison_verb
     selectional_roles:
@@ -2867,6 +2889,7 @@ members:
   attribute_class_noun: [color]
   bare_possession_incompatible_noun: [number]
   bare_pp_object: [class, pi, town]
+  personal_inventory: [collection]
   capacity_assessment_activity: [examine, examined, examines, examining, measure, measured, measures,
       measuring, studied, studies, study, studying]
   capacity_inquiry_activity: [check, checked, checking, checks]
@@ -2922,6 +2945,9 @@ members:
       put, puts, receive, received, receives, sell, sells, sold]
   count_intensifier: [more]
   count_quantity_delta: [fewer, more]
+  standalone_product: [button, cookie, pencil, toy]
+  depiction_noun: [drawing, photo, photograph, picture]
+  standalone_count_predicate: [have, sell, earn, make, begin, find, play, eat]
   cultivation_quantity_verb: [plant, planted, planting, plants]
   currency: [dollar, money, pound#currency]
   currency_unit:
@@ -3228,6 +3254,8 @@ members:
   measurement_mass_verb: [weigh, weighed, weighing, weighs]
   measurement_observation_verb: [measure, measured, measures]
   measurement_placement_verb: [place, placed, places, placing]
+  placement_quantity_verb: [place, placed, places, placing]
+  throwing_quantity_verb: [throw, throws, threw, thrown, throwing]
   measurement_sufficiency_marker: [enough]
   measurement_target_verb: [bring, bringing, brings, brought]
   membership_collection_noun: [animal]

@@ -9,6 +9,8 @@ templates:
         - same_category_membership:
             slots: [verb, tail]
             cat: past_tense_clause_verb
+      preferences: []
+      examples: []
       guards: []
       operands: []
       satisfaction: {}
@@ -20,6 +22,8 @@ templates:
       phase: read
       description: Quantity comparisons preserve their standard, predicate and any explicit content
         qualifier. An omitted standard predicate inherits the main predicate; an explicit repeat must agree.
+      generation_where: {parameter: preferences}
+      generation_where_examples: {parameter: examples}
       match:
         sentence:
           - {slot: who, type: name, at_start: true}
@@ -50,14 +54,33 @@ variants:
   - id: arithmetic/comparison-repeated-predicate-difference
     template: repeated-predicate-comparison
     arguments:
+      preferences: &standalone_examples
+        - bound_requires_category: {bound: verb, slot: verb, cat: standalone_count_predicate}
+        - bound_requires_category: {bound: verb, bound_cat: possession_state, slot: item, cat: holding_comparison_item}
+        - bound_requires_category: {bound: verb, bound_cat: eating_quantity_verb, slot: item, cat: food}
+        - {bound_requires_category: {bound: verb, bound_cat: production_quantity_verb, slot: item, cat: standalone_product}}
+        - {bound_requires_category: {bound: verb, bound_cat: earning_quantity_verb, slot: item, cat: currency_unit}}
+        - {bound_requires_category: {bound: verb, bound_cat: find_quantity_verb, slot: item, cat: tangible_ownable_object}}
+        - {bound_requires_category: {bound: verb, bound_cat: play_quantity_verb, slot: item, cat: counted_play_object}}
+        - {bound_requires_category: {bound: verb, bound_cat: transfer_out, slot: item, cat: droppable_quantity_object}}
+      examples:
+        - "Mira bought 3 more books than Nora bought."
+        - "Mira had 3 more hours than Nora had."
+        - "Mira ate 3 more birds than Nora ate."
+        - "Mira made 3 more pages than Nora made."
+        - "Mira earned 3 more points than Nora earned."
+        - "Mira found 3 more cats than Nora found."
+        - "Mira played 3 more violins than Nora played."
+        - "Mira sold 3 more shirts than Nora sold."
       introduction: []
       comparison:
-        - {slot: n, type: number}
+        - {slot: n, type: number, generation_positive_count: true}
         - {slot: dir, cat: count_quantity_delta}
-        - {slot: item, type: plural}
+        - {slot: item, cat: noun, uncounted: true}
         - {lit: than}
       ending: {slot: tail, type: verb, finite_form: true}
       guards:
+        - same_number: [n, item]
         - same_lemma: [verb, tail]
         - slot_not_category: {slot: item, cat: many_incompatible_noun}
         - verb_roles_compatible:
@@ -76,15 +99,26 @@ variants:
   - id: arithmetic/comparison-repeated-predicate-multiple
     template: repeated-predicate-comparison
     arguments:
+      preferences: *standalone_examples
+      examples:
+        - "Mira bought twice as many books as Nora bought."
+        - "Mira had twice as many hours as Nora had."
+        - "Mira ate twice as many birds as Nora ate."
+        - "Mira made twice as many pages as Nora made."
+        - "Mira earned twice as many points as Nora earned."
+        - "Mira found twice as many cats as Nora found."
+        - "Mira played twice as many violins as Nora played."
+        - "Mira sold twice as many shirts as Nora sold."
       introduction: []
       comparison:
-        - {slot: k, type: multiplier}
+        - {slot: k, type: nonunit_multiplier}
         - {lit: as}
         - {lit: many}
         - {slot: item, type: plural}
         - {lit: as}
       ending: {slot: tail, type: verb, finite_form: true}
       guards:
+        - slot_not_category: {slot: k, cat: predeterminer_multiplier}
         - same_lemma: [verb, tail]
         - slot_not_category: {slot: item, cat: many_incompatible_noun}
         - verb_roles_compatible:
@@ -102,6 +136,11 @@ variants:
   - id: arithmetic/comparison-repeated-predicate-fraction
     template: repeated-predicate-comparison
     arguments:
+      preferences: &share_examples
+        - unbound: [get, only]
+        - bound_requires_category: {bound: verb, slot: verb, cat: purchase}
+      examples:
+        - "Mira got a late start and only collected half of what Nora collected."
       introduction:
         - opt:
             - {slot: get, cat: acquire}
@@ -110,7 +149,7 @@ variants:
         - opt:
             - {slot: only, cat: restriction_adverb}
       comparison:
-        - {slot: share, type: fraction, fraction_positive: true}
+        - {slot: share, type: fraction, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}
         - {lit: of}
         - {lit: what}
       ending: {slot: tail, type: verb, finite_form: true}
@@ -125,17 +164,28 @@ variants:
   - id: arithmetic/comparison-repeated-predicate-difference-auxiliary
     template: repeated-predicate-comparison
     arguments:
+      preferences: *standalone_examples
+      examples:
+        - "Mira bought 3 more books than Nora did."
+        - "Mira had 3 more hours than Nora did."
+        - "Mira ate 3 more birds than Nora did."
+        - "Mira made 3 more pages than Nora did."
+        - "Mira earned 3 more points than Nora did."
+        - "Mira found 3 more cats than Nora did."
+        - "Mira played 3 more violins than Nora did."
+        - "Mira sold 3 more shirts than Nora did."
       introduction: []
       comparison:
-        - {slot: n, type: number}
+        - {slot: n, type: number, generation_positive_count: true}
         - {slot: dir, cat: count_quantity_delta}
-        - {slot: item, type: plural}
+        - {slot: item, cat: noun, uncounted: true}
         - {lit: than}
       ending: {slot: tail, cat: do_support_auxiliary}
       tense_guards:
         - bound_requires_category: {bound: verb, bound_cat: past_tense_clause_verb, slot: tail, cat: past_factual_auxiliary}
         - bound_requires_category: {bound: tail, bound_cat: past_factual_auxiliary, slot: verb, cat: past_tense_clause_verb}
       guards:
+        - same_number: [n, item]
         - slot_not_category: {slot: item, cat: many_incompatible_noun}
         - verb_roles_compatible:
             verb: verb
@@ -153,9 +203,19 @@ variants:
   - id: arithmetic/comparison-repeated-predicate-multiple-auxiliary
     template: repeated-predicate-comparison
     arguments:
+      preferences: *standalone_examples
+      examples:
+        - "Mira bought twice as many books as Nora did."
+        - "Mira had twice as many hours as Nora did."
+        - "Mira ate twice as many birds as Nora did."
+        - "Mira made twice as many pages as Nora did."
+        - "Mira earned twice as many points as Nora did."
+        - "Mira found twice as many cats as Nora did."
+        - "Mira played twice as many violins as Nora did."
+        - "Mira sold twice as many shirts as Nora did."
       introduction: []
       comparison:
-        - {slot: k, type: multiplier}
+        - {slot: k, type: nonunit_multiplier}
         - {lit: as}
         - {lit: many}
         - {slot: item, type: plural}
@@ -165,6 +225,7 @@ variants:
         - bound_requires_category: {bound: verb, bound_cat: past_tense_clause_verb, slot: tail, cat: past_factual_auxiliary}
         - bound_requires_category: {bound: tail, bound_cat: past_factual_auxiliary, slot: verb, cat: past_tense_clause_verb}
       guards:
+        - slot_not_category: {slot: k, cat: predeterminer_multiplier}
         - slot_not_category: {slot: item, cat: many_incompatible_noun}
         - verb_roles_compatible:
             verb: verb
@@ -181,6 +242,9 @@ variants:
   - id: arithmetic/comparison-repeated-predicate-fraction-auxiliary
     template: repeated-predicate-comparison
     arguments:
+      preferences: *share_examples
+      examples:
+        - "Mira got a late start and only collected half of what Nora did."
       introduction:
         - opt:
             - {slot: get, cat: acquire}
@@ -189,7 +253,7 @@ variants:
         - opt:
             - {slot: only, cat: restriction_adverb}
       comparison:
-        - {slot: share, type: fraction, fraction_positive: true}
+        - {slot: share, type: fraction, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}
         - {lit: of}
         - {lit: what}
       ending: {slot: tail, cat: do_support_auxiliary}
@@ -206,11 +270,17 @@ variants:
   - id: arithmetic/comparison-repeated-predicate-difference-content
     template: repeated-predicate-comparison
     arguments:
+      preferences: &visual_examples
+        - bound_requires_category: {bound: verb, slot: verb, cat: possession_state}
+        - bound_requires_category: {bound: item, slot: item, cat: depiction_noun}
+        - bound_requires_category: {bound: topic, slot: topic, cat: stationary_spatial_reference}
+      examples:
+        - "Mira memorized 3 more digits of pi than Nora memorized."
       introduction: []
       comparison:
-        - {slot: n, type: number}
+        - {slot: n, type: number, generation_positive_count: true}
         - {slot: dir, cat: count_quantity_delta}
-        - {slot: item, type: plural}
+        - {slot: item, cat: noun, uncounted: true}
         - {lit: of}
         - {slot: topic, cat: bare_pp_object, uncounted: true}
         - {lit: than}
@@ -218,6 +288,7 @@ variants:
         opt:
           - {slot: tail, type: verb, finite_form: true}
       guards:
+        - same_number: [n, item]
         - same_lemma: [verb, tail]
         - slot_not_category: {slot: item, cat: many_incompatible_noun}
         - verb_roles_compatible:
@@ -236,9 +307,12 @@ variants:
   - id: arithmetic/comparison-repeated-predicate-multiple-content
     template: repeated-predicate-comparison
     arguments:
+      preferences: *visual_examples
+      examples:
+        - "Mira memorized twice as many digits of pi as Nora memorized."
       introduction: []
       comparison:
-        - {slot: k, type: multiplier}
+        - {slot: k, type: nonunit_multiplier}
         - {lit: as}
         - {lit: many}
         - {slot: item, type: plural}
@@ -249,6 +323,7 @@ variants:
         opt:
           - {slot: tail, type: verb, finite_form: true}
       guards:
+        - slot_not_category: {slot: k, cat: predeterminer_multiplier}
         - same_lemma: [verb, tail]
         - slot_not_category: {slot: item, cat: many_incompatible_noun}
         - verb_roles_compatible:
@@ -266,11 +341,14 @@ variants:
   - id: arithmetic/comparison-repeated-predicate-difference-auxiliary-content
     template: repeated-predicate-comparison
     arguments:
+      preferences: *visual_examples
+      examples:
+        - "Mira memorized 3 more digits of pi than Nora did."
       introduction: []
       comparison:
-        - {slot: n, type: number}
+        - {slot: n, type: number, generation_positive_count: true}
         - {slot: dir, cat: count_quantity_delta}
-        - {slot: item, type: plural}
+        - {slot: item, cat: noun, uncounted: true}
         - {lit: of}
         - {slot: topic, cat: bare_pp_object, uncounted: true}
         - {lit: than}
@@ -279,6 +357,7 @@ variants:
         - bound_requires_category: {bound: verb, bound_cat: past_tense_clause_verb, slot: tail, cat: past_factual_auxiliary}
         - bound_requires_category: {bound: tail, bound_cat: past_factual_auxiliary, slot: verb, cat: past_tense_clause_verb}
       guards:
+        - same_number: [n, item]
         - slot_not_category: {slot: item, cat: many_incompatible_noun}
         - verb_roles_compatible:
             verb: verb
@@ -296,9 +375,12 @@ variants:
   - id: arithmetic/comparison-repeated-predicate-multiple-auxiliary-content
     template: repeated-predicate-comparison
     arguments:
+      preferences: *visual_examples
+      examples:
+        - "Mira memorized twice as many digits of pi as Nora did."
       introduction: []
       comparison:
-        - {slot: k, type: multiplier}
+        - {slot: k, type: nonunit_multiplier}
         - {lit: as}
         - {lit: many}
         - {slot: item, type: plural}
@@ -310,6 +392,7 @@ variants:
         - bound_requires_category: {bound: verb, bound_cat: past_tense_clause_verb, slot: tail, cat: past_factual_auxiliary}
         - bound_requires_category: {bound: tail, bound_cat: past_factual_auxiliary, slot: verb, cat: past_tense_clause_verb}
       guards:
+        - slot_not_category: {slot: k, cat: predeterminer_multiplier}
         - slot_not_category: {slot: item, cat: many_incompatible_noun}
         - verb_roles_compatible:
             verb: verb

@@ -257,6 +257,7 @@ members:
   - enrolled
   - erased
   - evaporated
+  - fed
   - finished
   - flew
   - filled
@@ -301,6 +302,7 @@ members:
   - picked
   - placed
   - planted
+  - played
   - poured
   - printed
   - produced

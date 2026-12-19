@@ -96,7 +96,7 @@ def test_live_reviewed_surfaces_no_longer_match_target(
         (
             "arithmetic/anchored-relation-conjoined-measures",
             (
-                "The teacher found 1 fewer apples and 19 more pencils than "
+                "The teacher found 1 fewer apple and 19 more pencils than "
                 "the student."
             ),
         ),

@@ -245,6 +245,24 @@ class EventAttribution:
 
 
 @dataclass(frozen=True)
+class ComparisonScope:
+    """Restrictions on one operand. An unsupported attachment cannot be dropped."""
+
+    time: str | None = None
+    site: ReferenceIdentity | None = None
+    marker: str | None = None
+    role: str | None = None
+    unresolved: bool = False
+
+    def key(self) -> tuple:
+        return (self.time, self.site.key() if self.site else None, self.marker, self.role, self.unresolved)
+
+    def to_dict(self):
+        return {key: _jsonable(value) for key, value in vars(self).items()
+                if value is not None and value is not False}
+
+
+@dataclass(frozen=True)
 class Provenance:
     source: str  # rule id, "fold", or synthesizer name
     sentence: int  # sentence index within the document
@@ -278,6 +296,8 @@ class Provenance:
     # than silently treating past, present, and future statements alike.
     temporal_perspective: str | None = field(default=None, repr=False)
     attribution: EventAttribution | None = field(default=None, repr=False, compare=False)
+    scope: ComparisonScope | None = field(default=None, repr=False)
+    standard_scope: ComparisonScope | None = field(default=None, repr=False)
     # A modal scopes the predicate even when the amount itself is concrete.
     # It cannot certify an actual payment against an unmodalized balance.
     modal: bool = field(default=False, repr=False)
@@ -286,6 +306,12 @@ class Provenance:
 @dataclass(frozen=True)
 class Fact:
     provenance: Provenance
+
+    def comparison_evidence(self) -> dict:
+        return {role: scope.to_dict() for role, scope in (
+            ("comparison_scope", self.provenance.scope),
+            ("standard_scope", self.provenance.standard_scope),
+        ) if scope is not None}
 
     @property
     def event_position(self) -> tuple[int, int] | None:

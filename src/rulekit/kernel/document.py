@@ -1435,8 +1435,14 @@ def run_document(
             and is_referential_entity(reading, unit, reg,
                                       bare_reference_category="bare_entity_reference")
         }))
+        from .comparison_scope import scope_observations
+        comparisons = any(isinstance(f, Relation) for results in doc.rule_results.values()
+                          for hit in results for f in hit.facts)
         for reading in premises:
-            store.admit_sentence(doc.rule_results.get(reading.sentence_index, []), learn(reading, reg), reg)
+            observations = learn(reading, reg)
+            if comparisons:
+                scope_observations(observations, reading, reg)
+            store.admit_sentence(doc.rule_results.get(reading.sentence_index, []), observations, reg)
         from .resource_accounting import compose_resource_accounts
 
         compose_resource_accounts(store, premises, reg)

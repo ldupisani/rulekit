@@ -5,6 +5,9 @@ categories:
   delivery_supplier: {parent: person}
   purchasing_role: {parent: person}
   product_tradition: {parent: adjective}
+  shipping_container:
+    parent: noun
+    notes: Containers used to ship a variety of discrete goods.
   delivery_destination:
     parent: noun
     includes: [quantity_interior_location, spatial_reference_noun]
@@ -15,6 +18,7 @@ categories:
       theme: transferable_quantity_object
       destination: delivery_destination
 members:
+  shipping_container: [bag, box, carton, container]
   delivery_arrival_time: [dusk, midnight, noon]
   ordering_action: [order, ordered, orders]
   delivery_supplier: [supplier, butcher, farmer]

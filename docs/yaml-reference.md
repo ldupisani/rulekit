@@ -499,7 +499,7 @@ verbs belong in their category-owned frames.
 | `sentence_initial` | Start the pattern at the beginning of the sentence, including when an optional prefix is omitted |
 | `question_assumption` | Explicitly allow the supported detached conditional promotion |
 | `independent_clause` | Opt a fact-emitting sentence reader into complete-clause coordination and comma-boundary recovery; both sides still require full grammar coverage |
-| `generation, generation_context, generation_where, generation_where_examples` | Authoring controls, described below |
+| `generation, generation_context, generation_where, generation_where_examples, generation_minimum_counts` | Authoring controls, described below |
 
 `satisfies` records structural satisfaction, not a referent. `references`
 retains a real target and checks its anaphoric compatibility. They cannot both
@@ -612,7 +612,8 @@ ordinary checks on the resulting example.
 | `generation_number` | Prefer singular or plural on a number-neutral slot |
 | `generation_qualifier_cat` | Prefer a category of modifiers on a qualified noun |
 | `generation_include` | Include a reader-optional group in a generated example |
-| `generation_proper_fraction` | Choose a share strictly between zero and one on a `fraction_within_whole` slot |
+| `generation_proper_fraction` | Choose a share strictly between zero and one on a `fraction_within_whole` or `fraction_positive` slot |
+| `generation_positive_count` | Choose a positive value for a number or counted noun. The reader can still accept zero. |
 | `generation_positive_fraction` | Choose a positive fraction, including ratios above one when licensed |
 | `generation_explicit_unit_fraction` | Spell out the numerator of a unit fraction |
 
@@ -925,8 +926,19 @@ of discrete possessions yield whole counts without restricting the reader
 for continuous measures.
 `target_commas_after` supplies declared punctuation.
 
+For a self-contained rule, `generation_minimum_counts` requires the
+generated reading to establish at least that many quantities, all positive
+whole numbers. For example, a single sentence can state both a difference
+and its anchor. Requiring two quantities catches a missing derived count
+when the generated decrease exceeds the anchor. This check applies only
+to generation.
+
 Use `generation_where` for preferences that leave legitimate readings
 available. Use ordinary `where` for conditions needed for a sound reading.
+When an author explicitly locks a surface, generation can use that slot
+even if a generation-only category preference or omission would exclude it
+from random examples. Reader agreement, role and fraction bounds still
+apply. Exploration samples the preferred domain.
 
 A generation preference can narrow word choice with
 `bound_requires_category`, align forms with `same_category_membership`
