@@ -1799,6 +1799,8 @@ dialog.designer-dialog::backdrop {
 .mx-table th, .mx-table td { border-bottom: 1px solid var(--border); padding: 4px 5px; }
 .mx-corner { text-align: left; font-size: 0.68rem; color: var(--dim); padding: 6px 8px; white-space: nowrap; }
 .mx-row-hdr { text-align: left; white-space: nowrap; background: var(--panel2); }
+.mx-row-label { display: inline-flex; align-items: center; gap: 6px; }
+.mx-origin-tag { font-size: 0.58rem; padding: 0 5px; }
 .mx-hdr-btn {
   border: 0; background: transparent; color: var(--accent); padding: 2px 4px;
   font-size: 0.7rem; font-weight: 600; text-align: left;

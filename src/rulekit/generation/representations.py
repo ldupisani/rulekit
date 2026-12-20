@@ -39,6 +39,7 @@ MatrixTable = Literal[
     "attribute_compatibility",
     "adverb_verb_compatibility",
 ]
+MatrixScope = Literal["exact", "family", "subtree"]
 
 _SLOT_REF_RE = re.compile(r"\{([a-zA-Z_][a-zA-Z0-9_]*)(\.[a-zA-Z0-9_]+)?\}")
 
@@ -825,6 +826,63 @@ _MATRIX_META: dict[str, dict[str, str]] = {
 }
 
 
+def _category_ancestors_with_unions(
+    cat: str, reg: Registry, explore_index: ExploreIndex
+) -> set[str]:
+    """Every category ``cat`` belongs to via ``parent:`` or ``includes:`` unions."""
+    seen: set[str] = set()
+    stack = [cat]
+    while stack:
+        cur = stack.pop()
+        if cur in seen:
+            continue
+        seen.add(cur)
+        for anc in reg.cat_ancestors(cur):
+            if anc not in seen:
+                stack.append(anc)
+        for union in explore_index.category_included_by.get(cur, ()):
+            if union not in seen:
+                stack.append(union)
+    return seen
+
+
+def _expand_taxonomy_scope(
+    query_cat: str,
+    scope: MatrixScope,
+    reg: Registry,
+    explore_index: ExploreIndex,
+) -> tuple[set[str], dict[str, str]]:
+    """Return (expanded_category_set, relation_to_query_map) for an exact category."""
+    rels: dict[str, str] = {query_cat: "query"}
+    if scope == "exact":
+        return {query_cat}, rels
+
+    if scope == "family":
+        parent = reg.category_parents.get(query_cat)
+        if parent:
+            rels.setdefault(parent, "ancestor")
+        for child in explore_index.category_children.get(query_cat, ()):
+            rels.setdefault(child, "descendant")
+        for inc in explore_index.category_includes.get(query_cat, ()):
+            rels.setdefault(inc, "included")
+        for union in explore_index.category_included_by.get(query_cat, ()):
+            rels.setdefault(union, "union")
+        return set(rels), rels
+
+    # Full subtree: all ancestors, all descendants, and includes/union neighbors
+    for anc in reg.cat_ancestors(query_cat)[1:]:
+        rels.setdefault(anc, "ancestor")
+    for desc in reg.cat_descendants(query_cat):
+        if desc != query_cat:
+            rels.setdefault(desc, "descendant")
+    for member in list(rels):
+        for inc in explore_index.category_includes.get(member, ()):
+            rels.setdefault(inc, "included")
+        for union in explore_index.category_included_by.get(member, ()):
+            rels.setdefault(union, "union")
+    return set(rels), rels
+
+
 def build_compatibility_matrix(
     project: Project,
     explore_index: ExploreIndex,
@@ -832,9 +890,17 @@ def build_compatibility_matrix(
     table: MatrixTable = "selectional_roles",
     role: str | None = None,
     query: str | None = None,
+    scope: MatrixScope = "subtree",
+    include_shared_cols: bool = False,
     limit: int = 24,
 ) -> dict[str, Any]:
-    """Project a compiled Registry compatibility or selectional-role table as a matrix."""
+    """Project a compiled Registry compatibility or selectional-role table as a matrix.
+
+    When ``query`` names an exact category in the project, filters by taxonomy
+    ``scope`` (``exact`` / ``family`` / ``subtree``) instead of substring match,
+    and evaluates downward-inherited licensing (``inherited``) across both axes
+    for all 5 tables. Falls back to substring matching for partial queries.
+    """
     reg = project.registry
     idx = project.source_index
     meta = _MATRIX_META[table]
@@ -843,7 +909,8 @@ def build_compatibility_matrix(
 
     available_roles: list[str] = []
     active_role: str | None = None
-    pairs: dict[str, dict[str, dict[str, Any]]] = {}
+    # Direct table declarations: row_cat -> col_cat -> metadata
+    direct_pairs: dict[str, dict[str, dict[str, Any]]] = {}
 
     if table == "selectional_roles":
         role_set = sorted({
@@ -859,7 +926,6 @@ def build_compatibility_matrix(
             if active_role and active_role not in roles_map:
                 continue
             target = roles_map[active_role] if active_role else next(iter(roles_map.values()))
-            # Detect whether this role is declared directly on vcat or inherited from an ancestor
             own_rels = explore_index.relationships.get(vcat, ())
             declared_here = any(
                 row["kind"] == "selectional_role"
@@ -880,7 +946,7 @@ def build_compatibility_matrix(
                         break
             role_num = (reg.selectional_role_numbers.get(vcat) or {}).get(active_role or "")
             explicit_only = vcat in reg.explicit_frame_categories
-            pairs.setdefault(vcat, {})[target] = {
+            direct_pairs.setdefault(vcat, {})[target] = {
                 "status": "inherited" if inherited_from else "declared",
                 "inherited_from": inherited_from,
                 "explicit_only": explicit_only,
@@ -893,7 +959,7 @@ def build_compatibility_matrix(
         src_table = getattr(idx, table, {})
         for row_cat, targets in sorted(raw_table.items()):
             for col_cat in targets:
-                pairs.setdefault(row_cat, {})[col_cat] = {
+                direct_pairs.setdefault(row_cat, {})[col_cat] = {
                     "status": "declared",
                     "inherited_from": None,
                     "explicit_only": False,
@@ -902,52 +968,152 @@ def build_compatibility_matrix(
                     "source": _source(src_table.get((row_cat, col_cat)) or idx.categories.get(row_cat)),
                 }
 
-    # Filter rows/cols by optional search substring (matching either row or col category)
-    all_rows = sorted(pairs)
-    if q:
+    # Resolve effective licensing between any (row_cat, col_cat) using downward inheritance on BOTH axes
+    anc_cache: dict[str, set[str]] = {}
+
+    def ancs(cat: str) -> set[str]:
+        if cat not in anc_cache:
+            anc_cache[cat] = _category_ancestors_with_unions(cat, reg, explore_index)
+        return anc_cache[cat]
+
+    def resolve_cell(r: str, c: str) -> dict[str, Any] | None:
+        direct = direct_pairs.get(r, {}).get(c)
+        if direct is not None:
+            return direct
+        r_ancs = ancs(r)
+        c_ancs = ancs(c)
+        # Prefer closest ancestor pair (r first, then c)
+        for ra in reg.cat_ancestors(r) + [x for x in sorted(r_ancs) if x not in reg.cat_ancestors(r)]:
+            targets = direct_pairs.get(ra)
+            if not targets:
+                continue
+            for ca in reg.cat_ancestors(c) + [x for x in sorted(c_ancs) if x not in reg.cat_ancestors(c)]:
+                hit = targets.get(ca)
+                if hit is not None:
+                    via = (
+                        f"{hit['inherited_from']} × {ca}"
+                        if hit.get("inherited_from")
+                        else f"{ra} × {ca}"
+                    )
+                    return {
+                        **hit,
+                        "status": "inherited",
+                        "inherited_from": via,
+                    }
+        return None
+
+    all_table_rows = sorted(direct_pairs)
+    all_table_cols = sorted({c for targets in direct_pairs.values() for c in targets})
+    known_categories = set(explore_index.categories)
+
+    match_mode = "all"
+    taxonomy_rels: dict[str, str] = {}
+    row_origins: dict[str, str] = {}
+    forced_cols: list[str] = []
+
+    if q and q in known_categories:
+        match_mode = "taxonomy"
+        expanded, taxonomy_rels = _expand_taxonomy_scope(q, scope, reg, explore_index)
+        # Rows that are in the expanded taxonomy AND have direct OR inherited compatibility
+        matched_rows: list[str] = []
+        matched_row_set: set[str] = set()
+        for r in all_table_rows:
+            if r in expanded:
+                matched_rows.append(r)
+                matched_row_set.add(r)
+                row_origins[r] = taxonomy_rels.get(r, "taxonomy")
+            elif any(c in expanded for c in direct_pairs[r]):
+                matched_rows.append(r)
+                matched_row_set.add(r)
+                row_origins[r] = "targets_query"
+        # Also include the queried category itself if it inherits compatibility from an ancestor!
+        if q not in matched_row_set:
+            q_ancs = ancs(q)
+            if any(ra in direct_pairs for ra in q_ancs):
+                matched_rows.insert(0, q)
+                matched_row_set.add(q)
+                row_origins[q] = "query"
+            elif any(ca in set(all_table_cols) for ca in q_ancs):
+                # Queried category sits on the COLUMN axis (e.g. mass_unit ⊂ mass_measure)!
+                forced_cols.append(q)
+                for r in all_table_rows:
+                    if resolve_cell(r, q) is not None and r not in matched_row_set:
+                        matched_rows.append(r)
+                        matched_row_set.add(r)
+                        row_origins[r] = "targets_query"
+        # Prioritize query -> direct descendants -> ancestors -> targets_query
+        origin_rank = {"query": 0, "descendant": 1, "included": 2, "ancestor": 3, "union": 4, "targets_query": 5}
+        matched_rows.sort(key=lambda r: (origin_rank.get(row_origins.get(r, ""), 9), r))
+        filtered_rows = matched_rows
+    elif q:
+        match_mode = "substring"
         filtered_rows = [
-            r for r in all_rows
-            if q in r or any(q in c for c in pairs[r])
+            r for r in all_table_rows
+            if q in r or any(q in c for c in direct_pairs[r])
         ]
     else:
-        filtered_rows = all_rows
+        filtered_rows = all_table_rows
 
-    total_rows = len(filtered_rows)
-    selected_rows = filtered_rows[:bounded_limit]
+    selected_rows = list(filtered_rows[:bounded_limit])
+    # Collect columns licensed (directly or via inheritance) by selected_rows
     col_counts: dict[str, int] = {}
+    for c in forced_cols:
+        col_counts[c] = col_counts.get(c, 0) + 100
     for r in selected_rows:
-        for c in pairs[r]:
+        for c in direct_pairs.get(r, ()):
             col_counts[c] = col_counts.get(c, 0) + 1
-    # Sort columns by frequency descending then alphabetically, capping to keep table crisp
+        if r not in direct_pairs:
+            for c in all_table_cols:
+                if resolve_cell(r, c) is not None:
+                    col_counts[c] = col_counts.get(c, 0) + 1
+    if match_mode == "taxonomy":
+        for c in sorted(taxonomy_rels):
+            if c in set(all_table_cols):
+                col_counts[c] = col_counts.get(c, 0) + 10
+
     selected_cols = [
         c for c, _ in sorted(col_counts.items(), key=lambda kv: (-kv[1], kv[0]))[: min(16, bounded_limit)]
     ]
+
+    # Optional 1-step sibling comparison: include other rows that license any selected column
+    if include_shared_cols and selected_cols:
+        sel_col_set = set(selected_cols)
+        sel_row_set = set(selected_rows)
+        for r in all_table_rows:
+            if r in sel_row_set or len(selected_rows) >= bounded_limit:
+                continue
+            if any(c in sel_col_set for c in direct_pairs[r]):
+                selected_rows.append(r)
+                sel_row_set.add(r)
+                row_origins[r] = "shared_col"
+
+    total_rows = max(len(filtered_rows), len(selected_rows))
 
     rows_payload: list[dict[str, Any]] = []
     for r in selected_rows:
         row_members = list(explore_index.category_members_all.get(r, ()))[:5]
         cells: list[dict[str, Any]] = []
         for c in selected_cols:
-            hit = pairs[r].get(c)
+            hit = resolve_cell(r, c)
             col_members = list(explore_index.category_members_all.get(c, ()))[:5]
             disjoint = c in set(reg.category_disjoint.get(r, ())) or r in set(reg.category_disjoint.get(c, ()))
             if hit is not None:
                 note_parts = [
-                    f"Inherited from `{hit['inherited_from']}`" if hit["inherited_from"] else "Declared directly",
+                    f"Inherited via `{hit['inherited_from']}`" if hit.get("inherited_from") else "Declared directly",
                 ]
-                if hit["explicit_only"]:
+                if hit.get("explicit_only"):
                     note_parts.append("explicit-frame-only")
-                if hit["role_number"]:
+                if hit.get("role_number"):
                     note_parts.append(f"number={hit['role_number']}")
                 cells.append({
                     "col": c,
                     "status": hit["status"],
-                    "explicit_only": hit["explicit_only"],
-                    "inherited_from": hit["inherited_from"],
-                    "role_number": hit["role_number"],
+                    "explicit_only": bool(hit.get("explicit_only")),
+                    "inherited_from": hit.get("inherited_from"),
+                    "role_number": hit.get("role_number"),
                     "disjoint": disjoint,
                     "note": " · ".join(note_parts),
-                    "source": hit["source"],
+                    "source": hit.get("source"),
                     "row_samples": row_members,
                     "col_samples": col_members,
                 })
@@ -966,6 +1132,7 @@ def build_compatibility_matrix(
                 })
         rows_payload.append({
             "category": r,
+            "origin": row_origins.get(r, "direct"),
             "samples": row_members,
             "source": _source(idx.categories.get(r)),
             "cells": cells,
@@ -981,10 +1148,14 @@ def build_compatibility_matrix(
         "available_roles": available_roles,
         "active_role": active_role,
         "query": q,
+        "scope": scope,
+        "match_mode": match_mode,
+        "include_shared_cols": include_shared_cols,
         "total_rows": total_rows,
         "cols": [
             {
                 "category": c,
+                "origin": taxonomy_rels.get(c, "target"),
                 "samples": list(explore_index.category_members_all.get(c, ()))[:5],
                 "source": _source(idx.categories.get(c)),
             }

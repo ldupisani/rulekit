@@ -261,6 +261,50 @@ def test_compatibility_matrices_and_sense_prism(client: _AsgiClient) -> None:
             for cell in row["cells"]
         )
 
+    # Taxonomy-aware expansion on dimension_adjective: includes real descendant
+    # size_attribute, excludes unrelated substring projected_dimension_adjective.
+    dim_sub = client.get("/api/explore/matrix", params={
+        "table": "attribute_compatibility",
+        "q": "dimension_adjective",
+        "scope": "subtree",
+    }).json()
+    assert dim_sub["match_mode"] == "taxonomy"
+    dim_rows = {r["category"] for r in dim_sub["rows"]}
+    assert "size_attribute" in dim_rows
+    assert "linear_unit_dimension_adjective" in dim_rows
+    assert "mass_unit_dimension_adjective" in dim_rows
+    assert "projected_dimension_adjective" not in dim_rows
+
+    # 1-hop family includes direct child size_attribute without deeper grandchildren
+    dim_fam = client.get("/api/explore/matrix", params={
+        "table": "attribute_compatibility",
+        "q": "dimension_adjective",
+        "scope": "family",
+    }).json()
+    fam_rows = {r["category"] for r in dim_fam["rows"]}
+    assert "size_attribute" in fam_rows
+    assert "linear_unit_dimension_adjective" not in fam_rows
+
+    # Column-axis inheritance: mass_unit ⊂ mass_measure inherits mass_unit_dimension_adjective!
+    mass_mx = client.get("/api/explore/matrix", params={
+        "table": "attribute_compatibility",
+        "q": "mass_unit",
+        "scope": "subtree",
+    }).json()
+    mass_row = next(r for r in mass_mx["rows"] if r["category"] == "mass_unit_dimension_adjective")
+    mass_unit_cell = next(c for c in mass_row["cells"] if c["col"] == "mass_unit")
+    assert mass_unit_cell["status"] == "inherited"
+    assert "mass_measure" in (mass_unit_cell["inherited_from"] or "")
+
+    # Optional rival-row comparison sharing columns
+    shared_mx = client.get("/api/explore/matrix", params={
+        "table": "attribute_compatibility",
+        "q": "dimension_adjective",
+        "scope": "subtree",
+        "include_shared_cols": "true",
+    }).json()
+    assert len(shared_mx["rows"]) >= len(dim_sub["rows"])
+
     # Sense prism on multi-sub-sense word
     pr = client.get("/api/explore/prism", params={"word": "chicken"})
     assert pr.status_code == 200

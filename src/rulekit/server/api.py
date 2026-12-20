@@ -76,6 +76,7 @@ from ..generation.analysis_diagnostics import (
     perturb_sentence,
 )
 from ..generation.representations import (
+    MatrixScope,
     MatrixTable,
     build_compatibility_matrix,
     build_rule_blueprint,
@@ -1314,6 +1315,8 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
         table: MatrixTable = "selectional_roles",
         role: str | None = Query(default=None, max_length=64),
         q: str = Query(default="", max_length=256),
+        scope: MatrixScope = "subtree",
+        include_shared_cols: bool = False,
         limit: int = Query(default=24, ge=4, le=60),
     ):
         return build_compatibility_matrix(
@@ -1322,6 +1325,8 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
             table=table,
             role=role,
             query=q,
+            scope=scope,
+            include_shared_cols=include_shared_cols,
             limit=limit,
         )
 

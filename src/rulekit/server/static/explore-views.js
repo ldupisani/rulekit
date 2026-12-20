@@ -22,8 +22,25 @@
   const mxState = {
     table: "selectional_roles",
     role: "theme",
+    scope: "subtree",
+    includeSharedCols: false,
     selKey: "0:0",
     seq: 0,
+  };
+
+  const SCOPE_LABELS = [
+    ["exact", "Exact (0 hops)"],
+    ["family", "1-hop family"],
+    ["subtree", "Full subtree"],
+  ];
+
+  const ORIGIN_TAGS = {
+    query: ["query", "accent"],
+    descendant: ["subtype", "ok"],
+    ancestor: ["ancestor", "purple"],
+    included: ["included", "purple"],
+    union: ["union", "purple"],
+    shared_col: ["shared col", "warn"],
   };
 
   async function mountMatrix(container, opts = {}) {
@@ -39,6 +56,8 @@
     const params = new URLSearchParams({
       table: mxState.table,
       q: query,
+      scope: mxState.scope,
+      include_shared_cols: String(mxState.includeSharedCols),
       limit: "24",
     });
     if (mxState.table === "selectional_roles" && mxState.role) {
@@ -123,17 +142,60 @@
       panel.append(rBar);
     }
 
+    // Taxonomy scope + shared-column sibling controls
+    const scopeBar = document.createElement("div");
+    scopeBar.className = "vis-toolbar";
+    const sLeft = document.createElement("div");
+    sLeft.className = "vis-pill-row";
+    const sLbl = document.createElement("span");
+    sLbl.className = "dim";
+    sLbl.style.fontSize = "0.7rem";
+    sLbl.textContent = "Taxonomy scope:";
+    sLeft.append(sLbl);
+    for (const [val, label] of SCOPE_LABELS) {
+      const sb = document.createElement("button");
+      sb.type = "button";
+      sb.className = `vis-pill${mxState.scope === val ? " on" : ""}`;
+      sb.textContent = label;
+      sb.onclick = () => {
+        mxState.scope = val;
+        mxState.selKey = "0:0";
+        mountMatrix(container, opts);
+      };
+      sLeft.append(sb);
+    }
+    scopeBar.append(sLeft);
+
+    const shareBtn = document.createElement("button");
+    shareBtn.type = "button";
+    shareBtn.className = `vis-pill${mxState.includeSharedCols ? " on" : ""}`;
+    shareBtn.setAttribute("aria-pressed", String(mxState.includeSharedCols));
+    shareBtn.textContent = mxState.includeSharedCols
+      ? "✓ Including rows sharing columns"
+      : "+ Include rows sharing columns";
+    shareBtn.onclick = () => {
+      mxState.includeSharedCols = !mxState.includeSharedCols;
+      mxState.selKey = "0:0";
+      mountMatrix(container, opts);
+    };
+    scopeBar.append(shareBtn);
+    panel.append(scopeBar);
+
     const meta = document.createElement("div");
     meta.className = "dim";
     meta.style.fontSize = "0.72rem";
-    meta.textContent = `${payload.title} · showing ${payload.rows.length} of ${payload.total_rows} row categories × ${payload.cols.length} target categories`
-      + (payload.query ? ` matching “${payload.query}”` : " (type in Category search above to filter)");
+    const modeDesc = payload.match_mode === "taxonomy"
+      ? `taxonomy ${payload.scope} for “${payload.query}”`
+      : (payload.match_mode === "substring" ? `substring match “${payload.query}”` : "all rows (type in Category search above to focus)");
+    meta.textContent = `${payload.title} · showing ${payload.rows.length} of ${payload.total_rows} row categories × ${payload.cols.length} target categories · ${modeDesc}`;
     panel.append(meta);
 
     if (!payload.rows.length || !payload.cols.length) {
       const empty = document.createElement("div");
       empty.className = "vis-empty";
-      empty.textContent = "No licensed pairs match the current filter in this table.";
+      empty.textContent = payload.match_mode === "taxonomy" && payload.scope === "exact"
+        ? `No direct declarations on “${payload.query}” in ${payload.title} — try “1-hop family” or “Full subtree” above.`
+        : "No licensed pairs match the current filter in this table.";
       panel.append(empty);
       container.append(panel);
       return;
@@ -176,7 +238,17 @@
       rbtn.textContent = row.category;
       rbtn.title = row.samples?.length ? `Members: ${row.samples.join(", ")}` : row.category;
       if (opts.onExploreCategory) rbtn.onclick = () => opts.onExploreCategory(row.category);
-      rth.append(rbtn);
+      const rWrap = document.createElement("div");
+      rWrap.className = "mx-row-label";
+      rWrap.append(rbtn);
+      const oTag = ORIGIN_TAGS[row.origin];
+      if (oTag) {
+        const badge = document.createElement("span");
+        badge.className = `mx-origin-tag vis-status-pill ${oTag[1]}`;
+        badge.textContent = oTag[0];
+        rWrap.append(badge);
+      }
+      rth.append(rWrap);
       tr.append(rth);
 
       row.cells.forEach((cell, ci) => {

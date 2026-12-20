@@ -43,6 +43,7 @@ from ..generation.analysis_diagnostics import (
     perturb_sentence,
 )
 from ..generation.representations import (
+    MatrixScope,
     MatrixTable,
     build_compatibility_matrix,
     build_rule_blueprint,
@@ -542,6 +543,14 @@ class _ExploreMatrixInput(BaseModel):
     table: MatrixTable = "selectional_roles"
     role: str | None = Field(default=None, max_length=64)
     query: str = Field(default="", max_length=256)
+    scope: MatrixScope = Field(
+        default="subtree",
+        description="Taxonomy expansion when query names an exact category: exact (0 hops), family (1 hop), or subtree (all ancestors/descendants/unions).",
+    )
+    include_shared_cols: bool = Field(
+        default=False,
+        description="Also include rival row categories sharing any of the matrix's selected target columns.",
+    )
     limit: int = Field(default=24, ge=4, le=60)
 
 
@@ -603,6 +612,8 @@ def _explore_matrix_handler(wb: GenerationWorkbench, body: _ExploreMatrixInput) 
         table=body.table,
         role=body.role,
         query=body.query,
+        scope=body.scope,
+        include_shared_cols=body.include_shared_cols,
         limit=body.limit,
     )
 
