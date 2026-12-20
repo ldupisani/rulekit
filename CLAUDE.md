@@ -84,6 +84,7 @@ jobs, cache controls, and the evidence required for each change type.
 ```
 uv run python -m rulekit.validation plan                 # inspect working changes against HEAD
 uv run python -m rulekit.validation check --jobs 4       # choose gates for the current revision
+uv run python -m rulekit.validation clean --jobs 4       # reproduce CI without local datasets
 uv run pytest -q tests/test_generation_workbench.py -k aggregate            # focused example
 uv run pytest -n 4 --dist=worksteal                      # full synthetic gate (parallel)
 uv run pytest                                            # equivalent serial/debug path

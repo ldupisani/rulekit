@@ -169,6 +169,18 @@ All matching read rules run. A structurally more specific match can shadow a
 less specific match only under the kernel's consumed-unit and specificity
 contract. There is no author-assigned priority to hide a conflict.
 
+Phrase captures retain their full unit spans. Articles and punctuation
+absorbed inside a span add no specificity. A literal that explicitly
+requires one of those units still contributes structural evidence. This
+distinction keeps both a grounded proposition and a structured measurement
+available when their footprints differ only by incidental material.
+
+During admission, a positive phrase description can annotate a single
+more specific batch reading of the same participant and sentence. The only
+extra units may be incidental to the span. A closed batch audit requires the
+actual surviving pair. The description supplies no operand. Additional
+claims, conflicts and unaccounted numbers still prevent a commitment.
+
 ## Reusable reasoning components
 
 These are cooperating evidence models, not independent question solvers:

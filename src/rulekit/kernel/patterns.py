@@ -242,6 +242,13 @@ class Match:
         default_factory=dict, compare=False, repr=False
     )
 
+    def incidental_units(self) -> set[int]:
+        """Skippables captured inside a phrase, never explicitly claimed literals."""
+        return {
+            unit.uid for value in self.slots.values() if isinstance(value, tuple)
+            for unit in value if unit.sense() in SKIPPABLE_SENSES
+        }
+
 
 _trace_positions = ContextVar("trace_pattern_positions", default=False)
 
@@ -3197,8 +3204,15 @@ def rule_specificity(rule: PatternRule, reg: Registry) -> tuple[int, int, int]:
 
 
 def specificity(match: Match, reg: Registry) -> tuple[int, int, int]:
+    """Rank structural coverage without rewarding incidental phrase contents.
+
+    A span keeps every captured unit for rendering, references and containment.
+    Absorbing an article or punctuation that another reader can skip is not
+    additional evidence. An explicit literal claiming the same unit still
+    counts, for example when the determiner establishes definiteness.
+    """
     key = rule_specificity(match.rule, reg)
-    return (len(match.consumed), key[1], key[2])
+    return (len(match.consumed) - len(match.incidental_units()), key[1], key[2])
 
 
 def subsumes(a: Match, b: Match, reg: Registry) -> bool:

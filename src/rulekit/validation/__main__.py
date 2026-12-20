@@ -99,6 +99,10 @@ def dev_gate(run):
 def execute(run, args):
     mode = args.mode
     with run.exclusive():
+        if mode == "clean":
+            from .clean import validate_clean
+            validate_clean(run)
+            return
         if mode == "quick" and args.paths:
             run_tests(run, dict(selected=[p.split("::")[0].split("/")[-1] for p in args.paths],
                                 seconds={}), args.paths)
@@ -153,7 +157,7 @@ def execute(run, args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("plan", "quick", "check", "full", "synthetic", "extended", "status"))
+    parser.add_argument("mode", choices=("plan", "quick", "check", "full", "synthetic", "extended", "clean", "status"))
     parser.add_argument("paths", nargs="*", help="Explicit pytest paths for quick feedback")
     parser.add_argument("--base", default="HEAD")
     parser.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1))

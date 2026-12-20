@@ -12,7 +12,9 @@ from dataclasses import dataclass, field, replace
 
 from ..data.registry import Registry
 from .elapsed_time import resolve_elapsed_anchor
-from .model import Fact, GroupTotal, Predication, Price, Provenance, Quantity
+from .model import (
+    Atom, BatchEvidence, Fact, GroupTotal, Predication, Price, Provenance, Quantity, VerbalRelation,
+)
 from .patterns import RuleMatchResult, subsumes
 from .reference_identity import ReferenceIdentity
 
@@ -73,6 +75,11 @@ class FactStore:
     # Recomputed from actual reader bindings before item-class resolution.
     # A recorded link alone cannot certify that its clauses were eligible.
     item_reference_clauses: frozenset[Provenance] = frozenset()
+    # Links from this admission pass only. The original objects, including
+    # the logic assertions, remain independently available to their consumers.
+    batch_descriptions: list[tuple[BatchEvidence, Atom | VerbalRelation]] = field(
+        default_factory=list, repr=False
+    )
 
     def _compatibility_rekey(self, fact: Fact, **changes) -> Fact:
         """Carry exact surviving agreement attribution through display rekeys."""
@@ -455,6 +462,52 @@ class FactStore:
         self.facts.append(fact)
         return True
 
+    def _link_batch_descriptions(self, survivors: list[RuleMatchResult]) -> None:
+        """Recognize a positive phrase reading of the very same batch clause.
+
+        Sentence or actor equality alone cannot discharge a separate event.
+        Require a single structured source and a wider span whose only extra
+        units are incidental articles or punctuation. Neither reading may
+        introduce a separate role, condition or alternative speaker.
+        """
+        for hit in survivors:
+            if len(hit.facts) != 1:
+                continue
+            description = hit.facts[0]
+            if not isinstance(description, (Atom, VerbalRelation)):
+                continue
+            if (not description.polarity or description.role or description.provenance.assumption
+                    or description.provenance.modal):
+                continue
+            if isinstance(description, Atom):
+                if description.site or description.area or description.site_relation:
+                    continue
+            elif description.prep or description.event:
+                continue
+            footprint = set(hit.match.consumed)
+            incidental = hit.match.incidental_units()
+            if not incidental:
+                continue
+            candidates = []
+            for other in survivors:
+                if len(other.facts) != 1 or not isinstance(other.facts[0], BatchEvidence):
+                    continue
+                row = other.facts[0]
+                # A flat logic name cannot stand in for a different owner,
+                # qualification or unresolved participant with the same head.
+                if (not row.entity or row.entity_ref != ReferenceIdentity(description.entity)
+                        or row.provenance.sentence != description.provenance.sentence
+                        or row.provenance.assumption or row.provenance.modal
+                        or (row.provenance.temporal_perspective and description.provenance.temporal_perspective
+                            and row.provenance.temporal_perspective != description.provenance.temporal_perspective)
+                        or other.match.specificity <= hit.match.specificity):
+                    continue
+                units = set(other.match.consumed)
+                if units < footprint and footprint - units <= incidental:
+                    candidates.append(row)
+            if len(candidates) == 1:
+                self.batch_descriptions.append((candidates[0], description))
+
     def admit_sentence(self, results: list[RuleMatchResult], folded: list[Fact], reg: Registry) -> None:
         """Admit the rule and fold evidence for one sentence, then resolve its timing.
 
@@ -472,6 +525,8 @@ class FactStore:
             )
             if not shadowed:
                 survivors.append(r)
+        if len(survivors) > 1:
+            self._link_batch_descriptions(survivors)
         timed_sentences = set()
         for group in [*(r.facts for r in survivors), folded]:
             for fact in group:

@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from rulekit.data.project import load_project
+from rulekit.generation import generate_candidate
 from rulekit.harness.projection import (
     ProjectionEdge,
     ProjectionGraph,
@@ -25,6 +27,7 @@ from rulekit.harness.projection import (
 from rulekit.harness.snapshot import diff
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import SemanticGraphEdge, SemanticGraphNode
+from rulekit.kernel.patterns import is_finite_verb_form, is_past_participle_form
 
 
 def test_cogs_adapter_normalizes_conjunct_order_and_spacing() -> None:
@@ -91,6 +94,14 @@ def test_projection_construction_taxonomy_is_graph_structural() -> None:
 @pytest.fixture(scope="module")
 def cogs_project():
     return load_project(Path("projects/cogs"))
+
+
+@pytest.mark.parametrize("form", ["found", "heard", "held", "slid", "split"])
+def test_irregular_participles_retain_finite_past_readings(cogs_project, form):
+    registry = cogs_project.registry
+    lemma = registry.verb_lemmas.get(form, form)
+    assert is_finite_verb_form(form, lemma, registry)
+    assert is_past_participle_form(form, lemma, registry)
 
 
 def _abstract_role_topology(graph: ProjectionGraph) -> set[tuple]:
@@ -832,6 +843,58 @@ def test_named_intransitive_theme_declines_role_and_shape_neighbours(
         )
     }
     assert "semantic/intransitive-name-theme" not in semantic_sources
+
+
+@pytest.mark.parametrize("article,agent,reader", [
+    ("A", "", "semantic/passive-indefinite-theme-agent-omitted"),
+    ("The", "", "semantic/passive-definite-theme-agent-omitted"),
+    ("A", " by Neris", "semantic/passive-indefinite-theme-name-agent"),
+])
+@pytest.mark.parametrize("theme,form,lemma", [
+    ("bag", "found", "find"), ("bell", "heard", "hear"),
+    ("ball", "held", "hold"), ("box", "slid", "slide"),
+    ("cake", "split", "split"), ("cookie", "eaten", "eat"),
+    ("jacket", "cleaned", "clean"),
+])
+def test_passive_requires_participle_and_keeps_only_the_stated_agent(
+    cogs_project, article, agent, reader, theme, form, lemma,
+):
+    reg = cogs_project.registry
+    text = f"{article} {theme} was {form}{agent}."
+    result = solve(text, reg, tracing=False)
+    edges = result.store.by_kind(SemanticGraphEdge)
+    assert {edge.provenance.source for edge in edges} == {reader}
+    graph = project_result(result, text, reg)
+    assert ("event", "x3", "", lemma) in graph.edge_keys()
+    roles = {e for e in graph.edge_keys() if e[0] == "role"}
+    expected = {("role", "x3", "x1", "theme")}
+    if agent:
+        expected.add(("role", "x3", "const:neris", "agent"))
+    assert roles == expected
+
+    # This finite inflection inherits the same category through its lemma.
+    invalid = solve(f"{article} {theme} was splits{agent}.", reg, tracing=False)
+    assert not invalid.store.by_kind(SemanticGraphEdge)
+    assert not invalid.store.by_kind(SemanticGraphNode)
+
+
+@pytest.mark.parametrize("reader", [
+    "semantic/passive-indefinite-theme-agent-omitted",
+    "semantic/passive-definite-theme-agent-omitted",
+    "semantic/passive-indefinite-theme-name-agent",
+])
+@pytest.mark.parametrize("seed", [0, 1, 2])
+def test_passive_round_trips_with_synthetic_names(cogs_project, tmp_path, reader, seed):
+    # The projection manifests have no generation name inventory. Keep
+    # authoring fixtures independent of any corpus and of runtime vocabulary.
+    (tmp_path / "generation.yaml").write_text(
+        "format: rulekit/generation@1\nnames: [Neris, Elin]\n"
+    )
+    candidate = generate_candidate(
+        replace(cogs_project, root=tmp_path), rule_id=reader, seed=seed, generation_mode="strict",
+    )
+    assert candidate.target_status == "matched"
+    assert candidate.clean_reading and not candidate.grammar_deficiencies
 
 
 def test_indefinite_agentless_passive_projects_a_complete_graph(

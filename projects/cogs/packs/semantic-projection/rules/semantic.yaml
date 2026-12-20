@@ -506,7 +506,7 @@ rules:
         - {lit: [a, an], consume_skipped: true, at_start: true}
         - {slot: theme, cat: semantic_bare_theme_noun, bare: true}
         - {lit: was}
-        - {slot: event, cat: semantic_passive_participle, single_word: true}
+        - {slot: event, cat: semantic_passive_participle, single_word: true, past_participle: true}
         - {lit: ".", consume_skipped: true}
     emits:
       - {fact: semantic_graph_node, ref: "entity:{theme.span_start}",
@@ -535,7 +535,7 @@ rules:
         - {lit: [a, an], consume_skipped: true, at_start: true}
         - {slot: theme, cat: semantic_bare_theme_noun, bare: true}
         - {lit: was}
-        - {slot: event, cat: semantic_passive_participle, single_word: true}
+        - {slot: event, cat: semantic_passive_participle, single_word: true, past_participle: true}
         - {lit: by}
         - {slot: agent, type: proper_name, blocks_skipped: article}
         - {lit: ".", consume_skipped: true}
@@ -614,7 +614,7 @@ rules:
         - {lit: the, consume_skipped: true, at_start: true}
         - {slot: theme, cat: semantic_bare_theme_noun, bare: true}
         - {lit: was}
-        - {slot: event, cat: semantic_passive_participle, single_word: true}
+        - {slot: event, cat: semantic_passive_participle, single_word: true, past_participle: true}
         - {lit: ".", consume_skipped: true}
     emits:
       - {fact: semantic_graph_node, ref: "entity:{theme.span_start}",

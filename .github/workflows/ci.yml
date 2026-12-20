@@ -25,34 +25,45 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
-  check:
+  plan:
     runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.matrix.outputs.targets }}
     steps:
       - uses: actions/checkout@v4
+      - id: matrix
+        name: List validation targets
+        run: echo "targets=$(python3 src/rulekit/validation/ci.py list)" >> "$GITHUB_OUTPUT"
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@v5
+  validation:
+    name: ${{ matrix.target }}
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.plan.outputs.targets) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-
       - name: Sync the locked environment
-        # --locked, not --frozen: a lockfile that has drifted from pyproject
-        # should FAIL here rather than be silently resolved around
         run: uv sync --locked --all-extras --dev
-
-      - name: Compile all projects and lint in one validation session
+      - name: Run validation
         env:
-          RULEKIT_CACHE_DIR: .rulekit-cache/validation
-        run: uv run python -m rulekit.validation.packs
+          TARGET: ${{ matrix.target }}
+        run: uv run --no-sync python -m rulekit.validation.ci "$TARGET"
 
-      - name: Tests
-        if: ${{ !cancelled() }}
-        run: uv run pytest -n auto --dist=worksteal -q
-
-      - name: Curated suite, fresh-process determinism
-        if: ${{ !cancelled() }}
-        # --twice now re-runs in a SPAWNED interpreter and compares canonical
-        # snapshots, so this is a real determinism check rather than a second
-        # in-process run agreeing with itself.
-        run: uv run rulekit --project projects/curated bench --slice suite --twice
+  # Retain the original required check name and fail if any target did not pass.
+  check:
+    if: ${{ always() }}
+    needs: [plan, validation]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every target
+        run: test "${{ needs.plan.result }}" = success && test "${{ needs.validation.result }}" = success

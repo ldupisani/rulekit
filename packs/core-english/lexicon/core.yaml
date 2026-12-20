@@ -3431,7 +3431,7 @@ entries:
   fosters:
     senses:
     - verb
-  found: {senses: [verb], verb: {lemma: find}}
+  found: {senses: [verb], verb: {lemma: find, past_participle: true}}
   foundation:
     senses:
     - noun
@@ -3918,6 +3918,7 @@ entries:
     - verb
     verb:
       lemma: hold
+      past_participle: true
   helicopter:
     senses:
     - noun

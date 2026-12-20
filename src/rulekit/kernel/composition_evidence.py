@@ -131,4 +131,12 @@ def closed_batch_rows(ctx, numeric_fields, *, annotations=(), **audit_options):
         if callable(fields):
             fields = fields(row)
         operands.append((row, [getattr(row, field) for field in fields]))
-    return rows if rows and closed_evidence(ctx, [*rows, *annotations], operands, **audit_options) else None
+    # Only the exact pair that survived admission can annotate a row. A
+    # replacement, duplicate, unrelated clause or other fact remains extra.
+    evidence = [*rows, *annotations]
+    for row, description in ctx.store.batch_descriptions:
+        if (any(row is item for item in rows)
+                and any(description is item for item in ctx.store.facts)
+                and not any(description is item for item in evidence)):
+            evidence.append(description)
+    return rows if rows and closed_evidence(ctx, evidence, operands, **audit_options) else None

@@ -11,11 +11,27 @@ pytest and RuleKit commands remain available.
 | `quick` | Run recommended test modules, with scope tests as the fallback. Feedback only. |
 | `check --jobs 4` | Choose gates by change type, as described below. |
 | `synthetic --jobs 4` | Curated lint, fresh-process curated determinism, changed premise generation and the entire synthetic suite. No DEV comparison. |
+| `clean --jobs 4` | Reproduce the CI checks in a temporary source tree with a fresh locked environment and no local datasets. |
 | `full --base HEAD --jobs 4 --background` | Run the synthetic gates and both local GSM8K DEV comparisons, even for test changes. |
 | `status` | List recent runs, their base commits and whether their inputs are still current. |
 | `extended --rotation 2026-12-20` | Reproduce a scheduled synthetic sweep. The default rotation is the current date. |
 
 ## Evidence and scope
+
+Use `clean` when changing pack dependencies, shared validation, CI or tests
+that use local data. This command includes uncommitted source and non-ignored
+new files. It excludes project data, snapshots and parquet files. Check that
+all intended new files are included in the eventual commit. It requires
+`uv` and the non-Python test dependencies such as Node. The local OS and
+worker count may differ from the hosted runner.
+
+[CI](../.github/workflows/ci.yml) and the clean command use the same
+[targets](../src/rulekit/validation/ci.py). Compilation checks every project.
+Each lint target, the synthetic tests and fresh-process determinism report
+independently. GitHub can execute them concurrently. The local command runs
+them sequentially to respect the worker budget. Any failed target fails
+the overall check. For a faster local compile and lint pass, use
+`uv run python -m rulekit.validation.packs` to share read-only pack loads.
 
 Choose a **trusted** base before editing. By default it is HEAD. For committed
 changes supply the earlier commit explicitly. DEV validation runs the base's

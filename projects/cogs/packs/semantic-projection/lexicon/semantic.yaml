@@ -28,7 +28,7 @@ entries:
   enlarged: {senses: [verb], verb: {lemma: enlarge}}
   floated: {senses: [verb], verb: {lemma: float}}
   froze: {senses: [verb], verb: {lemma: freeze}}
-  heard: {senses: [verb], verb: {lemma: hear}}
+  heard: {senses: [verb], verb: {lemma: hear, past_participle: true}}
   hunted: {senses: [verb], verb: {lemma: hunt}}
   improved: {senses: [verb], verb: {lemma: improve}}
   loved: {senses: [verb], verb: {lemma: love}}
@@ -40,7 +40,7 @@ entries:
   rolled: {senses: [verb], verb: {lemma: roll}}
   shortened: {senses: [verb], verb: {lemma: shorten}}
   sketched: {senses: [verb], verb: {lemma: sketch}}
-  slid: {senses: [verb], verb: {lemma: slide}}
+  slid: {senses: [verb], verb: {lemma: slide, past_participle: true}}
   snapped: {senses: [verb], verb: {lemma: snap}}
   stabbed: {senses: [verb], verb: {lemma: stab}}
   tolerated: {senses: [verb], verb: {lemma: tolerate}}

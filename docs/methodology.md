@@ -75,6 +75,20 @@ shares the checked-in packs and read-only generation fixtures for its session.
 Tests that edit data use temporary projects or explicit pack copies.
 Set `RULEKIT_TEST_CACHE=0` to exercise the loaders without their test caches.
 
+Exercise changes to validation, shared packs and corpus-backed tests with
+`uv run python -m rulekit.validation clean`. This reproduces the hosted
+checks without local datasets. Test manifests, firewall declarations and
+synthetic examples unconditionally. Isolate assertions that require local
+data in separate tests and skip them only when their declared input is
+absent. Missing data must never authorize a protected look. Retain the
+applicable local DEV comparisons as separate evidence.
+
+For competing readers, compare the same invented text with and without the
+additional pack. Check admitted facts, each answer and the relevant declines.
+Include an independent logic question where a proposition should remain
+available. Vary one participant, location, period or observation boundary at
+a time. A correct final count alone cannot establish which evidence survived.
+
 ## Premise and ask coverage
 
 The curated [coverage contract](../projects/curated/ask-coverage.yaml) assigns
