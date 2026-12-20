@@ -1,7 +1,7 @@
 """Read-only projection of reference evidence for the Designer."""
 from __future__ import annotations
 
-from ..kernel.event_evidence import ONE_ITEM_PER_RECIPIENT, inferred_from_recipients, quantity_events
+from ..kernel.event_evidence import ONE_ITEM_PER_RECIPIENT, inferred_from_recipients, predicate_ids, quantity_events
 from ..kernel.model import (
     Atom, BatchEvidence, IndexedPathEvidence, JourneyLeg, JourneySchedule,
     LocationEvent, Relation, SpatialPlacement, VerbalRelation,
@@ -19,6 +19,7 @@ def field_evidence(result):
             "relation": relation, "object": obj, "event": event,
         })
 
+    predicates = predicate_ids(result.premises)
     for f in result.store.facts:
         if isinstance(f, VerbalRelation) and f.role.startswith("spatial-"):
             add(loci, f, f.role, f.entity, f"{f.verb} {f.prep}", f.obj, f.event)
@@ -48,6 +49,16 @@ def field_evidence(result):
         elif isinstance(f, BatchEvidence):
             if f.kind == "census-context":
                 add(loci, f, "counting-site", f.entity, f.measure, f.container)
+            elif f.kind in {"bill-population", "named-cost-account"} and f.site:
+                # Only the introductory activity has a site. The subsequent
+                # acquisition and its quotes have independent event anchors.
+                event = f.provenance.attribution
+                if event and f.site_ref and f.site_ref.resolved and f.site_relation:
+                    subject = f.entity or ", ".join(f.members)
+                    add(loci, f, "activity-site", subject, f"{event.predicate} {f.site_relation}",
+                        f.site_ref.head, predicates.get(f.event_position))
+                    loci[-1].update(reference=f.site_ref.to_dict(), position=event.position,
+                                    participants=list(f.members), occasion=f.measure)
             elif f.kind == "capacity-attendance-plan" and f.site:
                 add(loci, f, "placement", f.container, f.site_relation, f.site)
             elif f.kind == "visibility-partition":

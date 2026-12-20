@@ -122,6 +122,11 @@ class CompileError(Exception):
     pass
 
 
+def generation_counts(numbers: Mapping[str, float]) -> list[int]:
+    """The integer domain shared by generation and preference validation."""
+    return sorted({int(n) for n in numbers.values() if float(n).is_integer() and n >= 0})
+
+
 def split_member_key(raw: str) -> tuple[str, str | None]:
     """Split a category member key into (word, optional sub_sense)."""
     if "#" not in raw:
@@ -2330,6 +2335,32 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                     or link.standalone not in valid_gates
                     or _category_chain(link.standalone)[-1] != "verb"):
                 raise CompileError(f"rule {rule.id!r} needs actor, predicate and standalone verb category")
+        preferences = list(rule.generation_quantities)
+        for profile in rule.generation_profiles:
+            preferences.extend(profile.quantities)
+            for name, category in (*profile.slots.items(), *profile.qualifiers.items()):
+                if name not in slots or category not in valid_gates:
+                    raise CompileError(f"rule {rule.id!r} unknown generation profile slot/category {name!r}: {category!r}")
+            for name in profile.qualifiers:
+                if not slots[name].qualified:
+                    raise CompileError(f"rule {rule.id!r} profile slot {name!r} needs a qualifier")
+        for preference in preferences:
+            target = slots.get(preference.slot)
+            if not target or not (target.type in {"number", "counted"} or target.counted or target.attributive_counted):
+                raise CompileError(f"rule {rule.id!r} quantity preference needs a numeric slot {preference.slot!r}")
+            positive = target.value_positive or target.generation_positive_count or target.attributive_counted
+            if not any(preference.accepts(n) and (not positive or n > 0)
+                       and (target.value_min is None or n >= target.value_min)
+                       and (target.value_max is None or n <= target.value_max)
+                       for n in generation_counts(numbers)):
+                raise CompileError(f"rule {rule.id!r} has no generatable quantity for {preference.slot!r}")
+            if preference.unit and (not target.attributive_counted or preference.unit not in valid_gates):
+                raise CompileError(f"rule {rule.id!r} needs a known unit category for a sized noun")
+            for name, category in preference.when.items():
+                if name not in slots or list(slots).index(name) >= list(slots).index(preference.slot):
+                    raise CompileError(f"rule {rule.id!r} quantity preference needs an earlier slot {name!r}")
+                if category not in valid_gates:
+                    raise CompileError(f"rule {rule.id!r} unknown quantity condition {category!r}")
         for predicate in (*rule.where, *rule.generation_where):
             _validate_text_prefix_split(predicate, slots, rule.id)
             _validate_preceding_verb(predicate, slots, rule.id)
@@ -2764,6 +2795,11 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                         )
             partitive_compatibility = predicate.partitive_compatible
             if partitive_compatibility is not None:
+                if partitive_compatibility.use_qualifier and not (
+                    partitive_compatibility.measure in slots
+                    and slots[partitive_compatibility.measure].attributive_counted
+                ):
+                    raise CompileError("partitive use_qualifier requires an attributive_counted measure")
                 for slot_name in (
                     partitive_compatibility.measure,
                     partitive_compatibility.substance,
@@ -3143,6 +3179,11 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
             compatibility = predicate.partitive_compatible
             if compatibility is None:
                 continue
+            if compatibility.use_qualifier and not (
+                compatibility.measure in ask_slots
+                and ask_slots[compatibility.measure].attributive_counted
+            ):
+                raise CompileError("partitive use_qualifier requires an attributive_counted measure")
             for slot_name in (
                 compatibility.measure,
                 compatibility.substance,

@@ -1167,6 +1167,13 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
         if "noun" in senses and "verb" in senses and _nominal_position_licenses_noun(reading, u, reg):
             options.append(["noun"])
             continue
+        if ("modal" in senses and "noun" in senses and index >= 2
+                and reading.units[index - 1].words[0].before == "-"
+                and _measured_modifier_licenses_noun(reading, u, reg)):
+            # A licensed hyphenated measure modifies the holder. An ordinary
+            # counted subject followed by a modal has no such modifier.
+            options.append(["noun"])
+            continue
         if "modal" in senses and _nominal_subject_licenses_modal(reading, u):
             options.append(["modal"])
             continue
@@ -1228,7 +1235,13 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
         boundary = next((u.span[1] for i, u in enumerate(reading.units)
                          if _temporal_participle_with_object(reading, i, reg)), -1)
         for unit, choices in zip(ambiguous, options):
-            if len(choices) == 1 and unit.span[1] <= boundary:
+            # A tied predicate must not erase a noun already selected by
+            # its own adjacent cardinal. Never decide an open noun/verb tie.
+            index = reading.units.index(unit)
+            counted_head = (choices == ["noun"] and index > 0
+                            and reading.units[index - 1].sense() == "value"
+                            and reading.units[index - 1].features.get("value_kind") == "count")
+            if len(choices) == 1 and (unit.span[1] <= boundary or counted_head):
                 reading.record("assign-sense", unit, selected_features(unit, choices[0]),
                                "local grammar uniquely licenses this sense")
             else:

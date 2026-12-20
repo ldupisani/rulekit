@@ -534,6 +534,7 @@ class MatchToken(StrictModel):
     counted: bool = Field(default=False, description="Require a category-gated noun to be a condensed counted unit (e.g., '4 years', not bare 'years').")
     possessed: bool = Field(default=False, description="Require a category-gated noun to carry a possessive owner (e.g., 'Aven's age').")
     qualified: bool = Field(default=False, description="Require a category-gated noun to carry a retained attribute or compound modifier (e.g., 'science courses').")
+    allow_head_count: bool = Field(default=False, description="Also admit an outer count on a sized noun. Emit the modifier size and head count separately.")
     attributive_counted: bool = Field(default=False, description="Require a qualified noun with a hyphenated numeric modifier (e.g., 'a 100-page book') licensed by measure_holder_compatibility.")
     qualifier_cat: str | None = Field(default=None, description="Category gate applied to the retained modifier of a qualified noun while cat gates its head.")
     all_qualifiers: bool = Field(default=False, description="Require every retained modifier, including nested qualifiers, to belong to qualifier_cat.")
@@ -712,6 +713,8 @@ class MatchToken(StrictModel):
         # Counted qualified nominals are a genuine composed form ("3 large
         # bags"). The analyzer already preserves both the scalar and the
         # qualifier on one condensed unit; generation now mirrors that form.
+        if self.allow_head_count and not self.attributive_counted:
+            raise ValueError("allow_head_count requires attributive_counted")
         if self.attributive_counted and not (
             self.qualified or self.type == "qualified"
         ):
@@ -1173,6 +1176,7 @@ class MeasureHolderCompatibilityPredicate(StrictModel):
 class PartitiveCompatibilityPredicate(StrictModel):
     """Require a measure and its 'of' complement to form a licensed pair."""
 
+    use_qualifier: bool = Field(default=False, description="Check the unit in an attributive size instead of the container head.")
     measure: str = Field(description="Slot name of the measure or container head (left of 'of').")
     substance: str = Field(description="Slot name of the substance or material complement (right of 'of').")
 
@@ -1557,6 +1561,41 @@ class RateObject(StrictModel):
     standalone: str = Field(description="Slot name of the standalone duration or frequency span.")
 
 
+class GenerationQuantity(StrictModel):
+    """A sampling preference over an existing numeric domain, never a reader bound."""
+
+    slot: str
+    when: dict[str, str] = Field(default_factory=dict, description="Earlier slots and their controlling categories.")
+    unit: str | None = Field(default=None, description="Only for size modifiers in this unit category.")
+    min: int | None = None
+    max: int | None = None
+    values: list[int] | None = None
+
+    @model_validator(mode="after")
+    def _domain(self) -> "GenerationQuantity":
+        if self.values is not None:
+            if not self.values or self.min is not None or self.max is not None:
+                raise ValueError("supply preferred values or a range")
+        elif self.min is None and self.max is None:
+            raise ValueError("a quantity preference needs a range or values")
+        elif self.min is not None and self.max is not None and self.min > self.max:
+            raise ValueError("empty quantity preference range")
+        return self
+
+    def accepts(self, value: float | None) -> bool:
+        return (value is not None and (self.min is None or value >= self.min)
+                and (self.max is None or value <= self.max)
+                and (self.values is None or value in self.values))
+
+
+class GenerationProfile(StrictModel):
+    """A single coherent set of choices drawn together for a realization."""
+
+    slots: dict[str, str] = Field(min_length=1, description="Slot to preferred category, if present.")
+    qualifiers: dict[str, str] = Field(default_factory=dict, description="Qualified slot to preferred modifier category.")
+    quantities: list[GenerationQuantity] = Field(default_factory=list, description="Further narrow numeric samples within this profile.")
+
+
 class PatternRule(StrictModel):
     """One declarative premise reading rule matching analyzed sentence units and emitting facts."""
 
@@ -1574,6 +1613,8 @@ class PatternRule(StrictModel):
     sentence_initial: bool = Field(default=False, description="Anchor the entire pattern to the beginning of the sentence, including leading optional tokens.")
     match: dict[Literal["sentence", "sentences", "question"], list[MatchToken] | list[list[MatchToken]]] = Field(description="Ordered sequence of MatchTokens matched against analyzed/condensed units.")
     where: list[WherePredicate] = Field(default_factory=list, description="Cross-slot structural, agreement, and lexical compatibility predicates enforced at match time.")
+    generation_profiles: list[GenerationProfile] = Field(default_factory=list, description="Alternative groups of compatible sampling preferences. Choose one per attempt without adding optional slots.")
+    generation_quantities: list[GenerationQuantity] = Field(default_factory=list, description="Sampling ranges or preferred values for numeric slots, optionally conditioned on earlier categories.")
     generation_where: list[WherePredicate] = Field(default_factory=list, description="Extra surface-quality predicates applied only during Designer example generation, not runtime matching.")
     generation_where_examples: list[str] = Field(default_factory=list, description="Invented, semantically valid reader examples excluded by generation preferences. Include all declared context. Lint replays examples and checks admitted facts.")
     consumes: list[str] = Field(default_factory=list, description="Numeric/counted slots claimed by this rule so value-accounting knows their numbers were used.")

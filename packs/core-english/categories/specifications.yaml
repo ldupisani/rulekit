@@ -35,6 +35,42 @@ categories:
     includes:
     - quantity_container
     notes: A container or portion whose numeric size states the output amount.
+  sized_resource_holder:
+    parent: measured_output_container
+    notes: Physical packages, portions and vessels that can carry a stated size of material.
+  sized_pouring_vessel: {parent: sized_resource_holder}
+  sized_solid_portion: {parent: sized_resource_holder}
+  open_goods_carrier: {parent: sized_resource_holder}
+  open_carrier_contents:
+    parent: noun
+    includes: [solid_portion_resource, food, agricultural_product]
+    notes: Loose goods, solid stock or food supported on an open carrier.
+  solid_portion_resource:
+    parent: noun
+    includes: [sliceable_material, piecewise_partitive_substance, rectangular_stock_material]
+  # Reusable sampling roles. A process resource can be consumed during
+  # production without being a constituent of the finished product.
+  production_operator: {parent: noun}
+  prepared_beverage: {parent: noun}
+  prepared_food_mass: {parent: noun}
+  processed_bulk_material: {parent: noun}
+  manufactured_material: {parent: noun}
+  agricultural_product: {parent: noun}
+  beverage_sweetener: {parent: noun}
+  culinary_seasoning: {parent: noun}
+  process_water: {parent: noun}
+  process_fuel: {parent: noun}
+  drink_serving: {parent: noun}
+  food_portion: {parent: noun}
+  bulk_package: {parent: noun}
+  sample_package: {parent: noun}
+  prepared_material_package: {parent: noun}
+  serving_mass_unit: {parent: noun}
+  ingredient_mass_unit: {parent: noun}
+  bulk_mass_unit: {parent: noun}
+  process_volume_unit: {parent: noun}
+  plan_group: {parent: noun}
+  plan_participant: {parent: noun}
   same_ratio_descriptor:
     parent: adjective
   proportional_relation_noun:
@@ -56,6 +92,34 @@ categories:
     includes: [food, beverage]
     notes: Edible food and beverage resources compatible with dietary specifications.
 members:
+  production_operator: [worker, company, machine]
+  prepared_beverage: [tea, coffee, lemonade]
+  prepared_food_mass: [dough, bread, soup]
+  processed_bulk_material: [clay]
+  manufactured_material: [metal, copper]
+  agricultural_product: [rice, wheat, corn]
+  beverage_sweetener: [sugar]
+  culinary_seasoning: [salt]
+  process_water: [water]
+  process_fuel: [fuel]
+  drink_serving: [cup, mug]
+  food_portion: [portion, serving]
+  bulk_package: [box, carton]
+  sample_package: [packet, bag]
+  prepared_material_package: [box, tub]
+  serving_mass_unit: [ounce]
+  ingredient_mass_unit: [gram]
+  bulk_mass_unit: [kilogram]
+  process_volume_unit: [liter]
+  plan_group: [team, group, class, crew]
+  plan_participant: [worker, person, student, member]
+  sized_resource_holder: [bag, barrel, bin, bowl, box, bucket, can, canister, carton,
+    case, container, cup, jar, mug, pack, packet, pail, portion, pot, pouch,
+    scoop, serving, tray, tub, tube, vessel]
+  open_goods_carrier: [basket, plate, platter]
+  open_carrier_contents: [sand, salt, sugar, flour]
+  sized_pouring_vessel: [aquarium, beaker, bottle, flask, jug, tank, thermos, vase, vial]
+  sized_solid_portion: [block, bolt, pane, panel, piece, roll, sheet, slice, spool]
   specification_adoption_predicate: [be, is, are, was, were, go, goes, went]
   specification_bare_cause: [make, makes, made]
   intervention_means_preposition: [by, through]

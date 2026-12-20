@@ -448,7 +448,11 @@ def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
             return False
     if token.attributive_counted and not (
         unit.sense() == "noun"
-        and unit.features.get("value_kind") == "attributive_count"
+        and (unit.features.get("value_kind") == "attributive_count"
+             or (token.allow_head_count and unit.features.get("value_kind") == "count"
+                 and isinstance(unit.features.get("attributive_value"), (int, float))
+                 and unit.features.get("number") == (
+                     "singular" if unit.features.get("value") == 1 else "plural")))
         and isinstance(unit.features.get("value"), (int, float))
         and unit.features.get("qualifier") is not None
         and reg.measure_applies_to_holder(
@@ -1753,9 +1757,9 @@ def _check_where(
             s_subs = substance.sub_senses() or [None]
             if not any(
                 reg.partitive_applies_to(
-                    _lemma_of(measure),
+                    measure.features.get("qualifier", "") if compatibility.use_qualifier else _lemma_of(measure),
                     _lemma_of(substance),
-                    measure_sub_sense=ms,
+                    measure_sub_sense=None if compatibility.use_qualifier else ms,
                     substance_sub_sense=ss,
                 )
                 for ms in m_subs
@@ -2325,9 +2329,9 @@ def _consistent_sub_senses(
                         for ms in m_opts
                         for ss in s_opts
                         if reg.partitive_applies_to(
-                            _lemma_of(measure),
+                            measure.features.get("qualifier", "") if compat.use_qualifier else _lemma_of(measure),
                             _lemma_of(substance),
-                            measure_sub_sense=ms,
+                            measure_sub_sense=None if compat.use_qualifier else ms,
                             substance_sub_sense=ss,
                         )
                     ]
@@ -2903,6 +2907,13 @@ def _resolve_field(
         return raw
     # pure template? ("{who}", "{item.lemma}")
     m = _TEMPLATE.fullmatch(raw.strip())
+    if m and numeric and m.group(2) in {"attributive_value", "head_count"}:
+        unit = slots.get(m.group(1))
+        if not isinstance(unit, Unit) or "attributive_value" not in unit.features:
+            raise EvaluationError(f"rule {rule_id}: numeric modifier needs a sized noun")
+        if m.group(2) == "attributive_value":
+            return unit.features["attributive_value"]
+        return unit.features["value"] if unit.features.get("value_kind") == "count" else None
     if m and not numeric:
         name, attr = m.group(1), m.group(2)
         if attr == "group_members":
@@ -2941,7 +2952,7 @@ def _resolve_field(
 
 
 _NUMERIC_FIELDS = {
-    "unit_price", "lot_quantity", "per_member", "content_count", "subtotal", "output_value", "population", "boundary_value",
+    "unit_price", "lot_quantity", "per_member", "content_count", "subtotal", "output_value", "output_count", "population", "boundary_value",
     "group_size",
     "value", "year", "factor", "offset", "fraction", "numerator", "denominator",
     "elapsed",

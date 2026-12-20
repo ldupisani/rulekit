@@ -209,6 +209,8 @@ templates:
         slot: scope
         cat: specification_scope
         uncounted: true
+        generation_number: singular
+        generation_referential: true
         bare: true
         at_start: true
     rule:
@@ -218,6 +220,7 @@ templates:
         - parameter: scope
         - slot: have
           cat: possession_state
+          generation_number: singular
         - slot: population
           cat: production_quantity_participant
           counted: true
@@ -231,9 +234,13 @@ templates:
           cat: discourse_group_pronoun
         - slot: want
           cat: specification_demand_verb
+          generation_number: singular
         - slot: output
-          cat: measured_output_container
+          cat: sized_resource_holder
           attributive_counted: true
+          allow_head_count: true
+          generation_number: singular
+          generation_referential: true
           qualified: true
           qualifier_cat: specification_unit
         - lit: of
@@ -243,6 +250,24 @@ templates:
           uncounted: true
         - lit: .
           consume_skipped: true
+      generation_quantities:
+      - {slot: population, min: 2, max: 30}
+      - {slot: output, unit: serving_mass_unit, values: [6, 8, 10, 12]}
+      - {slot: output, unit: bulk_mass_unit, min: 1, max: 8}
+      generation_profiles:
+      - slots: {scope: plan_group, have: plain_have_state, population: plan_participant, output: drink_serving, output_item: prepared_beverage}
+        qualifiers: {output: serving_mass_unit}
+      - slots: {scope: plan_group, have: plain_have_state, population: plan_participant, output: food_portion, output_item: prepared_food_mass}
+        qualifiers: {output: serving_mass_unit}
+      - slots: {scope: plan_group, have: plain_have_state, population: plan_participant, output: prepared_material_package, output_item: processed_bulk_material}
+        qualifiers: {output: bulk_mass_unit}
+      - slots: {scope: plan_group, have: plain_have_state, population: plan_participant, output: bulk_package, output_item: agricultural_product}
+        qualifiers: {output: bulk_mass_unit}
+      where:
+      - &size_unit {partitive_compatible: {measure: output, substance: output_item, use_qualifier: true}}
+      - &pouring_vessel {bound_requires_category: {bound: output, bound_cat: sized_pouring_vessel, slot: output_item, cat: volume_partitive_substance}}
+      - &solid_portion {bound_requires_category: {bound: output, bound_cat: sized_solid_portion, slot: output_item, cat: solid_portion_resource}}
+      - &open_carrier {bound_requires_category: {bound: output, bound_cat: open_goods_carrier, slot: output_item, cat: open_carrier_contents}}
       emits:
       - fact: specification_evidence
         kind: target
@@ -250,7 +275,10 @@ templates:
         output_item: '{output_item}'
         scope: '{scope}'
         population: population
-        output_value: output
+        output_value: '{output.attributive_value}'
+        output_container: '{output}'
+        output_number: '{output.number}'
+        output_count: '{output.head_count}'
         output_measure: '{output.qualifier}'
         population_item: '{population}'
       consumes:
@@ -367,6 +395,7 @@ variants:
       cat: specification_scope
       uncounted: true
       possessed: true
+      generation_number: singular
       at_start: true
 asks:
 - id: ask/scaled-specification-input-measure
@@ -431,6 +460,22 @@ asks:
 rules:
 - id: arithmetic/observed-input-output-ratio
   phase: read
+  generation_profiles: &production_profiles
+  - slots: {output: drink_serving, output_item: prepared_beverage, input: ingredient_mass_unit, input_item: beverage_sweetener}
+    qualifiers: {output: serving_mass_unit}
+    quantities: [{slot: output, values: [6, 8, 10, 12]}, {slot: input, min: 1, max: 8}]
+  - slots: {output: food_portion, output_item: prepared_food_mass, input: ingredient_mass_unit, input_item: culinary_seasoning}
+    qualifiers: {output: serving_mass_unit}
+    quantities: [{slot: output, values: [8, 10, 12, 16]}, {slot: input, min: 1, max: 4}]
+  - slots: {output: prepared_material_package, output_item: processed_bulk_material, input: process_volume_unit, input_item: process_water}
+    qualifiers: {output: bulk_mass_unit}
+    quantities: [{slot: output, values: [8, 10, 12]}, {slot: input, min: 1, max: 2}]
+  - slots: {output: bulk_package, output_item: manufactured_material, input: process_volume_unit, input_item: process_fuel}
+    qualifiers: {output: bulk_mass_unit}
+    quantities: [{slot: output, values: [5, 10, 20]}, {slot: input, min: 1, max: 5}]
+  - slots: {output: sample_package, output_item: agricultural_product, input: process_volume_unit, input_item: process_water}
+    qualifiers: {output: serving_mass_unit}
+    quantities: [{slot: output, values: [1]}, {slot: input, values: [30, 40, 50, 60]}]
   match:
     sentence:
     - opt:
@@ -451,9 +496,11 @@ rules:
       cat: reference_output_activity
       finite_form: true
     - slot: output
-      cat: measured_output_container
+      cat: sized_resource_holder
       referential: true
       attributive_counted: true
+      allow_head_count: true
+      generation_number: singular
       qualified: true
       qualifier_cat: specification_unit
     - lit: of
@@ -487,23 +534,33 @@ rules:
     kind: reference
     position: '{input.span_start}'
     entity: '{who.optional}'
+    actor: '{actor}'
+    activity: '{activity}'
     output_item: '{output_item}'
     input_item: '{input_item}'
     measure: '{input}'
     value: input
     output_measure: '{output.qualifier}'
-    output_value: output
+    output_value: '{output.attributive_value}'
+    output_container: '{output}'
+    output_number: '{output.number}'
+    output_count: '{output.head_count}'
   where:
   - number_compatible: [who, know]
   - number_compatible: [actor, activity]
   - number_compatible: [actor, use]
   - same_category_membership: {slots: [activity, use], cat: past_tense_clause_verb}
   - partitive_compatible: {measure: input, substance: input_item}
+  - *size_unit
+  - *pouring_vessel
+  - *solid_portion
+  - *open_carrier
+  - bound_requires_category: {bound: activity, bound_cat: culinary_output_activity, slot: output_item, cat: consumable_specification_resource}
   generation_where_examples:
-  - "The worker makes a 100-gram cup of clay and needs 2 grams of water."
+  - "The student makes a 100-gram cup of clay and needs 2 grams of water."
   - "The worker drinks a 10-ml cup of tea and needs 2 grams of sugar."
   generation_where:
-  - bound_requires_category: {bound: input, slot: output_item, cat: consumable_specification_resource}
+  - bound_requires_category: {bound: activity, slot: actor, cat: production_operator}
   - bound_requires_category: {bound: actor, slot: activity, cat: event_count_output_verb}
   bindings: {activity: {subject: actor}, use: {subject: actor}}
   consumes:
@@ -511,11 +568,15 @@ rules:
   - output
 - id: arithmetic/measured-output-input-requirement
   phase: read
+  generation_profiles: *production_profiles
   match:
     sentence:
     - slot: output
-      cat: measured_output_container
+      cat: sized_resource_holder
+      generation_referential: true
       attributive_counted: true
+      allow_head_count: true
+      generation_number: singular
       qualified: true
       qualifier_cat: specification_unit
     - lit: of
@@ -524,7 +585,6 @@ rules:
       bare: true
       uncounted: true
       referential: true
-      generation_all_numbers: true
       bare_reference_category: mass_quantity_noun
       blocks_skipped: article
     - slot: use
@@ -540,7 +600,6 @@ rules:
       bare: true
       uncounted: true
       referential: true
-      generation_all_numbers: true
       bare_reference_category: mass_quantity_noun
       blocks_skipped: article
     - lit: .
@@ -548,6 +607,10 @@ rules:
   where:
   - number_compatible: [output, use]
   - partitive_compatible: {measure: input, substance: input_item}
+  - *size_unit
+  - *pouring_vessel
+  - *solid_portion
+  - *open_carrier
   emits:
   - fact: specification_evidence
     kind: reference
@@ -558,7 +621,10 @@ rules:
     measure: '{input}'
     value: input
     output_measure: '{output.qualifier}'
-    output_value: output
+    output_value: '{output.attributive_value}'
+    output_container: '{output}'
+    output_number: '{output.number}'
+    output_count: '{output.head_count}'
   consumes:
   - input
   - output

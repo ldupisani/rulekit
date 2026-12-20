@@ -26,6 +26,15 @@ categories:
   offset_position:
     parent: preposition
     notes: Positions which can be modified by distance from the reference.
+  # Typical settings for sampling, independent of spatial evidence.
+  shopping_site: {parent: noun}
+  dining_site: {parent: noun}
+  work_site: {parent: noun}
+  meeting_site: {parent: noun}
+  tour_site: {parent: noun}
+  arrival_site: {parent: noun}
+  assembly_site: {parent: noun}
+  recreation_site: {parent: noun}
   activity_site:
     parent: noun
     includes: [building, room_location, dining_venue, nominal_location]
@@ -35,6 +44,14 @@ categories:
     notes: A physical building; membership does not assert occupancy or ownership.
   room_location: {parent: quantity_interior_location}
 members:
+  shopping_site: [store, market, shop]
+  dining_site: [cafe, restaurant, hotel]
+  work_site: [office, store, school, factory, studio, warehouse, workshop, library]
+  meeting_site: [office, hall, library, school, park, cafe, hotel]
+  tour_site: [museum, gallery, castle, zoo, factory, theater]
+  arrival_site: [station, hotel, school, museum, park, store, office, restaurant, theater]
+  assembly_site: [auditorium, hall, school, theater, gym, stadium, park]
+  recreation_site: [beach, park, garden, lake, camp]
   event_site_noun: [place]
   city_area_noun: [city]
   count_lookup_action: [buy, purchase, order, sell]

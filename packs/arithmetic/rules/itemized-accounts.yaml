@@ -277,6 +277,9 @@ templates:
       context: []
       roster: []
       preferences: []
+      payer: &payer_population {fact: batch_evidence, kind: bill-population, entity: '{group}', measure: '', value: group, position: '{group.span_start}'}
+      select: [order, list]
+      profiles: []
       examples: []
       counts: [group]
       constraints: []
@@ -285,7 +288,7 @@ templates:
       phase: read
       match:
         sentence:
-        - {slot: group, cat: {parameter: group_category}, counted: true, bare: true, at_start: true}
+        - {slot: group, cat: {parameter: group_category}, counted: true, bare: true, at_start: true, generation_positive_count: true}
         - {parameter: context}
         - {slot: order, cat: itemized_acquisition_verb, finite_form: true}
         - {lit: the, consume_skipped: true}
@@ -294,11 +297,14 @@ templates:
       where:
       - {number_compatible: [group, order]}
       - {parameter: constraints}
+      disambiguates: {parameter: select}
+      generation_profiles: {parameter: profiles}
+      generation_quantities: [{slot: group, min: 2, max: 20}]
       generation_where: {parameter: preferences}
       generation_where_examples: {parameter: examples}
       bindings: {parameter: bindings}
       emits:
-      - &payer_population {fact: batch_evidence, kind: bill-population, entity: '{group}', measure: '', value: group, position: '{group.span_start}'}
+      - {parameter: payer}
       - {parameter: roster}
       consumes: {parameter: counts}
       satisfies: {order: [subject]}
@@ -343,6 +349,7 @@ templates:
           uncounted: true
     rule:
       generation: {parameter: generation}
+      disambiguates: [cost]
       consumes:
       - count
       - price
@@ -408,6 +415,20 @@ variants:
 - id: arithmetic/activity-itemized-account-population
   template: itemized-payer-list
   arguments:
+    select: [activity, order, list]
+    payer:
+      <<: *payer_population
+      verb: '{activity}'
+      measure: ''
+      site: '{site.optional}'
+      site_relation: '{prep.optional}'
+      attribution: {predicate: activity, actor: group, site: [prep, site], event_kind: account-activity}
+    profiles:
+    - slots: {group: group_participant, activity: shopping_activity, site: shopping_site}
+    - slots: {group: group_participant, activity: dining_activity, site: dining_site}
+    - slots: {group: group_participant, activity: crew_activity, site: work_site}
+    - slots: {group: group_participant, activity: meeting_activity, site: meeting_site}
+    - slots: {group: group_participant, activity: arrival_motion_verb, site: arrival_site}
     preferences: [{same_category_membership: {slots: [activity, order], cat: past_tense_clause_verb}}]
     examples: ["3 students work at the store and ordered the following:"]
     context:
@@ -427,6 +448,20 @@ variants:
 - id: arithmetic/occasion-itemized-account-population
   template: itemized-payer-list
   arguments:
+    select: [act, occasion, order, list]
+    payer:
+      <<: *payer_population
+      verb: '{act}'
+      measure: '{occasion}'
+      site: '{site.optional}'
+      site_relation: '{prep.optional}'
+      attribution: {predicate: act, actor: group, site: [prep, site], event_kind: account-activity}
+    profiles:
+    - slots: {group: group_participant, act: dining_account_participation_action, occasion: bare_meal_occasion, site: dining_site}
+    - slots: {group: group_participant, act: excursion_participation_action, occasion: excursion_noun, site: tour_site}
+    - slots: {group: group_participant, act: attendance_action, occasion: meeting_occasion, site: meeting_site}
+    - slots: {group: group_participant, act: attendance_action, occasion: social_occasion, site: assembly_site}
+    - slots: {group: group_participant, act: attendance_action, occasion: outdoor_meal, site: recreation_site}
     context:
     - {slot: act, cat: activity_account_participation, finite_form: true}
     - {slot: occasion, cat: account_activity, uncounted: true, bare: true, number: singular, referential: true, bare_reference_category: bare_meal_occasion}
@@ -766,7 +801,7 @@ variants:
   arguments:
     generation: premise
     introduction: &buyer_and_purchase
-    - {slot: group, cat: account_payer, counted: true, bare: true, at_start: true}
+    - {slot: group, cat: account_payer, counted: true, bare: true, at_start: true, generation_positive_count: true}
     - {slot: order, cat: itemized_acquisition_verb, finite_form: true}
     introduction_constraints: &buyer_agreement [{number_compatible: [group, order]}]
     population: [*payer_population]

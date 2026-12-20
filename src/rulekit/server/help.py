@@ -268,6 +268,8 @@ _FIELD_DOC_ANCHORS: dict[tuple[str, str], str] = {
     ("PatternRule", "generation"): "premises",
     ("PatternRule", "generation_context"): "premises",
     ("PatternRule", "generation_where"): "premises",
+    ("PatternRule", "generation_quantities"): "premises",
+    ("PatternRule", "generation_profiles"): "premises",
     ("PatternRule", "generation_where_examples"): "premises",
     ("PatternRule", "emits"): "facts-and-rendering",
     ("PatternRule", "where"): "cross-slot-predicates",

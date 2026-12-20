@@ -22,6 +22,7 @@ from ..data.registry import Registry
 from ..numeric import whole_partition, whole_product
 from ..data.schemas import (
     declared_match_tokens,
+    GenerationProfile,
     AdverbVerbCompatibilityPredicate,
     AttributeCompatibilityPredicate,
     MatchToken,
@@ -178,6 +179,8 @@ def _author_preferences(rule: PatternRule, locks: dict[str, str]) -> PatternRule
     def surface(token):
         if token.opt:
             return token.model_copy(update={"opt": [surface(t) for t in token.opt]})
+        if token.slot in locks and (token.generation_number or token.generation_positive_count):
+            token = token.model_copy(update={"generation_number": None, "generation_positive_count": False})
         if token.slot not in locks or not token.fraction_positive or not token.generation_proper_fraction:
             return token
         # A reader may accept a positive ratio above one, or a bare
@@ -257,7 +260,7 @@ def _realize(
         for p in _generation_predicates(rule) if p.qualifier_matches is not None
     )
     partitive_pairs = tuple(
-        (p.partitive_compatible.measure, p.partitive_compatible.substance)
+        (p.partitive_compatible.measure, p.partitive_compatible.substance, p.partitive_compatible.use_qualifier)
         for p in _generation_predicates(rule) if p.partitive_compatible is not None
     )
     distinct_attribute_requirements = tuple(
@@ -524,6 +527,20 @@ def _realize(
     )
     relaxations: dict[str, LexicalRelaxation] = {}
 
+    # Select linked roles together. A profile has no power to introduce an
+    # optional phrase, override a lock or enlarge a reader-licensed domain.
+    def in_profile(profile: GenerationProfile, name: str, filler: _Filler) -> bool:
+        category = profile.slots.get(name)
+        qualifier = profile.qualifiers.get(name)
+        return ((not category or _filler_in_category(filler, category, reg))
+                and (not qualifier or reg.word_in_category(filler.qualifier or "", qualifier)))
+
+    profiles = [profile for profile in rule.generation_profiles if all(
+        in_profile(profile, name, filler) for name, filler in locked_fillers.items()
+    )]
+    profile = rng.choice(profiles) if len(profiles) > 1 else next(iter(profiles), None)
+    quantities = [*rule.generation_quantities, *(profile.quantities if profile else ())]
+
     def domain_for(token: MatchToken) -> list[_Filler]:
         if boundary_slot is not None and token.slot == boundary_slot:
             domain = boundary_domains[boundary_slot][0]
@@ -538,6 +555,18 @@ def _realize(
         # does not widen unlocked random generation beyond declared values.
         if numeric := _locked_number_fillers(token, locked_bindings.get(token.slot or ""), reg):
             domain = [*domain, *numeric]
+        if token.slot not in locked_bindings:
+            if profile and (token.slot in profile.slots or token.slot in profile.qualifiers):
+                domain = [f for f in domain if in_profile(profile, token.slot, f)]
+            for pref in quantities:
+                if pref.slot != token.slot or not all(
+                    name in chosen and _filler_in_category(chosen[name], category, reg)
+                    for name, category in pref.when.items()
+                ):
+                    continue
+                domain = [f for f in domain if pref.accepts(f.value) or (
+                    pref.unit and not reg.word_in_category(f.qualifier or "", pref.unit)
+                )]
         if integral_shares and token.slot in integral_shares:
             share = integral_shares[token.slot]
             domain = [
@@ -1571,7 +1600,7 @@ def generate_candidate(
                 f"{rule.id} is blocked: {'; '.join(blockers)}"
             )
 
-    if locked_bindings and rule.generation_where:
+    if locked_bindings and (rule.generation_where or rule.generation_quantities or rule.generation_profiles):
         rule = _author_preferences(rule, locked_bindings)
     last_sentence = ""
     pending_reference = False

@@ -512,9 +512,10 @@ def _ask_filler_satisfies_known_where(
         if partitive is not None:
             measure = value(partitive.measure)
             substance = value(partitive.substance)
+            unit = (measure.qualifier if partitive.use_qualifier else measure.identity) if measure else None
             if measure is not None and substance is None:
                 if not any(
-                    reg.partitive_applies_to(measure.identity, word)
+                    reg.partitive_applies_to(unit or "", word)
                     for word in reg.partitive_witnesses
                 ):
                     return False
@@ -530,7 +531,7 @@ def _ask_filler_satisfies_known_where(
                 measure is not None
                 and substance is not None
                 and not reg.partitive_applies_to(
-                    measure.identity, substance.identity
+                    unit or "", substance.identity
                 )
             ):
                 return False

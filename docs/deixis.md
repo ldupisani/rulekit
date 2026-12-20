@@ -165,6 +165,23 @@ Implementation: [location witnesses](../src/rulekit/kernel/consumers/location_wi
 Tests: [spatial prepositions](../tests/test_spatial_prepositions.py) and
 [temporal location witnesses](../tests/test_temporal_location_witnesses.py).
 
+An activity that introduces an itemized account has its own predicate
+and participants. In “Four friends work at the office and buy the
+following”, the office belongs to the work event. The Designer shows
+that attachment with its source and event identity. No purchase site,
+continuing presence or time follows from it. Named participants retain
+their membership in the shared activity.
+
+## Observed ratios and adopted plans
+
+The producer in an observed ratio and the person reporting it can differ.
+The scaling consumer requires explicit adoption by the applicant and a
+matching target scope, owner, product and population. A serving size is
+local to its holder. Two 8-kilogram boxes give a 16-kilogram basis, while
+“8-kilogram boxes” leaves the basis unresolved. The target's per-person
+quantity is calculated before applying the population. Process input
+retains its own material and unit throughout.
+
 ## Scope of reports and comparisons
 
 A reported classification keeps the time of the property separate from

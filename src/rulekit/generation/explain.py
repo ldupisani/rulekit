@@ -707,6 +707,8 @@ def _where_expression(rule: PatternRule, index: int) -> tuple[str, tuple[str, ..
         rendered = (
             f"measure={value.measure!r}, substance={value.substance!r}"
         )
+        if value.use_qualifier:
+            rendered += ", use_qualifier=True"
     elif kind == "bound_requires_type":
         names = (value.bound, value.slot)
         rendered = (

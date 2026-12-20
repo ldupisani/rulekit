@@ -500,7 +500,7 @@ verbs belong in their category-owned frames.
 | `question_assumption` | Explicitly allow the supported detached conditional promotion |
 | `independent_clause` | Opt a fact-emitting sentence reader into complete-clause coordination and comma-boundary recovery; both sides still require full grammar coverage |
 | `complete_comparison` | Require a sentence reader emitting a relation to account for the comparison and its restrictions before publishing the relation. Attached time and place evidence may extend the match. A separate coordinated predicate has its own scope. |
-| `generation, generation_context, generation_where, generation_where_examples, generation_minimum_counts` | Authoring controls, described below |
+| `generation, generation_context, generation_where, generation_where_examples, generation_quantities, generation_profiles, generation_minimum_counts` | Authoring controls, described below |
 
 `satisfies` records structural satisfaction, not a referent. `references`
 retains a real target and checks its anaphoric compatibility. They cannot both
@@ -557,7 +557,7 @@ arbitrary definite plural references. Live schemas lists all `SLOT_TYPES`.
 | Token fields | Purpose |
 | --- | --- |
 | `common_noun_cat` | Restrict the common-noun route of an entity slot |
-| `counted, uncounted, possessed, qualified, attributive_counted` | Structural noun requirements |
+| `counted, uncounted, possessed, qualified, attributive_counted, allow_head_count` | Structural noun requirements |
 | `labeled` | Require a retained index label, such as the letter in *Jar A*, without a descriptive qualifier |
 | `qualifier_cat, number` | Qualifier and grammatical-number requirements |
 | `all_qualifiers` | Require every retained modifier to belong to `qualifier_cat`, including nested qualifiers |
@@ -594,6 +594,20 @@ A counted singular unit can use `attributive_unit: true` when modifying
 another noun, either bare or as a qualified head. The unit stays singular
 even in “a 50-minute extension”. An independent duration still follows
 ordinary count agreement.
+
+For a sized holder, use `attributive_counted: true` with `qualified: true`
+and a unit category. The size must apply to the holder. With
+`allow_head_count: true`, “two 8-kilogram boxes” also matches. Emit
+`output_value: '{output.attributive_value}'` for 8 and
+`output_count: '{output.head_count}'` for 2. Preserve the head and
+`{output.number}` separately. An unstated head count remains absent.
+Only a single holder can supply a one-package basis without an explicit
+count. A size modifier and an outer count must both pass numeric accounting.
+
+`partitive_compatible: {measure: output, substance: output_item, use_qualifier: true}`
+checks the unit of a sized noun against its contents. The default checks
+the head. Add the holder-specific content requirements independently.
+See [proportional specifications](../packs/arithmetic/rules/proportional-specifications.yaml).
 
 `article_on_qualifier: true` permits an article before a modifier that
 precedes the count, as in “an additional 6 cents”. A modifier after the
@@ -938,6 +952,42 @@ whole numbers. For example, a single sentence can state both a difference
 and its anchor. Requiring two quantities catches a missing derived count
 when the generated decrease exceeds the anchor. This check applies only
 to generation.
+
+### Quantity preferences and linked choices
+
+`generation_quantities` filters existing numeric fillers. Each entry
+names a numeric `slot` and gives either an inclusive `min` and/or `max`,
+or a non-empty `values` list. A `when` mapping requires all its earlier
+slots to be present in the named categories. An optional `unit` matches
+the modifier of a sized holder. A missing controller leaves the preference
+inactive. A rule cannot request an individual range with no available
+number. Number words and scales have separate inventories.
+
+```yaml
+generation_quantities:
+- {slot: rate, when: {units: individual_seating}, values: [1]}
+- {slot: rate, when: {units: shared_seating}, min: 2, max: 6}
+```
+
+`generation_profiles` selects one set of category preferences per attempt.
+`slots` maps slot names to categories. Optional `qualifiers` restricts
+modifier categories and `quantities` applies further numeric preferences.
+Only slots already present are filtered. An optional site can stay absent.
+
+```yaml
+generation_profiles:
+- slots: {activity: shopping_activity, site: shopping_site}
+- slots: {activity: crew_activity, site: work_site}
+```
+
+Exact surface locks retain the reader's gates. When no profile accommodates
+the locks, sampling falls back to the rule's ordinary domain. An alternative
+does not add a category to the reader or supply a missing fact.
+[Capacity rules](../packs/arithmetic/rules/capacity-requirements.yaml)
+and [itemized accounts](../packs/arithmetic/rules/itemized-accounts.yaml)
+show both forms.
+
+### Reader contrasts
 
 Use `generation_where` for preferences that leave legitimate readings
 available. Use ordinary `where` for conditions needed for a sound reading.

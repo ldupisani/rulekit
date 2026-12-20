@@ -658,6 +658,13 @@ class SpecificationEvidence(Fact):
     value: float = 0.0
     output_measure: str = ""
     output_value: float = 0.0
+    # A sized package has a modifier amount and, independently, a head count.
+    output_container: str = ""
+    output_number: str = ""
+    output_count: float | None = None
+    actor: str = ""
+    actor_ref: ReferenceIdentity | None = field(default=None, metadata={"reference_for": "actor"})
+    activity: str = ""
     scope: str = ""
     population: float = 0.0
     scope_ref: ReferenceIdentity | None = field(default=None, metadata={"reference_for": "scope"})
@@ -668,7 +675,9 @@ class SpecificationEvidence(Fact):
 
     def value_part(self):
         return (self.entity, self.output_item, self.input_item, self.measure, self.value,
-                self.output_measure, self.output_value, self.scope, self.population,
+                self.output_measure, self.output_value, self.output_container, self.output_number,
+                self.output_count, self.actor, self.actor_ref.key() if self.actor_ref else None,
+                self.activity, self.scope, self.population,
                 self.scope_ref.key() if self.scope_ref else None, self.population_item)
 
 
@@ -708,6 +717,7 @@ class BatchEvidence(Fact):
     # purpose, capacity, intended participants and actual attendance.
     site: str = ""
     site_relation: str = ""
+    site_ref: ReferenceIdentity | None = field(default=None, metadata={"reference_for": "site"})
     placement: str = ""
     entity_number: str = ""
 
@@ -725,7 +735,8 @@ class BatchEvidence(Fact):
                 self.entity_ref.key() if self.entity_ref else None,
                 self.acquisition_ref.key() if self.acquisition_ref else None, self.content_count,
                 self.container_ref.key() if self.container_ref else None,
-                self.site, self.site_relation, self.placement, self.entity_number)
+                self.site, self.site_relation, self.placement, self.entity_number,
+                self.site_ref.key() if self.site_ref else None)
 
 
 @dataclass(frozen=True)

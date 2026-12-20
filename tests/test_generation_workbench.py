@@ -3341,9 +3341,19 @@ def test_designer_exposes_the_generation_review_loop() -> None:
     assert "/api/generation/retest" in js
     assert "/api/generation/minimal-pair" in js
     assert "/api/generation/hypotheses" in js
-    assert '"fact generation-fact"' in js
-    assert '"generation-fact-header"' in js
-    assert '"generation-fact-fields"' in js
+    # Reading and generation use one fact renderer. Check its fields and
+    # source navigation as well as the review-specific derivation details.
+    assert 'src="/static/fact-view.js"' in html
+    fact_view = (root / "fact-view.js").read_text()
+    assert 'head.className = "fv-head"' in fact_view
+    assert 'grid.className = "fv-grid"' in fact_view
+    assert "onOpenSource(fact.source_ref)" in fact_view
+    assert "card.append(extra)" in fact_view
+    generation_card = js[js.index("function generationFactCard("):].split("\n}", 1)[0]
+    assert "RulekitFactView.renderFactCard(fact," in generation_card
+    assert 'extraClass: "fact generation-fact"' in generation_card
+    assert "onOpenSource: (src) => openGenerationSource(src)" in generation_card
+    assert "extraNodes" in generation_card
     assert '"generation-fact-derivation"' in js
     assert "How this fact was derived" in js
     assert "displayedFact.source_ref" in js
@@ -3370,9 +3380,10 @@ def test_designer_exposes_the_generation_review_loop() -> None:
     assert "function reviewSource(r)" in js
     assert "return r.source_ref;" in js
     assert "if (source) await openGenerationSource(source)" in js
-    assert "reading-fact-head" in js
+    reading_cards = js[js.index("function renderFacts("):].split("\n}", 1)[0]
+    assert "RulekitFactView.renderFactCard(f," in reading_cards
+    assert "onOpenSource: (src) => navigateToEditorSource(src)" in reading_cards
     assert "d.source_ref" in js
-    assert "f.source_ref" in js
     assert "loadGenerationExploration" in js
     assert "selectedGenerationMode" in js
     assert "selectedGenerationObjective" in js

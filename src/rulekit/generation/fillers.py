@@ -18,7 +18,7 @@ from ruamel.yaml import YAML
 
 from ..numeric import scaled_fraction
 from ..data.project import Project
-from ..data.registry import Registry
+from ..data.registry import Registry, generation_counts
 from ..data.schemas import (
     AdverbVerbCompatibilityPredicate,
     AskRule,
@@ -640,13 +640,7 @@ def _plural_noun_fillers(reg: Registry) -> list[_Filler]:
 
 
 def _number_fillers(reg: Registry) -> list[_Filler]:
-    values = sorted(
-        {
-            int(value)
-            for value in reg.numbers.values()
-            if float(value).is_integer() and value >= 0
-        }
-    )
+    values = generation_counts(reg.numbers)
     return [
         _Filler(
             str(value),

@@ -1541,7 +1541,7 @@ def _allowed_fillers(
     owner_match_requirements: tuple[tuple[str, str], ...] = (),
     qualifier_match_requirements: tuple[tuple[str, str], ...] = (),
     reference_bindings: tuple[tuple[str, str], ...] = (),
-    partitive_pairs: tuple[tuple[str, str], ...] = (),
+    partitive_pairs: tuple[tuple[str, str, bool], ...] = (),
     distinct_attribute_requirements: tuple[tuple[tuple[str, ...], str], ...] = (),
     smaller_unit_pairs: tuple[tuple[str, str], ...] = (),
     whole_partitions: tuple[tuple[str, str, str], ...] = (),
@@ -2174,18 +2174,22 @@ def _allowed_fillers(
                 )
             ):
                 return False
-        for measure_name, substance_name in partitive_pairs:
-            measure = known_identity(measure_name)
+        for measure_name, substance_name, use_qualifier in partitive_pairs:
+            if token.slot not in (measure_name, substance_name):
+                continue
+            head = known_filler(measure_name)
+            measure = (head.qualifier if head else None) if use_qualifier else known_identity(measure_name)
+            unit = (filler.qualifier or "") if use_qualifier else filler.identity
             substance = known_identity(substance_name)
             if token.slot == measure_name and substance is not None:
-                if not reg.partitive_applies_to(filler.identity, substance):
+                if not reg.partitive_applies_to(unit, substance):
                     return False
             if (
                 token.slot == measure_name
                 and substance is None
                 and substance_name in active_slots
                 and not any(
-                    reg.partitive_applies_to(filler.identity, candidate)
+                    reg.partitive_applies_to(unit, candidate)
                     for candidate in possible_identities(substance_name)
                 )
             ):
@@ -2199,7 +2203,10 @@ def _allowed_fillers(
                 and measure_name in active_slots
                 and not any(
                     reg.partitive_applies_to(candidate, filler.identity)
-                    for candidate in possible_identities(measure_name)
+                    for candidate in (
+                        {f.qualifier for f in candidate_domain(tokens_by_slot[measure_name]) if f.qualifier}
+                        if use_qualifier else possible_identities(measure_name)
+                    )
                 )
             ):
                 return False

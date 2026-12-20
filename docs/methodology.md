@@ -224,6 +224,36 @@ to the right referent. Use the [example audit](generation-example-audit.md)
 for worked distinctions and [regression tests](../tests/test_lint.py) for
 the mechanical boundary.
 
+### Checking quantity scales and linked choices
+
+For a generated sentence, check both the individual words and the
+relationships between them. The [worked contrasts](generation-example-audit.md#capacities-materials-and-activity-sites)
+and [tests](../tests/test_scoped_generation_preferences.py) cover three cases.
+
+1. **Identify what each number counts.** A size, number of packages,
+   population, capacity and actual use each need their own source. A plural
+   with a size alone leaves the number of packages open. Repeat the same
+   numeral in two roles and check that each occurrence is accounted for once.
+2. **Separate physical compatibility from customary scale.** Check the unit
+   against the material and the kind of holder against its contents. Use
+   `generation_quantities` for typical values. Test an explicitly stated
+   unusual value and a missing or inconsistent operand separately.
+3. **Sample related choices together.** Use `generation_profiles` when
+   independently plausible slots produce implausible combinations. Check
+   every alternative, including industrial and non-human settings. A process
+   may require water or fuel without making it part of the finished product.
+   Confirm that the profile can actually be sampled. Retries can conceal a
+   branch that has no surviving candidates.
+4. **Trace each attachment.** Change or remove the observer, adopter,
+   project, activity or place independently. Inspect the source fact,
+   predicate and participants as well as the answer. An introductory
+   activity can have a location without locating the subsequent order.
+5. **Keep the checks executable.** Verify deterministic samples across
+   seeds, a meaningful alternative outside each preference, explicit locks
+   and negative contrasts. Compilation checks individual numeric domains.
+   Profile interactions, scope and plausibility need separate tests. Keep
+   `generation_where_examples` for the reader contrasts checked by lint.
+
 ## Verifying clean generation
 
 Whenever a rule is added or changed, verify that it generates cleanly in strict

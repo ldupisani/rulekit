@@ -5,8 +5,14 @@ from collections import Counter
 
 def numeric_mentions(reading, *, additional_kinds=()):
     from .answer import _ACCOUNTED_VALUE_KINDS
-    return Counter(float(u.features["value"]) for u in reading.units
-                   if u.features.get("value_kind") in (*_ACCOUNTED_VALUE_KINDS, *additional_kinds))
+    amounts = Counter(float(u.features["value"]) for u in reading.units
+                      if u.features.get("value_kind") in (*_ACCOUNTED_VALUE_KINDS, *additional_kinds))
+    if "attributive_count" in additional_kinds:
+        # After an outer count merges, value holds that count. The original
+        # hyphenated size remains a separate mention, even for equal values.
+        amounts.update(float(u.features["attributive_value"]) for u in reading.units
+                       if u.features.get("value_kind") == "count" and "attributive_value" in u.features)
+    return amounts
 
 
 def elapsed_numeric_mentions(rows):

@@ -37,6 +37,9 @@ rules:
   - fact: batch_evidence
     kind: named-cost-account
     verb: '{act}'
+    site: '{site.optional}'
+    site_relation: '{prep.optional}'
+    attribution: {predicate: act, site: [prep, site], event_kind: account-activity}
     entity: ''
     measure: '{activity}'
     value: 0

@@ -1,6 +1,10 @@
 format: rulekit/categories@1
 categories:
   seating_layout: {parent: capacity_partition_group}
+  individual_seating: {parent: noun}
+  shared_seating: {parent: noun}
+  sleeping_bed: {parent: noun}
+  upholstered_seating: {parent: noun}
   seating_furniture: {parent: occupancy_fitting}
   transport_collection: {parent: processed_collection}
   laundry_collection: {parent: processed_collection}
@@ -54,6 +58,10 @@ categories:
   governance_group: {parent: noun}
 members:
   seating_layout: [row]
+  individual_seating: [chair, seat]
+  shared_seating: [bench, sofa]
+  sleeping_bed: [bed]
+  upholstered_seating: [couch, sofa]
   seating_furniture: [bench, chair, seat, sofa]
   transport_collection: [cargo]
   laundry_collection: [laundry]

@@ -131,8 +131,21 @@ A clean replay has limits.
 - The existing review for `remaining-relative-receipt` concerns an
   unmotivated tense shift between seeing and giving. The revised example
   tests a nonhuman giver. It does not resolve that separate review.
-- Sampling also produced a chair seating four people, implausible ingredient
-  and product pairings, and an unlikely shopping location. These are separate
-  generation quality issues. Prefer explicit compatibility evidence for
-  roles and scale when available. Do not turn typical capacities or locations
-  into universal reader restrictions.
+
+## Capacities, materials and activity sites
+
+The original audit found three further defects in generated text. The
+[follow-up tests](../tests/test_scoped_generation_preferences.py) check these
+separately from the historical counts above.
+
+| Observation | Sampling change | Reader check |
+| --- | --- | --- |
+| One chair seated four people | Sample a single place for a chair and several for a bench. Rate each fitting separately. | An unusual capacity can be stated. Attendance still requires occupancy evidence. |
+| Products and ingredients were sampled independently | Draw a coherent group of holder, unit, product and process input. Include food, drinks, processed materials, manufacturing and agriculture. | A measured cup of clay or an industrial fuel requirement can be meaningful. A kilogram of playlists cannot supply a physical output. |
+| A shopping activity took place at an unlikely site | Choose an optional setting appropriate to the stated activity or occasion. | Shopping at a studio can be explicit. A workplace preceding an order does not locate that order. |
+
+The observed-ratio preference now supplies an alternative producer and
+an alternative activity. The sized output still has to match the unit
+and holder. The event-capacity variants also include a desk example to
+exercise the seating preference. These examples describe what the reader
+can accept outside typical generated choices.

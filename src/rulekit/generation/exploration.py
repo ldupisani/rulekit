@@ -687,6 +687,11 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
             for compat in partitive_requirements
             for slot in (compat.measure, compat.substance)
         }
+        partitive_qualifier_domains = {
+            compat.measure: {f.qualifier for f in _domain(tokens_by_slot[compat.measure], project.registry, fixtures)
+                             if f.qualifier}
+            for compat in partitive_requirements if compat.use_qualifier
+        }
         partitive_identity_domains = {
             name: tuple(
                 dict.fromkeys(
@@ -718,7 +723,7 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
                 ):
                     if not any(
                         project.registry.partitive_applies_to(
-                            filler.identity, substance_id
+                            (filler.qualifier or "") if compat.use_qualifier else filler.identity, substance_id
                         )
                         for substance_id in partitive_identity_domains[
                             compat.substance
@@ -734,9 +739,8 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
                         project.registry.partitive_applies_to(
                             measure_id, filler.identity
                         )
-                        for measure_id in partitive_identity_domains[
-                            compat.measure
-                        ]
+                        for measure_id in (partitive_qualifier_domains[compat.measure]
+                                           if compat.use_qualifier else partitive_identity_domains[compat.measure])
                     ):
                         return False
             return True

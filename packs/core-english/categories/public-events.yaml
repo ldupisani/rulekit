@@ -12,6 +12,10 @@ categories:
   excursion_participation_action:
     parent: activity_account_participation
     selectional_roles: {activity: excursion_noun}
+  group_participant: {parent: noun}
+  meeting_activity: {parent: verb}
+  outdoor_meal: {parent: noun}
+  meeting_occasion: {parent: noun}
   group_occasion:
     parent: account_activity
     includes: [social_occasion, public_competition, dining_account_activity]
@@ -27,6 +31,10 @@ categories:
   competition_subject:
     parent: noun
 members:
+  group_participant: [friend, student, coworker, worker, teacher, visitor]
+  meeting_activity: [meet, meets, met]
+  outdoor_meal: [picnic]
+  meeting_occasion: [meeting]
   entry_motion_action: [get, gets, got]
   entry_particle: [in]
   screening_document: [id, credential, ticket]

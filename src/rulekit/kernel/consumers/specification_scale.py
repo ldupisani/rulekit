@@ -64,18 +64,32 @@ def consume(ctx):
                        (reference.value, reference.output_value, target.output_value))):
         return decline('the requested input and actor must match a positive input/output specification')
     expected[reference.provenance.sentence].update((reference.value, reference.output_value))
+    for row in (reference, target):
+        if row.output_count is not None:
+            if not isfinite(row.output_count) or row.output_count <= 0 or not float(row.output_count).is_integer():
+                return decline('an explicit output count must be a positive integer')
+            expected[row.provenance.sentence][row.output_count] += 1
+        elif row.output_container and row.output_number != 'singular':
+            return decline('a package size alone does not state how many packages')
     if (uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed)
             or audit_numeric_mentions((*ctx.premises, ctx.question), expected,
                                       missing='missing', duplicate='duplicate',
                                       additional_kinds=('attributive_count',))):
         return decline('every input, output and condition must belong to the specification')
-    size = convert_units(target.output_value, target.output_measure, reference.output_measure,
+
+    def output_amount(row):
+        if row.output_count is None:
+            return row.output_value
+        return evaluate('count * size', {'count': row.output_count, 'size': row.output_value},
+                        ctx.log, source=f'specification-{row.kind}-packages')
+
+    size = convert_units(output_amount(target), target.output_measure, reference.output_measure,
                          ctx.reg, ctx.log, source='specification-output-unit')
     if size is None:
         return decline('output quantities must use compatible units')
     demand = evaluate('population * size', {'population': population, 'size': size},
                       ctx.log, source='specification-output-demand')
-    amount = apply_ratio(reference.value, reference.output_value, demand, ctx.log,
+    amount = apply_ratio(reference.value, output_amount(reference), demand, ctx.log,
                          source='specification-input-required')
     value = convert_units(amount, reference.measure, ctx.query['measure'],
                           ctx.reg, ctx.log, source='specification-input-unit')

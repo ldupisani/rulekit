@@ -18,6 +18,7 @@ templates:
       - {bound_requires_category: {bound: members, slot: members, cat: generic_membership_role}}
       - {bound_requires_category: {bound: number, slot: number, cat: countable_aggregate_noun}}
       generation_examples:
+      - 20 desks with a capacity of 2 people each were arranged for the meeting of a club, whose number of members was the same as the desk capacity.
       - 20 benches with a capacity of 2 guests each were arranged for the meeting of a club, whose number of guests was the same as the bench capacity.
       - 10 benches with a capacity of 3 students each were placed in buildings for a game of a school, whose amount of members was the same as the bench capacity.
       member_role: '{members}'
@@ -60,7 +61,15 @@ templates:
       - attribute_compatible: {attribute: prep, noun: location}
       - number_compatible: [units, be]
       - distinct: [units, rate]
+      generation_profiles:
+      - slots: {location: assembly_site}
+      generation_quantities:
+      - {slot: units, min: 2, max: 60}
+      - {slot: rate, when: {units: individual_seating}, values: [1]}
+      - {slot: rate, when: {units: shared_seating}, min: 2, max: 6}
+      - {slot: rate, when: {units: upholstered_seating}, min: 2, max: 5}
       generation_where:
+      - {bound_requires_category: {bound: units, slot: units, cat: seating_furniture}}
       - {bound_requires_category: {bound: rate, slot: rate, cat: group_headcount_unit}}
       - {bound_requires_category: {bound: layout, slot: layout, cat: seating_layout}}
       - {bound_requires_category: {bound: event, slot: event, cat: group_occasion}}
@@ -149,6 +158,12 @@ templates:
       where:
       - same_lemma: [shared, other]
       - distinct_measure: [multiple, single]
+      generation_quantities:
+      - {slot: multiple, min: 2, max: 4}
+      - {slot: shared, when: {multiple: sleeping_bed}, min: 1, max: 3}
+      - {slot: shared, when: {multiple: upholstered_seating}, min: 2, max: 5}
+      - {slot: other, when: {single: sleeping_bed}, min: 1, max: 3}
+      - {slot: other, when: {single: upholstered_seating}, min: 2, max: 5}
       generation_where:
       - bound_requires_category: {bound: have, slot: units, cat: stay_accommodation}
       - bound_requires_category: {bound: have, slot: multiple, cat: sleeping_furniture}
@@ -172,6 +187,7 @@ variants:
     membership_frame: []
     generation_membership: []
     generation_examples:
+    - 20 desks with a capacity of 2 people each were arranged for the meeting.
     - 20 benches with a capacity of 3 students each were arranged in buildings for a game.
     member_role: ''
     capacity_standard: ''
