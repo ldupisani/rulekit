@@ -141,15 +141,14 @@ def test_a_second_conflicting_duration_is_not_ignored(project):
 def test_scoped_expense_grammar_has_a_generation_witness(project, form, placement):
     rule_id = f'arithmetic/periodic-purpose-expense-{form}-period-{placement}'
     if form == 'counted':
-        # The reader retains a count on the full period when a second nominal
-        # modifier intervenes. Generation does not yet realize that structure;
-        # retain its explicit blocker and verify a manually authored witness.
+        # Preserve the nested description as a reader witness in addition
+        # to the generated count, measure and period.
         row = next(row for row in list_rule_availability(project) if row.id == rule_id)
-        assert not row.supported
-        assert row.blockers == ('no project-backed filler exists for season',)
+        assert row.supported and not row.blockers
         sentence = scoped_story('during her three-month baseball season',
                                 leading=placement == 'leading').split('.')[0] + '.'
         candidate = retest_candidate(project, rule_id=rule_id, sentence=sentence, seed=1423)
-    else:
-        candidate = generate_candidate(project, rule_id=rule_id, seed=1423)
-    assert candidate.target_status in {'matched', 'shadowed'}
+        assert candidate.target_status in {'matched', 'shadowed'}
+    candidate = generate_candidate(project, rule_id=rule_id, seed=1423)
+    assert candidate.target_status == 'matched'
+    assert candidate.clean_reading and not candidate.grammar_deficiencies

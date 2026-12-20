@@ -11,6 +11,7 @@ categories:
   collection_loading_verb: {parent: quantity_comparison_verb}
   collection_loading_target: {parent: noun}
   initial_state_verb: {parent: verb}
+  inspection_action: {parent: discrete_object_event_verb}
   discrete_object_event_verb:
     parent: quantity_ask_verb
     selectional_roles: {actor: quantity_event_participant, theme: ownable_quantity_object}
@@ -21,6 +22,7 @@ members:
   batch_partitive_preposition: [of, out of]
   collection_loading_target: [bag, basket, box, machine, truck]
   collection_loading_verb: [load, loaded, loads]
-  discrete_object_event_verb: [hit, hits, inspect, inspected, inspects]
+  discrete_object_event_verb: [hit, hits]
+  inspection_action: [inspect, inspected, inspects]
 attribute_compatibility:
   batch_order: [ownable_quantity_object]

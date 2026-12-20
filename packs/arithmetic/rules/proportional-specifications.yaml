@@ -165,6 +165,10 @@ templates:
         scope: '{scope.optional}'
   explicit-proportion-adoption:
     parameters:
+      generation: premise
+      context: null
+      obligations: {}
+      scope_identity: '{scope.optional}'
       scope_clause:
       - opt:
         - {lit: for}
@@ -175,6 +179,9 @@ templates:
           uncounted: true
     rule:
       phase: read
+      generation: {parameter: generation}
+      generation_context: {parameter: context}
+      satisfies: {parameter: obligations}
       match:
         sentence:
         - slot: who
@@ -202,7 +209,7 @@ templates:
         kind: reuse
         position: '{who.span_start}'
         entity: '{who}'
-        scope: '{scope.optional}'
+        scope: {parameter: scope_identity}
   population-output-demand:
     parameters:
       scope:
@@ -210,7 +217,7 @@ templates:
         cat: specification_scope
         uncounted: true
         generation_number: singular
-        generation_referential: true
+        referential: true
         bare: true
         at_start: true
     rule:
@@ -228,7 +235,7 @@ templates:
         - opt:
           - lit: there
         - lit: and
-        - lit: each
+        - {slot: each, cat: partitive_distributive_quantifier}
         - lit: of
         - slot: group
           cat: discourse_group_pronoun
@@ -264,6 +271,8 @@ templates:
       - slots: {scope: plan_group, have: plain_have_state, population: plan_participant, output: bulk_package, output_item: agricultural_product}
         qualifiers: {output: bulk_mass_unit}
       where:
+      - number_compatible: [scope, have]
+      - number_compatible: [each, want]
       - &size_unit {partitive_compatible: {measure: output, substance: output_item, use_qualifier: true}}
       - &pouring_vessel {bound_requires_category: {bound: output, bound_cat: sized_pouring_vessel, slot: output_item, cat: volume_partitive_substance}}
       - &solid_portion {bound_requires_category: {bound: output, bound_cat: sized_solid_portion, slot: output_item, cat: solid_portion_resource}}
@@ -285,6 +294,7 @@ templates:
       - population
       - output
       satisfies:
+        each: [collection]
         group:
         - refers
 variants:
@@ -385,6 +395,36 @@ variants:
       cat: specification_scope
       uncounted: true
       possessed: true
+- id: arithmetic/explicit-proportion-adoption-population
+  template: explicit-proportion-adoption
+  arguments:
+    scope_clause:
+    - {lit: for}
+    - {slot: group, cat: universal_person_reference}
+    obligations: {group: [refers]}
+    scope_identity: '$anaphor:population$'
+    generation: contextual
+    context:
+      before:
+      - sentence:
+        - {slot: spec, cat: culinary_specification, uncounted: true, referential: true, generation_number: singular}
+        - {slot: require, cat: specification_requirement_verb, finite_form: true}
+        - {slot: input, cat: ingredient_mass_unit, counted: true, value_min: 1, value_max: 8}
+        - {lit: of}
+        - {slot: item, cat: beverage_sweetener, uncounted: true}
+        - {lit: for}
+        - {lit: every}
+        - {slot: output, cat: serving_mass_unit, counted: true, value_min: 6, value_max: 12}
+        - {lit: of}
+        - {slot: product, cat: prepared_beverage, uncounted: true}
+        where: [number_compatible: [spec, require]]
+      - sentence:
+        - {slot: team, cat: plan_group, number: singular, uncounted: true, referential: true}
+        - {slot: have, cat: plain_have_state, number: singular}
+        - {slot: people, cat: plan_participant, counted: true, value_min: 2, value_max: 12}
+        where: [number_compatible: [team, have]]
+      required_fact_counts: {specification_evidence: 2, quantity: 1}
+
 - id: arithmetic/population-output-demand
   template: population-output-demand
 - id: arithmetic/population-output-demand-owned-scope
@@ -628,33 +668,3 @@ rules:
   consumes:
   - input
   - output
-- phase: read
-  match:
-    sentence:
-    - slot: who
-      type: name
-      at_start: true
-    - opt:
-      - slot: future
-        type: future_modal
-    - slot: use
-      cat: specification_application_verb
-    - slot: ratio
-      cat: proportional_relation_noun
-      qualifier_cat: same_ratio_descriptor
-      qualified: true
-    - lit: for
-    - slot: group
-      cat: universal_person_reference
-    - lit: .
-      consume_skipped: true
-  emits:
-  - fact: specification_evidence
-    kind: reuse
-    position: '{who.span_start}'
-    entity: '{who}'
-    scope: $anaphor:population$
-  id: arithmetic/explicit-proportion-adoption-population
-  satisfies:
-    group:
-    - refers

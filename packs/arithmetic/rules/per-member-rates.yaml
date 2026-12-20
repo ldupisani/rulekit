@@ -67,6 +67,7 @@ templates:
         - {fact: quantity, entity: '{place}', measure: '{members}', value: members, verb: have}
   per-member-period-rates:
     parameters:
+      profiles: []
       actor_type: noun
       actor_number: singular
       post_quantifier: []
@@ -84,6 +85,7 @@ templates:
       preferences: []
       examples: []
     rule:
+      generation_profiles: {parameter: profiles}
       generation_where: {parameter: preferences}
       generation_where_examples: {parameter: examples}
       phase: read
@@ -107,6 +109,7 @@ templates:
         - number_compatible: [actor, verb]
         - slot_not_category: {slot: item, cat: many_incompatible_noun}
         - verb_roles_compatible: {verb: verb, roles: {actor: [actor], theme: [item]}, require_declared_frame: true}
+        - slot_not_category: {slot: verb, cat: locative_complement_verb}
         - {parameter: extra_where}
       consumes: [item, {parameter: extra_consumes}]
       disambiguates: {parameter: selection}
@@ -197,7 +200,7 @@ variants:
     template: located-population
     arguments:
       sentence:
-        - {slot: place, cat: quantity_site_location, bare: true, uncounted: true, at_start: true}
+        - {slot: place, cat: quantity_site_location, bare: true, uncounted: true, at_start: true, referential: true, bare_reference_category: bare_pp_object, generation_referential: true}
         - {slot: verb, cat: container_content_state_verb, finite_form: true}
         - {slot: members, cat: quantity_event_participant, counted: true, bare: true, value_min: 0}
         - {lit: '.', consume_skipped: true}
@@ -220,6 +223,9 @@ variants:
   - id: arithmetic/two-per-member-period-rates
     template: per-member-period-rates
     arguments:
+      profiles: &two_member_rates
+      - slots: {actor: plan_participant, actor2: plan_participant, verb: past_tense_clause_verb, verb2: past_tense_clause_verb, item: small_container_item, item2: small_container_item}
+        quantities: [{slot: item, min: 1, max: 12}, {slot: item2, min: 1, max: 12}]
       tail:
         - {lit: [and, ';'], consume_skipped: true}
         - &each2 {slot: each2, cat: distributive_quantifier}
@@ -238,6 +244,9 @@ variants:
   - id: arithmetic/three-per-member-period-rates
     template: per-member-period-rates
     arguments:
+      profiles: &three_member_rates
+      - slots: {actor: plan_participant, actor2: plan_participant, actor3: plan_participant, verb: past_tense_clause_verb, verb2: past_tense_clause_verb, verb3: past_tense_clause_verb, item: small_container_item, item2: small_container_item, item3: small_container_item}
+        quantities: [{slot: item, min: 1, max: 12}, {slot: item2, min: 1, max: 12}, {slot: item3, min: 1, max: 12}]
       preferences:
         - same_category_membership: {slots: [verb, verb2, verb3], cat: past_tense_clause_verb}
         - same_lemma: [period, period2, period3]
@@ -264,6 +273,7 @@ variants:
         - number_compatible: [actor3, verb3]
         - slot_not_category: {slot: item3, cat: many_incompatible_noun}
         - verb_roles_compatible: {verb: verb3, roles: {actor: [actor3], theme: [item3]}, require_declared_frame: true}
+        - slot_not_category: {slot: verb3, cat: locative_complement_verb}
       extra_consumes: [item2, item3]
       extra_emits:
         - *rate2
@@ -279,6 +289,7 @@ variants:
   - id: arithmetic/two-per-member-daily-rates
     template: per-member-period-rates
     arguments:
+      profiles: *two_member_rates
       selection: [frequency, frequency2]
       timing: [{slot: frequency, cat: daily_frequency_adverb}]
       rate_period: day
@@ -293,6 +304,7 @@ variants:
         - number_compatible: [actor2, verb2]
         - slot_not_category: {slot: item2, cat: many_incompatible_noun}
         - verb_roles_compatible: {verb: verb2, roles: {actor: [actor2], theme: [item2]}, require_declared_frame: true}
+        - slot_not_category: {slot: verb2, cat: locative_complement_verb}
       extra_consumes: [item2]
       extra_emits:
         - {fact: rate, entity: '{actor2}', measure: '{item2}', per: day, value: item2, verb: '{verb2}', distributive: true}
@@ -300,6 +312,7 @@ variants:
   - id: arithmetic/three-per-member-daily-rates
     template: per-member-period-rates
     arguments:
+      profiles: *three_member_rates
       selection: [frequency, frequency2, frequency3]
       timing: [{slot: frequency, cat: daily_frequency_adverb}]
       rate_period: day
@@ -320,9 +333,11 @@ variants:
         - number_compatible: [actor2, verb2]
         - slot_not_category: {slot: item2, cat: many_incompatible_noun}
         - verb_roles_compatible: {verb: verb2, roles: {actor: [actor2], theme: [item2]}, require_declared_frame: true}
+        - slot_not_category: {slot: verb2, cat: locative_complement_verb}
         - number_compatible: [actor3, verb3]
         - slot_not_category: {slot: item3, cat: many_incompatible_noun}
         - verb_roles_compatible: {verb: verb3, roles: {actor: [actor3], theme: [item3]}, require_declared_frame: true}
+        - slot_not_category: {slot: verb3, cat: locative_complement_verb}
       extra_consumes: [item2, item3]
       extra_emits:
         - {fact: rate, entity: '{actor2}', measure: '{item2}', per: day, value: item2, verb: '{verb2}', distributive: true}
@@ -331,6 +346,7 @@ variants:
   - id: arithmetic/two-per-member-shared-period-rates
     template: per-member-period-rates
     arguments:
+      profiles: *two_member_rates
       timing: []
       tail:
         - {lit: [and, ';'], consume_skipped: true}
@@ -344,6 +360,7 @@ variants:
         - number_compatible: [actor2, verb2]
         - slot_not_category: {slot: item2, cat: many_incompatible_noun}
         - verb_roles_compatible: {verb: verb2, roles: {actor: [actor2], theme: [item2]}, require_declared_frame: true}
+        - slot_not_category: {slot: verb2, cat: locative_complement_verb}
       extra_consumes: [item2]
       extra_emits:
         - {fact: rate, entity: '{actor2}', measure: '{item2}', per: '{period}', value: item2, verb: '{verb2}', distributive: true}
@@ -351,6 +368,7 @@ variants:
   - id: arithmetic/three-per-member-shared-period-rates
     template: per-member-period-rates
     arguments:
+      profiles: *three_member_rates
       timing: []
       tail:
         - {lit: [',', ';', and], consume_skipped: true}
@@ -369,9 +387,11 @@ variants:
         - number_compatible: [actor2, verb2]
         - slot_not_category: {slot: item2, cat: many_incompatible_noun}
         - verb_roles_compatible: {verb: verb2, roles: {actor: [actor2], theme: [item2]}, require_declared_frame: true}
+        - slot_not_category: {slot: verb2, cat: locative_complement_verb}
         - number_compatible: [actor3, verb3]
         - slot_not_category: {slot: item3, cat: many_incompatible_noun}
         - verb_roles_compatible: {verb: verb3, roles: {actor: [actor3], theme: [item3]}, require_declared_frame: true}
+        - slot_not_category: {slot: verb3, cat: locative_complement_verb}
       extra_consumes: [item2, item3]
       extra_emits:
         - {fact: rate, entity: '{actor2}', measure: '{item2}', per: '{period}', value: item2, verb: '{verb2}', distributive: true}
@@ -389,6 +409,7 @@ variants:
   - id: arithmetic/two-per-member-fronted-period-rates
     template: per-member-period-rates
     arguments:
+      profiles: *two_member_rates
       preferences:
         - same_category_membership: {slots: [verb, verb2], cat: past_tense_clause_verb}
       examples: ["Every day each bird ate 3 apricots and each snake eats 2 birds."]
@@ -407,6 +428,7 @@ variants:
         - number_compatible: [actor2, verb2]
         - slot_not_category: {slot: item2, cat: many_incompatible_noun}
         - verb_roles_compatible: {verb: verb2, roles: {actor: [actor2], theme: [item2]}, require_declared_frame: true}
+        - slot_not_category: {slot: verb2, cat: locative_complement_verb}
       extra_consumes: [item2]
       extra_emits:
         - {fact: rate, entity: '{actor2}', measure: '{item2}', per: '{period}', value: item2, verb: '{verb2}', distributive: true}
@@ -414,6 +436,7 @@ variants:
   - id: arithmetic/three-per-member-fronted-period-rates
     template: per-member-period-rates
     arguments:
+      profiles: *three_member_rates
       prefix:
         - {lit: [each, every, per], at_start: true}
         - {slot: period, cat: duration_measure, number: singular, bare: true, uncounted: true}
@@ -434,9 +457,11 @@ variants:
         - number_compatible: [actor2, verb2]
         - slot_not_category: {slot: item2, cat: many_incompatible_noun}
         - verb_roles_compatible: {verb: verb2, roles: {actor: [actor2], theme: [item2]}, require_declared_frame: true}
+        - slot_not_category: {slot: verb2, cat: locative_complement_verb}
         - number_compatible: [actor3, verb3]
         - slot_not_category: {slot: item3, cat: many_incompatible_noun}
         - verb_roles_compatible: {verb: verb3, roles: {actor: [actor3], theme: [item3]}, require_declared_frame: true}
+        - slot_not_category: {slot: verb3, cat: locative_complement_verb}
       extra_consumes: [item2, item3]
       extra_emits:
         - {fact: rate, entity: '{actor2}', measure: '{item2}', per: '{period}', value: item2, verb: '{verb2}', distributive: true}

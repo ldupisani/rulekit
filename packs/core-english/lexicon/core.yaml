@@ -953,16 +953,11 @@ entries:
   bread:
     senses:
     - noun
-  break:
-    senses:
-    - noun
+  break: {senses: [noun, verb], plural: breaks, verb: {lemma: break, number: plural}}
   breakfast:
     senses:
     - noun
-  breaks:
-    senses:
-    - noun
-    number: plural
+  breaks: {senses: [noun, verb], number: plural, verb: {lemma: break, number: singular}}
   breeding:
     senses:
     - adjective
@@ -978,9 +973,7 @@ entries:
     senses:
     - noun
     plural: brochures
-  broke:
-    senses:
-    - verb
+  broke: {senses: [verb], verb: {lemma: break}}
   bronze:
     senses:
     - noun
@@ -1402,10 +1395,10 @@ entries:
   cheapest:
     senses:
     - adjective
-  check: {senses: [noun, verb], plural: checks, number: plural}
+  check: {senses: [noun, verb], plural: checks, verb: {lemma: check, number: plural}}
   checked: {senses: [verb], verb: {lemma: check}}
   checking: {senses: [verb], verb: {lemma: check}}
-  checks: {senses: [noun, verb], number: singular, verb: {lemma: check}}
+  checks: {senses: [noun, verb], number: plural, verb: {lemma: check, number: singular}}
   cheddar cheese: {senses: [noun], lexical_phrase: true}
   cheese: {senses: [noun]}
   chef:
@@ -3850,11 +3843,9 @@ entries:
     senses:
     - noun
     plural: halls
-  halve: {senses: [verb]}
+  halve: {senses: [verb], verb: {lemma: halve, number: plural}}
   halved: {senses: [verb], verb: {lemma: halve}}
-  halves:
-    senses:
-    - noun
+  halves: {senses: [noun, verb], verb: {lemma: halve, number: singular}}
   hamburger: {"senses": ["noun"], "plural": "hamburgers"}
   hamster: {senses: [noun], plural: hamsters}
   hand:

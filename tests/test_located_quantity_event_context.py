@@ -68,7 +68,7 @@ def test_unsupported_roles_do_not_assert_a_located_context(project, text):
     ("Mira picked apples at the farm.", "mira", "pick", "apple", "farm"),
     ("The students leave books at the store.", "student", "leave", "book", "store"),
     ("Mira lost books at the store.", "mira", "lose", "book", "store"),
-    ("The athlete broke chairs at the school.", "athlete", "broke", "chair", "school"),
+    ("The athlete broke chairs at the school.", "athlete", "break", "chair", "school"),
     ("Mira spent dollars at the mall.", "mira", "spend", "dollar", "mall"),
     ("The rabbit ate carrots at the farm.", "rabbit", "eat", "carrot", "farm"),
 ])

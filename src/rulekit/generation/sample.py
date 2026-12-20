@@ -181,7 +181,7 @@ def _author_preferences(rule: PatternRule, locks: dict[str, str]) -> PatternRule
             return token.model_copy(update={"opt": [surface(t) for t in token.opt]})
         if token.slot in locks and (token.generation_number or token.generation_positive_count):
             token = token.model_copy(update={"generation_number": None, "generation_positive_count": False})
-        if token.slot not in locks or not token.fraction_positive or not token.generation_proper_fraction:
+        if token.slot not in locks or not (token.fraction_positive or token.type == "ratio") or not token.generation_proper_fraction:
             return token
         # A reader may accept a positive ratio above one, or a bare
         # denominator. Its own fraction bounds and morphology still apply.
@@ -209,6 +209,7 @@ def _realize(
     excluded_bindings: dict[str, str] | None = None,
     category_membership_bindings: dict[str, list[tuple[str, bool]]] | None = None,
     integral_shares: dict[str, float] | None = None,
+    qualifier_bindings: dict[str, str] | None = None,
     generation_mode: GenerationMode = "strict",
     structural_target: str | None = None,
     modifier_search: dict[str, ModifierFrames] | None = None,
@@ -271,6 +272,7 @@ def _realize(
         (p.smaller_unit[0], p.smaller_unit[1])
         for p in _generation_predicates(rule) if p.smaller_unit is not None
     )
+    subsets = tuple(p.subset_counts for p in _generation_predicates(rule) if p.subset_counts)
     whole_partitions = tuple(p.whole_partition for p in _generation_predicates(rule)
                              if p.whole_partition is not None)
     whole_products = tuple(p.whole_product for p in _generation_predicates(rule)
@@ -567,6 +569,8 @@ def _realize(
                 domain = [f for f in domain if pref.accepts(f.value) or (
                     pref.unit and not reg.word_in_category(f.qualifier or "", pref.unit)
                 )]
+        if qualifier_bindings and token.slot in qualifier_bindings:
+            domain = [f for f in domain if f.qualifier == qualifier_bindings[token.slot]]
         if integral_shares and token.slot in integral_shares:
             share = integral_shares[token.slot]
             domain = [
@@ -668,6 +672,7 @@ def _realize(
                 partitive_pairs=partitive_pairs,
                 distinct_attribute_requirements=distinct_attribute_requirements,
                 smaller_unit_pairs=smaller_unit_pairs,
+                subsets=subsets,
                 whole_products=whole_products,
                 whole_partitions=whole_partitions,
                 less_than_pairs=less_than_pairs,
@@ -809,6 +814,7 @@ def _realize_context(
     context_tokens = declared_match_tokens({
         i: sentence.sentence for i, sentence in enumerate([*context.before, *context.after])
     })
+    qualifiers = {}
     for context_slot, target_slot in context.target_identity_links.items():
         surface = target_bindings.get(target_slot)
         if surface is None:
@@ -829,6 +835,14 @@ def _realize_context(
                 f"requested identity {existing!r}"
             )
         contextual_identities[context_slot] = identity
+        # A stock class can require the same modifier. Successive periods
+        # share a head but deliberately have different ordinal modifiers.
+        if context_slot in context.preserve_qualifiers:
+            qualifier = next((f.qualifier for f in _domain(target_tokens[target_slot], reg, fixtures)
+                              if f.surface.casefold() == surface.casefold()), None)
+            if qualifier is None:
+                raise GenerationError(f"context link needs a qualified class for {target_slot!r}")
+            qualifiers[context_slot] = qualifier
         # Repeat an entity with its number intact. Other links (e.g.
         # counted things and predicates) deliberately allow inflection.
         if context_tokens[context_slot].type == target_tokens[target_slot].type == "entity":
@@ -840,6 +854,8 @@ def _realize_context(
         surface = target_bindings.get(share)
         value = next((f.value for f in _domain(target_tokens[share], reg, fixtures)
                       if f.surface == surface), None)
+        if value is None and surface in reg.multipliers:
+            value = float(reg.multipliers[surface])
         if value is None:
             raise GenerationError(f"integral share link needs a numeric fraction for {share!r}")
         integral_shares[whole] = value
@@ -902,6 +918,7 @@ def _realize_context(
                 identity_bindings=contextual_identities,
                 category_membership_bindings=contextual_memberships,
                 integral_shares=integral_shares,
+                qualifier_bindings=qualifiers,
             )
             realized.append(surface)
         return tuple(realized)

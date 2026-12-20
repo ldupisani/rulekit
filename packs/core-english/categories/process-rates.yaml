@@ -31,6 +31,7 @@ categories:
   process_pause_verb: {parent: verb}
   process_pause_reference: {parent: noun}
   interruption_source_device: {parent: noun}
+  device_interruption: {parent: noun}
   transfer_process_verb: {parent: progressive_process_verb}
   batch_loading_activity: {parent: progressive_process_verb}
   progress_load_unit: {parent: noun, includes: [inventory_item, material_stock_unit]}
@@ -44,6 +45,7 @@ members:
   process_pause_verb: [pause, paused, pauses, delay, delayed, delays]
   process_pause_reference: [transfer]
   interruption_source_device: [router, pump]
+  device_interruption: [reboot, failure]
   progress_measure:
   - megabyte
   - kilobyte
@@ -78,3 +80,5 @@ members:
   - travel
   - travels
   - traveling
+attribute_compatibility:
+  interruption_source_device: [device_interruption]

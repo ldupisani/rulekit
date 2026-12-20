@@ -73,10 +73,10 @@ def test_reported_partition_generates_an_observer_for_the_same_population(projec
 
 def test_curated_premise_generation_inventory(curated_availability) -> None:
     rows = curated_availability.values()
-    assert len(rows) == 1282
-    assert sum(item.supported for item in rows) == 1119
+    assert len(rows) == 1283
+    assert sum(item.supported for item in rows) == 1122
     blocked = {item.id for item in rows if not item.supported}
-    assert len(blocked) == 163
+    assert len(blocked) == 161
     assert all(not item.blockers or item.id in blocked for item in rows)
     assert blocked == SAFETY_RULES | {
         "arithmetic/before-named-encounter",
@@ -199,8 +199,6 @@ def test_curated_premise_generation_inventory(curated_availability) -> None:
         "arithmetic/path-leg-distance-numeric-reference",
         "arithmetic/path-unknown-leg-numeric",
         "arithmetic/path-unknown-leg-numeric-reference",
-        "arithmetic/periodic-purpose-expense-counted-period-leading",
-        "arithmetic/periodic-purpose-expense-counted-period-trailing",
         "arithmetic/population-average-rate-rest",
         "arithmetic/population-rate-assessment-finite-qualified-attribute",
         "arithmetic/population-rate-assessment-progressive-qualified-attribute",

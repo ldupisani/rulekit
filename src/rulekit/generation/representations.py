@@ -78,6 +78,8 @@ _PREDICATE_KINDS: dict[str, str] = {
     "distinct_attribute": "distinct",
     "category_nonoverlap": "distinct",
     "smaller_unit": "order",
+    "fits_period": "order",
+    "subset_counts": "order",
     "less_than": "order",
     "whole_product": "order",
     "whole_partition": "order",

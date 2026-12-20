@@ -439,7 +439,7 @@ variants:
     - {slot: verb, cat: copula}
     - *event_periods
     - {lit: in, consume_skipped: true}
-    - {slot: event, cat: indexed_activity_context, uncounted: true, bare: true, number: singular}
+    - {slot: event, cat: indexed_activity_context, uncounted: true, bare: true, number: singular, generation_referential: true}
     agreement: periods
 - {id: arithmetic/indexed-fractional-performance-comparison, template: indexed-fractional-performance}
 - id: arithmetic/indexed-fraction-as-many-performances

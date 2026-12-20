@@ -15,7 +15,7 @@ from ..rate_calculation import (
     convert_units,
     rate_operands,
 )
-from ..reporting_periods import reporting_period, period_annotation
+from ..reporting_periods import duration_fits, reporting_period, period_annotation
 from ..evaluate import evaluate
 from ..resource_equations import resource_residual
 from ..source_coverage import covered_temporal_annotation
@@ -177,7 +177,8 @@ def consume(ctx):
     budget = convert_exact_duration(
         1, window.unit, rate.per, ctx.reg, ctx.log, source="account-reporting-window"
     )
-    if budget is not None and sum(elapsed) > budget + 1e-9:
+    if ((budget is not None and sum(elapsed) > budget + 1e-9)
+            or (budget is None and not duration_fits(sum(elapsed), rate.per, window.unit, ctx.reg))):
         return fail("the reported working intervals exceed the reporting window")
     for row in removals:
         amount = convert_units(

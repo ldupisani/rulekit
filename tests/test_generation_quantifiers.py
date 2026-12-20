@@ -16,6 +16,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CURATED = ROOT / "projects" / "curated"
 
 EXPECTED_OCCURRENCES = {
+    "arithmetic/population-output-demand": ((5,), "each"),
+    "arithmetic/population-output-demand-owned-scope": ((5,), "each"),
+    "arithmetic/unavailable-capacity-groups-counted": ((0, 1, 0), "both"),
     "arithmetic/joint-membership-share": ((3,), "both"),
     "arithmetic/named-joint-membership-share": ((3, 0), "both"),
     "arithmetic/fractional-session-distributive": ((6,), "each"),

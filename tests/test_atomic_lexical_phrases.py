@@ -45,6 +45,8 @@ def test_repetition_idiom_does_not_inherit_component_number(project):
 def test_declared_phrase_does_not_reclassify_an_ordinary_head(project):
     assert project.registry.word_in_category("gummy worm", "measured_content_substance")
     assert not project.registry.word_in_category("worm", "measured_content_substance")
+    assert project.registry.word_in_category("gummy worm", "open_carrier_contents")
+    assert not project.registry.word_in_category("worm", "open_carrier_contents")
 
 
 def test_quantity_determiner_blocks_cross_phrase_compounding(project):

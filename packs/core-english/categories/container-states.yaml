@@ -2,6 +2,7 @@ format: rulekit/categories@1
 categories:
   volumetric_container:
     parent: measurement_container
+  portable_liquid_container: {parent: volumetric_container}
   container_filling_verb:
     parent: verb
   fractional_fill_adverb:
@@ -22,11 +23,11 @@ members:
   content_loss_verb: [leak, leaked, leaks, evaporate, evaporated, evaporates, lose, loses, lost]
   content_addition_verb: [pour, poured, pours]
   content_loss_result_verb: [lost, spilled]
+  portable_liquid_container: [bucket, jug, bottle]
   volumetric_container:
   - aquarium
   - tank
   - box
-  - bucket
   - pool
   container_filling_verb:
   - fill

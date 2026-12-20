@@ -13,6 +13,7 @@ from ..model import BatchEvidence, Rate
 from ..predicate_compatibility import predicates_compatible
 from ..rate_calculation import apply_rate, convert_duration, rate_operands
 from ..reference_bindings import anaphoric_forms_agree
+from ..reporting_periods import duration_fits
 from ..reference_identity import constrains
 
 
@@ -43,6 +44,8 @@ def scheduled(ctx):
         value = apply_rate(root, 1, ctx.log, source='scheduled-duration-rate')
         unit, period = root.measure, root.per
         rates.remove(root)
+    if not duration_fits(value, unit, period, ctx.reg):
+        return Answer('decline', None, 'the activity durations exceed their shared period')
     while rates:
         following = [r for r in rates if r.measure == period]
         if len(following) != 1:

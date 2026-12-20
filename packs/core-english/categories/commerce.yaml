@@ -8,10 +8,14 @@ categories:
     parent: priced_offering
     includes: [tangible_purchase_item, purchasable_activity]
     notes: Priced physical goods and purchasable activities (excludes abstract information units).
+  stature_unit: {parent: length_unit}
+  recurring_ordinal: {parent: adjective}
+  promotional_receipt: {parent: verb, surface_only: true}
+  promotional_unit: {parent: noun}
   promotion_recipient: {parent: person}
   payment_recipient: {parent: person}
   standard_price_adverb: {parent: adverb}
-  regular_price_descriptor: {parent: adjective}
+  regular_price_descriptor: {parent: stock_class_attribute}
   complimentary_descriptor: {parent: adjective}
   promotion_good: {parent: purchase_item, includes: [commercial_product, edible_quantity_object]}
   commercial_product: {parent: ownable_quantity_object, includes: [tangible_commercial_product]}
@@ -120,6 +124,10 @@ members:
   last_sale_descriptor: [last, final]
   completed_sale: [sale]
   business_closing_action: [stopped, closed]
+  stature_unit: [inch]
+  recurring_ordinal: [second, third, fourth, fifth, sixth]
+  promotional_receipt: [get, gets, got, receive, receives, received, win, wins, won]
+  promotional_unit: [ticket, coupon, book, drink, cone]
   promotion_recipient: [customer, buyer, shopper]
   payment_recipient: [cashier, clerk]
   standard_price_adverb: [normally, usually]

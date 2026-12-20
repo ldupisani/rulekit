@@ -1,5 +1,6 @@
 format: rulekit/categories@1
 categories:
+  weekday_interval: {parent: timeperiod}
   quantity_flow_noun:
     parent: noun
   flowing_countable:
@@ -28,6 +29,7 @@ categories:
   qualitative_flow_attribute:
     parent: adjective
 members:
+  weekday_interval: [weekend]
   quantity_flow_noun:
   - traffic
   quantity_flow_action:

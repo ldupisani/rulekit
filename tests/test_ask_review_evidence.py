@@ -340,6 +340,10 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         "rev-b4006649aa0e4131": ("Total of", "A total of"),
         "rev-e8782505a5044110": ("pretzels were both silver and purple", "books were both blue and large"),
         "rev-cde08e348a504d9e": ("of ice", "of water"),
+        # Sequence and remainder require independent scope. Keep the
+        # original ratios and show that a descriptive class still works.
+        "rev-ea4e0dbd8ed740b8": ("next versions", "green versions"),
+        "rev-ae233ee6b80c4150": ("remaining plastic beads", "red plastic beads"),
         "rev-778de0cb18a4463a": ("his jay", "their jays"),
         "rev-976b36cedf064db2": ("canteens", "buses"),
         "rev-b5147c5358f348b5": ("triple as many", "twice as many"),

@@ -254,6 +254,15 @@ and [tests](../tests/test_scoped_generation_preferences.py) cover three cases.
    Profile interactions, scope and plausibility need separate tests. Keep
    `generation_where_examples` for the reader contrasts checked by lint.
 
+For a subset, a complement or a schedule, identify the governing event,
+population or interval before checking the arithmetic. Earlier stock cannot
+enlarge the source of “of them”. A calendar upper bound can disprove a
+duration without establishing the actual length of a month. Retain explicit
+claims when a consumer needs them to diagnose a contradiction, such as an
+impossible intersection. Check examples through the complete document
+reader as well as strict generation. Clause splitting or an unrelated
+antecedent can change a locally successful reading.
+
 ## Verifying clean generation
 
 Whenever a rule is added or changed, verify that it generates cleanly in strict

@@ -1312,6 +1312,38 @@ def _referential_adposition_object(
     return referential, indefinite
 
 
+def _has_placement_complement(
+    reading: Reading, verb: Unit, item: Unit, reg: Registry
+) -> bool:
+    """Require a local destination without assigning a place to a deictic adverb."""
+    from .patterns import is_referential_entity
+
+    tail = reading.units[reading.units.index(item) + 1:]
+    if tail and reg.word_in_category(_lemma(tail[0]), "event_place_anaphor"):
+        return True
+    for prep in tail:
+        if prep.sense() != "preposition":
+            continue
+        anchor = _bound(prep, "anchor")
+        if anchor is not item and anchor is not verb:
+            continue
+        marker = _lemma(prep)
+        if not (reg.word_in_category(marker, "spatial_location_preposition")
+                or reg.word_in_category(marker, "spatial_goal_preposition")):
+            continue
+        place = _bound(prep, "object")
+        if place is None or not is_referential_entity(
+            reading, place, reg, bare_reference_category="bare_pp_object"
+        ):
+            continue
+        if (place.sense() == "name"
+                or reg.word_in_category(_lemma(place), "quantity_location")
+                or reg.word_in_category(_lemma(place), "spatial_reference_noun")
+                or reg.word_in_category(_lemma(place), "quantity_container")):
+            return True
+    return False
+
+
 def _spatial_verbal_relations(
     reading: Reading, reg: Registry, provenance: Provenance
 ) -> list[VerbalRelation]:
@@ -1987,6 +2019,22 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
             and dobj.features.get("value_kind") == "count"
             and dobj.sense() == "noun"
         )
+        # A declined construction must not reappear as an unscoped quantity.
+        # Keep distributed sites, labelled sites and explicitly located actions.
+        if dobj_is_counted_noun:
+            if (reg.word_in_category(verb_lemma, "locative_complement_verb")
+                    and not _has_placement_complement(reading, verb, dobj, reg)):
+                continue
+            if (reg.word_in_category(verb_lemma, "container_content_state_verb")
+                    and reg.word_in_category(_lemma(subject), "quantity_site_location")
+                    and reg.word_in_category(_lemma(dobj), "quantity_event_participant")
+                    and not prov.distributive):
+                from .patterns import is_referential_entity
+
+                if not is_referential_entity(
+                    reading, subject, reg, bare_reference_category="bare_pp_object"
+                ):
+                    continue
         # In a measured acquisition the verb selects the substance, not
         # the unit. A rejected reading cannot become a count of units.
         if (dobj_is_counted_noun and reg.word_in_category(_lemma(dobj), "resource_measure_unit")

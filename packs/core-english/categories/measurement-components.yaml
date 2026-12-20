@@ -3,6 +3,7 @@ categories:
   component_measure:
     parent: noun
     includes: [resource_measure_unit]
+  ingredient_label: {parent: noun}
   component_companion:
     parent: noun
     includes: [generic_purchase_collection_noun]
@@ -39,6 +40,7 @@ categories:
   measurement_origin_participle:
     parent: verb
 members:
+  ingredient_label: [ingredient]
   component_companion: [ingredient]
   component_measure:
   - cup

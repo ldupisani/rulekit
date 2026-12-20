@@ -628,7 +628,7 @@ ordinary checks on the resulting example.
 | `generation_number` | Prefer singular or plural on a number-neutral slot |
 | `generation_qualifier_cat` | Prefer a category of modifiers on a qualified noun |
 | `generation_include` | Include a reader-optional group in a generated example |
-| `generation_proper_fraction` | Choose a share strictly between zero and one on a `fraction_within_whole` or `fraction_positive` slot |
+| `generation_proper_fraction` | Choose a share strictly between zero and one on a bounded or positive fraction slot, or a positive `ratio` slot |
 | `generation_positive_count` | Choose a positive value for a number or counted noun. The reader can still accept zero. |
 | `generation_positive_fraction` | Choose a positive fraction, including ratios above one when licensed |
 | `generation_explicit_unit_fraction` | Spell out the numerator of a unit fraction |
@@ -644,6 +644,8 @@ roots; compile the pack to validate these contracts.
 | `same_lemma, same_surface, same_phrase` | Match lexical, written, or phrase identity |
 | `same_number, number_compatible` | Number identity or subject/verb agreement |
 | `whole_partition` | Require a whole population, a whole first allocation, and a whole second allocation from the remaining pool |
+| `subset_counts: [total, part]` | Both counts must be whole and nonnegative. The part cannot exceed this specific total. |
+| `fits_period: [span, period]` | Reject a duration that cannot fit one enclosing period. A third slot for a multiplier adds the corresponding multiple of the span before checking. Calendar bounds can disprove containment without supplying an exact conversion. |
 | `whole_product` | Require two numeric slots whose product is integral, for example a population and the share assigned to a subgroup |
 | `same_presence, mutually_exclusive` | Coupled or alternative optional branches. For mutually exclusive sibling branches, generation chooses one available branch or omits all of them. Explicit bindings take precedence. |
 | `distinct, distinct_owner, distinct_from_owner, distinct_measure` | Explicit identity separation |
@@ -930,11 +932,14 @@ sentence: exposing that defect is one reason for human review.
 `before` and `after` lists of `sentence` token sequences with optional
 `where` constraints. `target_identity_links` connects a context slot to
 the semantic identity of a target slot. Two entity slots also preserve the
-same surface, including grammatical number. Counted items can still take
+same surface, including grammatical number. List a linked context slot in
+`preserve_qualifiers` to require the same modifier on two qualified
+nouns. Otherwise linked heads may carry different modifiers, as in
+“first month” and “next month”. Counted items can still take
 different quantities. `target_category_membership_links` can align features
 such as past tense across the supporting and target sentences.
 `target_integral_share_links` maps a counted context slot to a target
-fraction slot. Generation samples counts that give a whole number of
+fraction, ratio or multiplier slot. Generation samples counts that give a whole number of
 members for that share. The reader still checks the supplied counts.
 `required_fact_counts` checks the composed reading.
 `positive_integral_quantities: true` retries a generated context if any

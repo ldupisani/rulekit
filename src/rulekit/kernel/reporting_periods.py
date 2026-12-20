@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from math import isfinite
 
+from .dimensions import conversion_factor
+
 
 @dataclass(frozen=True)
 class ReportingPeriod:
@@ -12,6 +14,41 @@ class ReportingPeriod:
     def precedes(self, other):
         # Different grains require dates or an explicit containment relation.
         return self.unit == other.unit and self.offset < other.offset
+
+
+def calendar_day(reg):
+    days = {reg.plural_to_singular.get(word, word)
+            for word in reg.cat_members_deep("calendar_day_unit")}
+    return next(iter(days)) if len(days) == 1 else None
+
+
+def duration_fits(value, unit, period, reg):
+    """Reject impossible containment without using a calendar bound as a rate."""
+    if not isfinite(value) or value < 0:
+        return False
+    if reg.word_in_category(period, "reporting_time_marker"):
+        period = calendar_day(reg)
+        if not period:
+            return False
+    source = reg.attribute_value(unit, "calendar_months")
+    target = reg.attribute_value(period, "calendar_months")
+    if source and target:
+        return value * source <= target
+    budget = conversion_factor(reg, period, unit, category="duration_measure")
+    if budget is None:
+        day = calendar_day(reg)
+        upper = reg.attribute_value(period, "maximum_days")
+        lower = reg.attribute_value(unit, "minimum_days")
+        if day and upper:
+            scale = conversion_factor(reg, day, unit, category="duration_measure")
+            if scale is not None:
+                budget = upper * scale
+        elif day and lower:
+            scale = conversion_factor(reg, period, day, category="duration_measure")
+            if scale is not None:
+                budget = scale / lower
+    # Unknown conversion supplies neither a contradiction nor an elapsed amount.
+    return budget is None or value <= budget + 1e-9
 
 
 def reporting_period(reference, reg):
@@ -31,14 +68,11 @@ def reporting_period(reference, reg):
         return None
     head = reg.plural_to_singular.get(reference.head, reference.head)
     if reg.word_in_category(head, "reporting_time_marker"):
-        days = {
-            reg.plural_to_singular.get(word, word)
-            for word in reg.cat_members_deep("calendar_day_unit")
-        }
+        day = calendar_day(reg)
         offset = reg.temporal_offsets.get(head)
-        if reference.qualifiers or len(days) != 1 or offset is None:
+        if reference.qualifiers or day is None or offset is None:
             return None
-        return ReportingPeriod(next(iter(days)), offset)
+        return ReportingPeriod(day, offset)
     if not reg.word_in_category(head, "reporting_period_unit"):
         return None
     offset = 0

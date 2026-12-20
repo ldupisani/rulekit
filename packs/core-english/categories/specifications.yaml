@@ -69,6 +69,7 @@ categories:
   ingredient_mass_unit: {parent: noun}
   bulk_mass_unit: {parent: noun}
   process_volume_unit: {parent: noun}
+  culinary_specification: {parent: specification_noun}
   plan_group: {parent: noun}
   plan_participant: {parent: noun}
   same_ratio_descriptor:
@@ -111,6 +112,7 @@ members:
   ingredient_mass_unit: [gram]
   bulk_mass_unit: [kilogram]
   process_volume_unit: [liter]
+  culinary_specification: [recipe, formula]
   plan_group: [team, group, class, crew]
   plan_participant: [worker, person, student, member]
   sized_resource_holder: [bag, barrel, bin, bowl, box, bucket, can, canister, carton,

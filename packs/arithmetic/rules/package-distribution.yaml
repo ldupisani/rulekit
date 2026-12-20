@@ -1,6 +1,8 @@
 format: rulekit/rules@1
 rules:
 - id: arithmetic/owned-provision-responsibility
+  generation_profiles:
+  - slots: {resource: meal_application, team: plan_group, item: fruit, be: past_copula, decide: past_tense_clause_verb}
   phase: read
   match:
     sentence:
@@ -21,14 +23,18 @@ rules:
       cat: provision_verb
       bare_form: true
     - slot: resource
+      generation_referential: true
+      generation_indefinite: true
       cat: provision_purpose_noun
       uncounted: true
     - lit: for
     - slot: team
+      referential: true
       cat: social_group
       uncounted: true
     - lit: after
     - slot: event
+      referential: true
       cat: scheduled_event
       uncounted: true
     - lit: and
@@ -42,6 +48,10 @@ rules:
       cat: supply_transport_verb
       bare_form: true
     - slot: item
+      generation_all_numbers: true
+      referential: true
+      bare_reference_category: mass_quantity_noun
+      generation_number: plural
       cat: purchase_item
       uncounted: true
       bare: true

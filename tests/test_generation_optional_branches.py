@@ -116,7 +116,8 @@ def test_recursive_optional_class_inventory() -> None:
     # Seven comparison forms can end with past or present do-support.
     # Population-rate clauses add four optional articles and seven
     # optional prepositions within the existing account-attribute groups.
-    assert _optional_profile(project) == (645, 1110, 103, 3)
+    # A device now qualifies its interruption noun in a separate complete frame.
+    assert _optional_profile(project) == (644, 1109, 103, 3)
 
 
 def test_optional_branches_rule_availability(curated_availability) -> None:

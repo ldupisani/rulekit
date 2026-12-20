@@ -1,6 +1,9 @@
 format: rulekit/rules@1
 rules:
 - id: arithmetic/holder-prefix-combined-0-bare
+  generation_profiles:
+  - slots: {population: stock_package, holders: stock_package, contents: small_container_item, verb: present_possession_state, cop: present_copula, local_prep: measurement_container_location_preposition, local: room_location}
+    quantities: [{slot: population, min: 3, max: 30}, {slot: holders, min: 2}, {slot: contents, min: 1, max: 12}]
   phase: read
   description: An exhaustive holder population and an equal-content initial group.
   match:
@@ -33,6 +36,8 @@ rules:
   - attribute_compatible: {attribute: local_prep, noun: local, when_declared: true}
   - number_compatible: [each, verb]
   - same_lemma: [population, holders]
+  - subset_counts: [population, holders]
+  - bound_requires_category: {bound: verb, bound_cat: ownership_state, slot: holders, cat: intentional_agent}
   - number_compatible: [population, cop]
 - id: arithmetic/holder-prefix-combined-0-located
   phase: read
@@ -70,6 +75,8 @@ rules:
   - number_compatible: [each, verb]
   - attribute_compatible: {attribute: place_prep, noun: place, when_declared: true}
   - same_lemma: [population, holders]
+  - subset_counts: [population, holders]
+  - bound_requires_category: {bound: verb, bound_cat: ownership_state, slot: holders, cat: intentional_agent}
   - number_compatible: [population, cop]
 - id: arithmetic/holder-prefix-0
   phase: read
@@ -126,6 +133,8 @@ rules:
   where:
   - attribute_compatible: {attribute: local_prep, noun: local, when_declared: true}
   - same_lemma: [population, holders]
+  - subset_counts: [population, holders]
+  - bound_requires_category: {bound: verb, bound_cat: ownership_state, slot: holders, cat: intentional_agent}
   - number_compatible: [population, cop]
   - number_compatible: [holders, verb]
 - id: arithmetic/holder-prefix-combined-1-located
@@ -162,6 +171,8 @@ rules:
   - attribute_compatible: {attribute: local_prep, noun: local, when_declared: true}
   - attribute_compatible: {attribute: place_prep, noun: place, when_declared: true}
   - same_lemma: [population, holders]
+  - subset_counts: [population, holders]
+  - bound_requires_category: {bound: verb, bound_cat: ownership_state, slot: holders, cat: intentional_agent}
   - number_compatible: [population, cop]
   - number_compatible: [holders, verb]
 - id: arithmetic/holder-prefix-1
@@ -217,6 +228,8 @@ rules:
   where:
   - attribute_compatible: {attribute: local_prep, noun: local, when_declared: true}
   - same_lemma: [population, holders]
+  - subset_counts: [population, holders]
+  - bound_requires_category: {bound: verb, bound_cat: ownership_state, slot: holders, cat: intentional_agent}
   - number_compatible: [population, cop]
   - number_compatible: [holders, verb]
 - id: arithmetic/holder-prefix-combined-2-located
@@ -253,6 +266,8 @@ rules:
   - attribute_compatible: {attribute: local_prep, noun: local, when_declared: true}
   - attribute_compatible: {attribute: place_prep, noun: place, when_declared: true}
   - same_lemma: [population, holders]
+  - subset_counts: [population, holders]
+  - bound_requires_category: {bound: verb, bound_cat: ownership_state, slot: holders, cat: intentional_agent}
   - number_compatible: [population, cop]
   - number_compatible: [holders, verb]
 - id: arithmetic/holder-prefix-2

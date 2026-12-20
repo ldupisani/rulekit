@@ -15,6 +15,7 @@ categories:
     parent: verb
   settlement_payment_noun:
     parent: noun
+  installment_noun: {parent: noun}
   periodic_payment_noun:
     parent: noun
   initial_payment_noun:
@@ -65,6 +66,7 @@ members:
   - accepted
   settlement_payment_noun:
   - payment
+  installment_noun: [installment, instalment]
   periodic_payment_noun:
   - installment
   - instalment

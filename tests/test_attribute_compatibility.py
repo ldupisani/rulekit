@@ -275,7 +275,8 @@ def test_curated_compatibility_domain_is_the_current_complete_domain() -> None:
     # Shared vocabulary includes the former alphabetic source dictionaries.
     # Count morphology and justified person/object/location roles expand this
     # domain; descriptor compatibility still follows declared category pairs.
-    assert len(plural_nouns) == 1106
+    assert len(plural_nouns) == 1107
+    assert registry.lexicon["break"].plural == "breaks"
     assert registry.lexicon["coupon"].plural == "coupons"
     assert "fraction" in plural_nouns
     assert {
@@ -332,11 +333,16 @@ def test_curated_compatibility_domain_is_the_current_complete_domain() -> None:
     # removes 87 unintended adjective-noun leak pairs (15723 -> 15636).
     assert not registry.attribute_applies_to("business", "can")
     assert not registry.attribute_applies_to("business", "tank")
+    # Plate, bottle and jug inherit 12, 10 and 1 additional modifiers respectively.
+    assert registry.attribute_applies_to("defective", "plate")
+    assert registry.attribute_applies_to("rectangular", "jug")
+    # The counted confection also inherits the 24 edible-item modifiers.
+    assert registry.attribute_applies_to("green", "gummy worm")
     assert sum(
         registry.attribute_applies_to(attribute, noun)
         for attribute in adjectives
         for noun in plural_nouns
-    ) == 15642  # Coupon accepts the six existing modifiers for this class of good.
+    ) == 15689
 
 
 def test_only_reviewed_descriptor_or_pp_rules_have_compatibility_premises() -> None:

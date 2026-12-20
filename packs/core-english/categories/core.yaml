@@ -3068,6 +3068,7 @@ members:
   - frozen yogurt
   - grape
   - gumball
+  - gummy worm
   - hamburger
   - ice cream
   - jellybean
@@ -3178,7 +3179,7 @@ members:
   location_terminating_past_verb: [left]
   location_terminating_verb: [leave, leaves, leaving, left]
   drinking_quantity_verb: [drank, drink, drinks]
-  lose: [ate, broke, drop, dropped, drops, eat, eats, gave, give, gives, lose, loses,
+  lose: [ate, break, breaks, broke, drop, dropped, drops, eat, eats, gave, give, gives, lose, loses,
       lost, paid, pay, pays, sell, sells, sold, spend, spends, spent, threw, throw, throws, use, used, uses]
   magnitude_noun: [area, litter]
   manner_compatible_verb: [jump, jumped, ran, run, travel, traveled, travels, walk, walked, work, worked, works]
@@ -3309,6 +3310,8 @@ members:
   ownable_quantity_object:
   - pufferfish
   tangible_ownable_object:
+  - bottle
+  - plate
   - accessory
   - application
   - backpack

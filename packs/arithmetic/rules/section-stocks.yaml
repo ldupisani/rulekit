@@ -6,12 +6,14 @@ rules:
     sentence:
     - slot: who
       type: entity
-      common_noun_cat: intentional_agent
+      common_noun_cat: person
       referential: true
       at_start: true
     - lit: ','
       consume_skipped: true
     - slot: role
+      referential: true
+      generation_indefinite: true
       cat: occupation_label
       uncounted: true
       bare: true
@@ -23,16 +25,24 @@ rules:
       cat: stock_placement_verb
       present_participle: true
     - slot: item
+      generation_all_numbers: true
+      referential: true
+      generation_number: plural
       cat: inventory_item
       uncounted: true
       bare: true
     - lit: from
       consume_skipped: true
     - slot: holder
+      referential: true
+      generation_indefinite: true
       cat: stock_source_container
       uncounted: true
     - lit: .
       consume_skipped: true
+  generation_profiles:
+  - slots: {item: publication_product}
+  where: [number_compatible: [who, be]]
   emits:
   - fact: batch_evidence
     kind: section-stock-context

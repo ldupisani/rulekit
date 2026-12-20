@@ -668,6 +668,11 @@ def _split_conjoined_clauses(sentence: str, reg: Registry) -> list[str]:
         clauses.append(tail)
     if len(clauses) < 2:
         return _split_declared_coordinate_clauses(sentence, reg)
+    # A full grammar can bind the later clause to a local antecedent.
+    # Preserve those bindings before the independent-name heuristic
+    # promotes a new subject and loses the source of a partitive.
+    if _complete_declared_fact_clause(body, reg):
+        return [sentence]
     return [c + trailing for c in clauses]
 
 

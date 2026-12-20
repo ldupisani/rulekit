@@ -45,6 +45,18 @@ asks:
   satisfies: {act: [subject]}
 rules:
 - id: arithmetic/remaining-relative-receipt
+  generation_profiles:
+  - slots: {give: past_tense_clause_verb, see: past_tense_clause_verb, have: past_tense_clause_verb, loss: object_loss, owner: person}
+  generation: contextual
+  generation_context:
+    target_identity_links: {holder: owner}
+    before:
+    - sentence:
+      - {slot: holder, type: entity, common_noun_cat: person, referential: true}
+      - {slot: held, cat: past_possession_state, finite_form: true}
+      - {slot: stock, cat: small_container_item, counted: true, value_min: 2}
+      where: [number_compatible: [holder, held]]
+    required_fact_counts: {quantity: 1, batch_evidence: 1}
   description: A receipt scales the recipient's balance after an identified loss.
   match:
     sentence:
@@ -56,7 +68,7 @@ rules:
       - {lit: and}
     - {slot: give, cat: contribution_transfer_verb, finite_form: true}
     - {slot: recipient, cat: animate_object_pronoun}
-    - {slot: factor, type: multiplier}
+    - {slot: factor, type: nonunit_multiplier}
     - {slot: amount, cat: allocation_amount_noun, uncounted: true, generation_referential: true}
     - opt: [{lit: that}]
     - {slot: owner, type: entity, common_noun_cat: quantity_holder, referential: true}
@@ -77,7 +89,7 @@ rules:
   generation_where:
   - {bound_requires_category: {bound: giver, slot: giver, cat: person}}
   generation_where_examples:
-  - The store gave her twice the amount Nora had after she lost them.
+  - Nora had 12 marbles. The store gave her twice the amount Nora had after she lost them.
   consumes: [see, give, have, loss, factor]
   satisfies: {see: [subject], give: [subject, dobj], have: [subject, dobj], loss: [subject, dobj],
               after: [object], items: [refers]}

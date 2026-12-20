@@ -770,8 +770,11 @@ class MatchToken(StrictModel):
             raise ValueError("generation_positive_count requires a number or counted noun")
         if self.generation_positive_fraction and self.type != "fraction":
             raise ValueError("generation_positive_fraction requires a fraction slot")
-        if self.generation_proper_fraction and not (self.fraction_within_whole or self.fraction_positive):
-            raise ValueError("`generation_proper_fraction` requires `fraction_within_whole` or `fraction_positive`")
+        if self.generation_proper_fraction and not (
+            self.fraction_within_whole or self.fraction_positive
+            or (self.type == "ratio" and self.value_positive)
+        ):
+            raise ValueError("`generation_proper_fraction` requires a bounded fraction or a positive ratio")
         if self.word_fraction_within_whole and self.type not in {"fraction", "ratio"}:
             raise ValueError(
                 "`word_fraction_within_whole` only qualifies a "
@@ -1296,6 +1299,8 @@ class WherePredicate(StrictModel):
     category_requires_bound: CategoryRequiresBoundPredicate | None = Field(default=None, description="Require an optional slot to be bound whenever another slot belongs to the named category.")
     unbound_requires_category: UnboundRequiresCategoryPredicate | None = Field(default=None, description="Require a slot to belong to a category whenever an optional slot was omitted.")
     distinct_attribute: DistinctAttributePredicate | None = Field(default=None, description="Require named slots to carry distinct values for a pack-declared numeric attribute (e.g., projection_axis).")
+    subset_counts: list[str] | None = Field(default=None, min_length=2, max_length=2, description="A population count and the count of a subset of that population.")
+    fits_period: list[str] | None = Field(default=None, min_length=2, max_length=3, description="A duration, its enclosing period and optionally an additional duration multiplier.")
     smaller_unit: list[str] | None = Field(default=None, description="Require [smaller, larger] unit slots to convert strictly inside each other via pack conversions (e.g., day < week).")
     less_than: list[str] | None = Field(default=None, description="Require the first slot's numeric or ordinal value to be strictly less than the second slot's.")
     whole_partition: tuple[str, str, str] | None = Field(default=None, description="A population and two successive shares of its remainder must produce integral counts.")
@@ -1350,7 +1355,7 @@ class WherePredicate(StrictModel):
                 self.category_requires_bound,
                 self.unbound_requires_category,
                 self.distinct_attribute,
-                self.smaller_unit,
+                self.smaller_unit, self.fits_period, self.subset_counts,
                 self.less_than, self.whole_product, self.whole_partition,
                 self.bound_requires_form, self.polarity_compatible,
                 self.owner_matches,
@@ -1490,6 +1495,7 @@ class GenerationContextDef(StrictModel):
     # realizing a different surface shape.  For example, target `bags` links
     # to contextual counted `3 large bags`; a surface lock would be impossible,
     # but an identity lock preserves the shared package head generically.
+    preserve_qualifiers: list[str] = Field(default_factory=list, description="Context slots whose identity links must also preserve the target noun modifier.")
     target_identity_links: dict[str, str] = Field(default_factory=dict, description="Map {context_slot: target_slot} to share canonical lexical identity across sentences.")
     # Counted context slot -> fractional target slot. Sample a whole
     # population whose stated share is an integer number of members.
@@ -1683,11 +1689,19 @@ class PatternRule(StrictModel):
             raise ValueError("generation_where_examples requires generation_where")
         if self.generation == "contextual" and self.generation_context is None:
             raise ValueError("a contextual rule needs `generation_context`")
-        if self.generation_context and (self.generation_context.target_integral_share_links or self.generation_context.whole_partition):
+        if self.generation_context and (
+            self.generation_context.target_integral_share_links or self.generation_context.whole_partition
+            or self.generation_context.preserve_qualifiers
+        ):
             context = self.generation_context
             supports = declared_match_tokens({
                 i: s.sentence for i, s in enumerate([*context.before, *context.after])
             })
+            for name in context.preserve_qualifiers:
+                target = context.target_identity_links.get(name)
+                if (name not in supports or target not in declared
+                        or not supports[name].qualified or not declared[target].qualified):
+                    raise ValueError("preserve_qualifiers needs an identity link between qualified noun slots")
             if context.whole_partition:
                 whole, *shares = context.whole_partition
                 slots = {**supports, **declared}
@@ -1696,7 +1710,7 @@ class PatternRule(StrictModel):
                     raise ValueError("whole_partition needs a counted context and two fractional stages")
             for whole, share in context.target_integral_share_links.items():
                 if (whole not in supports or not supports[whole].counted
-                        or share not in declared or declared[share].type != "fraction"):
+                        or share not in declared or declared[share].type not in {"fraction", "ratio", "multiplier"}):
                     raise ValueError("integral share links need a counted context and a target fraction")
         if self.generation != "contextual" and self.generation_context is not None:
             raise ValueError(

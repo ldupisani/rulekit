@@ -15,6 +15,7 @@ import re
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field, fields, replace
+from .reporting_periods import duration_fits
 from .elapsed_time import elapsed_time
 from .reference_identity import reference_from_unit
 from .model import AllocationGroup, IndexedPathEvidence, MeasuredComponent, RegionEvidence
@@ -25,7 +26,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from .facts import FactStore
 
-from ..numeric import magnitude, whole_partition, whole_product
+from ..numeric import magnitude, subset_counts, whole_partition, whole_product
 from ..data.registry import Registry
 from ..data.schemas import AskRule, MatchToken, PatternRule, declared_match_tokens
 from .evaluate import ArithmeticLog, EvaluationError, evaluate
@@ -1888,6 +1889,23 @@ def _check_where(
                 if attr_val in seen_values:
                     return False
                 seen_values.append(attr_val)
+        if pred.subset_counts is not None:
+            parts = [slots.get(key) for key in pred.subset_counts]
+            if not all(isinstance(part, Unit) for part in parts) or not subset_counts(
+                *(part.features.get("value") for part in parts)
+            ):
+                return False
+        if pred.fits_period is not None:
+            parts = [slots.get(key) for key in pred.fits_period]
+            if not all(isinstance(part, Unit) for part in parts):
+                return False
+            span, period, *extra = parts
+            value = span.features.get("value")
+            factor = extra[0].features.get("value") if extra else 0
+            if not isinstance(value, (int, float)) or not isinstance(factor, (int, float)):
+                return False
+            if not duration_fits(value * (1 + factor), _lemma_of(span), _lemma_of(period), reg):
+                return False
         if pred.smaller_unit is not None:
             smaller_slot, larger_slot = pred.smaller_unit
             smaller_unit = slots.get(smaller_slot)

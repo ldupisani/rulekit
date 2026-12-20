@@ -239,6 +239,8 @@ rules:
   - daily
   - average
 - id: arithmetic/named-joint-plan-context
+  generation_profiles:
+  - slots: {event: journey, make: past_tense_clause_verb}
   phase: read
   match:
     sentence:
@@ -250,31 +252,37 @@ rules:
     - slot: b
       type: name
     - slot: make
-      cat: production_quantity_verb
+      cat: component_production_verb
       finite_form: true
     - slot: plan
+      referential: true
+      generation_indefinite: true
       cat: plan_noun
       uncounted: true
       bare: true
     - lit: to
       consume_skipped: true
     - slot: go
-      cat: spatial_motion_verb
+      cat: journey_start_verb
       bare_form: true
     - lit: on
       consume_skipped: true
     - slot: event
+      generation_referential: true
+      generation_indefinite: true
       cat: travel_event
       uncounted: true
     - lit: at
       consume_skipped: true
     - slot: end
+      referential: true
       cat: period_boundary_noun
       uncounted: true
       bare: true
     - lit: of
       consume_skipped: true
     - slot: period
+      referential: true
       cat: calendar_year_unit
       uncounted: true
       bare: true

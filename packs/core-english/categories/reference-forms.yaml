@@ -1,5 +1,6 @@
 format: rulekit/categories@1
 categories:
+  nonpersonal_subject_pronoun: {parent: pronoun}
   additive_indefinite_determiner:
     parent: article
     notes: Independently determines an additional item or amount.
@@ -62,6 +63,7 @@ categories:
 members:
   additive_indefinite_determiner: [another]
   addressee_pronoun: [you]
+  nonpersonal_subject_pronoun: [it]
   third_person_object_pronoun: [it]
   nonpersonal_actor_predicate:
   - gain

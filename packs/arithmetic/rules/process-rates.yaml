@@ -1,4 +1,40 @@
 format: rulekit/rules@1
+templates:
+  process-interruption:
+    parameters:
+      cause: {slot: cause, at_start: true, cat: process_interruption_cause, uncounted: true, bare: true, generation_referential: true, generation_indefinite: true}
+    rule:
+      match:
+        sentence:
+        - {parameter: cause}
+        - {slot: pause, cat: process_pause_verb, finite_form: true}
+        - {slot: process, cat: process_pause_reference, uncounted: true, referential: true}
+        - {lit: for}
+        - {slot: duration, cat: duration_measure, counted: true}
+        - {lit: '.', consume_skipped: true}
+      generation_profiles:
+      - slots: {cause: device_interruption, duration: shift_duration_unit}
+        quantities: [{slot: duration, min: 1, max: 6}]
+      where:
+      - number_compatible: [cause, pause]
+      emits:
+      - fact: batch_evidence
+        kind: process-interruption
+        entity: '{process}'
+        measure: '{duration}'
+        value: duration
+        position: '{duration.span_start}'
+        attribution: {predicate: pause, subject: process, reason: [cause, cause], reason_entities: [cause]}
+      consumes: [pause, duration]
+      satisfies: {pause: [subject]}
+variants:
+- id: arithmetic/measured-process-interruption
+  template: process-interruption
+- id: arithmetic/device-process-interruption
+  template: process-interruption
+  arguments:
+    cause: {slot: cause, at_start: true, cat: device_interruption, uncounted: true, qualified: true, qualifier_cat: interruption_source_device,
+            all_qualifiers: true, generation_referential: true, generation_indefinite: true, generation_number: singular}
 rules:
 - id: arithmetic/bounded-process-rates
   phase: read
@@ -204,29 +240,6 @@ rules:
     content_count: rate2
     container: '{time1}'
     verb: '{verb}'
-- id: arithmetic/measured-process-interruption
-  match:
-    sentence:
-    - opt:
-      - {slot: device, cat: interruption_source_device, uncounted: true}
-    - {slot: cause, cat: process_interruption_cause, uncounted: true}
-    - {slot: pause, cat: process_pause_verb, finite_form: true}
-    - {slot: process, cat: process_pause_reference, uncounted: true}
-    - {lit: for}
-    - {slot: duration, cat: duration_measure, counted: true}
-    - {lit: '.', consume_skipped: true}
-  where:
-  - number_compatible: [cause, pause]
-  emits:
-  - fact: batch_evidence
-    kind: process-interruption
-    entity: '{process}'
-    measure: '{duration}'
-    value: duration
-    position: '{duration.span_start}'
-    attribution: {predicate: pause, subject: process, reason: [cause, cause], reason_entities: [cause]}
-  consumes: [pause, duration]
-  satisfies: {pause: [subject]}
 - id: arithmetic/member-rated-capacity-work
   description: A named group works toward a stated capacity at a rate per participant.
   match:

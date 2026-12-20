@@ -204,6 +204,8 @@ rules:
   - {fact: batch_evidence, kind: subset-observed-count, entity: '', measure: '{item}', value: item,
      attribute: '{item.qualifier}', marker: '{flavor}', position: '{item.span_start}'}
 - id: arithmetic/owned-output-scope-fraction
+  generation_profiles:
+  - slots: {who: commercial_organization, act: component_production_verb, item: transaction_count_unit, owner: impersonal_possessive_reference, scope: allocation_section}
   match:
     sentence:
     - slot: who
@@ -215,6 +217,8 @@ rules:
       cat: scoped_quantity_predicate
       finite_form: true
     - slot: share
+      generation_proper_fraction: true
+      generation_explicit_unit_fraction: true
       type: fraction
       fraction_within_whole: true
     - lit: of
@@ -222,6 +226,8 @@ rules:
     - slot: owner
       cat: possessive_determiner
     - slot: item
+      generation_all_numbers: true
+      generation_number: plural
       cat: partition_count_unit
       uncounted: true
       possessed: true
@@ -580,6 +586,8 @@ rules:
     - lit: and
       consume_skipped: true
     - slot: item
+      referential: true
+      determined_plural: true
       cat: purchase_item
       qualified: true
       uncounted: true
@@ -591,11 +599,12 @@ rules:
       cat: price_verb
       finite_form: true
     - slot: price
+      value_positive: true
       cat: currency_unit
       counted: true
       bare: true
     - slot: more
-      cat: more_dir
+      cat: quantity_more_dir
     - lit: .
       consume_skipped: true
   emits:
@@ -624,7 +633,7 @@ rules:
     - subject
     more:
     - standard
-  where: []
+  where: [number_compatible: [item, cost]]
   description: Preserve the holder, item, partition label and basis before scaling or valuing an exhaustive 
     account.
 asks:

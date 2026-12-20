@@ -264,7 +264,7 @@ rules:
     - lit: the
       consume_skipped: true
     - slot: period
-      cat: timeperiod
+      cat: weekday_interval
       uncounted: true
       bare: true
     - lit: ','
@@ -285,7 +285,8 @@ rules:
     - lit: per
       consume_skipped: true
     - slot: day
-      cat: duration_measure
+      cat: calendar_day_unit
+      number: singular
       uncounted: true
       bare: true
     - lit: .
@@ -306,7 +307,9 @@ rules:
   satisfies:
     drop:
     - subject
-  where: []
+  where: [number_compatible: [flow, drop]]
+  generation_profiles:
+  - slots: {amount: vehicle}
   description: Preserve the location, item, named days and comparison or approximation in a complete finite 
     calendar account.
 - id: arithmetic/dated-location-throughput

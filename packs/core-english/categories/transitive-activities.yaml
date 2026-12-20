@@ -1,5 +1,8 @@
 format: rulekit/categories@1
 categories:
+  locative_complement_verb:
+    parent: verb
+    notes: A direct object alone leaves the placement relation incomplete.
   bare_object_action:
     parent: verb
     explicit_frame_only: true
@@ -74,6 +77,7 @@ categories:
   play_site: {parent: noun}
   maintenance_site: {parent: noun}
 members:
+  locative_complement_verb: [put, puts, putting]
   standalone_site_activity: [buy, purchase, sell, catch, read, repaint]
   sales_venue: [store, mall, supermarket]
   study_site: [school, college, library, university]
@@ -94,7 +98,7 @@ members:
   drinkable_object: [drink, glass]
   object_acquisition: [get, pick]
   object_loss: [leave, lose]
-  physical_breakage: [broke]
+  physical_breakage: [break, breaks, broke]
   monetary_payment: [pay]
   payment_object: [bill, fee]
   resource_expenditure: [spend]

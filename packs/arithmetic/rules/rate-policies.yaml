@@ -83,6 +83,10 @@ rules:
       separately link this tier to a participant and duration threshold.
     match:
       sentence:
+        - {slot: subject, type: entity, common_noun_cat: person, referential: true, bare_reference_category: bare_entity_reference}
+        - {slot: eligible_be, cat: present_copula}
+        - {slot: eligibility, cat: rate_eligibility_adjective}
+        - {lit: for}
         - {slot: tier, cat: rate_tier_noun}
         - {lit: ',', consume_skipped: true}
         - {lit: which}
@@ -90,18 +94,23 @@ rules:
         - {slot: payment, cat: passive_payment_form}
         - {slot: prep, cat: rate_definition_preposition}
         - {slot: poss1, cat: rate_definition_possessive}
-        - {slot: basis1, cat: rate_basis_noun, qualified: true, qualifier_cat: rate_unit_descriptor, uncounted: true}
+        - {slot: basis1, cat: rate_basis_noun, qualified: true, generation_number: singular, qualifier_cat: rate_unit_descriptor, uncounted: true}
         - {slot: op, cat: rate_addition_operator}
-        - {slot: premium, type: fraction}
+        - {slot: premium, type: fraction, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}
         - opt:
             - {lit: of}
+          generation_include: true
         - {slot: poss2, cat: rate_definition_possessive}
-        - {slot: basis2, cat: rate_basis_noun, qualified: true, qualifier_cat: rate_unit_descriptor, uncounted: true}
+        - {slot: basis2, cat: rate_basis_noun, qualified: true, generation_number: singular, qualifier_cat: rate_unit_descriptor, uncounted: true}
         - {lit: '.', consume_skipped: true}
+    generation_profiles:
+    - slots: {copula: present_copula, prep: price_at_marker, subject: plan_participant}
     where:
+      - number_compatible: [subject, eligible_be]
       - same_surface: [basis1, basis2]
       - same_surface: [poss1, poss2]
     satisfies:
+      eligible_be: [subject]
       poss1: [refers]
       poss2: [refers]
       prep: [object]

@@ -624,6 +624,8 @@ _WHERE_FIELDS = (
     "whole_product",
     "whole_partition",
     "smaller_unit",
+    "fits_period",
+    "subset_counts",
     "less_than",
     "bound_requires_form",
     "polarity_compatible",
@@ -843,6 +845,10 @@ def _where_reason(
             f"bound slots carried distinct {pred.distinct_attribute.attr!r} "
             f"values across {', '.join(pred.distinct_attribute.slots)}"
         )
+    if pred.subset_counts is not None:
+        return "the subset fits its source population"
+    if pred.fits_period is not None:
+        return "the elapsed activity fits the stated reporting period"
     if pred.smaller_unit is not None:
         return (
             f"{pred.smaller_unit[0]!r} converted strictly within "

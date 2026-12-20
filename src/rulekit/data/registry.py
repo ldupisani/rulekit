@@ -2403,6 +2403,12 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                             f"rule {rule.id!r} distinct attribute predicate "
                             f"names unknown slot {slot_name!r}"
                         )
+            for slot_name in predicate.subset_counts or ():
+                if slot_name not in slots:
+                    raise CompileError(f"rule {rule.id!r} subset_counts names unknown slot {slot_name!r}")
+            for slot_name in predicate.fits_period or ():
+                if slot_name not in slots:
+                    raise CompileError(f"rule {rule.id!r} fits_period names unknown slot {slot_name!r}")
             smaller_unit = predicate.smaller_unit
             if smaller_unit is not None:
                 for slot_name in smaller_unit:

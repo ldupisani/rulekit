@@ -2,6 +2,10 @@ format: rulekit/rules@1
 templates:
   periodic-purpose-expense:
     parameters:
+      profiles:
+      - slots: {who: person, spend: payment_verb, amount: canonical_currency_unit,
+          period: calendar_month_unit, on: purpose_preposition, target: grocery}
+        quantities: [{slot: amount, min: 5}]
       prefix: []
       subject_start: true
       suffix: []
@@ -10,6 +14,7 @@ templates:
       scope_facts: []
       duration_facts: []
     rule:
+      generation_profiles: {parameter: profiles}
       description: A recurring cost retains its period, participant and purpose; it is not a cash holding.
       match:
         sentence:
@@ -19,7 +24,7 @@ templates:
           - {slot: spend, cat: spend_verb, finite_form: true}
           - {slot: amount, cat: currency_unit, counted: true}
           - {lit: [a, per, each, every], consume_skipped: true}
-          - {slot: period, cat: duration_measure, uncounted: true, bare: true}
+          - {slot: period, cat: duration_measure, uncounted: true, bare: true, number: singular}
           - {slot: on, cat: spend_target_prep}
           - {slot: target, cat: recurring_expense_target, uncounted: true}
           - {parameter: suffix}
@@ -255,6 +260,10 @@ variants:
   - id: arithmetic/periodic-purpose-expense-measured-period-trailing
     template: periodic-purpose-expense
     arguments:
+      profiles: &seasonal_payments
+      - slots: {who: person, spend: payment_verb, amount: canonical_currency_unit, period: calendar_month_unit, on: purpose_preposition,
+                target: grocery, duration: calendar_month_unit, scope_owner: anaphoric_person_possessive}
+        quantities: [{slot: duration, min: 2, max: 9}, {slot: amount, min: 5}]
       references: {scope_owner: who}
       scope_facts:
         - {fact: batch_evidence, kind: expense-active-period, entity: '{who}', measure: '', container: '{season}',
@@ -275,6 +284,7 @@ variants:
   - id: arithmetic/periodic-purpose-expense-measured-period-leading
     template: periodic-purpose-expense
     arguments:
+      profiles: *seasonal_payments
       references: {scope_owner: who}
       scope_facts:
         - {fact: batch_evidence, kind: expense-active-period, entity: '{who}', measure: '', container: '{season}',
@@ -297,6 +307,11 @@ variants:
   - id: arithmetic/periodic-purpose-expense-counted-period-trailing
     template: periodic-purpose-expense
     arguments:
+      profiles: &compound_season
+      - slots: {who: person, spend: payment_verb, amount: canonical_currency_unit, period: calendar_month_unit,
+                on: purpose_preposition, target: grocery, scope_owner: anaphoric_person_possessive}
+        qualifiers: {season: calendar_month_unit}
+        quantities: [{slot: season, min: 2, max: 9}, {slot: amount, min: 5}]
       references: {scope_owner: who}
       scope_facts:
         - {fact: batch_evidence, kind: expense-active-period, entity: '{who}', measure: '{season.qualifier}',
@@ -307,7 +322,7 @@ variants:
         - {slot: during, cat: temporal_duration_preposition}
         - {slot: scope_owner, cat: possessive_determiner}
         - {slot: season, cat: annual_activity_period, qualified: true, qualifier_cat: duration_measure,
-            counted: true}
+            generation_number: singular, counted: true}
       duration_slots:
         - season
       duration_facts:
@@ -317,6 +332,7 @@ variants:
   - id: arithmetic/periodic-purpose-expense-counted-period-leading
     template: periodic-purpose-expense
     arguments:
+      profiles: *compound_season
       references: {scope_owner: who}
       scope_facts:
         - {fact: batch_evidence, kind: expense-active-period, entity: '{who}', measure: '{season.qualifier}',
@@ -327,7 +343,7 @@ variants:
         - {slot: during, cat: temporal_duration_preposition}
         - {slot: scope_owner, cat: possessive_determiner}
         - {slot: season, cat: annual_activity_period, qualified: true, qualifier_cat: duration_measure,
-            counted: true}
+            generation_number: singular, counted: true}
         - {lit: ',', consume_skipped: true}
       subject_start: false
       duration_slots:
@@ -339,6 +355,7 @@ variants:
   - id: arithmetic/periodic-purpose-expense-attributive-period-trailing
     template: periodic-purpose-expense
     arguments:
+      profiles: *compound_season
       references: {scope_owner: who}
       scope_facts:
         - {fact: batch_evidence, kind: expense-active-period, entity: '{who}', measure: '{season.qualifier}',
@@ -349,7 +366,7 @@ variants:
         - {slot: during, cat: temporal_duration_preposition}
         - {slot: scope_owner, cat: possessive_determiner}
         - {slot: season, cat: annual_activity_period, qualified: true, qualifier_cat: duration_measure,
-            attributive_counted: true}
+            generation_number: singular, attributive_counted: true}
       duration_slots:
         - season
       duration_facts:
@@ -359,6 +376,7 @@ variants:
   - id: arithmetic/periodic-purpose-expense-attributive-period-leading
     template: periodic-purpose-expense
     arguments:
+      profiles: *compound_season
       references: {scope_owner: who}
       scope_facts:
         - {fact: batch_evidence, kind: expense-active-period, entity: '{who}', measure: '{season.qualifier}',
@@ -369,7 +387,7 @@ variants:
         - {slot: during, cat: temporal_duration_preposition}
         - {slot: scope_owner, cat: possessive_determiner}
         - {slot: season, cat: annual_activity_period, qualified: true, qualifier_cat: duration_measure,
-            attributive_counted: true}
+            generation_number: singular, attributive_counted: true}
         - {lit: ',', consume_skipped: true}
       subject_start: false
       duration_slots:

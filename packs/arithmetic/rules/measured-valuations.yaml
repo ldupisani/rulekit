@@ -10,19 +10,20 @@ rules:
       referential: true
       at_start: true
     - slot: change
-      cat: measurement_change_verb
+      cat: base_increase_verb
       finite_form: true
     - slot: owner
-      cat: measured_object_reference_form
+      cat: impersonal_possessive_reference
     - slot: property
       cat: mass_dimension_noun
       uncounted: true
     - lit: to
       consume_skipped: true
     - slot: factor
-      type: multiplier
+      type: nonunit_multiplier
+      multiplier_cat: comparison_multiplier
     - slot: owner2
-      cat: measured_object_reference_form
+      cat: impersonal_possessive_reference
     - slot: starting
       cat: measurement_origin_participle
     - slot: property2
@@ -49,6 +50,7 @@ rules:
     owner: who
     owner2: who
   where:
+  - number_compatible: [who, change]
   - same_lemma:
     - property
     - property2

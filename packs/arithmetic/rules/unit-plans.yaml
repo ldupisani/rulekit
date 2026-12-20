@@ -105,15 +105,20 @@ rules:
     - {slot: need, cat: infinitival_requirement_predicate, finite_form: true}
     - {lit: to}
     - {slot: apply, cat: document_resource_application, bare_form: true}
-    - {slot: material, cat: per_document_resource, uncounted: true, bare: true}
+    - {slot: material, cat: per_document_resource, uncounted: true, bare: true, referential: true, generation_indefinite: true}
     - {lit: on}
-    - {slot: documents, cat: dispatchable_document, uncounted: true, bare: true}
+    - {slot: documents, cat: dispatchable_document, uncounted: true, bare: true, referential: true}
     - {slot: subject, cat: clause_subject_personal_pronoun}
     - {slot: be, cat: copula}
     - {slot: imminent, cat: imminent_action_marker}
     - {slot: dispatch_link, cat: infinitival_marker}
     - {slot: send, cat: document_dispatch_verb, bare_form: true}
     - {lit: '.', consume_skipped: true}
+  where:
+  - number_compatible: [who, need]
+  - number_compatible: [subject, be]
+  generation_profiles:
+  - slots: {who: person, need: past_tense_clause_verb, subject: animate_pronoun, be: past_copula}
   consumes: [need, apply, be, send]
   references: {subject: who}
   satisfies: {need: [subject], apply: [subject, dobj], be: [subject], send: [subject, dobj],
@@ -733,6 +738,8 @@ rules:
     requirement_subject: who
   description: Keep the counted package with the limited material and the person's intended application.
 - id: arithmetic/discovered-object-resource-assessment
+  generation_profiles:
+  - slots: {who: person, object: production_device, site: work_site, found: past_tense_clause_verb, think: past_tense_clause_verb, resource: machine_supply}
   match:
     sentence:
     - slot: who
@@ -759,7 +766,7 @@ rules:
       cat: object_condition_belief
       finite_form: true
     - slot: it
-      cat: nonpersonal_actor_anaphor
+      cat: clause_subject_personal_pronoun
     - lit: just
       consume_skipped: true
     - slot: need
@@ -809,6 +816,7 @@ rules:
   - number_compatible: [who, found]
   - number_compatible: [who, think]
   - number_compatible: [it, need]
+  - bound_requires_category: {bound: it, slot: it, cat: nonpersonal_actor_anaphor}
   references:
     it: object
   description: Preserve a declared object, resource, application or unit ratio in one quantity plan; the
@@ -1215,12 +1223,13 @@ rules:
       cat: component_production_verb
       finite_form: true
     - slot: amount
-      cat: scheduled_event
+      cat: journey
       counted: true
       bare: true
     - lit: per
       consume_skipped: true
     - slot: period
+      number: singular
       cat: duration_measure
       uncounted: true
       bare: true
@@ -1242,7 +1251,10 @@ rules:
   satisfies:
     make:
     - subject
-  where: []
+  where: [number_compatible: [who, make]]
+  generation_profiles:
+  - slots: {who: vehicle, period: calendar_day_unit}
+    quantities: [{slot: amount, min: 1, max: 8}]
   description: Preserve a declared object, resource, application or unit ratio in one quantity plan; the
     consumer checks identity and actual use versus capacity.
 - id: arithmetic/carrier-per-event-capacity

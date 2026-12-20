@@ -2485,6 +2485,16 @@ targets:
         verification: projection
     arithmetic/measured-process-interruption:
       - ask: ask/cause-specific-process-delay
+        premise: "A tank of 120 liters fills at 6 liters per second for its first 30 liters, and then 15 liters per second thereafter. A failure paused the transfer for 7 seconds."
+        question: "How many seconds did the failure delay the transfer?"
+        expect: 7
+        verification: recall
+        variations:
+          - {premise: "A tank of 120 liters fills at 6 liters per second for its first 30 liters, and then 15 liters per second thereafter. A failure paused the transfer for 9 seconds.", expect: 9}
+          - {question: "How many seconds did the reboot delay the transfer?", expect: null}
+          - {premise: "A tank of 120 liters fills at 6 liters per second for its first 30 liters, and then 30 liters per second thereafter. A failure paused the transfer for 7 seconds.", expect: 7}
+    arithmetic/device-process-interruption:
+      - ask: ask/cause-specific-process-delay
         premise: "A tank of 120 liters fills at 6 liters per second for its first 30 liters, and then 15 liters per second thereafter. A pump failure paused the transfer for 7 seconds."
         question: "How many seconds did the failure delay the transfer?"
         expect: 7

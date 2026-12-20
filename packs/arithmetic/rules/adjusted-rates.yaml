@@ -263,6 +263,8 @@ rules:
       cat: income_action
       finite_form: true
     - slot: extra
+      generation_referential: true
+      generation_indefinite: true
       cat: currency_unit
       counted: true
       qualified: true
@@ -272,6 +274,7 @@ rules:
       - per
       consume_skipped: true
     - slot: period
+      number: singular
       cat: duration_measure
       uncounted: true
       bare: true
@@ -285,16 +288,24 @@ rules:
       counted: true
       bare: true
     - slot: longer
-      cat: higher
+      cat: positive_duration_comparative
     - opt:
       - lit: for
         consume_skipped: true
       - slot: bonus
+        referential: true
         cat: bonus_noun
         uncounted: true
         bare: true
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [who, earn]
+  - number_compatible: [who, work]
+  - fits_period: [hours, period]
+  generation_profiles:
+  - slots: {who: person, earn: past_tense_clause_verb, work: past_tense_clause_verb, period: calendar_day_unit, hours: shift_duration_unit, longer: duration_extent_comparative}
+    quantities: [{slot: hours, min: 1, max: 5}]
   emits:
   - fact: batch_evidence
     kind: adjusted-rate-increment

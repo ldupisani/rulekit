@@ -2,11 +2,12 @@ format: rulekit/rules@1
 templates:
   scoped-activity-rate:
     parameters:
+      profiles: []
       quote:
         amount:
         - {slot: amount, type: counted, bare: true, value_min: 0}
         - {lit: [a, an, per, each, every], consume_skipped: true}
-        - {slot: period, cat: duration_measure, uncounted: true, bare: true}
+        - {slot: period, cat: duration_measure, uncounted: true, bare: true, number: singular}
         kind: scoped-rate
         measure: '{amount}'
         period: '{period}'
@@ -22,6 +23,7 @@ templates:
       - opt: [{slot: prep, cat: activity_context_preposition}]
       satisfaction: {verb: [subject], working: [subject]}
     rule:
+      generation_profiles: {parameter: profiles}
       description: A quantitative activity quote belongs to a described context; relative quotes preserve their
         standard.
       match:
@@ -31,7 +33,7 @@ templates:
         - {parameter: quote.amount}
         - {parameter: scope}
         - opt: [{slot: owner, cat: clause_subject_possessive_determiner}]
-        - {slot: scope, cat: activity_context, uncounted: true, qualified: true, qualifier_cat:
+        - {slot: scope, cat: activity_context, generation_number: singular, uncounted: true, qualified: true, qualifier_cat:
             activity_context_descriptor, all_qualifiers: true, referential: true}
         - {parameter: quote.reference}
         - {lit: ., consume_skipped: true}
@@ -104,6 +106,10 @@ variants:
 - id: arithmetic/contextual-activity-rate
   template: scoped-activity-rate
   arguments:
+    profiles:
+    - slots: {who: person, verb: inspection_action, amount: publication_product, period: clock_hour_unit, prep: quantity_site_preposition,
+              owner: anaphoric_person_possessive, scope: employment_context}
+      quantities: [{slot: amount, min: 1, max: 20}]
     scope: &direct_activity_context [{slot: prep, cat: activity_context_preposition}]
     satisfaction: {verb: [subject]}
 - id: arithmetic/scoped-relative-activity-rate

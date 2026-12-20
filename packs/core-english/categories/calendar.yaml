@@ -36,10 +36,14 @@ categories:
     parent: duration_measure
     attrs:
       calendar_months: 12
+      maximum_days: 366
+      minimum_days: 365
   calendar_month_unit:
     parent: duration_measure
     attrs:
       calendar_months: 1
+      maximum_days: 31
+      minimum_days: 28
   recurring_quantity_verb:
     parent: verb
   daily_frequency_attribute:
@@ -208,6 +212,7 @@ members:
   - today
   - yesterday
   past_tense_clause_verb:
+  - thought
   - transported
   - accounted
   - counted
@@ -224,6 +229,7 @@ members:
   - biked
   - booked
   - bought
+  - broke
   - brought
   - built
   - came

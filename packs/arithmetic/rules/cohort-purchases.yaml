@@ -14,8 +14,10 @@ templates:
         offer: {fact: cohort_discount, kind: cohort-discount, entity: '{item.optional}', container: '{eligible_group}',
                 measure: '{saving}', value: saving, position: '{saving.span_start}'}
       agreement: []
+      profiles: []
     rule:
       independent_clause: true
+      generation_profiles: {parameter: profiles}
       match:
         sentence:
         - {parameter: prefix.phrase}
@@ -82,6 +84,9 @@ variants:
 - id: arithmetic/unit-price-with-measured-cohort-discount
   template: cohort-discount
   arguments:
+    profiles:
+    - slots: {price: canonical_currency_unit, saving: canonical_currency_unit, boundary: stature_unit, offer: access_transition_verb, offering: promotional_unit, eligible_group: promotion_recipient}
+      quantities: [{slot: price, min: 12, max: 40}, {slot: saving, values: [1]}, {slot: boundary, min: 40, max: 70}]
     prefix: *regular_quote
     criterion: *measurement_criterion
     agreement:
@@ -141,9 +146,10 @@ rules:
     - {slot: group, cat: discourse_subject_group_pronoun, at_start: true}
     - {slot: act, cat: tender_verb, finite_form: true}
     - opt:
-      - {slot: recipient, cat: payment_recipient, uncounted: true}
-    - {slot: cash, cat: currency_unit, counted: true}
+      - {slot: recipient, cat: payment_recipient, uncounted: true, referential: true}
+    - {slot: cash, cat: currency_unit, counted: true, bare: true}
     - {lit: ., consume_skipped: true}
+  where: [number_compatible: [group, act]]
   satisfies: {group: [refers], act: [subject]}
   consumes: [group, act, recipient, cash]
   emits:

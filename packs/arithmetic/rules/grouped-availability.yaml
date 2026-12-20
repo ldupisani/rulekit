@@ -174,13 +174,16 @@ rules:
     sentence:
     - opt:
       - {slot: reason_marker, cat: explicit_cause_preposition}
-      - opt: [{lit: both}]
+      - opt: [{slot: both, cat: joint_pair_quantifier}]
       - slot: cause
+        generation_referential: true
+        bare_reference_category: mass_quantity_noun
+        referential: true
         type: noun
         uncounted: true
       - opt:
         - {lit: and}
-        - {slot: other_cause, type: noun, uncounted: true}
+        - {slot: other_cause, type: noun, uncounted: true, bare_reference_category: mass_quantity_noun, referential: true}
       - lit: ','
         consume_skipped: true
     - slot: group
@@ -200,6 +203,13 @@ rules:
         bare: true
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [group, be]
+  - bound_requires_type: {bound: both, slot: other_cause, type: noun}
+  - distinct: [cause, other_cause]
+  generation_profiles:
+  - slots: {group: building, cause: closure_cause, other_cause: closure_cause, use: reservation_noun}
+    quantities: [{slot: group, min: 1, max: 6}]
   emits:
   - fact: batch_evidence
     kind: available-capacity-exclusion
@@ -213,6 +223,7 @@ rules:
   - group
   satisfies:
     reason_marker: [object]
+    both: [collection]
     be:
     - subject
   disambiguates:

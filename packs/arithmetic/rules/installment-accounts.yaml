@@ -266,13 +266,11 @@ templates:
         - deposit
         - be
     rule:
+      generation_profiles:
+      - slots: {period: calendar_month_unit, installment: installment_noun}
+        quantities: [{slot: amount, min: 1}]
       match:
         sentence:
-        - opt:
-          - slot: trade
-            cat: retail_product
-            uncounted: true
-            bare: true
         - slot: provider
           cat: retail_organization
           uncounted: true
@@ -300,10 +298,15 @@ templates:
           consume_skipped: true
         - slot: period
           cat: duration_measure
+          number: singular
           uncounted: true
           bare: true
         - parameter: condition_prefix
+        - opt: [{lit: [a, an], consume_skipped: true}]
+          generation_include: true
         - slot: fraction
+          generation_proper_fraction: true
+          generation_explicit_unit_fraction: true
           type: fraction
           fraction_within_whole: true
         - slot: deposit

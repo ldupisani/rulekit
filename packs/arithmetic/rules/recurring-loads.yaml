@@ -114,10 +114,14 @@ rules:
     sentence:
     - {slot: groups, cat: supply_group, counted: true, bare: true, at_start: true}
     - {slot: act, cat: divide, finite_form: true}
-    - {slot: site, cat: stay_accommodation, uncounted: true}
+    - {slot: site, cat: stay_accommodation, uncounted: true, referential: true, generation_indefinite: true}
     - {lit: for, consume_skipped: true}
     - {slot: duration, cat: duration_measure, counted: true, bare: true}
     - {lit: ., consume_skipped: true}
+  where: [number_compatible: [groups, act]]
+  generation_profiles:
+  - slots: {act: shared_stay_verb, duration: calendar_day_unit}
+    quantities: [{slot: groups, min: 2, max: 4}, {slot: duration, min: 1, max: 4}]
   satisfies: {act: [subject]}
   consumes: [groups, act, site, duration]
   emits:

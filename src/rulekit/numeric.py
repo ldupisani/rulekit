@@ -91,3 +91,10 @@ def whole_partition(total: float | None, *shares: float | None) -> bool:
             return False
         remaining -= int(remaining * magnitude(share))
     return True
+
+
+def subset_counts(total: float | None, subset: float | None) -> bool:
+    """A discrete subset cannot be larger than its own source population."""
+    return (isinstance(total, (int, float)) and isinstance(subset, (int, float))
+            and float(total).is_integer() and float(subset).is_integer()
+            and 0 <= subset <= total)

@@ -488,6 +488,8 @@ def _where_blocker(rule: PatternRule) -> list[str]:
             or pred.unbound_requires_category is not None
             or pred.distinct_attribute is not None
             or pred.smaller_unit is not None
+            or pred.fits_period is not None
+            or pred.subset_counts is not None
             or pred.less_than is not None
             or pred.whole_product is not None
             or pred.whole_partition is not None
@@ -1039,9 +1041,20 @@ def _raw_domain(
                 if reg.word_in_category(filler.identity, token.cat)
             ]
         if token.counted and token.qualified:
-            return _counted_qualified_fillers(
-                reg, head_category=token.cat, modifier_category=token.generation_qualifier_cat or token.qualifier_cat,
+            modifier = token.generation_qualifier_cat or token.qualifier_cat
+            fillers = _counted_qualified_fillers(
+                reg, head_category=token.cat, modifier_category=modifier,
             )
+            if fillers or not modifier or reg.root_sense(modifier) != "noun":
+                return fillers
+            # An unhyphenated measure compound counts the modifier, not
+            # the head. Reuse only declared measure/holder combinations.
+            return [
+                replace(f, surface=f.surface.replace("-", " ", 1))
+                for f in _attributive_counted_fillers(reg)
+                if reg.word_in_category(f.identity, token.cat)
+                and reg.word_in_category(f.qualifier or "", modifier)
+            ]
         if token.counted:
             return _counted_fillers(reg, category=token.cat)
         if token.possessed:
@@ -1291,6 +1304,9 @@ def _expected_indefinite_article(
         return "an"
     if _filler_in_category(following, "indefinite_a_exception", reg):
         return "a"
+    onset = following.surface.split()[0].split("-")[0].casefold()
+    if reg.attribute_value(onset, "consonant_onset"):
+        return "a"
     initial = next(
         (char.casefold() for char in following.surface if char.isalpha()),
         None,
@@ -1317,6 +1333,10 @@ def _expected_indefinite_article(
                     None,
                 )
             if word:
+                if reg.attribute_value(word, "consonant_onset") or reg.word_in_category(word, "indefinite_a_exception"):
+                    return "a"
+                if reg.word_in_category(word, "indefinite_an_exception"):
+                    return "an"
                 initial = word[0].casefold()
     if initial is None:
         return None

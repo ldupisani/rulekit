@@ -216,6 +216,11 @@ def annotate_numbers(reading: Reading, reg: Registry) -> Reading:
                     declared,
                     f"word-number {unit.surface!r}",
                 )
+        elif (fold in reg.fraction_plurals and previous.get("value_kind") != "count"
+              and (entry := reg.lexicon.get(fold)) and entry.verb):
+            # A plural denominator needs a numerator. Without one, leave
+            # the competing lexical senses available to the grammar.
+            pass
         elif declared := declared_number_features(fold, reg):
             if (fold not in reg.fraction_plurals or not reg.word_in_category(fold, "coin")
                     or _fractional_coin_partitive(units, i, reg)):

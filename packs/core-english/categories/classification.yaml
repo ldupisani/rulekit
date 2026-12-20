@@ -71,8 +71,11 @@ categories:
     - edible_quantity_object
     - quantity_container
     notes: Physical countable members of an indexed population (excludes abstract information units and vehicles).
-  inventory_classification_attribute:
+  stock_class_attribute:
     parent: adjective
+    notes: Descriptive stock classes. Sequence and the unallocated remainder need a separate anchor.
+  inventory_classification_attribute:
+    parent: stock_class_attribute
   rarity_attribute:
     parent: inventory_classification_attribute
   integrity_attribute:
@@ -116,6 +119,7 @@ members:
   - rare
   integrity_attribute:
   - defective
+  stock_class_attribute: [uncut]
 attribute_compatibility:
   visibility_state: [observable_population_member]
   assessment_descriptor:

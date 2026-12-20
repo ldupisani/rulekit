@@ -3,7 +3,7 @@ templates:
   coordinated-relative-stock:
     parameters:
       subject: [{slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}]
-      ratio: [{slot: factor, type: fraction, fraction_positive: true, explicit_unit_fraction: true}, {opt: [{lit: times, consume_skipped: true}]}]
+      ratio: [{slot: factor, type: fraction, fraction_positive: true, generation_proper_fraction: true, explicit_unit_fraction: true}, {opt: [{lit: times, consume_skipped: true}]}]
       comparison:
       - opt:
         - {lit: as, consume_skipped: true}
@@ -18,10 +18,12 @@ templates:
       standard_guards: []
       references: {}
       generation: premise
+      profiles: []
       context: null
     rule:
       phase: read
       generation_context: {parameter: context}
+      generation_profiles: {parameter: profiles}
       match:
         sentence:
         - {parameter: subject}
@@ -29,12 +31,12 @@ templates:
         - {parameter: ratio}
         - {lit: as, consume_skipped: true}
         - {lit: many, consume_skipped: true}
-        - {slot: first, cat: inventory_item, uncounted: true, class_only: true, qualified: true, number: plural}
+        - {slot: first, cat: inventory_item, uncounted: true, class_only: true, qualified: true, qualifier_cat: stock_class_attribute, all_qualifiers: true, generation_qualifier_cat: color_attribute, number: plural}
         - {parameter: comparison}
         - {lit: and, consume_skipped: true}
-        - {slot: factor2, type: ratio, value_positive: true, explicit_unit_fraction: true}
+        - {slot: factor2, type: ratio, value_positive: true, generation_proper_fraction: true, explicit_unit_fraction: true}
         - {parameter: second_head}
-        - {slot: second, cat: inventory_item, uncounted: true, class_only: true, qualified: true, number: plural}
+        - {slot: second, cat: inventory_item, uncounted: true, class_only: true, qualified: true, qualifier_cat: stock_class_attribute, all_qualifiers: true, generation_qualifier_cat: color_attribute, number: plural}
         - {lit: ., consume_skipped: true}
       emits:
       - {fact: batch_evidence, kind: qualified-relative, entity: '{who}', measure: '{first}',
@@ -45,6 +47,7 @@ templates:
       - {parameter: standard_guards}
       - {parameter: ratio_guards}
       - number_compatible: [who, have]
+      - number_compatible: [standard, have2]
       - distinct: [who, standard]
       - same_lemma: [first, second]
       - distinct_measure: [first, second]
@@ -147,12 +150,14 @@ variants:
 - {id: arithmetic/coordinated-qualified-relative-stock-named-fraction, template: coordinated-relative-stock}
 - id: arithmetic/coordinated-qualified-relative-stock-named-multiplier
   template: coordinated-relative-stock
-  arguments: {ratio: &multiplier [{slot: factor, type: multiplier}]}
+  arguments: {ratio: &multiplier [{slot: factor, type: multiplier, multiplier_cat: comparison_multiplier}]}
 - id: arithmetic/coordinated-qualified-relative-stock-associated-fraction
   template: coordinated-relative-stock
   arguments:
+    profiles: &related_profiles
+    - slots: {role: personal_relation_role, owner: group_possessive_determiner, number: countable_aggregate_noun, first: publication_product, second: publication_product}
     subject: &related_subject
-    - {slot: owner, cat: possessive_determiner, referential: true, at_start: true}
+    - {slot: owner, cat: anaphoric_person_possessive, referential: true, at_start: true}
     - {slot: role, cat: person, uncounted: true}
     - {slot: who, type: name}
     comparison:
@@ -163,18 +168,24 @@ variants:
     base: '{standard}'
     generation: contextual
     context: &associated_stock_context
-      before:
+      before: &stock_before
       - sentence:
         - {slot: ctx_owner, type: name, at_start: true}
-        - {slot: ctx_have, cat: plain_have_state, finite_form: true}
-        - {slot: ctx_item, cat: inventory_item, counted: true, qualified: true, class_only: true}
+        - {slot: ctx_have, cat: plain_have_state, finite_form: true, generation_number: singular}
+        - {slot: ctx_item, cat: inventory_item, counted: true, value_positive: true, qualified: true, qualifier_cat: color_attribute, class_only: true}
+        - {lit: and}
+        - {slot: ctx_other, cat: inventory_item, counted: true, value_positive: true, qualified: true, qualifier_cat: color_attribute, class_only: true}
         - {lit: '.', consume_skipped: true}
         where:
         - {number_compatible: [ctx_owner, ctx_have]}
+      target_identity_links: {ctx_item: first, ctx_other: second}
+      preserve_qualifiers: [ctx_item, ctx_other]
+      target_integral_share_links: &stock_shares {ctx_item: factor, ctx_other: factor2}
       required_fact_counts: {batch_evidence: 2}
 - id: arithmetic/coordinated-qualified-relative-stock-associated-multiplier
   template: coordinated-relative-stock
   arguments:
+    profiles: *related_profiles
     subject: *related_subject
     ratio: *multiplier
     comparison:
@@ -188,17 +199,24 @@ variants:
 - id: arithmetic/associated-stock-comparison-named-or-implicit
   template: coordinated-relative-stock
   arguments:
+    profiles: *related_profiles
     subject: *related_subject
     comparison:
     - opt:
       - {lit: as, consume_skipped: true}
       - {slot: standard, type: name}
       - opt: [{slot: have2, cat: possession_state, finite_form: true}]
+      generation_include: true
     standard_guards: [{slot_not_category: {slot: standard, cat: anaphoric_person_subject}}]
-    ratio: &either_ratio [{slot: factor, type: ratio, value_positive: true, explicit_unit_fraction: true}, {opt: [{slot: times, cat: multiplier_marker, number: plural}]}]
+    ratio: &either_ratio [{slot: factor, type: ratio, value_positive: true, generation_proper_fraction: true, explicit_unit_fraction: true}, {opt: [{slot: times, cat: multiplier_marker, number: plural}]}]
     ratio_guards: &fraction_marker [{bound_requires_type: {bound: times, slot: factor, type: fraction}}]
     generation: contextual
-    context: *associated_stock_context
+    context:
+      before: *stock_before
+      target_identity_links: {ctx_owner: standard, ctx_item: first, ctx_other: second}
+      preserve_qualifiers: [ctx_item, ctx_other]
+      target_integral_share_links: *stock_shares
+      required_fact_counts: {batch_evidence: 2}
 - id: arithmetic/coordinated-stock-comparison-parallel
   template: coordinated-relative-stock
   arguments:

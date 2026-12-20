@@ -2,6 +2,7 @@ format: rulekit/rules@1
 templates:
   fixed-block:
     parameters:
+      profiles: []
       schedule:
         phrase:
         - {lit: if, consume_skipped: true}
@@ -26,7 +27,7 @@ templates:
         phrase:
         - {lit: for, consume_skipped: true}
         - {slot: every, cat: distributive_quantifier}
-        - {slot: unit, cat: duration_measure, uncounted: true, bare: true}
+        - {slot: unit, cat: duration_measure, uncounted: true, bare: true, number: singular}
         - {lit: of, consume_skipped: true}
         - {slot: tier, cat: rate_tier_noun, uncounted: true, bare: true}
         - opt: [{slot: activity, cat: scheduled_activity_noun, uncounted: true, bare: true}]
@@ -43,6 +44,7 @@ templates:
       - {same_lemma: [threshold, unit]}
       obligations: {earn: [subject], work: [subject], get: [subject], every: [collection]}
     rule:
+      generation_profiles: {parameter: profiles}
       independent_clause: true
       description: A participant quotes a fixed amount for a recurring block of work, optionally with an explicit price for excess usage.
       match:
@@ -78,6 +80,9 @@ templates:
       amount: *modified_amount
       pricing: *excess_pricing
     rule:
+      generation_profiles:
+      - slots: {who: person, unit: clock_hour_unit, rate: canonical_currency_unit}
+        quantities: [{slot: rate, min: 5, max: 25}]
       independent_clause: true
       description: A participant states a rate restricted to one named tier of usage.
       match:
@@ -107,7 +112,7 @@ variants:
   arguments:
     receipt: &named_supplement
     - opt: [{slot: get, cat: periodic_income_verb, finite_form: true}]
-    - {slot: supplement, cat: supplemental_receipt_noun, uncounted: true, bare: true}
+    - {slot: supplement, cat: supplemental_receipt_noun, uncounted: true, bare: true, referential: true, generation_indefinite: true}
     - {lit: of, consume_skipped: true}
     amount: &bare_amount [{slot: rate, cat: currency_unit, counted: true, bare: true}]
     receipt_slots: [get, supplement]
@@ -135,6 +140,9 @@ variants:
 - id: arithmetic/fixed-work-duration-with-named-supplement
   template: fixed-block
   arguments:
+    profiles:
+    - slots: {who: person, base: canonical_currency_unit, rate: canonical_currency_unit, period: calendar_day_unit, threshold: clock_hour_unit, unit: clock_hour_unit}
+      quantities: [{slot: threshold, min: 3, max: 8}, {slot: base, min: 30}, {slot: rate, min: 5, max: 20}]
     schedule: *nominal_schedule
     receipt: *named_supplement
     receipt_slots: [get, supplement]
@@ -169,7 +177,7 @@ variants:
   template: excess-rate
   arguments:
     amount:
-    - {slot: supplement, cat: supplemental_receipt_noun, uncounted: true, bare: true}
+    - {slot: supplement, cat: supplemental_receipt_noun, uncounted: true, bare: true, referential: true, generation_indefinite: true}
     - {lit: of, consume_skipped: true}
     - {slot: rate, cat: currency_unit, counted: true, bare: true}
 

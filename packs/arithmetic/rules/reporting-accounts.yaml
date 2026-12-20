@@ -182,10 +182,13 @@ templates:
       - parameter: extra_where
   resumed-account-work:
     parameters:
+      profiles: []
+      extra_where: []
       period_tokens:
       - slot: period
         cat: reporting_time_marker
     rule:
+      generation_profiles: {parameter: profiles}
       description: A continued activity belongs to one identified account and relative reporting period.
       match:
         sentence:
@@ -228,6 +231,7 @@ templates:
         working:
         - subject
       where:
+      - parameter: extra_where
       - number_compatible:
         - who
         - continued
@@ -369,6 +373,9 @@ templates:
         cat: reporting_time_marker
       extra_where: []
     rule:
+      generation_profiles:
+      - slots: {who: person, span: shift_duration_unit, activity: past_tense_clause_verb}
+        quantities: [{slot: span, min: 1, max: 8}]
       match:
         sentence:
         - slot: who
@@ -405,6 +412,7 @@ templates:
         activity:
         - subject
       where:
+      - fits_period: [span, period]
       - number_compatible:
         - who
         - activity
@@ -1174,6 +1182,10 @@ variants:
 - id: arithmetic/resumed-account-work-deictic
   template: resumed-account-work
   arguments:
+    profiles:
+    - slots: {who: person, continued: past_tense_clause_verb, account: named_quantity_account}
+    extra_where:
+    - bound_requires_category: {bound: period, bound_cat: past_day_marker, slot: continued, cat: past_tense_clause_verb}
     period_tokens:
     - slot: period
       cat: reporting_time_marker

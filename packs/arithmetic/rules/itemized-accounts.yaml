@@ -1,6 +1,8 @@
 format: rulekit/rules@1
 rules:
 - id: arithmetic/explicit-equal-bill-division
+  generation_profiles:
+  - slots: {bill: payment_object}
   phase: read
   disambiguates: [split, equal]
   match:
@@ -15,13 +17,16 @@ rules:
       cat: equal_division_verb
       bare_form: true
     - slot: bill
+      referential: true
+      number: singular
+      uncounted: true
       cat: shared_cost_noun
     - slot: equal
       cat: equal_division_adverb
     - opt:
       - {slot: prep, cat: allocation_distribution_preposition}
       - opt: [{lit: all}]
-      - {slot: recipients, cat: account_payer, number: plural, uncounted: true, bare: true}
+      - {slot: recipients, cat: account_payer, number: plural, uncounted: true, bare: true, generation_referential: true}
     - lit: .
       consume_skipped: true
   emits:

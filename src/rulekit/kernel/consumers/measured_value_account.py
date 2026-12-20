@@ -137,7 +137,7 @@ def consume(ctx):
             or not isfinite(opening.value)
             or opening.value < 0
             or not isfinite(scale.fraction)
-            or scale.fraction < 1
+            or scale.fraction <= 1
             or scale.provenance.sentence <= opening.provenance.sentence
             or seller.provenance.sentence <= scale.provenance.sentence
         ):

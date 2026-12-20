@@ -47,9 +47,13 @@ templates:
       consumed: []
       references: {}
       satisfaction: {collect: [subject]}
+      independent: false
+      profiles: []
       extra_constraints: []
     rule:
+      independent_clause: {parameter: independent}
       generation: {parameter: generation}
+      generation_profiles: {parameter: profiles}
       generation_context: {parameter: context}
       description: A count belongs to one indexed period or successive block; a block total is not implicitly a per-period rate.
       match:
@@ -135,6 +139,11 @@ variants:
   - id: arithmetic/periodic-resource-indexed-transfer
     template: periodic-resource-gain
     arguments:
+      independent: true
+      profiles:
+      - slots: {collect: past_tense_clause_verb, give: past_tense_clause_verb, recipient: person, amount: cashtoken,
+                period: calendar_month_unit, owner: group_possessive_determiner, source: stock_package, from: from_source_preposition}
+        quantities: [{slot: amount, min: 2}, {slot: removed, min: 1}]
       tail:
         - {slot: continuation, cat: batch_continuation_conjunction}
         - {slot: giver, type: entity, common_noun_cat: collection_agent, referential: true, bare: true}
@@ -150,6 +159,7 @@ variants:
       extra_constraints:
         - number_compatible: [giver, give]
         - distinct: [giver, recipient]
+        - subset_counts: [amount, removed]
       consumed: [give, removed]
       satisfaction: {collect: [subject], give: [subject], removed: [quantifies]}
       extra:
@@ -158,6 +168,12 @@ variants:
   - id: arithmetic/periodic-resource-indexed-transfer-purpose
     template: periodic-resource-gain
     arguments:
+      independent: true
+      profiles:
+      - slots: {collect: past_tense_clause_verb, give: past_tense_clause_verb, recipient: personal_relation_role, amount: cashtoken,
+                period: calendar_month_unit, owner: group_possessive_determiner, source: stock_package, from: from_source_preposition,
+                product: publication_product}
+        quantities: [{slot: amount, min: 2}, {slot: removed, min: 1}]
       tail:
         - {slot: continuation, cat: batch_continuation_conjunction}
         - {slot: giver, type: entity, common_noun_cat: collection_agent, referential: true, bare: true}
@@ -178,6 +194,7 @@ variants:
       extra_constraints:
         - number_compatible: [giver, give]
         - distinct: [giver, recipient]
+        - subset_counts: [amount, removed]
         - number_compatible: [recipient, beneficiary]
       consumed: [give, removed, buy]
       # The intended purchase contributes no transfer. Its subject can

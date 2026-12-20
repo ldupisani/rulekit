@@ -3,10 +3,12 @@ templates:
   measured-component-comparison-0:
     parameters:
       factor:
-      - {slot: factor, type: fraction}
+      - {slot: factor, type: fraction, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}
       - opt:
         - {lit: times}
     rule:
+      generation_profiles:
+      - slots: {product: baked_product, who: person, other: ingredient_label, target: bulk_baking_ingredient, reference: bulk_baking_ingredient, targetunit: ingredient_mass_unit, referenceunit: ingredient_mass_unit}
       phase: read
       description: A component count is an explicit multiple of another component count, preserving unit
         labels.
@@ -19,7 +21,7 @@ templates:
           - opt:
             - {lit: together}
             - {lit: with}
-            - {slot: other, cat: component_companion, qualified: true, qualifier_cat:
+            - {slot: other, cat: component_companion, generation_number: plural, qualified: true, qualifier_cat:
                 component_miscellaneous_descriptor, uncounted: true, referential: true,
                 generation_all_numbers: true, bare_reference_category: mass_purchase_collection_noun,
                 blocks_skipped: article}
@@ -64,11 +66,16 @@ templates:
         companion: '{other.optional}'
   measured-component-comparison-1:
     parameters:
+      contrasts: []
       factor:
-      - {slot: factor, type: fraction}
+      - {slot: factor, type: fraction, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}
       - opt:
         - {lit: times}
     rule:
+      generation_where: [{same_lemma: [reference, item0]}]
+      generation_where_examples: {parameter: contrasts}
+      generation_profiles:
+      - slots: {product: baked_product, who: person, other: ingredient_label, target: bulk_baking_ingredient, reference: bulk_baking_ingredient, targetunit: ingredient_mass_unit, referenceunit: ingredient_mass_unit, unit0: ingredient_mass_unit, item0: bulk_baking_ingredient}
       phase: read
       description: A component count is an explicit multiple of another component count, preserving unit
         labels.
@@ -81,7 +88,7 @@ templates:
           - opt:
             - {lit: together}
             - {lit: with}
-            - {slot: other, cat: component_companion, qualified: true, qualifier_cat:
+            - {slot: other, cat: component_companion, generation_number: plural, qualified: true, qualifier_cat:
                 component_miscellaneous_descriptor, uncounted: true, referential: true,
                 generation_all_numbers: true, bare_reference_category: mass_purchase_collection_noun,
                 blocks_skipped: article}
@@ -141,11 +148,16 @@ templates:
         companion: '{other.optional}'
   measured-component-comparison-2:
     parameters:
+      contrasts: []
       factor:
-      - {slot: factor, type: fraction}
+      - {slot: factor, type: fraction, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}
       - opt:
         - {lit: times}
     rule:
+      generation_where: [{same_lemma: [reference, item0]}]
+      generation_where_examples: {parameter: contrasts}
+      generation_profiles:
+      - slots: {product: baked_product, who: person, other: ingredient_label, target: bulk_baking_ingredient, reference: bulk_baking_ingredient, targetunit: ingredient_mass_unit, referenceunit: ingredient_mass_unit, unit0: ingredient_mass_unit, item0: bulk_baking_ingredient, unit1: ingredient_mass_unit, item1: bulk_baking_ingredient}
       phase: read
       description: A component count is an explicit multiple of another component count, preserving unit
         labels.
@@ -158,7 +170,7 @@ templates:
           - opt:
             - {lit: together}
             - {lit: with}
-            - {slot: other, cat: component_companion, qualified: true, qualifier_cat:
+            - {slot: other, cat: component_companion, generation_number: plural, qualified: true, qualifier_cat:
                 component_miscellaneous_descriptor, uncounted: true, referential: true,
                 generation_all_numbers: true, bare_reference_category: mass_purchase_collection_noun,
                 blocks_skipped: article}
@@ -288,38 +300,42 @@ variants:
   template: measured-component-comparison-0
   arguments:
     factor:
-    - {slot: factor, type: fraction, fraction_positive: true}
+    - {slot: factor, type: fraction, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}
     - opt:
       - {lit: times}
 - id: arithmetic/measured-component-comparison-0-multiplier
   template: measured-component-comparison-0
   arguments:
     factor:
-    - {slot: factor, type: multiplier}
+    - {slot: factor, type: multiplier, multiplier_cat: comparison_multiplier}
 - id: arithmetic/measured-component-comparison-1-fraction
   template: measured-component-comparison-1
   arguments:
+    contrasts: ["Mira needs 20 grams of flour and half as many grams of sugar as grams of milk."]
     factor:
-    - {slot: factor, type: fraction}
+    - {slot: factor, type: fraction, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}
     - opt:
       - {lit: times}
 - id: arithmetic/measured-component-comparison-1-multiplier
   template: measured-component-comparison-1
   arguments:
+    contrasts: ["Mira needs 20 grams of flour and twice as many grams of sugar as grams of milk."]
     factor:
-    - {slot: factor, type: multiplier}
+    - {slot: factor, type: multiplier, multiplier_cat: comparison_multiplier}
 - id: arithmetic/measured-component-comparison-2-fraction
   template: measured-component-comparison-2
   arguments:
+    contrasts: ["Mira needs 20 grams of flour, 10 grams of butter and half as many grams of sugar as grams of milk."]
     factor:
-    - {slot: factor, type: fraction}
+    - {slot: factor, type: fraction, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}
     - opt:
       - {lit: times}
 - id: arithmetic/measured-component-comparison-2-multiplier
   template: measured-component-comparison-2
   arguments:
+    contrasts: ["Mira needs 20 grams of flour, 10 grams of butter and twice as many grams of sugar as grams of milk."]
     factor:
-    - {slot: factor, type: multiplier}
+    - {slot: factor, type: multiplier, multiplier_cat: comparison_multiplier}
 rules:
 - id: arithmetic/measured-requirements-1
   phase: read

@@ -41,10 +41,12 @@ templates:
         quantity_basis: '{volume}'
   mixture-share:
     parameters:
+      profiles: []
       body: []
       guards: []
       component: '{component}'
     rule:
+      generation_profiles: {parameter: profiles}
       phase: read
       description: A component proportion retains its explicit measurement basis and optional sample holder.
       match:
@@ -759,8 +761,11 @@ variants:
 - id: arithmetic/mixture-component-content-share
   template: mixture-share
   arguments:
+    profiles:
+    - slots: {source: generic_mixture_material, holder: portable_liquid_container}
+      qualifiers: {composition: sugar_mixture_component}
     body:
-    - {slot: source, cat: mixture_substance, uncounted: true, at_start: true}
+    - {slot: source, cat: mixture_substance, uncounted: true, at_start: true, generation_referential: true}
     - opt:
       - lit: in
       - slot: holder
@@ -768,7 +773,7 @@ variants:
         referential: true
     - {slot: verb, cat: plain_have_state, finite_form: true}
     - {slot: share, type: percent}
-    - {slot: composition, cat: container_contents_noun, uncounted: true, qualified: true, qualifier_cat:
+    - {slot: composition, cat: container_contents_noun, generation_number: singular, uncounted: true, qualified: true, qualifier_cat:
         mixture_component}
     guards:
     - number_compatible:

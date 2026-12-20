@@ -573,6 +573,13 @@ def _nominal_pass(reading: Reading, reg: Registry) -> bool:
             and "value" not in a.features
             and a.features.get("label") is None
             and not (a.features.get("owner") and b.features.get("owner"))
+            # A recipient preceding a quantified payment is its own argument.
+            # Keep the NP intact for the payment frame to bind or decline.
+            and not (
+                b.features.get("value_kind") == "count"
+                and reg.word_in_category(a.features.get("lemma", ""), "payment_recipient")
+                and reg.word_in_category(b.features.get("lemma", ""), "currency_unit")
+            )
             # A counted monetary amount followed by an adjustment noun
             # denotes its value, rather than a population of adjustments.
             # Nominal currency descriptions of other objects still compose.

@@ -5,10 +5,13 @@ rules:
   match:
     sentence:
     - {slot: every, cat: frequency_quantifier, at_start: true}
-    - {slot: recipient, cat: promotion_recipient, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal}
-    - {slot: gets, cat: acquire, finite_form: true}
-    - {slot: good, cat: promotion_good, uncounted: true, qualified: true, qualifier_cat: complimentary_descriptor}
+    - {slot: recipient, cat: promotion_recipient, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal, generation_qualifier_cat: recurring_ordinal}
+    - {slot: gets, cat: promotional_receipt, finite_form: true}
+    - {slot: good, cat: promotion_good, uncounted: true, qualified: true, qualifier_cat: complimentary_descriptor, generation_number: singular, referential: true, bare_reference_category: mass_quantity_noun, generation_indefinite: true}
     - {lit: ., consume_skipped: true}
+  generation_profiles:
+  - slots: {good: promotional_unit}
+  where: [number_compatible: [recipient, gets]]
   satisfies: {every: [collection], gets: [subject]}
   consumes: [every, recipient, gets, good]
   emits:
@@ -23,13 +26,18 @@ rules:
     - {slot: own, cat: possession_state, finite_form: true}
     - opt:
       - {slot: goods, cat: material_resource, uncounted: true}
-    - {slot: site, cat: transaction_supplier, uncounted: true}
+    - {slot: site, cat: transaction_supplier, uncounted: true, generation_referential: true, generation_indefinite: true}
     - {lit: and, consume_skipped: true}
     - {slot: every, cat: frequency_quantifier}
-    - {slot: recipient, cat: promotion_recipient, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal}
-    - {slot: gets, cat: acquire, finite_form: true}
-    - {slot: good, cat: promotion_good, uncounted: true, qualified: true, qualifier_cat: complimentary_descriptor}
+    - {slot: recipient, cat: promotion_recipient, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal, generation_qualifier_cat: recurring_ordinal}
+    - {slot: gets, cat: promotional_receipt, finite_form: true}
+    - {slot: good, cat: promotion_good, uncounted: true, qualified: true, qualifier_cat: complimentary_descriptor, generation_number: singular, referential: true, bare_reference_category: mass_quantity_noun, generation_indefinite: true}
     - {lit: ., consume_skipped: true}
+  generation_where: [{unbound: [goods]}]
+  generation_where_examples: ["Mira owns a yogurt shop and every fourth customer gets a free ticket."]
+  generation_profiles:
+  - slots: {who: person, own: past_tense_clause_verb, gets: past_tense_clause_verb, site: retail_organization, good: promotional_unit}
+  where: [number_compatible: [who, own], number_compatible: [recipient, gets]]
   satisfies: {own: [subject], every: [collection], gets: [subject]}
   consumes: [who, own, goods, site, every, recipient, gets, good]
   emits:

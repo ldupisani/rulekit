@@ -15,6 +15,7 @@ rules:
       cat: timed_activity_verb
       finite_form: true
     - slot: first
+      generation_referential: true
       cat: timed_activity_object
       uncounted: true
     - lit: for
@@ -28,21 +29,28 @@ rules:
       - every
       consume_skipped: true
     - slot: period
+      number: singular
       cat: duration_measure
       uncounted: true
     - lit: and
     - slot: second
+      generation_referential: true
       cat: timed_activity_object
       uncounted: true
     - lit: for
     - slot: factor
+      multiplier_cat: comparison_multiplier
       type: multiplier
     - lit: as
     - slot: long
       cat: elapsed_extent_adjective
     - lit: .
       consume_skipped: true
+  generation_profiles:
+  - slots: {who: person, first: musical_instrument, second: musical_instrument, duration: shift_duration_unit, period: calendar_day_unit}
+    quantities: [{slot: duration, min: 1, max: 5}]
   where:
+  - fits_period: [duration, period, factor]
   - number_compatible:
     - who
     - verb
