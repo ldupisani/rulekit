@@ -6,8 +6,10 @@
   const savedQueries = { category: "", word: "", rule: "" };
   let mode = "category";
   let displayMode = "list";
+  let pendingBlueprintOpts = null;
   try {
-    if (localStorage.getItem("rulekit.explore.display") === "graph") displayMode = "graph";
+    const savedDisplay = localStorage.getItem("rulekit.explore.display");
+    if (savedDisplay === "graph" || savedDisplay === "visual") displayMode = savedDisplay;
   } catch {}
   let wordView = "focused";
   let related = null;
@@ -70,7 +72,7 @@
     if (nextMode === "word" && query !== savedQueries.word) resetWordView();
     savedQueries[mode] = currentQuery();
     mode = nextMode;
-    if (options.display === "list" || options.display === "graph") {
+    if (options.display === "list" || options.display === "graph" || options.display === "visual") {
       displayMode = options.display;
       try { localStorage.setItem("rulekit.explore.display", displayMode); } catch {}
     }
@@ -108,11 +110,15 @@
       control.classList.toggle("on", mode === name);
       control.setAttribute("aria-pressed", String(mode === name));
     }
-    for (const name of ["list", "graph"]) {
+    for (const name of ["list", "visual", "graph"]) {
       const control = $("explore-display-" + name);
       if (!control) continue;
       control.classList.toggle("on", displayMode === name);
       control.setAttribute("aria-pressed", String(displayMode === name));
+    }
+    const visualBtn = $("explore-display-visual");
+    if (visualBtn) {
+      visualBtn.textContent = mode === "rule" ? "Blueprint" : (mode === "word" ? "Sense Prism" : "Matrix");
     }
     $("explore").classList.toggle("explore-graph-active", displayMode === "graph");
     $("explore-word-filters").classList.toggle("hidden", mode !== "word");
@@ -163,6 +169,50 @@
       word: "Enter a word to find its uses.",
       rule: "Choose a pattern or ask rule ID to inspect its categories and slots.",
     };
+    if (displayMode === "visual") {
+      if (mode === "rule") {
+        if (!query) {
+          results.replaceChildren();
+          status.textContent = "Choose a pattern or ask rule ID to open its fused Rule Blueprint.";
+          return;
+        }
+        if (window.RulekitRuleBlueprint) {
+          status.textContent = "";
+          const opts = pendingBlueprintOpts || {};
+          pendingBlueprintOpts = null;
+          return window.RulekitRuleBlueprint.mount(results, {
+            ruleId: query,
+            askForm: opts.askForm || null,
+            liveContext: opts.liveContext || null,
+            onOpenSource: (source) => navigateToEditorSource(source),
+            onExploreCategory: (cat) => visit("category", cat, { display: "list" }),
+            onExploreWord: (w) => visit("word", w, { display: "visual" }),
+            onExportSvg: (title, content, filename) => openExportModal(title, content, filename),
+          });
+        }
+      } else if (mode === "category" && window.RulekitExploreViews?.mountMatrix) {
+        status.textContent = "";
+        return window.RulekitExploreViews.mountMatrix(results, {
+          query,
+          onOpenSource: (source) => navigateToEditorSource(source),
+          onExploreCategory: (cat) => visit("category", cat, { display: "list" }),
+        });
+      } else if (mode === "word" && window.RulekitExploreViews?.mountSensePrism) {
+        if (!query) {
+          results.replaceChildren();
+          status.textContent = "Enter a word (e.g. pound, chicken, charge) to inspect its Lexical Sense Prism.";
+          return;
+        }
+        status.textContent = "";
+        return window.RulekitExploreViews.mountSensePrism(results, {
+          word: query,
+          onOpenSource: (source) => navigateToEditorSource(source),
+          onExploreCategory: (cat) => visit("category", cat, { display: "list" }),
+          onOpenBlueprint: (rid) => visit("rule", rid, { display: "visual" }),
+        });
+      }
+    }
+
     if (!query) {
       results.replaceChildren();
       status.textContent = displayMode === "graph"
@@ -636,6 +686,7 @@
   $("explore-mode-word").onclick = () => visit("word", savedQueries.word);
   $("explore-mode-rule").onclick = () => visit("rule", savedQueries.rule);
   $("explore-display-list").onclick = () => setDisplayMode("list");
+  if ($("explore-display-visual")) $("explore-display-visual").onclick = () => setDisplayMode("visual");
   $("explore-display-graph").onclick = () => setDisplayMode("graph");
 
   window.RulekitExploreGraph?.configure({
@@ -680,6 +731,16 @@
   }
   window.RulekitExplore = {
     visit,
+    openCategory(cat, opts = {}) {
+      return visit("category", cat, opts);
+    },
+    openWord(w, opts = {}) {
+      return visit("word", w, opts);
+    },
+    openRuleBlueprint(ruleId, opts = {}) {
+      pendingBlueprintOpts = opts || null;
+      return visit("rule", ruleId, { display: "visual" });
+    },
     activate() {
       if (!dirty) return;
       renderMode();

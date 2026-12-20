@@ -112,6 +112,8 @@
       <div class="subtab-list">
         <button type="button" id="view-reading" class="on" role="tab">Reading Trace</button>
         <button type="button" id="view-proof" role="tab">Proof &amp; Summary</button>
+        <button type="button" id="view-nearmiss" role="tab">Near-Miss</button>
+        <button type="button" id="view-perturb" role="tab">What-If Probe</button>
         <button type="button" id="view-semantic" role="tab">Semantic Field</button>
         <button type="button" id="view-field" role="tab">Deictic Field</button>
       </div>
@@ -125,24 +127,37 @@
     <div id="clarification" class="hidden"></div>
     <div id="sentences"></div>
 
-    <div id="reading" class="cols">
-      <div class="col">
-        <div class="pane-title">Decisions <span id="decision-count" class="dim"></span></div>
-        <div id="decisions" tabindex="0"></div>
+    <div id="reading" class="analyze-lens-wrap">
+      <div class="lens-toggle-bar">
+        <div class="toggle" role="group" aria-label="Reading Trace lens">
+          <button type="button" id="reading-mode-decisions" class="on" aria-pressed="true">Decisions</button>
+          <button type="button" id="reading-mode-spans" aria-pressed="false">Span Chart</button>
+        </div>
+        <span class="dim" style="font-size: 0.7rem;">Switch between step-by-step decision diffs and interlinear rule spans</span>
       </div>
-      <div class="col">
-        <div class="pane-title">Decision detail</div>
-        <div id="decision-detail" class="detail dim">Enter a problem above or pick a curated example, then step through decisions with ↑/↓ or click any token.</div>
-        <div class="pane-title">Facts <span id="fact-count" class="dim"></span></div>
-        <div id="facts"></div>
-        <div class="pane-title">Gaps &amp; deficiencies</div>
-        <div id="gaps"></div>
+      <div id="reading-decisions-cols" class="cols">
+        <div class="col">
+          <div class="pane-title">Decisions <span id="decision-count" class="dim"></span></div>
+          <div id="decisions" tabindex="0"></div>
+        </div>
+        <div class="col">
+          <div class="pane-title">Decision detail</div>
+          <div id="decision-detail" class="detail dim">Enter a problem above or pick a curated example, then step through decisions with ↑/↓ or click any token.</div>
+          <div class="pane-title">Facts <span id="fact-count" class="dim"></span></div>
+          <div id="facts"></div>
+          <div class="pane-title">Gaps &amp; deficiencies</div>
+          <div id="gaps"></div>
+        </div>
       </div>
+      <div id="reading-span-chart" class="vis-panel hidden"></div>
     </div>
 
     <section id="explore" class="hidden" aria-labelledby="explore-title">
       <div class="explore-heading">
-        <h1 id="explore-title">Grammar &amp; Ontology Explorer</h1>
+        <div class="explore-title-row">
+          <button type="button" id="explore-back-analyze" class="explore-back-btn hidden">← Back to Analyze</button>
+          <h1 id="explore-title">Grammar &amp; Ontology Explorer</h1>
+        </div>
         <div class="explore-heading-controls">
           <div class="toggle" aria-label="Explore by">
             <button type="button" id="explore-mode-category" class="on" aria-pressed="true">Categories</button>
@@ -151,6 +166,7 @@
           </div>
           <div class="toggle" aria-label="Explore display">
             <button type="button" id="explore-display-list" class="on" aria-pressed="true">List</button>
+            <button type="button" id="explore-display-visual" aria-pressed="false">Matrix</button>
             <button type="button" id="explore-display-graph" aria-pressed="false">Graph</button>
           </div>
         </div>
@@ -532,11 +548,26 @@
          the engine cannot back up (docs/deixis.md §4). -->
     <div id="field" class="hidden"></div>
 
-    <!-- Structured proof metadata supplied by the answer consumer. Evidence
-         cross-links to fact ids in the semantic field. -->
+    <!-- Structured proof metadata & end-to-end epistemic provenance DAG. -->
     <div id="proof" class="hidden">
-      <div class="proof-empty">Enter a problem above or select a curated example to inspect its deterministic derivation, semantic field, and deictic grounding.</div>
+      <div class="lens-toggle-bar">
+        <div class="toggle" role="group" aria-label="Proof lens">
+          <button type="button" id="proof-mode-steps" class="on" aria-pressed="true">Proof Steps</button>
+          <button type="button" id="proof-mode-dag" aria-pressed="false">Provenance DAG</button>
+        </div>
+        <span class="dim" style="font-size: 0.7rem;">Toggle between linear proof steps and causal clause-to-verdict provenance DAG</span>
+      </div>
+      <div id="proof-steps-panel">
+        <div class="proof-empty">Enter a problem above or select a curated example to inspect its deterministic derivation, semantic field, and deictic grounding.</div>
+      </div>
+      <div id="proof-dag-panel" class="vis-panel hidden"></div>
     </div>
+
+    <!-- Counterfactual near-miss inspector (View 8) -->
+    <div id="nearmiss" class="hidden"></div>
+
+    <!-- Interactive word-swap perturbation probe (View 10) -->
+    <div id="perturb" class="hidden"></div>
   </section>
 </main>
 
@@ -574,6 +605,10 @@
   </div>
 </dialog>
 
+<script src="/static/fact-view.js"></script>
+<script src="/static/analyze-views.js"></script>
+<script src="/static/rule-blueprint.js"></script>
+<script src="/static/explore-views.js"></script>
 <script src="/static/app.js"></script>
 <script src="/static/explore-graph.js"></script>
 <script src="/static/explore.js"></script>

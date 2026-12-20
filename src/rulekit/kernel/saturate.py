@@ -112,18 +112,18 @@ def _apply_synth_rule(
         for shape in itertools.chain(rule.when, rule.unless)
     }
     # join the `when` clauses over all combinations (stores are small)
-    envs: list[dict] = [{}]
+    envs: list[tuple[dict, tuple[Fact, ...]]] = [({}, ())]
     for shape in rule.when:
-        nxt: list[dict] = []
-        for env in envs:
+        nxt: list[tuple[dict, tuple[Fact, ...]]] = []
+        for env, matched in envs:
             for fact in kind_facts[shape.fact]:
                 unified = _unify_shape(shape.bindings(), fact, env)
                 if unified is not None:
-                    nxt.append(unified)
+                    nxt.append((unified, (*matched, fact)))
         envs = nxt
         if not envs:
             return []
-    for env in envs:
+    for env, matched in envs:
         blocked = False
         for shape in rule.unless:
             for fact in kind_facts[shape.fact]:
@@ -153,7 +153,9 @@ def _apply_synth_rule(
                 else:
                     kwargs[key] = pattern
             if ok:
-                emitted.append(cls(provenance=Provenance(source=rule.id, sentence=-1), **kwargs))
+                derived = cls(provenance=Provenance(source=rule.id, sentence=-1), **kwargs)
+                log.record_derivation(derived, matched, rule.id)
+                emitted.append(derived)
     return emitted
 
 

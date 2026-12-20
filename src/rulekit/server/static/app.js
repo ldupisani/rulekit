@@ -489,6 +489,7 @@ async function runTrace(interpretation = null) {
   renderSemantic(t);
   renderField(t);
   renderProof(t);
+  renderAnalyzeVisuals(t);
   selectDecision(state.cursor, false);
   const declines = (t.deixis?.observations || []).filter((o) => o.outcome === "declined").length;
   setStatus(
@@ -1050,7 +1051,18 @@ function renderFacts(t) {
   box.replaceChildren();
   $("fact-count").textContent = `(${t.facts.length})`;
   for (const f of t.facts) {
-    const card = el("div", "fact");
+    const card = window.RulekitFactView
+      ? window.RulekitFactView.renderFactCard(f, {
+          extraClass: "fact",
+          onOpenSource: (src) => navigateToEditorSource(src),
+          onOpenBlueprint: (ruleId, sentIdx) => openRuleBlueprintInExplore({
+            ruleId,
+            sentenceIndex: sentIdx,
+            sentenceText: (t.sentences || []).find((s) => s.index === sentIdx)?.text || "",
+            status: "matched",
+          }),
+        })
+      : el("div", "fact", f.type);
     if (f.sentence !== undefined && f.sentence !== null) {
       card.addEventListener("mouseenter", () => {
         document.querySelector(`.sentence[data-sentence-index="${f.sentence}"]`)?.classList.add("sent-hl");
@@ -1059,23 +1071,6 @@ function renderFacts(t) {
         document.querySelector(`.sentence[data-sentence-index="${f.sentence}"]`)?.classList.remove("sent-hl");
       });
     }
-    const header = el("div", "reading-fact-head");
-    const source = el("span", "src");
-    source.append(el("span", "", `${f.source} · s${f.sentence}`));
-    if (f.source_ref) {
-      source.append(generationSourceControl(f.source_ref, "Open rule YAML"));
-    }
-    header.append(el("span", "type", f.type), source);
-    card.append(
-      header,
-      el("span", "reading-fact-fields", Object.entries(f.fields)
-        .filter(([k]) => k !== "polarity" || f.fields[k] !== true)
-        .map(([k, v]) => {
-          const val = f.exact_fields?.[k] ?? v;
-          return `${k}=${val && typeof val === "object" ? JSON.stringify(val) : val}`;
-        }).join("  ")),
-    );
-    appendElapsedTime(card, f);
     box.append(card);
   }
   for (const c of t.collisions) {
@@ -1102,7 +1097,8 @@ function renderGaps(t) {
 
 /* ---------- semantic field ---------- */
 
-function semanticFields(fields) {
+function semanticFields(fields, exactFields = null) {
+  if (window.RulekitFactView) return window.RulekitFactView.renderFieldsSummary(fields, exactFields);
   return Object.entries(fields || {})
     .filter(([k, v]) => !(k === "polarity" && v === true))
     .map(([k, v]) => `${k}=${v && typeof v === "object" ? JSON.stringify(v) : v}`)
@@ -1110,27 +1106,26 @@ function semanticFields(fields) {
 }
 
 function semanticFactCard(f, compact = false) {
+  if (window.RulekitFactView) {
+    return window.RulekitFactView.renderFactCard(f, {
+      compact,
+      indexLabel: f.id || null,
+      showSource: !compact,
+      extraClass: `sem-fact role-${f.role || "observed"} repr-${f.representation || "structured"}`,
+      onOpenSource: !compact ? (src) => navigateToEditorSource(src) : null,
+      onOpenBlueprint: !compact
+        ? (ruleId, sentIdx) => openRuleBlueprintInExplore({
+            ruleId,
+            sentenceIndex: sentIdx,
+            sentenceText: (state.trace?.sentences || []).find((s) => s.index === sentIdx)?.text || "",
+            status: "matched",
+          })
+        : null,
+    });
+  }
   const card = el("div", `sem-fact role-${f.role} repr-${f.representation}`);
   if (f.id) card.dataset.factId = f.id;
-  const head = el("div", "sem-fact-head");
-  head.append(
-    el("span", "sem-id mono", f.id || "—"),
-    el("span", "sem-type", f.type),
-    el("span", `sem-role role-${f.role}`, f.role),
-    el("span", `sem-repr repr-${f.representation}`, f.representation),
-  );
-  card.append(head);
-  card.append(el("div", "sem-fields mono", semanticFields(f.fields)));
-  if (!compact) {
-    const source = el("div", "sem-source");
-    source.append(
-      el("span", "", `${f.source} · sentence ${f.sentence}`),
-    );
-    if (f.source_ref) {
-      source.append(generationSourceControl(f.source_ref, "Open rule YAML"));
-    }
-    card.append(source);
-  }
+  card.append(el("span", "sem-type", f.type));
   return card;
 }
 
@@ -1239,7 +1234,7 @@ function linkProofEvidence(node, factId) {
 }
 
 function renderProof(t) {
-  const box = $("proof");
+  const box = $("proof-steps-panel") || $("proof");
   box.replaceChildren();
   const proof = t.semantic?.proof;
 
@@ -1268,20 +1263,23 @@ function renderProof(t) {
     if ((t.facts || []).length) {
       const card = el("section", "proof-summary-card");
       card.append(el("div", "pane-title", "Fact derivation summary"));
-      const list = el("ol", "proof-derivation-list");
-      t.facts.forEach((f, idx) => {
-        const li = el("li", "proof-derivation-item");
-        const head = el("div", "reading-fact-head");
-        head.append(
-          el("span", "mono", `P${idx + 1} · ${f.type}`),
-          el("span", "dim mono", `${f.source} · s${f.sentence}`),
-        );
-        const fields = Object.entries(f.fields || {})
-          .filter(([k]) => k !== "polarity" || f.fields[k] !== true)
-          .map(([k, v]) => `${k}=${f.exact_fields?.[k] || v}`).join("  ");
-        li.append(head, el("div", "mono", fields));
-        if (f.source_ref) li.append(generationSourceControl(f.source_ref, "Open rule YAML"));
-        list.append(li);
+      const list = el("div", "fv-stack");
+      const semFacts = t.semantic?.facts || t.facts;
+      semFacts.forEach((f, idx) => {
+        if (window.RulekitFactView) {
+          list.append(window.RulekitFactView.renderFactCard(f, {
+            indexLabel: `P${idx + 1}`,
+            onOpenSource: (src) => navigateToEditorSource(src),
+            onOpenBlueprint: (ruleId, sentIdx) => openRuleBlueprintInExplore({
+              ruleId,
+              sentenceIndex: sentIdx,
+              sentenceText: (t.sentences || []).find((s) => s.index === sentIdx)?.text || "",
+              status: "matched",
+            }),
+          }));
+        } else {
+          list.append(el("div", "fact", `P${idx + 1} · ${f.type}`));
+        }
       });
       card.append(list);
       box.append(card);
@@ -1624,15 +1622,128 @@ function renderField(t) {
   box.append(res);
 }
 
-const ANALYZE_VIEWS = new Set(["reading", "proof", "semantic", "field"]);
+const ANALYZE_VIEWS = new Set(["reading", "proof", "nearmiss", "perturb", "semantic", "field"]);
+
+function analyzeVisualCallbacks() {
+  return {
+    openSource: (source) => navigateToEditorSource(source),
+    openNearMiss: (sentenceIndex) => {
+      setView("nearmiss");
+      window.RulekitAnalyzeViews?.focusNearMissSentence?.(sentenceIndex);
+    },
+    openBlueprint: (opts) => openRuleBlueprintInExplore(opts),
+    openBlueprintDrawer: (opts) => openRuleBlueprintInExplore(opts),
+    exportSvg: (title, content, filename) => openExportModal(title, content, filename),
+    analyzeVariant: (text) => {
+      $("trace-input").value = text;
+      setView("reading");
+      runTrace();
+    },
+  };
+}
+
+function renderAnalyzeVisuals(t = state.trace) {
+  const views = window.RulekitAnalyzeViews;
+  if (!views) return;
+  const cb = analyzeVisualCallbacks();
+  const spanBox = $("reading-span-chart");
+  if (spanBox) views.renderSpanChart(spanBox, t, cb);
+  const dagBox = $("proof-dag-panel");
+  if (dagBox) views.renderProvenanceDag(dagBox, t, cb);
+  const nmBox = $("nearmiss");
+  if (nmBox && views.renderNearMiss) views.renderNearMiss(nmBox, t, cb);
+  const ptBox = $("perturb");
+  if (ptBox && views.renderWordSwap) views.renderWordSwap(ptBox, t, cb);
+}
+
+function setReadingMode(mode) {
+  const next = mode === "spans" ? "spans" : "decisions";
+  state.readingMode = next;
+  $("reading-mode-decisions")?.classList.toggle("on", next === "decisions");
+  $("reading-mode-decisions")?.setAttribute("aria-pressed", String(next === "decisions"));
+  $("reading-mode-spans")?.classList.toggle("on", next === "spans");
+  $("reading-mode-spans")?.setAttribute("aria-pressed", String(next === "spans"));
+  $("reading-decisions-cols")?.classList.toggle("hidden", next !== "decisions");
+  $("reading-span-chart")?.classList.toggle("hidden", next !== "spans");
+  if (next === "spans") renderAnalyzeVisuals(state.trace);
+}
+
+function setProofMode(mode) {
+  const next = mode === "dag" ? "dag" : "steps";
+  state.proofMode = next;
+  $("proof-mode-steps")?.classList.toggle("on", next === "steps");
+  $("proof-mode-steps")?.setAttribute("aria-pressed", String(next === "steps"));
+  $("proof-mode-dag")?.classList.toggle("on", next === "dag");
+  $("proof-mode-dag")?.setAttribute("aria-pressed", String(next === "dag"));
+  $("proof-steps-panel")?.classList.toggle("hidden", next !== "steps");
+  $("proof-dag-panel")?.classList.toggle("hidden", next !== "dag");
+  if (next === "dag") renderAnalyzeVisuals(state.trace);
+}
+
+function updateExploreBackButton() {
+  const btn = $("explore-back-analyze");
+  if (!btn) return;
+  const ret = state.returnToAnalyze;
+  if (!ret) {
+    btn.classList.add("hidden");
+    return;
+  }
+  const labelMap = {
+    reading: ret.readingMode === "spans" ? "Span Chart" : "Reading Trace",
+    proof: ret.proofMode === "dag" ? "Provenance DAG" : "Proof & Summary",
+    nearmiss: "Near-Miss",
+    perturb: "What-If Probe",
+    semantic: "Semantic Field",
+    field: "Deictic Field",
+  };
+  btn.textContent = `← Back to ${labelMap[ret.view] || "Analyze"}`;
+  btn.classList.remove("hidden");
+}
+
+function openRuleBlueprintInExplore(opts) {
+  state.returnToAnalyze = {
+    view: state.lastAnalyzeView || "reading",
+    readingMode: state.readingMode || "decisions",
+    proofMode: state.proofMode || "steps",
+  };
+  updateExploreBackButton();
+  setView("explore");
+  window.RulekitExplore?.openRuleBlueprint?.(opts.ruleId, {
+    askForm: opts.askForm || null,
+    liveContext: {
+      text: $("trace-input")?.value?.trim() || opts.sentenceText || "",
+      sentenceIndex: opts.sentenceIndex ?? 0,
+      sentenceText: opts.sentenceText || "",
+      status: opts.status || "matched",
+      precomputedSpecimen: opts.specimen || null,
+    },
+  });
+}
+
+function returnToAnalyzeFromExplore() {
+  const ret = state.returnToAnalyze;
+  state.returnToAnalyze = null;
+  updateExploreBackButton();
+  if (!ret) {
+    setView(state.lastAnalyzeView || "reading");
+    return;
+  }
+  setView(ret.view || "reading");
+  if (ret.view === "reading" && ret.readingMode) setReadingMode(ret.readingMode);
+  if (ret.view === "proof" && ret.proofMode) setProofMode(ret.proofMode);
+}
 
 function setView(which) {
-  for (const view of ["reading", "generate", "reviews", "explore", "semantic", "field", "proof"]) {
+  for (const view of ["reading", "generate", "reviews", "explore", "semantic", "field", "proof", "nearmiss", "perturb"]) {
     $(view)?.classList.toggle("hidden", which !== view);
     $(`view-${view}`)?.classList.toggle("on", which === view);
   }
   const isAnalyze = ANALYZE_VIEWS.has(which);
   if (isAnalyze) state.lastAnalyzeView = which;
+  if (which !== "explore") {
+    state.returnToAnalyze = null;
+    updateExploreBackButton();
+  }
   $("ws-analyze-btn")?.classList.toggle("on", isAnalyze);
   document.body.classList.toggle("generate-mode", which === "generate");
   document.body.classList.toggle("reviews-mode", which === "reviews");
@@ -1640,6 +1751,7 @@ function setView(which) {
   if (which === "explore") window.RulekitExplore?.activate();
   if (which === "reviews") loadReviews();
   if (which === "generate") loadGenerationPane();
+  if (which === "nearmiss" || which === "perturb") renderAnalyzeVisuals(state.trace);
 }
 
 function setGenerateTab(tab) {
@@ -3207,18 +3319,7 @@ function updateGenerationRuleState() {
 }
 
 function generationFactCard(fact, index) {
-  const card = el("div", "fact generation-fact");
-  const header = el("div", "generation-fact-header");
-  header.append(
-    el("span", "fact-index", `fact ${index + 1}`),
-    el("span", "type", fact.type),
-    el("span", "generation-fact-origin", fact.source),
-  );
-  card.append(
-    header,
-    el("code", "generation-fact-fields", JSON.stringify(fact.fields)),
-  );
-  appendElapsedTime(card, fact);
+  const extraNodes = [];
   if (fact.derivation) {
     const detail = el("details", "generation-fact-derivation");
     detail.append(el("summary", "", "How this fact was derived"));
@@ -3245,13 +3346,18 @@ function generationFactCard(fact, index) {
         ),
       );
     }
-    card.append(detail);
+    extraNodes.push(detail);
   }
-  if (fact.source_ref) {
-    const source = el("div", "generation-fact-source");
-    source.append(generationSourceControl(fact.source_ref));
-    card.append(source);
+  if (window.RulekitFactView) {
+    return window.RulekitFactView.renderFactCard(fact, {
+      indexLabel: `fact ${index + 1}`,
+      extraClass: "fact generation-fact",
+      onOpenSource: (src) => openGenerationSource(src),
+      extraNodes,
+    });
   }
+  const card = el("div", "fact generation-fact");
+  card.append(el("span", "type", fact.type), ...extraNodes);
   return card;
 }
 
@@ -4680,6 +4786,20 @@ $("view-explore").onclick = () => setView("explore");
 $("view-semantic").onclick = () => setView("semantic");
 $("view-field").onclick = () => setView("field");
 $("view-proof").onclick = () => setView("proof");
+if ($("view-nearmiss")) $("view-nearmiss").onclick = () => setView("nearmiss");
+if ($("view-perturb")) $("view-perturb").onclick = () => setView("perturb");
+if ($("reading-mode-decisions")) $("reading-mode-decisions").onclick = () => setReadingMode("decisions");
+if ($("reading-mode-spans")) $("reading-mode-spans").onclick = () => setReadingMode("spans");
+if ($("proof-mode-steps")) $("proof-mode-steps").onclick = () => setProofMode("steps");
+if ($("proof-mode-dag")) $("proof-mode-dag").onclick = () => setProofMode("dag");
+if ($("explore-back-analyze")) $("explore-back-analyze").onclick = returnToAnalyzeFromExplore;
+window.addEventListener("rulekit:themechange", () => {
+  if (state.trace) renderAnalyzeVisuals(state.trace);
+});
+window.RulekitCurrentTrace = () => ({
+  text: $("trace-input")?.value?.trim() || "",
+  trace: state.trace || null,
+});
 
 if ($("gen-tab-premise")) $("gen-tab-premise").onclick = () => setGenerateTab("premise");
 if ($("gen-tab-ask")) $("gen-tab-ask").onclick = () => setGenerateTab("ask");

@@ -70,10 +70,22 @@ from ..generation.review_workflow import (
     ReviewWorkflowConflict, UpdatedEvidenceBody, record_updated_evidence,
     retest_saved_review, saved_review,
 )
+from ..generation.analysis_diagnostics import (
+    build_provenance_dag,
+    diagnose_near_misses,
+    perturb_sentence,
+)
+from ..generation.representations import (
+    MatrixTable,
+    build_compatibility_matrix,
+    build_rule_blueprint,
+    build_sense_prism,
+    map_sentence_to_blueprint,
+)
 from ..harness.snapshot import diff as snapshot_diff
 from ..kernel.engine import solve
 from ..kernel.model import PATTERN, Unit, _jsonable
-from ..kernel.patterns import match_ask, subsumes
+from ..kernel.patterns import match_ask, subsumes, trace_pattern_positions
 from ..lint.checks import lint_checks
 from ..lint.overlap import lint_overlaps
 from .editor_inspect import EditorInspector, InspectHint
@@ -209,6 +221,37 @@ class ReviewResolutionBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     note: str = Field(min_length=1, max_length=4000)
+
+
+class BlueprintMapBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    rule_id: str = Field(min_length=1, max_length=256)
+    text: str = Field(min_length=1, max_length=4000)
+    sentence_index: int = Field(default=0, ge=0, le=200)
+    ask_form: str | None = Field(default=None, min_length=1, max_length=256)
+    reference_year: int | None = Field(default=None, ge=1, le=9999)
+
+
+class NearMissBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=1, max_length=4000)
+    sentence_index: int = Field(default=0, ge=0, le=200)
+    rule_id: str | None = Field(default=None, min_length=1, max_length=256)
+    ask_form: str | None = Field(default=None, min_length=1, max_length=256)
+    limit: int = Field(default=8, ge=1, le=25)
+    reference_year: int | None = Field(default=None, ge=1, le=9999)
+
+
+class PerturbBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=1, max_length=4000)
+    sentence_index: int = Field(default=0, ge=0, le=200)
+    unit_uid: int = Field(ge=0)
+    custom_words: list[str] = Field(default_factory=list, max_length=4)
+    reference_year: int | None = Field(default=None, ge=1, le=9999)
 
 
 class ServerState:
@@ -380,9 +423,36 @@ def _reading_review_targets(
     return targets
 
 
+def _serialize_token_units(match: Any) -> dict[str, dict[str, Any]]:
+    """Serialize trace-captured Match.token_units as path -> {uids, surface}."""
+    raw = getattr(match, "token_units", None) or {}
+    return {
+        ".".join(str(part) for part in path): {
+            "uids": [unit.uid for unit in units],
+            "surface": " ".join(unit.surface for unit in units),
+        }
+        for path, units in sorted(raw.items())
+    }
+
+
+def _serialize_slot_bindings(slots: dict[str, Any]) -> dict[str, str]:
+    return {
+        name: (
+            " ".join(unit.surface for unit in value)
+            if isinstance(value, tuple)
+            else value.surface
+        )
+        for name, value in sorted(slots.items())
+    }
+
+
 def _reading_machine_matches(
     results: list[Any],
     registry: Registry,
+    *,
+    reading: Any = None,
+    semantic_facts: list[dict[str, Any]] | None = None,
+    source_index: SourceIndex | None = None,
 ) -> list[dict[str, Any]]:
     """Exact ordinary premise matches for inspecting rule bindings and overlap."""
 
@@ -391,33 +461,64 @@ def _reading_machine_matches(
         for result in results
         if result.match.rule.generation != "safety"
     ]
-    return [
-        {
-            "rule_id": result.match.rule.id,
-            "bindings": {
-                name: (
-                    " ".join(unit.surface for unit in value)
-                    if isinstance(value, tuple)
-                    else value.surface
-                )
-                for name, value in sorted(result.match.slots.items())
-            },
-            "consumed": list(result.match.consumed),
-            "shadowed": any(
-                other is not result
-                and subsumes(other.match, result.match, registry)
-                for other in ordinary
-            ),
-        }
-        for result in sorted(
-            ordinary,
-            key=lambda item: (
-                item.match.rule.id,
-                item.match.consumed,
-                tuple(sorted(item.match.slots)),
-            ),
+    uid_to_idx = (
+        {unit.uid: index for index, unit in enumerate(reading.units)}
+        if reading is not None
+        else {}
+    )
+    sent_idx = reading.sentence_index if reading is not None else None
+    fact_list = semantic_facts or []
+
+    out: list[dict[str, Any]] = []
+    for result in sorted(
+        ordinary,
+        key=lambda item: (
+            item.match.rule.id,
+            item.match.consumed,
+            tuple(sorted(item.match.slots)),
+        ),
+    ):
+        shadowed_by = sorted({
+            other.match.rule.id
+            for other in ordinary
+            if other is not result and subsumes(other.match, result.match, registry)
+        })
+        rule_id = result.match.rule.id
+        consumed = list(result.match.consumed)
+        unit_indices = sorted(
+            uid_to_idx[uid] for uid in consumed if uid in uid_to_idx
         )
-    ]
+        emitted_fact_ids = (
+            [
+                fact["id"]
+                for fact in fact_list
+                if fact.get("source") == rule_id
+                and (sent_idx is None or fact.get("sentence") == sent_idx)
+            ]
+            if not shadowed_by
+            else []
+        )
+        entry: dict[str, Any] = {
+            "rule_id": rule_id,
+            "description": result.match.rule.description,
+            "bindings": _serialize_slot_bindings(result.match.slots),
+            "consumed": consumed,
+            "unit_indices": unit_indices,
+            "token_units": _serialize_token_units(result.match),
+            "shadowed": bool(shadowed_by),
+            "shadowed_by": shadowed_by,
+            "emitted_fact_ids": emitted_fact_ids,
+        }
+        narrowings = getattr(result.match, "sub_sense_narrowings", None)
+        if narrowings:
+            entry["sub_sense_narrowings"] = {
+                str(uid): list(senses) for uid, senses in sorted(narrowings.items())
+            }
+        source_ref = _identifier_source_json(source_index, rule_id)
+        if source_ref is not None:
+            entry["source_ref"] = source_ref
+        out.append(entry)
+    return out
 
 
 def _reading_safety_interceptions(
@@ -849,20 +950,32 @@ def trace_project(project: Project, body: TraceBody) -> dict[str, Any]:
     registry = project.registry
     source_index = project.source_index
     try:
-        result = solve(
-            body.text,
-            registry,
-            interpretation=body.interpretation,
-            reference_year=body.reference_year,
-        )
+        with trace_pattern_positions():
+            result = solve(
+                body.text,
+                registry,
+                interpretation=body.interpretation,
+                reference_year=body.reference_year,
+            )
+            ask = (
+                match_ask(result.question, registry, store=result.store)
+                if result.question
+                else None
+            )
     except Exception as exc:  # noqa: BLE001 — surface, don't 500
         return {
             "error": f"{type(exc).__name__}: {exc}",
             "traceback": traceback.format_exc()[-2000:],
         }
     readings = result.premises + ([result.question] if result.question else [])
-    ask = match_ask(result.question, registry, store=result.store) if result.question else None
-    return {
+    semantic_payload = _semantic_json(result, ask, source_index)
+    semantic_facts = semantic_payload.get("facts") or []
+    q_uid_to_idx = (
+        {unit.uid: index for index, unit in enumerate(result.question.units)}
+        if result.question is not None
+        else {}
+    )
+    payload: dict[str, Any] = {
         "error": None,
         "answer": {
             "kind": result.answer.kind,
@@ -873,6 +986,11 @@ def trace_project(project: Project, body: TraceBody) -> dict[str, Any]:
             "clarification": _clarification_json(result.answer.clarification),
             "assumptions": assumption_records(result.answer),
         },
+        "veto": (
+            {"guard": result.veto.guard, "reason": result.veto.reason}
+            if result.veto is not None
+            else None
+        ),
         "rounds": result.document.rounds if result.document else 1,
         "ask": (
             {
@@ -887,6 +1005,12 @@ def trace_project(project: Project, body: TraceBody) -> dict[str, Any]:
                     }
                     or None
                 ),
+                "bindings": _serialize_slot_bindings(ask[2].slots),
+                "consumed": list(ask[2].consumed),
+                "unit_indices": sorted(
+                    q_uid_to_idx[uid] for uid in ask[2].consumed if uid in q_uid_to_idx
+                ),
+                "token_units": _serialize_token_units(ask[2]),
                 "source_ref": (
                     form_source.to_json()
                     if (form_source := source_index.ask_forms.get((ask[0].id, ask[0].question_form)))
@@ -932,6 +1056,9 @@ def trace_project(project: Project, body: TraceBody) -> dict[str, Any]:
                             [],
                         ),
                         registry,
+                        reading=reading,
+                        semantic_facts=semantic_facts,
+                        source_index=source_index,
                     )
                 ),
                 "safety_interceptions": (
@@ -950,7 +1077,7 @@ def trace_project(project: Project, body: TraceBody) -> dict[str, Any]:
             for reading in readings
         ],
         "facts": [_fact_json(fact, source_index) for fact in result.store.facts],
-        "semantic": _semantic_json(result, ask, source_index),
+        "semantic": semantic_payload,
         "collisions": [
             {
                 "key": _jsonable(list(collision.key)),
@@ -983,6 +1110,8 @@ def trace_project(project: Project, body: TraceBody) -> dict[str, Any]:
             "field": _field_json(result),
         },
     }
+    payload["provenance_dag"] = build_provenance_dag(result, payload, source_index)
+    return payload
 
 
 def build_router(state: ServerState, *, background_reads: bool = False) -> APIRouter:
@@ -1085,6 +1214,42 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
     def trace(body: TraceBody):
         return trace_project(state.project, body)
 
+    @router.post("/analyze/near-miss")
+    def analyze_near_miss(body: NearMissBody):
+        try:
+            reports = diagnose_near_misses(
+                state.project,
+                body.text,
+                sentence_index=body.sentence_index,
+                rule_id=body.rule_id,
+                ask_form=body.ask_form,
+                limit=body.limit,
+                reference_year=body.reference_year,
+                explore_index=state.explore_index(),
+            )
+        except UnknownExplorationTarget as exc:
+            raise HTTPException(404, str(exc)) from exc
+        return {
+            "sentence_index": body.sentence_index,
+            "rule_id": body.rule_id,
+            "reports": reports,
+        }
+
+    @router.post("/analyze/perturb")
+    def analyze_perturb(body: PerturbBody):
+        try:
+            return perturb_sentence(
+                state.project,
+                body.text,
+                sentence_index=body.sentence_index,
+                unit_uid=body.unit_uid,
+                custom_words=body.custom_words,
+                reference_year=body.reference_year,
+                explore_index=state.explore_index(),
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
     @read_route("/explore/search", explore_reads)
     def explore_search(
         mode: ExploreMode, q: str = Query(default="", max_length=256),
@@ -1111,6 +1276,69 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
             return state.explore_index().rule(id)
         except UnknownExplorationTarget as exc:
             raise HTTPException(404, str(exc)) from exc
+
+    @read_route("/explore/blueprint", explore_reads)
+    def explore_blueprint(
+        id: str = Query(min_length=1, max_length=256),
+        ask_form: str | None = Query(default=None, max_length=256),
+        reference_year: int | None = Query(default=None, ge=1, le=9999),
+    ):
+        try:
+            return build_rule_blueprint(
+                state.project,
+                state.explore_index(),
+                id,
+                ask_form=ask_form,
+                reference_year=reference_year,
+            )
+        except UnknownExplorationTarget as exc:
+            raise HTTPException(404, str(exc)) from exc
+
+    @router.post("/explore/blueprint/map")
+    def explore_blueprint_map(body: BlueprintMapBody):
+        try:
+            return map_sentence_to_blueprint(
+                state.project,
+                state.explore_index(),
+                body.rule_id,
+                body.text,
+                sentence_index=body.sentence_index,
+                ask_form=body.ask_form,
+                reference_year=body.reference_year,
+            )
+        except UnknownExplorationTarget as exc:
+            raise HTTPException(404, str(exc)) from exc
+
+    @read_route("/explore/matrix", explore_reads)
+    def explore_matrix(
+        table: MatrixTable = "selectional_roles",
+        role: str | None = Query(default=None, max_length=64),
+        q: str = Query(default="", max_length=256),
+        limit: int = Query(default=24, ge=4, le=60),
+    ):
+        return build_compatibility_matrix(
+            state.project,
+            state.explore_index(),
+            table=table,
+            role=role,
+            query=q,
+            limit=limit,
+        )
+
+    @read_route("/explore/prism", explore_reads)
+    def explore_prism(
+        word: str = Query(min_length=1, max_length=256),
+        reference_year: int | None = Query(default=None, ge=1, le=9999),
+    ):
+        try:
+            return build_sense_prism(
+                state.project,
+                state.explore_index(),
+                word,
+                reference_year=reference_year,
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
 
     @read_route("/explore/graph", explore_reads)
     def explore_graph(

@@ -38,6 +38,17 @@ from ..generation.reviews import (
     ReviewDefect,
     ReviewRecord,
 )
+from ..generation.analysis_diagnostics import (
+    diagnose_near_misses,
+    perturb_sentence,
+)
+from ..generation.representations import (
+    MatrixTable,
+    build_compatibility_matrix,
+    build_rule_blueprint,
+    build_sense_prism,
+    map_sentence_to_blueprint,
+)
 from ..generation.rule_explorer import (
     ExploreMode,
     ExploreRoute,
@@ -509,6 +520,132 @@ def _explore_graph_handler(wb: GenerationWorkbench, body: _ExploreGraphInput) ->
     )
 
 
+class _ExploreBlueprintInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    rule_id: str = Field(min_length=1, max_length=256)
+    ask_form: str | None = Field(default=None, min_length=1, max_length=256)
+    text: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=4000,
+        description="Optional sentence or multi-sentence text to map onto the rule blueprint.",
+    )
+    sentence_index: int = Field(default=0, ge=0, le=200)
+    max_specimens: int = Field(default=3, ge=0, le=10)
+    reference_year: int | None = Field(default=None, ge=1, le=9999)
+
+
+class _ExploreMatrixInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    table: MatrixTable = "selectional_roles"
+    role: str | None = Field(default=None, max_length=64)
+    query: str = Field(default="", max_length=256)
+    limit: int = Field(default=24, ge=4, le=60)
+
+
+class _ExplorePrismInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    word: str = Field(min_length=1, max_length=256)
+    reference_year: int | None = Field(default=None, ge=1, le=9999)
+
+
+class _DiagnoseNearMissInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=1, max_length=4000)
+    sentence_index: int = Field(default=0, ge=0, le=200)
+    rule_id: str | None = Field(default=None, min_length=1, max_length=256)
+    ask_form: str | None = Field(default=None, min_length=1, max_length=256)
+    limit: int = Field(default=8, ge=1, le=25)
+    reference_year: int | None = Field(default=None, ge=1, le=9999)
+
+
+class _PerturbSentenceInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=1, max_length=4000)
+    sentence_index: int = Field(default=0, ge=0, le=200)
+    unit_uid: int = Field(ge=0)
+    custom_words: list[str] = Field(default_factory=list, max_length=4)
+    reference_year: int | None = Field(default=None, ge=1, le=9999)
+
+
+def _explore_blueprint_handler(wb: GenerationWorkbench, body: _ExploreBlueprintInput) -> dict[str, Any]:
+    idx = wb.explore_index()
+    bp = build_rule_blueprint(
+        wb.project,
+        idx,
+        body.rule_id,
+        ask_form=body.ask_form,
+        max_specimens=body.max_specimens,
+        reference_year=body.reference_year,
+    )
+    if body.text is not None:
+        bp["mapped_sentence"] = map_sentence_to_blueprint(
+            wb.project,
+            idx,
+            body.rule_id,
+            body.text,
+            sentence_index=body.sentence_index,
+            ask_form=body.ask_form,
+            reference_year=body.reference_year,
+        )
+    return bp
+
+
+def _explore_matrix_handler(wb: GenerationWorkbench, body: _ExploreMatrixInput) -> dict[str, Any]:
+    return build_compatibility_matrix(
+        wb.project,
+        wb.explore_index(),
+        table=body.table,
+        role=body.role,
+        query=body.query,
+        limit=body.limit,
+    )
+
+
+def _explore_prism_handler(wb: GenerationWorkbench, body: _ExplorePrismInput) -> dict[str, Any]:
+    return build_sense_prism(
+        wb.project,
+        wb.explore_index(),
+        body.word,
+        reference_year=body.reference_year,
+    )
+
+
+def _diagnose_near_miss_handler(wb: GenerationWorkbench, body: _DiagnoseNearMissInput) -> dict[str, Any]:
+    reports = diagnose_near_misses(
+        wb.project,
+        body.text,
+        sentence_index=body.sentence_index,
+        rule_id=body.rule_id,
+        ask_form=body.ask_form,
+        limit=body.limit,
+        reference_year=body.reference_year,
+        explore_index=wb.explore_index(),
+    )
+    return {
+        "sentence_index": body.sentence_index,
+        "rule_id": body.rule_id,
+        "reports": reports,
+    }
+
+
+def _perturb_sentence_handler(wb: GenerationWorkbench, body: _PerturbSentenceInput) -> dict[str, Any]:
+    return perturb_sentence(
+        wb.project,
+        body.text,
+        sentence_index=body.sentence_index,
+        unit_uid=body.unit_uid,
+        custom_words=body.custom_words,
+        reference_year=body.reference_year,
+        explore_index=wb.explore_index(),
+    )
+
+
 def _record_review_handler(wb: GenerationWorkbench, body: _RecordReviewInput) -> dict[str, Any]:
     if (body.candidate is None) == (body.review is None):
         raise ValueError("Provide exactly one of 'candidate' or 'review'.")
@@ -677,6 +814,65 @@ TOOLS: tuple[_ToolSpec, ...] = (
         input_model=ExploreUseInput,
         handler=lambda wb, b: wb.explore_index().check_use(b),
         read_only=True,
+    ),
+    _ToolSpec(
+        name="explore_rule_blueprint",
+        description=(
+            "Return a fused Rule Blueprint (formal Premise ⊢ Conclusion signature, ordered "
+            "railroad nodes/optional groups, cross-slot where: guard arcs, and replayed ✓/✗ "
+            "specimens). Optionally supply text + sentence_index to map a live sentence onto the slots."
+        ),
+        input_model=_ExploreBlueprintInput,
+        handler=_explore_blueprint_handler,
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="explore_matrix",
+        description=(
+            "Inspect a compiled selectional-role or compatibility matrix (selectional_roles, "
+            "measure_holder_compatibility, partitive_measure_compatibility, attribute_compatibility, "
+            "or adverb_verb_compatibility) with declared vs. inherited provenance and YAML source links."
+        ),
+        input_model=_ExploreMatrixInput,
+        handler=_explore_matrix_handler,
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="explore_sense_prism",
+        description=(
+            "Inspect a word's Lexical Sense Prism: surface morphology forms, base senses and "
+            "#sub_sense branches with disjoint_with walls, and disambiguating/matching rules."
+        ),
+        input_model=_ExplorePrismInput,
+        handler=_explore_prism_handler,
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="diagnose_near_miss",
+        description=(
+            "Counterfactual near-miss audit explaining why a specific rule (or the closest "
+            "auto-discovered rules) failed to match a sentence, checking slots and individual "
+            "where: predicates via the ordinary matcher without modifying state."
+        ),
+        input_model=_DiagnoseNearMissInput,
+        handler=_diagnose_near_miss_handler,
+        read_only=True,
+        idempotent=True,
+    ),
+    _ToolSpec(
+        name="perturb_sentence",
+        description=(
+            "Run pack-driven word-swap perturbations (category sibling, number/inflection flip, "
+            "antonym polarity flip, disjoint contrast, plus optional custom words) on one token "
+            "and compare matched rules and solver verdicts against the baseline."
+        ),
+        input_model=_PerturbSentenceInput,
+        handler=_perturb_sentence_handler,
+        read_only=True,
+        idempotent=True,
     ),
     _ToolSpec(
         name="generation_generate_candidate",

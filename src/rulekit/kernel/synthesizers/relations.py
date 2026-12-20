@@ -124,19 +124,19 @@ def _goal_relation_synth(
         )
         if value < 0:
             continue
-        out.append(
-            Goal(
-                provenance=Provenance(
-                    source="synth/goal-relation",
-                    sentence=relation.provenance.sentence,
-                ),
-                entity=relation.subject,
-                measure=standard.measure,
-                value=value,
-                verb=relation.verb,
-                target=standard.target,
-            )
+        derived = Goal(
+            provenance=Provenance(
+                source="synth/goal-relation",
+                sentence=relation.provenance.sentence,
+            ),
+            entity=relation.subject,
+            measure=standard.measure,
+            value=value,
+            verb=relation.verb,
+            target=standard.target,
         )
+        log.record_derivation(derived, (relation, standard), "synth/goal-relation")
+        out.append(derived)
     return out
 
 
@@ -744,16 +744,16 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
                 # not a holding the rest of the engine may safely fold.
                 if value < 0:
                     continue
-                out.append(
-                    Quantity(
-                        provenance=relation_provenance(rel, known),
-                        entity=rel.subject, entity_ref=rel.subject_ref, measure=measure, value=value, verb=rel.verb,
-                        **derived_fields(rel, reg),
-                        label=rel.subject_label or None,
-                        owner=rel.subject_owner or None,
-                        measure_qualifier=rel.measure_qualifier or None,
-                    )
+                derived = Quantity(
+                    provenance=relation_provenance(rel, known),
+                    entity=rel.subject, entity_ref=rel.subject_ref, measure=measure, value=value, verb=rel.verb,
+                    **derived_fields(rel, reg),
+                    label=rel.subject_label or None,
+                    owner=rel.subject_owner or None,
+                    measure_qualifier=rel.measure_qualifier or None,
                 )
+                log.record_derivation(derived, (rel, known), "synth/relation")
+                out.append(derived)
                 continue
         if rel.standard_span:
             # The inverse would turn an interval amount into a flat fact.
@@ -837,14 +837,14 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
                 if rel.measure_qualifier and (rel.subject, rel.measure) in already_split_bases
                 else rel.measure
             )
-            out.append(
-                Quantity(
-                    provenance=relation_provenance(rel, subtype_known),
-                    entity=rel.subject, entity_ref=rel.subject_ref, measure=derived_measure, value=value, verb=rel.verb,
-                    measure_qualifier=rel.measure_qualifier or None,
-                    owner=rel.subject_owner or None,
-                )
+            derived = Quantity(
+                provenance=relation_provenance(rel, subtype_known),
+                entity=rel.subject, entity_ref=rel.subject_ref, measure=derived_measure, value=value, verb=rel.verb,
+                measure_qualifier=rel.measure_qualifier or None,
+                owner=rel.subject_owner or None,
             )
+            log.record_derivation(derived, (rel, subtype_known), "synth/relation")
+            out.append(derived)
             continue
         if subtype_known is not None:
             # The standard-side quantity already exists.  Once the forward
@@ -927,13 +927,13 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
                 if rel.standard_qualifier and (rel.subject, rel.standard) in already_split_bases
                 else rel.standard
             )
-            out.append(
-                Quantity(
-                    provenance=relation_provenance(rel, subject_known),
-                    entity=rel.subject, entity_ref=rel.subject_ref, measure=derived_standard_measure, value=value, verb=rel.verb,
-                    measure_qualifier=rel.standard_qualifier or None,
-                )
+            derived = Quantity(
+                provenance=relation_provenance(rel, subject_known),
+                entity=rel.subject, entity_ref=rel.subject_ref, measure=derived_standard_measure, value=value, verb=rel.verb,
+                measure_qualifier=rel.standard_qualifier or None,
             )
+            log.record_derivation(derived, (rel, subject_known), "synth/relation")
+            out.append(derived)
             continue
         # INVERSE: the subject is known, the standard is not — solve
         # standard = (subject − offset) / factor ("If Zig wrote 60, and Zig
@@ -988,16 +988,16 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
                 )
                 if value < 0:
                     continue
-                out.append(
-                    Quantity(
-                        provenance=relation_provenance(rel, known, inverse=True),
-                        entity=rel.standard, entity_ref=rel.standard_ref, measure=measure, value=value, verb=rel.verb,
-                        **derived_fields(rel, reg, inverse=True),
-                        label=rel.standard_label or None,
-                        owner=rel.standard_owner or None,
-                        measure_qualifier=rel.measure_qualifier or None,
-                    )
+                derived = Quantity(
+                    provenance=relation_provenance(rel, known, inverse=True),
+                    entity=rel.standard, entity_ref=rel.standard_ref, measure=measure, value=value, verb=rel.verb,
+                    **derived_fields(rel, reg, inverse=True),
+                    label=rel.standard_label or None,
+                    owner=rel.standard_owner or None,
+                    measure_qualifier=rel.measure_qualifier or None,
                 )
+                log.record_derivation(derived, (rel, known), "synth/relation")
+                out.append(derived)
     return out
 
 

@@ -106,6 +106,18 @@ class ArithmeticLog:
     consumed_totality_source_keys: set[
         tuple[str, str, str, str | None, int | None]
     ] = field(default_factory=set)
+    # Tracing-only causal edges recorded when `journal` is active:
+    # (derived_fact, source_input_facts, source_label). Never read by runtime logic.
+    derivation_links: list[tuple[Any, tuple[Any, ...], str]] = field(
+        default_factory=list
+    )
+
+    def record_derivation(
+        self, derived: Any, inputs: tuple[Any, ...], source: str
+    ) -> None:
+        """Record fact-to-fact derivation provenance when tracing is active."""
+        if self.journal is not None and inputs:
+            self.derivation_links.append((derived, inputs, source))
 
     def uses_value(self, value: float, tol: float = 1e-9) -> bool:
         """Did any logged expression literally contain this value (as a
