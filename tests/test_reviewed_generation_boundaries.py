@@ -997,15 +997,14 @@ def test_conditional_standard_type_is_inspectable() -> None:
         "arithmetic/affine-item-relation-clause",
     ],
 )
+@pytest.mark.parametrize("seed", range(16))
 def test_review_corrected_rules_generate_only_matching_candidates(
-    rule_id: str,
+    rule_id: str, seed: int,
 ) -> None:
     project = load_project(Path("projects/curated"))
-
-    for seed in range(16):
-        candidate = generate_candidate(project, rule_id=rule_id, seed=seed)
-        assert candidate.target_status in {"matched", "shadowed"}
-        assert candidate.target_rule == rule_id
+    candidate = generate_candidate(project, rule_id=rule_id, seed=seed)
+    assert candidate.target_status in {"matched", "shadowed"}
+    assert candidate.target_rule == rule_id
 
 
 @pytest.mark.parametrize(

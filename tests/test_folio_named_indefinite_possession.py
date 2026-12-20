@@ -1,22 +1,20 @@
 """Reader 46: named indefinite possession atoms."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import Atom
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "logic/ground-named-has-indefinite"
 
 
 def _facts(text: str) -> list[Atom]:
     return [
         fact
-        for fact in solve(text, REGISTRY, tracing=False).store.by_kind(Atom)
+        for fact in solve(text, scratch_registry(), tracing=False).store.by_kind(Atom)
         if fact.provenance.source == SOURCE
     ]
 
@@ -31,7 +29,7 @@ def test_emits_the_complete_possession_property() -> None:
 def test_composes_with_the_exact_possession_ask() -> None:
     result = solve(
         "Orion has a velvet badge. Is it true that Orion has a velvet badge?",
-        REGISTRY,
+        scratch_registry(),
     )
     assert result.value == "yes"
 
@@ -39,7 +37,7 @@ def test_composes_with_the_exact_possession_ask() -> None:
 def test_composition_preserves_the_complete_property() -> None:
     result = solve(
         "Orion has a velvet badge. Is it true that Orion has a satin flower?",
-        REGISTRY,
+        scratch_registry(),
     )
     assert result.value == "undetermined"
 

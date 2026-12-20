@@ -1,22 +1,20 @@
 """Phase B reader 54: modal passive plus local positive coordination."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import Atom
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "logic/ground-modal-passive-local-it-positive"
 
 
 def _facts(text: str) -> list[Atom]:
     return [
         fact
-        for fact in solve(text, REGISTRY, tracing=False).store.by_kind(Atom)
+        for fact in solve(text, scratch_registry(), tracing=False).store.by_kind(Atom)
         if fact.provenance.source == SOURCE
     ]
 
@@ -33,7 +31,7 @@ def test_local_positive_property_composes() -> None:
     result = solve(
         "Rex can be spotted near the garden, and it is calm. "
         "Is it true that Rex is calm?",
-        REGISTRY,
+        scratch_registry(),
     )
     assert result.value == "yes"
 
@@ -42,7 +40,7 @@ def test_possibility_does_not_assert_actual_spotting() -> None:
     result = solve(
         "Rex can be spotted near the garden, and it is calm. "
         "Is it true that Rex is spotted near the garden?",
-        REGISTRY,
+        scratch_registry(),
     )
     assert result.value == "undetermined"
 

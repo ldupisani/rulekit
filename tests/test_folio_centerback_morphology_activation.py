@@ -1,22 +1,20 @@
 """Closed-compound role morphology activates existing copular universals."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import Quantified
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "logic/universal-copular-all-are"
 
 
 def _facts(text: str) -> list[Quantified]:
     return [
         f
-        for f in solve(text, REGISTRY, tracing=False).store.by_kind(Quantified)
+        for f in solve(text, scratch_registry(), tracing=False).store.by_kind(Quantified)
         if f.provenance.source == SOURCE
     ]
 

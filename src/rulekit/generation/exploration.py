@@ -7,6 +7,8 @@ matching, inference, and benchmarks never import them.
 
 from __future__ import annotations
 
+from .. import cache as disk_cache
+
 import json
 import random
 import uuid
@@ -336,6 +338,24 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
         if cached is not None:
             _PROBE_CACHE.move_to_end(cache_key)
             return cached
+    persist = getattr(project.registry, "_disk_revision", None)
+    rows = disk_cache.get("probes", cache_key) if persist else None
+    if rows is not None:
+        catalog = tuple(ProbePlacement(rule, slot, index, identity, tuple(forms))
+                        for rule, slot, index, identity, forms in rows)
+    else:
+        catalog = _build_probe_catalog(project, fixtures)
+        if persist:
+            disk_cache.put("probes", cache_key, [list(vars(entry).values()) for entry in catalog])
+    with _PROBE_CACHE_LOCK:
+        _PROBE_CACHE[cache_key] = catalog
+        _PROBE_CACHE.move_to_end(cache_key)
+        while len(_PROBE_CACHE) > _MAX_PROBE_CACHE_ENTRIES:
+            _PROBE_CACHE.popitem(last=False)
+    return catalog
+
+
+def _build_probe_catalog(project, fixtures):
     supported = {
         item.id for item in list_rule_availability(project) if item.supported
     }
@@ -1047,16 +1067,10 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
                 ProbePlacement(rule.id, token.slot, token_index, identity, surfaces)
                 for identity, surfaces in grouped.items()
             )
-    catalog = tuple(sorted(
+    return tuple(sorted(
         catalog_entries,
         key=lambda entry: (entry.rule_id, entry.slot, entry.token_index, entry.identity),
     ))
-    with _PROBE_CACHE_LOCK:
-        _PROBE_CACHE[cache_key] = catalog
-        _PROBE_CACHE.move_to_end(cache_key)
-        while len(_PROBE_CACHE) > _MAX_PROBE_CACHE_ENTRIES:
-            _PROBE_CACHE.popitem(last=False)
-    return catalog
 
 
 def _candidate_fillers(

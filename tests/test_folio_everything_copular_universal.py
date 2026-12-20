@@ -1,22 +1,20 @@
 """Reader 43: implicit-restrictor ``Everything P is Q`` universals."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import Quantified
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "logic/universal-everything-copular"
 
 
 def _facts(text: str) -> list[Quantified]:
     return [
         fact
-        for fact in solve(text, REGISTRY, tracing=False).store.by_kind(Quantified)
+        for fact in solve(text, scratch_registry(), tracing=False).store.by_kind(Quantified)
         if fact.provenance.source == SOURCE
     ]
 
@@ -32,7 +30,7 @@ def test_composes_with_existing_universal_instantiation() -> None:
     result = solve(
         "Everything near Harbor is quiet. Mia is near Harbor. "
         "Is it true that Mia is quiet?",
-        REGISTRY,
+        scratch_registry(),
     )
     assert result.value == "yes"
 
@@ -41,7 +39,7 @@ def test_composition_requires_the_restriction() -> None:
     result = solve(
         "Everything near Harbor is quiet. Mia is near Station. "
         "Is it true that Mia is quiet?",
-        REGISTRY,
+        scratch_registry(),
     )
     assert result.value == "undetermined"
 

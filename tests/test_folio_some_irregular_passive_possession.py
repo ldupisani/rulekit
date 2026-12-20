@@ -1,22 +1,20 @@
 """Reader 45: reduced-passive possessive existentials."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import Existential
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "logic/existential-some-irregular-passive-have"
 
 
 def _facts(text: str) -> list[Existential]:
     return [
         fact
-        for fact in solve(text, REGISTRY, tracing=False).store.by_kind(Existential)
+        for fact in solve(text, scratch_registry(), tracing=False).store.by_kind(Existential)
         if fact.provenance.source == SOURCE
     ]
 
@@ -32,7 +30,7 @@ def test_composes_with_the_exact_existential_ask() -> None:
     result = solve(
         "Some teachers made by Orion have a velvet badge. "
         "Is it true that some teachers made by Orion have a velvet badge?",
-        REGISTRY,
+        scratch_registry(),
     )
     assert result.value == "yes"
 
@@ -41,7 +39,7 @@ def test_composition_preserves_the_agent_restriction() -> None:
     result = solve(
         "Some teachers made by Orion have a velvet badge. "
         "Is it true that some teachers made by Lyra have a velvet badge?",
-        REGISTRY,
+        scratch_registry(),
     )
     assert result.value == "undetermined"
 

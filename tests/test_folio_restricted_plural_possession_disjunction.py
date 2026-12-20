@@ -1,22 +1,20 @@
 """Reader 44: restricted plural-generic possession disjunctions."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import Disjunction, QuantifiedDisjunction
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "logic/qdisj-bare-plural-appositive-have-either"
 
 
 def _facts(text: str) -> list[QuantifiedDisjunction]:
     return [
         fact
-        for fact in solve(text, REGISTRY, tracing=False).store.by_kind(
+        for fact in solve(text, scratch_registry(), tracing=False).store.by_kind(
             QuantifiedDisjunction
         )
         if fact.provenance.source == SOURCE
@@ -43,7 +41,7 @@ def test_composes_with_membership_by_disjunction_instantiation() -> None:
     result = solve(
         "Teachers near Harbor, evening staff have either a velvet badge or a satin flower. "
         "Mia is a teacher near Harbor evening staff.",
-        REGISTRY,
+        scratch_registry(),
     )
     assert [
         (fact.entity, fact.left, fact.right, fact.exclusive)
@@ -55,7 +53,7 @@ def test_composition_requires_the_exact_restriction() -> None:
     result = solve(
         "Teachers near Harbor, evening staff have either a velvet badge or a satin flower. "
         "Mia is a teacher near Station evening staff.",
-        REGISTRY,
+        scratch_registry(),
     )
     assert list(result.store.by_kind(Disjunction)) == []
 

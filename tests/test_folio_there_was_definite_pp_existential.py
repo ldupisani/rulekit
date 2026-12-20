@@ -1,21 +1,19 @@
 """Reader 37: ``There was a/an CLS PREPOSITION the DESCRIPTION``."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import Existential
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "logic/existential-there-was-indefinite-definite-pp"
 
 
 def _facts(text: str) -> list[Existential]:
     return [
-        fact for fact in solve(text, REGISTRY, tracing=False).store.by_kind(Existential)
+        fact for fact in solve(text, scratch_registry(), tracing=False).store.by_kind(Existential)
         if fact.provenance.source == SOURCE
     ]
 
@@ -31,7 +29,7 @@ def test_composes_with_the_existing_existential_ask() -> None:
     result = solve(
         "There was a dog on the smallest race track. "
         "Is it true that Some dogs are on the smallest race track?",
-        REGISTRY,
+        scratch_registry(),
     )
     assert result.value == "yes"
 
@@ -40,7 +38,7 @@ def test_changed_description_remains_undetermined() -> None:
     result = solve(
         "There was a dog on the smallest race track. "
         "Is it true that Some dogs are on the largest race track?",
-        REGISTRY,
+        scratch_registry(),
     )
     assert result.value == "undetermined"
 

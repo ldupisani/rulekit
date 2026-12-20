@@ -4,13 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.patterns import match_ask
 from rulekit.server.api import _clarification_json, _semantic_json
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 PLURAL_SOURCE = "ask/logic-existential-some-have"
 AMBIGUOUS_SOURCE = "ask/logic-ambiguous-indefinite-has"
 TEXT = (
@@ -22,12 +21,12 @@ TEXT = (
 def _matched(text: str, interpretation: str | None = None):
     result = solve(
         text,
-        REGISTRY,
+        scratch_registry(),
         tracing=False,
         interpretation=interpretation,
     )
     assert result.question is not None
-    return result, match_ask(result.question, REGISTRY)
+    return result, match_ask(result.question, scratch_registry())
 
 
 def test_plural_some_possession_is_an_explicit_existential() -> None:

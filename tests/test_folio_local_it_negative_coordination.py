@@ -1,22 +1,20 @@
 """Phase B reader 53: comma-bound local ``and it`` coordination."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import Atom
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "logic/ground-copular-local-it-negative"
 
 
 def _facts(text: str) -> list[Atom]:
     return [
         fact
-        for fact in solve(text, REGISTRY, tracing=False).store.by_kind(Atom)
+        for fact in solve(text, scratch_registry(), tracing=False).store.by_kind(Atom)
         if fact.provenance.source == SOURCE
     ]
 
@@ -35,7 +33,7 @@ def test_both_emitted_facts_compose_with_exact_questions() -> None:
     result = solve(
         "Nova is a mobile application, and it is not suitable for children. "
         "Is it true that Nova is suitable for children?",
-        REGISTRY,
+        scratch_registry(),
     )
     assert result.value == "no"
 

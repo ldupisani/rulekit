@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .. import cache as disk_cache
+
 import hashlib
 import random
 import re
@@ -1168,16 +1170,24 @@ def list_rule_availability(project: Project) -> list[RuleAvailability]:
         if cached is not None:
             _AVAILABILITY_CACHE.move_to_end(key)
             return list(cached)
-    availability = tuple(
-        RuleAvailability(
-            id=rule.id,
-            description=rule.description,
-            supported=not (blockers := _rule_blockers(rule, project.registry, fixtures)),
-            blockers=blockers,
-            generation=rule.generation,
+    persist = getattr(project.registry, "_disk_revision", None)
+    rows = disk_cache.get("availability", key) if persist else None
+    if rows is not None:
+        availability = tuple(RuleAvailability(i, desc, ok, tuple(why), mode)
+                             for i, desc, ok, why, mode in rows)
+    else:
+        availability = tuple(
+            RuleAvailability(
+                id=rule.id,
+                description=rule.description,
+                supported=not (blockers := _rule_blockers(rule, project.registry, fixtures)),
+                blockers=blockers,
+                generation=rule.generation,
+            )
+            for rule in project.registry.rules
         )
-        for rule in project.registry.rules
-    )
+        if persist:
+            disk_cache.put("availability", key, [list(vars(item).values()) for item in availability])
     with _CACHE_LOCK:
         _AVAILABILITY_CACHE[key] = availability
         _AVAILABILITY_CACHE.move_to_end(key)
@@ -1793,6 +1803,14 @@ def _allowed_fillers(
     }
 
     identity_domains: dict[str, set[str]] = {}
+    # Scope the index to this choice of branch, profile and locked arguments.
+    # Counts, order and RNG draws remain in the original realization domain.
+    partners: dict[tuple[str, bool, bool], set[str]] = {}
+
+    @lru_cache(maxsize=4096)
+    def attribute_allowed(attribute, noun, when_declared, routes):
+        return reg.attribute_applies_to(attribute, noun, when_declared=when_declared, routes=routes)
+
     verbal_object_frames: dict[tuple[str, str], tuple[tuple[str, str, bool], ...]] = {}
 
     holder_compatibility_memo = {}
@@ -1865,6 +1883,19 @@ def _allowed_fillers(
             }
             identity_domains[name] = identities
             return identities
+
+        def has_partner(word: str, slot: str, *, measure: bool, qualified: bool = False) -> bool:
+            key = slot, measure, qualified
+            if key not in partners:
+                if qualified:
+                    candidates = {f.qualifier for f in candidate_domain(tokens_by_slot[slot]) if f.qualifier}
+                else:
+                    candidates = possible_identities(slot)
+                partners[key] = {
+                    category for candidate in candidates
+                    for category in reg.partitive_categories(candidate, measure=not measure)
+                }
+            return not partners[key].isdisjoint(reg.partitive_categories(word, measure=measure))
 
         # Surface agreement must be feasible in every still-unfilled sibling
         # domain, not merely checked after an earlier random choice. Without
@@ -2151,7 +2182,7 @@ def _allowed_fillers(
             noun = known_identity(noun_name)
             attribute = known_identity(attribute_name)
             if token.slot == attribute_name and noun is not None:
-                if not reg.attribute_applies_to(
+                if not attribute_allowed(
                     filler.identity, noun, when_declared=when_declared, routes=routes
                 ):
                     return False
@@ -2160,13 +2191,13 @@ def _allowed_fillers(
                 and noun is None
                 and noun_name in active_slots
                 and not any(
-                    reg.attribute_applies_to(filler.identity, candidate, when_declared=when_declared, routes=routes)
+                    attribute_allowed(filler.identity, candidate, when_declared=when_declared, routes=routes)
                     for candidate in possible_identities(noun_name)
                 )
             ):
                 return False
             if token.slot == noun_name and attribute is not None:
-                if not reg.attribute_applies_to(
+                if not attribute_allowed(
                     attribute, filler.identity, when_declared=when_declared, routes=routes
                 ):
                     return False
@@ -2175,7 +2206,7 @@ def _allowed_fillers(
                 and attribute is None
                 and attribute_name in active_slots
                 and not any(
-                    reg.attribute_applies_to(candidate, filler.identity, when_declared=when_declared, routes=routes)
+                    attribute_allowed(candidate, filler.identity, when_declared=when_declared, routes=routes)
                     for candidate in possible_identities(attribute_name)
                 )
             ):
@@ -2194,10 +2225,7 @@ def _allowed_fillers(
                 token.slot == measure_name
                 and substance is None
                 and substance_name in active_slots
-                and not any(
-                    reg.partitive_applies_to(unit, candidate)
-                    for candidate in possible_identities(substance_name)
-                )
+                and not has_partner(unit, substance_name, measure=True)
             ):
                 return False
             if token.slot == substance_name and measure is not None:
@@ -2207,13 +2235,7 @@ def _allowed_fillers(
                 token.slot == substance_name
                 and measure is None
                 and measure_name in active_slots
-                and not any(
-                    reg.partitive_applies_to(candidate, filler.identity)
-                    for candidate in (
-                        {f.qualifier for f in candidate_domain(tokens_by_slot[measure_name]) if f.qualifier}
-                        if use_qualifier else possible_identities(measure_name)
-                    )
-                )
+                and not has_partner(filler.identity, measure_name, measure=False, qualified=use_qualifier)
             ):
                 return False
         for adverb_name, verb_name in adverb_verb_pairs:

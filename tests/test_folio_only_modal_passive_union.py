@@ -1,22 +1,20 @@
 """Phase B reader 55: restrictive-only modal-passive class union."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import QuantifiedDisjunction
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "logic/qdisj-only-modal-passive-union"
 
 
 def _facts(text: str) -> list[QuantifiedDisjunction]:
     return [
         fact
-        for fact in solve(text, REGISTRY, tracing=False).store.by_kind(QuantifiedDisjunction)
+        for fact in solve(text, scratch_registry(), tracing=False).store.by_kind(QuantifiedDisjunction)
         if fact.provenance.source == SOURCE
     ]
 
@@ -34,7 +32,7 @@ def test_union_alone_asserts_neither_branch() -> None:
     result = solve(
         "The only animals that can be spotted near the garden are cats and dogs. "
         "Rex is an animal can be spot near garden. Is it true that Rex is a cat?",
-        REGISTRY,
+        scratch_registry(),
     )
     assert result.value == "undetermined"
 

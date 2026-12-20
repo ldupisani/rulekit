@@ -1,22 +1,20 @@
 """Reader 47: positive same-name ground possession conditionals."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import PositiveGroundConditional
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "logic/positive-ground-possession-conditional"
 
 
 def _facts(text: str) -> list[PositiveGroundConditional]:
     return [
         fact
-        for fact in solve(text, REGISTRY, tracing=False).store.by_kind(
+        for fact in solve(text, scratch_registry(), tracing=False).store.by_kind(
             PositiveGroundConditional
         )
         if fact.provenance.source == SOURCE
@@ -44,7 +42,7 @@ def test_composes_with_reader_46s_exact_ground_atom() -> None:
     result = solve(
         "If Orion has a velvet badge, then Orion is a patient artist. "
         "Orion has a velvet badge. Is it true that Orion is a patient artist?",
-        REGISTRY,
+        scratch_registry(),
     )
     assert result.value == "yes"
 
@@ -53,7 +51,7 @@ def test_undecided_antecedent_fires_nothing() -> None:
     result = solve(
         "If Orion has a velvet badge, then Orion is a patient artist. "
         "Is it true that Orion is a patient artist?",
-        REGISTRY,
+        scratch_registry(),
     )
     assert result.value == "undetermined"
 
@@ -62,7 +60,7 @@ def test_changed_property_does_not_fire() -> None:
     result = solve(
         "If Orion has a velvet badge, then Orion is a patient artist. "
         "Orion has a satin flower. Is it true that Orion is a patient artist?",
-        REGISTRY,
+        scratch_registry(),
     )
     assert result.value == "undetermined"
 

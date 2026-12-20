@@ -78,7 +78,12 @@ implemented boundary is documented in `docs/semantic-projection.md`.
 
 ## Commands
 
+See the [validation workflow](docs/validation.md) for impact reports, background
+jobs, cache controls, and the evidence required for each change type.
+
 ```
+uv run python -m rulekit.validation plan                 # inspect working changes against HEAD
+uv run python -m rulekit.validation check --jobs 4       # choose gates for the current revision
 uv run pytest -q tests/test_generation_workbench.py -k aggregate            # focused example
 uv run pytest -n 4 --dist=worksteal                      # full synthetic gate (parallel)
 uv run pytest                                            # equivalent serial/debug path

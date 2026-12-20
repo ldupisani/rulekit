@@ -1,0 +1,95 @@
+# Faster validation during development
+
+Run these commands from the repository root in a locked development environment.
+The coordinator uses a local Git checkout and POSIX process groups. The ordinary
+pytest and RuleKit commands remain available.
+
+| Command after `uv run python -m rulekit.validation` | What it does |
+| --- | --- |
+| `quick tests/test_scoped_premise_reviews.py::test_reporting_budget_is_an_upper_bound` | Run the supplied pytest paths directly, bypassing the impact scan. Use this during editing. |
+| `plan --base HEAD` | Compare the working tree with a trusted commit. Show the proposed order and save the dependency report. |
+| `quick` | Run recommended test modules, with scope tests as the fallback. Feedback only. |
+| `check --jobs 4` | Choose gates by change type, as described below. |
+| `synthetic --jobs 4` | Curated lint, fresh-process curated determinism, changed premise generation and the entire synthetic suite. No DEV comparison. |
+| `full --base HEAD --jobs 4 --background` | Run the synthetic gates and both local GSM8K DEV comparisons, even for test changes. |
+| `status` | List recent runs, their base commits and whether their inputs are still current. |
+| `extended --rotation 2026-12-20` | Reproduce a scheduled synthetic sweep. The default rotation is the current date. |
+
+## Evidence and scope
+
+Choose a **trusted** base before editing. By default it is HEAD. For committed
+changes supply the earlier commit explicitly. DEV validation runs the base's
+Python code in a temporary directory. Capture a baseline before a change if the
+starting point itself contains relevant uncommitted edits. An exported commit
+cannot reconstruct those edits.
+
+- Changes confined to existing `tests/test_*.py` files run those modules and the
+  corpus wording check. Review the assertions themselves. Changes to shared
+  fixtures or approved inventories require the full synthetic checks.
+- A change confined to arithmetic rule generation fields and tests runs synthetic
+  validation. Compiled readers and asks must be unchanged after removing generation
+  metadata. A new or removed rule cannot qualify.
+- Shared code, vocabulary, mixed edits, reader changes, uncertain dependencies
+  and an empty diff default to broad validation with both DEV comparisons.
+  A missing training parquet blocks that gate. A green synthetic run alone
+  cannot stand in for it. Follow the [methodology](methodology.md) for additional
+  project lint, independent corpora and any other gates warranted by the change.
+
+The impact report combines both compiled registries, including template variants,
+category gates and exclusions, forms, shared fact types, consumers, declared
+premise–ask links, candidate competitors and prior observed matches. It is
+deliberately conservative. Trace observations include ask matches, guard vetoes
+and declines. A previous trace cannot predict every newly admitted reading.
+Ordering predictions **never remove cases** from a full synthetic run.
+Inspect `timings/summary.json` for failures outside the predicted selection.
+Replay earlier changes with `plan --base`, then compare predictions to a full
+run when exercising a deliberate mutation.
+
+Keep independent tests for different actors, objects, locations, periods and
+local populations, including missing links and contrary evidence. Repeated
+declarations may reuse an identical complete reading within one module.
+Source-removal controls always solve again against their own reduced registry.
+Generated surfaces still need [human inspection](methodology.md#verifying-clean-generation).
+Strict generation logs include the seeds and sentences for changed generative
+premises. Asks and non-generative readers need their own coverage evidence.
+
+## Run records and caches
+
+The coordinator serializes its runs in `.rulekit-cache/runs`. Each directory
+records the file manifest, base, revision, command, timings, exit status and
+logs. It checks inputs while waiting, during each subprocess and before issuing
+a pass. Editing a tracked or relevant untracked file supersedes a run. Start a
+new run after the edit. A queued background task carries the revision requested
+at submission. Exiting successfully from the queue command confirms submission
+only. Check the final **mode**, **base**, **revision** and **status**.
+Direct pytest and CLI invocations are independent of the coordinator.
+
+Worker JSONL files record node IDs, setup, call and teardown, observed rules,
+candidate seeds, attempts and finish times. Worker JSON files report cache hits
+and misses. Compare timings with the same workload, worker count and distribution,
+separating cold and warm runs. Keep these local records out of version control.
+
+The test and validation commands enable `.rulekit-cache/validation` by default.
+Override it with `RULEKIT_CACHE_DIR`. Use `RULEKIT_TEST_CACHE=0` for an independent
+uncached check. The loader validates typed documents and compiles the registry
+even after a cache hit. Cache files hold checksummed JSON. Use a trusted local
+directory. Only exact, complete DEV baselines may be reused. The candidate is
+always evaluated. Comparison checks training data, split, project fields, item
+IDs, counts and expectations before applying the regression gate. Keep the
+[DEV/TEST firewall](methodology.md#devtest-firewall) intact.
+
+Review any additions, removals and identity changes reported for
+[`tests/inventories`](../tests/inventories). Edit only the justified entries.
+Retain existing rule seeds on insertion and record `witness_seed(rule_id)` for
+new witnesses. No validation command rewrites approved inventories or reviews.
+
+## Independent longer checks
+
+The [weekly and manual workflow](../.github/workflows/extended-validation.yml)
+compares curated answers, evidence, availability and fixed generation probes in
+primed, warm and uncached processes. It runs optional-branch tests, a rotating
+seed per supported curated premise and every active optional combination through
+the ordinary generator. Descendants of omitted groups are inactive. Contradictory
+branch requests are counted separately. Failures are reported for review.
+Elapsed times are recorded for each stage. The workflow needs no benchmark data.
+It does not replace a required local gate.

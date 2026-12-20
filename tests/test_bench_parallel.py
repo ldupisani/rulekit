@@ -77,3 +77,10 @@ def test_worker_refuses_a_mismatched_pack_state():
 
 def test_worker_accepts_the_matching_pack_state(project_reg):
     _worker_init(str(PROJECT_DIR), project_reg.fingerprint)  # must not raise
+
+
+def test_real_worker_startup_failure_is_reported(project_reg):
+    from dataclasses import replace
+
+    with pytest.raises(RuntimeError, match="refusing to bench a mixed pack state"):
+        run_suite(ITEMS, replace(project_reg, fingerprint="other"), jobs=2, project_dir=PROJECT_DIR)

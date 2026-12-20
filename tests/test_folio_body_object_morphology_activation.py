@@ -1,22 +1,20 @@
 """Pack-local object morphology completes an existing ground event."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import Atom
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "logic/ground-verbal"
 
 
 def _facts(text: str) -> list[Atom]:
     return [
         f
-        for f in solve(text, REGISTRY, tracing=False).store.by_kind(Atom)
+        for f in solve(text, scratch_registry(), tracing=False).store.by_kind(Atom)
         if f.provenance.source == SOURCE
     ]
 

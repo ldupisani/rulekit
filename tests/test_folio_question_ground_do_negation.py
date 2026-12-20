@@ -1,22 +1,20 @@
 """Question-side twin for named do-support event denials."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.patterns import match_ask
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "ask/logic-ground-verbal-does-not"
 
 
 def _matched(text: str):
-    result = solve(text, REGISTRY, tracing=False)
+    result = solve(text, scratch_registry(), tracing=False)
     assert result.question is not None
-    return result, match_ask(result.question, REGISTRY)
+    return result, match_ask(result.question, scratch_registry())
 
 
 @pytest.mark.parametrize("surface", ["does not", "doesn't"])

@@ -1,22 +1,20 @@
 """A pack-local venue completes an existing modal-passive existential."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import Existential
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "logic/existential-some-modal-passive"
 
 
 def _facts(text: str) -> list[Existential]:
     return [
         f
-        for f in solve(text, REGISTRY, tracing=False).store.by_kind(Existential)
+        for f in solve(text, scratch_registry(), tracing=False).store.by_kind(Existential)
         if f.provenance.source == SOURCE
     ]
 

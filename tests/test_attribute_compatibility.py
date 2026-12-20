@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 
 import pytest
+
+from rulekit.validation import inventory
 from pydantic import ValidationError
 
 from rulekit.data.project import load_project
@@ -190,7 +192,7 @@ def test_curated_compatibility_domain_is_the_current_complete_domain() -> None:
         if "noun" in entry.senses and entry.plural is not None
     }
 
-    assert len(adjectives) == 382
+    inventory.check("adjectives", adjectives)
     assert adjectives >= {
         "equal", "living", "odd", "square", "rectangular", "separate", "cubic", "uncut",
         "early", "late", "long",
@@ -275,7 +277,7 @@ def test_curated_compatibility_domain_is_the_current_complete_domain() -> None:
     # Shared vocabulary includes the former alphabetic source dictionaries.
     # Count morphology and justified person/object/location roles expand this
     # domain; descriptor compatibility still follows declared category pairs.
-    assert len(plural_nouns) == 1107
+    inventory.check("plural-nouns", plural_nouns)
     assert registry.lexicon["break"].plural == "breaks"
     assert registry.lexicon["coupon"].plural == "coupons"
     assert "fraction" in plural_nouns
@@ -338,11 +340,7 @@ def test_curated_compatibility_domain_is_the_current_complete_domain() -> None:
     assert registry.attribute_applies_to("rectangular", "jug")
     # The counted confection also inherits the 24 edible-item modifiers.
     assert registry.attribute_applies_to("green", "gummy worm")
-    assert sum(
-        registry.attribute_applies_to(attribute, noun)
-        for attribute in adjectives
-        for noun in plural_nouns
-    ) == 15689
+    inventory.check("compatibility", inventory.compatibility(registry, adjectives, plural_nouns))
 
 
 def test_only_reviewed_descriptor_or_pp_rules_have_compatibility_premises() -> None:

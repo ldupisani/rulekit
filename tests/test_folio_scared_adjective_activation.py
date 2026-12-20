@@ -1,22 +1,20 @@
 """A pack-local adjective completes a negative restricted conditional."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import Conditional
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "logic/conditional-someone-restricted-is-then-they-are-not"
 
 
 def _facts(text: str) -> list[Conditional]:
     return [
         f
-        for f in solve(text, REGISTRY, tracing=False).store.by_kind(Conditional)
+        for f in solve(text, scratch_registry(), tracing=False).store.by_kind(Conditional)
         if f.provenance.source == SOURCE
     ]
 

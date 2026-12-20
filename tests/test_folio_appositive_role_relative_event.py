@@ -1,22 +1,20 @@
 """Phase B reader 52: appositive role identity with a relative event."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import Atom
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "logic/appositive-role-member-relative-event"
 
 
 def _facts(text: str) -> list[Atom]:
     return [
         fact
-        for fact in solve(text, REGISTRY, tracing=False).store.by_kind(Atom)
+        for fact in solve(text, scratch_registry(), tracing=False).store.by_kind(Atom)
         if fact.provenance.source == SOURCE
     ]
 

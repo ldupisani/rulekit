@@ -1,22 +1,20 @@
 """Reader 42: implicit-restrictor negative possession universals."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import Atom, Quantified
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "logic/universal-nothing-restricted-has"
 
 
 def _facts(text: str) -> list[Quantified]:
     return [
         fact
-        for fact in solve(text, REGISTRY, tracing=False).store.by_kind(Quantified)
+        for fact in solve(text, scratch_registry(), tracing=False).store.by_kind(Quantified)
         if fact.provenance.source == SOURCE
     ]
 
@@ -31,7 +29,7 @@ def test_emits_exact_negative_possession_universal() -> None:
 def test_composes_with_existing_universal_instantiation() -> None:
     result = solve(
         "Nothing near Harbor has a permit. Mia is near Harbor.",
-        REGISTRY,
+        scratch_registry(),
     )
     assert any(
         fact.entity == "mia" and fact.pred == "have permit" and fact.polarity is False
@@ -42,7 +40,7 @@ def test_composes_with_existing_universal_instantiation() -> None:
 def test_composition_requires_the_restriction() -> None:
     result = solve(
         "Nothing near Harbor has a permit. Mia is near Station.",
-        REGISTRY,
+        scratch_registry(),
     )
     assert not any(
         fact.entity == "mia" and fact.pred == "have permit" and fact.polarity is False

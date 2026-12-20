@@ -1,22 +1,20 @@
 """Phase B reader 59: PP-restricted singular negative verbal universals."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import Atom, Quantified
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "logic/universal-no-singular-pp-verbal"
 
 
 def _facts(text: str) -> list[Quantified]:
     return [
         fact
-        for fact in solve(text, REGISTRY, tracing=False).store.by_kind(Quantified)
+        for fact in solve(text, scratch_registry(), tracing=False).store.by_kind(Quantified)
         if fact.provenance.source == SOURCE
     ]
 
@@ -30,8 +28,8 @@ def test_emits_complete_pp_restricted_class_and_negative_event() -> None:
 
 def test_existing_instantiation_requires_the_qualified_class() -> None:
     text = "No dancer in Lakeside struggles with ribbons. "
-    qualified = solve(text + "Nia is a dancer in Lakeside.", REGISTRY)
-    unqualified = solve(text + "Nia is a dancer.", REGISTRY)
+    qualified = solve(text + "Nia is a dancer in Lakeside.", scratch_registry())
+    unqualified = solve(text + "Nia is a dancer.", scratch_registry())
     qualified_atoms = [
         (fact.entity, fact.pred, fact.polarity)
         for fact in qualified.store.by_kind(Atom)

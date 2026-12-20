@@ -1,22 +1,20 @@
 """Reader 48: plural-agreeing intransitive verbal existentials."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import Existential
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "logic/existential-some-intransitive"
 
 
 def _facts(text: str) -> list[Existential]:
     return [
         fact
-        for fact in solve(text, REGISTRY, tracing=False).store.by_kind(Existential)
+        for fact in solve(text, scratch_registry(), tracing=False).store.by_kind(Existential)
         if fact.provenance.source == SOURCE
     ]
 
@@ -31,7 +29,7 @@ def test_emits_exact_intransitive_existential() -> None:
 def test_exact_question_twin_composes() -> None:
     result = solve(
         "Some dogs swim. Is it true that some dogs swim?",
-        REGISTRY,
+        scratch_registry(),
     )
     assert result.value == "yes"
 
@@ -39,7 +37,7 @@ def test_exact_question_twin_composes() -> None:
 def test_changed_event_remains_undetermined() -> None:
     result = solve(
         "Some dogs swim. Is it true that some dogs run?",
-        REGISTRY,
+        scratch_registry(),
     )
     assert result.value == "undetermined"
 

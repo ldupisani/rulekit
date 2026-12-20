@@ -1,24 +1,22 @@
 """Buyer-backed semantic projection for ``A CLS was PRED`` questions."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.answer import AnswerProof
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import Atom
 from rulekit.kernel.patterns import match_ask
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "ask/logic-existential-indefinite-was"
 
 
 def _matched(text: str):
-    result = solve(text, REGISTRY, tracing=False)
+    result = solve(text, scratch_registry(), tracing=False)
     assert result.question is not None
-    return result, match_ask(result.question, REGISTRY)
+    return result, match_ask(result.question, scratch_registry())
 
 
 def test_named_witness_answers_the_indefinite_passive_query() -> None:

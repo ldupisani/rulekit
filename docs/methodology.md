@@ -59,7 +59,15 @@ Name test modules for the behavior they verify, such as
 Keep feature-specific generation checks with that behavior. The full curated
 [rule inventory](../tests/test_contextual_premise_generation.py) and
 [filler inventory](../tests/test_core_generation_vocabulary.py) each have a single
-test for their expected totals.
+test against an approved list of identities. Review the named additions and
+removals in [the inventories](../tests/inventories), including equal-size swaps.
+Preserve historical witnesses and independent semantic controls.
+
+The [validation workflow](validation.md) separates focused feedback from
+acceptance evidence. Use impact predictions to prioritize scope pairs and
+competing readers. Check predicted misses against the complete synthetic gate.
+Require current inputs and complete, comparable DEV item sets before relying
+on a regression result.
 
 To profile the full suite, run `uv run pytest -n 4 --dist=worksteal --durations=40`.
 Compare elapsed time using the same worker count and distribution. Each worker

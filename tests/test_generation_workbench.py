@@ -3,6 +3,8 @@
 from pathlib import Path
 
 import pytest
+
+from rulekit.validation import inventory
 from fastapi import HTTPException
 from pydantic import ValidationError
 
@@ -558,7 +560,7 @@ def test_boundary_mode_survives_retest_and_review_without_counting_coverage(
 def test_gsm8k_generation_fixtures_make_every_premise_rule_available() -> None:
     availability = list_rule_availability(load_project(Path("projects/gsm8k")))
 
-    assert len(availability) == 1277
+    inventory.check("gsm8k-seeds", {item.id for item in availability if item.supported})
     blocked = {
         rule.id: rule for rule in availability if not rule.supported
     }
@@ -750,30 +752,15 @@ def test_gsm8k_generation_fixtures_make_every_premise_rule_available() -> None:
         )
 
 
-def test_every_gsm8k_premise_rule_has_a_strict_round_trip() -> None:
+@pytest.mark.parametrize("rule_id", sorted(inventory.approved("gsm8k-seeds")))
+def test_every_gsm8k_premise_rule_has_a_strict_round_trip(rule_id) -> None:
     project = load_project(Path("projects/gsm8k"))
-    availability = list_rule_availability(project)
-
-    for index, rule in enumerate(
-        item for item in availability if item.supported
-    ):
-        try:
-            candidate = generate_candidate(
-                project,
-                rule_id=rule.id,
-                seed=1000 + index,
-            )
-        except GenerationError:
-            # Availability belongs to the rule, not its position in this
-            # list. Adding an alphabetically earlier rule must not make an
-            # established rule fail this gate solely by shifting its probe
-            # seed onto a deterministic dead end.
-            candidate = generate_candidate(
-                project,
-                rule_id=rule.id,
-                seed=0,
-            )
-        assert candidate.target_status in {"matched", "shadowed"}, rule.id
+    try:
+        candidate = generate_candidate(project, rule_id=rule_id, seed=inventory.witness_seed(rule_id))
+    except GenerationError:
+        # Retain the existing secondary probe for deterministic dead ends.
+        candidate = generate_candidate(project, rule_id=rule_id, seed=0)
+    assert candidate.target_status in {"matched", "shadowed"}, rule_id
 
 
 def test_flat_currency_discount_realizes_as_one_symbolic_count() -> None:

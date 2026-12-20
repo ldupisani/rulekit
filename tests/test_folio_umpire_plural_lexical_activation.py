@@ -1,20 +1,18 @@
 """Pack-local role morphology activates positive and negative universals."""
 
-from pathlib import Path
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import Quantified
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCES = {"logic/universal-copular-all-are", "logic/universal-no-are"}
 
 
 def _facts(text: str) -> list[Quantified]:
     return [
         fact
-        for fact in solve(text, REGISTRY, tracing=False).store.by_kind(Quantified)
+        for fact in solve(text, scratch_registry(), tracing=False).store.by_kind(Quantified)
         if fact.provenance.source in SOURCES
     ]
 

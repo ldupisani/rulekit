@@ -32,12 +32,12 @@ class BlastReport:
             lines.append(f"  polarity: {self.polarity:+d} (antonym: {self.antonym})")
         if self.gating_rules:
             lines.append(
-                f"  rules whose gates admit these words ({len(self.gating_rules)}):"
+                f"  rules referencing this hierarchy ({len(self.gating_rules)}):"
             )
             for r in self.gating_rules:
                 lines.append(f"    - {r}")
             lines.append(
-                "  ^ every one of these fires on member words — re-run the full"
+                "  ^ dependencies include exclusions and generation preferences. Re-run the full"
                 " suite diff after ANY membership change (a tag is global state)."
             )
         else:
@@ -62,9 +62,42 @@ def _rule_gates(rule: PatternRule | AskRule) -> list[str]:
     return gates
 
 
+def category_references(rule, categories):
+    """Explicit admission, exclusion, reference and generation edges.
+
+    Keep the narrower positive-gate iterator separate: a negative predicate
+    is a dependency, but does not license a noun in a matched slot.
+    """
+    def visit(value, field=None):
+        if isinstance(value, dict):
+            for key, child in value.items():
+                if key in {"description", "lit", "example", "slot", "id", "fields"}:
+                    continue
+                yield from visit(child, key if field not in {"slots", "qualifiers"} else field)
+        elif isinstance(value, (tuple, list)):
+            for child in value:
+                yield from visit(child, field)
+        elif isinstance(value, str) and value in categories:
+            if field and (field.endswith(("cat", "category", "categories")) or field in {
+                "slots", "qualifiers", "span_blocks", "blocks_skipped", "unit", "routes",
+                "generation_qualifier_cat", "type",
+            }):
+                yield value
+
+    return set(visit(rule.model_dump(exclude_none=True, exclude_defaults=True, warnings=False)))
+
+
 def blast_radius(reg: Registry, category: str) -> BlastReport:
     ancestors = reg.cat_ancestors(category)
     hierarchy = set(ancestors) | set(reg.cat_descendants(category))
+    # Included categories are dependency edges too, including transitive unions.
+    while True:
+        parents = {parent for parent, children in reg.category_includes.items()
+                   if hierarchy.intersection(children)}
+        extra = {a for parent in parents for a in reg.cat_ancestors(parent)} - hierarchy
+        if not extra:
+            break
+        hierarchy.update(extra)
     report = BlastReport(
         category=category,
         ancestors=ancestors,
@@ -75,7 +108,7 @@ def blast_radius(reg: Registry, category: str) -> BlastReport:
     # Any form can bring its rule into scope for these category changes.
     report.gating_rules = list(dict.fromkeys(
         rule.id for rule in (*reg.rules, *reg.ask_forms)
-        if hierarchy.intersection(_rule_gates(rule))
+        if hierarchy.intersection(category_references(rule, reg.category_parents))
     ))
     for concept, (gate, _forms) in sorted(reg.context_synonyms.items()):
         if gate in hierarchy:

@@ -14,7 +14,7 @@ from datetime import date
 from typing import Annotated, Literal
 import math
 
-from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, ValidationInfo, model_validator
 
 
 class StrictModel(BaseModel):
@@ -2035,7 +2035,7 @@ class RulesDoc(StrictModel):
     _expanded_ask_variants: list[AskRule] = PrivateAttr(default_factory=list)
 
     @model_validator(mode="after")
-    def _expand_variants(self):
+    def _expand_variants(self, info: ValidationInfo):
         from .rule_templates import expand_rule_template
 
         ids: set[str] = set()
@@ -2052,7 +2052,15 @@ class RulesDoc(StrictModel):
                 if variant.id in ids:
                     raise ValueError(f"rule id {variant.id!r} defined twice")
                 try:
-                    raw, _ = expand_rule_template(self.templates[variant.template], variant)
+                    # The loader can reuse expansion for this exact YAML document.
+                    # Always run the typed validators, including on cache hits.
+                    expansions = (info.context or {}).get("expanded_rules")
+                    if expansions is not None and variant.id in expansions:
+                        raw = expansions[variant.id]
+                    else:
+                        raw, _ = expand_rule_template(self.templates[variant.template], variant)
+                        if expansions is not None:
+                            expansions[variant.id] = raw
                     expanded.append(model.model_validate(raw))
                 except ValueError as error:
                     raise ValueError(

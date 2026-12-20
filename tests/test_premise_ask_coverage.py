@@ -1,5 +1,6 @@
 """Exercise declared questions through the real curated reader and selector."""
 from dataclasses import replace
+from functools import lru_cache
 from pathlib import Path
 
 import pytest
@@ -58,9 +59,19 @@ def _same_value(actual, expected):
     return actual == expected
 
 
-@pytest.mark.parametrize("rule,target,text,expected", list(_examples()))
-def test_declared_answer(project, rule, target, text, expected):
-    result = solve(text, project.registry)
+@pytest.fixture(scope="module")
+def full_reading(project):
+    # A read-only solve may support several independent assertions. Never
+    # share this cache with a control that removes one of the readers.
+    @lru_cache(maxsize=64)
+    def read(text):
+        return solve(text, project.registry)
+    return read
+
+
+@pytest.mark.parametrize("rule,target,text,expected", sorted(_examples(), key=lambda p: p.values[2]))
+def test_declared_answer(project, full_reading, rule, target, text, expected):
+    result = full_reading(text)
     note = (text, result.answer.reason)
     if expected is None:
         assert not result.answer.committed, note

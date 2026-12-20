@@ -1,0 +1,37 @@
+name: Extended synthetic validation
+
+on:
+  schedule:
+    - cron: "17 3 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: extended-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  extended:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --locked --all-extras --dev
+      - name: Compare caches, run optional branches and rotate synthetic witnesses
+        run: uv run python -m rulekit.validation extended
+      - name: Retain timings and synthetic failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-validation
+          path: |
+            .rulekit-cache/runs/*/status.json
+            .rulekit-cache/runs/*/timings/summary.json
+            .rulekit-cache/runs/*/*.log
+          include-hidden-files: true
+          retention-days: 14

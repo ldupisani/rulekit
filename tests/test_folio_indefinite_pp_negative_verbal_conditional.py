@@ -1,22 +1,20 @@
 """Phase B reader 60: restricted indefinite negative-verbal conditionals."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import Atom, Conditional
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "logic/conditional-indefinite-pp-is-then-they-do-not-verbal"
 
 
 def _facts(text: str) -> list[Conditional]:
     return [
         fact
-        for fact in solve(text, REGISTRY, tracing=False).store.by_kind(Conditional)
+        for fact in solve(text, scratch_registry(), tracing=False).store.by_kind(Conditional)
         if fact.provenance.source == SOURCE
     ]
 
@@ -32,8 +30,8 @@ def test_emits_qualified_class_property_and_negative_event() -> None:
 
 def test_existing_instantiation_requires_both_antecedents() -> None:
     rule = "If a ranger in Lakeside is patient, then they do not eat berries. "
-    complete = solve(rule + "Ari is a ranger in Lakeside. Ari is patient.", REGISTRY)
-    missing = solve(rule + "Ari is a ranger in Lakeside.", REGISTRY)
+    complete = solve(rule + "Ari is a ranger in Lakeside. Ari is patient.", scratch_registry())
+    missing = solve(rule + "Ari is a ranger in Lakeside.", scratch_registry())
     complete_atoms = [
         (fact.entity, fact.pred, fact.polarity)
         for fact in complete.store.by_kind(Atom)

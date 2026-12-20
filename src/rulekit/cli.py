@@ -8,7 +8,7 @@ import os
 import sys
 from pathlib import Path
 
-from .data.project import load_project
+from .data.project import load_project, load_project_doc
 from .harness.bench import run_suite, write_snapshot
 from .harness.snapshot import diff as snapshot_diff, load_snapshot
 from .kernel.engine import diagnose as run_diagnose, solve
@@ -359,16 +359,20 @@ def cmd_stats(args) -> int:
 
 
 def cmd_lint(args) -> int:
+    return lint_project(_registry(args)[0], category=args.category, verbose=args.verbose)
+
+
+def lint_project(_project, *, category=None, verbose=False) -> int:
     from .lint.blast_radius import blast_radius
     from .lint.checks import lint_checks
     from .lint.overlap import lint_overlaps
 
-    _project, reg = _registry(args)
-    if args.category:
-        if args.category not in reg.category_parents:
-            print(f"unknown category {args.category!r}", file=sys.stderr)
+    reg = _project.registry
+    if category:
+        if category not in reg.category_parents:
+            print(f"unknown category {category!r}", file=sys.stderr)
             return 2
-        print(blast_radius(reg, args.category).summary())
+        print(blast_radius(reg, category).summary())
         return 0
     findings = lint_overlaps(reg) + lint_checks(reg)
     if (_project.root / "ask-coverage.yaml").is_file():
@@ -382,7 +386,7 @@ def cmd_lint(args) -> int:
             findings.append(Finding("error", "ask-coverage", str(exc)))
     errors = 0
     for f in findings:
-        if f.level == "info" and not args.verbose:
+        if f.level == "info" and not verbose:
             continue
         print(f)
         errors += f.level == "error"
@@ -411,9 +415,10 @@ def cmd_mcp(args) -> int:
 
 
 def cmd_diff(args) -> int:
-    project, _reg = _registry(args)
-    before = load_snapshot(project.snapshots_dir / args.before)
-    after = load_snapshot(project.snapshots_dir / args.after)
+    root = Path(args.project).resolve()
+    load_project_doc(root)
+    before = load_snapshot(root / "snapshots" / args.before)
+    after = load_snapshot(root / "snapshots" / args.after)
     d = snapshot_diff(before, after)
     print(d.summary())
     return 0 if d.ship else 1

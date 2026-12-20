@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import multiprocessing
+from queue import Empty
 import re
 import time
 from collections import Counter
@@ -415,6 +416,17 @@ def _worker_init(project_dir: str, expected_fingerprint: str) -> None:
     _WORKER_REG = reg
 
 
+def _start_worker(project_dir, fingerprint, ready):
+    # Pool respawns a worker whose initializer raises. Send one definitive
+    # response instead, before the parent submits any work.
+    try:
+        _worker_init(project_dir, fingerprint)
+    except Exception as exc:
+        ready.put(f"{type(exc).__name__}: {exc}")
+    else:
+        ready.put(None)
+
+
 def _run_one(arg: tuple[int, dict]) -> ItemResult:
     index, item = arg
     assert _WORKER_REG is not None, "worker used before _worker_init"
@@ -441,12 +453,24 @@ def run_suite(
     started = time.monotonic()
     if jobs > 1 and project_dir is not None and len(items) > 1:
         ctx = multiprocessing.get_context("spawn")
-        with ctx.Pool(
-            processes=jobs,
-            initializer=_worker_init,
-            initargs=(str(project_dir), reg.fingerprint),
-        ) as pool:
-            results = pool.map(_run_one, list(enumerate(items)), chunksize=32)
+        ready = ctx.Queue()
+        try:
+            with ctx.Pool(
+                processes=jobs,
+                initializer=_start_worker,
+                initargs=(str(project_dir), reg.fingerprint, ready),
+            ) as pool:
+                deadline = time.monotonic() + 120
+                for _ in range(jobs):
+                    try:
+                        error = ready.get(timeout=max(0, deadline - time.monotonic()))
+                    except Empty as exc:
+                        raise RuntimeError("Timed out starting benchmark workers") from exc
+                    if error:
+                        raise RuntimeError(f"Benchmark worker failed to start: {error}")
+                results = pool.map(_run_one, list(enumerate(items)), chunksize=32)
+        finally:
+            ready.close()
     else:
         results = [_solve_item(i, item, reg) for i, item in enumerate(items)]
     return BenchReport(results, fingerprint=reg.fingerprint, elapsed=time.monotonic() - started)

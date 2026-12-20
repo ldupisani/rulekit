@@ -2,25 +2,22 @@
 
 from pathlib import Path
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.patterns import match_ask
 from rulekit.server.api import _semantic_json
-
-
-REGISTRY = load_project(Path("projects/scratch")).registry
 
 
 def test_semantic_projection_cross_links_witness_evidence() -> None:
     result = solve(
         "Nadia is an otter. Every otter is an animal. Nadia has a badge. "
         "Is it true that Some animal has a badge?",
-        REGISTRY,
+        scratch_registry(),
         tracing=False,
     )
     assert result.answer.value == "yes"
     assert result.question is not None
-    ask = match_ask(result.question, REGISTRY)
+    ask = match_ask(result.question, scratch_registry())
     assert ask is not None
 
     semantic = _semantic_json(result, ask)

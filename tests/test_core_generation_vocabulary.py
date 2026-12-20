@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from rulekit.validation import inventory
+
 from rulekit.data.project import load_project
 from rulekit.data.registry import compile_registry
 from rulekit.data.schemas import CategoriesDoc
@@ -105,7 +107,8 @@ def test_new_location_and_colour_compatibility_is_explicit(registry) -> None:
 def test_new_core_words_are_reachable_generator_fillers(curated_fillers) -> None:
     identities = set(curated_fillers)
 
-    assert len(identities) == 2744
+    registry = load_project(Path("projects/curated")).registry
+    inventory.check("fillers", identities, registry)
     # The inflections remain available under their canonical verbs.
     assert {"break", "halve", "check"} <= identities
     assert not {"broke", "breaks", "halves"} & identities

@@ -1,15 +1,13 @@
 """Phase B reader 57: restricted someone-generic copular conditionals."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import Conditional
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCES = {
     "logic/conditional-someone-restricted-is-then-they-are",
     "logic/conditional-someone-restricted-is-then-they-are-not",
@@ -19,7 +17,7 @@ SOURCES = {
 def _facts(text: str) -> list[Conditional]:
     return [
         fact
-        for fact in solve(text, REGISTRY, tracing=False).store.by_kind(Conditional)
+        for fact in solve(text, scratch_registry(), tracing=False).store.by_kind(Conditional)
         if fact.provenance.source in SOURCES
     ]
 
@@ -42,7 +40,7 @@ def test_existing_two_antecedent_instantiation_path_applies() -> None:
     result = solve(
         "If someone in Riverton is patient, then they are welcome. "
         "Ari is in Riverton. Ari is patient. Is it true that Ari is welcome?",
-        REGISTRY,
+        scratch_registry(),
     )
     assert result.value == "yes"
 

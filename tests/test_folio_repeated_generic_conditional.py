@@ -1,22 +1,20 @@
 """Phase B reader 61: repeated-generic copular conditionals."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import Atom, Conditional
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "logic/conditional-indefinite-is-repeated-definite-is"
 
 
 def _facts(text: str) -> list[Conditional]:
     return [
         fact
-        for fact in solve(text, REGISTRY, tracing=False).store.by_kind(Conditional)
+        for fact in solve(text, scratch_registry(), tracing=False).store.by_kind(Conditional)
         if fact.provenance.source == SOURCE
     ]
 
@@ -30,8 +28,8 @@ def test_emits_only_after_exact_generic_phrase_repetition() -> None:
 
 def test_existing_instantiation_requires_class_and_property() -> None:
     rule = "If a ranger is patient, the ranger is calm. "
-    complete = solve(rule + "Ari is a ranger. Ari is patient.", REGISTRY)
-    missing = solve(rule + "Ari is a ranger.", REGISTRY)
+    complete = solve(rule + "Ari is a ranger. Ari is patient.", scratch_registry())
+    missing = solve(rule + "Ari is a ranger.", scratch_registry())
     complete_atoms = [
         (fact.entity, fact.pred, fact.polarity)
         for fact in complete.store.by_kind(Atom)

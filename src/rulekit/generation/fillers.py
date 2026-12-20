@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .. import cache as disk_cache
+
 import hashlib
 import random
 import re
@@ -541,7 +543,15 @@ def _cache_filler_domain(build):
             if key in _FILLER_CACHE:
                 _FILLER_CACHE.move_to_end(key)
                 return _FILLER_CACHE[key]
-        result = build(reg, **kwargs)
+        revision = getattr(reg, "_disk_revision", None)
+        disk_key = (revision, build.__name__, key[-1])
+        rows = disk_cache.get("domains", disk_key) if revision else None
+        if rows is None:
+            result = build(reg, **kwargs)
+            if revision:
+                disk_cache.put("domains", disk_key, [list(vars(f).values()) for f in result])
+        else:
+            result = [_Filler(*row) for row in rows]
         with _CACHE_LOCK:
             _FILLER_CACHE[key] = result
             _FILLER_CACHE.move_to_end(key)

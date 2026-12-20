@@ -1,22 +1,20 @@
 """Phase B reader 58: relative-class negative possession universals."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import Atom, Quantified
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "logic/universal-no-relative-named-verbal-have"
 
 
 def _facts(text: str) -> list[Quantified]:
     return [
         fact
-        for fact in solve(text, REGISTRY, tracing=False).store.by_kind(Quantified)
+        for fact in solve(text, scratch_registry(), tracing=False).store.by_kind(Quantified)
         if fact.provenance.source == SOURCE
     ]
 
@@ -29,7 +27,7 @@ def test_emits_complete_relative_class_and_negative_possession() -> None:
 
 
 def test_reader_does_not_assert_a_negative_ground_fact() -> None:
-    result = solve("No facts that Mira knows have proven to be inaccurate.", REGISTRY)
+    result = solve("No facts that Mira knows have proven to be inaccurate.", scratch_registry())
     assert [fact for fact in result.store.by_kind(Atom) if not fact.polarity] == []
 
 

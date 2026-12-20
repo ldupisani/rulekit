@@ -7,7 +7,8 @@ from pathlib import Path
 
 from ruamel.yaml import YAML
 
-from .packs import LoadedPack, load_packs
+from .. import cache
+from .packs import LoadedPack, load_pack, load_packs
 from .registry import Registry, compile_registry
 from .schemas import ProjectDoc
 from .sources import SourceIndex, merge_pack_sources
@@ -106,16 +107,48 @@ def _resolve_pack_path(name: str, project_root: Path) -> Path:
     raise FileNotFoundError(f"pack {name!r} not found from {project_root}")
 
 
-def load_project(root: Path | str) -> Project:
-    root = Path(root).resolve()
+def load_project_doc(root: Path) -> ProjectDoc:
+    """Validate the manifest without compiling its rule packs."""
     with (root / "project.yaml").open() as fh:
-        doc = ProjectDoc.model_validate(_yaml.load(fh))
+        return ProjectDoc.model_validate(_yaml.load(fh))
+
+
+class ValidationSession:
+    """Share only read-only packs within one fixed validation run."""
+
+    def __init__(self):
+        self.packs = {}
+        self.registries = {}
+
+    def _load(self, path):
+        if path not in self.packs:
+            self.packs[path] = load_pack(path)
+        return self.packs[path]
+
+    def project(self, root):
+        return load_project(root, session=self)
+
+
+def load_project(root: Path | str, *, session: ValidationSession | None = None) -> Project:
+    root = Path(root).resolve()
+    doc = load_project_doc(root)
     pack_paths = [_resolve_pack_path(name, root) for name in doc.packs]
-    packs = load_packs(pack_paths)
+    packs = load_packs(pack_paths, loader=session._load if session else None)
+    key = tuple(pack.root for pack in packs)
+    if session and key in session.registries:
+        registry = session.registries[key]
+    else:
+        registry = compile_registry(packs)
+        if session:
+            session.registries[key] = registry
+        if cache.enabled():
+            # Only disk-loaded registries have this attribute. In-memory
+            # counterfactuals made with dataclasses.replace never inherit it.
+            registry.__dict__["_disk_revision"] = registry.fingerprint
     return Project(
         root=root,
         doc=doc,
         packs=packs,
-        registry=compile_registry(packs),
+        registry=registry,
         source_index=merge_pack_sources(packs),
     )

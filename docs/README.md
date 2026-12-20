@@ -15,6 +15,7 @@ Development history and abandoned plans are available through Git history.
 | [Architecture](architecture.md) | Runtime stages, ownership boundaries, representations, and extension points |
 | [Design constraints and failure modes](negative-results.md) | Why identity, scope, accounting, conservative resolution, and independent evaluation matter |
 | [Testing methodology](methodology.md) | Synthetic evidence, regression gates, corpus selection, and the DEV/TEST firewall |
+| [Validation workflow](validation.md) | Focused feedback, revision-bound gates, timing reports, caches and scheduled checks |
 | [Generation example audit](generation-example-audit.md) | Evidence for generation preferences, reader boundaries and examples needing context |
 | [Corpus reference](corpora.md) | Corpus purpose, typed gold, split policies, and the distinction between coverage and independent evidence |
 

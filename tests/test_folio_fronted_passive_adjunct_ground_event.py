@@ -1,22 +1,20 @@
 """Phase B reader 51: fronted predicative adjunct plus a ground event."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import Atom
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "logic/ground-verbal-after-being-adjective"
 
 
 def _facts(text: str) -> list[Atom]:
     return [
         fact
-        for fact in solve(text, REGISTRY, tracing=False).store.by_kind(Atom)
+        for fact in solve(text, scratch_registry(), tracing=False).store.by_kind(Atom)
         if fact.provenance.source == SOURCE
     ]
 
@@ -31,7 +29,7 @@ def test_emits_only_the_complete_main_event() -> None:
 def test_does_not_mint_an_independent_adjunct_property() -> None:
     result = solve(
         "After being injured, Ada retired in 2018. Is it true that Ada is injured?",
-        REGISTRY,
+        scratch_registry(),
     )
     assert result.value == "undetermined"
 

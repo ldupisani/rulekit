@@ -16,6 +16,8 @@ from rulekit.harness.firewall import BenchItem
 
 REPO = Path(__file__).resolve().parent.parent
 _CACHE_ENABLED = os.environ.get("RULEKIT_TEST_CACHE", "1") != "0"
+if _CACHE_ENABLED:
+    os.environ.setdefault("RULEKIT_CACHE_DIR", str(REPO / ".rulekit-cache" / "validation"))
 
 _load_pack = packs_module.load_pack
 _compile_registry = registry_module.compile_registry
@@ -65,8 +67,10 @@ def _repo_project(root: str) -> Project:
     return _load_project(Path(root))
 
 
-def _cached_load_project(root: Path | str) -> Project:
+def _cached_load_project(root: Path | str, *, session=None) -> Project:
     """Share repository projects; keep writable temporary projects fresh."""
+    if session is not None:
+        return _load_project(root, session=session)
     resolved = Path(root).resolve()
     if _CACHE_ENABLED and resolved in _PROJECT_ROOTS:
         return _repo_project(str(resolved))

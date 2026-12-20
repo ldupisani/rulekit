@@ -1,22 +1,20 @@
 """Phase B reader 56: someone-generic verbal consequences."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import Quantified
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "logic/conditional-someone-is-then-they-verbal"
 
 
 def _facts(text: str) -> list[Quantified]:
     return [
         fact
-        for fact in solve(text, REGISTRY, tracing=False).store.by_kind(Quantified)
+        for fact in solve(text, scratch_registry(), tracing=False).store.by_kind(Quantified)
         if fact.provenance.source == SOURCE
     ]
 
@@ -32,7 +30,7 @@ def test_existing_instantiation_path_applies_the_consequence() -> None:
     result = solve(
         "If someone is a ranger, then they work at a clinic. "
         "Rae is a ranger. Is it true that Rae works at a clinic?",
-        REGISTRY,
+        scratch_registry(),
     )
     assert result.value == "yes"
 

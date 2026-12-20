@@ -1,22 +1,20 @@
 """Phase B reader 62: restricted everyone inclusive disjunctions."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import QuantifiedDisjunction
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "logic/qdisj-everyone-restricted-or-they-or-both"
 
 
 def _facts(text: str) -> list[QuantifiedDisjunction]:
     return [
         fact
-        for fact in solve(text, REGISTRY, tracing=False).store.by_kind(
+        for fact in solve(text, scratch_registry(), tracing=False).store.by_kind(
             QuantifiedDisjunction
         )
         if fact.provenance.source == SOURCE
@@ -36,7 +34,7 @@ def test_union_alone_asserts_neither_branch() -> None:
     result = solve(
         "Everyone in Lakeside is patient, or they are calm, or both. "
         "Ari is in Lakeside. Is it true that Ari is patient?",
-        REGISTRY,
+        scratch_registry(),
     )
     assert result.value == "undetermined"
 

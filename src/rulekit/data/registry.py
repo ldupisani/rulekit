@@ -22,6 +22,7 @@ from math import isfinite
 from types import MappingProxyType
 from typing import Iterable, Mapping, Sequence
 
+from .. import cache
 from ..numeric import ExactNumber
 from .packs import LoadedPack, PackError
 from .properties import DerivedAttribute, PropertyOrigin, PropertyError, compile_properties
@@ -472,6 +473,11 @@ class Registry:
     @cached_property
     def _surface_categories(self) -> Mapping[str, frozenset[str]]:
         """Index lexical senses, category ancestry, noun plurals, and finite/bare verb lemmas."""
+        key = getattr(self, "_disk_revision", None)
+        if key:
+            prior = cache.get("categories", key)
+            if prior is not None:
+                return MappingProxyType({word: frozenset(cats) for word, cats in prior.items()})
         declared = {word: set(entry.senses) for word, entry in self.lexicon.items()}
         for word, tags in self.word_categories.items():
             categories = declared.setdefault(word, set())
@@ -510,6 +516,8 @@ class Registry:
             inherited = inheritable_verb_categories.intersection(declared.get(lemma, ()))
             if inherited:
                 surfaces.setdefault(form, set()).update(inherited)
+        if key:
+            cache.put("categories", key, {word: sorted(cats) for word, cats in surfaces.items()})
         return MappingProxyType({word: frozenset(cats) for word, cats in surfaces.items()})
 
     @cached_property
@@ -964,6 +972,21 @@ class Registry:
             self.measure_holder_compatibility_pairs(
                 measure, holder, attribute
             )
+        )
+
+    def partitive_categories(self, word: str, *, measure: bool) -> frozenset[str]:
+        """Categories a head accepts, or a substance supplies, for an open slot.
+
+        Intersection tests existence only. A resolved pair still needs the exact
+        sense-aware licences from partitive_compatibility_pairs.
+        """
+        lemma = self.plural_to_singular.get(word, word)
+        categories = self._surface_categories.get(lemma, frozenset())
+        if not measure:
+            return categories
+        return frozenset(
+            target for category in categories
+            for target in self.partitive_measure_compatibility.get(category, ())
         )
 
     def partitive_compatibility_pairs(

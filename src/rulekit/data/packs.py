@@ -10,7 +10,7 @@ the difg duplicate-key-shadowing bug class is unrepresentable.
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any, TextIO
 
@@ -18,7 +18,8 @@ from ruamel.yaml import YAML
 from ruamel.yaml.constructor import ConstructorError
 from ruamel.yaml.nodes import ScalarNode
 
-from .sources import SourceIndex, index_document
+from .. import cache
+from .sources import SourceIndex, SourceRef, index_document
 from .schemas import (
     AffineConversionsDoc,
     CalendarDoc,
@@ -101,6 +102,52 @@ def _read_yaml(path: Path) -> dict:
     return data
 
 
+def _source_rows(index):
+    return [
+        (table.name, key, ref.line, ref.column, ref.kind, ref.label)
+        for table in fields(index) for key, ref in getattr(index, table.name).items()
+    ]
+
+
+def _tuple_key(value):
+    return tuple(map(_tuple_key, value)) if isinstance(value, list) else value
+
+
+def _json_keys(value):
+    if isinstance(value, dict):
+        return all(isinstance(k, str) and _json_keys(v) for k, v in value.items())
+    if isinstance(value, list):
+        return all(map(_json_keys, value))
+    return True
+
+
+def _document(path, content):
+    key = (str(path), hashlib.sha256(content).hexdigest())
+    cached = cache.get("yaml", key)
+    if cached is not None:
+        raw, expanded, rows = cached
+        index = SourceIndex()
+        for table, name, line, column, kind, label in rows:
+            getattr(index, table)[_tuple_key(name)] = SourceRef(path, line, column, kind, label)
+    else:
+        raw = parse_pack_yaml(content.decode())
+        if not isinstance(raw, dict):
+            raise PackError(f"{path}: not a mapping document")
+        expanded = {}
+    fmt = raw.get("format")
+    if fmt not in KIND_MODELS:
+        raise PackError(f"{path}: unknown or missing format {fmt!r}")
+    try:
+        doc = KIND_MODELS[fmt].model_validate(raw, context={"expanded_rules": expanded})
+    except Exception as exc:
+        raise PackError(f"{path}: {exc}") from exc
+    if cached is None:
+        index = index_document(path, raw, doc)
+        if cache.enabled() and _json_keys(raw) and _json_keys(expanded):
+            cache.put("yaml", key, (raw, expanded, _source_rows(index)))
+    return doc, index
+
+
 def load_pack(root: Path) -> LoadedPack:
     root = root.resolve()
     manifest_path = root / "pack.yaml"
@@ -114,16 +161,10 @@ def load_pack(root: Path) -> LoadedPack:
         if path == manifest_path:
             hasher.update(path.read_bytes())
             continue
-        raw = _read_yaml(path)
-        fmt = raw.get("format")
-        if fmt not in KIND_MODELS:
-            raise PackError(f"{path}: unknown or missing format {fmt!r}")
-        try:
-            doc = KIND_MODELS[fmt].model_validate(raw)
-        except Exception as exc:  # pydantic ValidationError carries the path
-            raise PackError(f"{path}: {exc}") from exc
-        hasher.update(path.read_bytes())
-        pack.source_index.merge(index_document(path, raw, doc))
+        content = path.read_bytes()
+        doc, index = _document(path, content)
+        hasher.update(content)
+        pack.source_index.merge(index)
 
         if isinstance(doc, LexiconDoc):
             for word, entry in doc.entries.items():
@@ -171,7 +212,7 @@ def load_pack(root: Path) -> LoadedPack:
     return pack
 
 
-def load_packs(roots: list[Path]) -> list[LoadedPack]:
+def load_packs(roots: list[Path], *, loader=None) -> list[LoadedPack]:
     """Load explicit packs and their sibling-declared dependencies.
 
     A manifest names dependencies by pack name. Repository packs live as
@@ -182,7 +223,8 @@ def load_packs(roots: list[Path]) -> list[LoadedPack]:
     pack. Cycles, missing packs, and two roots claiming one name fail closed.
     """
 
-    explicit = [load_pack(root) for root in roots]
+    load = loader or load_pack
+    explicit = [load(root) for root in roots]
     available: dict[str, LoadedPack] = {}
     for pack in explicit:
         prior = available.get(pack.name)
@@ -220,7 +262,7 @@ def load_packs(roots: list[Path]) -> list[LoadedPack]:
                         f"pack {pack.name!r} requires {required_name!r}, "
                         f"but {required_root} is not a pack"
                     )
-                required = load_pack(required_root)
+                required = load(required_root)
                 if required.name != required_name:
                     raise PackError(
                         f"pack {pack.name!r} requires {required_name!r}, but "

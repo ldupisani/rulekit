@@ -212,6 +212,7 @@ def _realize(
     qualifier_bindings: dict[str, str] | None = None,
     generation_mode: GenerationMode = "strict",
     structural_target: str | None = None,
+    optional_choices_required: dict[tuple[int, ...], bool] | None = None,
     modifier_search: dict[str, ModifierFrames] | None = None,
     modifier_budget: ModifierBudget | None = None,
 ) -> tuple[
@@ -399,6 +400,10 @@ def _realize(
         for ancestor in ancestors
     } | forced_structural_ancestors
     forced_omitted_paths = set(unbound_optional_paths)
+    # Validation can exercise a complete structural combination. Use the
+    # ordinary conflict, same-presence and exclusion logic for those choices.
+    for path, include in (optional_choices_required or {}).items():
+        (forced_optional_paths if include else forced_omitted_paths).add(path)
     if structural_optional_path is not None:
         if structural_optional_value:
             forced_optional_paths.add(structural_optional_path)
@@ -1578,6 +1583,7 @@ def generate_candidate(
     excluded_bindings: dict[str, str] | None = None,
     generation_mode: GenerationMode = "strict",
     structural_target: str | None = None,
+    _optional_choices: dict[tuple[int, ...], bool] | None = None,
     modifier_budget: ModifierBudget | None = None,
 ) -> GenerationCandidate:
     """Generate and round-trip one supported rule with a reproducible seed."""
@@ -1651,6 +1657,7 @@ def generate_candidate(
                 excluded_bindings=excluded_bindings,
                 generation_mode=generation_mode,
                 structural_target=structural_target,
+                optional_choices_required=_optional_choices,
                 modifier_search=modifier_search,
                 modifier_budget=modifier_budget,
             )

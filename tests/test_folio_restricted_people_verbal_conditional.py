@@ -1,22 +1,20 @@
 """Reader 40: restricted ``people`` verbal-to-verbal conditionals."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import Conditional
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "logic/conditional-people-restricted-verbal-then-they-verbal"
 
 
 def _facts(text: str) -> list[Conditional]:
     return [
         fact
-        for fact in solve(text, REGISTRY, tracing=False).store.by_kind(Conditional)
+        for fact in solve(text, scratch_registry(), tracing=False).store.by_kind(Conditional)
         if fact.provenance.source == SOURCE
     ]
 
@@ -33,7 +31,7 @@ def test_composes_with_existing_conditional_instantiation() -> None:
         "If people at Harbor buy books, then they sell magazines. "
         "Mia is at Harbor. Mia buys books. "
         "Is it true that Mia sells magazines?",
-        REGISTRY,
+        scratch_registry(),
     )
     assert result.value == "yes"
 
@@ -42,7 +40,7 @@ def test_composition_requires_both_antecedent_properties() -> None:
     result = solve(
         "If people at Harbor buy books, then they sell magazines. "
         "Mia is at Harbor. Is it true that Mia sells magazines?",
-        REGISTRY,
+        scratch_registry(),
     )
     assert result.value == "undetermined"
 

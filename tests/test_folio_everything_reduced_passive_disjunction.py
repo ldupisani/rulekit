@@ -1,22 +1,20 @@
 """Reader 41: reduced-passive ``Everything`` disjunctions."""
 
-from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from scratch_support import scratch_registry
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import QuantifiedDisjunction
 
 
-REGISTRY = load_project(Path("projects/scratch")).registry
 SOURCE = "logic/qdisj-everything-reduced-passive-is-either"
 
 
 def _facts(text: str) -> list[QuantifiedDisjunction]:
     return [
         fact
-        for fact in solve(text, REGISTRY, tracing=False).store.by_kind(QuantifiedDisjunction)
+        for fact in solve(text, scratch_registry(), tracing=False).store.by_kind(QuantifiedDisjunction)
         if fact.provenance.source == SOURCE
     ]
 
@@ -33,7 +31,7 @@ def test_composes_with_existing_instantiation_and_elimination() -> None:
         "Everything painted in Studio is either a dog or a cat. "
         "Ruby is painted in Studio. Ruby is not a dog. "
         "Is it true that Ruby is a cat?",
-        REGISTRY,
+        scratch_registry(),
     )
     assert result.value == "yes"
 
@@ -43,7 +41,7 @@ def test_composition_requires_the_reduced_restriction() -> None:
         "Everything painted in Studio is either a dog or a cat. "
         "Ruby is painted in Harbor. Ruby is not a dog. "
         "Is it true that Ruby is a cat?",
-        REGISTRY,
+        scratch_registry(),
     )
     assert result.value == "undetermined"
 
