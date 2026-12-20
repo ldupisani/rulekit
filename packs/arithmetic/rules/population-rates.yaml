@@ -13,18 +13,23 @@ rules:
       - {fact: batch_evidence, kind: population-rate-attribution, entity: '{owner}', measure: '',
           container: '{source}', acquisition: '{owner.surface}', value: 0, position: '{source.span_start}'}
   - id: arithmetic/population-average-rate-share
+    generation_where:
+      - bound_requires_category: {bound: receive, slot: population, cat: person}
+    generation_where_examples: ["Half of the companies receive an average of $5 per hour."]
     match:
       sentence:
-        - {slot: fraction, type: fraction, fraction_within_whole: true}
+        - {slot: fraction, type: fraction, generation_proper_fraction: true, generation_explicit_unit_fraction: true, fraction_within_whole: true}
         - {lit: of}
-        - {slot: population, cat: allocation_recipient, uncounted: true, number: plural}
+        - {slot: population, cat: allocation_recipient, uncounted: true, number: plural, generation_referential: true}
         - {slot: receive, cat: periodic_income_verb, finite_form: true}
+        - opt: [{lit: [a, an], consume_skipped: true}]
+          generation_include: true
         - {slot: average, cat: mean_aggregate}
         - {lit: of}
-        - {slot: amount, cat: currency_unit, counted: true, bare: true}
-        - opt: [{slot: attribute, cat: periodic_rate_attribute, uncounted: true, bare: true}]
+        - {slot: amount, cat: currency_unit, counted: true, bare: true, generation_positive_count: true}
+        - opt: [{opt: [{lit: in}]}, {slot: attribute, cat: periodic_rate_attribute, uncounted: true, bare: true}]
         - {lit: [a, an, per, each, every], consume_skipped: true}
-        - {slot: period, cat: duration_measure, uncounted: true, bare: true}
+        - {slot: period, cat: duration_measure, uncounted: true, bare: true, number: singular}
     consumes: [fraction, amount, receive, average]
     satisfies: {receive: [subject]}
     where:
@@ -54,21 +59,21 @@ templates:
       roles: {receive: [subject]}
       extra_agreement: []
       preferences: []
-      examples: ["Half of 12 machines receive an average of $8 per hour."]
+      examples: ["Half of 12 companies receive an average of $8 per hour."]
       rest_evidence: []
     rule:
       question_assumption: true
       match:
         sentence:
-          - {slot: fraction, type: fraction, fraction_within_whole: true, at_start: true}
+          - {slot: fraction, type: fraction, generation_proper_fraction: true, generation_explicit_unit_fraction: true, fraction_within_whole: true, at_start: true}
           - {lit: of}
           - {slot: population, cat: allocation_recipient, counted: true, value_positive: true}
           - {slot: receive, cat: periodic_income_verb, finite_form: true}
           - {lit: [a, an], consume_skipped: true}
           - {slot: average, cat: mean_aggregate}
           - {lit: of}
-          - {slot: amount, cat: currency_unit, counted: true, bare: true}
-          - opt: [{slot: attribute, cat: periodic_rate_attribute, uncounted: true, bare: true}]
+          - {slot: amount, cat: currency_unit, counted: true, bare: true, generation_positive_count: true}
+          - opt: [{opt: [{lit: in}]}, {slot: attribute, cat: periodic_rate_attribute, uncounted: true, bare: true}]
           - {lit: [a, an, per, each, every], consume_skipped: true}
           - {slot: period, cat: duration_measure, uncounted: true, bare: true, number: singular}
           - {parameter: remainder}
@@ -93,29 +98,37 @@ templates:
   complementary-population-rate:
     parameters:
       subject:
-        - {slot: rest, cat: partition_remnant, uncounted: true, bare: true, at_start: true}
+        - {slot: rest, cat: partition_remnant, uncounted: true, bare: true, referential: true, at_start: true}
       population: ''
       agreement: [rest, receive]
+      link: ''
+      preferences: []
+      examples: []
       extra_guards: []
       generation: premise
     rule:
       generation: {parameter: generation}
+      generation_where: {parameter: preferences}
+      generation_where_examples: {parameter: examples}
       match:
         sentence:
           - {parameter: subject}
           - {slot: receive, cat: periodic_income_verb, finite_form: true}
+          - opt: [{lit: [a, an], consume_skipped: true}]
+            generation_include: true
           - {slot: average, cat: mean_aggregate}
           - {lit: of}
-          - {slot: amount, cat: currency_unit, counted: true, bare: true}
-          - opt: [{slot: attribute, cat: periodic_rate_attribute, uncounted: true, bare: true}]
+          - {slot: amount, cat: currency_unit, counted: true, bare: true, generation_positive_count: true}
+          - opt: [{opt: [{lit: in}]}, {slot: attribute, cat: periodic_rate_attribute, uncounted: true, bare: true}]
           - {lit: [a, an, per, each, every], consume_skipped: true}
-          - {slot: period, cat: duration_measure, uncounted: true, bare: true}
+          - {slot: period, cat: duration_measure, uncounted: true, bare: true, number: singular}
           - {lit: '.', consume_skipped: true}
       consumes: [amount, receive, average]
       satisfies: {receive: [subject]}
       where: [{number_compatible: {parameter: agreement}}, {absent: {cat: negation}}, {parameter: extra_guards}]
       emits:
         - {fact: batch_evidence, kind: population-rate-rest, entity: {parameter: population}, measure: '{amount}',
+            placement: {parameter: link},
             value: amount, marker: '{period}', container: '{attribute.optional}', position: '{amount.span_start}'}
   population-rate-inquiry:
     parameters:
@@ -214,14 +227,19 @@ variants:
         - {lit: [a, an], consume_skipped: true}
         - {slot: rest_average, cat: mean_aggregate}
         - {lit: of}
-        - {slot: rest_amount, cat: currency_unit, counted: true, bare: true}
-        - opt: [{slot: rest_attribute, cat: periodic_rate_attribute, uncounted: true, bare: true}]
+        - {slot: rest_amount, cat: currency_unit, counted: true, bare: true, generation_positive_count: true}
+        - opt: [{opt: [{lit: in}]}, {slot: rest_attribute, cat: periodic_rate_attribute, uncounted: true, bare: true}]
         - {lit: [a, an, per, each, every], consume_skipped: true}
         - {slot: rest_period, cat: duration_measure, uncounted: true, bare: true, number: singular}
       extra_consumed: [rest_receive, rest_average, rest_amount]
       roles: {receive: [subject], rest_receive: [subject]}
-      preferences: [{same_lemma: [period, rest_period]}]
-      examples: ["Half of 12 machines receive an average of $8 per hour while the rest gets an average of $4 per day."]
+      preferences:
+        - same_lemma: [period, rest_period]
+        - unbound: [attribute, rest_attribute]
+        - bound_requires_category: {bound: population, slot: rest_receive, cat: past_tense_clause_verb}
+      examples:
+        - "Half of 12 companies receive an average of $8 per hour while the rest gets an average of $4 per day."
+        - "Half of 12 workers receive an average of $8 in income per hour while the rest get an average of $4 in income per hour."
       extra_agreement:
         - same_lemma: [amount, rest_amount]
         - same_category_membership: {slots: [receive, rest_receive], cat: past_tense_clause_verb}
@@ -234,14 +252,17 @@ variants:
     template: complementary-population-rate
     arguments:
       subject:
-      - {slot: population, cat: allocation_recipient, number: plural, uncounted: true, qualified: true,
+      - {slot: population, cat: allocation_recipient, number: plural, uncounted: true, qualified: true, generation_referential: true,
          qualifier_cat: remaining_partition_attribute, at_start: true}
       population: '{population}'
       agreement: [population, receive]
+      preferences: [{bound_requires_category: {bound: receive, slot: population, cat: person}}]
+      examples: ["The remaining companies receive an average of $4 per hour."]
   - id: arithmetic/population-average-rate-rest
     template: complementary-population-rate
     arguments:
       generation: reader-only
+      link: '{coordinator}'
       subject:
       - {slot: coordinator, cat: population_partition_coordinator}
       - {slot: rest, cat: partition_remnant, uncounted: true, bare: true}

@@ -13,9 +13,18 @@ categories:
     parent: local_yield_site
   local_yield_station:
     parent: noun
+  per_station_transfer:
+    parent: verb
+  distributed_portion:
+    parent: noun
+    includes: [component_quantity_measure, merchandise_package_measure]
+  distributed_content:
+    parent: noun
+    includes: [droppable_quantity_object, bulk_material_resource]
   outing_motion_verb:
     parent: verb
 members:
+  per_station_transfer: [give, gives, gave, sell, sells, sold]
   distinct_location_descriptor: [different]
   collection_outing:
   - trick-or-treating

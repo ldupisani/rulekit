@@ -18,11 +18,16 @@ rules:
   - {fact: batch_evidence, kind: equal-contained-types, entity: '{source}', measure: '{first}',
      attribute: '{second}', value: 0, position: '{equal.span_start}'}
 - id: arithmetic/retained-count-and-remaining-movement
+  generation_where:
+  - bound_requires_category: {bound: stay, slot: item, cat: aquarium_fish}
+  generation_where_examples:
+  - "13 of the pencils remain in their own case and the remaining pencils go into the backpack."
+  - "6 of the goats stay in their own cage and the remaining goats go into a display cage."
   match:
     sentence:
     - {slot: kept, type: number, standalone: true, integer: true, value_min: 0, at_start: true}
     - {lit: of}
-    - {slot: item, cat: relocatable_population_member, number: plural, referential: true, uncounted: true, bare: true}
+    - {slot: item, cat: relocatable_population_member, number: plural, referential: true, determined_plural: true, uncounted: true, bare: true}
     - {slot: stay, cat: local_retention_verb, finite_form: true}
     - {lit: in}
     - {slot: owner, cat: group_possessive_determiner}
@@ -30,14 +35,24 @@ rules:
     - {slot: origin, cat: quantity_container, uncounted: true, bare: true}
     - opt: [{lit: ',', consume_skipped: true}]
     - {lit: and}
-    - {slot: rest, cat: relocatable_population_member, number: plural, referential: true, uncounted: true, qualified: true, qualifier_cat: remaining_quantity_descriptor, all_qualifiers: true}
+    - {slot: rest, cat: relocatable_population_member, number: plural, referential: true, determined_plural: true, uncounted: true, qualified: true, qualifier_cat: remaining_quantity_descriptor, all_qualifiers: true}
     - {slot: move, cat: population_entry_verb, finite_form: true}
     - {slot: into, cat: measurement_container_entry_preposition}
     - {slot: target, cat: quantity_container, uncounted: true, referential: true}
     - {lit: '.', consume_skipped: true}
   where:
   - same_lemma: [item, rest]
+  # A qualified destination can distinguish two enclosures of the same kind.
+  - distinct_measure: [origin, target]
+  # A possessive dwelling needs a resident. A storage case can be
+  # associated with its contents without attributing agency to them.
+  - bound_requires_category: {bound: origin, bound_cat: building, slot: item, cat: animal}
+  - bound_requires_category: {bound: item, bound_cat: animal, slot: origin, cat: animal_enclosure}
+  - bound_requires_category: {bound: rest, bound_cat: animal, slot: target, cat: animal_enclosure}
+  - bound_requires_category: {bound: item, bound_cat: fish, slot: origin, cat: aquatic_enclosure}
+  - bound_requires_category: {bound: rest, bound_cat: fish, slot: target, cat: aquatic_enclosure}
   - bound_requires_category: {bound: move, bound_cat: swimming_movement, slot: rest, cat: animal}
+  - bound_requires_category: {bound: move, bound_cat: swimming_movement, slot: target, cat: aquatic_enclosure}
   - number_compatible: [rest, move]
   - number_compatible: [kept, stay]
   - same_category_membership: {slots: [stay, move], cat: past_tense_clause_verb}

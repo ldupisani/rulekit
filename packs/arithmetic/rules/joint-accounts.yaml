@@ -59,6 +59,9 @@ rules:
         cat: contrast_discourse_adverb
     - slot: share
       type: fraction
+      generation_proper_fraction: true
+      generation_explicit_unit_fraction: true
+      fraction_within_whole: true
     - lit: of
     - slot: amount
       cat: currency_unit
@@ -100,12 +103,16 @@ rules:
       finite_form: true
     - slot: share
       type: fraction
+      generation_proper_fraction: true
+      generation_explicit_unit_fraction: true
+      fraction_within_whole: true
     - lit: of
     - slot: amount
       cat: currency_unit
       counted: true
       bare: true
     - {lit: ., consume_skipped: true}
+  where: [{number_compatible: [who, earn]}]
   emits:
   - fact: batch_evidence
     kind: joint-share
@@ -170,12 +177,15 @@ rules:
         cat: contrast_discourse_adverb
     - slot: share
       type: fraction
+      generation_proper_fraction: true
+      generation_explicit_unit_fraction: true
+      fraction_within_whole: true
     - slot: partitive
       cat: partitive
     - lit: [that, this, the]
       consume_skipped: true
     - slot: head
-      cat: quantity_anaphor
+      cat: aggregate_noun
       uncounted: true
       bare: true
     - slot: cop
@@ -219,15 +229,19 @@ rules:
       finite_form: true
     - slot: share
       type: fraction
+      generation_proper_fraction: true
+      generation_explicit_unit_fraction: true
+      fraction_within_whole: true
     - slot: partitive
       cat: partitive
     - lit: [that, this, the]
       consume_skipped: true
     - slot: head
-      cat: quantity_anaphor
+      cat: aggregate_noun
       uncounted: true
       bare: true
     - {lit: ., consume_skipped: true}
+  where: [{number_compatible: [who, earn]}]
   emits:
   - fact: batch_evidence
     kind: joint-share
@@ -255,6 +269,9 @@ rules:
         cat: contrast_discourse_adverb
     - slot: share
       type: fraction
+      generation_proper_fraction: true
+      generation_explicit_unit_fraction: true
+      fraction_within_whole: true
     - slot: partitive
       cat: partitive
     - lit: [that, this]
@@ -301,6 +318,9 @@ rules:
       finite_form: true
     - slot: share
       type: fraction
+      generation_proper_fraction: true
+      generation_explicit_unit_fraction: true
+      fraction_within_whole: true
     - slot: partitive
       cat: partitive
     - lit: [that, this]

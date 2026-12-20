@@ -263,6 +263,18 @@ class ComparisonScope:
 
 
 @dataclass(frozen=True)
+class ComparisonEvent:
+    """Source of the standard's duration, with each clause's agreement and tense."""
+
+    event: str
+    duration: str
+    subject_number: str | None
+    standard_number: str | None
+    subject_past: bool
+    standard_past: bool
+
+
+@dataclass(frozen=True)
 class Provenance:
     source: str  # rule id, "fold", or synthesizer name
     sentence: int  # sentence index within the document
@@ -301,6 +313,7 @@ class Provenance:
     # A modal scopes the predicate even when the amount itself is concrete.
     # It cannot certify an actual payment against an unmodalized balance.
     modal: bool = field(default=False, repr=False)
+    comparison_event: ComparisonEvent | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True)

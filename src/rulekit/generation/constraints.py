@@ -18,7 +18,7 @@ from typing import Any, Callable, Literal
 from ruamel.yaml import YAML
 
 from ..data.project import Project
-from ..numeric import whole_product
+from ..numeric import whole_partition, whole_product
 from ..data.registry import Registry
 from ..data.schemas import (
     AdverbVerbCompatibilityPredicate,
@@ -1544,6 +1544,7 @@ def _allowed_fillers(
     partitive_pairs: tuple[tuple[str, str], ...] = (),
     distinct_attribute_requirements: tuple[tuple[tuple[str, ...], str], ...] = (),
     smaller_unit_pairs: tuple[tuple[str, str], ...] = (),
+    whole_partitions: tuple[tuple[str, str, str], ...] = (),
     whole_products: tuple[tuple[str, str], ...] = (),
     less_than_pairs: tuple[tuple[str, str], ...] = (),
     unbound_category_requirements: tuple[tuple[str, str, str], ...] = (),
@@ -1986,6 +1987,16 @@ def _allowed_fillers(
                     if other.value is not None and other.value > factor:
                         return False
 
+        for partition in whole_partitions:
+            if token.slot in partition:
+                values = []
+                for name in partition:
+                    part = filler if name == token.slot else known_filler(name)
+                    if part is None:
+                        break
+                    values.append(part.value)
+                if values and not whole_partition(*values):
+                    return False
         for pair in whole_products:
             if token.slot in pair:
                 other_slot = pair[1] if token.slot == pair[0] else pair[0]

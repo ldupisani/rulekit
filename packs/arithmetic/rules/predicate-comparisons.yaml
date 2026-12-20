@@ -66,7 +66,7 @@ variants:
       examples:
         - "Mira bought 3 more books than Nora bought."
         - "Mira had 3 more hours than Nora had."
-        - "Mira ate 3 more birds than Nora ate."
+        - "Mira ate 3 more chickens than Nora ate."
         - "Mira made 3 more pages than Nora made."
         - "Mira earned 3 more points than Nora earned."
         - "Mira found 3 more cats than Nora found."
@@ -103,7 +103,7 @@ variants:
       examples:
         - "Mira bought twice as many books as Nora bought."
         - "Mira had twice as many hours as Nora had."
-        - "Mira ate twice as many birds as Nora ate."
+        - "Mira ate twice as many chickens as Nora ate."
         - "Mira made twice as many pages as Nora made."
         - "Mira earned twice as many points as Nora earned."
         - "Mira found twice as many cats as Nora found."

@@ -356,9 +356,9 @@ rules:
       - bound_requires_category: {bound: std_det, slot: std_det, cat: externally_deictic_possessive_determiner}
       - unbound: [pp_prep]
     generation_where_examples:
-      - "The road has 3 more trees than my friend."
+      - "The library has 3 more books than my friend."
       - "Nora bought 3 more books than her cousin."
-      - "The cat ate 2 more birds than my brother."
+      - "The dog ate 2 more chickens than my brother."
       - "Nora made 2 more pages than my brother."
       - "Nora earned 2 more points than my brother."
       - "Nora found 2 more cats than my brother."
@@ -688,9 +688,9 @@ rules:
       - bound_requires_category: {bound: dir, slot: dir, cat: count_quantity_delta}
       - unbound: [pp_prep]
     generation_where_examples:
-      - "The basket had 3 more apples."
+      - "Mira had 5 apples. The basket had 3 more apples."
       - "Mira had 5 hours. Nora had 1 less hour."
-      - "Nora has 7 books. Mary has 5 more books about the topic."
+      - "Nora has 7 books in the library. Mary has 5 more books in the library."
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true}
@@ -2687,19 +2687,28 @@ rules:
       `std, type: entity` fails to bind there and this rule declines
       outright, leaving the dedicated frame rules (which DO consume 'of')
       as the only survivors on that text. Same anchor-measure resolution
-      as arithmetic/times-as-much already relies on for a 'money'-measured
-      relation (saturate.py resolves it against the anchor's own currency
-      holding) — no saturate.py change. PROVEN minimal pair on unmodified
-      main: "Priya has $25 less than twice the money Omar has. If Omar has
-      40 dollars, how much money do they have together?" declines outright
-      before this rule. The bare relative clause is nevertheless complete:
-      its standard is followed by a required, lemma-aligned, independently
-      agreeing repeated verb.
+      as arithmetic/times-as-much for holdings. With an explicit duration,
+      only the repeated predicate supplies the basis for applying a rate.
+      Retain the counted offset's denomination independently of the mass noun.
+      Standalone generation favours ordinary money predicates, matching
+      tenses and typical reporting periods. Trading currency and comparing
+      a completed event with an ongoing rate remain valid readings.
+    generation_where:
+      - bound_requires_category: {bound: verb, slot: verb, cat: standalone_currency_predicate}
+      - bound_requires_category: {bound: k, slot: k, cat: comparison_multiplier}
+      - bound_requires_category: {bound: echo_span, slot: echo_span, cat: wage_rate_period_unit}
+      - bound_requires_category: {bound: item, slot: item, cat: uncountable_currency_noun}
+      - same_category_membership: {slots: [verb, echo_verb], cat: past_tense_clause_verb}
+    generation_where_examples:
+      - "Mira found $5 more than triple the money Nora found."
+      - "Mira spent $5 less than twice the money Nora spends in 20 minutes."
+      - "Mira received $5 more than twice the money Nora received in 2 semesters."
+      - "Mira spent $5 less than twice the earnings Nora spent."
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
         - {slot: verb, cat: currency_quantity_verb, finite_form: true}
-        - {slot: n, cat: currency, counted: true}
+        - {slot: n, cat: currency_unit, counted: true, generation_positive_count: true}
         - {slot: dir, cat: mass_quantity_delta}
         - {lit: than}
         - {slot: k, type: multiplier}
@@ -2709,7 +2718,7 @@ rules:
         - {slot: echo_verb, cat: currency_quantity_verb, finite_form: true}
         - opt:
             - {slot: echo_span_prep, cat: span_preposition}
-            - {slot: echo_span, cat: duration_measure, counted: true}
+            - {slot: echo_span, cat: duration_measure, counted: true, generation_positive_count: true}
     where:
       - same_lemma: [verb, echo_verb]
       - number_compatible: [who, verb]
@@ -2732,6 +2741,7 @@ rules:
         measure: "{item}"
         factor: "k"
         offset: "n * sign(dir)"
+        offset_unit: "{n}"
         verb: "{verb}"
         subject_label: "{who.label}"
         standard_label: "{std.label}"
@@ -2977,6 +2987,10 @@ rules:
 
   - id: arithmetic/anaphoric-multiplier-standard-much
     phase: read
+    generation_where:
+      - bound_requires_category: {bound: verb, slot: who, cat: person, allow_proper_name: true}
+      - bound_requires_category: {bound: who, slot: verb, cat: allocation_receipt_verb}
+    generation_where_examples: ["The tank had twice that much."]
     description: >
       mining candidate anaphoric-multiplier-standards (family overview —
       the three '-much'/'-many'/(bare, amount/number) siblings and the
@@ -3124,6 +3138,10 @@ rules:
 
   - id: arithmetic/anaphoric-multiplier-standard-many
     phase: read
+    generation_where:
+      - bound_requires_category: {bound: verb, slot: who, cat: person, allow_proper_name: true}
+      - bound_requires_category: {bound: who, slot: verb, cat: allocation_receipt_verb}
+    generation_where_examples: ["The basket had twice that many."]
     description: >
       mining candidate anaphoric-multiplier-standards: the '-many' sibling
       of arithmetic/anaphoric-multiplier-standard-much — see its
@@ -4642,6 +4660,10 @@ rules:
         pool_qualifier: "{item.qualifier}"
 
   - id: arithmetic/sequential-percent-remainder-partition
+    generation_where:
+      - bound_requires_category: {bound: first_verb, slot: first_verb, cat: past_tense_clause_verb}
+    generation_where_examples:
+      - In a university with 18 students, two thirds enroll in science courses, two thirds of the remaining enroll in business courses, and the rest enroll in humanities courses.
     phase: read
     description: >
       A finite population is divided in three stages: the first percentage
@@ -4661,26 +4683,30 @@ rules:
         - {lit: with}
         - {slot: total, cat: sequential_partition_population, counted: true}
         - opt: [{lit: ',', consume_skipped: true}]
-        - {slot: first_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_explicit_unit_fraction: true}
+          generation_include: true
+        - {slot: first_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}
         - {slot: first_verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: first_prep, cat: sequential_partition_preposition}
-        - {slot: first_destination, cat: sequential_partition_destination, qualified: true, number: plural}
+        - {slot: first_destination, cat: sequential_partition_destination, qualified: true, generation_qualifier_cat: academic_course_modifier, number: plural}
         - opt: [{lit: ',', consume_skipped: true}]
-        - {slot: second_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_explicit_unit_fraction: true}
+          generation_include: true
+        - {slot: second_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}
         - {lit: of}
         - {lit: the, consume_skipped: true}
         - {slot: remaining, cat: sequential_partition_remainder}
         - {slot: second_verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: second_prep, cat: sequential_partition_preposition}
-        - {slot: second_destination, cat: sequential_partition_destination, qualified: true, number: plural}
+        - {slot: second_destination, cat: sequential_partition_destination, qualified: true, generation_qualifier_cat: academic_course_modifier, number: plural}
         - opt: [{lit: ',', consume_skipped: true}]
+          generation_include: true
         - {lit: and}
         - {lit: the, consume_skipped: true}
         - {slot: rest, cat: partition_remnant, referential: true, generation_bare_reference: true}
         - {slot: rest_verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: rest_prep, cat: sequential_partition_preposition}
-        - {slot: rest_destination, cat: sequential_partition_destination, qualified: true, number: plural}
+        - {slot: rest_destination, cat: sequential_partition_destination, qualified: true, generation_qualifier_cat: academic_course_modifier, number: plural}
     where:
+      - whole_partition: [total, first_share, second_share]
       - same_lemma: [first_verb, second_verb, rest_verb]
       - same_category_membership: {slots: [first_verb, second_verb, rest_verb], cat: past_tense_clause_verb}
       - number_compatible: [first_share, first_verb]
@@ -4711,6 +4737,10 @@ rules:
         verb: "{rest_verb}"
 
   - id: arithmetic/sequential-percent-remainder-partition-anaphoric
+    generation_where:
+      - bound_requires_category: {bound: first_verb, slot: first_verb, cat: past_tense_clause_verb}
+    generation_where_examples:
+      - "A university has 18 students. Two thirds enroll in science courses, two thirds of the remaining enroll in business courses, and the rest enroll in humanities courses."
     phase: read
     # This clause is valid only with a preceding collection anchor. Contextual
     # generation supplies that anchor and highlights this sentence as the
@@ -4725,6 +4755,9 @@ rules:
             - {slot: anchor_total, cat: sequential_partition_population, counted: true}
           where:
             - number_compatible: [context_anchor, anchor_verb]
+      target_category_membership_links:
+        - {context_slot: anchor_verb, target_slot: first_verb, cat: past_tense_clause_verb}
+      whole_partition: [anchor_total, first_share, second_share]
       required_fact_counts: {partition_quantity: 3}
       target_commas_after: [first_destination, second_destination]
     description: >
@@ -4737,25 +4770,26 @@ rules:
       measure and holder are available.
     match:
       sentence:
-        - {slot: first_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_explicit_unit_fraction: true, at_start: true}
+        - {slot: first_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true, at_start: true}
         - {slot: first_verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: first_prep, cat: sequential_partition_preposition}
-        - {slot: first_destination, cat: sequential_partition_destination, qualified: true, number: plural}
-        - {slot: second_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_explicit_unit_fraction: true}
+        - {slot: first_destination, cat: sequential_partition_destination, qualified: true, generation_qualifier_cat: academic_course_modifier, number: plural}
+        - {slot: second_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}
         - {lit: of}
         - {lit: the, consume_skipped: true}
         - {slot: remaining, cat: sequential_partition_remainder}
         - {slot: second_verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: second_prep, cat: sequential_partition_preposition}
-        - {slot: second_destination, cat: sequential_partition_destination, qualified: true, number: plural}
+        - {slot: second_destination, cat: sequential_partition_destination, qualified: true, generation_qualifier_cat: academic_course_modifier, number: plural}
         - {lit: and}
         - {lit: the, consume_skipped: true}
         - {slot: rest, cat: partition_remnant, referential: true, generation_bare_reference: true}
         - {slot: rest_verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: rest_prep, cat: sequential_partition_preposition}
-        - {slot: rest_destination, cat: sequential_partition_destination, qualified: true, number: plural}
+        - {slot: rest_destination, cat: sequential_partition_destination, qualified: true, generation_qualifier_cat: academic_course_modifier, number: plural}
     where:
       - same_lemma: [first_verb, second_verb, rest_verb]
+      - same_category_membership: {slots: [first_verb, second_verb, rest_verb], cat: past_tense_clause_verb}
       - number_compatible: [first_share, first_verb]
       - number_compatible: [second_share, second_verb]
       - same_lemma: [first_prep, second_prep, rest_prep]
@@ -4772,6 +4806,10 @@ rules:
         verb: "{first_verb}"
 
   - id: arithmetic/sequential-percent-remainder-partition-initial-share
+    generation_where:
+      - bound_requires_category: {bound: first_verb, slot: first_verb, cat: past_tense_clause_verb}
+    generation_where_examples:
+      - "A university has 18 students. Two thirds enroll in science courses. Two thirds of the remaining enroll in business courses. The rest enroll in humanities courses."
     phase: read
     generation: contextual
     generation_context:
@@ -4785,13 +4823,13 @@ rules:
             - number_compatible: [context_anchor, anchor_verb]
       after:
         - sentence:
-            - {slot: support_second_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_explicit_unit_fraction: true, at_start: true}
+            - {slot: support_second_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true, at_start: true}
             - {lit: of}
             - {lit: the, consume_skipped: true}
             - {slot: support_remaining, cat: sequential_partition_remainder}
             - {slot: support_second_verb, cat: sequential_partition_verb, finite_form: true}
             - {slot: support_second_prep, cat: sequential_partition_preposition}
-            - {slot: support_second_destination, cat: sequential_partition_destination, qualified: true, number: plural}
+            - {slot: support_second_destination, cat: sequential_partition_destination, qualified: true, generation_qualifier_cat: academic_course_modifier, number: plural}
           where:
             - number_compatible: [support_second_share, support_second_verb]
         - sentence:
@@ -4799,7 +4837,12 @@ rules:
             - {slot: support_rest, cat: partition_remnant, referential: true, generation_bare_reference: true}
             - {slot: support_rest_verb, cat: sequential_partition_verb, finite_form: true}
             - {slot: support_rest_prep, cat: sequential_partition_preposition}
-            - {slot: support_rest_destination, cat: sequential_partition_destination, qualified: true, number: plural}
+            - {slot: support_rest_destination, cat: sequential_partition_destination, qualified: true, generation_qualifier_cat: academic_course_modifier, number: plural}
+      target_category_membership_links:
+        - {context_slot: anchor_verb, target_slot: first_verb, cat: past_tense_clause_verb}
+        - {context_slot: support_second_verb, target_slot: first_verb, cat: past_tense_clause_verb}
+        - {context_slot: support_rest_verb, target_slot: first_verb, cat: past_tense_clause_verb}
+      whole_partition: [anchor_total, first_share, support_second_share]
       required_fact_counts: {partition_quantity: 3}
     description: >
       A sentence containing only the first whole-population percentage of a
@@ -4808,10 +4851,10 @@ rules:
       states a compatible percentage of the remaining population.
     match:
       sentence:
-        - {slot: first_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_explicit_unit_fraction: true, at_start: true}
+        - {slot: first_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true, at_start: true}
         - {slot: first_verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: first_prep, cat: sequential_partition_preposition}
-        - {slot: first_destination, cat: sequential_partition_destination, qualified: true, number: plural}
+        - {slot: first_destination, cat: sequential_partition_destination, qualified: true, generation_qualifier_cat: academic_course_modifier, number: plural}
     where:
       # The combined two-stage and complete forms contain "remaining" and
       # belong to their existing rules instead of this sentence-only shape.
@@ -4826,6 +4869,10 @@ rules:
         verb: "{first_verb}"
 
   - id: arithmetic/sequential-percent-remainder-partition-remaining-share
+    generation_where:
+      - bound_requires_category: {bound: second_verb, slot: second_verb, cat: past_tense_clause_verb}
+    generation_where_examples:
+      - "A university has 36 students. Two thirds enroll in science courses. Two thirds of the remaining enroll in business courses. The rest enroll in humanities courses."
     phase: read
     generation: contextual
     generation_context:
@@ -4838,10 +4885,10 @@ rules:
           where:
             - number_compatible: [context_anchor, anchor_verb]
         - sentence:
-            - {slot: support_first_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_explicit_unit_fraction: true, at_start: true}
+            - {slot: support_first_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true, at_start: true}
             - {slot: support_first_verb, cat: sequential_partition_verb, finite_form: true}
             - {slot: support_first_prep, cat: sequential_partition_preposition}
-            - {slot: support_first_destination, cat: sequential_partition_destination, qualified: true, number: plural}
+            - {slot: support_first_destination, cat: sequential_partition_destination, qualified: true, generation_qualifier_cat: academic_course_modifier, number: plural}
           where:
             - number_compatible: [support_first_share, support_first_verb]
       after:
@@ -4850,7 +4897,12 @@ rules:
             - {slot: support_rest, cat: partition_remnant, referential: true, generation_bare_reference: true}
             - {slot: support_rest_verb, cat: sequential_partition_verb, finite_form: true}
             - {slot: support_rest_prep, cat: sequential_partition_preposition}
-            - {slot: support_rest_destination, cat: sequential_partition_destination, qualified: true, number: plural}
+            - {slot: support_rest_destination, cat: sequential_partition_destination, qualified: true, generation_qualifier_cat: academic_course_modifier, number: plural}
+      target_category_membership_links:
+        - {context_slot: anchor_verb, target_slot: second_verb, cat: past_tense_clause_verb}
+        - {context_slot: support_first_verb, target_slot: second_verb, cat: past_tense_clause_verb}
+        - {context_slot: support_rest_verb, target_slot: second_verb, cat: past_tense_clause_verb}
+      whole_partition: [anchor_total, support_first_share, second_share]
       required_fact_counts: {partition_quantity: 3}
     description: >
       A sentence containing the second percentage, explicitly sized from the
@@ -4859,13 +4911,13 @@ rules:
       an older or non-adjacent percentage as its antecedent.
     match:
       sentence:
-        - {slot: second_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_explicit_unit_fraction: true, at_start: true}
+        - {slot: second_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true, at_start: true}
         - {lit: of}
         - {lit: the, consume_skipped: true}
         - {slot: remaining, cat: sequential_partition_remainder}
         - {slot: second_verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: second_prep, cat: sequential_partition_preposition}
-        - {slot: second_destination, cat: sequential_partition_destination, qualified: true, number: plural}
+        - {slot: second_destination, cat: sequential_partition_destination, qualified: true, generation_qualifier_cat: academic_course_modifier, number: plural}
     satisfies: {second_verb: [subject]}
     where:
       - number_compatible: [second_share, second_verb]
@@ -4877,6 +4929,12 @@ rules:
         verb: "{second_verb}"
 
   - id: arithmetic/sequential-percent-remainder-partition-prefix
+    generation_where:
+      - bound_requires_category: {bound: first_verb, slot: first_verb, cat: past_tense_clause_verb}
+      - same_category_membership: {slots: [first_verb, second_verb], cat: past_tense_clause_verb}
+    generation_where_examples:
+      - "A university has 18 students. Two thirds enroll in science courses, and two thirds of the remaining enroll in business courses. The rest enroll in humanities courses."
+      - "A university has 18 students. One third enrolled in science courses and one half of the remaining enroll in business courses. The rest enroll in humanities courses."
     phase: read
     # Like the complete anaphoric rule, this is generated only with its linked
     # population anchor and immediately following completion sentence.
@@ -4900,6 +4958,7 @@ rules:
       target_category_membership_links:
         - {context_slot: anchor_verb, target_slot: first_verb, cat: past_tense_clause_verb}
         - {context_slot: support_rest_verb, target_slot: first_verb, cat: past_tense_clause_verb}
+      whole_partition: [anchor_total, first_share, second_share]
       required_fact_counts: {partition_quantity: 3}
     description: >
       The first two stages of an allocation whose final "the rest" clause is
@@ -4924,10 +4983,6 @@ rules:
         - {slot: second_verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: second_prep, cat: sequential_partition_preposition}
         - {slot: second_destination, cat: sequential_partition_destination, qualified: true, generation_qualifier_cat: academic_course_modifier, number: plural}
-    generation_where:
-      - same_category_membership: {slots: [first_verb, second_verb], cat: past_tense_clause_verb}
-    generation_where_examples:
-      - "One third enrolled in science courses and one half of the remaining enroll in business courses."
     where:
       - same_lemma: [first_verb, second_verb]
       - number_compatible: [first_share, first_verb]
@@ -4948,6 +5003,10 @@ rules:
         verb: "{first_verb}"
 
   - id: arithmetic/sequential-percent-remainder-partition-completion
+    generation_where:
+      - bound_requires_category: {bound: rest_verb, slot: rest_verb, cat: past_tense_clause_verb}
+    generation_where_examples:
+      - "A university has 27 students. Two thirds enroll in science courses, and two thirds of the remaining enroll in business courses. The rest enroll in humanities courses."
     phase: read
     generation: contextual
     generation_context:
@@ -4960,24 +5019,29 @@ rules:
           where:
             - number_compatible: [context_anchor, anchor_verb]
         - sentence:
-            - {slot: support_first_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_explicit_unit_fraction: true, at_start: true}
+            - {slot: support_first_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true, at_start: true}
             - {slot: support_first_verb, cat: sequential_partition_verb, finite_form: true}
             - {slot: support_first_prep, cat: sequential_partition_preposition}
-            - {slot: support_first_destination, cat: sequential_partition_destination, qualified: true, number: plural}
+            - {slot: support_first_destination, cat: sequential_partition_destination, qualified: true, generation_qualifier_cat: academic_course_modifier, number: plural}
             - {lit: ",", consume_skipped: true}
-            - {slot: support_second_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_explicit_unit_fraction: true}
+            - {slot: support_second_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}
             - {lit: of}
             - {lit: the, consume_skipped: true}
             - {slot: support_remaining, cat: sequential_partition_remainder}
             - {slot: support_second_verb, cat: sequential_partition_verb, finite_form: true}
             - {slot: support_second_prep, cat: sequential_partition_preposition}
-            - {slot: support_second_destination, cat: sequential_partition_destination, qualified: true, number: plural}
+            - {slot: support_second_destination, cat: sequential_partition_destination, qualified: true, generation_qualifier_cat: academic_course_modifier, number: plural}
           where:
             - same_lemma: [support_first_verb, support_second_verb]
             - number_compatible: [support_first_share, support_first_verb]
             - number_compatible: [support_second_share, support_second_verb]
             - same_lemma: [support_first_prep, support_second_prep]
             - distinct_measure: [support_first_destination, support_second_destination]
+      target_category_membership_links:
+        - {context_slot: anchor_verb, target_slot: rest_verb, cat: past_tense_clause_verb}
+        - {context_slot: support_first_verb, target_slot: rest_verb, cat: past_tense_clause_verb}
+        - {context_slot: support_second_verb, target_slot: rest_verb, cat: past_tense_clause_verb}
+      whole_partition: [anchor_total, support_first_share, support_second_share]
       required_fact_counts: {partition_quantity: 3}
     description: >
       A sentence-initial "the rest" clause that names the final destination
@@ -4989,7 +5053,7 @@ rules:
         - {slot: rest, cat: partition_remnant, referential: true, generation_bare_reference: true}
         - {slot: rest_verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: rest_prep, cat: sequential_partition_preposition}
-        - {slot: rest_destination, cat: sequential_partition_destination, qualified: true, number: plural}
+        - {slot: rest_destination, cat: sequential_partition_destination, qualified: true, generation_qualifier_cat: academic_course_modifier, number: plural}
     emits:
       - fact: sequential_partition_remainder
         rest_attribute: "{rest_destination.qualified}"
@@ -8142,6 +8206,9 @@ asks:
         - {slot: aux, type: future_modal}
         - {slot: who, type: name}
         - {slot: verb, type: verb, bare_form: true}
+        - opt:
+            - {lit: in}
+            - {slot: aggregate, cat: prepositional_group_total_marker}
     where:
       # Apply any complete category-owned frame to this general transitive ask.
       # Literal ownership is therefore narrower than have-possession, while
@@ -9978,9 +10045,11 @@ asks:
         - {lit: of}
         - {lit: the, consume_skipped: true}
         - {slot: collection, cat: sequential_partition_population, number: plural}
-        - {slot: verb, cat: sequential_partition_verb}
+        - {slot: verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: prep, cat: sequential_partition_preposition}
-        - {slot: destination, cat: sequential_partition_destination, number: plural, qualified: true}
+        - {slot: destination, cat: sequential_partition_destination, number: plural, qualified: true,
+           generation_qualifier_cat: academic_course_modifier}
+    where: [{number_compatible: [collection, verb]}]
     resolves:
       consumer: partition-percentage
       collection: "{collection}"
@@ -9999,9 +10068,11 @@ asks:
             - {lit: of}
             - {lit: the, consume_skipped: true}
         - {slot: collection, cat: sequential_partition_population, number: plural}
-        - {slot: verb, cat: sequential_partition_verb}
+        - {slot: verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: prep, cat: sequential_partition_preposition}
-        - {slot: destination, cat: sequential_partition_destination, qualified: true}
+        - {slot: destination, cat: sequential_partition_destination, number: plural, qualified: true,
+           generation_qualifier_cat: academic_course_modifier}
+    where: [{number_compatible: [collection, verb]}]
     resolves:
       consumer: partition-complement
       item: "{collection}"

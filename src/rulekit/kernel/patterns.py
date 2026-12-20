@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from .facts import FactStore
 
-from ..numeric import magnitude, whole_product
+from ..numeric import magnitude, whole_partition, whole_product
 from ..data.registry import Registry
 from ..data.schemas import AskRule, MatchToken, PatternRule, declared_match_tokens
 from .evaluate import ArithmeticLog, EvaluationError, evaluate
@@ -809,7 +809,7 @@ def _referential_slot_ok(
     # name a comparison class ("twice as many nickels as dimes"). The
     # determiner requirement is for otherwise-unanchored singular common
     # nouns such as "as pencil" or "in garden".
-    if unit.features.get("number") == "plural":
+    if unit.features.get("number") == "plural" and not token.determined_plural:
         return True
     lemma = _lemma_of(unit)
     if (
@@ -1901,6 +1901,12 @@ def _check_where(
                 smaller_val = smaller_unit.features.get("value")
                 if isinstance(smaller_val, (int, float)) and magnitude(smaller_val) > factor:
                     return False
+        if pred.whole_partition is not None:
+            operands = [slots.get(key) for key in pred.whole_partition]
+            if not all(isinstance(unit, Unit) for unit in operands) or not whole_partition(
+                *(unit.features.get("value") for unit in operands)
+            ):
+                return False
         if pred.whole_product is not None:
             left, right = (slots.get(key) for key in pred.whole_product)
             if not (isinstance(left, Unit) and isinstance(right, Unit)

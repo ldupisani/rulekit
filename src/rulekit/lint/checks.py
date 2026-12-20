@@ -291,25 +291,31 @@ def _refers_to_prior_sentence(slot: object, prior: Reading) -> bool:
 def _excluded_preferences(rule: PatternRule, reg: Registry, text: str) -> set[int]:
     """Return the lexical filters that would exclude this clean reader match."""
     result = solve(text, reg, tracing=False)
-    # A standalone generator can omit an anaphor that the reader accepts
-    # with a preceding antecedent. Only that reference can use this witness.
+    if (result.document is None or result.question is not None or result.deficiencies()
+            or result.store.collisions or result.store.quarantined):
+        return set()
     index = 0
     prior = None
-    if len(result.premises) != 1:
-        context = rule.generation_context
-        if context is None and len(result.premises) == 2 and rule.generation == "premise":
-            prior = result.premises[0]
-            index = 1
-        elif context and len(result.premises) == 1 + len(context.before) + len(context.after):
-            index = len(context.before)
-        else:
+    context = rule.generation_context
+    if context is not None:
+        if len(result.premises) != 1 + len(context.before) + len(context.after):
             return set()
-    if result.document is None or result.question is not None or result.deficiencies():
+        if context.missing_fact_counts(result.store.facts):
+            return set()
+        index = len(context.before)
+    elif len(result.premises) == 2 and rule.generation == "premise":
+        # Only an omitted reference can use an extra antecedent sentence.
+        prior = result.premises[0]
+        index = 1
+    elif len(result.premises) != 1:
         return set()
     reading = result.premises[index]
     excluded = set()
     for hit in result.document.rule_results.get(reading.sentence_index, ()):
-        if hit.match.rule.id != rule.id or not hit.facts:
+        if hit.match.rule.id != rule.id:
+            continue
+        # A proposed fact can be superseded during document resolution.
+        if not any(fact in result.store.facts for fact in hit.facts):
             continue
         slots = project_references(
             construction_references(rule, hit.match.slots), hit.match.slots, reg,
@@ -352,8 +358,8 @@ def _generation_drift(rule: PatternRule, reg: Registry) -> list[Finding]:
         if not excluded:
             findings.append(Finding(
                 "error", "generation-where-drift",
-                f"{rule.id} generation_where_examples #{index} must be a clean reader "
-                "match excluded by a generation-only preference",
+                f"{rule.id} generation_where_examples #{index} needs a clean reading with "
+                "declared context and an admitted target fact excluded by a generation-only preference",
             ))
         covered.update(excluded)
     missing = set(range(1, len(rule.generation_where) + 1)) - covered

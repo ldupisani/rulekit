@@ -18,7 +18,7 @@ templates:
       - {bound_requires_category: {bound: members, slot: members, cat: generic_membership_role}}
       - {bound_requires_category: {bound: number, slot: number, cat: countable_aggregate_noun}}
       generation_examples:
-      - 20 chairs with a capacity of 2 guests each were arranged for the meeting of a club, whose number of guests was the same as the chair capacity.
+      - 20 benches with a capacity of 2 guests each were arranged for the meeting of a club, whose number of guests was the same as the bench capacity.
       - 10 benches with a capacity of 3 students each were placed in buildings for a game of a school, whose amount of members was the same as the bench capacity.
       member_role: '{members}'
       capacity_standard: '{standard.qualifier}'
@@ -115,6 +115,7 @@ templates:
          value: shared, per_member: groups, subtotal: extra, verb: '{make}', position: '{groups.span_start}'}
   capacity-from-fittings:
     parameters:
+      examples: ["Each of the boxes has 2 seats which can hold 1 person each and a bench which can fit 3 people."]
       unit_scope:
       - {slot: each_unit, cat: partitive_distributive_quantifier, at_start: true}
       - {lit: of}
@@ -127,24 +128,33 @@ templates:
         - {slot: have, cat: plain_have_state, finite_form: true, number: singular}
         - {slot: multiple, cat: occupancy_fitting, counted: true, value_positive: true, class_only: true}
         - opt: [{lit: ',', consume_skipped: true}]
+          generation_include: true
         - {lit: which}
         - {slot: can, cat: stated_capacity_modal}
         - {slot: fit, cat: occupancy_capacity_verb, bare_form: true}
-        - {slot: shared, cat: allocation_recipient, counted: true, bare: true}
+        - {slot: shared, cat: allocation_recipient, counted: true, bare: true, generation_positive_count: true}
         - {slot: each, cat: postpositive_distributive_quantifier}
         - opt: [{lit: ',', consume_skipped: true}]
+          generation_include: true
         - {lit: and}
         - {lit: [a, an], consume_skipped: true}
         - {slot: single, cat: occupancy_fitting, uncounted: true, class_only: true, number: singular}
         - opt: [{lit: ',', consume_skipped: true}]
+          generation_include: true
         - {lit: which}
         - {slot: other_can, cat: stated_capacity_modal}
         - {slot: other_fit, cat: occupancy_capacity_verb, bare_form: true}
-        - {slot: other, cat: allocation_recipient, counted: true, bare: true}
+        - {slot: other, cat: allocation_recipient, counted: true, bare: true, generation_positive_count: true}
         - {lit: '.', consume_skipped: true}
       where:
       - same_lemma: [shared, other]
       - distinct_measure: [multiple, single]
+      generation_where:
+      - bound_requires_category: {bound: have, slot: units, cat: stay_accommodation}
+      - bound_requires_category: {bound: have, slot: multiple, cat: sleeping_furniture}
+      - bound_requires_category: {bound: have, slot: single, cat: sleeping_furniture}
+      - bound_requires_category: {bound: have, slot: shared, cat: occupancy_participant}
+      generation_where_examples: {parameter: examples}
       disambiguates: [can, other_can]
       consumes: [have, multiple, fit, shared, other_fit, other]
       satisfies: {each_unit: [collection], have: [subject, dobj], fit: [subject, dobj], each: [collection],
@@ -182,6 +192,7 @@ variants:
 - id: arithmetic/per-unit-capacity-from-contained-fittings-singular
   template: capacity-from-fittings
   arguments:
+    examples: ["Every box has 2 seats which can hold 1 person each and a bench which can fit 3 people."]
     unit_scope:
     - {slot: each_unit, cat: distributive_quantifier, at_start: true}
     - {slot: units, cat: reservable_capacity_unit, uncounted: true, number: singular}

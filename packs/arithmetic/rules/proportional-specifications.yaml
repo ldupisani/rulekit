@@ -439,6 +439,7 @@ rules:
         at_start: true
       - slot: know
         cat: knowledge_verb
+        finite_form: true
     - opt:
       - slot: owner
         cat: possessive_determiner
@@ -448,8 +449,10 @@ rules:
       uncounted: true
     - slot: activity
       cat: reference_output_activity
+      finite_form: true
     - slot: output
       cat: measured_output_container
+      referential: true
       attributive_counted: true
       qualified: true
       qualifier_cat: specification_unit
@@ -464,6 +467,7 @@ rules:
     - lit: and
     - slot: use
       cat: specification_requirement_verb
+      finite_form: true
     - slot: input
       cat: specification_unit
       counted: true
@@ -490,13 +494,17 @@ rules:
     output_measure: '{output.qualifier}'
     output_value: output
   where:
+  - number_compatible: [who, know]
   - number_compatible: [actor, activity]
   - number_compatible: [actor, use]
   - same_category_membership: {slots: [activity, use], cat: past_tense_clause_verb}
   - partitive_compatible: {measure: input, substance: input_item}
-  generation_where_examples: ["The worker makes a 10-gram cup of clay and needs 2 grams of clay."]
+  generation_where_examples:
+  - "The worker makes a 100-gram cup of clay and needs 2 grams of water."
+  - "The worker drinks a 10-ml cup of tea and needs 2 grams of sugar."
   generation_where:
   - bound_requires_category: {bound: input, slot: output_item, cat: consumable_specification_resource}
+  - bound_requires_category: {bound: actor, slot: activity, cat: event_count_output_verb}
   bindings: {activity: {subject: actor}, use: {subject: actor}}
   consumes:
   - input

@@ -4,11 +4,37 @@ from dataclasses import replace
 from math import isfinite
 from . import consumer
 from ..answer import Answer
-from ..composition_evidence import evidence_complete
-from ..model import BatchEvidence,Rate
+from ..composition_evidence import evidence_complete, expected_fact_values, finish_batch_answer
+from ..model import BatchEvidence, Quantity, Rate
 from ..evaluate import evaluate
 from ..rate_calculation import apply_rate
 from ..predicate_compatibility import predicates_compatible
+
+
+def station_total(ctx):
+    """Apply one event rate to the population of the same identified site."""
+    rates = list(ctx.store.by_kind(BatchEvidence))
+    counts = list(ctx.store.by_kind(Quantity))
+    if (len(rates) != 1 or len(counts) != 1 or len(ctx.store.facts) != 2
+            or ctx.store.collisions or ctx.store.quarantined):
+        return Answer("decline", None, "one located rate and one station count are required")
+    row, count = rates[0], counts[0]
+    site = row.acquisition_ref
+    if (not site or not site.resolved or site != count.entity_ref
+            or (site.owner and (not site.owner.resolved or site.owner.utterance_anchor))
+            or row.entity_ref != ctx.query_reference()
+            or row.verb != ctx.query["verb"] or row.measure != ctx.query["measure"]
+            or ctx.query.get("measure_qualifier") or ctx.query.get("measure_substance")
+            or count.measure != row.container or count.measure_qualifier
+            or count.occurrence is not None or count.provenance.distributive
+            or any(f.provenance.assumption or f.provenance.modal or f.value < 0
+                   or not float(f.value).is_integer() for f in (row, count))
+            or not evidence_complete(ctx, expected_fact_values((row, count)))):
+        return Answer("decline", None, "the event, participant, station and site must agree")
+    rate = Rate(entity=row.entity, measure=row.measure, per=row.container,
+                value=row.value, verb=row.verb, provenance=row.provenance)
+    value = apply_rate(rate, count.value, ctx.log, source="located-station-yield")
+    return finish_batch_answer(ctx, [row], value, "apply the event rate to the site's station count")
 
 
 @consumer(

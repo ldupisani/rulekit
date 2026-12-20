@@ -236,6 +236,10 @@ class Relation(Fact):
     # The standard of a comparison against a named group is their combined
     # amount. Keep the members for discourse without assigning anyone a share.
     standard_members: tuple[str, ...] | None = None
+    # Duration explicitly modifying the repeated standard event.
+    standard_span: tuple[str, float] | None = None
+    # A counted offset can be more specific than the comparison's mass noun.
+    offset_unit: str | None = None
 
     def __post_init__(self):
         if self.subject_ref is None:
@@ -253,6 +257,8 @@ class Relation(Fact):
             self.subject_offset, self.standard_offset,
             self.anaphor_measure_category, self.anaphor_verb_category, self.anaphor_same_action,
             self.subject_ref.key(), self.standard_ref.key(),
+        ) + ((self.offset_unit,) if self.offset_unit else ()) + (
+            (self.standard_span,) if self.standard_span else ()
         ) + ((self.provenance.scope.key(), self.provenance.standard_scope.key())
              if self.provenance.scope else ())
 
@@ -707,8 +713,12 @@ class Rate(Fact):
     numerator: float | None = None
     denominator: float | None = None
 
+    content_ref: ReferenceIdentity | None = None
+
     def key(self) -> tuple:
-        return ("rate", self.entity, self.measure, self.per, self.verb, self.occurrence)
+        return ("rate", self.entity, self.measure, self.per, self.verb, self.occurrence) + (
+            (self.content_ref.key(),) if self.content_ref else ()
+        )
 
 
 @dataclass(frozen=True)

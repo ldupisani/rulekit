@@ -72,6 +72,24 @@ rules:
 
   - id: arithmetic/located-quantity-event-context
     phase: read
+    generation_where:
+      - bound_requires_category: {bound: who, slot: who, cat: person, allow_proper_name: true}
+      - bound_requires_category: {bound: verb, slot: verb, cat: standalone_site_activity}
+      - bound_requires_category: {bound: verb, bound_cat: count_lookup_action, slot: item, cat: tangible_commercial_product}
+      - bound_requires_category: {bound: verb, bound_cat: count_lookup_action, slot: place, cat: sales_venue}
+      - bound_requires_category: {bound: verb, bound_cat: text_reading_action, slot: place, cat: study_site}
+      - bound_requires_category: {bound: verb, bound_cat: physical_catch, slot: item, cat: sports_ball}
+      - bound_requires_category: {bound: verb, bound_cat: physical_catch, slot: place, cat: play_site}
+      - bound_requires_category: {bound: verb, bound_cat: surface_recoating, slot: item, cat: paintable_furniture}
+      - bound_requires_category: {bound: verb, bound_cat: surface_recoating, slot: place, cat: maintenance_site}
+    generation_where_examples:
+      - "The dog caught balls in the park."
+      - "Mira paid bills at the office."
+      - "Mira bought cars at the factory."
+      - "Mira read books in the park."
+      - "The cat caught mice at the farm."
+      - "Mira repainted walls in the school."
+      - "The coworker repainted shelves in the pharmacy."
     description: >
       An uncounted activity at a stated place preserves introductory context.
       It states no amount. Only a document-leading introduction followed by
@@ -91,8 +109,18 @@ rules:
       - verb_roles_compatible:
           verb: verb
           roles: {actor: [who], theme: [item]}
+          # Include ordinary lexical frames and the direct-object senses.
+          # A bare plural alone cannot license an unmodelled activity.
+          frame_categories: [verb, bare_object_action]
+          require_declared_frame: true
           allow_proper_name: [who]
-      - bound_requires_category: {bound: verb, bound_cat: supply_transport_verb, slot: item, cat: tangible_ownable_object}
+      # General transfer and progress frames also admit a wider range of
+      # participants. Here the named subject is the seller or reader.
+      - bound_requires_category: {bound: verb, bound_cat: sell, slot: who, cat: intentional_agent, allow_proper_name: true}
+      - bound_requires_category: {bound: verb, bound_cat: text_reading_action, slot: who, cat: intentional_agent, allow_proper_name: true}
+      # Without an explicit set, the bare object must itself name a possible member.
+      - bound_requires_category: {bound: verb, bound_cat: physical_collection_verb, slot: item, cat: collection_object}
+      - bound_requires_category: {bound: verb, bound_cat: collection_addition_quantity_verb, slot: item, cat: collection_object}
     emits:
       - {fact: quantity_event_context, entity: '{who}', measure: '{item}', verb: '{verb}', place: '{place}'}
 

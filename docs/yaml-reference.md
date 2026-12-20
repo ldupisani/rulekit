@@ -561,6 +561,7 @@ arbitrary definite plural references. Live schemas lists all `SLOT_TYPES`.
 | `labeled` | Require a retained index label, such as the letter in *Jar A*, without a descriptive qualifier |
 | `qualifier_cat, number` | Qualifier and grammatical-number requirements |
 | `all_qualifiers` | Require every retained modifier to belong to `qualifier_cat`, including nested qualifiers |
+| `determined_plural` | Require an identified group even for a plural referential noun, as in a partitive selection |
 | `referential, bare_reference_category, determinerless_category` | Referential completeness and explicit exceptions |
 | `bare, class_only, standalone, single_word` | Additional shape restrictions |
 | `integer, value_positive, value_min, value_max` | `integer` requires a whole number on a scalar number or counted noun. `value_positive` requires a finite value strictly above zero. |
@@ -628,6 +629,7 @@ roots; compile the pack to validate these contracts.
 | --- | --- |
 | `same_lemma, same_surface, same_phrase` | Match lexical, written, or phrase identity |
 | `same_number, number_compatible` | Number identity or subject/verb agreement |
+| `whole_partition` | Require a whole population, a whole first allocation, and a whole second allocation from the remaining pool |
 | `whole_product` | Require two numeric slots whose product is integral, for example a population and the share assigned to a subgroup |
 | `same_presence, mutually_exclusive` | Coupled or alternative optional branches. For mutually exclusive sibling branches, generation chooses one available branch or omits all of them. Explicit bindings take precedence. |
 | `distinct, distinct_owner, distinct_from_owner, distinct_measure` | Explicit identity separation |
@@ -926,6 +928,9 @@ resulting quantity is zero, negative or fractional. This lets a comparison
 of discrete possessions yield whole counts without restricting the reader
 for continuous measures.
 `target_commas_after` supplies declared punctuation.
+A context's `whole_partition: [population, first_share, second_share]` selects
+a compatible supporting count for successive shares across sentences. The
+reader independently verifies the count before deriving each group.
 
 For a self-contained rule, `generation_minimum_counts` requires the
 generated reading to establish at least that many quantities, all positive
@@ -947,11 +952,17 @@ or `same_lemma`, or leave an optional slot `unbound`. For example, two
 observations may use different tenses even when the generator favours
 parallel tenses. Subject–verb agreement belongs in the reader.
 
-Supply invented examples in `generation_where_examples`. Lint checks that
-each example has a clean reading, produces facts from the target rule and
-demonstrates at least one preference that would exclude it. Every preference
-needs evidence. A contextual rule may include the declared number of
-supporting sentences around its target. For a standalone rule, an example
+Supply invented **positive reader examples** in `generation_where_examples`.
+Follow “Reviewing generation preferences” in the [methodology](methodology.md).
+Replaying a bad generated sentence can reproduce the very reader defect that
+needs fixing. Keep such sentences in negative tests. For instance, a dog
+catching balls is a valid alternative to sampling only human catchers.
+
+Lint requires a clean reading, an admitted fact from the target rule, no
+collisions or quarantined facts and at least one preference that would
+exclude the example. Every preference needs evidence. A contextual rule
+requires all declared supporting sentences around the target and must meet
+`generation_context.required_fact_counts`. For a standalone rule, an example
 may include one preceding sentence to demonstrate an `unbound` preference
 if the reader resolves the omitted slot's reference to that sentence.
 Only the target position can demonstrate the preference.

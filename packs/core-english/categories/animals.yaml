@@ -30,6 +30,11 @@ categories:
       Fish subtypes available to explicit inventory totals; membership does not assert any unstated count.
     attrs:
       legs: 0
+  aquarium_fish:
+    parent: noun
+    notes: >
+      A sampling preference for small ornamental fish kept in tanks.
+      Keep their direct fish membership for closed subtype totals.
   quadruped:
     parent: animal
     attrs:
@@ -56,6 +61,7 @@ members:
       robin, rooster, seagull, sparrow]
   insect: [ant, bee, beetle, butterfly, grasshopper]
   fish: [angelfish, blowfish, blue-gill, clownfish, goldfish, guppy, pufferfish, salmon#animal, shark, swordfish]
+  aquarium_fish: [angelfish, clownfish, goldfish, guppy]
   quadruped: [bear, camel, cat, cow, dog, elephant, fox, frog, goat, horse, koala, lion, pig, rabbit#animal,
     turtle]
   legless_animal:

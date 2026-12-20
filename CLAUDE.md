@@ -49,7 +49,9 @@ the supplied question's general capability.
    specificity: its ID, file placement, category gates, facts and consumer.
    Apply the [literal review](docs/methodology.md#reviewing-literals) to its match tokens
    and the [negative-exclusion review](docs/methodology.md#reviewing-negative-category-exclusions)
-   before using `slot_not_category`.
+   before using `slot_not_category`. Apply the
+   [generation preference review](docs/methodology.md#reviewing-generation-preferences)
+   when authoring or revising `generation_where` and its examples.
    Name the general language/reasoning capability, reuse existing machinery,
    and keep domain vocabulary in subcategories. For domain-neutral behavior,
    verify invented examples from at least two distinct contexts, plus cases

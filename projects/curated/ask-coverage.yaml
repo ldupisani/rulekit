@@ -1925,8 +1925,9 @@ targets:
         verification: projection
         evidence: proof
     arithmetic/account-credit-limit: *arithmetic-account-repayment
-    arithmetic/indexed-site-population: &arithmetic-indexed-site-population
-      - ask: ask/located-yield-difference
+    arithmetic/indexed-site-population:
+      - &arithmetic-indexed-site-population
+        ask: ask/located-yield-difference
         premise: "Mira gets 9 pieces of candy per house in a neighborhood. Owen gets 7 pieces of candy per house in a neighborhood. The first neighborhood has 30 houses and the second neighborhood has 35 houses."
         question: "How many more pieces of candy does Mira get than Owen?"
         expect: 25
@@ -4249,6 +4250,17 @@ targets:
           - {question: "How many books did Dena have last week?", expect: null}
           - {question: "How many books does Dena have at the park?", expect: null}
           - {question: "How many books does Dena have in the garden?", expect: null}
+          - {premise: "John sells 2 more than twice the number of boxes Mira sells in 3 days.", question: "If Mira sells 4 boxes of chocolate per day, how many boxes does John sell?", expect: 26}
+          - {premise: "John sells 2 more than twice the number of boxes Mira sells in 3 days.", question: "If Mira sells 4 boxes of chocolate per month, how many boxes does John sell?", expect: null}
+      - ask: ask/stated-activity-rate
+        premise: "John sells 2 more than twice the number of boxes Mira sells in 1 day."
+        question: "If Mira sells 4 boxes of chocolate per day, how many boxes does John sell per day?"
+        expect: 10
+        verification: projection
+        evidence: proof
+        variations:
+          - {question: "If Mira sells 4 boxes of chocolate per day, how many boxes does John sell per month?", expect: null}
+          - {question: "How many boxes does John sell per day?", expect: null}
     arithmetic/affine-item-relation-clause:
       - ask: ask/how-much-combined
         premise: "Talia has $15 less than twice the money Rosa has."
@@ -4258,6 +4270,35 @@ targets:
         variations:
           - {question: "If Rosa has 30 dollars, how much money do they have together at the park?", expect: null}
           - {question: "If Rosa has 30 dollars, how much money do they have together in the garden?", expect: null}
+      - ask: ask/how-much-noun-entity
+        premise: "Bira sold $70 less than thrice the money the violinist sells in 50 minutes."
+        question: "If the violinist sells $2 per minute, how much money did Bira sell?"
+        expect: 230
+        verification: projection
+        evidence: proof
+        variations:
+          - {question: "If the violinist sells 200 cents per minute, how much money did Bira sell?", expect: 230}
+          - {question: "If the violinist sells £2 per minute, how much money did Bira sell?", expect: null}
+          - {question: "If the violinist sells $2 per hour, how much money did Bira sell?", expect: null}
+          - {question: "If the violinist spends $2 per minute, how much money did Bira sell?", expect: null}
+          - {question: "If the violinists sell $2 per minute, how much money did Bira sell?", expect: null}
+          - {question: "How much money did Bira sell?", expect: null}
+          - {premise: "Bira sold $70 less than thrice the money the violinist sells.", expect: null}
+          - {premise: "Bira sold $70 less than thrice the money the violinist sells in 50 minutes. The violinist sells $3 per minute.", expect: null}
+      - ask: ask/how-much-noun-entity
+        premise: "Cato sold $14 less than triple the money the gardener sells in 20 years. The gardener sells $5 per year."
+        question: "How much money did Cato sell?"
+        expect: 286
+        verification: projection
+        evidence: proof
+        variations:
+          - {premise: "Cato sold $14 less than triple the money the gardener sells in 20 years.", question: "If the gardener sells $5 per year, how much money did Cato sell?", expect: 286}
+          - {premise: "Cato sold $14 less than triple the money the gardener sells in 20 years.", expect: null}
+          - {premise: "Cato sold $14 less than triple the money the gardener sells in 20 years. The gardener sells $5 per month.", expect: null}
+          - {premise: "Cato sold $14 less than triple the money the gardener sells in 20 years. The violinist sells $5 per year.", expect: null}
+          - {premise: "Cato sold $14 less than triple the money the gardener sells in 20 years. The gardener sells £5 per year.", expect: null}
+          - {premise: "Cato sold $14 less than triple the money the gardener sells in 20 years. The gardener sells $5 per year. The gardener sells $3 per year.", expect: null}
+          - {question: "How much money did Cato sell per year?", expect: null}
     arithmetic/fraction-frame-relation:
       - ask: ask/stated-count-factor
         premise: "Tom has found 1/4 the number of coins that Mary has found."
@@ -4585,7 +4626,18 @@ targets:
         question: "If the first road has 30 houses and the second road has 35 houses, how many more pieces of cake does Mira get?"
         expect: 25
         verification: projection
-    arithmetic/located-per-station-yield: *arithmetic-indexed-site-population
+    arithmetic/located-per-station-yield:
+      - *arithmetic-indexed-site-population
+      - ask: ask/how-many-entity
+        premise: "Mary sold 3 bags of sugar per house in her subdivision. There were 4 houses in her subdivision."
+        question: "How many bags did Mary sell in total?"
+        expect: 12
+        verification: projection
+        variations:
+          - {premise: "Mary sold 3 bags of sugar per house in her subdivision.", expect: null}
+          - {premise: "Mary sold 3 bags of sugar per house in her subdivision. There were 4 houses in his subdivision.", expect: null}
+          - {question: "How many bags did Mary buy?", expect: null}
+          - {premise: "Mira received 5 pieces of candy per shop in the neighborhood. There were 6 shops in the neighborhood.", question: "How many pieces did Mira receive?", expect: 30}
     arithmetic/reported-age-comparison-chain:
       - ask: ask/directed-age-difference-in-unit
         premise: "Three friends are comparing their ages based on their heights. They found that Nora is 4 years older than Iris while Iris is 3 years older than Tess."

@@ -2185,6 +2185,11 @@ categories:
   depiction_noun:
     parent: noun
     notes: Representations that can take a depicted subject as their content.
+  standalone_currency_predicate:
+    parent: verb
+    notes: >
+      A person can hold, spend, receive or win an amount of money without
+      supplying an exchange, a commodity or a second transaction.
   standalone_count_predicate:
     parent: verb
     notes: >
@@ -2962,6 +2967,7 @@ members:
   taking_quantity_object: [step]
   standalone_product: [button, cookie, pencil, toy]
   depiction_noun: [drawing, photo, photograph, picture]
+  standalone_currency_predicate: [have, spend, receive, win]
   standalone_count_predicate: [have, sell, earn, make, begin, find, play, eat]
   cultivation_quantity_verb: [plant, planted, planting, plants]
   currency: [dollar, money, pound#currency]

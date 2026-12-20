@@ -364,3 +364,32 @@ def test_designer_highlights_context_and_reads_the_complete_text() -> None:
     assert "state.candidate.text || state.candidate.sentence" in javascript
     assert "safety consumers available as negative boundaries" in javascript
     assert 'mode === "safety_boundary"' in javascript
+
+
+@pytest.mark.parametrize("suffix", [
+    "initial-share", "remaining-share", "prefix", "completion", "anaphoric",
+])
+@pytest.mark.parametrize("seed", [2, 141020272])
+def test_generated_remainder_shares_fit_their_supporting_population(project, suffix, seed):
+    candidate = generate_candidate(
+        project, rule_id=f"arithmetic/sequential-percent-remainder-partition-{suffix}",
+        seed=seed, generation_mode="strict",
+    )
+    assert candidate.target_status == "matched" and candidate.clean_reading
+    parts = [f["fields"]["value"] for f in candidate.facts if f["type"] == "PartitionQuantity"]
+    assert len(parts) == 3 and all(v > 0 and float(v).is_integer() for v in parts)
+    total, = [f["fields"]["value"] for f in candidate.facts if f["type"] == "Quantity"]
+    assert sum(parts) == total
+
+
+@pytest.mark.parametrize("suffix", ["", "-singular"])
+def test_generated_capacity_interjections_are_paired(project, suffix):
+    candidate = generate_candidate(
+        project, rule_id=f"arithmetic/per-unit-capacity-from-contained-fittings{suffix}",
+        seed=181820306, generation_mode="strict",
+    )
+    assert candidate.target_status == "matched" and candidate.clean_reading
+    assert candidate.sentence.count(", which") == 2
+    assert "each, and" in candidate.sentence
+    capacities, = [f["fields"] for f in candidate.facts if f["type"] == "BatchEvidence"]
+    assert capacities["value"] > 0 and capacities["subtotal"] > 0

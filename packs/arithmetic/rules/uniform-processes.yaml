@@ -30,8 +30,8 @@ rules:
     generation: contextual
     # Generate a whole that can also be named in the preceding part duration.
     generation_where_examples:
-      - "Mira can eat the rest of the pizza at the same pace."
-      - "Cato can finish the rest of my task at the same pace."
+      - "Mira finishes the first piece of the pizza in 2 minutes. Mira can eat the rest of the pizza at the same pace."
+      - "Cato finishes the first part of my task in 3 hours. Cato can finish the rest of my task at the same pace."
     generation_where:
       - unbound: [owner]
       - bound_requires_category: {bound: whole, slot: whole, cat: partitioned_process}

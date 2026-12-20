@@ -19,6 +19,7 @@ from ruamel.yaml import YAML
 
 from ..data.project import Project
 from ..data.registry import Registry
+from ..numeric import whole_partition, whole_product
 from ..data.schemas import (
     declared_match_tokens,
     AdverbVerbCompatibilityPredicate,
@@ -267,6 +268,8 @@ def _realize(
         (p.smaller_unit[0], p.smaller_unit[1])
         for p in _generation_predicates(rule) if p.smaller_unit is not None
     )
+    whole_partitions = tuple(p.whole_partition for p in _generation_predicates(rule)
+                             if p.whole_partition is not None)
     whole_products = tuple(p.whole_product for p in _generation_predicates(rule)
                            if p.whole_product is not None)
     less_than_pairs = tuple(
@@ -539,7 +542,7 @@ def _realize(
             share = integral_shares[token.slot]
             domain = [
                 f for f in domain if f.value is not None
-                and isclose(f.value * share, round(f.value * share), rel_tol=0, abs_tol=1e-8)
+                and whole_product(f.value, share)
             ]
         if token.slot in name_required_before_count:
             return [filler for filler in domain if filler.kind == "name"]
@@ -637,6 +640,7 @@ def _realize(
                 distinct_attribute_requirements=distinct_attribute_requirements,
                 smaller_unit_pairs=smaller_unit_pairs,
                 whole_products=whole_products,
+                whole_partitions=whole_partitions,
                 less_than_pairs=less_than_pairs,
                 unbound_category_requirements=unbound_category_requirements,
                 preceding_is_possessive=bool(realized) and reg.word_in_category(
@@ -820,6 +824,37 @@ def _realize_context(
         contextual_memberships.setdefault(link.context_slot, []).append(
             (link.cat, desired)
         )
+
+    # Select the supporting population from the actual two shares, even
+    # when one or both occur in different sentences from the target.
+    if context.whole_partition:
+        whole, *shares = context.whole_partition
+        tokens = {**context_tokens, **target_tokens}
+        population = _domain(tokens[whole], reg, fixtures)
+        counts = {f.value for f in population if f.value is not None and f.value > 0}
+        values = []
+        for slot in shares:
+            surface = target_bindings.get(slot, context_locks.get(slot))
+            choices = [f for f in _domain(tokens[slot], reg, fixtures)
+                       if f.value is not None and 0 < f.value < 1
+                       and (surface is None or surface.casefold() == f.surface.casefold())]
+            rng.shuffle(choices)
+            for choice in choices:
+                feasible = {n for n in counts if whole_partition(n, *values, choice.value)}
+                if feasible:
+                    counts = feasible
+                    values.append(choice.value)
+                    if slot in context_tokens:
+                        context_locks[slot] = choice.surface
+                    break
+            else:
+                raise GenerationError("no whole population fits the staged shares")
+        eligible = [f for f in population if f.value in counts and (
+            whole not in context_locks or f.surface.casefold() == context_locks[whole].casefold()
+        )]
+        if not eligible:
+            raise GenerationError("the requested population cannot supply whole subgroups")
+        context_locks[whole] = rng.choice(eligible).surface
 
     def realize_all(position: str, sentences: list[Any]) -> tuple[str, ...]:
         realized: list[str] = []
@@ -1627,20 +1662,7 @@ def generate_candidate(
                 failure_causes[str(last_realization_error)] += 1
                 continue
         if rule.generation_context is not None:
-            actual_fact_counts = Counter(
-                "".join(
-                    ("_" + char.lower()) if char.isupper() else char
-                    for char in type(fact).__name__
-                ).lstrip("_")
-                for fact in doc.store.facts
-            )
-            missing_context = {
-                kind: required - actual_fact_counts[kind]
-                for kind, required in (
-                    rule.generation_context.required_fact_counts.items()
-                )
-                if actual_fact_counts[kind] < required
-            }
+            missing_context = rule.generation_context.missing_fact_counts(doc.store.facts)
             if missing_context:
                 last_realization_error = GenerationError(
                     "context did not realize required facts: "

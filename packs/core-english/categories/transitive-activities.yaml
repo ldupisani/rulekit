@@ -1,0 +1,100 @@
+format: rulekit/categories@1
+categories:
+  bare_object_action:
+    parent: verb
+    explicit_frame_only: true
+    notes: >
+      Actions with a direct object naming the thing acted on. Constructions
+      with a price, extent, recipient or destination can license other roles.
+  goods_transaction:
+    parent: bare_object_action
+    selectional_roles: {actor: intentional_agent, theme: purchase_item}
+    notes: Covers purchases, orders and exchanges of goods including animals and vehicles.
+  collection_object:
+    parent: noun
+    includes: [inventory_item, earnable_quantity_object, funding_source, collectible_component_bearer]
+    notes: Goods, resources and awards with no explicit set or partitive to establish another domain.
+  surface_recoating:
+    parent: bare_object_action
+    selectional_roles: {actor: intentional_agent, theme: paintable_object}
+  paintable_object:
+    parent: noun
+    includes: [coatable_surface, vehicle, paintable_furniture]
+    notes: Built surfaces, furnishings and other objects that can receive a coat of paint.
+  physical_catch:
+    parent: bare_object_action
+    selectional_roles: {actor: living_agent, theme: catchable_object}
+  catchable_object:
+    parent: noun
+    includes: [animal, catchable_resource, sports_ball]
+    notes: Prey, falling materials and objects that can be caught in play.
+  transport_connection:
+    parent: bare_object_action
+    selectional_roles: {actor: person, theme: passenger_transport}
+    notes: Catching a service does not assert an arrival or a destination.
+  passenger_transport: {parent: noun}
+  physical_arrangement:
+    parent: bare_object_action
+    selectional_roles: {actor: intentional_agent, theme: physical_arrangement_object}
+  carrying_goods:
+    parent: bare_object_action
+    selectional_roles: {actor: living_agent, theme: tangible_ownable_object}
+    notes: A site modifies the activity. It cannot supply a destination.
+  beverage_consumption:
+    parent: bare_object_action
+    selectional_roles: {actor: living_agent, theme: drinkable_object}
+  drinkable_object:
+    parent: noun
+    includes: [beverage, beverage_container_measure]
+  object_acquisition:
+    parent: bare_object_action
+    selectional_roles: {actor: living_agent, theme: ownable_quantity_object}
+  object_loss:
+    parent: bare_object_action
+    selectional_roles: {actor: living_agent, theme: ownable_quantity_object}
+  physical_breakage:
+    parent: bare_object_action
+    selectional_roles: {actor: living_agent, theme: tangible_ownable_object}
+  monetary_payment:
+    parent: bare_object_action
+    selectional_roles: {actor: intentional_agent, theme: payment_object}
+  payment_object:
+    parent: noun
+    includes: [monetary_amount_measure]
+  resource_expenditure:
+    parent: bare_object_action
+    selectional_roles: {actor: intentional_agent, theme: expenditure_amount_measure}
+  sports_ball: {parent: noun}
+  paintable_furniture: {parent: noun}
+  standalone_site_activity:
+    parent: verb
+    notes: Activities with conventional combinations of participant, object and site in isolation.
+  sales_venue: {parent: noun}
+  study_site: {parent: noun}
+  play_site: {parent: noun}
+  maintenance_site: {parent: noun}
+members:
+  standalone_site_activity: [buy, purchase, sell, catch, read, repaint]
+  sales_venue: [store, mall, supermarket]
+  study_site: [school, college, library, university]
+  play_site: [park, playground, gym, stadium]
+  maintenance_site: [school, workshop, garage, warehouse]
+  goods_transaction: [buy, order, purchase, sell, trade]
+  surface_recoating: [repaint]
+  paintable_furniture: [bench, cabinet, chair, cupboard, desk, shelf, table]
+  paintable_object: [door, fence, house, picture, roof, toy, wall]
+  physical_catch: [catch]
+  sports_ball: [ball, baseball, basketball, football, softball, tennis ball]
+  catchable_object: [stick]
+  transport_connection: [catch]
+  passenger_transport: [bus, taxi, train]
+  physical_arrangement: [arrange]
+  carrying_goods: [bring]
+  beverage_consumption: [drink]
+  drinkable_object: [drink, glass]
+  object_acquisition: [get, pick]
+  object_loss: [leave, lose]
+  physical_breakage: [broke]
+  monetary_payment: [pay]
+  payment_object: [bill, fee]
+  resource_expenditure: [spend]

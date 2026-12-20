@@ -67,21 +67,23 @@ rules:
   - amount
 - id: arithmetic/located-per-station-yield
   phase: read
+  description: A receipt or outward transfer of portions per station in a stated area.
   match:
     sentence:
     - slot: who
       type: name
       at_start: true
     - slot: get
-      cat: allocation_receipt_verb
+      cat: per_station_transfer
       finite_form: true
     - slot: amount
-      cat: component_quantity_measure
+      cat: distributed_portion
       counted: true
       bare: true
+      value_positive: true
     - lit: of
     - slot: item
-      cat: droppable_quantity_object
+      cat: distributed_content
       uncounted: true
       bare: true
     - lit: per
@@ -98,6 +100,14 @@ rules:
       referential: true
       uncounted: true
     - {lit: ., consume_skipped: true}
+  where:
+  - number_compatible: [who, get]
+  generation_where:
+  - bound_requires_category: {bound: get, slot: amount, cat: merchandise_package_measure}
+  - bound_requires_category: {bound: get, slot: item, cat: bulk_weighable_substance}
+  - unbound: [place_owner]
+  generation_where_examples:
+  - "Mary gets 3 pieces of candy per house in her subdivision."
   emits:
   - fact: batch_evidence
     kind: located-yield

@@ -8,6 +8,8 @@ JSON Schema is exported from them.
 
 from __future__ import annotations
 
+from collections import Counter
+from collections.abc import Iterable
 from datetime import date
 from typing import Annotated, Literal
 import math
@@ -563,6 +565,7 @@ class MatchToken(StrictModel):
     attributive_unit: bool = Field(default=False, description="Allow a counted singular unit in pre-head attributive position regardless of count (e.g., 'a 50-minute extension').")
     article_on_qualifier: bool = Field(default=False, description="Permit an article before a modifier preceding the count (e.g., 'an additional 6 cents').")
     generation_bare_reference: bool = Field(default=False, description="Generation-only: omit an extra determiner on a referential slot when a preceding rule literal already supplies one.")
+    determined_plural: bool = Field(default=False, description="Require an identified plural group, rather than a bare class, in a referential slot.")
     bare_reference_category: str | None = Field(default=None, description="Opt-in exception to referential: nouns in this category may occur bare without a determiner (e.g., 'by day', 'at night').")
     determinerless_category: str | None = Field(default=None, description="Nouns in this category must appear without an article or possessive determiner at this slot (e.g., 'in April').")
     bare: bool = Field(default=False, description="Require a bare noun head with no compound modifier, possessive owner, or instance label.")
@@ -794,6 +797,8 @@ class MatchToken(StrictModel):
                 "`generation_all_numbers` requires a number-neutral "
                 "category-gated slot"
             )
+        if self.determined_plural and not self.referential:
+            raise ValueError("determined_plural requires a referential slot")
         if self.referential and self.slot is None:
             raise ValueError("`referential` only qualifies a slot")
         if self.generation_referential and self.slot is None:
@@ -1289,6 +1294,7 @@ class WherePredicate(StrictModel):
     distinct_attribute: DistinctAttributePredicate | None = Field(default=None, description="Require named slots to carry distinct values for a pack-declared numeric attribute (e.g., projection_axis).")
     smaller_unit: list[str] | None = Field(default=None, description="Require [smaller, larger] unit slots to convert strictly inside each other via pack conversions (e.g., day < week).")
     less_than: list[str] | None = Field(default=None, description="Require the first slot's numeric or ordinal value to be strictly less than the second slot's.")
+    whole_partition: tuple[str, str, str] | None = Field(default=None, description="A population and two successive shares of its remainder must produce integral counts.")
     whole_product: tuple[str, str] | None = Field(default=None, description="Require two numeric slots (e.g., population and share) whose product is a whole integer.")
     bound_requires_form: BoundRequiresFormPredicate | None = Field(default=None, description="Require bare or finite verb morphology when an optional auxiliary/controller slot bound.")
     owner_matches: OwnerMatchesPredicate | None = Field(default=None, description="Require a determiner slot to match a possessed noun's exact owner.")
@@ -1341,7 +1347,7 @@ class WherePredicate(StrictModel):
                 self.unbound_requires_category,
                 self.distinct_attribute,
                 self.smaller_unit,
-                self.less_than, self.whole_product,
+                self.less_than, self.whole_product, self.whole_partition,
                 self.bound_requires_form, self.polarity_compatible,
                 self.owner_matches,
                 self.qualifier_matches,
@@ -1483,12 +1489,28 @@ class GenerationContextDef(StrictModel):
     target_identity_links: dict[str, str] = Field(default_factory=dict, description="Map {context_slot: target_slot} to share canonical lexical identity across sentences.")
     # Counted context slot -> fractional target slot. Sample a whole
     # population whose stated share is an integer number of members.
+    whole_partition: tuple[str, str, str] | None = Field(default=None, description="Context population and ordered share slots in the target or support sentences.")
     target_integral_share_links: dict[str, str] = Field(default_factory=dict, description="Map {counted_context_slot: target_fraction_slot} so the fractional share yields an integer count.")
     target_category_membership_links: list[TargetCategoryMembershipLink] = Field(
         default_factory=list,
         description="Category membership alignment constraints linking context slots to target slots.",
     )
     target_commas_after: list[str] = Field(default_factory=list, description="Target slot names after which generation inserts a comma.")
+
+    def missing_fact_counts(self, facts: Iterable[object]) -> dict[str, int]:
+        """Use the same admitted-fact minimum for generation and example replay."""
+        actual = Counter(
+            "".join(
+                ("_" + char.lower()) if char.isupper() else char
+                for char in type(fact).__name__
+            ).lstrip("_")
+            for fact in facts
+        )
+        return {
+            kind: required - actual[kind]
+            for kind, required in self.required_fact_counts.items()
+            if actual[kind] < required
+        }
 
     @model_validator(mode="after")
     def _has_context(self) -> "GenerationContextDef":
@@ -1553,7 +1575,7 @@ class PatternRule(StrictModel):
     match: dict[Literal["sentence", "sentences", "question"], list[MatchToken] | list[list[MatchToken]]] = Field(description="Ordered sequence of MatchTokens matched against analyzed/condensed units.")
     where: list[WherePredicate] = Field(default_factory=list, description="Cross-slot structural, agreement, and lexical compatibility predicates enforced at match time.")
     generation_where: list[WherePredicate] = Field(default_factory=list, description="Extra surface-quality predicates applied only during Designer example generation, not runtime matching.")
-    generation_where_examples: list[str] = Field(default_factory=list, description="Valid reader examples excluded by generation_where preferences (replayed by lint).")
+    generation_where_examples: list[str] = Field(default_factory=list, description="Invented, semantically valid reader examples excluded by generation preferences. Include all declared context. Lint replays examples and checks admitted facts.")
     consumes: list[str] = Field(default_factory=list, description="Numeric/counted slots claimed by this rule so value-accounting knows their numbers were used.")
     satisfies: dict[str, list[str]] = Field(default_factory=dict, description="Obligations structurally discharged by this construction ({slot: [need, ...]}).")
     bindings: dict[str, dict[str, str]] = Field(default_factory=dict, description="Explicit grammatical role links between matched slots ({source_slot: {need: target_slot}}).")
@@ -1620,11 +1642,17 @@ class PatternRule(StrictModel):
             raise ValueError("generation_where_examples requires generation_where")
         if self.generation == "contextual" and self.generation_context is None:
             raise ValueError("a contextual rule needs `generation_context`")
-        if self.generation_context and self.generation_context.target_integral_share_links:
+        if self.generation_context and (self.generation_context.target_integral_share_links or self.generation_context.whole_partition):
             context = self.generation_context
             supports = declared_match_tokens({
                 i: s.sentence for i, s in enumerate([*context.before, *context.after])
             })
+            if context.whole_partition:
+                whole, *shares = context.whole_partition
+                slots = {**supports, **declared}
+                if (whole not in supports or not supports[whole].counted
+                        or any(s not in slots or slots[s].type != "fraction" for s in shares)):
+                    raise ValueError("whole_partition needs a counted context and two fractional stages")
             for whole, share in context.target_integral_share_links.items():
                 if (whole not in supports or not supports[whole].counted
                         or share not in declared or declared[share].type != "fraction"):

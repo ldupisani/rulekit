@@ -79,3 +79,15 @@ def whole_product(left: float | None, right: float | None) -> bool:
     if a is not None and b is not None:
         return (a * b).denominator == 1
     return float(left * right).is_integer()
+
+
+def whole_partition(total: float | None, *shares: float | None) -> bool:
+    """Can successive shares of the shrinking pool be assigned without splitting a member?"""
+    if total is None or total < 0 or not whole_product(total, 1):
+        return False
+    remaining = int(total)
+    for share in shares:
+        if share is None or not 0 <= magnitude(share) <= 1 or not whole_product(remaining, share):
+            return False
+        remaining -= int(remaining * magnitude(share))
+    return True

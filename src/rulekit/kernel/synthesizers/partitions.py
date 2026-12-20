@@ -6,6 +6,7 @@ import itertools
 from dataclasses import dataclass, replace
 
 from ...data.registry import Registry
+from ...numeric import whole_partition
 from .. import deixis
 from ..evaluate import ArithmeticLog, EvaluationError, evaluate
 from ..facts import FactStore
@@ -653,9 +654,9 @@ def _resolve_sequential_population(
         return None
     measure = winner.key
     holders = {
-        quantity.entity for quantity in prior if quantity.measure == measure
+        quantity.entity_ref for quantity in prior if quantity.measure == measure
     }
-    if len(holders) != 1:
+    if len(holders) != 1 or any(not holder or not holder.resolved for holder in holders):
         return None
     total = _pool_before(store, reg, sentence, measure, log, source)
     if total is None or total <= 0:
@@ -698,6 +699,10 @@ def _sequential_partition_complement_synth(
         if resolved is None:
             continue
         measure, total = resolved
+        if reg.word_in_category(measure, "population_member") and not whole_partition(
+            total, initial.first_fraction
+        ):
+            continue
         first = evaluate(
             "first_fraction * total",
             {"first_fraction": initial.first_fraction, "total": total},
@@ -858,6 +863,10 @@ def _sequential_partition_synth(
         if resolved is None:
             continue
         measure, total = resolved
+        if reg.word_in_category(measure, "population_member") and not whole_partition(
+            total, allocation.first_fraction, allocation.second_fraction
+        ):
+            continue
         first = evaluate(
             "first_fraction * total",
             {

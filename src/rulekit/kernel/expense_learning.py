@@ -202,7 +202,7 @@ def _transaction_tail(reading, verb, index, reg, *, priced=False, counted=None):
 
 
 def learn_expenditures(reading: Reading, reg: Registry) -> list[Expenditure]:
-    from .learn import _bound, _clause_negated, _lemma
+    from .learn import _bound, _clause_negated, _lemma, _scoped_amount
     from .obligations import _crosses_clause_boundary
     from .patterns import is_bare_referent
 
@@ -223,7 +223,7 @@ def learn_expenditures(reading: Reading, reg: Registry) -> list[Expenditure]:
             continue
         subject = _bound(verb, "subject")
         amount = _bound(verb, "dobj")
-        if subject is None or amount is None:
+        if subject is None or amount is None or _scoped_amount(reading, verb, amount, reg):
             continue
         if subject.sense() == "pronoun" and _bound(subject, "refers") is None:
             continue
@@ -340,7 +340,8 @@ def learn_expenditures(reading: Reading, reg: Registry) -> list[Expenditure]:
             amount = units[i]
             if not (amount.sense() == "noun"
                     and amount.features.get("value_kind") == "count"
-                    and reg.word_in_category(_lemma(amount), "currency_measure")):
+                    and reg.word_in_category(_lemma(amount), "currency_measure")
+                    and not _scoped_amount(reading, verb, amount, reg)):
                 break
             if i + 1 >= len(units):
                 break

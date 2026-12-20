@@ -138,7 +138,7 @@ def test_past_verbs_are_number_neutral_but_present_forms_still_agree(project) ->
 
 def test_sequential_partition_requires_plural_bare_course_destinations(project) -> None:
     bad = (
-        "In a university with 5 students four eighths enroll in science course "
+        "In a university with 14 students four eighths enroll in science course "
         "six sevenths of the remaining enroll in humanities courses and the "
         "rest enroll in business course."
     )

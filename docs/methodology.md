@@ -177,6 +177,53 @@ a transitive frame. Stacking narrow domain exclusions (such as excluding
 individual activity or event subcategories one by one) is a review flag: replace
 them with the positive category the construction actually licenses.
 
+## Reviewing generation preferences
+
+A `generation_where_examples` sentence is **positive evidence for the reader**.
+For each preference, explain what legitimate reading would be lost by making
+it mandatory. If the only available examples are mistakes, first check whether
+the restriction belongs in the reader or the preference can be removed.
+
+1. **Read the sentence before checking the match.** Invent a natural
+   alternative outside the sampling preference. State what it asserts and
+   what remains open. Check the actor, action, object, units, place and time
+   together. A generated defect, a previously accepted review and a clean
+   parse each need the same independent meaning check.
+2. **Enforce semantic requirements in the reader.** Reuse category-owned
+   selectional roles and agreement. When a construction needs an explicit
+   sense, select its frame family and require a complete frame. Check the
+   other senses of the verb and legitimate non-human participants. Keep
+   typical settings, optional wording and stylistic parallels in generation.
+   Before moving words to a narrower category, check consumers of direct
+   membership. For example, a sampling preference for ornamental fish must
+   preserve the explicit members used to total fish. Test the original
+   question capability as well as the new preference.
+3. **Demonstrate the contrast.** Pair an ordinary generated reading with a
+   valid excluded reading for each preference. Isolate the changed role
+   where possible. If one sentence covers several filters, justify each
+   difference independently. A dog catching balls in a park witnesses a
+   preference for people. A butterfly buying energy units fails both the
+   buyer and goods checks and belongs in negative regression tests.
+4. **Check the actual facts and scope.** Supply the full declared context.
+   Inspect the admitted fact at the target sentence and its participant,
+   measure, time, place and reference bindings. Verify that removing or
+   changing an anchor does not transfer a quantity, owner, clock or location.
+   A frame may contribute only a site. A dependent relation may still need
+   a standard. Neither licenses inventing a value to make an ask succeed.
+5. **Verify both directions.** Retain defective sentences and single-role
+   mutations as negative tests against the unsupported fact or commitment.
+   A fallback reading can still be legitimate. Replay lint in each project
+   needed to cover the affected pack and expanded template variants. Then
+   [sample strict generation](#verifying-clean-generation) and inspect the
+   text, including its surrounding sentences. Keep the review ledger intact.
+
+[Lint](../src/rulekit/lint/checks.py) checks target position, admitted facts,
+context length and fact minima, conflicts, and coverage of the actual filters.
+It cannot establish real-world plausibility or prove that every fact belongs
+to the right referent. Use the [example audit](generation-example-audit.md)
+for worked distinctions and [regression tests](../tests/test_lint.py) for
+the mechanical boundary.
+
 ## Verifying clean generation
 
 Whenever a rule is added or changed, verify that it generates cleanly in strict

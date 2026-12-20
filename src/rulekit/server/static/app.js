@@ -1551,7 +1551,8 @@ function renderField(t) {
   box.append(disc);
 
   // --- TIME: only declared relative offsets receive positions. ---
-  const time = el("div", `axis${f.time.ordered ? "" : " degenerate"}`);
+  const hasTime = f.time.ordered || f.time.periods?.length;
+  const time = el("div", `axis${hasTime ? "" : " degenerate"}`);
   time.append(el("div", "axis-name d-time", "TIME"));
   const trow = el("div", "axis-row");
   for (const event of f.time.events || []) {
@@ -1570,7 +1571,13 @@ function renderField(t) {
       el("span", "dim", "before"), evidence(later, "d-time", label(later), "later"));
     trow.append(pair);
   }
-  for (const period of f.time.periods || []) trow.append(relation(period, "d-time"));
+  for (const period of f.time.periods || []) {
+    if (period.role === "comparison-standard-duration") {
+      trow.append(evidence(period, "d-time",
+        [period.subject, period.relation, period.measure, period.object].filter(Boolean).join(" · "),
+        "duration of standard for " + period.compared));
+    } else trow.append(relation(period, "d-time"));
+  }
   for (const label of f.time.labels) {
     const pill = el("span", "cand d-time unanchored floating");
     pill.append(el("span", "cand-key", label));
@@ -1579,7 +1586,7 @@ function renderField(t) {
   }
   if (!trow.children.length) trow.append(el("span", "dim", "no time coordinates in this document"));
   time.append(trow);
-  time.append(el("div", "axis-note", `${f.time.ordered ? "✓" : "⚠"} ${f.time.note}`));
+  time.append(el("div", "axis-note", `${hasTime ? "✓" : "⚠"} ${f.time.note}`));
   box.append(time);
 
   const loci = f.place.loci || [];

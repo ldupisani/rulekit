@@ -4,9 +4,10 @@ from __future__ import annotations
 from dataclasses import replace
 
 from . import deixis
+from .event_evidence import event_id
 from .learn import _bound, _lemma
 from .model import Quantity
-from .models.core import ComparisonScope, EventAttribution
+from .models.core import ComparisonEvent, ComparisonScope, EventAttribution
 from .obligations import _article_licenses_noun
 from .reference_identity import reference_from_unit
 from .reporting_periods import period_annotation
@@ -109,6 +110,21 @@ def scope_relation(fact, reading, slots, fields, reg, *, consumed=None):
         return None
 
     verb, item, standard = map(operand, ("verb", "measure", "standard"))
+    if span := slots.get("echo_span"):
+        predicate, subject = slots.get("echo_verb"), operand("subject")
+        if not (predicate and verb and subject and standard):
+            return None
+        event = ComparisonEvent(
+            event=event_id(reading.sentence_index, predicate.uid), duration=span.surface,
+            subject_number=subject.features.get("number"),
+            standard_number=standard.features.get("number"),
+            subject_past=reg.unit_in_category(verb, "past_tense_clause_verb"),
+            standard_past=reg.unit_in_category(predicate, "past_tense_clause_verb"),
+        )
+        fact = replace(
+            fact, standard_span=(_lemma(span), span.features["value"]),
+            provenance=replace(fact.provenance, comparison_event=event),
+        )
     if not verb or not item or not fact.measure:
         return fact
     if any(isinstance(x, tuple) for x in (verb, item, standard)):

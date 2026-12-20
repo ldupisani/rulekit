@@ -57,7 +57,7 @@ rules:
     - {slot: second, cat: rectangular_shape, counted: true, qualified: true, attributive_unit: true, value_positive: true, qualifier_cat: length_unit,
         number: singular}
     - opt: [lit: of, {slot: material, cat: rectangular_stock_material, uncounted: true, bare: true}]
-    - opt: [lit: for, {slot: place, cat: quantity_location, uncounted: true}]
+    - opt: [lit: for, {slot: place, cat: quantity_location, uncounted: true, referential: true, bare_reference_category: bare_pp_object}]
   where: [number_compatible: [who, cut]]
   consumes: [first, second, cut]
   emits:
@@ -77,7 +77,7 @@ rules:
     - {slot: second, cat: rectangular_shape, counted: true, qualified: true, attributive_unit: true, value_positive: true, qualifier_cat: length_unit,
         number: singular}
     - opt: [lit: of, {slot: material, cat: rectangular_stock_material, uncounted: true, bare: true}]
-    - opt: [lit: for, {slot: place, cat: quantity_location, uncounted: true}]
+    - opt: [lit: for, {slot: place, cat: quantity_location, uncounted: true, referential: true, bare_reference_category: bare_pp_object}]
   consumes: [first, second]
   emits:
   - {fact: region_evidence, stage: removal, material: '{material.optional}', entity: '', shape: '{second}',

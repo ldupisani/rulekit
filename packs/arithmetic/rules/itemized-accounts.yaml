@@ -409,7 +409,7 @@ variants:
   template: itemized-payer-list
   arguments:
     preferences: [{same_category_membership: {slots: [activity, order], cat: past_tense_clause_verb}}]
-    examples: ["3 students worked and buy the following:"]
+    examples: ["3 students work at the store and ordered the following:"]
     context:
     - {slot: activity, cat: purchase_context_activity, finite_form: true}
     - opt:

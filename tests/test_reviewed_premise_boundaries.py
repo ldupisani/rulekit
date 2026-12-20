@@ -2698,8 +2698,8 @@ def test_batch14_fixed_rules_boundaries_and_generation(reg) -> None:
         ),
         (
             "arithmetic/sequential-percent-remainder-partition",
-            "In a university with 5 students, one sixth enrolled in business courses, three-fourths of the remaining enrolled in humanities courses, and the rest enrolled in science courses.",
-            ["In a university with 5 students one sixth enrolled in business courses three-fourths of the remaining enrolled in humanities courses and the rest enroll in science courses."],
+            "In a university with 24 students, one sixth enrolled in business courses, three-fourths of the remaining enrolled in humanities courses, and the rest enrolled in science courses.",
+            ["In a university with 24 students one sixth enrolled in business courses three-fourths of the remaining enrolled in humanities courses and the rest enroll in science courses."],
         ),
         (
             "arithmetic/resulting-measured-rate-until-event",

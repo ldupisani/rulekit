@@ -490,6 +490,7 @@ def _where_blocker(rule: PatternRule) -> list[str]:
             or pred.smaller_unit is not None
             or pred.less_than is not None
             or pred.whole_product is not None
+            or pred.whole_partition is not None
             or pred.bound_requires_form is not None
             or pred.polarity_compatible is not None
             or pred.proportional_delta_compatible is not None

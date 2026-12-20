@@ -13,6 +13,49 @@ def registry():
     return load_project(Path("projects/curated")).registry
 
 
+@pytest.mark.parametrize("text", [
+    "13 of the pebbles remain in their own house and the remaining pebbles go into the backpack.",
+    "3 of the pencils remain in their own case and the remaining pencils swim into the tank.",
+    "2 of the robins stay in their own case and the remaining robins go into the cage.",
+    "2 of the goats stay in their own cage and the remaining goats go into the folder.",
+    "2 of the guppies stay in their own cage and the remaining guppies swim into the aquarium.",
+    "2 of the guppies stay in their own tank and the remaining guppies swim into the cage.",
+    "2 of the guppies stay in their own tank and the remaining guppies swim into the tank.",
+])
+def test_relocation_requires_compatible_and_distinguishable_places(registry, text):
+    result = solve(text, registry)
+    assert all(f.provenance.source != "arithmetic/retained-count-and-remaining-movement"
+               for f in result.store.facts)
+
+
+@pytest.mark.parametrize("text,target,member", [
+    ("3 of the pencils remain in their own case and the remaining pencils go into the backpack.",
+     "backpack", "pencil"),
+    ("3 of the guppies stay in their own tank and the remaining guppies swim into the aquarium.",
+     "aquarium", "guppy"),
+    ("3 of the goats stay in their own cage and the remaining goats go into a display cage.",
+     "cage", "goat"),
+])
+def test_relocation_keeps_the_explicit_count_and_destination(registry, text, target, member):
+    result = solve(text, registry)
+    fact, = [f for f in result.store.facts
+             if f.provenance.source == "arithmetic/retained-count-and-remaining-movement"]
+    assert (fact.kind, fact.value, fact.entity, fact.measure) == (
+        "population-relocation-remainder", 3, target, member,
+    )
+    assert not result.deficiencies()
+
+
+def test_aquarium_sampling_preserves_membership_for_subtype_totals(registry):
+    preferred = set(registry.category_members["aquarium_fish"])
+    assert preferred and preferred <= set(registry.category_members["fish"])
+    result = solve(
+        "Mira has 4 clownfish in her tank. She has 2 more goldfish than clownfish. "
+        "How many fish does Mira have in her tank?", registry,
+    )
+    assert result.value == 10, result.answer
+
+
 CASES = {
     "shared-food": (
         "Nora, Iris, and Ava bought 35 cookies. "

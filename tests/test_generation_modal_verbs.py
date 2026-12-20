@@ -152,6 +152,7 @@ def test_modal_occurrence_and_core_ownership_maps_are_complete() -> None:
         "capacity_modal",
         "capacity_subject",
         "collectible_component_bearer",
+        "collection_object",
         "collection_source",
         "component_bearing_object",
         "containable_quantity_object",

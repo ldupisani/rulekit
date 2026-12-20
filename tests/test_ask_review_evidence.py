@@ -235,11 +235,19 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         "rev-78925db491174e9b": {"value": {0.6000000000000001: 3 / 5}},
         "rev-ba8c032892cc43b5": {
             "first_fraction": {0.7142857142857142: 5 / 7},
-            "value": {7.142857142857142: 50 / 7, 1.4285714285714288: 10 / 7},
         },
     }
     corrected_ratios["rev-3f95fa78efea4c56"] = corrected_ratios["rev-bfe6665c5e4c4118"]
     changed_evidence.update(corrected_ratios)
+    # The two archived readings first preserved the interval and later
+    # the denomination. Both were explicit in the original source slots.
+    standard_spans = {
+        "rev-a659cfb3ab0e4ff0": ("50 minutes", "minute", 50, 70),
+        "rev-7dac4569899842fa": ("20 years", "year", 20, 14),
+    }
+    standard_spans["rev-5599f9ced7f84365"] = standard_spans["rev-a659cfb3ab0e4ff0"]
+    standard_spans["rev-30414df2b3f64079"] = standard_spans["rev-7dac4569899842fa"]
+    changed_evidence.update(standard_spans)
     checked_evidence = set()
     for history_id, review in history.items():
         review_id = review.get("resolves") or history_id
@@ -247,6 +255,28 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
             continue
         requested = dict(review["requested_bindings"])
         expected = deepcopy(review["premise_evidence"])
+        if review_id in standard_spans:
+            surface, unit, amount, offset = standard_spans[review_id]
+            assert expected["target_bindings"]["echo_span"] == surface
+            assert expected["target_bindings"]["n"] == f"${offset}"
+            relation, = expected["facts"]
+            assert relation["type"] == "Relation"
+            fields = relation["fields"]
+            assert fields["offset"] == -offset
+            assert fields.setdefault("standard_span", [unit, amount]) == [unit, amount]
+            assert fields.setdefault("offset_unit", "dollar") == "dollar"
+        if review_id == "rev-ba8c032892cc43b5":
+            # The ten students cannot form these subgroups. Keep the exact
+            # shares and all source facts, but reject every derived headcount.
+            allocations = [f for f in expected["facts"] if f["type"] == "PartitionQuantity"]
+            assert [f["fields"]["value"] for f in allocations] == [
+                7.142857142857142, 1.4285714285714288, 1.4285714285714288,
+            ]
+            assert all(f["source"] == "synth/sequential-partition" for f in allocations)
+            expected["facts"] = [f for f in expected["facts"] if f not in allocations]
+            result = solve(" ".join([*review["context_before"], review["sentence"],
+                                     "How many students enroll in rare courses?"]), curated.registry)
+            assert not result.answer.committed
         if review_id in corrected_ratios:
             for key, replacements in corrected_ratios[review_id].items():
                 seen = set()

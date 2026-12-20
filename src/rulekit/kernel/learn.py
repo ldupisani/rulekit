@@ -319,6 +319,48 @@ def _partitive_content_unit(reading: Reading, measure_unit: Unit, reg: Registry)
     return None
 
 
+def _licensed_material(amount: Unit, content: Unit, reg: Registry) -> bool:
+    """A physical unit needs a compatible substance even on the generic path."""
+    if reg.unit_in_category(amount, "length_unit"):
+        return reg.unit_in_category(content, "length_measurable_material")
+    if reg.unit_in_category(amount, "resource_measure_unit"):
+        return (reg.partitive_applies_to(_lemma(amount), _lemma(content))
+                or (reg.unit_in_category(amount, "volume_measure")
+                    and reg.unit_in_category(content, "volumetric_material")))
+    return True
+
+
+def _scoped_amount(reading: Reading, verb: Unit, amount: Unit, reg: Registry) -> bool:
+    """Operands whose role the generic direct-object fold cannot preserve."""
+    if amount.features.get("value_kind") != "count":
+        return False
+    units = reading.units
+    index = units.index(amount)
+    if reg.word_in_category(_lemma(amount), "duration_measure") and any(
+        _bound(prep, "object") is amount
+        and _bound(prep, "anchor") is verb
+        and reg.word_in_category(_lemma(prep), "temporal_duration_preposition")
+        for prep in units[:index]
+    ):
+        return True
+    if reg.word_in_category(_lemma(amount), "currency_measure") and reg.word_in_category(
+        _lemma(verb), "spend_verb"
+    ):
+        modifiers = list(amount.features.get("attributes", ()))
+        if index:
+            modifiers.append(_lemma(units[index - 1]))
+        if any(reg.word_in_category(m, "supplemental_amount_attribute") for m in modifiers):
+            return True
+    content = _partitive_content_unit(reading, amount, reg)
+    if content is None:
+        return False
+    # The denominator follows the entire measured noun phrase, not its head.
+    tail = units[units.index(content) + 1:]
+    if tail and tail[0].sense() == "rate":
+        return True
+    return not _licensed_material(amount, content, reg)
+
+
 def _partitive_reference_fields(reading: Reading, measure_unit: Unit, reg: Registry) -> dict:
     content = _partitive_content_unit(reading, measure_unit, reg)
     if content is None:
@@ -473,13 +515,23 @@ def simple_rate_evidence_units(reading: Reading, rate: Rate, reg: Registry) -> f
         if subject is None or obj is None:
             continue
         compound = rate.numerator is not None and rate.denominator is not None
-        unit = _compound_rate_span(reading, obj, reg) if compound else _rate_unit(reading, obj)
+        content = None
+        if rate.content_ref is not None:
+            content = _partitive_content_unit(reading, obj, reg)
+            if content is None or reference_from_unit(content) != rate.content_ref:
+                continue
+        unit = (_compound_rate_span(reading, obj, reg) if compound
+                else _rate_unit(reading, content or obj))
         if (unit is None or _lemma(subject) != rate.entity or _lemma(obj) != rate.measure
                 or _lemma(unit) != rate.per
                 or obj.features.get("value") != (rate.numerator if compound else rate.value)
                 or (compound and unit.features.get("value") != rate.denominator)):
             continue
         ids = {verb.uid, subject.uid, obj.uid, unit.uid}
+        if content is not None:
+            ids.add(content.uid)
+            ids.update(u.uid for u in reading.units if reg.unit_in_category(u, "partitive")
+                       and _bound(u, "anchor") is obj and _bound(u, "object") is content)
         ids.update(u.uid for u in reading.units
                    if obj.span[1] < u.span[0] < unit.span[0] and (
                        u.sense() == "rate" or (compound and u.sense() == "preposition"
@@ -1731,6 +1783,31 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                     # This fold represents one object and cannot establish
                     # which member of a coordinated encounter participated.
                     continue
+        # An obligation or a possible fit cannot establish an actual capacity.
+        # The surface category also covers an unresolved modal/calendar sense.
+        if (verb_idx and reg.word_in_category(verb_lemma, "occupancy_capacity_verb")
+                and reg.word_in_category(_lemma(reading.units[verb_idx - 1]), "capacity_modal")
+                and not reg.word_in_category(_lemma(reading.units[verb_idx - 1]), "stated_capacity_modal")):
+            continue
+        if dobj is not None and _scoped_amount(reading, verb, dobj, reg):
+            # A partitive amount can still be a rate. Keep the substance
+            # and denominator together, without inventing a flat event.
+            content = _partitive_content_unit(reading, dobj, reg)
+            period = _rate_unit(reading, content) if content is not None else None
+            if (period and reg.unit_in_category(period, "duration_measure")
+                    and "value" not in period.features and polarity and not negated_clause
+                    and not (prov.modal or prov.distributive)
+                    and not any(u.sense() != "punct" for u in reading.units[reading.units.index(period)+1:])
+                    and subject.sense() == "name" and not reference_from_unit(subject).described
+                    and not reference_from_unit(dobj).described
+                    and _licensed_material(dobj, content, reg)
+                    and reg.word_in_category(verb_lemma, "quantity_event_verb")):
+                facts.append(Rate(
+                    provenance=prov, entity=_lemma(subject), measure=_lemma(dobj),
+                    content_ref=reference_from_unit(content), per=_lemma(period),
+                    value=dobj.features["value"], verb=verb_lemma, occurrence=reading.sentence_index,
+                ))
+            continue
         targeted = [e for e in expenses if e.event == verb.uid and e.value is not None
                     and e.basis == "payment"]
         if targeted:

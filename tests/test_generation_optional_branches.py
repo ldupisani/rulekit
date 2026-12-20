@@ -114,7 +114,9 @@ def test_recursive_optional_class_inventory() -> None:
     # An unscoped comparison guards against a trailing time or place in
     # addition to the existing event guard. Both new groups are top-level.
     # Seven comparison forms can end with past or present do-support.
-    assert _optional_profile(project) == (645, 1099, 96, 3)
+    # Population-rate clauses add four optional articles and seven
+    # optional prepositions within the existing account-attribute groups.
+    assert _optional_profile(project) == (645, 1110, 103, 3)
 
 
 def test_optional_branches_rule_availability(curated_availability) -> None:

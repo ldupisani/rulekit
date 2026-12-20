@@ -9,6 +9,19 @@ def reg():
     return load_project("projects/curated").registry
 
 
+@pytest.mark.parametrize("predicate,valid", [
+    ("has", True), ("caused", True), ("causes", True), ("had", True),
+    ("would have", True), ("will cause", True),
+    ("have", False), ("cause", False), ("would has", False), ("will caused", False),
+])
+@pytest.mark.parametrize("effect", ["collapsing", "collapsed"])
+def test_each_event_agrees_unless_a_modal_governs_the_verb(reg, predicate, valid, effect):
+    text = f"Each following storm {predicate} double the number of {effect} buildings as the previous one."
+    result = solve(text, reg)
+    assert any(f.provenance.source.startswith("arithmetic/event-multiplier-step")
+               for f in result.store.facts) == valid
+
+
 def question(event="storm", item="trees", seed="nominal", relation="cause", descriptor="collapsed", aggregate="amount", motive=False):
     first = f"the collapse of 3 {item}" if seed == "nominal" else f"3 {item} to collapse"
     explanation = ", since each one would make the foundations less stable" if motive else ""

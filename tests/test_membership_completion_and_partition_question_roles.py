@@ -123,6 +123,7 @@ def test_sequential_percentage_ask_names_a_qualified_plural_destination(
     assert candidate.answer["committed"] is True
     modifier, head = candidate.query["attribute"].rsplit(" ", 1)
     assert head == "course"
+    assert project.registry.word_in_category(modifier, "academic_course_modifier")
     assert project.registry.attribute_applies_to(modifier, head)
     assert candidate.question.endswith("courses?")
     # Vocabulary growth can change the seeded search's first viable scaffold.

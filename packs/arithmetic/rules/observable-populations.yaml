@@ -444,7 +444,7 @@ variants:
       obligations: &sight_roles {<<: [*location_roles, *passive_roles]}
     preferences:
     - bound_requires_category: {bound: extent, slot: extent, cat: vertical_degree}
-    examples: ["Half of the apples are at the horizon and the rest are too low below the horizon to be seen."]
+    examples: ["Half of the birds are at the horizon and the rest are too low below the horizon to be seen."]
 - id: arithmetic/only-vertical-visibility-limit
   template: visibility-partition
   arguments: {<<: [*only, *vertical_limit]}
@@ -481,7 +481,7 @@ variants:
     preferences:
     - same_category_membership: {slots: [report, be], cat: past_tense_clause_verb}
     examples:
-    - "Mira was counting apples in the garden. She noticed that half of the apples are above the waterline and the rest are too far below the waterline to be seen."
+    - "Mira was counting ducks in the pond. She noticed that half of the ducks are above the waterline and the rest are too far below the waterline to be seen."
 - id: arithmetic/vertical-visibility-limit-active
   template: visibility-partition
   arguments: &active_height

@@ -2380,6 +2380,9 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                             f"rule {rule.id!r} smaller_unit predicate "
                             f"names unknown slot {slot_name!r}"
                         )
+            for slot_name in predicate.whole_partition or ():
+                if slot_name not in slots:
+                    raise CompileError(f"rule {rule.id!r} whole_partition names unknown slot {slot_name!r}")
             for slot_name in predicate.whole_product or ():
                 if slot_name not in slots:
                     raise CompileError(f"rule {rule.id!r} whole_product names unknown slot {slot_name!r}")

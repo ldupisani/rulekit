@@ -179,6 +179,18 @@ an unrestricted difference between holders. The [indexed comparison rules](../pa
 retain an explicit period. A comparison before or after a round does not
 establish performance within it. See the [scope tests](../tests/test_scoped_quantity_compositions.py).
 
+A counted duration on a repeated comparison predicate belongs to the
+standard event. In “Mira spent $2 less than twice the money Nora spends
+in three days”, the three days constrain Nora's spending. The TIME field
+shows the source predicate and duration even without a rate. They supply
+neither a date nor an ordering. A unique matching rate for Nora per day
+can support a question about Mira's expenditure. Match the question to
+Mira's tense and number and the rate to Nora's, independently. A past
+purchase can be compared with a habitual expenditure. Convert the rate amount
+to the offset's denomination using declared currency relationships before
+applying the comparison. The answer remains local to that question and
+establishes no recurring rate or balance for either person.
+
 In a count comparison each operand can have its own observation scope.
 “Nora sold six books on Monday. Mira sold four more books on Tuesday
 than Nora sold on Monday.” licenses ten for Mira on Tuesday. It cannot

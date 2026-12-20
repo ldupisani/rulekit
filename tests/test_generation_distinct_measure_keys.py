@@ -37,6 +37,7 @@ EXPECTED_GROUPS = {
     "arithmetic/per-unit-capacity-from-contained-fittings-singular": (('multiple', 'single'),),
     "arithmetic/periodic-relative-collection": (('first', 'later'), ('earlier', 'later')),
     "arithmetic/relative-holder-capacity": (('left', 'right'),),
+    "arithmetic/retained-count-and-remaining-movement": (('origin', 'target'),),
     "arithmetic/separately-required-documents": (('first', 'second'),),
     "arithmetic/coordinated-qualified-relative-stock-associated-fraction": (("first", "second"),),
     "arithmetic/coordinated-qualified-relative-stock-associated-multiplier": (("first", "second"),),
@@ -199,7 +200,7 @@ def test_distinct_measure_class_inventory() -> None:
     }
 
     assert set(rules) == set(EXPECTED_GROUPS)
-    assert sum(len(groups) for groups in EXPECTED_GROUPS.values()) == 59
+    assert sum(len(groups) for groups in EXPECTED_GROUPS.values()) == 60
     assert {
         rule_id: _distinct_measure_groups(rule)
         for rule_id, rule in rules.items()

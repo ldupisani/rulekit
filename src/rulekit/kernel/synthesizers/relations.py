@@ -36,6 +36,7 @@ from ..model import (
     QuantifiedAdjustment,
     QuantifiedQuantity,
     Quantity,
+    Rate,
     Relation,
     TotalityEvent,
     TotalityTransfer,
@@ -680,6 +681,39 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
             rel.standard_owner,
             reference=rel.standard_ref,
         )
+        if rel.offset_unit and rel.standard_span:
+            # An interval comparison with a denominated offset requires the
+            # rate's complete source and the requested unit. Project locally
+            # at ask time so it can never supply an unrestricted holding.
+            continue
+        if rel.offset_unit and resolved and resolved[0] != rel.offset_unit:
+            continue
+        if rel.standard_span:
+            # Only this comparison supplies a horizon. The projected amount
+            # is local to its standard and never enters the holdings store.
+            unit, amount = rel.standard_span
+            rates = [r for r in store.by_kind(Rate)
+                     if r.entity == rel.standard and r.measure == rel.measure and r.verb == rel.verb]
+            if (len(rates) != 1 or resolved or rel.standard_ref.described
+                    or rel.standard_qualifier or rel.provenance.scope or amount <= 0):
+                continue
+            rate = rates[0]
+            if rate.per != unit or rate.provenance.modal or rate.provenance.distributive:
+                continue
+            # A material modifier can denote the same contents as the
+            # partitive. Never drop a qualifier or match a different material.
+            if rel.measure_qualifier and (
+                not rate.content_ref or not rate.content_ref.resolved or rate.content_ref.described
+                or rate.content_ref.head != rel.measure_qualifier
+                or not reg.partitive_applies_to(rel.measure, rel.measure_qualifier)
+            ):
+                continue
+            from ..rate_calculation import apply_rate
+            resolved = rel.measure, Quantity(
+                provenance=rate.provenance, entity=rel.standard, measure=rel.measure, verb=rel.verb,
+                value=apply_rate(rate, amount, log, source="comparison/standard-span"),
+                content_ref=rate.content_ref,
+            )
         if resolved is not None and not compatible_anchor(rel, resolved[1]):
             resolved = None
         if resolved is not None:
@@ -721,6 +755,9 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
                     )
                 )
                 continue
+        if rel.standard_span:
+            # The inverse would turn an interval amount into a flat fact.
+            continue
         # SAME-HOLDER SUBTYPE anchor (mining candidate subtype-total-asks):
         # "Sandro has six times as many daughters as sons" — 'son' is NOT
         # another entity's own holding of 'daughter' (the ENTITY anchor
@@ -926,6 +963,7 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
         if (
             resolved is not None
             and compatible_anchor(rel, resolved[1])
+            and (not rel.offset_unit or rel.offset_unit == resolved[0])
             and rel.factor != 0
             and (rel.provenance.scope or not is_subtype_standard(rel))
         ):

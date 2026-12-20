@@ -103,6 +103,18 @@ class ConsumerContext:
                         return source
         return float(value)
 
+    def query_unit(self, role: str):
+        """Return the source unit of a directly bound role, across ask shapes."""
+        from ..model import Unit
+        from ..patterns import _TEMPLATE
+
+        raw = self.ask.resolves.get(role) if self.ask is not None else None
+        binding = _TEMPLATE.fullmatch(raw) if isinstance(raw, str) else None
+        if not binding or binding.group(2) or self.match is None:
+            return None
+        unit = self.match.slots.get(binding.group(1))
+        return unit if isinstance(unit, Unit) else None
+
     def query_reference(self, role: str = "entity"):
         """Preserve the full identity projected by an ask's declared role."""
         from ..reference_identity import ReferenceIdentity

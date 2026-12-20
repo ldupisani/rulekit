@@ -19,7 +19,7 @@ def single_entity(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import evaluate
     from ..facts import FactStore
-    from ..model import GroupTotal, Quantity
+    from ..model import GroupTotal, Quantity, Relation
     from ..measures import (
         _check_req_unit,
         _resolve_category_measure,
@@ -31,6 +31,12 @@ def single_entity(ctx: ConsumerContext):
 
     entity, measure = ctx.query["entity"], ctx.query["measure"]
     from ..model import BatchEvidence, InventoryScope, InventoryWithdrawal
+    if ctx.query.get("verb") and any(
+        row.kind == "located-yield" and row.entity == entity and row.measure == measure
+        and row.verb == ctx.query["verb"] for row in ctx.store.by_kind(BatchEvidence)
+    ):
+        from .located_yield import station_total
+        return station_total(ctx)
     if (ctx.query.get("measure_qualifier") and ctx.query.get("verb")
             and ctx.store.by_kind(InventoryScope) and not ctx.store.by_kind(InventoryWithdrawal)):
         from .stated_observations import inventory
@@ -109,6 +115,10 @@ def single_entity(ctx: ConsumerContext):
             None,
             "a single-dimension ask must name exactly one entity",
         )
+    if any(r.subject == entity and r.standard_span and r.offset_unit
+           for r in ctx.store.by_kind(Relation)):
+        from .stated_relations import compared_money
+        return compared_money(ctx)
     # a possessive-qualified subject ("Kennedy's house") resolves bare
     # ("house") the same as any other entity UNLESS a same-key VALUE
     # conflict forced facts.py to re-key it to "house[kennedy]". Two

@@ -8936,9 +8936,11 @@ entries:
     verb:
       lemma: transfer
   transport:
-    senses:
-    - noun
-    - verb
+    senses: [noun, verb]
+    verb: {lemma: transport, number: plural}
+  transported: {senses: [verb], verb: {lemma: transport}}
+  transporting: {senses: [verb], verb: {lemma: transport}}
+  transports: {senses: [verb], verb: {lemma: transport, number: singular}}
   trash:
     senses:
     - noun

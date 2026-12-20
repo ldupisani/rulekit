@@ -118,6 +118,126 @@ def share(ctx):
     return stated(ctx, row, fraction, "share", factor=100 if percent else 1)
 
 
+def _comparison_sources(ctx, *, derived=False):
+    """Require a unique complete comparison and the standard's own rate."""
+    from ..learn import simple_rate_evidence_units
+    from ..rate_query import collective_rate_subject, rate_subject_reference
+
+    relations = ctx.store.by_kind(Relation)
+    rates = ctx.store.by_kind(Rate)
+    if (len(relations) != 1 or len(rates) != 1
+            or len(ctx.store.facts) != (3 if derived else 2)
+            or ctx.store.collisions or ctx.store.quarantined
+            or uncovered_units(ctx.question, ctx.match.consumed)):
+        return None
+    relation, anchor = relations[0], rates[0]
+    if (not relation.standard_span or relation.standard_span[0] != anchor.per
+            or relation.standard_span[1] <= 0 or relation.provenance.scope
+            or relation.provenance.assumption or relation.provenance.modal
+            or relation.subject_ref.described or not relation.subject_ref.resolved
+            or relation.subject_ref != ctx.query_reference()
+            or relation.verb != ctx.query.get("verb") or relation.verb != anchor.verb
+            or anchor.provenance.modal or anchor.provenance.distributive
+            or relation.standard_ref != rate_subject_reference(anchor, ctx.premises, ctx.reg)):
+        return None
+    source = relation.provenance.comparison_event
+    asked = ctx.query_unit("entity")
+    if (not source or not asked or source.subject_number != asked.features.get("number")
+            or collective_rate_subject(ctx, anchor) != (source.standard_number == "plural")
+            or any(ctx.reg.unit_in_category(u, "future_modal") for u in ctx.question.units)):
+        return None
+    # The question selects the first predicate. The rate must independently
+    # match the repeated predicate, which can have a different tense.
+    if relation.offset_unit:
+        support = "past_factual_auxiliary" if source.subject_past else "present_do_support"
+        if not any(ctx.reg.unit_in_category(u, support) for u in ctx.question.units):
+            return None
+    event = anchor.provenance.attribution
+    if event and (event.actor_indefinite or event.recipient or event.site or event.period
+                  or event.actor and event.actor != relation.standard_ref):
+        return None
+    for reading in ctx.premises:
+        covered = ()
+        if reading.sentence_index == anchor.provenance.sentence:
+            covered = simple_rate_evidence_units(reading, anchor, ctx.reg)
+            if relation.offset_unit:
+                tenses = {ctx.reg.unit_in_category(u, "past_tense_clause_verb")
+                          for u in reading.units if u.uid in covered and u.sense() == "verb"}
+                if tenses != {source.standard_past}:
+                    return None
+        if uncovered_units(reading, covered):
+            return None
+    return relation, anchor
+
+
+def compared_money(ctx):
+    """Use a rate only inside the standard's interval, in the offset's unit."""
+    from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
+    from ..evaluate import evaluate
+    from ..monetary import convert_money
+    from ..rate_calculation import apply_rate
+    from ..rate_query import unsupported_rate_scope
+
+    pair = _comparison_sources(ctx)
+    if not pair or unsupported_rate_scope(ctx.query):
+        return decline("the comparison needs one rate for the same participant, action and period")
+    relation, anchor = pair
+    unit = relation.offset_unit
+    if (not ctx.reg.word_in_category(relation.measure, "mass_currency_noun")
+            or relation.measure_qualifier or relation.standard_qualifier
+            or anchor.content_ref or anchor.value < 0):
+        return decline("the rate must measure the same monetary amount")
+    measure = ctx.query["measure"]
+    if measure in ("currency", relation.measure):
+        requested = ctx.query.get("req_unit") or unit
+    elif ctx.reg.word_in_category(measure, "currency_unit") and not ctx.query.get("req_unit"):
+        requested = measure
+    else:
+        return decline("the question must ask for the compared amount or a denomination")
+    duration = relation.standard_span[1]
+    subtotal = apply_rate(anchor, duration, ctx.log, source="comparison/standard-span")
+    standard = convert_money(subtotal, anchor.measure, unit, ctx.reg, ctx.log)
+    if standard is None:
+        return decline("the rate and offset need compatible denominations")
+    total = evaluate("factor * standard + offset", dict(
+        factor=relation.factor, standard=standard, offset=relation.offset,
+    ), ctx.log, source="comparison/offset")
+    value = convert_money(total, unit, requested, ctx.reg, ctx.log)
+    if value is None or value < 0:
+        return decline("no nonnegative amount is supported in the requested denomination")
+    detail = "Apply the standard's rate over its stated duration before scaling and adding the signed offset."
+    result = SemanticNode("amount", (("value", value), ("unit", requested)))
+    proof = AnswerProof(result, (
+        ProofStep("inference/comparison-amount", result, (relation, anchor), detail),
+    ))
+    return Answer("number", value, detail, proof)
+
+
+def _compared_rate(ctx):
+    """Project one parallel event on the comparison's explicit one-period basis."""
+    from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
+
+    pair = _comparison_sources(ctx, derived=True)
+    amounts = ctx.store.by_kind(Quantity)
+    if not pair or len(amounts) != 1:
+        return None
+    relation, anchor = pair
+    amount, = amounts
+    if (relation.standard_span != (ctx.query["per"], 1)
+            or relation.measure != ctx.query["measure"] or relation.measure != anchor.measure
+            or amount.provenance.source != "synth/relation"
+            or amount.provenance.sentence != relation.provenance.sentence
+            or amount.entity_ref != relation.subject_ref or amount.verb != relation.verb
+            or amount.measure != relation.measure):
+        return None
+    detail = "The comparison and the anchor rate use the same single period."
+    result = SemanticNode("rate", (("value", amount.value), ("per", anchor.per)))
+    proof = AnswerProof(result, (
+        ProofStep("inference/comparison-rate", result, (relation, anchor), detail),
+    ))
+    return Answer("number", amount.value, detail, proof)
+
+
 @consumer("stated-rate", time_scoped=True, applicable=lambda s: bool(s.by_kind(Rate)) or any(
     r.kind == "activity-duration" for r in s.by_kind(BatchEvidence)))
 def rate(ctx):
@@ -131,6 +251,10 @@ def rate(ctx):
                 if r.per == q["per"] and r.denominator is None]
     row = select(ctx, (r for r in rows if (r.entity, r.verb, r.measure)
                         == (q["entity"], q["verb"], q["measure"])), "stated-rate")
+    if not row and not q.get("activity"):
+        projected = _compared_rate(ctx)
+        if projected is not None:
+            return projected
     if unscoped(ctx) or not row:
         return decline("the rate must be stated on the requested basis")
     if isinstance(row, BatchEvidence):

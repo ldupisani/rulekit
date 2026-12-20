@@ -36,6 +36,11 @@ categories:
   population_enclosure:
     parent: noun
     includes: [quantity_container]
+  aquatic_enclosure: {parent: quantity_container}
+  animal_enclosure:
+    parent: quantity_container
+    includes: [aquatic_enclosure]
+    notes: Containers or shelters used to house a group of animals.
   relocatable_population_member:
     parent: noun
     includes: [animal, inventory_item]
@@ -61,7 +66,7 @@ categories:
     parent: verb
     explicit_frame_only: true
   allocation_receipt_verb:
-    parent: verb
+    parent: per_station_transfer
   container_entry_verb:
     parent: allocation_transfer_verb
   allocation_target_preposition:
@@ -126,6 +131,8 @@ members:
   retention_action: [take home, takes home, took home, taken home, taking home]
   group_serving_distributor: [all, each]
   population_enclosure: [zoo]
+  aquatic_enclosure: [aquarium, tank]
+  animal_enclosure: [box, cage, house]
   local_retention_verb: [stay, stayed, stays, remain, remained, remains]
   population_entry_verb: [go, goes, went, swam, swim, swims]
   collection_location_modifier: [display, storage]

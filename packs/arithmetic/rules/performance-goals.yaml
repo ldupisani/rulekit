@@ -63,7 +63,7 @@ rules:
   generation_where:
   - same_category_membership: {slots: [start, practice], cat: past_tense_clause_verb}
   - bound_requires_category: {bound: who, slot: who, cat: person, allow_proper_name: true}
-  generation_where_examples: ["The school began writing 2 stories and practices for 4 days."]
+  generation_where_examples: ["The club began juggling 3 balls and practices for 2 hours."]
   where:
   - number_compatible: [who, start]
   - number_compatible: [who, practice]

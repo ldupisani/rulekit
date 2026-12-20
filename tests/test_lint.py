@@ -802,6 +802,50 @@ def test_generation_preferences_require_clean_reader_evidence_for_each_filter():
     assert any(f.code == "generation-where-drift" for f in _generation_drift(structural, reg))
 
 
+def test_parallel_activity_and_order_tenses_are_only_a_generation_preference():
+    from rulekit.data.project import load_project
+    from rulekit.lint.checks import _excluded_preferences
+
+    reg = load_project(REPO / "projects" / "curated").registry
+    rule = next(r for r in reg.rules if r.id == "arithmetic/activity-itemized-account-population")
+    assert reg.word_in_category("arrived", "past_tense_clause_verb")
+    assert not _excluded_preferences(rule, reg, "3 students arrived and ordered the following:")
+    assert _excluded_preferences(rule, reg, "3 students work at the store and ordered the following:") == {1}
+
+
+def test_preference_evidence_requires_context_and_its_declared_facts():
+    from rulekit.data.project import load_project
+    from rulekit.lint.checks import _excluded_preferences
+
+    reg = load_project(REPO / "projects" / "curated").registry
+    rule = next(r for r in reg.rules if r.id == "arithmetic/anchored-relation-elided-standard")
+    target = "Mary has 5 more books in the library."
+    assert _excluded_preferences(rule, reg, "Nora has 7 books in the library. " + target) == {4}
+    # Neither an isolated target nor an unrelated quantity establishes a
+    # comparison in the library. A matching target alone used to pass.
+    assert not _excluded_preferences(rule, reg, target)
+    assert not _excluded_preferences(rule, reg, "Nora has 7 books. " + target)
+    assert not _excluded_preferences(rule, reg, "Nora has 7 books in the park. " + target)
+
+
+def test_preference_evidence_requires_an_admitted_fact(monkeypatch):
+    from rulekit.data.project import load_project
+    from rulekit.lint import checks
+
+    reg = load_project(REPO / "projects" / "curated").registry
+    rule = next(r for r in reg.rules if r.id == "arithmetic/located-quantity-event-context")
+    text = "The dog caught balls in the park."
+    result = checks.solve(text, reg)
+    assert checks._excluded_preferences(rule, reg, text)
+    monkeypatch.setattr(checks, "solve", lambda *args, **kwargs: result)
+    # Simulate a retained match trace whose fact did not survive admission.
+    fact = result.store.facts.pop()
+    assert not checks._excluded_preferences(rule, reg, text)
+    result.store.facts.append(fact)
+    result.store.quarantined.append(fact)
+    assert not checks._excluded_preferences(rule, reg, text)
+
+
 def test_standalone_preference_evidence_requires_a_link_to_the_prior_sentence():
     from rulekit.data.project import load_project
     from rulekit.lint.checks import _excluded_preferences

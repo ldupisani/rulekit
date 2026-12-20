@@ -4,7 +4,7 @@ from __future__ import annotations
 from ..kernel.event_evidence import ONE_ITEM_PER_RECIPIENT, inferred_from_recipients, quantity_events
 from ..kernel.model import (
     Atom, BatchEvidence, IndexedPathEvidence, JourneyLeg, JourneySchedule,
-    LocationEvent, SpatialPlacement, VerbalRelation,
+    LocationEvent, Relation, SpatialPlacement, VerbalRelation,
 )
 
 
@@ -33,6 +33,13 @@ def field_evidence(result):
             add(loci, f, "placement", f.entity, f.relation, f.reference)
         elif isinstance(f, (JourneyLeg, JourneySchedule)):
             add(loci, f, "journey-destination", f.entity, f.mode, f.destination)
+        elif isinstance(f, Relation) and f.standard_span and f.provenance.comparison_event:
+            event = f.provenance.comparison_event
+            unit, duration = f.standard_span
+            add(periods, f, "comparison-standard-duration", f.standard_ref.display(), f.verb,
+                event.duration, event.event)
+            periods[-1].update(duration=duration, unit=unit, compared=f.subject_ref.display(),
+                               measure=f.measure)
         elif isinstance(f, IndexedPathEvidence):
             if f.site or f.route:
                 add(loci, f, "route", f.entity, f.kind, f.site or f.route)

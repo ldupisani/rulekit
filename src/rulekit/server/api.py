@@ -773,7 +773,8 @@ def _field_json(result) -> dict[str, Any]:
             ],
             "ordered": bool(ordered_events),
             "note": "Only explicit ordering and relative offsets establish chronology. "
-                    "Calendar labels support equality. Indices apply within their own sequence.",
+                    "Calendar labels support equality. Indices apply within their own sequence. "
+                    "A comparison duration applies only to the standard event.",
         },
         "place": {
             "loci": evidence["loci"],

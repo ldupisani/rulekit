@@ -77,7 +77,7 @@ rules:
   generation_where:
   - {bound_requires_category: {bound: giver, slot: giver, cat: person}}
   generation_where_examples:
-  - The machine gave her twice the amount Nora had after she lost them.
+  - The store gave her twice the amount Nora had after she lost them.
   consumes: [see, give, have, loss, factor]
   satisfies: {see: [subject], give: [subject, dobj], have: [subject, dobj], loss: [subject, dobj],
               after: [object], items: [refers]}

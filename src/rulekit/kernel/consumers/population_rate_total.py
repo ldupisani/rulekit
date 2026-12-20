@@ -91,14 +91,17 @@ def consume(ctx):
                 qualifiers = tuple(q for q in rest_population.qualifiers
                                    if not ctx.reg.word_in_category(q, 'remaining_partition_attribute'))
                 rest_population = replace(rest_population, qualifiers=qualifiers)
+            # A coordinated remnant refers to the other clause of this
+            # sentence. Only a standalone remnant can refer across sentences.
             if (row.source_position <= shares[-1].source_position
+                    or row.placement and row.provenance.sentence != shares[-1].provenance.sentence
                     or rest_population is not None and not constrains(rest_population, population_ref)
                     or row.container and shares[-1].container and row.container != shares[-1].container):
                 return decline('the complementary group must follow its explicit same-population share')
             share = evaluate('1 - assigned', {'assigned': total_share}, ctx.log, source='unassigned-population-share')
         expected[row.provenance.sentence][row.value] += 1
-        if magnitude(total_share) > 1 or magnitude(share) < 0:
-            return decline('population shares cannot exceed the whole')
+        if magnitude(total_share) >= 1 or magnitude(share) <= 0:
+            return decline('both reported subgroups must have members')
         members = evaluate('population * share', {'population': count.value, 'share': share},
                            ctx.log, source='subgroup-member-count')
         if not whole_product(count.value, share):

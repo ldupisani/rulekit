@@ -208,12 +208,14 @@ members:
   - today
   - yesterday
   past_tense_clause_verb:
+  - transported
   - accounted
   - counted
   - remained
   - stayed
   - added
   - arranged
+  - arrived
   - assembled
   - ate
   - attended
