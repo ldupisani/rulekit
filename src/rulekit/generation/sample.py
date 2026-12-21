@@ -548,7 +548,36 @@ def _realize(
     profile = rng.choice(profiles) if len(profiles) > 1 else next(iter(profiles), None)
     quantities = [*rule.generation_quantities, *(profile.quantities if profile else ())]
 
+    # The ordinary options_from emission already declares which count
+    # describes which list. Pick the list first so the count cannot drift.
+    count_domains = {}
+    for emit in rule.emits:
+        if not emit.options_from:
+            continue
+        items = next((t for t in seq if t.slot == emit.options_from), None)
+        if items is None or not items.generation_phrase or not items.generation_phrase.list_sizes:
+            continue
+        options = _domain(items, reg, fixtures)
+        options = [o for o in options
+                   if o.surface.casefold() == locked_bindings.get(items.slot, o.surface).casefold()
+                   and o.identity == identity_bindings.get(items.slot, o.identity).casefold()
+                   and o.surface.casefold() != excluded_bindings.get(items.slot, "").casefold()]
+        count_token = next((t for t in seq if t.slot and
+                            emit.fields.get("count") == "{" + t.slot + ".value}"), None)
+        if not options or count_token is None:
+            raise GenerationError("enumeration needs a realizable list and its declared count")
+        group = rng.choice(options)
+        count_domains[items.slot] = [group]
+        count_domains[count_token.slot] = [
+            _Filler(f"{int(group.value)} {reg.singular_to_plural[x.identity]}", x.identity,
+                    number="plural", value=group.value)
+            for x in _domain(count_token, reg, fixtures)
+            if x.identity in reg.singular_to_plural
+        ]
+
     def domain_for(token: MatchToken) -> list[_Filler]:
+        if token.slot in count_domains:
+            return count_domains[token.slot]
         if boundary_slot is not None and token.slot == boundary_slot:
             domain = boundary_domains[boundary_slot][0]
         else:

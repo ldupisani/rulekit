@@ -26,7 +26,7 @@ from .candidate import (
     AskScenarioCandidate,
     AskScenarioMode,
 )
-from .constraints import _reference_form_allowed
+from .constraints import _reference_form_allowed, _rule_blockers
 from .fillers import _expected_indefinite_article, _generation_predicates
 from .reviews import (
     ask_review_consumer_counts,
@@ -41,6 +41,7 @@ from .sample import (
     GenerationError,
     _Filler,
     _domain,
+    _binding_key,
     _filler_category_term_contains,
     _filler_in_category,
     _leaf_tokens,
@@ -237,6 +238,8 @@ def _ask_token_domain(
                 for filler in with_property_qualifiers(domain)
             }.values()
         )
+    if token.generation_phrase:
+        return _domain(token, project.registry, _load_fixtures(project.root))
     if token.span:
         contract = _span_contracts(ask).get(token.slot or "")
         return _name_list_fillers(project) if contract == "name_list" else []
@@ -269,12 +272,17 @@ def _ask_blockers(project: Project, ask: AskRule) -> tuple[str, ...]:
         )
     for _, token, _ in _leaf_tokens(ask.match["question"]):
         label = token.slot or repr(token.lit)
-        if token.span and contracts.get(token.slot or "") != "name_list":
+        if token.span and not token.generation_phrase and contracts.get(token.slot or "") != "name_list":
             blockers.append(
                 f"span {label} has no bounded declared ask realizer"
             )
             continue
-        if not _ask_token_domain(project, ask, token):
+        try:
+            domain = _ask_token_domain(project, ask, token)
+        except GenerationError as exc:
+            blockers.append(f"{label}: {exc}")
+            continue
+        if not domain:
             blockers.append(f"no project-backed ask filler exists for {label}")
     if ask.generation.evidence_rules:
         rule_availability = {
@@ -325,6 +333,15 @@ def _ask_mode_blockers(
     }
     if strategy is not None and scenario_mode in allowed_context_modes[strategy]:
         blockers = [blocker for blocker in blockers if blocker != context_blocker]
+    if scenario_mode == "answerable" and ask.generation.evidence_plans:
+        rules = {rule.id: rule for rule in project.registry.rules}
+        fixtures = _load_fixtures(project.root)
+        if not any(
+            all(not _rule_blockers(rules[step.rule], project.registry, fixtures)
+                for step in plan.steps)
+            for plan in ask.generation.evidence_plans
+        ):
+            blockers.append("no complete generatable evidence plan")
     return tuple(blockers)
 
 
@@ -1332,6 +1349,103 @@ def _premise_set_is_minimal(
     )
 
 
+def _aligned_scenario(
+    project, ask, mode, locks, pool, rng, max_attempts, budget, reviewed_surfaces, reference_year,
+):
+    """Join actual premise bindings before rendering the standalone question.
+
+    The same plan runs forward from generated facts or from replay-valid
+    premises. No textual template, story-specific identifier or predicted
+    answer participates in solving. Each retained premise must be necessary.
+    """
+    registry = project.registry
+    fixtures = _load_fixtures(project.root)
+    premises = {r.id: r for r in registry.rules}
+    question_slots = {t.slot: t for _, t, _ in _leaf_tokens(ask.match["question"]) if t.slot}
+    if locks.keys() - question_slots.keys():
+        raise GenerationError(f"{ask.id}: unknown question slot in locked bindings")
+    plans = [
+        plan for plan in ask.generation.evidence_plans
+        if all(locks.get(k, v).casefold() == v.casefold() for k, v in plan.question.items())
+    ]
+    if not plans:
+        raise GenerationError(f"{ask.id}: no evidence plan matches the locked question")
+    rng.shuffle(plans)
+    reviewed = mode == "validated_premises"
+
+    def candidates():
+        if reviewed:
+            for plan in plans:
+                groups = [
+                    [row for row in pool if row["target_rule"] == step.rule][:_MAX_VALIDATED_PREMISE_POOL]
+                    for step in plan.steps
+                ]
+                for rows in product(*groups):
+                    yield plan, rows
+        else:
+            for index in range(budget):
+                plan = plans[index % len(plans)]
+                yield plan, [None] * len(plan.steps)
+
+    def surface(token, value):
+        # The ordinary reader may have skipped an article or absorbed
+        # terminal punctuation. Compare complete normalized content.
+        domain = _domain(token, registry, fixtures)
+        for choice in domain:
+            if choice.surface.casefold() == value.casefold():
+                return choice.surface
+        key = _binding_key(value, registry)
+        for choice in domain:
+            if key and _binding_key(choice.surface, registry) == key:
+                return choice.surface
+        raise GenerationError(f"no compatible realization for {token.slot!r}")
+
+    for attempt, (plan, rows) in enumerate(candidates(), 1):
+        if attempt > budget:
+            break
+        values = {**plan.question, **locks}
+        group = []
+        try:
+            for step, row in zip(plan.steps, rows, strict=True):
+                if row is None:
+                    tokens = {t.slot: t for _, t, _ in _leaf_tokens(premises[step.rule].match["sentence"])}
+                    bound = {slot: surface(tokens[slot], values[key])
+                             for slot, key in step.bindings.items() if key in values}
+                    row = generate_candidate(
+                        project, rule_id=step.rule, seed=rng.getrandbits(63),
+                        locked_bindings=bound, max_attempts=max_attempts,
+                    ).to_json()
+                if (row["target_status"] != "matched" or not row["clean_reading"]
+                        or row["grammar_deficiencies"]):
+                    raise GenerationError("the supporting premise did not read cleanly")
+                for slot, key in step.bindings.items():
+                    raw = row["target_bindings"].get(slot)
+                    if not raw or (key in values and
+                                   _binding_key(raw, registry) != _binding_key(values[key], registry)):
+                        raise GenerationError("supporting roles do not agree")
+                    values[key] = raw
+                group.append(row)
+            question_locks = {name: surface(question_slots[name], value)
+                              for name, value in values.items() if name in question_slots}
+            question, requested, actual, query, attempts = _generate_ask_surface(
+                project, ask, seed=rng.getrandbits(63), locked_bindings=question_locks,
+                max_attempts=max_attempts, scenario_mode=mode, reviewed_surfaces=reviewed_surfaces,
+            )
+        except GenerationError:
+            continue
+        solved = _try_solve_text(project, group, question, reference_year=reference_year)
+        if not solved or not solved[1].answer.committed:
+            continue
+        text, result = solved
+        hit = match_ask(result.question, registry, store=result.store)
+        if (not hit or hit[0].id != ask.id or hit[0].question_form != ask.question_form
+                or _json_value(hit[1]) != query or result.question.deficiencies()
+                or not _premise_set_is_minimal(project, group, question, reference_year=reference_year)):
+            continue
+        return question, requested, actual, query, attempts, group, result, text, attempt
+    raise GenerationError(f"{ask.id}: no complete aligned evidence within the search budget")
+
+
 def _search_answerable_scenario(
     project: Project,
     ask: AskRule,
@@ -2010,7 +2124,15 @@ def generate_ask_scenario(
     last_error: Exception | None = None
     for index, ask in enumerate(forms):
         try:
-            if scenario_mode == "validated_premises":
+            aligned = ask.generation.evidence_plans and scenario_mode in {"answerable", "validated_premises"}
+            if aligned:
+                (question, requested, actual, query, attempts, premises,
+                 result, text, search_attempts) = _aligned_scenario(
+                    project, ask, scenario_mode, locks, validated_pool, rng, max_attempts,
+                    max_search_attempts, reviewed_surfaces, reference_year,
+                )
+                ask_only = solve(question, project.registry, reference_year=reference_year)
+            elif scenario_mode == "validated_premises":
                 (
                     question,
                     requested,
@@ -2063,7 +2185,7 @@ def generate_ask_scenario(
                 result = ask_only
                 text = question
                 search_attempts = 0
-            if scenario_mode == "answerable":
+            if scenario_mode == "answerable" and not aligned:
                 premises, result, text, search_attempts = (
                     _search_answerable_scenario(
                         project,

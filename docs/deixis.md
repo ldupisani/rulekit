@@ -312,6 +312,21 @@ evidence. Opposite claims at different times can coexist, while conflicts at
 one time still block a verdict. Direct lookup and hypothetical contradiction
 checks use the same view of the evidence.
 
+The wrapper in “Is it true that …?” introduces no participant. In a
+passive question, the agent of the action must also be the bearer of the
+requested role at the specified perspective. A generated name group
+cannot establish that role. A local “it” in a coordinated clause can
+resume its named subject without turning a possibility into an event.
+
+In “Velodromes that are open have games held at them”, the location
+refers to the restricted class. In “Orion does not have games held at
+it”, the location refers to Orion. The two predicates can participate
+in the same inference only with the appropriate class membership and
+local reference. A different pronoun cannot supply a missing site.
+Likewise, a list of types licenses elimination only when its exact
+cardinality agrees with the number of distinct canonical alternatives.
+Individual memberships can survive an incomplete list.
+
 Alias substitution carries a predicate's own time, polarity and restrictions
 in either direction. A name used in the past cannot date a current role.
 Class instantiation and disjunction elimination retain the perspective of

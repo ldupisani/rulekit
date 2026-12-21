@@ -15,6 +15,7 @@ import re
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field, fields, replace
+from fractions import Fraction
 from .reporting_periods import duration_fits
 from .elapsed_time import elapsed_time
 from .reference_identity import reference_from_unit
@@ -1279,6 +1280,8 @@ def _try_match_at(
             # `lit_options` is a one-element tuple for a scalar literal, so an
             # alternation takes the identical path (schemas.MatchToken)
             if unit.features.get("fold") not in token.lit_options:
+                return None
+            if token.capture_role and unit.sense() != token.capture_role:
                 return None
             if token.cat and not reg.word_in_category(unit.features["fold"], token.cat):
                 return None
@@ -3357,10 +3360,13 @@ def run_rules(
                         log, rule.id,
                     )
                     try:
-                        count = int(float(count_raw))
-                    except (TypeError, ValueError):
+                        count = Fraction(str(count_raw))
+                    except (ValueError, ZeroDivisionError):
                         continue
-                    if len(options) < 2 or count != len(options):
+                    # Cardinality licenses an exhaustive list only if each
+                    # segment supplies a different canonical alternative.
+                    if (len(options) < 2 or count != len(options)
+                            or not all(options) or len(set(options)) != len(options)):
                         continue
                     cls_key = _resolve_field(
                         e.fields["cls"], effective_slots, reg, False, log, rule.id,

@@ -1,0 +1,167 @@
+"""Local reference and enumeration controls for the optional logic pack."""
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from rulekit.data.project import load_project
+from rulekit.data.schemas import MatchToken
+from rulekit.generation import GenerationError, generate_ask_scenario, generate_candidate
+from rulekit.generation.constraints import _rule_blockers
+from rulekit.generation.fillers import _load_fixtures
+from rulekit.kernel.engine import solve
+from rulekit.kernel.patterns import match_ask
+from rulekit.validation.generation_coverage import SEEDS
+from rulekit.validation.inventory import approved
+from rulekit.kernel.model import EnumeratedDisjunction, Quantified
+
+
+@pytest.fixture(scope="module")
+def project():
+    return load_project(Path("projects/scratch"))
+
+
+@pytest.mark.parametrize("group,local,expected", [
+    ("them", "it", "yes"), ("them", "her", None), ("them", "him", None),
+    ("them", "them", None), ("him", "it", None), ("it", "it", None),
+])
+def test_venue_identity_is_required_on_both_sides(project, group, local, expected):
+    result = solve(
+        "Rex Velodrome is the largest hall. Rex is either closed or still being used. "
+        f"Velodromes that are still being used have games held at {group}. "
+        f"Rex does not have games held at {local}. Is it true that Rex is closed?",
+        project.registry, tracing=False,
+    )
+    assert (result.value if result.answer.committed else None) == expected
+
+
+@pytest.mark.parametrize("count,options,exhaustive", [
+    ("two", "dogs, cats", True),
+    ("three", "dogs, dogs, cats", False),
+    ("three", "dogs, dog, cats", False),
+    ("three", "dogs, cats", False),
+    ("2.5", "dogs, cats", False),
+])
+def test_only_exact_distinct_lists_license_elimination(project, count, options, exhaustive):
+    result = solve(
+        f"There are {count} types of pets: {options}. Rex is a pet. "
+        "Rex is not a dog. Is it true that Rex is a cat?", project.registry, tracing=False,
+    )
+    assert bool(list(result.store.by_kind(EnumeratedDisjunction))) is exhaustive
+    assert result.value == ("yes" if exhaustive else "undetermined")
+    assert {"dog", "cat"} <= {f.cls for f in result.store.by_kind(Quantified) if f.pred == "pet"}
+
+
+@pytest.mark.parametrize("rule_id,contract", approved("logic-generation").items())
+@pytest.mark.parametrize("seed", SEEDS)
+def test_logic_generation_contract(project, rule_id, contract, seed):
+    kind, expected = contract
+    if rule_id.startswith("ask/"):
+        modes = ["ask_only", "missing_evidence"]
+        if expected is not None:
+            modes.append("answerable")
+        for mode in modes:
+            example = generate_ask_scenario(project, ask_id=rule_id, scenario_mode=mode, seed=seed)
+            result = solve(example.text, project.registry, tracing=False)
+            hit = match_ask(result.question, project.registry, store=result.store)
+            assert hit and hit[0].id == rule_id and hit[1] == example.query
+            assert not result.question.deficiencies()
+            assert result.answer.kind == kind
+            if mode == "answerable":
+                assert len(example.premises) == expected and example.minimal
+                assert result.value in {"yes", "no"}
+                for index in range(expected):
+                    reduced = " ".join([p["sentence"] for i, p in enumerate(example.premises)
+                                        if i != index] + [example.question])
+                    assert not solve(reduced, project.registry, tracing=False).answer.committed
+            else:
+                assert result.value == "undetermined" and not example.premises
+        return
+    c = generate_candidate(project, rule_id=rule_id, seed=seed, generation_mode="strict")
+    assert c.target_status == "matched" and c.clean_reading and not c.grammar_deficiencies, c.sentence
+    facts = [f["fields"] for f in c.facts if f["source"] == rule_id and f["type"] == kind]
+    assert len(facts) == expected, (c.sentence, facts)
+    if kind == "EnumeratedDisjunction":
+        options = facts[0]["options"]
+        assert len(set(options)) == len(options) == int(c.target_bindings["n"].split()[0])
+    if kind == "Disjunction":
+        assert facts[0]["left"] != facts[0]["right"]
+        assert facts[0]["exclusive"] == rule_id.endswith("-either")
+    if "conj-subjects" in rule_id or "asyndetic-subjects" in rule_id:
+        assert len({fact["entity"] for fact in facts}) == expected
+
+
+def test_agent_cannot_borrow_a_role_or_time(project):
+    question = "Is it true that Orion was built by a teacher?"
+    for story, verdict in [
+        ("Mira built Orion. Mira was a teacher.", "yes"),
+        ("Mira built Orion. Iris was a teacher.", "undetermined"),
+        ("Mira built Vega. Mira was a teacher.", "undetermined"),
+        ("Mira built Orion. Mira is a teacher.", "undetermined"),
+    ]:
+        assert solve(f"{story} {question}", project.registry, tracing=False).value == verdict
+
+
+def test_generation_preserves_modal_and_local_reference(project):
+    story = "Nova can be spotted near the garden, and it is blue."
+    for claim, verdict in [
+        ("Nova is blue", "yes"), ("Nova is near the garden", "undetermined"),
+        ("Vega is blue", "undetermined"), ("Nova was blue", "undetermined"),
+    ]:
+        actual = solve(f"{story} Is it true that {claim}?", project.registry, tracing=False)
+        assert actual.value == verdict
+
+
+def test_unsupported_span_fails_closed_when_phrase_is_removed(project):
+    rule = next(r for r in project.registry.rules if r.id == "logic/ground-copular-is")
+    seq = [t.model_copy(update={"generation_phrase": None}) for t in rule.match["sentence"]]
+    bare = rule.model_copy(update={"match": {"sentence": seq}})
+    assert any("span" in reason for reason in _rule_blockers(
+        bare, project.registry, _load_fixtures(project.root),
+    ))
+
+
+def test_typed_fixtures_are_sampling_only(project, tmp_path):
+    data = (project.root / "generation.yaml").read_text()
+    (tmp_path / "generation.yaml").write_text(data.replace("person: *people", "person: [Neri]"))
+    limited = replace(project, root=tmp_path)
+    candidate = generate_candidate(limited, rule_id="logic/ground-copular-is", seed=17)
+    assert candidate.sentence.startswith("Neri ")
+    # A name absent from the fixture and a qualified role remain readable.
+    actual = solve("Rex was a British architect. Is it true that Rex was a British architect?",
+                   limited.registry, tracing=False)
+    assert actual.value == "yes"
+
+
+@pytest.mark.parametrize("domain", [
+    {"parts": [{"cat": "noun"}]},
+    {"parts": [{"forms": ["doctor", "manager", "teacher", "farmer"]}] * 5},
+])
+def test_oversized_phrase_blocks_only_its_rule(project, domain):
+    rule = next(r for r in project.registry.rules if r.id == "logic/ground-copular-is")
+    large = MatchToken(slot="pred", span=True, generation_phrase=domain)
+    seq = [large if t.slot == "pred" else t for t in rule.match["sentence"]]
+    modified = rule.model_copy(update={"match": {"sentence": seq}})
+    reasons = _rule_blockers(modified, project.registry, _load_fixtures(project.root))
+    assert any("512" in reason for reason in reasons)
+
+
+def test_missing_agent_domain_blocks_only_evidence_generation(project, tmp_path):
+    (tmp_path / "generation.yaml").write_text(
+        "format: rulekit/generation@1\nnames: [Mira]\nname_groups: {object: [Nova]}\n"
+    )
+    limited = replace(project, root=tmp_path)
+    target = "ask/logic-passive-agent"
+    assert generate_ask_scenario(limited, ask_id=target, seed=29).question
+    with pytest.raises(GenerationError, match="no complete generatable evidence plan"):
+        generate_ask_scenario(limited, ask_id=target, scenario_mode="answerable", seed=29)
+
+
+@pytest.mark.parametrize("copula", ["was", "is"])
+def test_locked_evidence_uses_requested_perspective(project, copula):
+    example = generate_ask_scenario(
+        project, ask_id="ask/logic-passive-agent", scenario_mode="answerable",
+        locked_bindings={"copula": copula, "cls": "doctor"}, seed=17, max_search_attempts=1,
+    )
+    assert f" {copula} a doctor." in example.premises[1]["sentence"]
+    assert solve(example.text, project.registry, tracing=False).value == "yes"

@@ -617,7 +617,10 @@ def _rule_blockers(
                 continue
             token_blockers = _token_blockers(token, reg)
             blockers.extend(token_blockers)
-            domain = _domain(token, reg, fixtures)
+            try:
+                domain = _domain(token, reg, fixtures)
+            except GenerationError as exc:
+                return (*blockers, f"{token.slot}: {exc}")
             if not token_blockers and not domain:
                 label = token.slot or repr(token.lit)
                 blockers.append(f"no project-backed filler exists for {label}")

@@ -337,6 +337,26 @@ not only that hand-written test sentences parse:
   reader, and catch unintended ambiguity, agreement conflicts, or category reach
   early.
 
+### Auditing open spans
+
+Separate the ability to read a free span, the ability to sample it, and
+the ability to prove a question from the sample. Keep examples synthetic.
+Bound the lexical parts in YAML and check that unseen phrases still read.
+Use role bindings for explicit antecedents. A construction can discharge an
+obligation only when the full match supplies its grammatical justification.
+Test a changed participant, time, polarity or list count that would make
+the corresponding inference invalid.
+
+The [logic generation inventory](../tests/inventories/logic-generation.json)
+pins the expected fact kind and number emitted by each premise. For asks
+it records the answer kind and minimum support size for the tested plan.
+A null size covers the question surface and missing-evidence case only.
+The [regression gate](../tests/test_logic_generation_scope.py) checks three
+fixed seeds and removes each supporting sentence in turn. Exercise reviewed
+scenarios with isolated replay records. Preserve unsupported spans in the
+[coverage report](validation.md#pack-generation-coverage) until they have
+an independently verified realization or a justified context requirement.
+
 ## Regression comparisons
 
 Where the change's reach warrants corpus comparisons:

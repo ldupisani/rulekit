@@ -2188,7 +2188,26 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
     known_senses = {s for entry in lexicon.values() for s in entry.senses}
     valid_gates = set(category_parents) | set(ROOT_SENSES) | known_senses
 
+    def validate_generation_domains(token: MatchToken, rule_id: str) -> None:
+        if token.capture_role:
+            entry = lexicon.get(token.lit)
+            if entry is None or token.capture_role not in entry.senses:
+                raise CompileError(f"{rule_id}: literal lacks the declared role {token.capture_role!r}")
+        phrase = token.generation_phrase
+        forms = list(token.generation_forms or ())
+        for part in phrase.parts if phrase else ():
+            if part.cat and part.cat not in valid_gates:
+                raise CompileError(f"{rule_id}: unknown generation category {part.cat!r}")
+            forms.extend(part.forms or ())
+        for form in forms:
+            if form not in lexicon and form not in plural_to_singular:
+                raise CompileError(f"{rule_id}: unknown generation form {form!r}")
+
     def _slot_root(token: MatchToken) -> str | None:
+        if token.capture_role:
+            return token.capture_role
+        if token.type == "nonstate_verb":
+            return "verb"
         if token.cat is not None:
             root = token.cat
             while root in category_parents:
@@ -2235,6 +2254,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
             tokens = seq if seq and isinstance(seq[0], list) else [seq]
             for sub in tokens:
                 for tok in _walk_match_tokens(sub):
+                    validate_generation_domains(tok, rule.id)
                     if tok.slot is not None:
                         slots.setdefault(tok.slot, tok)
                     cat = getattr(tok, "cat", None)
@@ -2968,8 +2988,10 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
     # Validate the cross-slot predicate introduced for partitive questions at
     # compile time so an authoring typo cannot become a silently dead ask.
     ask_forms = tuple(form for ask in asks for form in ask.question_forms())
+    premises_by_id = {rule.id: rule for rule in rules}
     for ask in ask_forms:
         for token in _walk_match_tokens(ask.match["question"]):
+            validate_generation_domains(token, ask.id)
             if token.enumeration_cat and token.enumeration_cat not in valid_gates:
                 raise CompileError(
                     f"ask {ask.id!r} enumeration gates on unknown category {token.enumeration_cat!r}"
@@ -2979,6 +3001,25 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
             for token in _walk_match_tokens(ask.match["question"])
             if token.slot is not None
         }
+        for plan in ask.generation.evidence_plans:
+            for name, fixed in plan.question.items():
+                if name not in ask_slots or fixed not in ask_slots[name].lit_options:
+                    raise CompileError(f"{ask.id}: evidence plan must select an existing literal option")
+            links: dict[str, set[int]] = {}
+            for index, step in enumerate(plan.steps):
+                premise = premises_by_id.get(step.rule)
+                if not premise or "sentence" not in premise.match:
+                    raise CompileError(f"{ask.id}: unknown evidence premise {step.rule!r}")
+                sources = {t.slot for t in _walk_match_tokens(premise.match["sentence"])}
+                for name, target in step.bindings.items():
+                    if name not in sources:
+                        raise CompileError(f"{ask.id}: missing evidence slot {step.rule}.{name}")
+                    if target.startswith("$") and target[1:].isidentifier():
+                        links.setdefault(target, set()).add(index)
+                    elif target not in ask_slots or target in plan.question:
+                        raise CompileError(f"{ask.id}: invalid evidence target {target!r}")
+            if any(len(occurrences) < 2 for occurrences in links.values()):
+                raise CompileError(f"{ask.id}: local evidence variables must join distinct premises")
         for slot_name in ask.satisfies:
             token = ask_slots.get(slot_name)
             if token is None:

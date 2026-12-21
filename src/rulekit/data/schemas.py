@@ -501,6 +501,41 @@ SLOT_TYPES = (
 )
 
 
+class GenerationPart(StrictModel):
+    """One lexical position in a bounded, generation-only phrase."""
+
+    cat: str | None = None
+    forms: list[str] | None = Field(default=None, min_length=1)
+    names: str | None = Field(default=None, min_length=1)
+    optional: bool = False
+
+    @model_validator(mode="after")
+    def _source(self):
+        if self.names and (self.cat or self.forms):
+            raise ValueError("a name group supplies its own phrase domain")
+        if not (self.cat or self.forms or self.names):
+            raise ValueError("a phrase part requires a lexical source")
+        if self.forms and any(len(w.split()) != 1 or w.strip() != w for w in self.forms):
+            raise ValueError("phrase forms must be individual words")
+        return self
+
+
+class GenerationPhrase(StrictModel):
+    """A product of lexical domains. Its boundaries never restrict reading."""
+
+    parts: list[GenerationPart] = Field(min_length=1)
+    indefinite: bool = False
+    list_sizes: list[int] | None = Field(default=None, min_length=1)
+
+    @model_validator(mode="after")
+    def _content(self):
+        if self.list_sizes and (min(self.list_sizes) < 2 or len(set(self.list_sizes)) != len(self.list_sizes)):
+            raise ValueError("list_sizes must specify distinct sizes of at least two")
+        if all(p.optional for p in self.parts):
+            raise ValueError("a generated phrase needs required content")
+        return self
+
+
 class MatchToken(StrictModel):
     """One position in a match sequence: a literal or a typed/gated slot."""
 
@@ -577,6 +612,10 @@ class MatchToken(StrictModel):
     span: bool = Field(default=False, description="Capture a greedy-longest contiguous run of units as a canonical phrase instead of a single unit.")
     enumeration_cat: str | None = Field(default=None, description="Span-only: require every item in a singleton or conjunctive enumeration to belong to this category.")
     enumeration_min_members: int = Field(default=1, ge=1, description="Minimum number of enumerated members required on an enumeration span slot.")
+    capture_role: str | None = Field(default=None, description="Bind a single grammatical literal of this lexical role for construction-local obligations.")
+    generation_phrase: GenerationPhrase | None = Field(default=None, description="Bounded lexical choices for an open span in generation only.")
+    generation_names: str | None = Field(default=None, min_length=1, description="Project fixture group for a named participant in generation.")
+    generation_forms: list[str] | None = Field(default=None, min_length=1, description="Narrow a scalar generator domain to these existing forms.")
     generation_name_pair: bool = Field(default=False, description="Generation-only: realize an enumeration span as two distinct proper names.")
     enumeration_counted: bool = Field(default=False, description="Require each enumeration member to be a counted nominal retaining its numeric value and reference.")
     enumeration_shared_unit: bool = Field(default=False, description="With enumeration_counted, allow earlier scalars to share the final member's unit (e.g., '6, 8 and 12 years').")
@@ -627,10 +666,24 @@ class MatchToken(StrictModel):
                 )
             if len(set(self.lit)) != len(self.lit):
                 raise ValueError(f"`lit` alternation has duplicate options: {self.lit!r}")
+        if self.generation_phrase and (not self.span or self.elapsed_time or self.generation_name_pair
+                                       or self.enumeration_cat):
+            raise ValueError("generation_phrase requires a plain span")
+        if self.capture_role is not None:
+            extra = self.model_dump(exclude_defaults=True).keys() - {
+                "lit", "slot", "capture_role", "at_start", "consume_skipped",
+            }
+            if not isinstance(self.lit, str) or not self.slot or not self.capture_role or extra:
+                raise ValueError("capture_role requires a named scalar literal")
+            return self
+        if self.generation_names and (self.type not in {"name", "proper_name"} or self.generation_forms):
+            raise ValueError("generation_names requires a name slot")
+        if self.generation_forms and (not self.slot or self.span or self.lit):
+            raise ValueError("generation_forms requires a scalar slot")
         if self.lit is not None and self.cat is not None:
             # A closed grammatical choice, optionally captured. No other
             # slot constraint can be evaluated by the literal match path.
-            extra = self.model_dump(exclude_defaults=True).keys() - {"lit", "cat", "slot"}
+            extra = self.model_dump(exclude_defaults=True).keys() - {"lit", "cat", "slot", "generation_number"}
             if not isinstance(self.lit, list) or extra or not self.cat:
                 raise ValueError("a category-backed literal requires only an alternation, cat and optional slot")
             return self
@@ -1803,11 +1856,23 @@ class PropertyGenerationDef(StrictModel):
     parameters: list[PropertyParameterSlot] = Field(description="Ordered parameter slot bindings for the property formula.")
 
 
+class EvidencePlan(StrictModel):
+    """A sufficient proof shape for an independently realizable question.
+
+    Each step binds premise slots to question slots or to plan-local variables.
+    The latter are shared by steps but never projected into the question.
+    """
+
+    question: dict[str, str] = Field(default_factory=dict)
+    steps: list[AskEvidenceRule] = Field(min_length=1, max_length=3)
+
+
 class AskGenerationDef(StrictModel):
     """Declarative constraints that apply only to ask realization."""
 
     context_required: bool = Field(default=False, description="Whether this ask requires generated premise context to be valid.")
     context_strategy: Literal["evidence", "conditional"] | None = Field(default=None, description="How context is combined: 'evidence' (preceding sentences) or 'conditional' ('If ..., <question>').")
+    evidence_plans: list[EvidencePlan] = Field(default_factory=list, description="Alternative aligned premise sequences for standalone questions. A $ variable links premise roles.")
     evidence_rules: list[AskEvidenceRule] = Field(default_factory=list, description="Premise rules used to realize minimal answerable evidence for this ask.")
     slot_sources: dict[
         str, Literal["reference_group", "reference_year"]
@@ -1823,6 +1888,8 @@ class AskGenerationDef(StrictModel):
 
     @model_validator(mode="after")
     def _context_strategy_is_explicit(self) -> "AskGenerationDef":
+        if self.evidence_plans and (self.context_required or self.evidence_rules):
+            raise ValueError("standalone evidence plans cannot require embedding context")
         if self.context_required != (self.context_strategy is not None):
             raise ValueError(
                 "context_required and context_strategy must be declared together"

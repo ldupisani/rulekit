@@ -456,9 +456,9 @@ rules:
     phase: read
     match:
       sentence:
-        - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article}
+        - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: is}
-        - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker, neither_marker]}
+        - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker, neither_marker], generation_phrase: &profession {indefinite: true, parts: [&occupations {cat: noun, forms: [teacher, scientist, artist, doctor, farmer, manager]}]}}
     emits:
       - {fact: atom, entity: "{subj}", pred: "{pred}", polarity: true, temporal_perspective: present}
 
@@ -470,9 +470,9 @@ rules:
       sentence:
         - {slot: subj, type: proper_name, at_start: true, blocks_skipped: indefinite_article}
         - {lit: was}
-        - {slot: origin, cat: origin_participle, single_word: true}
+        - {slot: origin, cat: origin_participle, single_word: true, generation_forms: [born]}
         - {lit: in}
-        - {slot: place, type: proper_name}
+        - {slot: place, type: proper_name, generation_names: place}
         - {lit: ".", consume_skipped: true}
     emits:
       - {fact: atom, entity: "{subj}", pred: "{origin} in {place}", polarity: true, temporal_perspective: timeless}
@@ -481,9 +481,9 @@ rules:
     phase: read
     match:
       sentence:
-        - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article}
+        - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: was}
-        - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker]}
+        - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *profession}
     emits:
       - {fact: atom, entity: "{subj}", pred: "{pred}", polarity: true, temporal_perspective: past}
 
@@ -500,10 +500,10 @@ rules:
     match:
       sentence:
         - {lit: the, at_start: true, consume_skipped: true}
-        - {slot: subj, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, preposition, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true}
+        - {slot: subj, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, preposition, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true, generation_phrase: &publicBuilding {parts: [{forms: [city, town]}, {forms: [museum, library]}]}}
         - {lit: is}
         - {lit: [a, an], consume_skipped: true}
-        - {slot: pred, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true}
+        - {slot: pred, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true, generation_phrase: {parts: [{forms: [large, small, old], optional: true}, {forms: [building]}]}}
         - {lit: ".", consume_skipped: true}
     emits:
       - {fact: atom, entity: "{subj.singular}", pred: "{pred}", polarity: true, temporal_perspective: present}
@@ -520,12 +520,12 @@ rules:
     match:
       sentence:
         - {lit: the, at_start: true, consume_skipped: true}
-        - {slot: subj, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, preposition, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true}
+        - {slot: subj, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, preposition, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true, generation_phrase: *publicBuilding}
         - {lit: is}
         - {lit: [a, an], consume_skipped: true}
-        - {slot: cls, cat: noun}
-        - {slot: v, type: nonstate_verb, single_word: true, past_participle: true}
-        - {slot: rest, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which]}
+        - {slot: cls, cat: noun, generation_forms: [building]}
+        - {slot: v, type: nonstate_verb, single_word: true, past_participle: true, generation_forms: [built, designed]}
+        - {slot: rest, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], generation_phrase: &nearby {parts: [{forms: [near, beside]}, {forms: [the]}, {forms: [park, river, garden]}]}}
         - {lit: ".", consume_skipped: true}
     emits:
       - {fact: atom, entity: "{subj.singular}", pred: "{cls.surface}", polarity: true, temporal_perspective: present}
@@ -560,12 +560,13 @@ rules:
     match:
       sentence:
         - {lit: there, at_start: true}
-        - {lit: [are, is], cat: present_copula}
+        - {lit: [are, is], cat: present_copula, slot: copula, generation_number: plural}
         - {slot: n, cat: enumeration_type_noun}
         - {lit: of}
-        - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker]}
+        - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: {parts: [{forms: [pets]}]}}
         - {lit: ':', consume_skipped: true}
-        - {slot: list, span: true, span_blocks: [negation, disjunctive_marker]}
+        - {slot: list, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: {parts: [{forms: [cats, dogs, birds]}], list_sizes: [2, 3]}}
+    bindings: {copula: {subject: n}}
     emits:
       # item folds .singular: list items in this construction are plural-
       # agreeing generics ("… of pets: dogs, cats"), the same license the
@@ -592,12 +593,12 @@ rules:
     phase: read
     match:
       sentence:
-        - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article}
+        - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: is}
         - {lit: neither}
-        - {slot: l, span: true, span_blocks: [negation, conjunction, preposition, neither_marker]}
+        - {slot: l, span: true, span_blocks: [negation, conjunction, preposition, neither_marker], generation_phrase: &firstClass {indefinite: true, parts: [{forms: [artist, doctor, teacher]}]}}
         - {lit: nor}
-        - {slot: r, span: true, span_blocks: [negation, conjunction, preposition, neither_marker]}
+        - {slot: r, span: true, span_blocks: [negation, conjunction, preposition, neither_marker], generation_phrase: &secondClass {indefinite: true, parts: [{forms: [scientist, farmer, manager]}]}}
     emits:
       - {fact: atom, entity: "{subj}", pred: "{l}", polarity: false, temporal_perspective: present}
       - {fact: atom, entity: "{subj}", pred: "{r}", polarity: false, temporal_perspective: present}
@@ -617,7 +618,7 @@ rules:
     phase: read
     match:
       sentence:
-        - {slot: subj, type: proper_name, at_start: true, blocks_skipped: indefinite_article}
+        - {slot: subj, type: proper_name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: [is, was], cat: singular_copula, slot: copula}
         - {slot: v, cat: appointive_verb}
         - {lit: as}
@@ -626,9 +627,10 @@ rules:
         # CAPTURES the article while this rule's skip loop jumps it, so
         # without the claim the copular match consumes a strict superset
         # and this rule is silently subsumed at admit_rule_results.
-        - opt:
+        - generation_include: true
+          opt:
             - {lit: [a, an, the], consume_skipped: true}
-        - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker]}
+        - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: {parts: [{forms: [manager, captain, coach, president]}]}}
     emits:
       - {fact: atom, entity: "{subj}", pred: "{pred}", polarity: true, temporal_perspective: "{copula.surface}"}
 
@@ -642,7 +644,7 @@ rules:
             - {lit: also}
         - {lit: known}
         - {lit: as}
-        - {slot: b, type: proper_name, blocks_skipped: definite_article}
+        - {slot: b, type: proper_name, blocks_skipped: definite_article, generation_names: alias}
         # the trailing period, claimed on purpose: the general copular rule's
         # pred SPAN swallows it, so without this token its match consumes a
         # strict SUPERSET of this rule's units and admit_rule_results drops
@@ -658,10 +660,10 @@ rules:
     phase: read
     match:
       sentence:
-        - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article}
+        - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: is}
         - {lit: not}
-        - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker]}
+        - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *profession}
     emits:
       - {fact: atom, entity: "{subj}", pred: "{pred}", polarity: false, temporal_perspective: present}
 
@@ -669,10 +671,10 @@ rules:
     phase: read
     match:
       sentence:
-        - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article}
+        - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: was}
         - {lit: not}
-        - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker]}
+        - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *profession}
     emits:
       - {fact: atom, entity: "{subj}", pred: "{pred}", polarity: false, temporal_perspective: past}
 
@@ -1259,11 +1261,11 @@ rules:
     phase: read
     match:
       sentence:
-        - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article}
+        - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: is}
-        - {slot: l, span: true, span_blocks: [negation, conjunction, preposition, either_marker]}
+        - {slot: l, span: true, span_blocks: [negation, conjunction, preposition, either_marker], generation_phrase: *firstClass}
         - {lit: or}
-        - {slot: r, span: true, span_blocks: [negation, conjunction, preposition]}
+        - {slot: r, span: true, span_blocks: [negation, conjunction, preposition], generation_phrase: *secondClass}
     emits:
       - {fact: disjunction, entity: "{subj}", left: "{l}", right: "{r}", exclusive: false, temporal_perspective: present}
 
@@ -1277,12 +1279,12 @@ rules:
     phase: read
     match:
       sentence:
-        - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article}
+        - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: has}
-        - {slot: left, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, future_modal, capacity_modal], span_blocks_counted: true}
+        - {slot: left, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: {indefinite: true, parts: [{forms: [car, bicycle]}]}}
         - {lit: or}
-        - {slot: v, type: nonstate_verb, single_word: true}
-        - {slot: right, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true}
+        - {slot: v, type: nonstate_verb, single_word: true, generation_forms: [works]}
+        - {slot: right, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: {parts: [{forms: [in]}, {names: place}]}}
     emits:
       - {fact: disjunction, entity: "{subj}", left: "have {left}", right: "{v} {right}", exclusive: false, temporal_perspective: present}
 
@@ -1301,7 +1303,7 @@ rules:
         - {slot: subj, type: proper_name, at_start: true, blocks_skipped: named_subject_article}
         - {lit: has}
         - {lit: [a, an], consume_skipped: true}
-        - {slot: pred, cat: noun, span_blocks_counted: true}
+        - {slot: pred, cat: noun, span_blocks_counted: true, generation_forms: [bicycle, car, ticket]}
         - {lit: ".", consume_skipped: true}
     emits:
       - {fact: atom, entity: "{subj}", pred: "have {pred.surface}", polarity: true, temporal_perspective: present}
@@ -1313,8 +1315,8 @@ rules:
   # verbal-universal family EXCLUDES state verbs (the be-twin
   # discipline), so stative possession gets its own construction reader
   # with 'have' as skeleton, exactly as the copular family holds 'is'.
-  # The anaphoric PP tail ('at them') is CONSUMED as skeleton and kept
-  # OUT of the key: the pronoun is grammatically bound to the subject,
+  # The anaphoric PP tail binds to this subject only. Its pronoun stays
+  # outside the predicate key because the referent is already explicit
   # and its number differs between the universal ('them') and a ground
   # denial ('at it') — keying it would unjoin the pair this rule exists
   # to serve. Both emit keys render through the same path as its ground
@@ -1323,16 +1325,18 @@ rules:
     phase: read
     match:
       sentence:
-        - {slot: cls, type: proper_name, at_start: true, blocks_skipped: definite_article}
+        - {slot: cls, type: proper_name, at_start: true, blocks_skipped: definite_article, generation_names: venue_class}
         - {lit: that}
-        - {lit: are}
-        - {slot: p, span: true, span_blocks: [negation, conjunction, preposition, disjunctive_marker]}
-        - {lit: have}
-        - {slot: q, span: true, span_blocks: [negation, conjunction, preposition, disjunctive_marker]}
+        - {lit: are, slot: copula, capture_role: verb}
+        - {slot: p, span: true, span_blocks: [negation, conjunction, preposition, disjunctive_marker], generation_phrase: {parts: [{forms: [open, new]}]}}
+        - {lit: have, slot: possession, capture_role: verb}
+        - {slot: q, span: true, span_blocks: [negation, conjunction, preposition, disjunctive_marker], generation_phrase: &hostedEvent {parts: [{forms: [races, games]}, {forms: [held]}]}}
         - {lit: at}
-        - {slot: anaph, type: pronoun}
+        - {slot: anaph, cat: discourse_group_pronoun}
         - opt:
             - {lit: ".", consume_skipped: true}
+    bindings: {copula: {subject: cls}, possession: {subject: cls}}
+    references: {anaph: cls}
     emits:
       - {fact: conditional, cls: "{cls.singular}", pred: "{p}", then_pred: "have {q}", polarity: true}
 
@@ -1346,15 +1350,17 @@ rules:
     phase: read
     match:
       sentence:
-        - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article}
+        - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article, generation_names: venue}
         - {lit: does}
-        - {lit: not}
-        - {lit: have}
-        - {slot: q, span: true, span_blocks: [negation, conjunction, preposition, disjunctive_marker]}
+        - {lit: not, slot: negative, capture_role: negator}
+        - {lit: have, slot: v, capture_role: verb}
+        - {slot: q, span: true, span_blocks: [negation, conjunction, preposition, disjunctive_marker], generation_phrase: *hostedEvent}
         - {lit: at}
-        - {slot: anaph, type: pronoun}
+        - {slot: anaph, cat: singular_location_anaphor}
         - opt:
             - {lit: ".", consume_skipped: true}
+    references: {anaph: subj}
+    bindings: {negative: {negates: v}}
     emits:
       - {fact: atom, entity: "{subj}", pred: "have {q}", polarity: false, temporal_perspective: present}
 
@@ -1458,12 +1464,14 @@ rules:
     phase: read
     match:
       sentence:
-        - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article}
+        - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: is}
-        - {lit: either}
-        - {slot: l, span: true, span_blocks: [negation, conjunction, preposition, either_marker]}
+        - {lit: either, slot: operator, capture_role: pronoun}
+        - {slot: l, span: true, span_blocks: [negation, conjunction, preposition, either_marker], generation_phrase: *firstClass}
         - {lit: or}
-        - {slot: r, span: true, span_blocks: [negation, conjunction, preposition]}
+        - {slot: r, span: true, span_blocks: [negation, conjunction, preposition], generation_phrase: *secondClass}
+    # The paired operator has no external referent.
+    satisfies: {operator: [refers]}
     emits:
       - {fact: disjunction, entity: "{subj}", left: "{l}", right: "{r}", exclusive: true, temporal_perspective: present}
 
@@ -1996,12 +2004,13 @@ rules:
     match:
       sentence:
         - {lit: there, at_start: true}
-        - {lit: is}
+        - {lit: is, slot: copula, capture_role: verb}
         - {lit: [a, an], consume_skipped: true}
-        - {slot: cls, type: noun, uncounted: true}
-        - {slot: prep, type: preposition}
-        - {slot: obj, type: name}
+        - {slot: cls, type: noun, uncounted: true, generation_forms: [school, library, museum]}
+        - {slot: prep, type: preposition, generation_forms: [near, in]}
+        - {slot: obj, type: name, generation_names: place}
         - {lit: ".", consume_skipped: true}
+    bindings: {copula: {subject: cls}}
     emits:
       - {fact: existential, cls: "{cls}", pred: "{prep} {obj}", polarity: true}
 
@@ -2087,15 +2096,17 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: one, at_start: true}
+        - {lit: one, slot: part, capture_role: value, at_start: true}
         - {lit: of}
         - {lit: the, consume_skipped: true}
-        - {slot: cls, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, preposition, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true}
+        - {slot: cls, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, preposition, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true, generation_phrase: {parts: [{forms: [workers, managers]}]}}
         - {lit: of}
-        - {slot: owner, type: proper_name}
+        - {slot: owner, type: proper_name, generation_names: organization}
         - {lit: was}
-        - {slot: member, type: proper_name}
+        - {slot: member, type: proper_name, generation_names: person}
         - {lit: ".", consume_skipped: true}
+    # The complete partitive supplies a plural class and its owner.
+    satisfies: {part: [quantifies]}
     emits:
       - {fact: atom, entity: "{member}", pred: "{cls.singular} of {owner}", polarity: true, temporal_perspective: past}
 
@@ -2110,14 +2121,17 @@ rules:
     phase: read
     match:
       sentence:
-        - {slot: s1, type: name, at_start: true, blocks_skipped: indefinite_article}
+        - {slot: s1, type: name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: ",", consume_skipped: true}
-        - {slot: s2, type: name}
+        - {slot: s2, type: name, generation_names: person}
         - {opt: [{lit: ",", consume_skipped: true}]}
         - {lit: and}
-        - {slot: s3, type: name}
-        - {lit: are}
-        - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker, indefinite_article], blocks_skipped: indefinite_article}
+        - {slot: s3, type: name, generation_names: person}
+        - {lit: are, slot: copula, capture_role: verb}
+        - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker, indefinite_article], blocks_skipped: indefinite_article, generation_phrase: &sharedClass {parts: [{forms: [teachers, doctors, artists, farmers]}]}}
+    # The coordinated subject, never one individual, licenses plural agreement.
+    satisfies: {copula: [subject]}
+    where: [{distinct: [s1, s2, s3]}]
     emits:
       - {fact: atom, entity: "{s1}", pred: "{pred.singular}", polarity: true, temporal_perspective: present}
       - {fact: atom, entity: "{s2}", pred: "{pred.singular}", polarity: true, temporal_perspective: present}
@@ -2136,11 +2150,11 @@ rules:
     match:
       sentence:
         - {lit: the, at_start: true, consume_skipped: true}
-        - {slot: role, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, preposition, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true}
+        - {slot: role, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, preposition, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true, generation_phrase: {parts: [{forms: [manager, president]}]}}
         - {lit: of}
-        - {slot: owner, span: true, span_blocks: [negation, conjunction, disjunctive_marker, either_marker, future_modal, capacity_modal, interrogative, complementizer, wh_which]}
+        - {slot: owner, span: true, span_blocks: [negation, conjunction, disjunctive_marker, either_marker, future_modal, capacity_modal, interrogative, complementizer, wh_which], generation_phrase: {parts: [{names: organization}]}}
         - {lit: is}
-        - {slot: member, type: proper_name}
+        - {slot: member, type: proper_name, generation_names: person}
         - {lit: ".", consume_skipped: true}
     emits:
       - {fact: atom, entity: "{member}", pred: "{role} of {owner}", polarity: true, temporal_perspective: present}
@@ -2150,11 +2164,11 @@ rules:
     match:
       sentence:
         - {lit: the, at_start: true, consume_skipped: true}
-        - {slot: role, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, preposition, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true}
+        - {slot: role, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, preposition, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true, generation_phrase: {parts: [{forms: [manager, president]}]}}
         - {lit: of}
-        - {slot: owner, span: true, span_blocks: [negation, conjunction, disjunctive_marker, either_marker, future_modal, capacity_modal, interrogative, complementizer, wh_which]}
+        - {slot: owner, span: true, span_blocks: [negation, conjunction, disjunctive_marker, either_marker, future_modal, capacity_modal, interrogative, complementizer, wh_which], generation_phrase: {parts: [{names: organization}]}}
         - {lit: was}
-        - {slot: member, type: proper_name}
+        - {slot: member, type: proper_name, generation_names: person}
         - {lit: ".", consume_skipped: true}
     emits:
       - {fact: atom, entity: "{member}", pred: "{role} of {owner}", polarity: true, temporal_perspective: past}
@@ -2170,15 +2184,18 @@ rules:
     phase: read
     match:
       sentence:
-        - {slot: s1, type: name, at_start: true, blocks_skipped: indefinite_article}
+        - {slot: s1, type: name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: ",", consume_skipped: true}
-        - {slot: s2, type: name}
+        - {slot: s2, type: name, generation_names: person}
         - {lit: ",", consume_skipped: true}
-        - {slot: s3, type: name}
+        - {slot: s3, type: name, generation_names: person}
         - {lit: ",", consume_skipped: true}
-        - {slot: s4, type: name}
-        - {lit: are}
-        - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker, indefinite_article], blocks_skipped: indefinite_article}
+        - {slot: s4, type: name, generation_names: person}
+        - {lit: are, slot: copula, capture_role: verb}
+        - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker, indefinite_article], blocks_skipped: indefinite_article, generation_phrase: *sharedClass}
+    # The coordinated subject, never one individual, licenses plural agreement.
+    satisfies: {copula: [subject]}
+    where: [{distinct: [s1, s2, s3, s4]}]
     emits:
       - {fact: atom, entity: "{s1}", pred: "{pred.singular}", polarity: true, temporal_perspective: present}
       - {fact: atom, entity: "{s2}", pred: "{pred.singular}", polarity: true, temporal_perspective: present}
@@ -2239,8 +2256,8 @@ rules:
     match:
       sentence:
         - {lit: some, at_start: true}
-        - {slot: cls, type: bare_plural}
-        - {slot: v, type: nonstate_verb, bare_form: true, single_word: true}
+        - {slot: cls, type: bare_plural, generation_forms: [teachers, doctors, artists]}
+        - {slot: v, type: nonstate_verb, bare_form: true, single_word: true, generation_forms: [work]}
         - {lit: ".", consume_skipped: true}
     emits:
       - {fact: existential, cls: "{cls.singular}", pred: "{v}", polarity: true}
@@ -2299,13 +2316,13 @@ rules:
     match:
       sentence:
         - {lit: some, at_start: true}
-        - {slot: cls, type: bare_plural}
+        - {slot: cls, type: bare_plural, generation_forms: &artifacts [boxes, bags, dolls]}
         - {slot: v, cat: irregular_past_participle, single_word: true, past_participle: true}
         - {lit: by}
-        - {slot: agent, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which]}
+        - {slot: agent, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], generation_phrase: &maker {parts: [{names: person}]}}
         - {lit: have}
         - {lit: [a, an], consume_skipped: true}
-        - {slot: pred, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true}
+        - {slot: pred, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: &detail {parts: [{forms: [red, blue, green]}, {forms: [label]}]}}
         - {lit: ".", consume_skipped: true}
     emits:
       - {fact: existential, cls: "{cls.singular} {v} by {agent}", pred: "have {pred}", polarity: true}
@@ -2367,19 +2384,21 @@ rules:
     match:
       sentence:
         - {lit: the, at_start: true, consume_skipped: true}
-        - {slot: role, cat: noun, single_word: true}
+        - {slot: role, cat: noun, single_word: true, generation_forms: [son, daughter]}
         - {lit: of}
-        - {slot: owner, type: proper_name}
+        - {slot: owner, type: proper_name, generation_names: person}
         - {lit: ',', consume_skipped: true}
-        - {slot: member, type: proper_name}
+        - {slot: member, type: proper_name, generation_names: person}
         - {lit: ',', consume_skipped: true}
-        - {lit: is}
+        - {lit: is, slot: copula, capture_role: verb}
         - {lit: [a, an], consume_skipped: true}
-        - {slot: cls, cat: noun}
+        - {slot: cls, cat: noun, generation_forms: [teacher, doctor, manager]}
         - {lit: who}
-        - {slot: v, type: nonstate_verb, single_word: true}
-        - {slot: rest, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true}
+        - {slot: v, type: nonstate_verb, single_word: true, generation_forms: [works]}
+        - {slot: rest, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: {parts: [{forms: [in]}, {names: place}]}}
         - {lit: ".", consume_skipped: true}
+    bindings: {copula: {subject: member}, v: {subject: member}}
+    where: [{distinct: [owner, member]}]
     emits:
       - {fact: atom, entity: "{member}", pred: "{role} of {owner}", polarity: true, temporal_perspective: present}
       - {fact: atom, entity: "{member}", pred: "{cls.surface}", polarity: true, temporal_perspective: present}
@@ -2396,17 +2415,18 @@ rules:
     phase: read
     match:
       sentence:
-        - {slot: subj, type: name, at_start: true, blocks_skipped: named_subject_article}
+        - {slot: subj, type: name, at_start: true, blocks_skipped: named_subject_article, generation_names: venue}
         - {lit: is}
         - {lit: [a, an], consume_skipped: true}
-        - {slot: cls, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true}
+        - {slot: cls, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: {parts: [{forms: [school, library]}]}}
         - {lit: ',', consume_skipped: true}
         - {lit: and}
-        - {lit: it}
+        - {slot: anaph, cat: nonpersonal_subject_pronoun}
         - {lit: is}
         - {lit: not}
-        - {slot: pred, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true}
+        - {slot: pred, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: {indefinite: true, parts: [{forms: [shop, store]}]}}
         - {lit: ".", consume_skipped: true}
+    references: {anaph: subj}
     emits:
       - {fact: atom, entity: "{subj}", pred: "{cls.singular}", polarity: true, temporal_perspective: present}
       - {fact: atom, entity: "{subj}", pred: "{pred.singular}", polarity: false, temporal_perspective: present}
@@ -2421,17 +2441,18 @@ rules:
     phase: read
     match:
       sentence:
-        - {slot: subj, type: proper_name, at_start: true, blocks_skipped: named_subject_article}
+        - {slot: subj, type: proper_name, at_start: true, blocks_skipped: named_subject_article, generation_names: object}
         - {lit: can}
         - {lit: be}
-        - {slot: v, type: nonstate_verb, single_word: true, past_participle: true}
-        - {slot: rest, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which]}
+        - {slot: v, type: nonstate_verb, single_word: true, past_participle: true, generation_forms: [spotted]}
+        - {slot: rest, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], generation_phrase: *nearby}
         - {lit: ',', consume_skipped: true}
         - {lit: and}
-        - {lit: it}
+        - {slot: anaph, cat: nonpersonal_subject_pronoun}
         - {lit: is}
-        - {slot: pred, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true}
+        - {slot: pred, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: {parts: [{forms: [red, green, blue]}]}}
         - {lit: ".", consume_skipped: true}
+    references: {anaph: subj}
     emits:
       - {fact: atom, entity: "{subj}", pred: "can be {v} {rest}", polarity: true}
       - {fact: atom, entity: "{subj}", pred: "{pred.singular}", polarity: true, temporal_perspective: present}
@@ -2453,11 +2474,14 @@ rules:
     phase: read
     match:
       sentence:
-        - {slot: s1, type: name, at_start: true, blocks_skipped: indefinite_article}
+        - {slot: s1, type: name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: and}
-        - {slot: s2, type: name}
-        - {lit: are}
-        - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker, indefinite_article], blocks_skipped: indefinite_article}
+        - {slot: s2, type: name, generation_names: person}
+        - {lit: are, slot: copula, capture_role: verb}
+        - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker, indefinite_article], blocks_skipped: indefinite_article, generation_phrase: *sharedClass}
+    # The coordinated subject, never one individual, licenses plural agreement.
+    satisfies: {copula: [subject]}
+    where: [{distinct: [s1, s2]}]
     emits:
       - {fact: atom, entity: "{s1}", pred: "{pred}", polarity: true, temporal_perspective: present}
       - {fact: atom, entity: "{s2}", pred: "{pred}", polarity: true, temporal_perspective: present}
@@ -2498,9 +2522,9 @@ rules:
     phase: read
     match:
       sentence:
-        - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article}
-        - {slot: v, type: nonstate_verb}
-        - {slot: obj, span: true, span_blocks: [negation, disjunctive_marker, preposition], span_blocks_counted: true}
+        - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
+        - {slot: v, type: nonstate_verb, generation_forms: [built, designed]}
+        - {slot: obj, span: true, span_blocks: [negation, disjunctive_marker, preposition], span_blocks_counted: true, generation_phrase: {parts: [{names: object}]}}
     emits:
       - {fact: verbal_relation, entity: "{subj}", verb: "{v}", obj: "{obj}", polarity: true}
 
@@ -2514,11 +2538,12 @@ rules:
     phase: read
     match:
       sentence:
-        - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article}
+        - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: does}
-        - {lit: not}
-        - {slot: v, type: nonstate_verb, bare_form: true, single_word: true}
-        - {slot: pred, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true}
+        - {lit: not, slot: negative, capture_role: negator}
+        - {slot: v, type: nonstate_verb, bare_form: true, single_word: true, generation_forms: [visit, inspect]}
+        - {slot: pred, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: {parts: [{forms: [museums, parks, schools]}]}}
+    bindings: {negative: {negates: v}}
     emits:
       - {fact: atom, entity: "{subj}", pred: "{v} {pred}", polarity: false, temporal_perspective: present}
 
@@ -2669,18 +2694,24 @@ asks:
   - id: ask/logic-existential-irregular-passive-have
     match:
       question:
-        - {lit: is, at_start: true}
-        - {lit: it}
+        - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
+        - {lit: it, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
         - {lit: that}
         - {lit: some}
-        - {slot: cls, type: bare_plural}
+        - {slot: cls, type: bare_plural, generation_forms: *artifacts}
         - {slot: v, cat: irregular_past_participle, single_word: true, past_participle: true}
         - {lit: by}
-        - {slot: agent, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which]}
+        - {slot: agent, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], generation_phrase: *maker}
         - {lit: have}
         - {lit: [a, an], consume_skipped: true}
-        - {slot: pred, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true}
+        - {slot: pred, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *detail}
+    satisfies: &impersonalQuestion {wrapper: [subject], expletive: [refers]}
+    generation:
+      evidence_plans:
+        - steps:
+            - rule: logic/existential-some-irregular-passive-have
+              bindings: {cls: cls, v: v, agent: agent, pred: pred}
     resolves:
       consumer: existential-verdict
       cls: "{cls.singular} {v} by {agent}"
@@ -2912,13 +2943,14 @@ asks:
   - id: ask/logic-existential-some-intransitive
     match:
       question:
-        - {lit: is, at_start: true}
-        - {lit: it}
+        - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
+        - {lit: it, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
         - {lit: that}
         - {lit: some}
-        - {slot: cls, type: bare_plural}
-        - {slot: v, type: nonstate_verb, bare_form: true, single_word: true}
+        - {slot: cls, type: bare_plural, generation_forms: [teachers, doctors, artists]}
+        - {slot: v, type: nonstate_verb, bare_form: true, single_word: true, generation_forms: [work]}
+    satisfies: *impersonalQuestion
     resolves:
       consumer: existential-verdict
       cls: "{cls.singular}"
@@ -2977,16 +3009,27 @@ asks:
   - id: ask/logic-passive-agent
     match:
       question:
-        - {lit: is, at_start: true}
-        - {lit: it}
+        - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
+        - {lit: it, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
         - {lit: that}
-        - {slot: subj, type: name, blocks_skipped: indefinite_article}
+        - {slot: subj, type: name, blocks_skipped: indefinite_article, generation_names: object}
         - {lit: [is, was], cat: singular_copula, slot: copula}
-        - {slot: v, type: nonstate_verb, single_word: true, past_participle: true}
+        - {slot: v, type: nonstate_verb, single_word: true, past_participle: true, generation_forms: [built, designed]}
         - {lit: by}
         - {lit: [a, an], consume_skipped: true}
-        - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker]}
+        - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: {parts: [*occupations]}}
+    satisfies: *impersonalQuestion
+    generation:
+      evidence_plans:
+        - question: {copula: is}
+          steps:
+            - &action {rule: logic/verbal-relation-dobj, bindings: {subj: $agent, v: v, obj: subj}}
+            - {rule: logic/ground-copular-is, bindings: &agentClass {subj: $agent, pred: cls}}
+        - question: {copula: was}
+          steps:
+            - *action
+            - {rule: logic/ground-copular-was, bindings: *agentClass}
     resolves:
       consumer: passive-agent-verdict
       evidence_temporal_perspective: "{copula.surface}"
@@ -3021,14 +3064,15 @@ asks:
   - id: ask/logic-ground-named-has-indefinite
     match:
       question:
-        - {lit: is, at_start: true}
-        - {lit: it}
+        - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
+        - {lit: it, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
         - {lit: that}
         - {slot: subj, type: proper_name, blocks_skipped: named_subject_article}
         - {lit: has}
         - {lit: [a, an], consume_skipped: true}
-        - {slot: pred, cat: noun, span_blocks_counted: true}
+        - {slot: pred, cat: noun, span_blocks_counted: true, generation_forms: [bicycle, car, ticket]}
+    satisfies: *impersonalQuestion
     resolves:
       consumer: logic-verdict
       entity: "{subj}"
@@ -3101,13 +3145,24 @@ asks:
   - id: ask/logic-embedded-copular
     match:
       question:
-        - {lit: is, at_start: true}
-        - {lit: it}
+        - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
+        - {lit: it, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
         - {lit: that}
-        - {slot: subj, type: name, blocks_skipped: indefinite_article}
+        - {slot: subj, type: name, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: [is, was], cat: singular_copula, slot: copula}
-        - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker, agent_marker]}
+        - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker, agent_marker], generation_phrase: *profession}
+    satisfies: *impersonalQuestion
+    generation: &copularEvidence
+      evidence_plans:
+        - question: {copula: is}
+          steps: [{rule: logic/ground-copular-is, bindings: &membership {subj: subj, pred: pred}}]
+        - question: {copula: was}
+          steps: [{rule: logic/ground-copular-was, bindings: *membership}]
+        - question: {copula: is}
+          steps: [{rule: logic/ground-copular-is-not, bindings: *membership}]
+        - question: {copula: was}
+          steps: [{rule: logic/ground-copular-was-not, bindings: *membership}]
     resolves:
       consumer: logic-verdict
       evidence_temporal_perspective: "{copula.surface}"
@@ -3118,14 +3173,16 @@ asks:
   - id: ask/logic-embedded-copular-not
     match:
       question:
-        - {lit: is, at_start: true}
-        - {lit: it}
+        - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
+        - {lit: it, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
         - {lit: that}
-        - {slot: subj, type: name, blocks_skipped: indefinite_article}
+        - {slot: subj, type: name, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: [is, was], cat: singular_copula, slot: copula}
         - {lit: not}
-        - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker, agent_marker]}
+        - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker, agent_marker], generation_phrase: *profession}
+    satisfies: *impersonalQuestion
+    generation: *copularEvidence
     resolves:
       consumer: logic-verdict
       evidence_temporal_perspective: "{copula.surface}"

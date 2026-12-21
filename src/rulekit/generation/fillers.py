@@ -11,7 +11,8 @@ import secrets
 from collections import Counter, OrderedDict
 from dataclasses import dataclass, replace
 from functools import lru_cache, wraps
-from itertools import product
+from itertools import combinations, product
+from math import comb
 from pathlib import Path
 from threading import RLock
 from typing import Any, Callable, Literal
@@ -38,6 +39,7 @@ from ..kernel.patterns import (
     RuleMatchResult,
     SKIPPABLE_SENSES,
     _role_is_proper_name,
+    _canonical_phrase,
     is_bare_verb_form,
     is_finite_verb_form,
     is_past_participle_form,
@@ -115,7 +117,7 @@ _PUNCTUATION = frozenset({".", ",", "!", "?", ";", ":"})
 _yaml = YAML(typ="rt")
 _CACHE_LOCK = RLock()
 _StructuralValues = tuple[tuple[str, tuple[str, ...]], ...]
-_FixtureCacheKey = tuple[tuple[str, ...], _StructuralValues]
+_FixtureCacheKey = tuple[tuple[str, ...], _StructuralValues, _StructuralValues]
 _DOMAIN_CACHE: OrderedDict[
     tuple[str, _FixtureCacheKey, bool, str], list["_Filler"]
 ] = OrderedDict()
@@ -278,6 +280,10 @@ class _Fixtures:
     names: tuple[str, ...]
     sources: dict[str, SourceRef]
     structural_values: _StructuralValues = ()
+    name_groups: _StructuralValues = ()
+
+    def names_for(self, group: str | None) -> tuple[str, ...]:
+        return self.names if group is None else dict(self.name_groups).get(group, ())
 
     def values_for(self, slot_type: str | None) -> tuple[str, ...]:
         if slot_type is None:
@@ -286,7 +292,7 @@ class _Fixtures:
 
     @property
     def cache_key(self) -> _FixtureCacheKey:
-        return self.names, self.structural_values
+        return self.names, self.structural_values, self.name_groups
 
 
 def _load_fixtures(project_root: Path) -> _Fixtures:
@@ -369,23 +375,33 @@ def _load_fixtures_revision(
                 f"{path}: structural_values.{slot_type} must be unique"
             )
         structural_values.append((slot_type, tuple(values)))
+    groups = raw.get("name_groups", {})
+    if not isinstance(groups, dict):
+        raise GenerationError(f"{path}: name_groups must be a mapping")
+    for group, members in groups.items():
+        if (not isinstance(group, str) or not group or not isinstance(members, list) or not members
+                or any(not isinstance(w, str) or not w or any(c.isspace() for c in w) for w in members)
+                or len({w.casefold() for w in members}) != len(members)):
+            raise GenerationError(f"{path}: invalid name group {group!r}")
     sources: dict[str, SourceRef] = {}
-    for index, name in enumerate(names):
-        try:
-            line, column = names.lc.item(index)
-        except (AttributeError, KeyError, TypeError):
-            line, column = 0, 0
-        sources[name.casefold()] = SourceRef(
-            path=path.resolve(),
-            line=line + 1,
-            column=column + 1,
-            kind="generation-fixture",
-            label=name,
-        )
+    for members in [names, *groups.values()]:
+        for index, name in enumerate(members):
+            try:
+                line, column = members.lc.item(index)
+            except (AttributeError, KeyError, TypeError):
+                line, column = 0, 0
+            sources[name.casefold()] = SourceRef(
+                path=path.resolve(),
+                line=line + 1,
+                column=column + 1,
+                kind="generation-fixture",
+                label=name,
+            )
     return _Fixtures(
         names=tuple(names),
         sources=sources,
         structural_values=tuple(structural_values),
+        name_groups=tuple((key, tuple(values)) for key, values in sorted(groups.items())),
     )
 
 
@@ -434,7 +450,7 @@ def _token_blockers(token: MatchToken, reg: Registry) -> list[str]:
         for child in token.opt:
             blockers.extend(_token_blockers(child, reg))
         return blockers
-    if token.span and not (token.elapsed_time or token.generation_name_pair):
+    if token.span and not (token.elapsed_time or token.generation_name_pair or token.generation_phrase):
         blockers.append("span capture has no current realizer")
     if token.slot is not None and token.type is not None:
         if token.type not in _SUPPORTED_SLOT_TYPES:
@@ -1028,13 +1044,74 @@ def _attributive_counted_fillers(reg: Registry) -> list[_Filler]:
     return out
 
 
+def _phrase_domain(token: MatchToken, reg: Registry, fixtures: _Fixtures) -> list[_Filler]:
+    """Build finite phrase choices, preserving modifiers in the identity.
+
+    Analyze the phrase in isolation for planning only. Strict round trips
+    check the full sentence and the precise target binding again.
+    """
+    spec = token.generation_phrase
+    assert spec is not None
+    domains = []
+    size = 1
+    for part in spec.parts:
+        if part.names:
+            options = list(fixtures.names_for(part.names))
+        elif part.cat:
+            options = [item.surface for item in _domain(
+                MatchToken(slot="part", cat=part.cat), reg, fixtures,
+            ) if not part.forms or item.surface in part.forms]
+        else:
+            options = list(part.forms or ())
+        if not options:
+            return []
+        if part.optional:
+            options.append("")
+        size *= len(options)
+        if size > 512:
+            raise GenerationError("phrase domain exceeds 512 combinations, narrow its parts")
+        domains.append(options)
+    fillers = []
+    for words in product(*domains):
+        surface = " ".join(filter(None, words))
+        if spec.indefinite:
+            article = _expected_indefinite_article(_Filler(surface, surface), reg)
+            if article is None:
+                continue
+            surface = f"{article} {surface}"
+        reading = analyze(surface, reg, tracing=False)
+        if any(unit.features.get("unknown") for unit in reading.units):
+            continue
+        identity = _canonical_phrase(tuple(reading.units))
+        if identity:
+            fillers.append(_Filler(surface, identity, kind="phrase"))
+    if spec.list_sizes:
+        # Enumerate lexical identities once, even when a domain contains
+        # inflectional variants of the same member.
+        unique = {item.identity: item for item in fillers}
+        if sum(comb(len(unique), n) for n in spec.list_sizes) > 512:
+            raise GenerationError("enumeration domain exceeds 512 combinations")
+        return [
+            _Filler(", ".join(x.surface for x in group), ", ".join(x.identity for x in group),
+                    kind="enumeration", number="plural", value=len(group))
+            for n in spec.list_sizes if n <= len(unique)
+            for group in combinations(unique.values(), n)
+        ]
+    return fillers
+
+
 def _raw_domain(
     token: MatchToken, reg: Registry, fixtures: _Fixtures
 ) -> list[_Filler]:
     if token.lit is not None:
+        if token.generation_number:
+            return [_Filler(option, option, number=reg.lexicon[option].number)
+                    for option in token.lit_options if option in reg.lexicon]
         return [_Filler(option, option) for option in token.lit_options]
     if token.opt is not None or token.slot is None:
         return []
+    if token.generation_phrase:
+        return _phrase_domain(token, reg, fixtures)
     if token.elapsed_time:
         return _elapsed_time_fillers(reg)
     if token.generation_name_pair:
@@ -1141,7 +1218,7 @@ def _raw_domain(
             _Filler(
                 name, name.casefold(), number="singular", kind="name"
             )
-            for name in fixtures.names
+            for name in fixtures.names_for(token.generation_names)
         ]
     if slot_type == "entity":
         return [
@@ -1596,6 +1673,8 @@ def _domain(
     if include_entity_plurals:
         fillers = [*fillers, *(replace(filler, kind="noun") for filler in _plural_noun_fillers(reg))]
     domain = _qualify_domain(token, fillers, reg)
+    if token.generation_forms:
+        domain = [item for item in domain if item.surface in token.generation_forms]
     with _CACHE_LOCK:
         _DOMAIN_CACHE[key] = domain
         _DOMAIN_CACHE.move_to_end(key)

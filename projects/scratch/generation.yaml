@@ -1,0 +1,11 @@
+format: rulekit/generation@1
+# Sampling choices only. A name never contributes a role, location or class fact.
+names: &people [Mira, Nora, Jori, Elin, Ivo, Neris, Rowan, Iris]
+name_groups:
+  person: *people
+  place: [Rome, Lima, Oslo]
+  organization: [Acme, Novara, Elara]
+  venue: [Orion, Lyra, Arion]
+  object: [Nova, Vega, Altair]
+  venue_class: [Stadiums, Velodromes, Speedways]
+  alias: [Ria, Ari, Lex]

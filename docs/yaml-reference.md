@@ -939,6 +939,65 @@ availability, filler pruning, and the final round trip share the relevant
 slot and predicate contracts. A supported rule can still generate a bad
 sentence: exposing that defect is one reason for human review.
 
+### Generating open spans
+
+An ordinary `span: true` can read more phrases than a generator can safely
+produce. Use `generation_phrase` to define a small domain of examples for
+that span. The reader keeps its original boundaries and category checks.
+
+```yaml
+- slot: pred
+  span: true
+  generation_phrase:
+    indefinite: true
+    parts:
+      - {forms: [old, new], optional: true}
+      - {cat: noun, forms: [school, library]}
+```
+
+Each part takes individual lexical `forms`, a `cat`, both together for
+their intersection, or a `names` group. The project fixture file
+[`generation.yaml`](../projects/scratch/generation.yaml) supplies
+`name_groups` in addition to its default `names`. Missing groups block
+sampling. On scalar slots, `generation_names` selects a group for a name
+or proper name and `generation_forms` filters the existing filler domain.
+Neither choice adds facts about a participant.
+
+`indefinite` selects an article for the realized phrase. For unordered
+alternatives, `list_sizes: [2, 3]` samples combinations of distinct
+canonical phrases. An `options_from` emission links the realized length to
+the count slot through its `count` field. Each phrase product and list
+domain is limited to 512 combinations. Narrow the parts when the generator
+reports an oversized domain.
+
+A named scalar grammatical literal can declare `capture_role`, for example
+`{lit: is, slot: wrapper, capture_role: verb}`. This is a **reader** constraint.
+The compiler checks the lexical role and the matcher checks the selected sense.
+Use the capture in `bindings` or `satisfies` only for an obligation established
+by the complete construction.
+
+### Evidence for standalone questions
+
+An ask with an independently realizable surface can declare
+`generation.evidence_plans`. Each alternative may select existing
+literal choices in `question` and specify one to three premise `steps`.
+
+```yaml
+generation:
+  evidence_plans:
+    - question: {copula: was}
+      steps:
+        - {rule: logic/verbal-relation-dobj, bindings: {subj: $agent, v: v, obj: subj}}
+        - {rule: logic/ground-copular-was, bindings: {subj: $agent, pred: cls}}
+```
+
+A binding maps a premise slot to a question slot. A local variable such
+as `$agent` must join distinct steps and stays within this plan. The
+generator aligns actual reads, checks the selected ask and query, and
+removes each premise in turn to verify necessity. Reviewed mode uses
+only replay-valid premises. These plans cannot be combined with
+`context_required` or `evidence_rules`.
+
 ### Premises
 
 | `generation` | Meaning |

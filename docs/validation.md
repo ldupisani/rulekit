@@ -16,6 +16,20 @@ pytest and RuleKit commands remain available.
 | `status` | List recent runs, their base commits and whether their inputs are still current. |
 | `extended --rotation 2026-12-20` | Reproduce a scheduled synthetic sweep. The default rotation is the current date. |
 
+## Pack generation coverage
+
+```sh
+uv run python -m rulekit.validation.generation_coverage --project projects/scratch --pack logic
+uv run pytest -q tests/test_logic_generation_scope.py tests/test_ask_review_evidence.py -k 'logic or aligned'
+```
+
+Add `--json` to the first command for individual rule IDs, blockers,
+supported question modes, sample counts and the first failing seed.
+The report distinguishes declared availability from a clean read across
+seeds 17, 29 and 43. A clean question surface makes no claim about
+answerable or reviewed evidence. The tests enforce the approved contracts
+and exercise those modes separately.
+
 ## Evidence and scope
 
 Use `clean` when changing pack dependencies, shared validation, CI or tests

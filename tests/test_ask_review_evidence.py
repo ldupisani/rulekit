@@ -932,3 +932,22 @@ def test_replay_accepts_only_declared_empty_projections():
     assert not accepts(site="garden")
     assert not accepts(unknown="")
     assert not accepts(entity="ava")
+
+
+@pytest.mark.parametrize("target", [
+    "logic-existential-irregular-passive-have", "logic-passive-agent",
+    "logic-embedded-copular", "logic-embedded-copular-not",
+])
+def test_replay_aligned_logic_premises(tmp_path, target):
+    """A replay must use recorded identities, including the intermediate agent."""
+    source = load_project(Path("projects/scratch"))
+    copy2(source.root / "generation.yaml", tmp_path / "generation.yaml")
+    project = replace(source, root=tmp_path)
+    ask_id = "ask/" + target
+    example = generate_ask_scenario(project, ask_id=ask_id, seed=29, scenario_mode="answerable")
+    recorded = [_append_valid_premise(project, row)["id"] for row in example.premises]
+    actual = generate_ask_scenario(project, ask_id=ask_id, seed=47, scenario_mode="validated_premises")
+    assert [p["validated_review_id"] for p in actual.premises] == recorded
+    assert actual.query == example.query
+    assert actual.answer["value"] == example.answer["value"]
+    assert actual.minimal
