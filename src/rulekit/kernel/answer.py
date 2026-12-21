@@ -20,7 +20,7 @@ from .evaluate import ArithmeticLog
 from .facts import FactStore
 from .model import Reading
 from .patterns import match_ask
-from .temporal import perspectives_match
+from .temporal import TIMELESS, perspectives_match
 
 if TYPE_CHECKING:  # pragma: no cover - types only
     from .model import Fact
@@ -246,7 +246,23 @@ def _temporal_evidence_store(
 
     required = query.get("evidence_temporal_perspective")
     measure_category = query.get("evidence_measure_category")
-    if required is None or not measure_category:
+    if required is None:
+        return store
+    if query.get("consumer") in {"logic-verdict", "passive-agent-verdict"}:
+        from .model import Atom, Disjunction, VerbalRelation
+
+        # Scope the trial store as well as direct matches. Otherwise reductio
+        # can reintroduce a fact rejected for the wrong perspective.
+        return FactStore(facts=[
+            f for f in store.facts
+            if not isinstance(f, (Atom, Disjunction, VerbalRelation))
+            # An unqualified event supplies the agent link, never a
+            # dated state. Its participant's class needs independent support.
+            or (isinstance(f, VerbalRelation) and f.provenance.temporal_perspective is None)
+            or f.provenance.temporal_perspective == TIMELESS
+            or perspectives_match(required, f.provenance.temporal_perspective, reg)
+        ])
+    if not measure_category:
         return store
     scoped = []
     for fact in store.facts:

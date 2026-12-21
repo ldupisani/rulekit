@@ -130,7 +130,7 @@ def _all_tokens(rule) -> list:
 def _literal_checks(reg: Registry) -> list[Finding]:
     """Hygiene for `lit` tokens and `lit` ALTERNATIONS.
 
-    Two findings, and the split matters:
+    Keep structural errors separate from category suggestions.
 
     A WHOLLY dead literal — every option skippable-sensed, no `consume_skipped`
     — is NOT a finding here: `compile_registry` refuses such a pack outright,
@@ -140,12 +140,9 @@ def _literal_checks(reg: Registry) -> list[Finding]:
     - `partially-dead-alternation`: SOME but not all options are dead. The
       token still fires, silently narrowed to its live options — a mistake the
       alternation primitive newly makes possible.
-    - `alternation-should-be-category`: every option shares a root sense, so a
-      CATEGORY would have fitted. Warning, never error: a category name is
-      addressable by `span_blocks` and visible to blast-radius analysis, so it
-      is the better tool when available — but there are legitimate exceptions
-      (an alternation whose members need per-member payloads a category cannot
-      carry). The check forces the author to state which case they are in.
+    - `alternation-should-be-category` flags undeclared same-sense choices.
+      A pinned grammatical category or operator spelling must still pass its
+      own consistency check, including when vocabulary changes.
     """
     findings: list[Finding] = []
     for rule in (*reg.rules, *reg.ask_forms):
@@ -181,7 +178,26 @@ def _literal_checks(reg: Registry) -> list[Finding]:
                 # articles/punct are pure skeleton — 'a'/'an' sharing the
                 # `article` sense is allomorphy, not a class worth naming
                 shared -= SKIPPABLE_SENSES
-                if shared:
+                # Both declarations are enforceable contracts. Neither can
+                # waive the independent dead-option diagnostics above.
+                if tok.cat:
+                    if (tok.cat not in reg.surface_only_categories
+                            or set(opts) != set(reg.cat_members_deep(tok.cat))
+                            or reg.root_sense(tok.cat) not in shared):
+                        findings.append(Finding(
+                            "error", "literal-category-mismatch",
+                            f"{rule.id} {list(opts)} must exactly match the surface-only category {tok.cat!r}",
+                        ))
+                elif tok.operator_spelling:
+                    op = getattr(rule, "resolves", {}).get("op")
+                    if (not isinstance(op, str) or not op or not shared
+                            or not tok.operator_spelling.startswith(op)
+                            or set(opts) != {tok.operator_spelling, op}):
+                        findings.append(Finding(
+                            "error", "literal-operator-mismatch",
+                            f"{rule.id} {list(opts)} must pair the operator spelling with its resolved abbreviation",
+                        ))
+                elif shared:
                     findings.append(
                         Finding("warning", "alternation-should-be-category",
                                 f"{rule.id} alternation {list(opts)} shares the sense "

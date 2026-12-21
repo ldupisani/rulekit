@@ -1,5 +1,5 @@
 format: rulekit/lexicon@1
-# The FOLIO wrapper's one word, plus nothing else (yet).
+# Vocabulary specific to the logic constructions.
 #
 # 'true' is an ADJECTIVE, deliberately and load-bearingly: as a NOUN it makes
 # `ask/is-membership` match the wrapper itself — "Is it true that ..." parses
@@ -12,6 +12,7 @@ format: rulekit/lexicon@1
 # so the word is KNOWN (diagnostics) and known-safely.
 entries:
   'true': {senses: [adjective]}
+  known: {senses: [verb], verb: {lemma: know, finite: false, past_participle: true}}
   # Stage 9f: the appointive passive ("was APPOINTED as X"). Admitted for
   # the appointive_verb category (categories/logic.yaml) — pack-scoped, so
   # no benchmark corpus ever sees the word.

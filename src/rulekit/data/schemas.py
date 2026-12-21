@@ -517,14 +517,15 @@ class MatchToken(StrictModel):
     # PREFER A CATEGORY WHEN ONE FITS. A category NAME is addressable by
     # `span_blocks` from other rules and is visible to the blast-radius lint;
     # an alternation is deliberately neither -- it is grammatical skeleton,
-    # scoped to the rule that writes it. Reach for it only where a category is
-    # structurally impossible. The `alternation-should-be-category` lint check
-    # flags the cases where one would have fitted.
+    # scoped to the rule that writes it. A closed grammatical alternation
+    # can pin an exact surface-only category and bind its overt form.
+    # Lint rejects drift from that category or an operator spelling pair.
     #
     # It contributes ZERO gate depth (see patterns._ask_rank) BY DESIGN: an
     # alternation must rank exactly as the N separate rules it replaces, or a
     # collapse stops being a provable no-op.
     lit: str | list[str] | None = Field(default=None, description="Grammatical literal word (or alternation list) matched directly on folded surface text.")
+    operator_spelling: str | None = Field(default=None, min_length=1, description="Full spelling paired with the abbreviated op in this ask's resolves.")
     slot: str | None = Field(default=None, description="Binding name for this matched unit, referenced in where predicates, consumes, emits, and resolves.")
     type: str | None = Field(default=None, description="Built-in structural slot type (e.g., entity, name, noun, plural, counted, number, fraction, verb, pronoun).")
     cat: str | None = Field(default=None, description="Pack-declared category gate that the matched unit's lemma/surface (and active sub-sense) must belong to.")
@@ -626,6 +627,18 @@ class MatchToken(StrictModel):
                 )
             if len(set(self.lit)) != len(self.lit):
                 raise ValueError(f"`lit` alternation has duplicate options: {self.lit!r}")
+        if self.lit is not None and self.cat is not None:
+            # A closed grammatical choice, optionally captured. No other
+            # slot constraint can be evaluated by the literal match path.
+            extra = self.model_dump(exclude_defaults=True).keys() - {"lit", "cat", "slot"}
+            if not isinstance(self.lit, list) or extra or not self.cat:
+                raise ValueError("a category-backed literal requires only an alternation, cat and optional slot")
+            return self
+        if self.operator_spelling is not None and (
+            not isinstance(self.lit, list) or len(self.lit) != 2
+            or self.operator_spelling not in self.lit or self.consume_skipped
+        ):
+            raise ValueError("operator_spelling requires two literal options including the full spelling")
         forms = [self.lit is not None, self.slot is not None, self.opt is not None]
         if sum(forms) != 1:
             raise ValueError("a match token is exactly one of lit/slot/opt")
@@ -1449,7 +1462,7 @@ class FactEmit(StrictModel):
     fields: dict[str, str | float | bool] = Field(default_factory=dict, description="Fact-specific payload fields using '{slot}' templates or arithmetic expressions (may also be written directly alongside fact).")
     each: str | None = Field(default=None, description="Span slot name for per-item emission: emits one fact per comma/conjunction segment bound as '{item}'.")
     options_from: str | None = Field(default=None, description="Span slot name for whole-list emission into enumerated_disjunction (emits only if segment count matches count).")
-    temporal_perspective: str | None = Field(default=None, description="Optional evidence-time provenance ('present', 'past', 'future', or '{verb.surface}').")
+    temporal_perspective: str | None = Field(default=None, description="Evidence time ('present', 'past', 'future', or '{verb.surface}'). Invariant logic classifications can declare 'timeless'.")
     attribution: AttributionSlots | None = Field(default=None, description="Optional event attribution metadata linking predicate, actor, recipient, site, period, or reason slots.")
     distributive: bool = Field(default=False, description="Marks a quantity or rate emission as a distributive class quota rather than a single instance holding.")
     container_count: bool = Field(default=False, description="Marks a quantity emission as a count of packages/containers.")

@@ -10,7 +10,7 @@ def test_ci_offers_each_lint_and_uses_an_independent_determinism_run():
     targets = ci.checks()
     assert set(ci.LINT) <= set(packs.COMPILE)
     for name in ci.LINT:
-        assert targets[f"lint-{name}"][-3:] == ["--project", f"projects/{name}", "lint"]
+        assert targets[f"lint-{name}"][-4:] == ["--project", f"projects/{name}", "lint", "--fail-on-warning"]
     assert "--compile-only" in targets["compile"]
     assert "--twice" in targets["determinism"]
     assert ci.environment("determinism")["RULEKIT_TEST_CACHE"] == "0"
@@ -32,7 +32,7 @@ def test_independent_projects_still_report_after_compile_and_lint_failures(monke
                 raise ValueError("bad manifest")
             return root.name
 
-    def lint(name):
+    def lint(name, **kwargs):
         linted.append(name)
         if name == "raises":
             raise RuntimeError("failed check")
@@ -56,3 +56,29 @@ def test_clean_export_excludes_even_explicitly_listed_corpus_inputs(tmp_path, mo
     clean.export_sources(source, checkout)
     exported = {str(path.relative_to(checkout)) for path in checkout.rglob("*") if path.is_file()}
     assert exported == set(names[:2])
+
+
+def test_shared_warnings_block_every_project_and_print_once(monkeypatch, tmp_path, capsys):
+    from types import SimpleNamespace
+
+    from rulekit.cli import lint_project
+    from rulekit.lint import checks, overlap
+    from rulekit.lint.overlap import Finding
+
+    project = SimpleNamespace(root=tmp_path, registry=object())
+    monkeypatch.setattr(packs, "COMPILE", ("left", "right"))
+    monkeypatch.setattr(packs, "LINT", packs.COMPILE)
+    monkeypatch.setattr(overlap, "lint_overlaps", lambda reg: [])
+    findings = [Finding("info", "context", "inspection only")]
+    monkeypatch.setattr(checks, "lint_checks", lambda reg: findings)
+    assert lint_project(project, fail_on_warning=True) == 0
+    findings.append(Finding("warning", "test-warning", "same finding"))
+    assert lint_project(project) == 0
+    assert lint_project(project, fail_on_warning=True) == 1
+    capsys.readouterr()
+    assert packs.validate(SimpleNamespace(project=lambda root: project)) == 1
+    output = capsys.readouterr().out
+    assert output.count("same finding") == 1
+    assert "projects: left, right" in output
+    assert output.count("1 warnings") == 2
+    assert "inspection only" not in output

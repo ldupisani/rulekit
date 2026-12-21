@@ -14,7 +14,7 @@ def checks(workers="auto"):
     """Commands after the Python executable, shared with the clean checkout gate."""
     return {
         "compile": ["-m", "rulekit.validation.packs", "--compile-only"],
-        **{f"lint-{name}": ["-m", "rulekit.cli", "--project", f"projects/{name}", "lint"]
+        **{f"lint-{name}": ["-m", "rulekit.cli", "--project", f"projects/{name}", "lint", "--fail-on-warning"]
            for name in LINT},
         "synthetic": ["-m", "pytest", "-n", str(workers), "--dist=worksteal", "-q"],
         "determinism": ["-m", "rulekit.cli", "--project", "projects/curated",

@@ -276,12 +276,11 @@ def test_atom_decomposes_only_the_gated_modifier(intersective_logic_reg):
 
 
 def test_decomposition_composes_with_instantiation(intersective_logic_reg):
-    got = _verdict(
-        "Miroslav was a Czech choral conductor. Every Czech is a European. "
-        "Is it true that Miroslav is a European?",
-        intersective_logic_reg,
-    )
-    assert got == "yes"
+    story = "Miroslav was a Czech choral conductor. Every Czech is a European. "
+    assert _verdict(story + "Is it true that Miroslav was a European?",
+                    intersective_logic_reg) == "yes"
+    assert _verdict(story + "Is it true that Miroslav is a European?",
+                    intersective_logic_reg) == "undetermined"
 
 
 def test_negative_atom_never_decomposes(intersective_logic_reg):
@@ -929,14 +928,14 @@ def test_the_alias_match_is_not_subsumed_by_the_copular_span(logic_reg):
 def test_an_appointive_passive_asserts_the_role(logic_reg):
     assert _verdict(
         "Nora Vale was appointed as a museum curator. "
-        "Is it true that Nora Vale is a museum curator?", logic_reg
+        "Is it true that Nora Vale was a museum curator?", logic_reg
     ) == "yes"
 
 
 def test_the_temporal_pp_drops_after_an_unmerged_lead_run(logic_reg):
     assert _verdict(
         "Nora Vale was appointed as a museum curator after her promotion. "
-        "Is it true that Nora Vale is a museum curator?", logic_reg
+        "Is it true that Nora Vale was a museum curator?", logic_reg
     ) == "yes"
 
 
@@ -950,7 +949,7 @@ def test_the_asserted_role_refutes_its_negated_conclusion(logic_reg):
 def test_a_negated_appointment_asserts_no_role(logic_reg):
     assert _verdict(
         "Nora Vale was not appointed as a museum curator. "
-        "Is it true that Nora Vale is a museum curator?", logic_reg
+        "Is it true that Nora Vale was a museum curator?", logic_reg
     ) == "undetermined"
 
 
@@ -959,7 +958,7 @@ def test_the_quantifier_guard_survives_the_lead_run_extension(logic_reg):
     # does after a single-unit lead
     assert _verdict(
         "Nora Vale was appointed as a museum curator of no gallery. "
-        "Is it true that Nora Vale is a museum curator?", logic_reg
+        "Is it true that Nora Vale was a museum curator?", logic_reg
     ) == "undetermined"
 
 
@@ -1247,8 +1246,10 @@ def test_the_identity_stack_closes_the_xor(logic_reg):
              "Rex is either closed or still being used. "
              "Velodromes that are still being used have games held at them. "
              "Rex does not have games held at it. ")
-    assert _verdict(story + "Is it true that Rex was closed?",
+    assert _verdict(story + "Is it true that Rex is closed?",
                     logic_reg) == "yes"
+    assert _verdict(story + "Is it true that Rex was closed?",
+                    logic_reg) == "undetermined"
     assert _verdict(story + "Is it true that Rex is still being used?",
                     logic_reg) == "no"
 

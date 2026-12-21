@@ -25,9 +25,10 @@ categories:
     notes: The event, project or task to which an explicit specification is applied.
   reference_output_activity:
     parent: verb
-    surface_only: true
-    notes: The stated output side of an observed input/output ratio; no ratio is inferred without
-      explicit adoption.
+    notes: >
+      The activity identifies the output side of an observed ratio. The
+      clause requires finite verbs with matching tense for output and input.
+      Applying the ratio to another activity requires explicit adoption.
   specification_demand_verb:
     parent: verb
   measured_output_container:

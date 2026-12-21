@@ -157,9 +157,10 @@ def _filler_in_category(
 ) -> bool:
     """Mirror scalar matching: category membership may use surface or lemma."""
 
-    return reg.word_in_category(
-        filler.identity, category
-    ) or reg.word_in_category(filler.surface.casefold(), category)
+    return reg.word_in_category(filler.surface.casefold(), category) or (
+        category not in reg.surface_only_categories
+        and reg.word_in_category(filler.identity, category)
+    )
 
 
 def _filler_satisfies_selectional_role(
@@ -628,6 +629,8 @@ def _lexical_fillers(
         if past_participle and not is_past_participle_form(surface, identity, reg):
             continue
         number = entry.number_for_sense(sense)
+        if sense == "pronoun":
+            number = reg.pronoun_agreement(surface, number)
         if sense == "noun" and surface not in reg.plural_to_singular:
             number = number or "singular"
         out.append(

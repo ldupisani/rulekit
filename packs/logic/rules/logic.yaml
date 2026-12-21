@@ -462,6 +462,21 @@ rules:
     emits:
       - {fact: atom, entity: "{subj}", pred: "{pred}", polarity: true, temporal_perspective: present}
 
+  # A completed origin with its named location is an invariant class
+  # restriction. It entails neither residence nor current presence.
+  - id: logic/historical-origin
+    phase: read
+    match:
+      sentence:
+        - {slot: subj, type: proper_name, at_start: true, blocks_skipped: indefinite_article}
+        - {lit: was}
+        - {slot: origin, cat: origin_participle, single_word: true}
+        - {lit: in}
+        - {slot: place, type: proper_name}
+        - {lit: ".", consume_skipped: true}
+    emits:
+      - {fact: atom, entity: "{subj}", pred: "{origin} in {place}", polarity: true, temporal_perspective: timeless}
+
   - id: logic/ground-copular-was
     phase: read
     match:
@@ -491,7 +506,7 @@ rules:
         - {slot: pred, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true}
         - {lit: ".", consume_skipped: true}
     emits:
-      - {fact: atom, entity: "{subj.singular}", pred: "{pred}", polarity: true}
+      - {fact: atom, entity: "{subj.singular}", pred: "{pred}", polarity: true, temporal_perspective: present}
 
   # Phase B reader 39: definite ground membership with a reduced passive
   # relative — "The DESCRIPTION is a/an CLS V-ed REST". The predicate
@@ -513,8 +528,8 @@ rules:
         - {slot: rest, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which]}
         - {lit: ".", consume_skipped: true}
     emits:
-      - {fact: atom, entity: "{subj.singular}", pred: "{cls.surface}", polarity: true}
-      - {fact: atom, entity: "{subj.singular}", pred: "{cls.surface} {v} {rest}", polarity: true}
+      - {fact: atom, entity: "{subj.singular}", pred: "{cls.surface}", polarity: true, temporal_perspective: present}
+      - {fact: atom, entity: "{subj.singular}", pred: "{cls.surface} {v} {rest}", polarity: true, temporal_perspective: present}
 
   # Stage 9e: the stated alias — "NAME is/was (also) known as NAME2" asserts
   # an identity between two names, so ground atoms carry across it in BOTH
@@ -545,7 +560,7 @@ rules:
     match:
       sentence:
         - {lit: there, at_start: true}
-        - {lit: [are, is]}
+        - {lit: [are, is], cat: present_copula}
         - {slot: n, cat: enumeration_type_noun}
         - {lit: of}
         - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker]}
@@ -584,12 +599,12 @@ rules:
         - {lit: nor}
         - {slot: r, span: true, span_blocks: [negation, conjunction, preposition, neither_marker]}
     emits:
-      - {fact: atom, entity: "{subj}", pred: "{l}", polarity: false}
-      - {fact: atom, entity: "{subj}", pred: "{r}", polarity: false}
+      - {fact: atom, entity: "{subj}", pred: "{l}", polarity: false, temporal_perspective: present}
+      - {fact: atom, entity: "{subj}", pred: "{r}", polarity: false, temporal_perspective: present}
 
   # Stage 9f: the appointive passive — "NAME is/was APPOINTED as PRED"
-  # asserts the resulting role as a fact ("was appointed as a referee
-  # observer" ⊨ is a referee observer). The verb slot is gated on
+  # asserts the resulting role at the time of appointment. Continuing in
+  # the role requires separate support. The verb slot is gated on
   # `appointive_verb` (a SOUNDNESS category: resultative members only,
   # never descriptive 'regarded/described' — see categories/logic.yaml).
   # The pred span keeps any trailing PP in its key ('… after his
@@ -603,7 +618,7 @@ rules:
     match:
       sentence:
         - {slot: subj, type: proper_name, at_start: true, blocks_skipped: indefinite_article}
-        - {lit: [is, was]}
+        - {lit: [is, was], cat: singular_copula, slot: copula}
         - {slot: v, cat: appointive_verb}
         - {lit: as}
         # the role's article, claimed on purpose (the 9e trailing-period
@@ -615,14 +630,14 @@ rules:
             - {lit: [a, an, the], consume_skipped: true}
         - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker]}
     emits:
-      - {fact: atom, entity: "{subj}", pred: "{pred}", polarity: true}
+      - {fact: atom, entity: "{subj}", pred: "{pred}", polarity: true, temporal_perspective: "{copula.surface}"}
 
   - id: logic/alias-known-as
     phase: read
     match:
       sentence:
         - {slot: a, type: proper_name, at_start: true, blocks_skipped: indefinite_article}
-        - {lit: [is, was]}
+        - {lit: [is, was], cat: singular_copula, slot: copula}
         - opt:
             - {lit: also}
         - {lit: known}
@@ -637,7 +652,7 @@ rules:
         - opt:
             - {lit: ".", consume_skipped: true}
     emits:
-      - {fact: alias, a: "{a}", b: "{b}"}
+      - {fact: alias, a: "{a}", b: "{b}", temporal_perspective: "{copula.surface}"}
 
   - id: logic/ground-copular-is-not
     phase: read
@@ -1250,7 +1265,7 @@ rules:
         - {lit: or}
         - {slot: r, span: true, span_blocks: [negation, conjunction, preposition]}
     emits:
-      - {fact: disjunction, entity: "{subj}", left: "{l}", right: "{r}", exclusive: false}
+      - {fact: disjunction, entity: "{subj}", left: "{l}", right: "{r}", exclusive: false, temporal_perspective: present}
 
   # Phase B reader 16: mixed named possession/event disjunctions —
   # "NAME has P or V Q". Bare `or` carries the established inclusive reading.
@@ -1269,7 +1284,7 @@ rules:
         - {slot: v, type: nonstate_verb, single_word: true}
         - {slot: right, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true}
     emits:
-      - {fact: disjunction, entity: "{subj}", left: "have {left}", right: "{v} {right}", exclusive: false}
+      - {fact: disjunction, entity: "{subj}", left: "have {left}", right: "{v} {right}", exclusive: false, temporal_perspective: present}
 
   # Phase B reader 46: named indefinite possession — "NAME has a/an P".
   # Singular `has` canonicalizes to the logic atom key `have P`; the object
@@ -1289,7 +1304,7 @@ rules:
         - {slot: pred, cat: noun, span_blocks_counted: true}
         - {lit: ".", consume_skipped: true}
     emits:
-      - {fact: atom, entity: "{subj}", pred: "have {pred.surface}", polarity: true}
+      - {fact: atom, entity: "{subj}", pred: "have {pred.surface}", polarity: true, temporal_perspective: present}
 
   # Stage 9j: the restricted stative-'have' universal — "CLSs that are
   # RESTRICTOR have NP PARTICIPLE at them" ("Speedways that are still
@@ -1341,7 +1356,7 @@ rules:
         - opt:
             - {lit: ".", consume_skipped: true}
     emits:
-      - {fact: atom, entity: "{subj}", pred: "have {q}", polarity: false}
+      - {fact: atom, entity: "{subj}", pred: "have {q}", polarity: false, temporal_perspective: present}
 
   # Stage 9i: the ground disjunctive conditional — "If NAME is either A
   # or B, then NAME is not (also) C" -> (A(x) ⊕ B(x)) → ¬C(x). The
@@ -1450,7 +1465,7 @@ rules:
         - {lit: or}
         - {slot: r, span: true, span_blocks: [negation, conjunction, preposition]}
     emits:
-      - {fact: disjunction, entity: "{subj}", left: "{l}", right: "{r}", exclusive: true}
+      - {fact: disjunction, entity: "{subj}", left: "{l}", right: "{r}", exclusive: true, temporal_perspective: present}
 
   # Phase B reader 1: "X is either [both] A and B, or neither" states a
   # GROUND equivalence A(X) ↔ B(X). It does not assert either predicate by
@@ -1694,10 +1709,10 @@ rules:
 
   # Phase B reader 41: reduced-passive unrestricted-object disjunctions —
   # "Everything V-ed RESTRICTION is either a/an L or a/an R". `Everything`
-  # supplies the universal variable; productive past-participle morphology
+  # supplies the universal variable. Productive or declared morphology
   # proves the reduced-relative boundary, and both predicate articles prove
   # nominal exclusive branches. The full reduced restriction is the exact
-  # class key. Bare/finite/irregular verbs, articleless or signed branches,
+  # class key. Non-participles, articleless or signed branches,
   # coordination, larger disjunctions, and missing boundaries stay unread.
   - id: logic/qdisj-everything-reduced-passive-is-either
     phase: read
@@ -2082,7 +2097,7 @@ rules:
         - {slot: member, type: proper_name}
         - {lit: ".", consume_skipped: true}
     emits:
-      - {fact: atom, entity: "{member}", pred: "{cls.singular} of {owner}", polarity: true}
+      - {fact: atom, entity: "{member}", pred: "{cls.singular} of {owner}", polarity: true, temporal_perspective: past}
 
   # Phase B reader 34: three-name distributive copular subjects —
   # "A, B and C are P" / "A, B, and C are P". This is the exactly-three
@@ -2104,16 +2119,16 @@ rules:
         - {lit: are}
         - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker, indefinite_article], blocks_skipped: indefinite_article}
     emits:
-      - {fact: atom, entity: "{s1}", pred: "{pred.singular}", polarity: true}
-      - {fact: atom, entity: "{s2}", pred: "{pred.singular}", polarity: true}
-      - {fact: atom, entity: "{s3}", pred: "{pred.singular}", polarity: true}
+      - {fact: atom, entity: "{s1}", pred: "{pred.singular}", polarity: true, temporal_perspective: present}
+      - {fact: atom, entity: "{s2}", pred: "{pred.singular}", polarity: true, temporal_perspective: present}
+      - {fact: atom, entity: "{s3}", pred: "{pred.singular}", polarity: true, temporal_perspective: present}
 
   # Phase B reader 35: reversed definite role membership —
   # "The ROLE of OWNER is/was MEMBER" identifies the member of one exact
   # owner-qualified role. This is reader 33's definite-description sibling:
   # it emits ROLE-of-OWNER(MEMBER), never an identity alias and never a bare
   # ROLE atom. Separate is/was rules avoid treating every verb as a copula;
-  # tense changes no first-order content here. The definite boundary, final
+  # tense dates the membership independently of the owner. The definite boundary, final
   # proper name, and terminal period keep sign, coordination, relatives,
   # common/pronominal members, and trailing clauses whole-unread.
   - id: logic/ground-definite-role-of-owner-is-name
@@ -2128,7 +2143,7 @@ rules:
         - {slot: member, type: proper_name}
         - {lit: ".", consume_skipped: true}
     emits:
-      - {fact: atom, entity: "{member}", pred: "{role} of {owner}", polarity: true}
+      - {fact: atom, entity: "{member}", pred: "{role} of {owner}", polarity: true, temporal_perspective: present}
 
   - id: logic/ground-definite-role-of-owner-was-name
     phase: read
@@ -2142,7 +2157,7 @@ rules:
         - {slot: member, type: proper_name}
         - {lit: ".", consume_skipped: true}
     emits:
-      - {fact: atom, entity: "{member}", pred: "{role} of {owner}", polarity: true}
+      - {fact: atom, entity: "{member}", pred: "{role} of {owner}", polarity: true, temporal_perspective: past}
 
   # Phase B reader 36: four-name asyndetic copular enumeration —
   # "A, B, C, D are P" distributes one shared predicate over four names.
@@ -2165,10 +2180,10 @@ rules:
         - {lit: are}
         - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker, indefinite_article], blocks_skipped: indefinite_article}
     emits:
-      - {fact: atom, entity: "{s1}", pred: "{pred.singular}", polarity: true}
-      - {fact: atom, entity: "{s2}", pred: "{pred.singular}", polarity: true}
-      - {fact: atom, entity: "{s3}", pred: "{pred.singular}", polarity: true}
-      - {fact: atom, entity: "{s4}", pred: "{pred.singular}", polarity: true}
+      - {fact: atom, entity: "{s1}", pred: "{pred.singular}", polarity: true, temporal_perspective: present}
+      - {fact: atom, entity: "{s2}", pred: "{pred.singular}", polarity: true, temporal_perspective: present}
+      - {fact: atom, entity: "{s3}", pred: "{pred.singular}", polarity: true, temporal_perspective: present}
+      - {fact: atom, entity: "{s4}", pred: "{pred.singular}", polarity: true, temporal_perspective: present}
 
   - id: logic/existential-some-are
     phase: read
@@ -2285,7 +2300,7 @@ rules:
       sentence:
         - {lit: some, at_start: true}
         - {slot: cls, type: bare_plural}
-        - {slot: v, cat: irregular_past_participle, single_word: true}
+        - {slot: v, cat: irregular_past_participle, single_word: true, past_participle: true}
         - {lit: by}
         - {slot: agent, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which]}
         - {lit: have}
@@ -2366,8 +2381,8 @@ rules:
         - {slot: rest, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true}
         - {lit: ".", consume_skipped: true}
     emits:
-      - {fact: atom, entity: "{member}", pred: "{role} of {owner}", polarity: true}
-      - {fact: atom, entity: "{member}", pred: "{cls.surface}", polarity: true}
+      - {fact: atom, entity: "{member}", pred: "{role} of {owner}", polarity: true, temporal_perspective: present}
+      - {fact: atom, entity: "{member}", pred: "{cls.surface}", polarity: true, temporal_perspective: present}
       - {fact: atom, entity: "{member}", pred: "{v} {rest}", polarity: true}
 
   # Phase B reader 53: local same-subject copular coordination —
@@ -2393,8 +2408,8 @@ rules:
         - {slot: pred, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true}
         - {lit: ".", consume_skipped: true}
     emits:
-      - {fact: atom, entity: "{subj}", pred: "{cls.singular}", polarity: true}
-      - {fact: atom, entity: "{subj}", pred: "{pred.singular}", polarity: false}
+      - {fact: atom, entity: "{subj}", pred: "{cls.singular}", polarity: true, temporal_perspective: present}
+      - {fact: atom, entity: "{subj}", pred: "{pred.singular}", polarity: false, temporal_perspective: present}
 
   # Phase B reader 54: modal-passive plus local positive coordination —
   # "NAME can be V-ed REST, and it is P." The first exact property retains
@@ -2419,7 +2434,7 @@ rules:
         - {lit: ".", consume_skipped: true}
     emits:
       - {fact: atom, entity: "{subj}", pred: "can be {v} {rest}", polarity: true}
-      - {fact: atom, entity: "{subj}", pred: "{pred.singular}", polarity: true}
+      - {fact: atom, entity: "{subj}", pred: "{pred.singular}", polarity: true, temporal_perspective: present}
 
   # ---- S2: conjunctive SUBJECTS distribute over a copular pred -------------
   # "Oxford Street and Regent Street are in London" ⊢ in-london(os) ∧
@@ -2444,8 +2459,8 @@ rules:
         - {lit: are}
         - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker, indefinite_article], blocks_skipped: indefinite_article}
     emits:
-      - {fact: atom, entity: "{s1}", pred: "{pred}", polarity: true}
-      - {fact: atom, entity: "{s2}", pred: "{pred}", polarity: true}
+      - {fact: atom, entity: "{s1}", pred: "{pred}", polarity: true, temporal_perspective: present}
+      - {fact: atom, entity: "{s2}", pred: "{pred}", polarity: true, temporal_perspective: present}
 
   # ---- S1 (composition-design.md): ACTIVE relative-clause predication ------
   # "Ailton Silva is a Brazilian footballer WHO PLAYS FOR Náutico" — the
@@ -2505,7 +2520,7 @@ rules:
         - {slot: v, type: nonstate_verb, bare_form: true, single_word: true}
         - {slot: pred, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true}
     emits:
-      - {fact: atom, entity: "{subj}", pred: "{v} {pred}", polarity: false}
+      - {fact: atom, entity: "{subj}", pred: "{v} {pred}", polarity: false, temporal_perspective: present}
 
   - id: logic/universal-verbal-all
     phase: read
@@ -2660,7 +2675,7 @@ asks:
         - {lit: that}
         - {lit: some}
         - {slot: cls, type: bare_plural}
-        - {slot: v, cat: irregular_past_participle, single_word: true}
+        - {slot: v, cat: irregular_past_participle, single_word: true, past_participle: true}
         - {lit: by}
         - {slot: agent, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which]}
         - {lit: have}
@@ -2957,30 +2972,8 @@ asks:
   # agent) matches no ask and declines (reference resolution unbuilt).
   # The embedded-copular asks' pred spans refuse agent_marker so this
   # family owns the construction outright (exclusion beats ordering).
-  # "Is it true that X is/was <verb>ed by a/an <cls>?" — ONE ask over BOTH
-  # axes. The four it replaces differed only in the copula tense and the
-  # article surface, and all four resolved byte-identically: the tense is not
-  # read by this consumer, and 'a'/'an' is allomorphy.
-  #
-  # ⚠ THE ASK SIDE ONLY. The PREMISE rules' is/are split is NOT interchangeable
-  # and must never be merged this way: `universal-copular-all-are` emits
-  # `{cls.singular}` while `-all-is` emits `{cls}` — there the copula carries
-  # the Stage 8d `.singular` fold invariant. Here it carries nothing, which is
-  # exactly why the resolves are identical and this collapse is a no-op.
-  #
-  # The id is a PREFIX of all four it replaces, so it still sorts first among
-  # them and cannot lose a tie the earliest sibling previously won
-  # (match_ask's final tie-break is id order).
-  #
-  # ⚠ WHY NOT A `copula` CATEGORY (the `alternation-should-be-category` lint
-  # warns here and this is the answer it demands): 'is'/'was' do share the
-  # `verb` sense, so a category is sense-feasible — they are already both in
-  # `state`. It is still wrong twice over. A `cat` gate is only legal on a
-  # SLOT, so it would bind a slot no consumer reads; and a category CONTRIBUTES
-  # GATE DEPTH to `_ask_rank`, which would raise this ask's rank above the four
-  # it replaces. That turns a provable no-op into a ranking change, which is
-  # the one thing these collapses are built not to be. An alternation says
-  # "these two surfaces and nothing else" and perturbs no key.
+  # The embedded copula dates the agent description. The outer question
+  # wrapper carries no evidence about that participant.
   - id: ask/logic-passive-agent
     match:
       question:
@@ -2989,13 +2982,14 @@ asks:
         - {lit: 'true'}
         - {lit: that}
         - {slot: subj, type: name, blocks_skipped: indefinite_article}
-        - {lit: [is, was]}
-        - {slot: v, type: nonstate_verb}
+        - {lit: [is, was], cat: singular_copula, slot: copula}
+        - {slot: v, type: nonstate_verb, single_word: true, past_participle: true}
         - {lit: by}
         - {lit: [a, an], consume_skipped: true}
         - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker]}
     resolves:
       consumer: passive-agent-verdict
+      evidence_temporal_perspective: "{copula.surface}"
       entity: "{subj}"
       verb: "{v}"
       cls: "{cls}"
@@ -3103,10 +3097,7 @@ asks:
       pred: "{cls.surface} {v} {rest}"
       polarity: "true"
 
-  # is/was is one alternation here: the tense is not read by this consumer,
-  # so the two asks resolved identically. Premise-side is/are is NOT the
-  # same case, and a `copula` CATEGORY is not the right tool either — both
-  # explained at ask/logic-passive-agent.
+  # Both polarities request evidence for the embedded state.
   - id: ask/logic-embedded-copular
     match:
       question:
@@ -3115,10 +3106,11 @@ asks:
         - {lit: 'true'}
         - {lit: that}
         - {slot: subj, type: name, blocks_skipped: indefinite_article}
-        - {lit: [is, was]}
+        - {lit: [is, was], cat: singular_copula, slot: copula}
         - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker, agent_marker]}
     resolves:
       consumer: logic-verdict
+      evidence_temporal_perspective: "{copula.surface}"
       entity: "{subj}"
       pred: "{pred}"
       polarity: "true"
@@ -3131,11 +3123,12 @@ asks:
         - {lit: 'true'}
         - {lit: that}
         - {slot: subj, type: name, blocks_skipped: indefinite_article}
-        - {lit: [is, was]}
+        - {lit: [is, was], cat: singular_copula, slot: copula}
         - {lit: not}
         - {slot: pred, span: true, span_blocks: [negation, disjunctive_marker, agent_marker]}
     resolves:
       consumer: logic-verdict
+      evidence_temporal_perspective: "{copula.surface}"
       entity: "{subj}"
       pred: "{pred}"
       polarity: "false"

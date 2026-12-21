@@ -88,7 +88,7 @@ class Atom(Fact):
     site_relation: str = ""
 
     def key(self) -> tuple:
-        return ("logic-atom", self.entity, self.pred)
+        return ("logic-atom", self.entity, self.pred, self.provenance.temporal_perspective)
 
     def value_part(self) -> Any:
         return self.polarity
@@ -243,7 +243,8 @@ class Disjunction(Fact):
     exclusive: bool = False
 
     def key(self) -> tuple:
-        return ("logic-disj", self.entity, self.left, self.right)
+        return ("logic-disj", self.entity, self.left, self.right,
+                self.provenance.temporal_perspective)
 
     def value_part(self) -> Any:
         return self.exclusive

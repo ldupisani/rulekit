@@ -124,6 +124,27 @@ def test_transport_agreement_is_lexical(registry, ending, verb, ok):
     assert any(f.provenance.source == rule for f in result.store.facts) == ok
 
 
+@pytest.mark.parametrize("activity,resource,requirement,accepted", [
+    ("produced", "clay", "needed", True),
+    ("made", "clay", "needed", True),
+    ("drank", "tea", "needed", True),
+    ("ate", "sugar", "needed", True),
+    ("drank", "clay", "needed", False),
+    ("produces", "clay", "needed", False),
+    ("made", "clay", "needs", False),
+    ("making", "clay", "needed", False),
+    ("eaten", "sugar", "needed", False),
+])
+def test_observed_ratio_requires_compatible_finite_clauses(
+    registry, activity, resource, requirement, accepted
+):
+    text = (f"Mira knew the worker {activity} a 10-gram cup of {resource} "
+            f"and {requirement} 2 grams of sugar.")
+    result = solve(text, registry)
+    assert any(f.provenance.source == "arithmetic/observed-input-output-ratio"
+               for f in result.store.facts) == accepted
+
+
 @pytest.mark.parametrize("rule,control,edits", [
     ("observed-input-output-ratio",
      "Mira knows the worker makes a 10-gram cup of clay and needs 2 grams of clay.",

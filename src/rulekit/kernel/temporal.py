@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 PRESENT = "present"
 PAST = "past"
 FUTURE = "future"
+TIMELESS = "timeless"
 
 
 def normalize_perspective(raw: object, reg: Registry) -> str | None:

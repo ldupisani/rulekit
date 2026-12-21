@@ -13,7 +13,7 @@ rules:
       sentence:
         - {slot: agent, type: proper_name, at_start: true,
            blocks_skipped: indefinite_article}
-        - {slot: event, cat: semantic_agent_theme_verb, single_word: true}
+        - {slot: event, cat: semantic_agent_theme_verb, finite_form: true, single_word: true}
         - {lit: [a, an], consume_skipped: true}
         - {slot: theme, cat: semantic_bare_theme_noun, bare: true}
         - {lit: ".", consume_skipped: true}
@@ -49,7 +49,7 @@ rules:
       sentence:
         - {lit: the, consume_skipped: true, at_start: true}
         - {slot: agent, cat: semantic_nominal_entity_noun, bare: true}
-        - {slot: event, cat: semantic_agent_theme_verb, single_word: true}
+        - {slot: event, cat: semantic_agent_theme_verb, finite_form: true, single_word: true}
         - {lit: [a, an], consume_skipped: true}
         - {slot: theme, cat: semantic_bare_theme_noun, bare: true}
         - {lit: ".", consume_skipped: true}
@@ -91,7 +91,7 @@ rules:
       sentence:
         - {lit: [a, an], consume_skipped: true, at_start: true}
         - {slot: agent, cat: semantic_nominal_entity_noun, bare: true}
-        - {slot: event, cat: semantic_agent_theme_verb, single_word: true}
+        - {slot: event, cat: semantic_agent_theme_verb, finite_form: true, single_word: true}
         - {lit: [a, an], consume_skipped: true}
         - {slot: theme, cat: semantic_bare_theme_noun, bare: true}
         - {lit: ".", consume_skipped: true}
@@ -131,7 +131,7 @@ rules:
       sentence:
         - {slot: agent, type: proper_name, at_start: true,
            blocks_skipped: indefinite_article}
-        - {slot: event, cat: semantic_agent_theme_verb, single_word: true}
+        - {slot: event, cat: semantic_agent_theme_verb, finite_form: true, single_word: true}
         - {lit: [a, an], consume_skipped: true}
         - {slot: theme, cat: semantic_bare_theme_noun, bare: true}
         - {slot: link, cat: semantic_nominal_modifier_preposition,
@@ -180,7 +180,7 @@ rules:
       sentence:
         - {slot: agent, type: proper_name, at_start: true,
            blocks_skipped: indefinite_article}
-        - {slot: event, cat: semantic_agent_theme_verb, single_word: true}
+        - {slot: event, cat: semantic_agent_theme_verb, finite_form: true, single_word: true}
         - {lit: [a, an], consume_skipped: true}
         - {slot: theme, cat: semantic_bare_theme_noun, bare: true}
         - {slot: link, cat: semantic_nominal_modifier_preposition,
@@ -480,7 +480,7 @@ rules:
       sentence:
         - {slot: theme, type: proper_name, at_start: true,
            blocks_skipped: indefinite_article}
-        - {slot: event, cat: semantic_intransitive_theme_verb,
+        - {slot: event, cat: semantic_intransitive_theme_verb, finite_form: true,
            single_word: true}
         - {lit: ".", consume_skipped: true}
     emits:
@@ -1300,9 +1300,14 @@ rules:
       sentence:
         - {slot: theme, cat: semantic_pmb_finite_theme_person_pronoun,
            at_start: true}
-        - {slot: event, cat: semantic_pmb_finite_theme_person_pronoun_verb,
+        - {slot: event, cat: semantic_pmb_finite_theme_person_pronoun_verb, finite_form: true,
            single_word: true}
         - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [theme, event]
+    # This clause projects the overt pronoun as its own span-local entity.
+    # No name, antecedent or link to another sentence is supplied.
+    satisfies: {theme: [refers]}
     emits:
       - {fact: semantic_graph_node, ref: "entity:{theme.span_start}", kind: entity}
       - {fact: semantic_graph_node, ref: "event:{event.span_start}", kind: event}

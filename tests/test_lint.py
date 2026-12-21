@@ -928,3 +928,31 @@ members:
     assert not any("motion_v" in f.message for f in by_code.get("verb-inflection-asymmetry", ()))
     assert not any("past_only_v" in f.message for f in by_code.get("verb-inflection-asymmetry", ()))
     assert any("isolated_leaf" in f.message for f in by_code.get("category-unused", ()))
+
+
+@pytest.mark.parametrize("op,valid", [("sin", True), ("cos", False)])
+def test_operator_pair_is_checked_against_its_payload(tmp_path, op, valid):
+    ask = _lit_ask("        - {lit: [sine, sin], operator_spelling: sine}\n")
+    reg = _mk(tmp_path, LIT_LEX, ask.replace("consumer: c", f"consumer: c, op: {op}"))
+    assert ("literal-operator-mismatch" in _codes(reg)) is not valid
+    assert "alternation-should-be-category" not in _codes(reg)
+
+
+@pytest.mark.parametrize("members,valid", [("am, was", True), ("am", False), ("am, was, were", False)])
+def test_grammar_choice_must_pin_the_whole_surface_category(tmp_path, members, valid):
+    lex = """format: rulekit/lexicon@1
+entries:
+  am: {senses: [verb]}
+  was: {senses: [verb]}
+  were: {senses: [verb]}
+"""
+    cats = f"""format: rulekit/categories@1
+categories:
+  closed: {{parent: verb, surface_only: true}}
+members:
+  closed: [{members}]
+"""
+    reg = _mk(tmp_path, lex, cats, _lit_ask("        - {lit: [am, was], cat: closed}\n"))
+    assert ("literal-category-mismatch" in _codes(reg)) is not valid
+    assert "alternation-should-be-category" not in _codes(reg)
+    assert "ask/probe" in blast_radius(reg, "closed").gating_rules

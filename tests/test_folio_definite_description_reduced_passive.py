@@ -26,6 +26,11 @@ def test_emits_the_complete_reduced_relative_property() -> None:
     ]
 
 
+def test_declared_irregular_participle_retains_its_restriction() -> None:
+    facts = _facts("The Winter Hall is a building built near Rome.")
+    assert [f.pred for f in facts] == ["building", "building build near rome"]
+
+
 def test_composes_with_existing_exact_membership_ask() -> None:
     result = solve(
         "The Winter Hall is a building added near Rome. "
@@ -58,7 +63,7 @@ def test_changed_description_remains_undetermined() -> None:
         "The Winter Hall is a building adds near Rome.",
         "The Winter Hall is a building add near Rome.",
         "The Winter Hall is a building was added near Rome.",
-        "The Winter Hall is a building built near Rome.",
+        "The Winter Hall is a building builds near Rome.",
         "The Winter Hall is a building added.",
         "The Winter Hall is a building added near Rome that reopened.",
         "The Winter Hall is a building added near Rome",

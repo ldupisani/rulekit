@@ -115,11 +115,15 @@ def _hypothesis_refuted(ctx: ConsumerContext, entity: str, pred: str,
     from ..model import Atom, Provenance
     from ..saturate import saturate
 
+    from ..temporal import normalize_perspective
+
+    period = normalize_perspective(ctx.query.get("evidence_temporal_perspective"), ctx.reg)
     trial = FactStore()
     for f in ctx.store.facts:
         trial.admit(f)
     trial.admit(Atom(
-        provenance=Provenance(source="hypothesis/reductio", sentence=-1),
+        provenance=Provenance(source="hypothesis/reductio", sentence=-1,
+                              temporal_perspective=period),
         entity=entity, pred=pred, polarity=polarity, indef_obj=True,
     ))
     saturate(trial, ctx.reg, ArithmeticLog())

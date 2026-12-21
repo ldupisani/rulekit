@@ -71,11 +71,17 @@ categories:
     # be). One word; 'kind'/'sort' join only with their own measurement.
     enumeration_type_noun:
         parent: noun
+    # A place of origin remains a historical property. Ordinary past
+    # residence, work and appointments do not license this projection.
+    origin_participle:
+        parent: verb
+        surface_only: true
     # Phase B reader 45: irregular passive participles that cannot satisfy
     # the productive `-ed`/`-en` morphology gate. Membership is an overt-
     # form claim, not a lemma claim; finite/bare `make` must never join.
     irregular_past_participle:
         parent: verb
+        surface_only: true
     # Phase B reader 46: any overt article before a proper-name subject
     # changes the construction away from bare named possession. Articles are
     # skippable, so one category must make all three surfaces visible to the
@@ -103,5 +109,6 @@ members:
     logic_bare_event_verb: [work]
     logic_singular_event_verb: [struggles]
     enumeration_type_noun: [type]
+    origin_participle: [born, created]
     irregular_past_participle: [made]
     named_subject_article: [a, an, the]

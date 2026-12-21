@@ -301,7 +301,8 @@ class Provenance:
     # remain stable.
     assumption: bool = field(default=False, repr=False)
     # The temporal perspective under which this fact is asserted. This is
-    # evidence metadata, not part of Fact.key(): ``Bira was 20`` and ``Bira
+    # evidence metadata. Dated logic assertions include it in their keys,
+    # while quantities retain their existing identity: ``Bira was 20`` and ``Bira
     # is 20`` still describe the same quantity key and therefore conflict if
     # both are asserted without a rule explaining the change. Ask dispatch
     # may, however, require evidence from the matching perspective rather

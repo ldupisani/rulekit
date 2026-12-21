@@ -359,10 +359,12 @@ def cmd_stats(args) -> int:
 
 
 def cmd_lint(args) -> int:
-    return lint_project(_registry(args)[0], category=args.category, verbose=args.verbose)
+    return lint_project(_registry(args)[0], category=args.category, verbose=args.verbose,
+                        fail_on_warning=args.fail_on_warning)
 
 
-def lint_project(_project, *, category=None, verbose=False) -> int:
+def lint_project(_project, *, category=None, verbose=False, fail_on_warning=False,
+                 report=print) -> int:
     from .lint.blast_radius import blast_radius
     from .lint.checks import lint_checks
     from .lint.overlap import lint_overlaps
@@ -384,16 +386,14 @@ def lint_project(_project, *, category=None, verbose=False) -> int:
             AskCoverage.read(_project.root).validate_inventory(_project)
         except (ValueError, YAMLError) as exc:
             findings.append(Finding("error", "ask-coverage", str(exc)))
-    errors = 0
-    for f in findings:
-        if f.level == "info" and not verbose:
-            continue
-        print(f)
-        errors += f.level == "error"
-    print(f"lint: {sum(f.level == 'error' for f in findings)} errors, "
-          f"{sum(f.level == 'warning' for f in findings)} warnings, "
+    for finding in findings:
+        if verbose or finding.level != "info":
+            report(finding)
+    errors = sum(f.level == "error" for f in findings)
+    warnings = sum(f.level == "warning" for f in findings)
+    print(f"lint: {errors} errors, {warnings} warnings, "
           f"{sum(f.level == 'info' for f in findings)} info")
-    return 1 if errors else 0
+    return int(bool(errors or (fail_on_warning and warnings)))
 
 
 def cmd_serve(args) -> int:
@@ -479,6 +479,8 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("lint", help="static checks: overlaps, overrides, blast radius")
     p.add_argument("--category", help="print the blast-radius report for a category")
     p.add_argument("--verbose", action="store_true", help="include info findings")
+    p.add_argument("--fail-on-warning", action="store_true",
+                   help="fail for warnings as well as errors, as in CI")
     p.set_defaults(fn=cmd_lint)
 
     p = sub.add_parser("diff", help="diff two snapshots (ship gate)")

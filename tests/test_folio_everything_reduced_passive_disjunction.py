@@ -26,6 +26,11 @@ def test_emits_exact_reduced_restriction_and_exclusive_branches() -> None:
     ]
 
 
+def test_declared_irregular_participle_licenses_the_same_relative() -> None:
+    facts = _facts("Everything built in Studio is either a dog or a cat.")
+    assert [(f.cls, f.exclusive) for f in facts] == [("build in studio", True)]
+
+
 def test_composes_with_existing_instantiation_and_elimination() -> None:
     result = solve(
         "Everything painted in Studio is either a dog or a cat. "
@@ -54,7 +59,7 @@ def test_composition_requires_the_reduced_restriction() -> None:
         "Everything paint in Studio is either a dog or a cat.",
         "Everything paints in Studio is either a dog or a cat.",
         "Everything painting in Studio is either a dog or a cat.",
-        "Everything built in Studio is either a dog or a cat.",
+        "Everything builds in Studio is either a dog or a cat.",
         "Everything painted is either a dog or a cat.",
         "Everything painted in Studio was either a dog or a cat.",
         "Everything painted in Studio is a dog or a cat.",

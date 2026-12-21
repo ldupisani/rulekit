@@ -179,6 +179,27 @@ evidence licenses the intended reading.
 Test the original wording, a paraphrase that produces the same evidence,
 and a nearby wording where that inference would be wrong.
 
+### Reviewing lint findings
+
+Run `python -m rulekit.validation.packs` to see each finding once with all
+affected projects. CI rejects warnings and errors independently for each
+project. Do not close a warning by extending a lexical licence without
+evidence, adding a rule-ID exception or hiding the warning.
+
+For a literal alternation, compare the proposed category's actual members
+and the premise or ask specificity before and after. Check the selected
+reading, its consumed units, the emitted evidence and neighbouring declines.
+When an exact grammatical choice must keep literal ranking, pin it to a
+surface-only category. Bind the form if it carries tense. Verify that an
+operator abbreviation resolves to the same operation as its full spelling.
+
+For partial verb membership, decide whether the licence belongs to the
+lemma or to particular forms. Compare the compiled surface and sub-sense
+maps before and after, then exercise the reader and generator. Check
+agreement, finite clauses, participles, condensed auxiliaries, complements
+and participant roles. Include both admission and exclusion tests for
+categories that own a construction or block a fallback projection.
+
 ## Reviewing negative category exclusions
 
 Use `slot_not_category` sparingly, and prefer generic grammatical or

@@ -33,6 +33,12 @@ them sequentially to respect the worker budget. Any failed target fails
 the overall check. For a faster local compile and lint pass, use
 `uv run python -m rulekit.validation.packs` to share read-only pack loads.
 
+`rulekit --project projects/curated lint --fail-on-warning` uses the same
+blocking policy as each hosted lint job. Informational findings remain
+available under `--verbose`. Ordinary interactive lint prints warnings.
+The combined pack command groups identical diagnostics and lists all
+affected projects. A warning in any one project still fails that command.
+
 Choose a **trusted** base before editing. By default it is HEAD. For committed
 changes supply the earlier commit explicitly. DEV validation runs the base's
 Python code in a temporary directory. Capture a baseline before a change if the

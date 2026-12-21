@@ -549,14 +549,27 @@ class Registry:
             sub for sub in subs if self.word_in_category(word, category, sub_sense=sub)
         )
 
+    def _unit_category_forms(self, unit, category: str) -> tuple[str, ...]:
+        """Only an overt surface can witness a form-locked category."""
+        fold = unit.features.get("fold", unit.surface.casefold())
+        head = unit.features.get("perfect_head_fold")
+        if category in self.surface_only_categories:
+            # Condensation preserves the written head of a perfect. It is
+            # surface evidence even when the complete fold includes an auxiliary.
+            if head and unit.features.get("perfect_auxiliary"):
+                return (fold, head)
+            return (fold,)
+        lemma = unit.features.get("lemma", fold)
+        if head:
+            return (lemma, fold, head)
+        return (fold,) if lemma == fold else (lemma, fold)
+
     def unit_matching_sub_senses(
         self,
         unit,
         category: str,
         candidates: Sequence[str] | None = None,
     ) -> tuple[str, ...]:
-        fold = unit.features.get("fold", unit.surface.casefold())
-        lemma = unit.features.get("lemma", fold)
         subs = (
             tuple(candidates)
             if candidates is not None
@@ -564,8 +577,7 @@ class Registry:
         )
         if not subs:
             return ()
-        head_fold = unit.features.get("perfect_head_fold")
-        forms = tuple(dict.fromkeys(f for f in (lemma, fold, head_fold) if f))
+        forms = self._unit_category_forms(unit, category)
         return tuple(
             sub
             for sub in subs
@@ -576,17 +588,18 @@ class Registry:
         )
 
     def unit_in_category(self, unit, category: str) -> bool:
-        fold = unit.features.get("fold", unit.surface.casefold())
-        lemma = unit.features.get("lemma", fold)
-        subs = unit.features.get("sub_senses")
-        if subs:
-            return bool(self.unit_matching_sub_senses(unit, category, subs))
-        head_fold = unit.features.get("perfect_head_fold")
-        return (
-            self.word_in_category(lemma, category)
-            or self.word_in_category(fold, category)
-            or bool(head_fold and self.word_in_category(head_fold, category))
-        )
+        if unit.features.get("sub_senses"):
+            return bool(self.unit_matching_sub_senses(unit, category))
+        for form in self._unit_category_forms(unit, category):
+            if self.word_in_category(form, category):
+                return True
+        return False
+
+    def pronoun_agreement(self, surface: str, number: str | None) -> str | None:
+        """Addressee agreement is independent of the number of referents."""
+        if self.word_in_category(surface, "addressee_pronoun"):
+            return "plural"
+        return number
 
     def selectional_frames(
         self, word: str, frame_categories: Sequence[str] = ()

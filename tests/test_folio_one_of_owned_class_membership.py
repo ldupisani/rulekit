@@ -51,15 +51,20 @@ def test_emits_exact_named_membership_in_owned_class(logic_reg):
 def test_exact_membership_echoes_through_existing_copular_ask(logic_reg):
     assert _verdict(
         "One of the students of Plato was Rex. "
-        "Is it true that Rex is a student of Plato?",
+        "Is it true that Rex was a student of Plato?",
         logic_reg,
     ) == "yes"
+    assert _verdict(
+        "One of the students of Plato was Rex. "
+        "Is it true that Rex is a student of Plato?",
+        logic_reg,
+    ) == "undetermined"
 
 
 def test_different_owner_does_not_echo(logic_reg):
     assert _verdict(
         "One of the students of Plato was Rex. "
-        "Is it true that Rex is a student of Socrates?",
+        "Is it true that Rex was a student of Socrates?",
         logic_reg,
     ) == "undetermined"
 

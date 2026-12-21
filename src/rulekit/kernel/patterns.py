@@ -28,6 +28,7 @@ if TYPE_CHECKING:
 
 from ..numeric import magnitude, subset_counts, whole_partition, whole_product
 from ..data.registry import Registry
+from .temporal import TIMELESS, normalize_perspective
 from ..data.schemas import AskRule, MatchToken, PatternRule, declared_match_tokens
 from .evaluate import ArithmeticLog, EvaluationError, evaluate
 from .model import (
@@ -934,8 +935,10 @@ def _role_is_proper_name(unit: Unit, reg: Registry) -> bool:
 
 
 def _unit_in_category(unit: Unit, category: str, reg: Registry) -> bool:
-    """Match category membership through either canonical or surface form."""
+    """Use resolved references unless the category requires overt forms."""
 
+    if category in reg.surface_only_categories:
+        return reg.unit_in_category(unit, category)
     subs = unit.sub_senses()
     if subs:
         lemma = _lemma_of(unit)
@@ -1277,9 +1280,11 @@ def _try_match_at(
             # alternation takes the identical path (schemas.MatchToken)
             if unit.features.get("fold") not in token.lit_options:
                 return None
-        else:
-            if not _slot_ok(unit, token, reg):
+            if token.cat and not reg.word_in_category(unit.features["fold"], token.cat):
                 return None
+        elif not _slot_ok(unit, token, reg):
+            return None
+        if token.slot is not None:
             name = token.slot
             if name in slots and (
                 isinstance(slots[name], tuple)  # a span slot never re-binds
@@ -1496,6 +1501,8 @@ def _check_where(
                 if isinstance(unit, tuple):
                     return False
                 number = unit.features.get("number")
+                if unit.sense() == "pronoun":
+                    number = reg.pronoun_agreement(unit.surface.casefold(), number)
                 if unit.sense() in {"auxiliary", "modal"}:
                     lemma = _lemma_of(unit)
                     entry = reg.lexicon.get(lemma)
@@ -2763,11 +2770,7 @@ def atom_variants(fact: Fact, emit_fields: dict, slots: dict, reg: Registry) -> 
     import dataclasses
 
     seen = {getattr(fact, field_name)}
-    prov = Provenance(
-        source=f"{fact.provenance.source}/intersective",
-        sentence=fact.provenance.sentence,
-        assumption=fact.provenance.assumption,
-    )
+    prov = replace(fact.provenance, source=f"{fact.provenance.source}/intersective")
     variants = []
     for p in preds:
         if p and p not in seen:
@@ -3023,9 +3026,12 @@ def _build_fact(
         perspective = _resolve_field(
             temporal_perspective, slots, reg, False, log, rule_id
         )
-        provenance = replace(
-            provenance, temporal_perspective=str(perspective)
-        )
+        if cls in (Atom, Disjunction, Alias) and perspective != TIMELESS:
+            # A captured copula and a fixed declaration name the same period.
+            perspective = normalize_perspective(perspective, reg)
+            if perspective is None:
+                return None
+        provenance = replace(provenance, temporal_perspective=str(perspective))
     kwargs = {}
     for key, raw in emit_fields.items():
         if isinstance(raw, str) and raw.endswith(".event_id}"):
@@ -3198,7 +3204,7 @@ def rule_specificity(rule: PatternRule, reg: Registry) -> tuple[int, int, int]:
                 continue
             required += 1
             cat = getattr(tok, "cat", None)
-            if cat:
+            if cat and tok.lit is None:
                 gate_depth += len(reg.cat_ancestors(cat)) if cat in reg.category_parents else 1
     return (required, gate_depth, len(rule.where))
 
@@ -3569,6 +3575,6 @@ def _ask_rank(m: Match, ask: AskRule, reg: Registry) -> tuple[int, int]:
         if getattr(tok, "opt", None) is not None:
             continue
         cat = getattr(tok, "cat", None)
-        if cat:
+        if cat and tok.lit is None:
             gate_depth += len(reg.cat_ancestors(cat)) if cat in reg.category_parents else 1
     return (len(m.consumed), gate_depth)

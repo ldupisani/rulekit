@@ -25,6 +25,9 @@ def validate(session, *, compile_only=False):
         else:
             print(f"{name} compiled", flush=True)
     if not compile_only:
+        # Group exact diagnostics for display only. Each registry is checked
+        # independently and contributes its own blocking status.
+        reports: dict[str, set[str]] = {}
         for name in LINT:
             if name not in projects:
                 print(f"Cannot lint {name} because compilation failed", flush=True)
@@ -32,11 +35,17 @@ def validate(session, *, compile_only=False):
                 continue
             print(f"Linting {name}", flush=True)
             try:
-                if lint_project(projects[name]):
+                def record(finding, project=name):
+                    reports.setdefault(str(finding), set()).add(project)
+
+                if lint_project(projects[name], fail_on_warning=True, report=record):
                     failed = True
             except Exception:
                 traceback.print_exc()
                 failed = True
+        for message, owners in sorted(reports.items()):
+            print(f"{message}  [projects: {', '.join(sorted(owners))}]")
+        print(f"Distinct lint findings: {len(reports)}")
     return int(failed)
 
 

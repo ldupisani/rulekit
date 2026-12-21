@@ -55,15 +55,20 @@ def test_emits_exact_owner_qualified_role(copula, logic_reg):
 def test_exact_role_membership_joins_existing_copular_ask(logic_reg):
     assert _verdict(
         "The captain of Atlantis was Rex. "
-        "Is it true that Rex is the captain of Atlantis?",
+        "Is it true that Rex was the captain of Atlantis?",
         logic_reg,
     ) == "yes"
+    assert _verdict(
+        "The captain of Atlantis was Rex. "
+        "Is it true that Rex is the captain of Atlantis?",
+        logic_reg,
+    ) == "undetermined"
 
 
 def test_changed_owner_does_not_join(logic_reg):
     assert _verdict(
         "The captain of Atlantis was Rex. "
-        "Is it true that Rex is the captain of Lemuria?",
+        "Is it true that Rex was the captain of Lemuria?",
         logic_reg,
     ) == "undetermined"
 

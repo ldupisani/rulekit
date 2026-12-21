@@ -60,7 +60,7 @@ from .model import (
 # live in `totals` (which imports `answer` one-way, never back), so the
 # workaround is gone with the cycle.
 from .measures import _resolve_measure, _resolve_measure_against
-from .temporal import normalize_perspective, perspectives_match
+from .temporal import TIMELESS, normalize_perspective, perspectives_match
 from .totals import _entity_total, _sign
 
 MAX_ROUNDS = 50
@@ -124,9 +124,23 @@ def _apply_synth_rule(
         if not envs:
             return []
     for env, matched in envs:
+        # A name may identify the same entity under a former alias. Only
+        # state evidence dates a conclusion about that entity. Undated
+        # universals supply a relation, never a new time for its witness.
+        periods = {f.provenance.temporal_perspective for f in matched
+                   if isinstance(f, (Atom, Disjunction))
+                   and f.provenance.temporal_perspective not in (None, TIMELESS)}
+        if len(periods) > 1:
+            continue
+        period = next(iter(periods), None)
+        if period is None and any(f.provenance.temporal_perspective == TIMELESS for f in matched):
+            period = TIMELESS
         blocked = False
         for shape in rule.unless:
             for fact in kind_facts[shape.fact]:
+                if (isinstance(fact, (Atom, Disjunction))
+                        and fact.provenance.temporal_perspective != period):
+                    continue
                 if _unify_shape(shape.bindings(), fact, env) is not None:
                     blocked = True
                     break
@@ -153,7 +167,19 @@ def _apply_synth_rule(
                 else:
                     kwargs[key] = pattern
             if ok:
-                derived = cls(provenance=Provenance(source=rule.id, sentence=-1), **kwargs)
+                provenance = Provenance(
+                    source=rule.id, sentence=-1,
+                    temporal_perspective=period if cls in (Atom, Disjunction) else None,
+                    assumption=any(f.provenance.assumption for f in matched),
+                )
+                # Copying a predicate between names must not upgrade an
+                # indefinite witness to a definite one or shed its site.
+                if cls is Atom and any(isinstance(f, Alias) for f in matched):
+                    original = next((f for f in matched if isinstance(f, Atom)), None)
+                    if original is not None:
+                        kwargs = {**{key: getattr(original, key) for key in
+                                     ("indef_obj", "role", "site", "area", "site_relation")}, **kwargs}
+                derived = cls(provenance=provenance, **kwargs)
                 log.record_derivation(derived, matched, rule.id)
                 emitted.append(derived)
     return emitted

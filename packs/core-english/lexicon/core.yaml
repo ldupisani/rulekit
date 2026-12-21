@@ -978,7 +978,7 @@ entries:
     senses:
     - noun
   brother: {senses: [noun], plural: brothers}
-  brought: {senses: [verb], verb: {lemma: bring}}
+  brought: {senses: [verb], verb: {lemma: bring, past_participle: true}}
   brown:
     senses:
     - adjective
@@ -1021,7 +1021,7 @@ entries:
     verb:
       lemma: build
       number: singular
-  built: {senses: [verb], verb: {lemma: build}}
+  built: {senses: [verb], verb: {lemma: build, past_participle: true}}
   bulk: {senses: [adjective, noun]}
   bunch:
     senses:
@@ -1302,6 +1302,7 @@ entries:
     - verb
     verb:
       lemma: catch
+      past_participle: true
   cause: {senses: [verb], number: plural}
   caused: {senses: [verb], verb: {lemma: cause}}
   causes: {senses: [verb], number: singular, verb: {lemma: cause}}
@@ -3214,7 +3215,7 @@ entries:
     - verb
     verb:
       lemma: fall
-  felt: {senses: [verb], verb: {lemma: feel}}
+  felt: {senses: [verb], verb: {lemma: feel, past_participle: true}}
   female:
     senses:
     - noun
@@ -4454,7 +4455,7 @@ entries:
     plural:
     - k
     - kelvins
-  kept: {"senses": ["verb"], "verb": {"lemma": "keep"}}
+  kept: {"senses": ["verb"], "verb": {"lemma": "keep", "past_participle": true}}
   key: {senses: [noun], plural: keys}
   kickball:
     senses:
@@ -4891,7 +4892,7 @@ entries:
     - verb
     verb:
       lemma: lose
-  lost: {senses: [verb], verb: {lemma: lose}}
+  lost: {senses: [verb], verb: {lemma: lose, past_participle: true}}
   lot:
     senses:
     - noun
@@ -5138,6 +5139,7 @@ entries:
     - verb
     verb:
       lemma: meet
+      past_participle: true
   metal:
     senses:
     - noun
@@ -5822,6 +5824,7 @@ entries:
     - verb
     verb:
       lemma: pay
+      past_participle: true
   pail:
     senses:
     - noun
@@ -6943,7 +6946,7 @@ entries:
     verb:
       lemma: rent
       number: singular
-  repaid: {senses: [verb], verb: {lemma: repay}}
+  repaid: {senses: [verb], verb: {lemma: repay, past_participle: true}}
   repaint:
     senses:
     - verb
@@ -7291,7 +7294,7 @@ entries:
     - noun
     plural: sacks
   safely: {senses: [adverb]}
-  said: {senses: [verb], verb: {lemma: say}}
+  said: {senses: [verb], verb: {lemma: say, past_participle: true}}
   salad:
     senses:
     - noun
@@ -7522,7 +7525,7 @@ entries:
     senses:
     - noun
     plural: seniors
-  sent: {senses: [verb], verb: {lemma: send}}
+  sent: {senses: [verb], verb: {lemma: send, past_participle: true}}
   sentence: {senses: [noun], plural: sentences}
   separate:
     senses:
@@ -8019,7 +8022,7 @@ entries:
   spend: {senses: [verb], number: plural, verb: {lemma: spend}}
   spending: {senses: [verb], verb: {lemma: spend}}
   spends: {senses: [verb], number: singular, verb: {lemma: spend}}
-  spent: {senses: [verb], verb: {lemma: spend}}
+  spent: {senses: [verb], verb: {lemma: spend, past_participle: true}}
   sphere: {senses: [noun], plural: spheres}
   spill:
     senses:
@@ -8272,7 +8275,7 @@ entries:
     senses:
     - noun
     plural: stripes
-  struck: {senses: [verb], verb: {lemma: strike}}
+  struck: {senses: [verb], verb: {lemma: strike, past_participle: true}}
   student: {senses: [noun], plural: students}
   studied: {senses: [verb], verb: {lemma: study}}
   studies: {senses: [verb], number: singular, verb: {lemma: study}}
@@ -8527,7 +8530,7 @@ entries:
   taste:
     senses:
     - verb
-  taught: {senses: [verb], verb: {lemma: teach}}
+  taught: {senses: [verb], verb: {lemma: teach, past_participle: true}}
   tax: {senses: [noun], plural: taxes}
   taxi:
     senses:
@@ -8664,6 +8667,7 @@ entries:
     - verb
     verb:
       lemma: think
+      past_participle: true
   thousand:
     senses:
     - value
@@ -9603,7 +9607,7 @@ entries:
     senses:
     - noun
     plural: women
-  won: {senses: [verb], verb: {lemma: win}}
+  won: {senses: [verb], verb: {lemma: win, past_participle: true}}
   wonder: {senses: [verb], number: plural}
   wondered: {senses: [verb], verb: {lemma: wonder}}
   wonderful:

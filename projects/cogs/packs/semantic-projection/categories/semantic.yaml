@@ -2,18 +2,24 @@ format: rulekit/categories@1
 categories:
   semantic_complement_matrix_verb:
     parent: verb
+    surface_only: true
   semantic_agent_theme_verb:
     parent: verb
+    surface_only: true
   semantic_bare_theme_noun:
     parent: semantic_nominal_entity_noun
   semantic_ccomp_matrix_verb:
     parent: semantic_complement_matrix_verb
+    surface_only: true
   semantic_to_dative_verb:
     parent: verb
+    surface_only: true
   semantic_intransitive_agent_verb:
     parent: verb
+    surface_only: true
   semantic_intransitive_theme_verb:
     parent: verb
+    surface_only: true
   semantic_nominal_modifier_object_noun:
     parent: semantic_nominal_entity_noun
   semantic_nominal_modifier_preposition:
@@ -22,22 +28,26 @@ categories:
     parent: noun
   semantic_passive_participle:
     parent: verb
+    surface_only: true
   semantic_xcomp_agent_verb:
     parent: verb
   semantic_xcomp_matrix_verb:
     parent: semantic_complement_matrix_verb
+    surface_only: true
   # Marks event forms first admitted by this pack. The legacy
   # VerbalRelation evaluation bridge yields to the first-class semantic
   # reader for these forms, so vocabulary cannot accidentally buy an
   # unserved neighbouring construction.
   semantic_projection_owned_verb:
     parent: verb
+    surface_only: true
   # Project-local members may withhold a verb from first-class role
   # projection when an independent annotation scheme assigns a different
   # semantic role. Empty for COGS; this is an explicit fail-closed boundary,
   # not a change to the COGS lexical licence.
   semantic_projection_role_quarantined_verb:
     parent: verb
+    surface_only: true
   # Empty reusable licences for the PMB common-subject intransitive buyer.
   # Project-local packs provide members; empty here keeps COGS unchanged.
   semantic_indefinite_common_agent_subject_noun:
@@ -52,6 +62,7 @@ categories:
     parent: noun
   semantic_pmb_simple_past_agent_verb:
     parent: verb
+    surface_only: true
   # Empty reusable licences for PMB's exact simple-past transitive buyer.
   semantic_pmb_male_pronoun:
     parent: pronoun
@@ -61,6 +72,7 @@ categories:
     parent: pronoun
   semantic_pmb_simple_past_agent_theme_verb:
     parent: verb
+    surface_only: true
   semantic_pmb_indefinite_theme_noun:
     parent: noun
   # Empty reusable licences for PMB's exact Recipient-PP buyer.
@@ -111,16 +123,22 @@ categories:
     parent: noun
   semantic_pmb_finite_agent_male_pronoun_verb:
     parent: verb
+    surface_only: true
   semantic_pmb_finite_agent_female_pronoun_verb:
     parent: verb
+    surface_only: true
   semantic_pmb_finite_agent_person_pronoun_verb:
     parent: verb
+    surface_only: true
   semantic_pmb_finite_agent_quantified_verb:
     parent: verb
+    surface_only: true
   semantic_pmb_finite_agent_male_name_verb:
     parent: verb
+    surface_only: true
   semantic_pmb_finite_agent_female_name_verb:
     parent: verb
+    surface_only: true
   # Empty typed-subject/event licences for PMB finite intransitive Themes.
   semantic_pmb_finite_theme_entity_pronoun:
     parent: pronoun
@@ -134,14 +152,18 @@ categories:
     parent: noun
   semantic_pmb_finite_theme_entity_pronoun_verb:
     parent: verb
+    surface_only: true
   semantic_pmb_finite_theme_person_pronoun_verb:
     parent: verb
+    surface_only: true
   semantic_pmb_finite_theme_person_quantifier_verb:
     parent: verb
+    surface_only: true
   semantic_pmb_finite_theme_common_noun_verb:
     parent: verb
   semantic_pmb_finite_theme_male_name_verb:
     parent: verb
+    surface_only: true
   # Empty PMB licence for the exact typed Agent + adverb-tail margin class.
   semantic_pmb_agent_adverb_male_name:
     parent: noun
@@ -159,7 +181,7 @@ members:
      examined, floated, found, froze, grew, heard, held, helped, hunted,
      improved, knew, liked, loved, noticed, nursed, observed, packed, painted,
      pierced, poked, respected, rolled, saw, shortened, sketched, slid,
-     snapped, split, stabbed, studied, tolerated, tossed, touched, valued,
+     snapped, split, splits, stabbed, studied, tolerated, tossed, touched, valued,
      worshipped]
   # Unambiguous singular common-noun heads admitted as existential themes.
   # Sense-ambiguous rose/drink/watch remain outside the licence.
@@ -200,7 +222,7 @@ members:
   semantic_intransitive_theme_verb:
     [burned, collapsed, crumpled, decomposed, disintegrated, enlarged, floated,
      froze, grew, improved, inflated, reddened, rolled, shattered, shortened,
-     slid, snapped, split]
+     slid, snapped, split, splits]
   # Unambiguous noun-only PP objects for the first nominal-modifier class.
   # This licence is separate from event themes so adding attachment vocabulary
   # cannot silently widen the Phase B active/passive constructions.

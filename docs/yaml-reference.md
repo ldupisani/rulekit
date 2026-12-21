@@ -270,6 +270,26 @@ participle-locked gates such as `copula`, `past_tense_clause_verb`, or
 canonical category per grammatical role rather than creating rule-local
 duplicate wrappers.
 
+An exact surface check accepts the full written form or the recorded
+written head of a condensed perfect. A canonical lemma alone cannot satisfy
+that check. Apply `finite_form`, `past_participle` and agreement predicates
+separately when the construction requires them.
+
+A literal choice can pin a grammatical category while retaining the
+specificity of one literal. For example, the following token also captures
+the overt copula for `"{copula.surface}"`.
+
+```yaml
+- {lit: [is, was], cat: singular_copula, slot: copula}
+```
+
+The complete set must equal the surface-only category. The optional slot
+records the chosen unit. Additional slot constraints are invalid on this
+form. An operator ask can instead use
+`{lit: [sine, sin], operator_spelling: sine}` with `resolves.op` set to
+`sin`. Lint checks the two spellings, their shared sense and the resolved
+abbreviation. An unrelated option, stale category or changed opcode fails.
+
 Verb categories may declare `selectional_roles`, mapping semantic role names
 to noun categories. Children inherit roles and may narrow their targets to
 descendants. Optional `selectional_role_numbers` constrain each role to

@@ -157,15 +157,19 @@ def intersective_logic_reg(tmp_path_factory):
     )
 
 
-def test_decomposed_atoms_feed_the_antecedent(intersective_logic_reg):
+@pytest.mark.parametrize("source,claim,expected", [
+    ("was", "was", "yes"), ("is", "is", "yes"),
+    ("was", "is", "undetermined"), ("is", "was", "undetermined"),
+])
+def test_decomposed_atoms_feed_the_antecedent(intersective_logic_reg, source, claim, expected):
     # atom(m,'czech') and atom(m,'choral conductor') both come from A's
     # decomposition of ONE premise — the conditional's two antecedent slots
-    # bind them, proving the stages compose
+    # bind them. The inference inherits their shared perspective.
     got = _verdict(
-        "Miroslav was a Czech choral conductor. "
+        f"Miroslav {source} a Czech choral conductor. "
         "If a Czech is a choral conductor, then it is busy. "
-        "Is it true that Miroslav is busy?", intersective_logic_reg)
-    assert got == "yes"
+        f"Is it true that Miroslav {claim} busy?", intersective_logic_reg)
+    assert got == expected
 
 
 # ---- Stage 8g: the verbal generic conditional, negated-consequent form -------

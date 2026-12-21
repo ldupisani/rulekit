@@ -212,3 +212,14 @@ def test_the_overlap_witness_is_deterministic():
     from rulekit.lint.overlap import _witness_word
 
     assert _witness_word(MatchToken(lit=["sine", "sin"]), reg=None) == "sine"
+
+
+@pytest.mark.parametrize("fields", [
+    {"lit": "takes", "cat": "closed"},
+    {"lit": ["takes", "took"], "cat": "closed", "finite_form": True},
+    {"lit": ["sine", "sin"], "operator_spelling": "cosine"},
+    {"lit": ["sine", "sin", "cos"], "operator_spelling": "sine"},
+])
+def test_lint_declarations_cannot_hide_arbitrary_alternatives(fields):
+    with pytest.raises(ValidationError):
+        MatchToken(**fields)

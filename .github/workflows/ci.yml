@@ -12,7 +12,7 @@ name: ci
 # What CI does check is everything that needs no data — which is exactly the
 # set of failures that are cheap to cause and easy to miss:
 #   - the packs still compile (a CompileError is a load-time refusal)
-#   - the lint has no errors (including curated, cogs, and pmb)
+#   - the lint has no errors or warnings (including curated, cogs, and pmb)
 #   - synthetic contract tests, which have caught things all corpora missed
 #     ("the corpora are a SAMPLE; the tests are the SPECIFICATION")
 #   - the curated suite still scores 71/71, in a FRESH process

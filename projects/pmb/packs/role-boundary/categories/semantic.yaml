@@ -70,7 +70,7 @@ members:
   semantic_pmb_finite_theme_entity_pronoun_verb:
     [stinks, waned, works]
   semantic_pmb_finite_theme_person_pronoun_verb:
-    [came, jumped, run, waited, waned]
+    [came, jumped, ran, run, runs, waited, waned]
   semantic_pmb_finite_theme_person_quantifier_verb:
     [survived, waned]
   semantic_pmb_finite_theme_common_noun_verb:

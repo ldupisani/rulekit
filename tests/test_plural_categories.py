@@ -167,3 +167,33 @@ def test_canonical_categories_support_plural_inventory_questions(curated, items,
     result = solve(f'There are {items}. What percent of the {collection} are not {excluded}?', curated)
     assert result.value == 80, result.answer
     assert result.deficiencies() == []
+
+
+def test_surface_only_gate_ignores_lemma_and_perfect_head_at_runtime():
+    from types import SimpleNamespace
+
+    from rulekit.generation.fillers import _Filler, _filler_in_category
+    from rulekit.kernel.patterns import _unit_in_category
+
+    reg = morphology_registry()
+    unit = SimpleNamespace(surface="ducks", features={
+        "lemma": "duck", "fold": "ducks", "perfect_head_fold": "duck",
+    })
+    assert reg.unit_in_category(unit, "motion")
+    assert reg.unit_in_category(unit, "evasion")
+    assert not reg.unit_in_category(unit, "surface_motion")
+    assert not _unit_in_category(unit, "surface_motion", reg)
+    assert not _filler_in_category(_Filler("ducks", "duck"), "surface_motion", reg)
+    unit.features["sub_senses"] = ["motion"]
+    assert not reg.unit_in_category(unit, "surface_motion")
+    assert not reg.unit_matching_sub_senses(unit, "surface_motion")
+
+
+def test_condensed_perfect_preserves_the_written_head_but_not_its_base():
+    reg = load_project(Path("projects/curated")).registry
+    reading = analyze("How much will Tom have left after lunch?", reg, tracing=False)
+    verb = next(u for u in reading.units if u.features.get("perfect_head_fold"))
+    assert reg.unit_in_category(verb, "retained_balance_verb")
+    # A surface-only class must never accept an unwritten canonical form.
+    verb.features.update(lemma="left", perfect_head_fold="gone", fold="has gone")
+    assert not reg.unit_in_category(verb, "retained_balance_verb")

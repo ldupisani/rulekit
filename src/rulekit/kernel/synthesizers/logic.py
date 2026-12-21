@@ -77,21 +77,23 @@ def _enumeration_elimination_synth(
     if not enums:
         return []
     out: list[Fact] = []
-    polarity: dict[tuple[str, str], bool] = {}
-    members: dict[str, list[str]] = {}
+    polarity: dict[tuple[str, str, str | None], bool] = {}
+    members: dict[str, list[Atom]] = {}
     for f in store.facts:
         if isinstance(f, Atom):
-            polarity[(f.entity, f.pred)] = f.polarity
+            polarity[(f.entity, f.pred, f.provenance.temporal_perspective)] = f.polarity
             if f.polarity:
-                members.setdefault(f.pred, []).append(f.entity)
+                members.setdefault(f.pred, []).append(f)
     tainted = {
         (f.entity, f.pred) for f in store.quarantined if isinstance(f, Atom)
     }
     for enum in enums:
-        for entity in members.get(enum.cls, ()):
+        for member in members.get(enum.cls, ()):
+            entity = member.entity
+            period = member.provenance.temporal_perspective
             if any((entity, o) in tainted for o in enum.options):
                 continue
-            decided = [polarity.get((entity, o)) for o in enum.options]
+            decided = [polarity.get((entity, o, period)) for o in enum.options]
             if any(p is True for p in decided):
                 continue  # already classified — nothing to eliminate toward
             open_opts = [
@@ -107,7 +109,8 @@ def _enumeration_elimination_synth(
                 continue
             out.append(Atom(
                 provenance=Provenance(
-                    source="synth/enumeration-elimination", sentence=-1
+                    source="synth/enumeration-elimination", sentence=-1,
+                    temporal_perspective=period, assumption=member.provenance.assumption,
                 ),
                 entity=entity, pred=open_opts[0], polarity=True,
                 indef_obj=True,
@@ -219,6 +222,7 @@ def _subject_role_derivation_synth(
                 source="synth/subject-role-derivation",
                 sentence=-1,
                 assumption=relation.provenance.assumption,
+                temporal_perspective=relation.provenance.temporal_perspective,
             ),
             entity=relation.entity,
             pred=f"{role} {relation.prep} {relation.obj}",

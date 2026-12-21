@@ -305,6 +305,20 @@ alone establishes neither current membership nor the person's whereabouts.
 A schedule can identify a destination, and an arrangement can locate furniture. Each
 assertion stays attached to its own subject.
 
+In embedded logic questions the copula inside the claim sets the requested
+perspective. The introductory question wrapper supplies no date. A past
+appointment supports a past role. Continuing in that role requires further
+evidence. Opposite claims at different times can coexist, while conflicts at
+one time still block a verdict. Direct lookup and hypothetical contradiction
+checks use the same view of the evidence.
+
+Alias substitution carries a predicate's own time, polarity and restrictions
+in either direction. A name used in the past cannot date a current role.
+Class instantiation and disjunction elimination retain the perspective of
+their witnesses. A declared historical origin is a timeless classification
+for its full predicate, including the named place. It grants no present
+location. Quantity identity continues to use its own accounting rules.
+
 A session index belongs to its activity, a checkpoint to its route and a
 daily shortfall to its goal. A comparison between two sessions can yield
 one session's result or an average across the complete range. A question

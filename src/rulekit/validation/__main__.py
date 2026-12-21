@@ -145,7 +145,7 @@ def execute(run, args):
                 paths.add("tests/test_no_corpus_strings_in_tests.py")
                 run_tests(run, plan, sorted(paths))
                 return
-        run.step("lint", CLI + ["lint"])
+        run.step("lint", CLI + ["lint", "--fail-on-warning"])
         run.step("curated", CLI + ["bench", "--slice", "suite", "--twice"],
                  env={"RULEKIT_TEST_CACHE": "0"})
         if plan["changed"]:

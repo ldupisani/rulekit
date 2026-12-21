@@ -19,7 +19,7 @@ format: rulekit/rules@1
 #     (patterns.SKIPPABLE_SENSES), as is the trailing '?'.
 #   - "30 degrees" is ONE unit, not a number followed by a noun: merge-count
 #     folds it to a `counted` unit. So the operand is a single category-gated
-#     slot ({slot: x, cat: angle_degrees}) and there is NO {lit: degrees} — a
+#     slot ({slot: x, cat: angle_degrees, counted: true}) and there is NO {lit: degrees} — a
 #     {slot: x, type: number} + {lit: degrees} shape CANNOT match, because the
 #     'degrees' token no longer exists on its own after the merge.
 #   - The angle_degrees gate (categories/trig.yaml) is load-bearing: it rejects
@@ -33,16 +33,8 @@ asks:
     # the same opcode, so an alternation states that directly. Still grammatical
     # skeleton rather than a lexicon alias, exactly as when these were two asks.
     #
-    # ⚠ WHY NOT A CATEGORY (the `alternation-should-be-category` lint warns
-    # here, and this is the answer it demands): 'sine' and 'sin' are both nouns,
-    # so a `sin_fn` category is sense-feasible — but it would be naming a
-    # SPELLING VARIANT, not a class, and it would take one category per trig
-    # function because the opcode is per-word. The sibling asks below prove the
-    # point: sine->sin, cosine->cos, tangent->tan are three different opcodes,
-    # so a single `trig_fn` category could not carry them. A category is the
-    # better tool when members behave identically; here only the two spellings
-    # do.
-    #
+    # Lint checks the full spelling against the resolved abbreviation.
+    # Each other function resolves to its own operator.
     # 'tan' and 'cos' get NO ask and must NOT be added to this alternation:
     # both are collisions ('tan' is the name "Mr. Tan" in GSM8K TEST and a verb
     # in train; 'cos' is LaTeX in SciBench), so neither is admitted to the
@@ -52,9 +44,9 @@ asks:
       question:
         - {lit: what}
         - {lit: is}
-        - {lit: [sine, sin]}
+        - {lit: [sine, sin], operator_spelling: sine}
         - {lit: of}
-        - {slot: x, cat: angle_degrees}
+        - {slot: x, cat: angle_degrees, counted: true}
     resolves: {consumer: trigonometry, op: sin, x: "{x.value}"}
 
   - id: ask/trig-cosine
@@ -64,7 +56,7 @@ asks:
         - {lit: is}
         - {lit: cosine}
         - {lit: of}
-        - {slot: x, cat: angle_degrees}
+        - {slot: x, cat: angle_degrees, counted: true}
     resolves: {consumer: trigonometry, op: cos, x: "{x.value}"}
 
   - id: ask/trig-tangent
@@ -74,5 +66,5 @@ asks:
         - {lit: is}
         - {lit: tangent}
         - {lit: of}
-        - {slot: x, cat: angle_degrees}
+        - {slot: x, cat: angle_degrees, counted: true}
     resolves: {consumer: trigonometry, op: tan, x: "{x.value}"}
