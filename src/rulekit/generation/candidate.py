@@ -69,6 +69,7 @@ class AskAvailability:
     supported: bool
     blockers: tuple[str, ...] = ()
     supported_modes: tuple[AskScenarioMode, ...] = ()
+    interpretations: tuple[dict[str, Any], ...] = ()
 
     def supports(self, mode: AskScenarioMode) -> bool:
         return mode in self.supported_modes
@@ -80,6 +81,7 @@ class AskAvailability:
             "supported": self.supported,
             "blockers": list(self.blockers),
             "supported_modes": list(self.supported_modes),
+            **({"interpretations": list(self.interpretations)} if self.interpretations else {}),
         }
 
 
@@ -236,9 +238,12 @@ class AskScenarioCandidate:
     attempts: int
     search_attempts: int
     ask_form: str | None = None
+    interpretation: str | None = None
 
     def to_json(self) -> dict[str, Any]:
         data = asdict(self)
         if self.ask_form is None:
             del data["ask_form"]
+        if self.interpretation is None:
+            del data["interpretation"]
         return data

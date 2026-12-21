@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from ..kernel.event_evidence import ONE_ITEM_PER_RECIPIENT, inferred_from_recipients, predicate_ids, quantity_events
+from ..kernel.models.logic import Generic, UnresolvedClassClaim, VerbalPredicate
 from ..kernel.model import (
     Atom, BatchEvidence, IndexedPathEvidence, JourneyLeg, JourneySchedule,
     LocationEvent, Relation, SpatialPlacement, VerbalRelation,
@@ -21,7 +22,41 @@ def field_evidence(result):
 
     predicates = predicate_ids(result.premises)
     for f in result.store.facts:
-        if isinstance(f, VerbalRelation) and f.role.startswith("spatial-"):
+        if isinstance(f, (Generic, UnresolvedClassClaim)):
+            # A restriction has a source, never a participant or event coordinate.
+            pred = f.pred if isinstance(f.pred, VerbalPredicate) else None
+            activity = pred.phrase if pred else f.pred
+            scope = f.genericity if isinstance(f, Generic) else "unresolved"
+            outer, inner = f.polarity, getattr(f, "predicate_polarity", True)
+            perspective = f.provenance.temporal_perspective
+            detail = " · ".join(filter(None, [
+                perspective, scope, pred.frequency if pred else "", pred.recurrence if pred else "",
+            ]))
+            add(periods, f, "class-scope", f.cls, activity, detail)
+            periods[-1].update(perspective=perspective, genericity=scope, polarity=outer,
+                               predicate_polarity=inner, frequency=pred.frequency if pred else "",
+                               recurrence=pred.recurrence if pred else "")
+            for role, relation, site in (("class-location", f.class_relation, f.class_site),
+                                         ("predicate-location", f.site_relation, f.site)):
+                if site:
+                    add(loci, f, role, f.cls, relation, site)
+                    loci[-1].update(scope=detail, activity=activity,
+                                    polarity=outer, predicate_polarity=inner)
+        elif (isinstance(f, Atom) and isinstance(f.pred, VerbalPredicate)
+                and f.provenance.sentence >= 0):
+            # These are qualitative scopes. They have no event coordinate
+            # and do not add discourse candidates or arbitration decisions.
+            pred = f.pred
+            detail = " · ".join(filter(None, (
+                f.provenance.temporal_perspective, pred.aspect, pred.frequency, pred.recurrence,
+            )))
+            add(periods, f, "activity-scope", f.entity, pred.phrase, detail)
+            periods[-1].update(polarity=f.polarity, perspective=f.provenance.temporal_perspective,
+                               aspect=pred.aspect, frequency=pred.frequency, recurrence=pred.recurrence)
+            if pred.site:
+                add(loci, f, "activity-restriction", f.entity, pred.site_relation, pred.site)
+                loci[-1].update(polarity=f.polarity, activity=pred.phrase, scope=detail)
+        elif isinstance(f, VerbalRelation) and f.role.startswith("spatial-"):
             add(loci, f, f.role, f.entity, f"{f.verb} {f.prep}", f.obj, f.event)
             loci[-1].update(polarity=f.polarity, indefinite=f.indef_obj)
         elif isinstance(f, LocationEvent):

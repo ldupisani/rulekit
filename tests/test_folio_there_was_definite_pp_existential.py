@@ -25,13 +25,13 @@ def test_emits_the_exact_existential_without_a_witness() -> None:
     ]
 
 
-def test_composes_with_the_existing_existential_ask() -> None:
+def test_historical_existence_cannot_answer_present_ask() -> None:
     result = solve(
         "There was a dog on the smallest race track. "
         "Is it true that Some dogs are on the smallest race track?",
         scratch_registry(),
     )
-    assert result.value == "yes"
+    assert result.value == "undetermined"
 
 
 def test_changed_description_remains_undetermined() -> None:

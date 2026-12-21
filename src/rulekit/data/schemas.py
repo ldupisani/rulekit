@@ -507,10 +507,13 @@ class GenerationPart(StrictModel):
     cat: str | None = None
     forms: list[str] | None = Field(default=None, min_length=1)
     names: str | None = Field(default=None, min_length=1)
+    number: Literal["singular", "plural"] | None = None
     optional: bool = False
 
     @model_validator(mode="after")
     def _source(self):
+        if self.number and not self.cat:
+            raise ValueError("phrase number requires a noun category")
         if self.names and (self.cat or self.forms):
             raise ValueError("a name group supplies its own phrase domain")
         if not (self.cat or self.forms or self.names):
@@ -624,8 +627,27 @@ class MatchToken(StrictModel):
     at_start: bool = Field(default=False, description="Anchor this first match token so only skippable units may precede it in the sentence.")
     consume_skipped: bool = Field(default=False, description="Allow a literal token to stop the auto-skip loop and explicitly match a skippable unit (e.g., punctuation or articles).")
     blocks_skipped: str | None = Field(default=None, description="Fail the match if a unit in this category was skipped immediately before this token (e.g., indefinite_article).")
+    span_head_number: Literal["singular", "plural"] | None = Field(
+        default=None, description="Reject conflicting noun number at the head of a nominal span before any prepositional restriction.",
+    )
+    span_requires_noun: bool = Field(
+        default=False, description="Require a common noun head with overt agreement and no possessor.",
+    )
     span_blocks_counted: bool = Field(default=False, description="Span-only: forbid capturing merged counted nouns (e.g., '3 apples') inside a logic prose span.")
     elapsed_time: bool = Field(default=False, description="Require the captured span to match a pack-declared relative elapsed-time interval.")
+    plural_class: bool = Field(
+        default=False, description="Require plural morphology on an unknown capitalized class.",
+    )
+    simple_tense: Literal["present", "past", "either"] | None = Field(
+        default=None, description="Require a simple finite event verb at the specified perspective, excluding merged perfects.",
+    )
+    span_blocks_infinitive_after: str | None = Field(
+        default=None, description="Block an infinitive after a head in this category.",
+    )
+    span_blocks_progressive: bool = Field(
+        default=False, description="Refuse a leading verbal present participle in a copular complement.",
+    )
+    singular_finite: bool = Field(default=False, description="A singular subject needs an inflected event verb or an explicitly licensed invariant past.")
     bare_form: bool = Field(default=False, description="Require a verb slot to match its bare base form (fold == lemma).")
     finite_form: bool = Field(default=False, description="Require a finite-capable verb surface, excluding non-finite -ing and non-finite past participles.")
     single_word: bool = Field(default=False, description="Require the slot to bind one original uncondensed token (not a merged particle/compound unit).")
@@ -676,6 +698,19 @@ class MatchToken(StrictModel):
             if not isinstance(self.lit, str) or not self.slot or not self.capture_role or extra:
                 raise ValueError("capture_role requires a named scalar literal")
             return self
+        if self.plural_class and self.type != "proper_name":
+            raise ValueError("plural_class requires a proper_name slot")
+        if self.span_requires_noun and not (self.span and self.span_head_number):
+            raise ValueError("span_requires_noun needs a span with span_head_number")
+        if self.simple_tense and self.type not in {"verb", "nonstate_verb"}:
+            raise ValueError("simple_tense requires a verb slot")
+        if self.span_blocks_infinitive_after and not self.span:
+            raise ValueError("span_blocks_infinitive_after requires a span slot")
+        if self.span_blocks_progressive and not self.span:
+            raise ValueError("span_blocks_progressive requires a span slot")
+        if self.singular_finite and (self.type not in {"verb", "nonstate_verb"}
+                                     or self.bare_form or self.present_participle):
+            raise ValueError("singular_finite requires a finite verb slot")
         if self.generation_names and (self.type not in {"name", "proper_name"} or self.generation_forms):
             raise ValueError("generation_names requires a name slot")
         if self.generation_forms and (not self.slot or self.span or self.lit):
@@ -705,6 +740,8 @@ class MatchToken(StrictModel):
             raise ValueError("lookahead requires a literal boundary")
         if self.opt and any(t.context_role or t.lookahead for t in self.opt):
             raise ValueError("clause context and boundaries must be top-level tokens")
+        if self.span_head_number and not self.span:
+            raise ValueError("span_head_number requires a span slot")
         if self.elapsed_time and not self.span:
             raise ValueError("elapsed_time requires a span slot")
         if self.span:
@@ -1349,10 +1386,19 @@ class TextPrefixSplitPredicate(StrictModel):
     layout: Literal["two-part", "capitalized-tail"] = Field(default="two-part", description="Expected surface layout of the remainder after the prefix.")
 
 
+class UnmarkedPresentPredicate(StrictModel):
+    verb: str
+    complement: str
+    required: bool
+
+
 class WherePredicate(StrictModel):
     """Closed set of cross-slot constraints (declare exactly one predicate per list item)."""
 
     same_lemma: list[str] | None = Field(default=None, description="Require all named single-unit slots to share the same canonical lemma.")
+    unmarked_present: UnmarkedPresentPredicate | None = Field(
+        default=None, description="Select or exclude a simple present with no overt time anchor in its complement.",
+    )
     preceding_verb_category: dict[str, str] | None = Field(default=None, description="Require the nearest preceding verb before a slot to belong to the declared verb category.")
     same_surface: list[str] | None = Field(default=None, description="Require all named single-unit slots to share the exact same case-insensitive written surface.")
     text_prefix_split: TextPrefixSplitPredicate | None = Field(default=None, description="Validate a text slot's spelling against an explicit prefix/layout split.")
@@ -1414,7 +1460,7 @@ class WherePredicate(StrictModel):
         set_ = [
             v for v in (
                 self.same_lemma, self.same_surface, self.text_prefix_split, self.same_number,
-                self.preceding_verb_category,
+                self.preceding_verb_category, self.unmarked_present,
                 self.same_category_membership, self.number_compatible,
                 self.bound_requires_type, self.bound_requires_category,
                 self.bound_rejects_category,
@@ -1498,7 +1544,7 @@ class FactEmit(StrictModel):
         "sequential_partition_remainder", "sequential_partition_initial_share",
         "sequential_partition_remaining_share", "ratio_quantity", "goal",
         "group_total", "rate", "price", "discount",
-        "percent_change", "atom", "quantified", "quantified_quantity",
+        "percent_change", "atom", "generic", "quantified", "quantified_quantity",
         "quantified_adjustment",
         "class_refinement", "conditional",
         "disjunction", "equivalence", "quantified_disjunction", "existential",
@@ -1512,6 +1558,9 @@ class FactEmit(StrictModel):
         "disjunctive_conditional", "ground_conditional",
         "positive_ground_conditional",
     ] = Field(description="Closed fact kind emitted into the FactStore (put caret on the value to inspect its payload fields).")
+    bare_class: Literal["copular", "verbal"] | None = Field(
+        default=None, description="Defer an unquantified class reading to the project's explicit policy.",
+    )
     fields: dict[str, str | float | bool] = Field(default_factory=dict, description="Fact-specific payload fields using '{slot}' templates or arithmetic expressions (may also be written directly alongside fact).")
     each: str | None = Field(default=None, description="Span slot name for per-item emission: emits one fact per comma/conjunction segment bound as '{item}'.")
     options_from: str | None = Field(default=None, description="Span slot name for whole-list emission into enumerated_disjunction (emits only if segment count matches count).")
@@ -1525,6 +1574,8 @@ class FactEmit(StrictModel):
 
     @model_validator(mode="after")
     def _collect_extra(self) -> "FactEmit":
+        if self.bare_class and (self.fact != "quantified" or self.each or self.options_from):
+            raise ValueError("bare_class requires a single quantified emission")
         if self.distributive and self.fact not in {"quantity", "rate"}:
             raise ValueError("distributive provenance is valid only for quantity or rate facts")
         if self.container_count and self.fact != "quantity":
@@ -1692,6 +1743,10 @@ class PatternRule(StrictModel):
     consumes: list[str] = Field(default_factory=list, description="Numeric/counted slots claimed by this rule so value-accounting knows their numbers were used.")
     satisfies: dict[str, list[str]] = Field(default_factory=dict, description="Obligations structurally discharged by this construction ({slot: [need, ...]}).")
     bindings: dict[str, dict[str, str]] = Field(default_factory=dict, description="Explicit grammatical role links between matched slots ({source_slot: {need: target_slot}}).")
+    local_binders: dict[str, list[str]] = Field(
+        default_factory=dict,
+        description="Quantified variable and any pronouns bound only within this construction.",
+    )
     references: dict[str, str] = Field(default_factory=dict, description="Explicit anaphoric reference links binding a referring slot to its antecedent slot ({source: target}).")
     disambiguates: list[str] = Field(default_factory=list, description="Category-gated single-unit slots whose sense (and sub-sense) this construction explicitly commits when matched.")
     independent_clause: bool = Field(default=False, description="Marks a complete fact-emitting sentence rule usable by clause-boundary validation.")
@@ -1863,6 +1918,7 @@ class EvidencePlan(StrictModel):
     The latter are shared by steps but never projected into the question.
     """
 
+    interpretation: str | None = Field(default=None, description="Explicit reading required to use this evidence plan.")
     question: dict[str, str] = Field(default_factory=dict)
     steps: list[AskEvidenceRule] = Field(min_length=1, max_length=3)
 
@@ -1986,6 +2042,10 @@ class AskRule(StrictModel):
                 raise ValueError(
                     f"ask {self.id!r}: interpretation ids must be unique"
                 )
+        choices = {choice.id for choice in self.interpretations}
+        for plan in self.generation.evidence_plans:
+            if plan.interpretation not in (choices or {None}):
+                raise ValueError(f"ask {self.id!r}: evidence plan must match a declared interpretation")
         declared_tokens = declared_match_tokens(self.match)
         declared_slots = set(declared_tokens)
         _validate_sense_selection(self.disambiguates, declared_tokens)
@@ -2585,6 +2645,10 @@ class ProjectDoc(StrictModel):
     format: Literal["rulekit/project@1"]
     name: str
     packs: list[str]
+    bare_plural_reading: Literal["formal", "ordinary", "generic"] = Field(
+        default="formal",
+        description="Use strict laws, preserve ambiguity, or explicitly read unmarked classes as tendencies.",
+    )
     datasets: dict[str, dict[str, DatasetDef]] = Field(default_factory=dict)
     approved_dev_discrepancies: list[DevGoldApproval] = Field(default_factory=list)
     splits: dict[str, SplitDef] = Field(default_factory=dict)

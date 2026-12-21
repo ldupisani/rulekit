@@ -168,9 +168,30 @@ class Decision:
         }
 
 
+@dataclass(frozen=True)
+class VerbalPredicate:
+    """Keep aspect and recurrence in the value bound by Horn variables.
+
+    The full complement (including any place restriction) stays in phrase.
+    Simple propositions retain the existing string identity.
+    """
+
+    phrase: str
+    aspect: str
+    frequency: str = ""
+    recurrence: str = ""
+    # A projection of the terminal restriction already present in phrase.
+    # Equality and joins use the complete canonical phrase on both sides.
+    site: str = field(default="", compare=False)
+    site_relation: str = field(default="", compare=False)
+
+    def to_dict(self) -> dict[str, str]:
+        return {k: v for k, v in vars(self).items() if v}
+
+
 def _jsonable(value: Any) -> Any:
     """Best-effort JSON projection for trace serialization."""
-    if isinstance(value, (ReferenceIdentity, ItemClassReference, EventAttribution, ElapsedTime)):
+    if isinstance(value, (ReferenceIdentity, ItemClassReference, EventAttribution, ElapsedTime, VerbalPredicate)):
         return value.to_dict()
     if isinstance(value, dict):
         return {k: _jsonable(v) for k, v in value.items()}

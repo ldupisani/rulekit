@@ -66,3 +66,31 @@ def asserted_in_perspective(fact: Fact, store: FactStore, required: object, reg:
         and supports(event.deduped)
         for event in store.agreement_ambiguities
     )
+
+
+def logic_perspective(raw: object, reg: Registry, *, singular: bool = False) -> str | None:
+    """Date an embedded assertion from its finite head, never its wrapper."""
+    declared = normalize_perspective(raw, reg)
+    if declared is not None or raw is None:
+        return declared
+    head = str(raw).strip().casefold().split(" ", 1)[0]
+    entry = reg.lexicon.get(head)
+    if not entry or "verb" not in entry.senses:
+        return None
+    if entry.verb and entry.verb.finite is False:
+        return None
+    if reg.word_in_category(head, "invariant_past_verb"):
+        # The bare spelling alone cannot date a plural subject's action.
+        return PAST if singular else None
+    lemma = reg.verb_lemmas.get(head, head)
+    if reg.word_in_category(head, "past_tense_clause_verb") or (
+        head != lemma and head.endswith("ed")
+    ):
+        return PAST
+    if head.endswith("ing") and head != lemma:
+        return None
+    if head == lemma or head.endswith("s") or (entry.verb and entry.verb.number):
+        return PRESENT
+    # Irregular finite inflections map to a different base and have
+    # neither present agreement nor participial syntax in this position.
+    return PAST

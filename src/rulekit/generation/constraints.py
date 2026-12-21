@@ -479,6 +479,7 @@ def _locked_agreement_conflict(
     constraints = []
     for pred in predicates:
         for field, feature, neutral in (
+            ("same_phrase", "identity", False),
             ("same_lemma", "identity", False), ("same_surface", "surface", False),
             ("same_number", "number", False), ("number_compatible", "number", True),
         ):
@@ -1278,6 +1279,10 @@ def _constraint_groups(
     for pred in _generation_predicates(rule):
         if pred.same_lemma is not None:
             same.append(set(pred.same_lemma))
+        if pred.same_phrase is not None:
+            # Phrase filler identity is the same complete canonical span
+            # used by the reader, including all retained modifiers.
+            same.append(set(pred.same_phrase))
         # Prefer an exact echo even where a family alternation is readable.
         if pred.same_category_membership and pred.same_category_membership.same_lemma_outside:
             same.append(set(pred.same_category_membership.slots))

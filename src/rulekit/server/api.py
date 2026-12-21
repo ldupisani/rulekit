@@ -137,6 +137,7 @@ class AskGenerationBody(BaseModel):
     ask_id: str | None = Field(default=None, max_length=256)
     seed: int | None = None
     scenario_mode: AskScenarioMode = "ask_only"
+    interpretation: str | None = Field(default=None, min_length=1, max_length=128)
     reference_year: int | None = Field(default=None, ge=1, le=9999)
     locked_bindings: dict[str, str] = Field(
         default_factory=dict,
@@ -360,6 +361,15 @@ def _fact_json(
         for k, v in fact.__dict__.items()
         if k != "provenance" and v is not None
     }
+    from ..kernel.models.logic import Generic, UnresolvedClassClaim, VerbalPredicate
+    if isinstance(fact, (Generic, UnresolvedClassClaim)):
+        fields["perspective"] = fact.provenance.temporal_perspective
+        fields["scope"] = "class tendency" if isinstance(fact, Generic) else "unresolved class reading"
+        fields = {key: value for key, value in fields.items() if value != ""}
+    if isinstance(getattr(fact, "pred", None), VerbalPredicate):
+        scoped = fields.pop("pred")
+        fields.update(pred=scoped.pop("phrase"), **scoped,
+                      perspective=fact.provenance.temporal_perspective)
     payload = {
         "type": type(fact).__name__,
         "fields": fields,
@@ -653,6 +663,16 @@ def _semantic_json(
             None,
         )
 
+    # Interpretation is caller-supplied question scope. Keep it separate
+    # from evidence and the journal of resolved discourse references.
+    scope = {}
+    if clarification is not None:
+        scope["interpretation"] = {
+            "status": "confirmed" if selected_option else "pending",
+            "selected": clarification.selected,
+            "label": selected_option.label if selected_option else None,
+            "query": _semantic_node_json(selected_option.query) if selected_option else None,
+        }
     if answer_proof is not None:
         query = _semantic_node_json(answer_proof.query)
     elif selected_option is not None:
@@ -704,6 +724,7 @@ def _semantic_json(
                 step_payload["source_ref"] = source_ref
             steps.append(step_payload)
         proof = {
+            **scope,
             "query": _semantic_node_json(answer_proof.query),
             "steps": steps,
             "status": (
@@ -712,6 +733,7 @@ def _semantic_json(
         }
 
     return {
+        **scope,
         "query": query,
         "interpretations": (
             [
@@ -810,7 +832,7 @@ def _field_json(result) -> dict[str, Any]:
         }
         for r in readings
         for u in r.units
-        if u.sense() == "name"
+        if u.sense() == "name" and not u.features.get("class_location")
     ]
 
     # DISCOURSE — measures and entities are bare strings. Their ONLY coordinate is the
@@ -1589,6 +1611,7 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
                     ask_id=body.ask_id,
                     seed=seed,
                     scenario_mode=body.scenario_mode,
+                    interpretation=body.interpretation,
                     reference_year=body.reference_year,
                     locked_bindings=body.locked_bindings,
                 )

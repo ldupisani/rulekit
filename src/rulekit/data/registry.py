@@ -231,10 +231,29 @@ class Registry:
     unqualified_word_categories: Mapping[str, tuple[str, ...]] = field(default_factory=lambda: MappingProxyType({}))
     qualified_category_members: Mapping[str, tuple[str, ...]] = field(default_factory=lambda: MappingProxyType({}))
 
+    bare_plural_reading: str = "formal"
+
     @cached_property
     def ask_forms(self) -> tuple[AskRule, ...]:
         """Concrete question patterns in public rule order."""
         return tuple(form for ask in self.asks for form in ask.question_forms())
+
+    @cached_property
+    def structural_question_pronouns(self) -> dict[tuple[str, str], tuple[str, ...]]:
+        """Only captured grammatical pronouns can bypass discourse search."""
+        from .schemas import declared_match_tokens
+
+        result = {}
+        for form in self.ask_forms:
+            if not form.satisfies:
+                continue
+            slots = tuple(
+                name for name, token in declared_match_tokens(form.match).items()
+                if token.capture_role == "pronoun" and "refers" in form.satisfies.get(name, ())
+            )
+            if slots:
+                result[form.id, form.question_form] = slots
+        return result
 
     @cached_property
     def elapsed_time_max_units(self) -> int:
@@ -2189,8 +2208,11 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
     valid_gates = set(category_parents) | set(ROOT_SENSES) | known_senses
 
     def validate_generation_domains(token: MatchToken, rule_id: str) -> None:
+        if category := token.span_blocks_infinitive_after:
+            if category not in valid_gates or _category_chain(category)[-1] != "verb":
+                raise CompileError(f"{rule_id}: infinitive exclusion requires a verb category")
         if token.capture_role:
-            entry = lexicon.get(token.lit)
+            entry = lexicon.get(token.lit) or lexicon.get(plural_to_singular.get(token.lit))
             if entry is None or token.capture_role not in entry.senses:
                 raise CompileError(f"{rule_id}: literal lacks the declared role {token.capture_role!r}")
         phrase = token.generation_phrase
@@ -2198,6 +2220,8 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
         for part in phrase.parts if phrase else ():
             if part.cat and part.cat not in valid_gates:
                 raise CompileError(f"{rule_id}: unknown generation category {part.cat!r}")
+            if part.number and _slot_root(MatchToken(slot="head", cat=part.cat)) != "noun":
+                raise CompileError(f"{rule_id}: phrase number requires a noun category")
             forms.extend(part.forms or ())
         for form in forms:
             if form not in lexicon and form not in plural_to_singular:
@@ -2239,7 +2263,12 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
             if token.opt is not None:
                 yield from _walk_match_tokens(token.opt)
 
-    def _validate_preceding_verb(predicate, slots, rule_id):
+    def _validate_event_gates(predicate, slots, rule_id):
+        if scope := predicate.unmarked_present:
+            verb = slots.get(scope.verb)
+            complement = slots.get(scope.complement)
+            if not (verb and verb.singular_finite and complement and complement.span):
+                raise CompileError(f"rule {rule_id!r}: unmarked_present needs a singular finite verb and complement span")
         spec = predicate.preceding_verb_category
         if spec is None:
             return
@@ -2419,7 +2448,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                     raise CompileError(f"rule {rule.id!r} unknown quantity condition {category!r}")
         for predicate in (*rule.where, *rule.generation_where):
             _validate_text_prefix_split(predicate, slots, rule.id)
-            _validate_preceding_verb(predicate, slots, rule.id)
+            _validate_event_gates(predicate, slots, rule.id)
             membership = predicate.same_category_membership
             if membership is not None:
                 # Like the long-standing slot_not_category predicate, this
@@ -2954,6 +2983,19 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                     raise CompileError(f"rule {rule.id!r}: invalid unit obligation binding {source}.{need} -> {target}")
                 if need in rule.satisfies.get(source, ()):
                     raise CompileError(f"rule {rule.id!r}: a bound need cannot also use pattern satisfaction")
+        local_slots = set()
+        for binder, dependents in rule.local_binders.items():
+            token = slots.get(binder)
+            if (rule.phase != "read" or "sentence" not in rule.match or token is None
+                    or not (token.span or _slot_root(token) in {"noun", "pronoun", "proper_name"})):
+                raise CompileError(f"{rule.id}: invalid local binder {binder!r}")
+            for name in [binder, *dependents]:
+                slot = slots.get(name)
+                if (name in local_slots or name in rule.references or name in rule.references.values()
+                        or "refers" in rule.satisfies.get(name, ())
+                        or slot is None or (name != binder and _slot_root(slot) != "pronoun")):
+                    raise CompileError(f"{rule.id}: invalid local binding for {name!r}")
+                local_slots.add(name)
         for source, target in rule.references.items():
             nominal = target.removesuffix(".owner")
             for slot_name in (source, nominal):
@@ -3034,7 +3076,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                 )
         for predicate in (*ask.where, *ask.generation.where):
             _validate_text_prefix_split(predicate, ask_slots, ask.id)
-            _validate_preceding_verb(predicate, ask_slots, ask.id)
+            _validate_event_gates(predicate, ask_slots, ask.id)
             if predicate.number_compatible is not None:
                 for slot_name in predicate.number_compatible:
                     if slot_name not in ask_slots:

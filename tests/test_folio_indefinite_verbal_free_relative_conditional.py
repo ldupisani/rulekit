@@ -7,7 +7,7 @@ import pytest
 from rulekit.data.packs import load_packs
 from rulekit.data.registry import compile_registry
 from rulekit.kernel import engine
-from rulekit.kernel.model import Quantified
+from rulekit.kernel.model import Conditional
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,7 +30,7 @@ def _facts(text, reg):
     result = engine.solve(text, reg, tracing=False)
     return [
         fact
-        for fact in result.store.by_kind(Quantified)
+        for fact in result.store.by_kind(Conditional)
         if fact.provenance.source == SOURCE
     ]
 
@@ -45,15 +45,15 @@ def test_free_relative_consequence_preserves_its_embedded_words(logic_reg):
         "If a person pays taxes, they eat what people call cheese.", logic_reg
     )
 
-    assert [(fact.cls, fact.pred, fact.polarity) for fact in facts] == [
-        ("pay tax", "eat what person call cheese", True),
+    assert [(fact.cls, fact.pred, fact.then_pred, fact.polarity) for fact in facts] == [
+        ("person", "pay tax", "eat what person call cheese", True),
     ]
 
 
 def test_free_relative_consequence_composes_with_ground_event(logic_reg):
     assert _verdict(
         "If a person pays taxes, they eat what people call cheese. "
-        "Rex pays taxes. Is it true that Rex eats what people call cheese?",
+        "Rex is a person. Rex pays taxes. Is it true that Rex eats what people call cheese?",
         logic_reg,
     ) == "yes"
 

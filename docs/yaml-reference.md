@@ -589,6 +589,11 @@ arbitrary definite plural references. Live schemas lists all `SLOT_TYPES`.
 | `fraction_proper, allow_percent_endpoints` | Require a value strictly between zero and one. The optional second flag also admits explicit 0% and 100% shares. |
 | `bare_form, finite_form, present_participle, past_participle` | Verb morphology |
 | `span, span_blocks, span_blocks_counted` | Bounded span capture and barriers |
+| `span_requires_noun` | With `span_head_number`, require a non-possessed common noun head with the specified number before any PP |
+| `span_blocks_progressive` | Refuse a leading verbal present participle in a copular complement while retaining article-led nominal descriptions |
+| `span_blocks_infinitive_after` | Block a leading infinitive only after a head in the specified verb category |
+| `simple_tense` | Require a simple finite verb in the `present`, `past` or `either` tense, excluding merged perfects |
+| `span_head_number` | On a span, reject a conflicting known singular or plural noun head before the first preposition. Preserve the full captured phrase. |
 | `enumeration_cat` | Span-only: an exact singleton or conjunctive list of heads in this category |
 | `enumeration_counted` | Require one counted nominal per enumeration member; per-item emission retains its value and reference |
 | `enumeration_shared_unit` | With `enumeration_counted`, earlier numbers may share the final measured noun. In “6, 8 and 12 years,” `each` emits three separate values and `{slot.shared_unit}` gives their common unit. |
@@ -866,6 +871,30 @@ The reader can still recognize a self-comparison and explain the decline
 after resolving both references. A constraint that applies to every reading
 belongs in the ask's own `where`.
 
+For an indefinite verbal question, the `where` predicate
+`unmarked_present: {verb: v, complement: p, required: true}` selects a
+simple present without an overt time anchor. Its complement with
+`required: false` keeps a dated or perfect reading separate. The verb must
+be a `singular_finite` slot and the complement a span. Independently exclude
+frequency and calendar markers in broader spans so the marked construction
+owns them. Use `{v.aspect}` to preserve the distinction between simple
+and merged perfect forms. Ground, existential and universal verbal rules
+can specify `aspect: progressive` or `aspect: habitual`. For habitual
+predicates, retain any explicit `frequency` and `recurrence` in both
+emission and resolution. The absolute negative uses `frequency: none`
+with negative polarity. See the [activity rules](../packs/logic/rules/activities.yaml).
+
+Class tendencies use `fact: generic` and `consumer: generic-verdict`. Use the
+same complete `cls` and `pred`, `genericity`, `predicate_kind`, property sign
+(`predicate_polarity`), assertion sign (`polarity`), perspective and activity
+qualifiers in both directions. The marker is explanatory. A strict
+`quantified` emission may opt into the project’s `bare_plural_reading`
+contract with `bare_class: verbal` or `bare_class: copular`. Reserve this for
+unquantified class subjects. The `formal` setting retains unmarked laws,
+`ordinary` preserves unresolved claims and `generic` explicitly selects the
+tendency. Ambiguous frequency markers remain unresolved under the first
+two settings. See the [class constructions](../packs/logic/rules/generics.yaml).
+
 Exactly one of `resolves` or `interpretations` is required. Alternatives
 need a `clarification` prompt and unique interpretation ids, labels, kinds,
 and resolutions. `satisfies` can discharge explicitly identified
@@ -961,7 +990,18 @@ their intersection, or a `names` group. The project fixture file
 `name_groups` in addition to its default `names`. Missing groups block
 sampling. On scalar slots, `generation_names` selects a group for a name
 or proper name and `generation_forms` filters the existing filler domain.
-Neither choice adds facts about a participant.
+On a category slot, the complete category remains available to the reader.
+These sampling choices supply no facts about the referent.
+A noun part can declare `number: singular` or `number: plural` to select
+forms through the registered noun paradigms. A missing form blocks sampling.
+A `same_phrase` constraint shares the entire canonical phrase across repeats,
+including modifiers. The reader still checks the realized sentence.
+
+Two matching options constrain agreement. `singular_finite: true` on
+a verb slot excludes bare plural presents and nonfinite forms.
+`plural_class: true` on a `proper_name` slot requires plural morphology
+when a capitalized class has no noun entry. Use it only when the surrounding
+construction also requires plural agreement.
 
 `indefinite` selects an article for the realized phrase. For unordered
 alternatives, `list_sizes: [2, 3]` samples combinations of distinct
@@ -975,6 +1015,14 @@ A named scalar grammatical literal can declare `capture_role`, for example
 The compiler checks the lexical role and the matcher checks the selected sense.
 Use the capture in `bindings` or `satisfies` only for an obligation established
 by the complete construction.
+
+For a quantified construction, `local_binders: {cls: [continuation]}`
+binds the captured pronoun to the variable introduced by `cls` within the
+matched sentence. An empty list marks a local variable with no resumptive
+pronoun. The compiler requires disjoint bindings and rejects competing
+`references` or `satisfies` declarations for the same reference. Use
+`references` for a definite antecedent. Keep all class and event restrictions
+in the emitted fact. A binder alone proves no class membership.
 
 ### Evidence for standalone questions
 
@@ -995,8 +1043,29 @@ A binding maps a premise slot to a question slot. A local variable such
 as `$agent` must join distinct steps and stays within this plan. The
 generator aligns actual reads, checks the selected ask and query, and
 removes each premise in turn to verify necessity. Reviewed mode uses
-only replay-valid premises. These plans cannot be combined with
-`context_required` or `evidence_rules`.
+only replay-valid premises. A plan can use two distinct reviews of the same
+rule when they establish different properties of one witness. Structural
+coverage still counts those reviews as one group. Evidence plans cannot
+be combined with `context_required` or `evidence_rules`.
+
+An ask with `interpretations` defaults to `ask_only` and returns a
+clarification. Each evidence plan on that ask must name one declared
+`interpretation`. Ordinary asks omit that field.
+
+```yaml
+generation:
+  evidence_plans:
+    - interpretation: class-wide
+      steps:
+        - {rule: logic/universal-every-has, bindings: {cls: cls, pred: pred}}
+```
+
+Pass the chosen ID as `interpretation` when generating a confirmed
+scenario. Availability reports modes per option. Generation and replay
+carry that choice through every read, including evidence removal. In
+this example the class-wide plan supplies a universal law. A separate
+existential plan can join membership and possession for one named
+witness. Neither plan may choose the interpretation for the caller.
 
 ### Premises
 

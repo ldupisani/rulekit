@@ -917,10 +917,21 @@ def solve(
     question = analyze(
         question_text, reg, sentence_index=len(expanded_premise_texts), tracing=tracing
     )
-    # the question's own pronouns resolve against the document's discourse
-    # exactly like premise pronouns: unique antecedent or stay unmet
+    from .patterns import match_ask as _match_ask, resolution_templates
+
+    # A captured impersonal pronoun has no discourse candidates. Reserve
+    # only the units licensed by the matched construction. The regular
+    # post-binding match still owns obligation satisfaction and the query.
+    structural_pronouns = ()
+    if reg.structural_question_pronouns and any(u.sense() == "pronoun" for u in question.units):
+        preliminary = _match_ask(question, reg, store=doc.store)
+        if preliminary is not None:
+            form, _, match = preliminary
+            names = reg.structural_question_pronouns.get((form.id, form.question_form), ())
+            structural_pronouns = tuple(match.slots[name] for name in names if name in match.slots)
     _bind_discourse(
         premises + [question],
+        structural_pronouns=structural_pronouns,
         journal=journal,
         reg=reg,
         plural_group_sentence=question.sentence_index,
@@ -945,8 +956,6 @@ def solve(
     # only slots whose VALUE the consumer uses ({slot.value} templates)
     # count as read — matching "four-minute songs" as an item does NOT read
     # the four, and value accounting must still decline it
-    from .patterns import match_ask as _match_ask, resolution_templates
-
     matched_ask = _match_ask(question, reg, store=doc.store)
     if matched_ask is not None:
         _satisfy_pattern_obligations(

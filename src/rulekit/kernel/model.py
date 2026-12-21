@@ -40,6 +40,8 @@ from .models.logic import (
     GroundConditional,
     PositiveGroundConditional,
     EnumeratedDisjunction,
+    Generic,
+    UnresolvedClassClaim,
     Quantified,
     QuantifiedQuantity,
     QuantifiedAdjustment,

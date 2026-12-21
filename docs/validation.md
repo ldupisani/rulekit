@@ -20,15 +20,21 @@ pytest and RuleKit commands remain available.
 
 ```sh
 uv run python -m rulekit.validation.generation_coverage --project projects/scratch --pack logic
-uv run pytest -q tests/test_logic_generation_scope.py tests/test_ask_review_evidence.py -k 'logic or aligned'
+uv run pytest -q tests/test_logic_generation_scope.py tests/test_logic_scope_boundaries.py tests/test_ask_review_evidence.py -k 'logic or aligned or different_witnesses'
 ```
 
 Add `--json` to the first command for individual rule IDs, blockers,
 supported question modes, sample counts and the first failing seed.
 The report distinguishes declared availability from a clean read across
-seeds 17, 29 and 43. A clean question surface makes no claim about
-answerable or reviewed evidence. The tests enforce the approved contracts
-and exercise those modes separately.
+seeds 17, 29 and 43. For a question with declared evidence plans it
+also checks an uncommitted standalone read and an independently solved
+minimal scenario. The JSON records that result in `evidence` and lists
+additional premise fact sources in `co_emissions`. Questions that require
+an explicit reading are reported as `clarification`. For each reading
+with a declared plan, `confirmed_evidence` reports the verified minimal
+premise counts across seeds. The audit also tests missing support with
+the same choice. The tests exercise
+review-ledger replay and the approved fact and query contracts separately.
 
 ## Evidence and scope
 

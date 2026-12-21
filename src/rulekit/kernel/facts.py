@@ -15,6 +15,7 @@ from .elapsed_time import resolve_elapsed_anchor
 from .model import (
     Atom, BatchEvidence, Fact, GroupTotal, Predication, Price, Provenance, Quantity, VerbalRelation,
 )
+from .models.core import VerbalPredicate
 from .patterns import RuleMatchResult, subsumes
 from .reference_identity import ReferenceIdentity
 
@@ -272,8 +273,11 @@ class FactStore:
             )
         ):
             fact = self._compatibility_rekey(fact, measure=f"{fact.measure}[{fact.measure_qualifier}]")
+        practice = isinstance(fact, Atom) and isinstance(fact.pred, VerbalPredicate)
         for existing in self.facts:
-            if existing.key() == fact.key():
+            if existing.key() == fact.key() or (
+                practice and isinstance(existing, Atom) and fact.conflicts_with_practice(existing)
+            ):
                 # A conjunct-segment split (mirror #5 below) must win even
                 # when the two conjuncts happen to state the SAME value
                 # ("3 rolls to grandma ... 3 rolls to a neighbour") — the

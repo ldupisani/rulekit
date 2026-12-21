@@ -36,6 +36,7 @@ from rulekit.generation.reviews import (
 )
 from rulekit.generation.sample import GenerationError, retest_candidate
 from rulekit.kernel.engine import solve
+from rulekit.validation.inventory import approved
 from rulekit.server.api import ServerState, build_router
 
 
@@ -934,16 +935,14 @@ def test_replay_accepts_only_declared_empty_projections():
     assert not accepts(entity="ava")
 
 
-@pytest.mark.parametrize("target", [
-    "logic-existential-irregular-passive-have", "logic-passive-agent",
-    "logic-embedded-copular", "logic-embedded-copular-not",
+@pytest.mark.parametrize("ask_id", [
+    rid for rid, (kind, _) in approved("logic-generation").items() if kind == "verdict"
 ])
-def test_replay_aligned_logic_premises(tmp_path, target):
+def test_replay_aligned_logic_premises(tmp_path, ask_id):
     """A replay must use recorded identities, including the intermediate agent."""
     source = load_project(Path("projects/scratch"))
     copy2(source.root / "generation.yaml", tmp_path / "generation.yaml")
     project = replace(source, root=tmp_path)
-    ask_id = "ask/" + target
     example = generate_ask_scenario(project, ask_id=ask_id, seed=29, scenario_mode="answerable")
     recorded = [_append_valid_premise(project, row)["id"] for row in example.premises]
     actual = generate_ask_scenario(project, ask_id=ask_id, seed=47, scenario_mode="validated_premises")
@@ -951,3 +950,73 @@ def test_replay_aligned_logic_premises(tmp_path, target):
     assert actual.query == example.query
     assert actual.answer["value"] == example.answer["value"]
     assert actual.minimal
+
+
+def test_reviewed_class_and_event_cannot_use_different_witnesses(tmp_path):
+    source = load_project(Path("projects/scratch"))
+    copy2(source.root / "generation.yaml", tmp_path / "generation.yaml")
+    project = replace(source, root=tmp_path)
+    for rule, name in [("logic/ground-verbal", "Mira"), ("logic/ground-copular-is", "Nora")]:
+        row = generate_candidate(project, rule_id=rule, seed=17, locked_bindings={"subj": name})
+        _append_valid_premise(project, row.to_json())
+    with pytest.raises(GenerationError, match="no complete aligned evidence"):
+        generate_ask_scenario(project, ask_id="ask/logic-ambiguous-verbal", interpretation="existential",
+                              scenario_mode="validated_premises", seed=17)
+
+
+@pytest.mark.parametrize("suffix,restrictions", [
+    ("indefinite-has", {"pred": "ticket"}),
+    ("individual-frequency", {"freq": "regularly"}),
+    ("plural-verbal", {}), ("plural-frequency-verbal", {"freq": "usually"}),
+    ("plural-copular", {}), ("plural-frequency-copular", {"freq": "usually"}),
+    ("verbal", {}), ("frequency", {"freq": "usually"}),
+    ("recurring", {"period": "week"}), ("weekday", {"period": "Fridays"}),
+    ("frequency-weekday", {"freq": "usually", "period": "Fridays"}),
+])
+def test_confirmed_readings_replay_independently(tmp_path, suffix, restrictions):
+    from rulekit.generation.workbench import build_review_record_from_candidate
+
+    source = load_project(Path("projects/scratch"))
+    copy2(source.root / "generation.yaml", tmp_path / "generation.yaml")
+    project = replace(source, root=tmp_path)
+    target = f"ask/logic-ambiguous-{suffix}"
+    bindings = {"cls": "teacher", **restrictions}
+    if suffix.startswith("plural-"):
+        bindings.update(cls="teachers", p="friendly")
+        if suffix.endswith("verbal"):
+            bindings.update(v="visit", p="museums")
+    elif suffix != "indefinite-has":
+        bindings.update(v="visits", p="museums")
+    rule = next(a for a in source.registry.asks if a.id == target)
+    choices = [option.id for option in rule.interpretations]
+
+    def sample(choice, mode):
+        return generate_ask_scenario(
+            project, ask_id=target, seed=29, scenario_mode=mode, interpretation=choice,
+            locked_bindings=bindings,
+        )
+
+    for index, reading in enumerate(choices):
+        other = choices[index - 1]
+        if index:
+            # A reviewed witness for the first choice is insufficient for the second.
+            with pytest.raises(GenerationError, match="no complete aligned evidence"):
+                sample(reading, "validated_premises")
+        for mode in ("answerable", "validated_premises", "ask_only", "missing_evidence"):
+            candidate = sample(reading, mode)
+            if mode == "answerable":
+                recorded = [_append_valid_premise(project, row)["id"] for row in candidate.premises]
+            if mode == "validated_premises":
+                assert [row["validated_review_id"] for row in candidate.premises] == recorded
+            record = build_review_record_from_candidate(candidate.to_json(), verdict="valid")
+            review = append_review(project, record)
+            assert review_replay(project, review)["status"] == "current"
+            scenario = retest_saved_review(project, review["id"])["draft"]["ask_scenario"]
+            assert scenario["interpretation"] == reading
+            assert scenario["query"] == candidate.query
+            assert scenario["answer"]["value"] == candidate.answer["value"]
+            changed = dict(review, ask_scenario=dict(review["ask_scenario"], interpretation=other))
+            assert review_replay(project, changed)["status"] == "regressed"
+            with pytest.raises(ValueError, match="confirmed answer"):
+                AskScenarioReviewEvidence.model_validate(changed["ask_scenario"])
+    assert ask_review_evidence(project)["summary"]["validated_group_count"] == 4 * len(choices)

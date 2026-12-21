@@ -11,6 +11,7 @@ answer from unfiltered facts.
 
 from __future__ import annotations
 
+from ..models.logic import predicate_fields, predicate_key, predicate_supports, predicate_text
 from . import ConsumerContext, consumer
 
 
@@ -38,21 +39,21 @@ def existential_verdict(ctx: ConsumerContext):
             "decline", None,
             f"question states {unread!r} but the existential query never read it",
         )
-    cls_p, pred = ctx.query["cls"], ctx.query["pred"]
+    cls_p, pred = ctx.query["cls"], predicate_key(ctx.query)
     pol = ctx.query.get("polarity", "true") == "true"
     query_node = SemanticNode(
         "Existential",
         (
             ("cls", cls_p),
-            ("pred", pred),
+            *predicate_fields(pred),
             ("polarity", pol),
         ),
     )
     for f in ctx.store.by_kind(Existential):
-        if f.cls == cls_p and f.pred == pred:
+        if f.cls == cls_p and predicate_supports(f.pred, pred, f.polarity):
             return Answer(
                 "verdict", "yes" if f.polarity == pol else "undetermined",
-                f"existential {cls_p!r}/{pred!r} "
+                f"existential {cls_p!r}/{predicate_text(pred)} "
                 f"({'+' if f.polarity else '-'}) via {f.provenance.source}",
                 AnswerProof(
                     query_node,
@@ -79,11 +80,11 @@ def existential_verdict(ctx: ConsumerContext):
     for f in ctx.store.by_kind(Atom):
         if q_defcom and f.indef_obj:
             continue
-        if f.entity in in_cls and f.pred == pred and f.polarity == pol:
+        if f.entity in in_cls and predicate_supports(f.pred, pred, f.polarity) and f.polarity == pol:
             return Answer(
                 "verdict", "yes",
                 f"witness {f.entity!r}: {cls_p!r} and "
-                f"{'not ' if not pol else ''}{pred!r}",
+                f"{'not ' if not pol else ''}{predicate_text(pred)}",
                 AnswerProof(
                     query_node,
                     (
@@ -98,10 +99,10 @@ def existential_verdict(ctx: ConsumerContext):
             )
     if pol:
         for f in ctx.store.by_kind(Quantified):
-            if f.cls == cls_p and f.pred == pred and f.polarity is False:
+            if f.cls == cls_p and predicate_supports(f.pred, pred, f.polarity) and f.polarity is False:
                 return Answer(
                     "verdict", "no",
-                    f"negative universal {cls_p!r}/{pred!r} refutes the "
+                    f"negative universal {cls_p!r}/{predicate_text(pred)} refutes the "
                     f"existential via {f.provenance.source}",
                     AnswerProof(
                         query_node,

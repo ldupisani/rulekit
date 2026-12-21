@@ -20,7 +20,7 @@ from .evaluate import ArithmeticLog
 from .facts import FactStore
 from .model import Reading
 from .patterns import match_ask
-from .temporal import TIMELESS, perspectives_match
+from .temporal import TIMELESS, logic_perspective, perspectives_match
 
 if TYPE_CHECKING:  # pragma: no cover - types only
     from .model import Fact
@@ -248,20 +248,30 @@ def _temporal_evidence_store(
     measure_category = query.get("evidence_measure_category")
     if required is None:
         return store
-    if query.get("consumer") in {"logic-verdict", "passive-agent-verdict"}:
-        from .model import Atom, Disjunction, VerbalRelation
+    consumer = query.get("consumer")
+    if consumer in {
+        "logic-verdict", "passive-agent-verdict", "existential-verdict",
+        "generic-verdict", "universal-verdict", "logic-disjunction-verdict", "verbal-obj-class-verdict",
+    }:
+        from .model import VerbalRelation
+        from .models.logic import DATED_LOGIC, LOGIC_LAWS
 
-        # Scope the trial store as well as direct matches. Otherwise reductio
-        # can reintroduce a fact rejected for the wrong perspective.
-        return FactStore(facts=[
-            f for f in store.facts
-            if not isinstance(f, (Atom, Disjunction, VerbalRelation))
-            # An unqualified event supplies the agent link, never a
-            # dated state. Its participant's class needs independent support.
-            or (isinstance(f, VerbalRelation) and f.provenance.temporal_perspective is None)
-            or f.provenance.temporal_perspective == TIMELESS
-            or perspectives_match(required, f.provenance.temporal_perspective, reg)
-        ])
+        period = logic_perspective(required, reg)
+
+        def compatible(fact):
+            actual = fact.provenance.temporal_perspective
+            if isinstance(fact, LOGIC_LAWS) and actual is None:
+                return True  # a generic law, without existential import
+            if isinstance(fact, VerbalRelation) and consumer == "passive-agent-verdict":
+                # The completed event links the agent. Its independently
+                # asserted occupation must still hold at the requested time.
+                return actual != "future" and not (period == "past" and actual == "present")
+            if isinstance(fact, DATED_LOGIC):
+                return actual == TIMELESS or (period is not None and actual == period)
+            return True
+
+        # The reductio trial must see the same evidence as direct lookup.
+        return FactStore(facts=[fact for fact in store.facts if compatible(fact)])
     if not measure_category:
         return store
     scoped = []

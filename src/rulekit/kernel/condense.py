@@ -412,7 +412,9 @@ def _nominal_pass(reading: Reading, reg: Registry) -> bool:
     for i in range(len(units) - 1):
         a, b = units[i], units[i + 1]
         # adjective + noun -> restricted noun ("red apple")
+        # A class operator scopes the assertion, never the noun identity.
         if (a.sense() == "adjective" and b.sense() == "noun"
+                and not reg.word_in_category(a.features.get("lemma", ""), "characteristic_modifier")
                 and not (reg.word_in_category(a.features.get("lemma", ""), "valuation_descriptor")
                          and b.features.get("currency_unit"))):
             attrs = list(b.features.get("attributes", []))

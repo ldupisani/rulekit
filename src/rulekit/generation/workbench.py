@@ -137,6 +137,7 @@ def build_review_record_from_candidate(
         )
         ask_scenario = AskScenarioReviewEvidence(
             reference_year=candidate.get("reference_year"),
+            interpretation=candidate.get("interpretation"),
             target_ask=candidate["target_ask"],
             scenario_mode=candidate["scenario_mode"],
             question=candidate["question"],
@@ -457,6 +458,7 @@ class GenerationWorkbench:
         ask_id: str | None = None,
         seed: int | None = None,
         scenario_mode: AskScenarioMode = "ask_only",
+        interpretation: str | None = None,
         reference_year: int | None = None,
         locked_bindings: dict[str, str] | None = None,
     ) -> dict[str, Any]:
@@ -467,6 +469,7 @@ class GenerationWorkbench:
                 ask_id=ask_id,
                 seed=chosen_seed,
                 scenario_mode=scenario_mode,
+                interpretation=interpretation,
                 reference_year=reference_year,
                 locked_bindings=locked_bindings or {},
             )

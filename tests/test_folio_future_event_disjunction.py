@@ -50,20 +50,20 @@ def test_emits_exact_exclusive_event_keys(logic_reg):
     ] == [("student", "visit museum", "read book", True)]
 
 
-def test_negative_branch_composes_by_disjunctive_syllogism(logic_reg):
+def test_present_denial_does_not_choose_a_future_branch(logic_reg):
     assert _verdict(
         "Students will either visit museums or read books. Rex is a student. "
         "Rex does not visit museums. Is it true that Rex reads books?",
         logic_reg,
-    ) == "yes"
+    ) == "undetermined"
 
 
-def test_positive_branch_composes_by_exclusive_elimination(logic_reg):
+def test_present_action_does_not_exclude_a_future_branch(logic_reg):
     assert _verdict(
         "Students will either visit museums or read books. Rex is a student. "
         "Rex visits museums. Is it true that Rex reads books?",
         logic_reg,
-    ) == "no"
+    ) == "undetermined"
 
 
 def test_composition_requires_class_membership(logic_reg):

@@ -719,7 +719,8 @@ def _partially_read(reg, text, expected_consumer):
 
 
 VERDICT_QUESTIONS = [
-    ("existential-verdict", "Is it true that A dog eats apples?"),
+    ("generic-verdict", "Is it true that teachers typically visit museums?"),
+    ("existential-verdict", "Is it true that some dogs eat apples?"),
     ("logic-disjunction-verdict", "Is it true that Rex is a dog or a cat?"),
     ("logic-verdict", "Is it true that Ana is a Rovers player?"),
     ("passive-agent-verdict",

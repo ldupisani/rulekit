@@ -21,7 +21,7 @@ def _matched(text: str):
 
 def test_named_witness_answers_the_indefinite_passive_query() -> None:
     result, matched = _matched(
-        "Orion is a patient navigator. Orion was praised by Lyra. "
+        "Orion was a patient navigator. Orion was praised by Lyra. "
         "Is it true that A patient navigator was praised by Lyra?"
     )
     assert matched is not None
@@ -51,7 +51,7 @@ def test_both_exact_properties_are_required() -> None:
         "Is it true that A patient navigator was praised by Lyra?"
     )
     missing_predicate, _ = _matched(
-        "Orion is a patient navigator. "
+        "Orion was a patient navigator. "
         "Is it true that A patient navigator was praised by Lyra?"
     )
     assert missing_class.answer.value == "undetermined"
@@ -62,11 +62,11 @@ def test_both_exact_properties_are_required() -> None:
 
 def test_changed_class_or_predicate_does_not_loosen() -> None:
     changed_class, _ = _matched(
-        "Orion is a patient navigator. Orion was praised by Lyra. "
+        "Orion was a patient navigator. Orion was praised by Lyra. "
         "Is it true that A patient cartographer was praised by Lyra?"
     )
     changed_predicate, _ = _matched(
-        "Orion is a patient navigator. Orion was praised by Lyra. "
+        "Orion was a patient navigator. Orion was praised by Lyra. "
         "Is it true that A patient navigator was praised by Vega?"
     )
     assert changed_class.answer.value == "undetermined"

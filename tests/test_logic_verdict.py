@@ -699,7 +699,7 @@ def test_a_universal_from_a_ground_sentence_cannot_be_instantiated(logic_reg):
 
 # ---- the a/an alternation: one ask reads both articles ----
 
-def test_both_indefinite_articles_reach_the_existential_ask(logic_reg):
+def test_both_indefinite_articles_reach_the_present_choice(logic_reg):
     # 'a'/'an' is ALLOMORPHY — one article, two surfaces chosen by the
     # following sound — so it is one alternation, not two asks.
     #
@@ -708,7 +708,7 @@ def test_both_indefinite_articles_reach_the_existential_ask(logic_reg):
     # rather than matched. Only `consume_skipped` on the literal stops the skip
     # AT the article, which is why the skip loop had to learn membership.
     from rulekit.kernel import condense, numbers, senses, tokenize
-    from rulekit.kernel.patterns import match_all
+    from rulekit.kernel.patterns import match_ask
 
     # verbs chosen from THIS fixture's pack set — 'published'/'chases' are
     # senseless here (they live in the scratch user pack), and a senseless verb
@@ -719,12 +719,8 @@ def test_both_indefinite_articles_reach_the_existential_ask(logic_reg):
         numbers.annotate_numbers(r, logic_reg)
         senses.annotate_senses(r, logic_reg)
         condense.condense(r, logic_reg)
-        hits = [
-            a.id for a in logic_reg.asks
-            if a.match.get("question")
-            and any(True for _ in match_all(r, a.match["question"], logic_reg))
-        ]
-        assert hits == ["ask/logic-existential-verbal"], text
+        hit = match_ask(r, logic_reg)
+        assert hit and hit[0].id == "ask/logic-ambiguous-verbal", text
 
 
 @pytest.mark.parametrize(

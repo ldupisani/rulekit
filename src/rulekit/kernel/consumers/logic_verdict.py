@@ -1,7 +1,6 @@
 """`logic-verdict` — The FOLIO embedded-declarative verdict, from phrase-keyed atoms.
 
-Moved out of `answer.py` UNCHANGED. The only edits are `query`/`reg`/`store`/
-`question`/`log`/`_match`/`ask` becoming `ctx.` lookups.
+Scoped verbal evidence carries its aspect and recurrence through proof and reductio.
 
 ⚠ TIME-SCOPED: this consumer lived BELOW the temporal origo, so it has
 always received the time-FILTERED store. It registers `time_scoped=True`
@@ -11,12 +10,14 @@ answer from unfiltered facts.
 
 from __future__ import annotations
 
+from ..models.core import VerbalPredicate
+from ..models.logic import predicate_fields, predicate_key, predicate_supports, predicate_text
 from . import ConsumerContext, consumer
 
 
 @consumer("logic-verdict", time_scoped=True)
 def logic_verdict(ctx: ConsumerContext):
-    from ..answer import Answer
+    from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
 
     # The FOLIO-style embedded-declarative verdict: "Is it true that
     # <subject> <predicate phrase>?" — answered ONLY from phrase-keyed
@@ -44,27 +45,40 @@ def logic_verdict(ctx: ConsumerContext):
             f"question states {unread!r} but the logic query never read it",
         )
     entity = ctx.query["entity"]
-    pred = ctx.query["pred"]
+    pred = predicate_key(ctx.query)
     pol = ctx.query.get("polarity", "true") == "true"
     # Phase 0 (composition-design.md): a definite-DESCRIPTION question
     # ('…the football club?') is never satisfied by an indefinite
     # premise ('…a football club') — the shared flat key hides the
     # article, so the bit rides on the atom and the ask field
-    from ..patterns import field_definite_common
+    from ..patterns import definite_tails, field_definite_common
 
     q_defcom = field_definite_common(ctx.ask, "pred", ctx.match, ctx.question, ctx.reg)
+    requested = {
+        tail for span in ctx.match.slots.values() if isinstance(span, tuple)
+        for tail in definite_tails(span, ctx.question, ctx.reg)
+    } if q_defcom else set()
     for f in ctx.store.by_kind(Atom):
-        if q_defcom and f.indef_obj:
+        if q_defcom and f.indef_obj and not (requested and requested.issubset(f.definite_tails or ())):
             continue
-        if f.entity == entity and f.pred == pred:
+        if f.entity == entity and predicate_supports(f.pred, pred, f.polarity):
             # open-world, polarity-aware: a stored negative answers 'no'
             # to the positive question and 'yes' to the negated one; the
             # ABSENCE of a fact is never falsity — that is 'undetermined'
+            proof = None
+            if "aspect" in ctx.query:
+                query = SemanticNode("Atom", (("entity", entity), *predicate_fields(pred), ("polarity", pol)))
+                verdict = "yes" if f.polarity == pol else "no"
+                proof = AnswerProof(query, (ProofStep(
+                    "verbal-evidence", SemanticNode("Verdict", (("value", verdict),)),
+                    (f,), "the named participant and scoped activity match",
+                ),))
             return Answer(
                 "verdict",
                 "yes" if f.polarity == pol else "no",
-                f"logic atom {f.entity!r} {f.pred!r} "
+                f"logic atom {f.entity!r} {predicate_text(f.pred)} "
                 f"({'+' if f.polarity else '-'}) via {f.provenance.source}",
+                proof,
             )
     # Phase 0 composes with the reductio: a definite-DESCRIPTION question
     # refuses indefinite premises in the loop above, but a hypothesis
@@ -94,17 +108,17 @@ def logic_verdict(ctx: ConsumerContext):
     if refutes_true and not refutes_false:
         return Answer(
             "verdict", "no" if pol else "yes",
-            f"reductio: assuming {entity!r} {pred!r} (+) contradicts the premises",
+            f"reductio: assuming {entity!r} {predicate_text(pred)} (+) contradicts the premises",
         )
     if refutes_false and not refutes_true:
         return Answer(
             "verdict", "yes" if pol else "no",
-            f"reductio: assuming {entity!r} {pred!r} (-) contradicts the premises",
+            f"reductio: assuming {entity!r} {predicate_text(pred)} (-) contradicts the premises",
         )
     return Answer("verdict", "undetermined", "no logic fact decides it")
 
 
-def _hypothesis_refuted(ctx: ConsumerContext, entity: str, pred: str,
+def _hypothesis_refuted(ctx: ConsumerContext, entity: str, pred: str | VerbalPredicate,
                         polarity: bool) -> bool:
     """Admit atom(entity, pred, polarity) into a copy of the store,
     re-saturate, and report whether the closure quarantined anything.
@@ -115,9 +129,9 @@ def _hypothesis_refuted(ctx: ConsumerContext, entity: str, pred: str,
     from ..model import Atom, Provenance
     from ..saturate import saturate
 
-    from ..temporal import normalize_perspective
+    from ..temporal import logic_perspective
 
-    period = normalize_perspective(ctx.query.get("evidence_temporal_perspective"), ctx.reg)
+    period = logic_perspective(ctx.query.get("evidence_temporal_perspective"), ctx.reg)
     trial = FactStore()
     for f in ctx.store.facts:
         trial.admit(f)

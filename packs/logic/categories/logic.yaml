@@ -6,6 +6,37 @@ format: rulekit/categories@1
 # here license the both-conjuncts split; 'or' must never join ('either...or'
 # is Stage 3's case-analysis machinery, and FOLIO's golds read it as XOR).
 categories:
+    characteristic_adverb:
+        parent: adverb
+        notes: Describes a class tendency when the construction supplies a class subject.
+    characteristic_modifier: {parent: adjective}
+    tendency_verb: {parent: verb}
+    ambiguous_frequency:
+        parent: practice_frequency
+        notes: Scope may be over a class or the occasions of an individual.
+    former_habit_auxiliary:
+        parent: verb
+        surface_only: true
+        notes: Marks a former practice only when followed by an infinitive.
+    individual_frequency:
+        parent: practice_frequency
+        notes: Frequency markers that only qualify an activity in these questions.
+    practice_frequency:
+        parent: adverb
+        notes: Qualitative frequency of an asserted activity. No numeric threshold is implied.
+    practice_period:
+        parent: noun
+        includes: [named_weekday]
+    repeated_weekday:
+        parent: noun
+        surface_only: true
+        notes: Plural weekday after a recurrence preposition. A single named day is a different time anchor.
+    invariant_past_verb:
+        parent: verb
+        surface_only: true
+        notes: The simple past shares the base spelling. A singular third-person subject disambiguates the finite assertion.
+    singular_clause_subject_pronoun:
+        parent: clause_subject_personal_pronoun
     conjunctive_marker:
         parent: conjunction
     # Stage 3: names the disjunction word so copular pred spans can REFUSE
@@ -100,6 +131,16 @@ categories:
     logic_singular_event_verb:
         parent: verb
 members:
+    characteristic_adverb: [typically, generally]
+    characteristic_modifier: [typical]
+    tendency_verb: [tend, tends, tended]
+    ambiguous_frequency: [usually, normally]
+    former_habit_auxiliary: [used]
+    individual_frequency: [always, frequently, habitually, often, rarely, regularly]
+    practice_period: [day, week, month, year]
+    repeated_weekday: [mondays, tuesdays, wednesdays, thursdays, fridays, saturdays, sundays]
+    invariant_past_verb: [beat, cut, hit, put, read, split, spread]
+    singular_clause_subject_pronoun: [he, it, she]
     conjunctive_marker: [and]
     disjunctive_marker: [or]
     either_marker: [either]

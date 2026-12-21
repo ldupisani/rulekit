@@ -276,6 +276,20 @@ def build_provenance_dag(
     proof_steps = (proof or {}).get("steps") or []
     gate_outputs: list[str] = []
 
+    scope = (trace_payload.get("semantic") or {}).get("interpretation")
+    query_input = question_node_id
+    if scope and scope.get("selected") and question_node_id is not None:
+        query_input = "confirmed_interpretation"
+        add_node({
+            "id": query_input,
+            "layer": 2,
+            "kind": "query",
+            "label": "Confirmed reading",
+            "sub": scope["selected"],
+            "detail": scope["label"],
+        })
+        add_edge(question_node_id, query_input, "confirmed", "query")
+
     if proof_steps:
         prev_step_id: str | None = None
         for idx, step in enumerate(proof_steps):
@@ -299,8 +313,8 @@ def build_provenance_dag(
                 add_edge(prev_step_id, sid, "then", "proof")
             prev_step_id = sid
         if prev_step_id is not None:
-            if question_node_id is not None:
-                add_edge(question_node_id, proof_steps[0]["id"], "query", "query")
+            if query_input is not None:
+                add_edge(query_input, proof_steps[0]["id"], "query", "query")
             gate_outputs.append(prev_step_id)
 
     # Decline / Veto / Collision / Gap / Clarification gates
@@ -386,8 +400,8 @@ def build_provenance_dag(
             "detail": answer.get("reason") or f"Consumer {consumer_name}",
             "source_ref": ask_payload.get("source_ref") if ask_payload else None,
         })
-        if question_node_id is not None:
-            add_edge(question_node_id, "gate_consumer", "ask", "query")
+        if query_input is not None:
+            add_edge(query_input, "gate_consumer", "ask", "query")
         # Connect leaf facts (derived facts + observed facts not superseded into a derived fact)
         consumed_as_input = {e["from"] for e in edges if e["kind"] == "derive"}
         leaf_facts = [

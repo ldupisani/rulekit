@@ -264,7 +264,7 @@ def _class_refinement_synth(
     candidates.extend(
         (fact, fact.pred)
         for fact in store.by_kind(Atom)
-        if fact.polarity
+        if fact.polarity and isinstance(fact.pred, str)
     )
     candidates.extend(
         (fact, fact.cls)

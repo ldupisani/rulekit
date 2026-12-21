@@ -1282,9 +1282,13 @@ def _matching_adposition_roles(
 
     if obj.sense() not in {"noun", "name"}:
         return []
-    return list(reg.matching_adposition_roles(
+    roles = reg.matching_adposition_roles(
         marker, _lemma(obj), verb.features.get("fold", ""),
-        name_object=obj.sense() == "name"))
+        name_object=obj.sense() == "name")
+    # Recurrent weekdays cannot locate an event at a single calendar point.
+    if obj.features.get("number") == "plural" and reg.word_in_category(_lemma(obj), "named_weekday"):
+        return [role for role in roles if role != "temporal-point"]
+    return list(roles)
 
 
 

@@ -81,6 +81,7 @@ def test_indefinite_subject_pauses_with_two_normalized_readings() -> None:
             "cls": "otter",
             "pred": "have badge",
             "polarity": True,
+            "evidence_temporal_perspective": "present",
         }
         for option in clarification.options
     )

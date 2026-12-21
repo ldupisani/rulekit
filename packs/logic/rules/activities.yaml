@@ -1,0 +1,1256 @@
+format: rulekit/rules@1
+# Each construction shares its head, complement and scope guards across
+# questions and premises. The finite head anchors time. Calendar restrictions
+# qualify the activity, never the class. Keep the complete complement.
+rules:
+  - id: logic/activity-frequency
+    phase: read
+    match:
+      sentence:
+        - &actor {slot: subj, type: proper_name, at_start: true, blocks_skipped: named_subject_article, generation_names: person}
+        - &frequency {slot: freq, cat: practice_frequency, generation_forms: [regularly, often, usually]}
+        - &finite {slot: v, type: nonstate_verb, single_word: true, singular_finite: true, simple_tense: either, generation_forms: [visits, inspects]}
+        - &object {slot: p, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, negation, conjunction, quantifier, disjunctive_marker, agent_marker, verb, future_modal, capacity_modal, practice_frequency, repeated_weekday], span_blocks_counted: true, generation_phrase: {parts: [{cat: noun, number: plural, forms: [museum, park]}]}}
+    emits:
+      - {fact: atom, entity: "{subj}", pred: "{v} {p}", aspect: habitual, frequency: "{freq}", polarity: true, temporal_perspective: "{v.surface}"}
+
+  - id: logic/activity-frequency-final
+    phase: read
+    match:
+      sentence:
+        - *actor
+        - *finite
+        - *object
+        - *frequency
+        - &stop {lit: ".", consume_skipped: true}
+    emits:
+      - {fact: atom, entity: "{subj}", pred: "{v} {p}", aspect: habitual, frequency: "{freq}", polarity: true, temporal_perspective: "{v.surface}"}
+
+  - id: logic/activity-recurring
+    phase: read
+    match:
+      sentence:
+        - *actor
+        - *finite
+        - *object
+        - &every {lit: every}
+        - &period {slot: period, cat: practice_period, number: singular, uncounted: true, generation_forms: [day, week, month]}
+        - *stop
+    emits:
+      - {fact: atom, entity: "{subj}", pred: "{v} {p}", aspect: habitual, recurrence: "every {period}", polarity: true, temporal_perspective: "{v.surface}"}
+
+  - id: logic/activity-weekday
+    phase: read
+    match:
+      sentence:
+        - *actor
+        - *finite
+        - *object
+        - &on {lit: on, consume_skipped: true}
+        - &weekday {slot: period, cat: named_weekday, number: plural, uncounted: true}
+        - *stop
+    emits:
+      - {fact: atom, entity: "{subj}", pred: "{v} {p}", aspect: habitual, recurrence: "on {period}", polarity: true, temporal_perspective: "{v.surface}"}
+
+  - id: logic/activity-frequency-weekday
+    phase: read
+    match:
+      sentence: [*actor, *frequency, *finite, *object, *on, *weekday, *stop]
+    emits:
+      - {fact: atom, entity: "{subj}", pred: "{v} {p}", aspect: habitual, frequency: "{freq}", recurrence: "on {period}", polarity: true, temporal_perspective: "{v.surface}"}
+
+  - id: logic/activity-never
+    phase: read
+    match:
+      sentence:
+        - *actor
+        - &never {lit: never, slot: negative, capture_role: negator}
+        - *finite
+        - *object
+    bindings: {negative: {negates: v}}
+    emits:
+      - {fact: atom, entity: "{subj}", pred: "{v} {p}", aspect: habitual, frequency: none, polarity: false, temporal_perspective: "{v.surface}"}
+
+  - id: logic/activity-not-frequency
+    phase: read
+    match:
+      sentence:
+        - *actor
+        - &does {lit: does}
+        - &denial {lit: not, slot: negative, capture_role: negator}
+        - *frequency
+        - &base {slot: v, type: nonstate_verb, single_word: true, bare_form: true, generation_forms: [visit, inspect]}
+        - *object
+    bindings: {negative: {negates: v}}
+    emits:
+      - {fact: atom, entity: "{subj}", pred: "{v} {p}", aspect: habitual, frequency: "{freq}", polarity: false, temporal_perspective: present}
+
+  - id: logic/activity-past-denial
+    phase: read
+    match:
+      sentence: [*actor, &did {lit: did}, *denial, *base, *object]
+    bindings: {negative: {negates: v}}
+    emits:
+      - {fact: atom, entity: "{subj}", pred: "{v} {p}", polarity: false, temporal_perspective: past}
+
+  - id: logic/activity-former
+    phase: read
+    match:
+      sentence:
+        - *actor
+        - &used {lit: used}
+        - &to {lit: to, consume_skipped: true}
+        - *base
+        - *object
+    emits:
+      - {fact: atom, entity: "{subj}", pred: "{v} {p}", aspect: habitual, polarity: true, temporal_perspective: past}
+
+  - id: logic/activity-progressive
+    phase: read
+    match:
+      sentence:
+        - *actor
+        - &is {lit: is}
+        - &ongoing {slot: v, type: nonstate_verb, blocks_skipped: named_subject_article, single_word: true, present_participle: true, generation_forms: [visiting, inspecting]}
+        - *object
+    emits:
+      - {fact: atom, entity: "{subj}", pred: "{v} {p}", aspect: progressive, polarity: true, temporal_perspective: present}
+
+  - id: logic/activity-progressive-negative
+    phase: read
+    match:
+      sentence: [*actor, *is, *denial, *ongoing, *object]
+    bindings: {negative: {negates: v}}
+    emits:
+      - {fact: atom, entity: "{subj}", pred: "{v} {p}", aspect: progressive, polarity: false, temporal_perspective: present}
+
+  - id: logic/activity-past-progressive
+    phase: read
+    match:
+      sentence:
+        - *actor
+        - &was {lit: was}
+        - *ongoing
+        - *object
+    emits:
+      - {fact: atom, entity: "{subj}", pred: "{v} {p}", aspect: progressive, polarity: true, temporal_perspective: past}
+
+  - id: logic/activity-some-frequency
+    phase: read
+    match:
+      sentence:
+        - &someStart {lit: 'some', at_start: true}
+        - &pluralClass {slot: cls, span: true, span_head_number: plural, span_blocks_counted: true, blocks_skipped: named_subject_article, span_blocks: [characteristic_adverb, characteristic_modifier, negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, practice_frequency], generation_phrase: {parts: [{forms: [teachers, doctors, artists]}]}}
+        - *frequency
+        - &plural {slot: v, type: nonstate_verb, single_word: true, bare_form: true, simple_tense: present, generation_forms: [visit, inspect]}
+        - *object
+    emits:
+      - {fact: existential, cls: "{cls.singular}", pred: "{v} {p}", aspect: habitual, frequency: "{freq}", polarity: true, temporal_perspective: present}
+
+  - id: logic/activity-some-recurring
+    phase: read
+    match:
+      sentence: [*someStart, *pluralClass, *plural, *object, *every, *period, *stop]
+    emits:
+      - {fact: existential, cls: "{cls.singular}", pred: "{v} {p}", aspect: habitual, recurrence: "every {period}", polarity: true, temporal_perspective: present}
+
+  - id: logic/activity-some-weekday
+    phase: read
+    match:
+      sentence: [*someStart, *pluralClass, *plural, *object, *on, *weekday, *stop]
+    emits:
+      - {fact: existential, cls: "{cls.singular}", pred: "{v} {p}", aspect: habitual, recurrence: "on {period}", polarity: true, temporal_perspective: present}
+
+  - id: logic/activity-some-frequency-weekday
+    phase: read
+    match:
+      sentence: [*someStart, *pluralClass, *frequency, *plural, *object, *on, *weekday, *stop]
+    emits:
+      - {fact: existential, cls: "{cls.singular}", pred: "{v} {p}", aspect: habitual, frequency: "{freq}", recurrence: "on {period}", polarity: true, temporal_perspective: present}
+
+  - id: logic/activity-every-frequency
+    phase: read
+    match:
+      sentence:
+        - &everyStart {lit: 'every', at_start: true}
+        - &singularClass {slot: cls, span: true, span_head_number: singular, span_blocks_counted: true, blocks_skipped: named_subject_article, span_blocks: [characteristic_adverb, characteristic_modifier, negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, practice_frequency], generation_phrase: {parts: [{forms: [teacher, doctor, artist]}]}}
+        - *frequency
+        - &present {slot: v, type: nonstate_verb, single_word: true, singular_finite: true, simple_tense: present, generation_forms: [visits, inspects]}
+        - *object
+    emits:
+      - {fact: quantified, cls: "{cls}", pred: "{v} {p}", aspect: habitual, frequency: "{freq}", polarity: true, temporal_perspective: present}
+
+  - id: logic/activity-every-recurring
+    phase: read
+    match:
+      sentence: [*everyStart, *singularClass, *present, *object, *every, *period, *stop]
+    emits:
+      - {fact: quantified, cls: "{cls}", pred: "{v} {p}", aspect: habitual, recurrence: "every {period}", polarity: true, temporal_perspective: present}
+
+  - id: logic/activity-every-weekday
+    phase: read
+    match:
+      sentence: [*everyStart, *singularClass, *present, *object, *on, *weekday, *stop]
+    emits:
+      - {fact: quantified, cls: "{cls}", pred: "{v} {p}", aspect: habitual, recurrence: "on {period}", polarity: true, temporal_perspective: present}
+
+  - id: logic/activity-every-frequency-weekday
+    phase: read
+    match:
+      sentence: [*everyStart, *singularClass, *frequency, *present, *object, *on, *weekday, *stop]
+    emits:
+      - {fact: quantified, cls: "{cls}", pred: "{v} {p}", aspect: habitual, frequency: "{freq}", recurrence: "on {period}", polarity: true, temporal_perspective: present}
+
+  - id: logic/activity-all-frequency
+    phase: read
+    match:
+      sentence:
+        - &allStart {lit: 'all', at_start: true}
+        - *pluralClass
+        - *frequency
+        - *plural
+        - *object
+    emits:
+      - {fact: quantified, cls: "{cls.singular}", pred: "{v} {p}", aspect: habitual, frequency: "{freq}", polarity: true, temporal_perspective: present}
+
+  - id: logic/activity-all-recurring
+    phase: read
+    match:
+      sentence: [*allStart, *pluralClass, *plural, *object, *every, *period, *stop]
+    emits:
+      - {fact: quantified, cls: "{cls.singular}", pred: "{v} {p}", aspect: habitual, recurrence: "every {period}", polarity: true, temporal_perspective: present}
+
+  - id: logic/activity-all-weekday
+    phase: read
+    match:
+      sentence: [*allStart, *pluralClass, *plural, *object, *on, *weekday, *stop]
+    emits:
+      - {fact: quantified, cls: "{cls.singular}", pred: "{v} {p}", aspect: habitual, recurrence: "on {period}", polarity: true, temporal_perspective: present}
+
+  - id: logic/activity-all-frequency-weekday
+    phase: read
+    match:
+      sentence: [*allStart, *pluralClass, *frequency, *plural, *object, *on, *weekday, *stop]
+    emits:
+      - {fact: quantified, cls: "{cls.singular}", pred: "{v} {p}", aspect: habitual, frequency: "{freq}", recurrence: "on {period}", polarity: true, temporal_perspective: present}
+
+  - id: logic/activity-no-frequency
+    phase: read
+    match:
+      sentence:
+        - &noStart {lit: 'no', at_start: true}
+        - *pluralClass
+        - *frequency
+        - *plural
+        - *object
+    emits:
+      - {fact: quantified, cls: "{cls.singular}", pred: "{v} {p}", aspect: habitual, frequency: "{freq}", polarity: false, temporal_perspective: present}
+
+  - id: logic/activity-no-recurring
+    phase: read
+    match:
+      sentence: [*noStart, *pluralClass, *plural, *object, *every, *period, *stop]
+    emits:
+      - {fact: quantified, cls: "{cls.singular}", pred: "{v} {p}", aspect: habitual, recurrence: "every {period}", polarity: false, temporal_perspective: present}
+
+  - id: logic/activity-no-weekday
+    phase: read
+    match:
+      sentence: [*noStart, *pluralClass, *plural, *object, *on, *weekday, *stop]
+    emits:
+      - {fact: quantified, cls: "{cls.singular}", pred: "{v} {p}", aspect: habitual, recurrence: "on {period}", polarity: false, temporal_perspective: present}
+
+  - id: logic/activity-no-frequency-weekday
+    phase: read
+    match:
+      sentence: [*noStart, *pluralClass, *frequency, *plural, *object, *on, *weekday, *stop]
+    emits:
+      - {fact: quantified, cls: "{cls.singular}", pred: "{v} {p}", aspect: habitual, frequency: "{freq}", recurrence: "on {period}", polarity: false, temporal_perspective: present}
+
+  - id: logic/activity-some-past
+    phase: read
+    match:
+      sentence:
+        - *someStart
+        - &pastClass {slot: cls, span: true, span_blocks_counted: true, blocks_skipped: named_subject_article, span_blocks: [characteristic_adverb, characteristic_modifier, negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, practice_frequency], generation_phrase: {parts: [{forms: [teachers, doctors, artists]}]}}
+        - &pastPlural {slot: v, type: nonstate_verb, single_word: true, simple_tense: past, generation_forms: [visited, inspected]}
+        - *object
+    emits:
+      - {fact: existential, cls: "{cls}", pred: "{v} {p}", polarity: true, temporal_perspective: past}
+
+  - id: logic/activity-no-past
+    phase: read
+    match:
+      sentence: [*noStart, *pastClass, *pastPlural, *object]
+    emits:
+      - {fact: quantified, cls: "{cls}", pred: "{v} {p}", polarity: false, temporal_perspective: past}
+
+  - id: logic/activity-some-singular
+    phase: read
+    match:
+      sentence: [*someStart, *singularClass, *present, *object]
+    emits:
+      - {fact: existential, cls: "{cls}", pred: "{v} {p}", polarity: true, temporal_perspective: present}
+
+  - id: logic/activity-no-singular
+    phase: read
+    match:
+      sentence: [*noStart, *singularClass, *present, *object]
+    emits:
+      - {fact: quantified, cls: "{cls}", pred: "{v} {p}", polarity: false, temporal_perspective: present}
+
+asks:
+  - id: ask/logic-activity-frequency
+    match:
+      question:
+        - &wrapper {lit: is, at_start: true, slot: wrapper, capture_role: verb}
+        - &expletive {lit: it, slot: expletive, capture_role: pronoun}
+        - &truth {lit: 'true'}
+        - &that {lit: that}
+        - &named {slot: subj, type: proper_name, blocks_skipped: named_subject_article, generation_names: person}
+        - *frequency
+        - *finite
+        - *object
+    satisfies: &impersonal {wrapper: [subject], expletive: [refers]}
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-frequency, bindings: {subj: subj, v: v, p: p, freq: freq}}]
+    resolves:
+      consumer: logic-verdict
+      evidence_temporal_perspective: "{v.surface}"
+      entity: "{subj}"
+      pred: "{v} {p}"
+      aspect: habitual
+      frequency: "{freq}"
+      polarity: "true"
+
+  - id: ask/logic-activity-frequency-final
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *named, *finite, *object, *frequency]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-frequency-final, bindings: {subj: subj, v: v, p: p, freq: freq}}]
+    resolves:
+      consumer: logic-verdict
+      evidence_temporal_perspective: "{v.surface}"
+      entity: "{subj}"
+      pred: "{v} {p}"
+      aspect: habitual
+      frequency: "{freq}"
+      polarity: "true"
+
+  - id: ask/logic-activity-recurring
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *named, *finite, *object, *every, *period]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-recurring, bindings: {subj: subj, v: v, p: p, period: period}}]
+    resolves:
+      consumer: logic-verdict
+      evidence_temporal_perspective: "{v.surface}"
+      entity: "{subj}"
+      pred: "{v} {p}"
+      aspect: habitual
+      recurrence: "every {period}"
+      polarity: "true"
+
+  - id: ask/logic-activity-weekday
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *named, *finite, *object, *on, *weekday]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-weekday, bindings: {subj: subj, v: v, p: p, period: period}}]
+    resolves:
+      consumer: logic-verdict
+      evidence_temporal_perspective: "{v.surface}"
+      entity: "{subj}"
+      pred: "{v} {p}"
+      aspect: habitual
+      recurrence: "on {period}"
+      polarity: "true"
+
+  - id: ask/logic-activity-frequency-weekday
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *named, *frequency, *finite, *object, *on, *weekday]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-frequency-weekday, bindings: {subj: subj, v: v, p: p, freq: freq, period: period}}]
+    resolves:
+      consumer: logic-verdict
+      evidence_temporal_perspective: "{v.surface}"
+      entity: "{subj}"
+      pred: "{v} {p}"
+      aspect: habitual
+      frequency: "{freq}"
+      recurrence: "on {period}"
+      polarity: "true"
+
+  - id: ask/logic-activity-never
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *named, *never, *finite, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-never, bindings: {subj: subj, v: v, p: p}}]
+    resolves:
+      consumer: logic-verdict
+      evidence_temporal_perspective: "{v.surface}"
+      entity: "{subj}"
+      pred: "{v} {p}"
+      aspect: habitual
+      frequency: none
+      polarity: "false"
+
+  - id: ask/logic-activity-not-frequency
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *named, *does, *denial, *frequency, *base, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-not-frequency, bindings: {subj: subj, v: v, p: p, freq: freq}}]
+    resolves:
+      consumer: logic-verdict
+      evidence_temporal_perspective: present
+      entity: "{subj}"
+      pred: "{v} {p}"
+      aspect: habitual
+      frequency: "{freq}"
+      polarity: "false"
+
+  - id: ask/logic-activity-past-denial
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *named, *did, *denial, *base, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-past-denial, bindings: {subj: subj, v: v, p: p}}]
+    resolves:
+      consumer: logic-verdict
+      evidence_temporal_perspective: past
+      entity: "{subj}"
+      pred: "{v} {p}"
+      aspect: simple
+      polarity: "false"
+
+  - id: ask/logic-activity-former
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *named, *used, *to, *base, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-former, bindings: {subj: subj, v: v, p: p}}]
+    resolves:
+      consumer: logic-verdict
+      evidence_temporal_perspective: past
+      entity: "{subj}"
+      pred: "{v} {p}"
+      aspect: habitual
+      polarity: "true"
+
+  - id: ask/logic-activity-progressive
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *named, *is, *ongoing, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-progressive, bindings: {subj: subj, v: v, p: p}}]
+    resolves:
+      consumer: logic-verdict
+      evidence_temporal_perspective: present
+      entity: "{subj}"
+      pred: "{v} {p}"
+      aspect: progressive
+      polarity: "true"
+
+  - id: ask/logic-activity-progressive-negative
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *named, *is, *denial, *ongoing, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-progressive-negative, bindings: {subj: subj, v: v, p: p}}]
+    resolves:
+      consumer: logic-verdict
+      evidence_temporal_perspective: present
+      entity: "{subj}"
+      pred: "{v} {p}"
+      aspect: progressive
+      polarity: "false"
+
+  - id: ask/logic-activity-past-progressive
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *named, *was, *ongoing, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-past-progressive, bindings: {subj: subj, v: v, p: p}}]
+    resolves:
+      consumer: logic-verdict
+      evidence_temporal_perspective: past
+      entity: "{subj}"
+      pred: "{v} {p}"
+      aspect: progressive
+      polarity: "true"
+
+  - id: ask/logic-activity-some-frequency
+    match:
+      question:
+        - *wrapper
+        - *expletive
+        - *truth
+        - *that
+        - &someAsk {lit: 'some'}
+        - *pluralClass
+        - *frequency
+        - *plural
+        - *object
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-some-frequency, bindings: {cls: cls, v: v, p: p, freq: freq}}]
+    resolves:
+      consumer: existential-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls.singular}"
+      pred: "{v} {p}"
+      aspect: habitual
+      frequency: "{freq}"
+      polarity: "true"
+
+  - id: ask/logic-activity-some-recurring
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *someAsk, *pluralClass, *plural, *object, *every, *period]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-some-recurring, bindings: {cls: cls, v: v, p: p, period: period}}]
+    resolves:
+      consumer: existential-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls.singular}"
+      pred: "{v} {p}"
+      aspect: habitual
+      recurrence: "every {period}"
+      polarity: "true"
+
+  - id: ask/logic-activity-some-weekday
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *someAsk, *pluralClass, *plural, *object, *on, *weekday]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-some-weekday, bindings: {cls: cls, v: v, p: p, period: period}}]
+    resolves:
+      consumer: existential-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls.singular}"
+      pred: "{v} {p}"
+      aspect: habitual
+      recurrence: "on {period}"
+      polarity: "true"
+
+  - id: ask/logic-activity-some-frequency-weekday
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *someAsk, *pluralClass, *frequency, *plural, *object, *on, *weekday]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-some-frequency-weekday, bindings: {cls: cls, v: v, p: p, freq: freq, period: period}}]
+    resolves:
+      consumer: existential-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls.singular}"
+      pred: "{v} {p}"
+      aspect: habitual
+      frequency: "{freq}"
+      recurrence: "on {period}"
+      polarity: "true"
+
+  - id: ask/logic-activity-every-frequency
+    match:
+      question:
+        - *wrapper
+        - *expletive
+        - *truth
+        - *that
+        - &everyAsk {lit: 'every'}
+        - *singularClass
+        - *frequency
+        - *present
+        - *object
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-every-frequency, bindings: {cls: cls, v: v, p: p, freq: freq}}]
+    resolves:
+      consumer: universal-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls}"
+      pred: "{v} {p}"
+      aspect: habitual
+      frequency: "{freq}"
+      polarity: "true"
+
+  - id: ask/logic-activity-every-recurring
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *everyAsk, *singularClass, *present, *object, *every, *period]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-every-recurring, bindings: {cls: cls, v: v, p: p, period: period}}]
+    resolves:
+      consumer: universal-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls}"
+      pred: "{v} {p}"
+      aspect: habitual
+      recurrence: "every {period}"
+      polarity: "true"
+
+  - id: ask/logic-activity-every-weekday
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *everyAsk, *singularClass, *present, *object, *on, *weekday]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-every-weekday, bindings: {cls: cls, v: v, p: p, period: period}}]
+    resolves:
+      consumer: universal-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls}"
+      pred: "{v} {p}"
+      aspect: habitual
+      recurrence: "on {period}"
+      polarity: "true"
+
+  - id: ask/logic-activity-every-frequency-weekday
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *everyAsk, *singularClass, *frequency, *present, *object, *on, *weekday]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-every-frequency-weekday, bindings: {cls: cls, v: v, p: p, freq: freq, period: period}}]
+    resolves:
+      consumer: universal-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls}"
+      pred: "{v} {p}"
+      aspect: habitual
+      frequency: "{freq}"
+      recurrence: "on {period}"
+      polarity: "true"
+
+  - id: ask/logic-activity-all-frequency
+    match:
+      question:
+        - *wrapper
+        - *expletive
+        - *truth
+        - *that
+        - &allAsk {lit: 'all'}
+        - *pluralClass
+        - *frequency
+        - *plural
+        - *object
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-all-frequency, bindings: {cls: cls, v: v, p: p, freq: freq}}]
+    resolves:
+      consumer: universal-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls.singular}"
+      pred: "{v} {p}"
+      aspect: habitual
+      frequency: "{freq}"
+      polarity: "true"
+
+  - id: ask/logic-activity-all-recurring
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *allAsk, *pluralClass, *plural, *object, *every, *period]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-all-recurring, bindings: {cls: cls, v: v, p: p, period: period}}]
+    resolves:
+      consumer: universal-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls.singular}"
+      pred: "{v} {p}"
+      aspect: habitual
+      recurrence: "every {period}"
+      polarity: "true"
+
+  - id: ask/logic-activity-all-weekday
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *allAsk, *pluralClass, *plural, *object, *on, *weekday]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-all-weekday, bindings: {cls: cls, v: v, p: p, period: period}}]
+    resolves:
+      consumer: universal-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls.singular}"
+      pred: "{v} {p}"
+      aspect: habitual
+      recurrence: "on {period}"
+      polarity: "true"
+
+  - id: ask/logic-activity-all-frequency-weekday
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *allAsk, *pluralClass, *frequency, *plural, *object, *on, *weekday]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-all-frequency-weekday, bindings: {cls: cls, v: v, p: p, freq: freq, period: period}}]
+    resolves:
+      consumer: universal-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls.singular}"
+      pred: "{v} {p}"
+      aspect: habitual
+      frequency: "{freq}"
+      recurrence: "on {period}"
+      polarity: "true"
+
+  - id: ask/logic-activity-no-frequency
+    match:
+      question:
+        - *wrapper
+        - *expletive
+        - *truth
+        - *that
+        - &noAsk {lit: 'no'}
+        - *pluralClass
+        - *frequency
+        - *plural
+        - *object
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-no-frequency, bindings: {cls: cls, v: v, p: p, freq: freq}}]
+    resolves:
+      consumer: universal-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls.singular}"
+      pred: "{v} {p}"
+      aspect: habitual
+      frequency: "{freq}"
+      polarity: "false"
+
+  - id: ask/logic-activity-no-recurring
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *noAsk, *pluralClass, *plural, *object, *every, *period]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-no-recurring, bindings: {cls: cls, v: v, p: p, period: period}}]
+    resolves:
+      consumer: universal-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls.singular}"
+      pred: "{v} {p}"
+      aspect: habitual
+      recurrence: "every {period}"
+      polarity: "false"
+
+  - id: ask/logic-activity-no-weekday
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *noAsk, *pluralClass, *plural, *object, *on, *weekday]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-no-weekday, bindings: {cls: cls, v: v, p: p, period: period}}]
+    resolves:
+      consumer: universal-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls.singular}"
+      pred: "{v} {p}"
+      aspect: habitual
+      recurrence: "on {period}"
+      polarity: "false"
+
+  - id: ask/logic-activity-no-frequency-weekday
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *noAsk, *pluralClass, *frequency, *plural, *object, *on, *weekday]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-no-frequency-weekday, bindings: {cls: cls, v: v, p: p, freq: freq, period: period}}]
+    resolves:
+      consumer: universal-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls.singular}"
+      pred: "{v} {p}"
+      aspect: habitual
+      frequency: "{freq}"
+      recurrence: "on {period}"
+      polarity: "false"
+
+  - id: ask/logic-activity-some-past
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *someAsk, *pastClass, *pastPlural, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-some-past, bindings: {cls: cls, v: v, p: p}}]
+    resolves:
+      consumer: existential-verdict
+      evidence_temporal_perspective: past
+      cls: "{cls}"
+      pred: "{v} {p}"
+      polarity: "true"
+
+  - id: ask/logic-activity-no-past
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *noAsk, *pastClass, *pastPlural, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-no-past, bindings: {cls: cls, v: v, p: p}}]
+    resolves:
+      consumer: universal-verdict
+      evidence_temporal_perspective: past
+      cls: "{cls}"
+      pred: "{v} {p}"
+      polarity: "false"
+
+  - id: ask/logic-activity-some-singular
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *someAsk, *singularClass, *present, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-some-singular, bindings: {cls: cls, v: v, p: p}}]
+    resolves:
+      consumer: existential-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls}"
+      pred: "{v} {p}"
+      polarity: "true"
+
+  - id: ask/logic-activity-no-singular
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *noAsk, *singularClass, *present, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/activity-no-singular, bindings: {cls: cls, v: v, p: p}}]
+    resolves:
+      consumer: universal-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls}"
+      pred: "{v} {p}"
+      polarity: "false"
+
+  - id: ask/logic-activity-every
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *everyAsk, *singularClass, *present, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/universal-verbal-every, bindings: {cls: cls, v: v, p: p}}]
+    resolves:
+      consumer: universal-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls}"
+      pred: "{v} {p}"
+      polarity: "true"
+
+  - id: ask/logic-activity-all
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *allAsk, *pluralClass, *plural, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/universal-verbal-all, bindings: {cls: cls, v: v, p: p}}]
+    resolves:
+      consumer: universal-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls.singular}"
+      pred: "{v} {p}"
+      polarity: "true"
+
+  - id: ask/logic-activity-no
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *noAsk, *pluralClass, *plural, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/universal-no-verbal-plural, bindings: {cls: cls, v: v, pred: p}}]
+    resolves:
+      consumer: universal-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls.singular}"
+      pred: "{v} {p}"
+      polarity: "false"
+
+  - id: ask/logic-activity-every-past
+    match:
+      question:
+        - *wrapper
+        - *expletive
+        - *truth
+        - *that
+        - *everyAsk
+        - *singularClass
+        - &pastSingular {slot: v, type: nonstate_verb, single_word: true, singular_finite: true, simple_tense: past, generation_forms: [visited, inspected]}
+        - *object
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/universal-verbal-every-past, bindings: {cls: cls, v: v, p: p}}]
+    resolves:
+      consumer: universal-verdict
+      evidence_temporal_perspective: past
+      cls: "{cls}"
+      pred: "{v} {p}"
+      polarity: "true"
+
+  - id: ask/logic-activity-all-past
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *allAsk, *pluralClass, *pastPlural, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/universal-verbal-all-past, bindings: {cls: cls, v: v, p: p}}]
+    resolves:
+      consumer: universal-verdict
+      evidence_temporal_perspective: past
+      cls: "{cls.singular}"
+      pred: "{v} {p}"
+      polarity: "true"
+
+  - id: ask/logic-ambiguous-verbal
+    match:
+      question:
+        - *wrapper
+        - *expletive
+        - *truth
+        - *that
+        - &indefinite {lit: [a, an], consume_skipped: true}
+        - &introducedClass {slot: cls, span: true, span_head_number: singular, span_blocks_counted: true, span_blocks: [characteristic_adverb, characteristic_modifier, negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, practice_frequency], generation_phrase: {parts: [{forms: [teacher, doctor, artist]}]}}
+        - *present
+        - *object
+    where:
+      - unmarked_present: {verb: v, complement: p, required: true}
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - interpretation: existential
+          steps:
+            - {rule: logic/ground-verbal, bindings: {subj: $actor, v: v, p: p}}
+            - {rule: logic/ground-copular-is, bindings: {subj: $actor, pred: cls}}
+        - interpretation: habitual
+          steps:
+            - {rule: logic/activity-frequency, bindings: {subj: $actor, v: v, p: p}}
+            - {rule: logic/ground-copular-is, bindings: {subj: $actor, pred: cls}}
+        - interpretation: class-wide
+          steps:
+            - {rule: logic/universal-verbal-every, bindings: {cls: cls, v: v, p: p}}
+        - interpretation: generic
+          steps:
+            - {rule: logic/generic-indefinite-verbal, bindings: {cls: cls, v: v, p: p}}
+    clarification: "Do you mean one member, a habit of one member, every member, or a class tendency?"
+    interpretations:
+      - id: existential
+        label: "At least one {cls.written} {v.surface} {p.written}"
+        description: "One member satisfies the stated claim."
+        kind: Existential
+        resolves:
+          consumer: existential-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          aspect: simple
+          polarity: "true"
+      - id: habitual
+        label: "At least one {cls.written} habitually {v.surface} {p.written}"
+        description: "One member has a stated recurring practice."
+        kind: Existential
+        resolves:
+          consumer: existential-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          aspect: habitual
+          polarity: "true"
+      - id: class-wide
+        label: "Every {cls.written} {v.surface} {p.written}"
+        description: "A strict claim about every member."
+        kind: Universal
+        resolves:
+          consumer: universal-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          aspect: simple
+          polarity: "true"
+      - id: generic
+        label: "A typical {cls.written} {v.surface} {p.written}"
+        description: "A characteristic of the class that allows exceptions."
+        kind: Generic
+        resolves:
+          consumer: generic-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          predicate_kind: verbal
+          genericity: typical
+          polarity: "true"
+
+  - id: ask/logic-ambiguous-frequency
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *indefinite, *introducedClass, &eitherScope {slot: freq, cat: ambiguous_frequency}, *present, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - interpretation: existential
+          steps:
+            - {rule: logic/activity-frequency, bindings: {subj: $actor, v: v, p: p, freq: freq}}
+            - {rule: logic/ground-copular-is, bindings: {subj: $actor, pred: cls}}
+        - interpretation: class-wide
+          steps:
+            - {rule: logic/activity-every-frequency, bindings: {cls: cls, v: v, p: p, freq: freq}}
+        - interpretation: generic
+          steps:
+            - {rule: logic/generic-indefinite-verbal, bindings: {cls: cls, v: v, p: p}}
+    clarification: "Do you mean one member’s habit, every member’s habit, or a class tendency?"
+    interpretations:
+      - id: existential
+        label: "At least one {cls.written} {freq} {v.surface} {p.written}"
+        description: "One member satisfies the stated claim."
+        kind: Existential
+        resolves:
+          consumer: existential-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          aspect: habitual
+          frequency: "{freq}"
+          polarity: "true"
+      - id: class-wide
+        label: "Every {cls.written} {freq} {v.surface} {p.written}"
+        description: "A strict claim about every member."
+        kind: Universal
+        resolves:
+          consumer: universal-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          aspect: habitual
+          frequency: "{freq}"
+          polarity: "true"
+      - id: generic
+        label: "A typical {cls.written} {v.surface} {p.written}"
+        description: "A characteristic of the class that allows exceptions."
+        kind: Generic
+        resolves:
+          consumer: generic-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          predicate_kind: verbal
+          genericity: typical
+          polarity: "true"
+
+  - id: ask/logic-ambiguous-individual-frequency
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *indefinite, *introducedClass, &individual {slot: freq, cat: individual_frequency, generation_forms: [often, regularly]}, *present, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - interpretation: existential
+          steps:
+            - {rule: logic/activity-frequency, bindings: {subj: $actor, v: v, p: p, freq: freq}}
+            - {rule: logic/ground-copular-is, bindings: {subj: $actor, pred: cls}}
+        - interpretation: class-wide
+          steps:
+            - {rule: logic/activity-every-frequency, bindings: {cls: cls, v: v, p: p, freq: freq}}
+    clarification: "Do you mean at least one member or every member?"
+    interpretations:
+      - id: existential
+        label: "At least one {cls.written} {freq} {v.surface} {p.written}"
+        description: "One member satisfies the stated claim."
+        kind: Existential
+        resolves:
+          consumer: existential-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          aspect: habitual
+          frequency: "{freq}"
+          polarity: "true"
+      - id: class-wide
+        label: "Every {cls.written} {freq} {v.surface} {p.written}"
+        description: "A strict claim about every member."
+        kind: Universal
+        resolves:
+          consumer: universal-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          aspect: habitual
+          frequency: "{freq}"
+          polarity: "true"
+
+  - id: ask/logic-ambiguous-recurring
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *indefinite, *introducedClass, *present, *object, *every, *period]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - interpretation: existential
+          steps:
+            - {rule: logic/activity-recurring, bindings: {subj: $actor, v: v, p: p, period: period}}
+            - {rule: logic/ground-copular-is, bindings: {subj: $actor, pred: cls}}
+        - interpretation: class-wide
+          steps:
+            - {rule: logic/activity-every-recurring, bindings: {cls: cls, v: v, p: p, period: period}}
+    clarification: "Do you mean at least one member or every member?"
+    interpretations:
+      - id: existential
+        label: "At least one {cls.written} {v.surface} {p.written} every {period.written}"
+        description: "One member satisfies the stated claim."
+        kind: Existential
+        resolves:
+          consumer: existential-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          aspect: habitual
+          recurrence: "every {period}"
+          polarity: "true"
+      - id: class-wide
+        label: "Every {cls.written} {v.surface} {p.written} every {period.written}"
+        description: "A strict claim about every member."
+        kind: Universal
+        resolves:
+          consumer: universal-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          aspect: habitual
+          recurrence: "every {period}"
+          polarity: "true"
+
+  - id: ask/logic-ambiguous-weekday
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *indefinite, *introducedClass, *present, *object, *on, *weekday]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - interpretation: existential
+          steps:
+            - {rule: logic/activity-weekday, bindings: {subj: $actor, v: v, p: p, period: period}}
+            - {rule: logic/ground-copular-is, bindings: {subj: $actor, pred: cls}}
+        - interpretation: class-wide
+          steps:
+            - {rule: logic/activity-every-weekday, bindings: {cls: cls, v: v, p: p, period: period}}
+    clarification: "Do you mean at least one member or every member?"
+    interpretations:
+      - id: existential
+        label: "At least one {cls.written} {v.surface} {p.written} on {period.written}"
+        description: "One member satisfies the stated claim."
+        kind: Existential
+        resolves:
+          consumer: existential-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          aspect: habitual
+          recurrence: "on {period}"
+          polarity: "true"
+      - id: class-wide
+        label: "Every {cls.written} {v.surface} {p.written} on {period.written}"
+        description: "A strict claim about every member."
+        kind: Universal
+        resolves:
+          consumer: universal-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          aspect: habitual
+          recurrence: "on {period}"
+          polarity: "true"
+
+  - id: ask/logic-ambiguous-frequency-weekday
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *indefinite, *introducedClass, *frequency, *present, *object, *on, *weekday]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - interpretation: existential
+          steps:
+            - {rule: logic/activity-frequency-weekday, bindings: {subj: $actor, v: v, p: p, freq: freq, period: period}}
+            - {rule: logic/ground-copular-is, bindings: {subj: $actor, pred: cls}}
+        - interpretation: class-wide
+          steps:
+            - {rule: logic/activity-every-frequency-weekday, bindings: {cls: cls, v: v, p: p, freq: freq, period: period}}
+    clarification: "Do you mean at least one member or every member?"
+    interpretations:
+      - id: existential
+        label: "At least one {cls.written} {freq} {v.surface} {p.written} on {period.written}"
+        description: "One member satisfies the stated claim."
+        kind: Existential
+        resolves:
+          consumer: existential-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          aspect: habitual
+          frequency: "{freq}"
+          recurrence: "on {period}"
+          polarity: "true"
+      - id: class-wide
+        label: "Every {cls.written} {freq} {v.surface} {p.written} on {period.written}"
+        description: "A strict claim about every member."
+        kind: Universal
+        resolves:
+          consumer: universal-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          aspect: habitual
+          frequency: "{freq}"
+          recurrence: "on {period}"
+          polarity: "true"
+
+  - id: ask/logic-indefinite-progressive
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *indefinite, *introducedClass, *is, *ongoing, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps:
+            - {rule: logic/activity-progressive, bindings: {subj: $actor, v: v, p: p}}
+            - {rule: logic/ground-copular-is, bindings: {subj: $actor, pred: cls}}
+    resolves:
+      consumer: existential-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls}"
+      pred: "{v} {p}"
+      aspect: progressive
+      polarity: "true"
+
+  - id: ask/logic-indefinite-former
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *indefinite, *introducedClass, *used, *to, *base, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps:
+            - {rule: logic/activity-former, bindings: {subj: $actor, v: v, p: p}}
+            - {rule: logic/ground-copular-was, bindings: {subj: $actor, pred: cls}}
+    resolves:
+      consumer: existential-verdict
+      evidence_temporal_perspective: past
+      cls: "{cls}"
+      pred: "{v} {p}"
+      aspect: habitual
+      polarity: "true"

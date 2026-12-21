@@ -48,12 +48,12 @@ def test_emits_exact_negative_event_key(logic_reg):
     ] == [("student", "visit museum", False)]
 
 
-def test_negative_universal_instantiates_and_refutes_positive_question(logic_reg):
+def test_future_negative_cannot_refute_present_question(logic_reg):
     assert _verdict(
         "A student will not visit museums. Rex is a student. "
         "Is it true that Rex visits museums?",
         logic_reg,
-    ) == "no"
+    ) == "undetermined"
 
 
 def test_negative_universal_chains_before_instantiation(logic_reg):
@@ -65,6 +65,11 @@ def test_negative_universal_chains_before_instantiation(logic_reg):
     )
 
     assert any(
+        fact.cls == "artist" and fact.pred == "visit museum"
+        and not fact.polarity and fact.provenance.temporal_perspective == "future"
+        for fact in result.store.by_kind(Quantified)
+    )
+    assert not any(
         fact.entity == "rex"
         and fact.pred == "visit museum"
         and fact.polarity is False

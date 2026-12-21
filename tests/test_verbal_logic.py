@@ -48,12 +48,11 @@ def test_verbal_ground_echo(logic_reg):
     assert got == "yes"
 
 
-def test_verbal_tense_collapses_via_lemma(logic_reg):
-    # FOLIO's FOL is tenseless (the campaign's tense probe) — 'ate' and
-    # 'eats' share the verb lemma, so the atom keys match
-    got = _verdict(
-        "Rex ate apples. Is it true that Rex eats apples?", logic_reg)
-    assert got == "yes"
+@pytest.mark.parametrize("event,other", [("ate", "eats"), ("eats", "ate")])
+def test_verbal_lemma_preserves_perspective(logic_reg, event, other):
+    story = f"Rex {event} apples. Is it true that Rex "
+    assert _verdict(f"{story}{event} apples?", logic_reg) == "yes"
+    assert _verdict(f"{story}{other} apples?", logic_reg) == "undetermined"
 
 
 # ---- verbal universals ---------------------------------------------------------
@@ -118,18 +117,16 @@ def test_bare_values_ride_in_verbal_spans(logic_reg):
 # ---- the existential-verbal form (the user-example shape) ----------------------
 
 def test_existential_verbal_witness(logic_reg):
-    # "Is it true that A <cls> <verb> ...?" — ∃-introduction over a witness
-    # holding both the class atom and the verbal atom
-    got = _verdict(
-        "Rex is a dog. Rex eats apples. "
-        "Is it true that A dog eats apples?", logic_reg)
-    assert got == "yes"
+    text = "Rex is a dog. Rex eats apples. Is it true that A dog eats apples?"
+    assert engine.solve(text, logic_reg).answer.clarification
+    assert engine.solve(text, logic_reg, interpretation="existential").value == "yes"
+    for choice in ("habitual", "class-wide"):
+        assert engine.solve(text, logic_reg, interpretation=choice).value == "undetermined"
 
 
 def test_existential_verbal_open_world(logic_reg):
-    got = _verdict(
-        "Rex is a dog. Is it true that A dog eats apples?", logic_reg)
-    assert got in ("undetermined", "decline")
+    text = "Rex is a dog. Is it true that A dog eats apples?"
+    assert engine.solve(text, logic_reg, interpretation="existential").value == "undetermined"
 
 
 def test_verbal_null_control(logic_reg):

@@ -79,7 +79,7 @@ def category_references(rule, categories):
                 yield from visit(child, field)
         elif isinstance(value, str) and value in categories:
             if field and (field.endswith(("cat", "category", "categories")) or field in {
-                "slots", "qualifiers", "span_blocks", "blocks_skipped", "unit", "routes",
+                "slots", "qualifiers", "span_blocks", "span_blocks_infinitive_after", "blocks_skipped", "unit", "routes",
                 "generation_qualifier_cat", "type",
             }):
                 yield value

@@ -233,7 +233,9 @@ GOLDEN = [
      'discounted-total', 'decline', None, '1.0 is not a usable discount'),
     ('gsm8k', 'What is 150% off $80?',
      'discounted-total', 'decline', None, '1.5 is not a usable discount'),
-    ('scratch', 'Is it true that A dog eats apples?',
+    ('scratch', 'Is it true that teachers typically visit museums?',
+     'generic-verdict', 'verdict', 'undetermined', 'no matching class tendency was stated'),
+    ('scratch', 'Is it true that some dogs eat apples?',
      'existential-verdict', 'verdict', 'undetermined', 'no witness and no refuting universal'),
     ('gsm8k', 'What is the area of a circle with radius 10?',
      'geometry', 'number', 314.16, 'geometry'),
@@ -820,6 +822,7 @@ _COVERED_BY_UNIT_TEST = {
     # span_blocks word, and every verdict ask anchors `at_start` — so a
     # matched-but-partially-read question cannot occur from text. The
     # consumer guard is the defensive restatement, probed directly:
+    ("generic-verdict", "question states"),
     ("existential-verdict", "question states"),
     ("logic-disjunction-verdict", "question states"),
     ("logic-verdict", "question states"),

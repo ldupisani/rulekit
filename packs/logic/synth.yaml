@@ -12,8 +12,10 @@ rules:
     when:
       - {fact: atom, entity: X, pred: C, polarity: true}
       - {fact: quantified, cls: C, pred: P, polarity: POL}
+    # Only agreement suppresses an instance. A counterexample at the
+    # same perspective must reach the store's normal conflict check.
     unless:
-      - {fact: atom, entity: X, pred: P}
+      - {fact: atom, entity: X, pred: P, polarity: POL}
     emit:
       - {fact: atom, entity: X, pred: P, polarity: POL}
 

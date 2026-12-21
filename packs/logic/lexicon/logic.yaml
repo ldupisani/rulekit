@@ -11,6 +11,16 @@ format: rulekit/lexicon@1
 # as the literal {lit: true}, which needs no sense at all — this entry exists
 # so the word is KNOWN (diagnostics) and known-safely.
 entries:
+  typical: {senses: [adjective]}
+  typically: {senses: [adverb]}
+  generally: {senses: [adverb]}
+  friendly: {senses: [adjective]}
+  tend: {senses: [verb], verb: {lemma: tend}}
+  tends: {senses: [verb], verb: {lemma: tend}}
+  tended: {senses: [verb], verb: {lemma: tend}}
+  habitually: {senses: [adverb]}
+  regularly: {senses: [adverb]}
+  rarely: {senses: [adverb]}
   'true': {senses: [adjective]}
   known: {senses: [verb], verb: {lemma: know, finite: false, past_participle: true}}
   # Stage 9f: the appointive passive ("was APPOINTED as X"). Admitted for

@@ -6,12 +6,15 @@ import pytest
 
 from rulekit.data.project import load_project
 from rulekit.data.schemas import MatchToken
-from rulekit.generation import GenerationError, generate_ask_scenario, generate_candidate
+from rulekit.generation import (
+    GenerationError, generate_ask_scenario, generate_candidate, list_ask_availability,
+)
+from rulekit.generation.ask_generation import _json_value
 from rulekit.generation.constraints import _rule_blockers
 from rulekit.generation.fillers import _load_fixtures
 from rulekit.kernel.engine import solve
 from rulekit.kernel.patterns import match_ask
-from rulekit.validation.generation_coverage import SEEDS
+from rulekit.validation.generation_coverage import SEEDS, inspect_target
 from rulekit.validation.inventory import approved
 from rulekit.kernel.model import EnumeratedDisjunction, Quantified
 
@@ -52,20 +55,35 @@ def test_only_exact_distinct_lists_license_elimination(project, count, options, 
     assert {"dog", "cat"} <= {f.cls for f in result.store.by_kind(Quantified) if f.pred == "pet"}
 
 
+def test_every_logic_target_has_a_contract(project):
+    root = next(p.root.resolve() for p in project.packs if p.name == "logic")
+    assert set(approved("logic-generation")) == {
+        rid for sources in (project.source_index.rules, project.source_index.asks)
+        for rid, source in sources.items() if source.path.resolve().is_relative_to(root)
+    }
+
+
 @pytest.mark.parametrize("rule_id,contract", approved("logic-generation").items())
 @pytest.mark.parametrize("seed", SEEDS)
 def test_logic_generation_contract(project, rule_id, contract, seed):
     kind, expected = contract
     if rule_id.startswith("ask/"):
-        modes = ["ask_only", "missing_evidence"]
-        if expected is not None:
-            modes.append("answerable")
+        modes = ["ask_only"] if kind == "clarification" else [
+            "ask_only", "missing_evidence", "answerable",
+        ]
         for mode in modes:
             example = generate_ask_scenario(project, ask_id=rule_id, scenario_mode=mode, seed=seed)
             result = solve(example.text, project.registry, tracing=False)
             hit = match_ask(result.question, project.registry, store=result.store)
-            assert hit and hit[0].id == rule_id and hit[1] == example.query
+            assert hit and hit[0].id == rule_id and _json_value(hit[1]) == example.query
             assert not result.question.deficiencies()
+            if kind == "clarification":
+                assert not example.premises and not result.answer.committed
+                choice = result.answer.clarification
+                assert choice and choice.selected is None
+                readings = list(clarification_contract(rule_id.removeprefix("ask/logic-ambiguous-")))
+                assert [o.id for o in choice.options] == readings
+                continue
             assert result.answer.kind == kind
             if mode == "answerable":
                 assert len(example.premises) == expected and example.minimal
@@ -79,14 +97,30 @@ def test_logic_generation_contract(project, rule_id, contract, seed):
         return
     c = generate_candidate(project, rule_id=rule_id, seed=seed, generation_mode="strict")
     assert c.target_status == "matched" and c.clean_reading and not c.grammar_deficiencies, c.sentence
+    # One event may project both an atomic predicate and a structured object.
+    # A relative clause also preserves its head membership and full description.
+    projections = {
+        "logic/ground-verbal": {"logic/verbal-relation-dobj"},
+        "logic/verbal-relation-dobj": {"logic/ground-verbal"},
+        "logic/relative-verbal-pp": {"logic/ground-copular-is", "logic/ground-copular-is/intersective"},
+    }
+    assert {f["source"] for f in c.facts} - {rule_id} == projections.get(rule_id, set())
     facts = [f["fields"] for f in c.facts if f["source"] == rule_id and f["type"] == kind]
     assert len(facts) == expected, (c.sentence, facts)
     if kind == "EnumeratedDisjunction":
         options = facts[0]["options"]
         assert len(set(options)) == len(options) == int(c.target_bindings["n"].split()[0])
-    if kind == "Disjunction":
+    if kind in {"Disjunction", "QuantifiedDisjunction", "Equivalence", "DisjunctiveConditional"}:
         assert facts[0]["left"] != facts[0]["right"]
+    if kind in {"Disjunction", "QuantifiedDisjunction"}:
         assert facts[0]["exclusive"] == rule_id.endswith("-either")
+    if kind in {"Conditional", "Quantified", "Existential"}:
+        assert facts[0]["cls"] and facts[0]["pred"] and facts[0]["cls"] != facts[0]["pred"]
+    if kind == "Conditional":
+        assert facts[0]["then_pred"] != facts[0]["pred"]
+    for slot in ("cls", "l", "r"):
+        if slot + "2" in c.target_bindings:
+            assert c.target_bindings[slot] == c.target_bindings[slot + "2"]
     if "conj-subjects" in rule_id or "asyndetic-subjects" in rule_id:
         assert len({fact["entity"] for fact in facts}) == expected
 
@@ -165,3 +199,48 @@ def test_locked_evidence_uses_requested_perspective(project, copula):
     )
     assert f" {copula} a doctor." in example.premises[1]["sentence"]
     assert solve(example.text, project.registry, tracing=False).value == "yes"
+
+
+def test_agreement_uses_the_entire_locked_phrase(project):
+    rule_id = "logic/conditional-indefinite-is-repeated-definite-is"
+    candidate = generate_candidate(project, rule_id=rule_id, seed=17, max_attempts=1,
+                                   locked_bindings={"cls2": "red box"})
+    assert candidate.target_bindings["cls"] == candidate.target_bindings["cls2"] == "red box"
+    with pytest.raises(GenerationError):
+        generate_candidate(project, rule_id=rule_id, seed=17, max_attempts=1,
+                           locked_bindings={"cls": "blue box", "cls2": "red box"})
+
+
+def clarification_contract(suffix):
+    # A named witness takes two sentences. A stated law or generic takes one.
+    evidence = {}
+    if not suffix.startswith("plural-"):
+        evidence["existential"] = [2] * len(SEEDS)
+    if suffix == "verbal":
+        evidence["habitual"] = [2] * len(SEEDS)
+    evidence["class-wide"] = [1] * len(SEEDS)
+    if suffix in {"verbal", "frequency"} or suffix.startswith("plural-"):
+        evidence["generic"] = [1] * len(SEEDS)
+    return evidence
+
+
+@pytest.mark.parametrize("suffix", [
+    rule_id.removeprefix("ask/logic-ambiguous-")
+    for rule_id, (kind, _) in approved("logic-generation").items() if kind == "clarification"
+])
+def test_clarification_is_a_complete_surface_with_no_automatic_evidence(project, suffix):
+    target = f"ask/logic-ambiguous-{suffix}"
+    expected = clarification_contract(suffix)
+    item = next(x for x in list_ask_availability(project) if x.id == target)
+    assert item.supported_modes == ("ask_only",)
+    rule = next(x for x in project.registry.asks if x.id == target)
+    assert {choice["id"]: set(choice["supported_modes"]) for choice in item.interpretations} == {
+        k: {"ask_only", "answerable", "validated_premises", "missing_evidence"}
+        for k in expected
+    }
+    audit = inspect_target(project, rule, item)
+    assert audit["status"] == "clarification"
+    assert audit["confirmed_evidence"] == expected
+    for mode in ("answerable", "validated_premises", "missing_evidence"):
+        with pytest.raises(GenerationError, match="clarification"):
+            generate_ask_scenario(project, ask_id=target, scenario_mode=mode, seed=17)

@@ -6,7 +6,54 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ..reference_identity import ReferenceIdentity, flat_reference
-from .core import Fact
+from .core import Fact, VerbalPredicate
+
+
+def predicate_key(fields: dict) -> str | VerbalPredicate:
+    """One projection for YAML emissions, query consumers and hypotheses."""
+    aspect = fields.get("aspect", "simple")
+    if aspect == "simple":
+        return fields["pred"]
+    return VerbalPredicate(fields["pred"], aspect, fields.get("frequency", ""),
+                           fields.get("recurrence", ""))
+
+
+def predicate_fields(pred: str | VerbalPredicate) -> tuple:
+    if isinstance(pred, str):
+        return (("pred", pred),)
+    return (("pred", pred.phrase), *((k, v) for k, v in pred.to_dict().items() if k != "phrase"))
+
+
+def predicate_text(pred: str | VerbalPredicate) -> str:
+    """Show the complete restriction without implementation details."""
+    if isinstance(pred, str):
+        return repr(pred)
+    scope = ", ".join(filter(None, [pred.aspect, pred.frequency, pred.recurrence]))
+    return f"{pred.phrase!r} ({scope})"
+
+
+def predicate_supports(
+    actual: str | VerbalPredicate, requested: str | VerbalPredicate, polarity: bool,
+) -> bool:
+    """An asserted regular practice supports the less specific habit.
+
+    Never widen a denial of one frequency or one calendar pattern.
+    Membership, object, place and the evidence perspective still have
+    to match independently.
+    """
+    if actual == requested:
+        return True
+    if (not polarity and isinstance(actual, VerbalPredicate) and isinstance(requested, VerbalPredicate)
+            and actual.aspect == requested.aspect == "habitual" and actual.frequency == "none"
+            and actual.phrase == requested.phrase and not actual.recurrence):
+        return True
+    return (
+        polarity and isinstance(actual, VerbalPredicate) and isinstance(requested, VerbalPredicate)
+        and actual.aspect == requested.aspect == "habitual"
+        and actual.phrase == requested.phrase
+        and not requested.frequency and not requested.recurrence
+    )
+
 
 @dataclass(frozen=True)
 class Predication(Fact):
@@ -66,7 +113,7 @@ class Atom(Fact):
     units no logic rule consumed."""
 
     entity: str
-    pred: str
+    pred: str | VerbalPredicate
     polarity: bool = True
     # True when the emitting span swallowed an INDEFINITE article ('a'/'an')
     # — the pred describes SOME object, not a particular one. Articles are
@@ -79,6 +126,9 @@ class Atom(Fact):
     # dedup survivor is safe — a definite survivor answers (sound), an
     # indefinite survivor makes the definite question decline (monotone).
     indef_obj: bool = False
+    # Canonical tails explicitly identified by definite articles. A
+    # predicate may introduce a class while referring to a definite site.
+    definite_tails: tuple[str, ...] | None = None
 
     # Optional projections of a situated role. The complete predicate
     # remains the only class used for entailment and membership.
@@ -86,6 +136,14 @@ class Atom(Fact):
     site: str = ""
     area: str = ""
     site_relation: str = ""
+
+    def conflicts_with_practice(self, other: Atom) -> bool:
+        """An absolute denial contradicts any stated practice in the same scope."""
+        if (self.entity != other.entity or self.polarity == other.polarity
+                or self.provenance.temporal_perspective != other.provenance.temporal_perspective):
+            return False
+        negative, positive = (other, self) if self.polarity else (self, other)
+        return predicate_supports(negative.pred, positive.pred, False)
 
     def key(self) -> tuple:
         return ("logic-atom", self.entity, self.pred, self.provenance.temporal_perspective)
@@ -135,6 +193,7 @@ class VerbalRelation(Fact):
             self.obj,
             self.role,
             self.event,
+            self.provenance.temporal_perspective,
         )
 
     def value_part(self) -> Any:
@@ -216,7 +275,8 @@ class Conditional(Fact):
     polarity: bool = True
 
     def key(self) -> tuple:
-        return ("logic-conditional", self.cls, self.pred, self.then_pred)
+        return ("logic-conditional", self.cls, self.pred, self.then_pred,
+                self.provenance.temporal_perspective)
 
     def value_part(self) -> Any:
         return self.polarity
@@ -271,7 +331,8 @@ class Equivalence(Fact):
     right: str
 
     def key(self) -> tuple:
-        return ("logic-equivalence", self.entity, self.left, self.right)
+        return ("logic-equivalence", self.entity, self.left, self.right,
+                self.provenance.temporal_perspective)
 
     def value_part(self) -> Any:
         return True
@@ -290,11 +351,11 @@ class Existential(Fact):
     exists)."""
 
     cls: str
-    pred: str
+    pred: str | VerbalPredicate
     polarity: bool = True
 
     def key(self) -> tuple:
-        return ("logic-exis", self.cls, self.pred)
+        return ("logic-exis", self.cls, self.pred, self.provenance.temporal_perspective)
 
     def value_part(self) -> Any:
         return self.polarity
@@ -338,7 +399,7 @@ class QuantifiedDisjunction(Fact):
     exclusive: bool = False
 
     def key(self) -> tuple:
-        return ("logic-qdisj", self.cls, self.left, self.right)
+        return ("logic-qdisj", self.cls, self.left, self.right, self.provenance.temporal_perspective)
 
     def value_part(self) -> Any:
         return self.exclusive
@@ -373,7 +434,8 @@ class DisjunctiveConditional(Fact):
 
     def key(self) -> tuple:
         return ("logic-disj-conditional", self.entity, self.left,
-                self.right, self.then_pred)
+                self.right, self.then_pred,
+                self.provenance.temporal_perspective)
 
     def value_part(self) -> Any:
         return (self.then_polarity, self.exclusive)
@@ -411,7 +473,8 @@ class GroundConditional(Fact):
 
     def key(self) -> tuple:
         return ("logic-ground-conditional", self.entity, self.pred,
-                self.then_pred)
+                self.then_pred,
+                self.provenance.temporal_perspective)
 
     def value_part(self) -> Any:
         return self.then_polarity
@@ -444,6 +507,7 @@ class PositiveGroundConditional(Fact):
             self.entity,
             self.pred,
             self.then_pred,
+            self.provenance.temporal_perspective,
         )
 
     def value_part(self) -> Any:
@@ -482,6 +546,59 @@ class EnumeratedDisjunction(Fact):
 
 
 @dataclass(frozen=True)
+class UnresolvedClassClaim(Fact):
+    """The statement has no selected scope. It never enters the closure."""
+
+    cls: str
+    pred: str | VerbalPredicate
+    predicate_kind: str
+    polarity: bool
+    readings: tuple[str, str] = ("class-wide", "generic")
+    class_site: str = ""
+    class_relation: str = ""
+    site: str = ""
+    site_relation: str = ""
+
+    def key(self) -> tuple:
+        return ("unresolved-class", self.cls, self.predicate_kind, self.pred,
+                self.polarity, self.provenance.temporal_perspective)
+
+    def value_part(self) -> bool:
+        return True
+
+
+@dataclass(frozen=True)
+class Generic(Fact):
+    """A stated characteristic of a class, with no individual consequences.
+
+    The inner sign describes the property. The outer sign affirms or
+    denies its typicality. Only the outer sign can negate this same claim.
+    The surface marker and projected locations are explanatory evidence.
+    """
+
+    cls: str
+    pred: str | VerbalPredicate
+    predicate_kind: str
+    genericity: str
+    polarity: bool = True
+    predicate_polarity: bool = True
+    marker: str = ""
+    class_site: str = ""
+    class_relation: str = ""
+    site: str = ""
+    site_relation: str = ""
+
+    def proposition(self) -> tuple:
+        return (self.cls, self.predicate_kind, self.pred, self.genericity, self.predicate_polarity)
+
+    def key(self) -> tuple:
+        return ("generic", *self.proposition(), self.provenance.temporal_perspective)
+
+    def value_part(self) -> bool:
+        return self.polarity
+
+
+@dataclass(frozen=True)
 class Quantified(Fact):
     """A universally quantified statement over a class phrase: "All citizens
     of Lawton Park use the zip code 98199" -> Quantified('citizen of lawton
@@ -492,14 +609,23 @@ class Quantified(Fact):
     the correct reading of contradictory premises: decline."""
 
     cls: str
-    pred: str
+    pred: str | VerbalPredicate
     polarity: bool = True
 
     def key(self) -> tuple:
-        return ("quantified", self.cls, self.pred)
+        return ("quantified", self.cls, self.pred, self.provenance.temporal_perspective)
 
     def value_part(self) -> Any:
         return self.polarity
+
+
+# A dated declaration constrains both forward inference and trial stores.
+# A generic law can follow its witness through time without creating one.
+LOGIC_LAWS = (Quantified, QuantifiedDisjunction, Conditional)
+DATED_LOGIC = (
+    *LOGIC_LAWS, Generic, Atom, Disjunction, Existential, VerbalRelation, Equivalence,
+    DisjunctiveConditional, GroundConditional, PositiveGroundConditional,
+)
 
 
 @dataclass(frozen=True)

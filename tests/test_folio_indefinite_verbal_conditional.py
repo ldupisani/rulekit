@@ -7,7 +7,7 @@ import pytest
 from rulekit.data.packs import load_packs
 from rulekit.data.registry import compile_registry
 from rulekit.kernel import engine
-from rulekit.kernel.model import Quantified
+from rulekit.kernel.model import Conditional
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,7 +33,7 @@ def _facts(text, reg):
     result = engine.solve(text, reg, tracing=False)
     return [
         fact
-        for fact in result.store.by_kind(Quantified)
+        for fact in result.store.by_kind(Conditional)
         if fact.provenance.source in SOURCES
     ]
 
@@ -49,8 +49,8 @@ def test_explicit_then_form_emits_two_event_keys(logic_reg):
         logic_reg,
     )
 
-    assert [(fact.cls, fact.pred, fact.polarity) for fact in facts] == [
-        ("pay tax", "contribute to country", True),
+    assert [(fact.cls, fact.pred, fact.then_pred, fact.polarity) for fact in facts] == [
+        ("person", "pay tax", "contribute to country", True),
     ]
 
 
@@ -59,15 +59,15 @@ def test_comma_only_form_emits_the_same_key_shape(logic_reg):
         "If a person pays taxes, they contribute to the country.", logic_reg
     )
 
-    assert [(fact.cls, fact.pred, fact.polarity) for fact in facts] == [
-        ("pay tax", "contribute to country", True),
+    assert [(fact.cls, fact.pred, fact.then_pred, fact.polarity) for fact in facts] == [
+        ("person", "pay tax", "contribute to country", True),
     ]
 
 
 def test_named_ground_event_instantiates_consequent(logic_reg):
     assert _verdict(
         "If a person pays taxes, then they eat cheese. "
-        "Rex pays taxes. Is it true that Rex eats cheese?",
+        "Rex is a person. Rex pays taxes. Is it true that Rex eats cheese?",
         logic_reg,
     ) == "yes"
 

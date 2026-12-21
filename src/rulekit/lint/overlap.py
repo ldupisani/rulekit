@@ -125,6 +125,14 @@ def _tokens_intersect(a: MatchToken, b: MatchToken, reg: Registry) -> bool:
             return False
     if a.number is not None and b.number is not None and a.number != b.number:
         return False
+    if {a.simple_tense, b.simple_tense} == {"past", "present"}:
+        return False
+    # A third-person singular simple present requires inflection. Bare
+    # invariant past spellings are deliberately outside this conclusion.
+    if a.simple_tense == b.simple_tense == "present" and (
+        (a.singular_finite and b.bare_form) or (b.singular_finite and a.bare_form)
+    ):
+        return False
     # Present participles (-ing) are morphologically disjoint from finite,
     # bare, and past-participle verb forms.
     if (

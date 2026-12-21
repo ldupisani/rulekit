@@ -11,8 +11,9 @@ from ..generation import (
     GenerationError, generate_ask_scenario, generate_candidate,
     list_ask_availability, list_rule_availability,
 )
+from ..generation.ask_generation import _json_value
 from ..kernel.engine import solve
-from ..kernel.patterns import match_ask
+from ..kernel.patterns import interpreted_query, match_ask
 
 SEEDS = (17, 29, 43)
 
@@ -23,6 +24,37 @@ def _blocked(reasons):
     if any("filler" in reason for reason in reasons):
         return "missing vocabulary or fixtures"
     return "unsupported structure"
+
+
+def _question_read(project, example):
+    result = solve(example.text, project.registry, tracing=False, interpretation=example.interpretation)
+    hit = match_ask(result.question, project.registry, store=result.store)
+    if not hit or (hit[0].id, hit[0].question_form) != (example.target_ask, example.ask_form or "default"):
+        return result, False
+    choice = result.answer.clarification
+    if example.interpretation and (not choice or choice.selected != example.interpretation):
+        return result, False
+    query = interpreted_query(hit[1], example.interpretation)
+    return result, _json_value(query) == example.query
+
+
+def _confirmed_evidence(project, ask_id, interpretation, seed):
+    supported = generate_ask_scenario(
+        project, ask_id=ask_id, seed=seed, scenario_mode="answerable", interpretation=interpretation,
+    )
+    result, retained = _question_read(project, supported)
+    if (not retained or result.question.deficiencies() or not result.answer.committed
+            or not supported.premises or not supported.minimal):
+        return None
+    missing = generate_ask_scenario(
+        project, ask_id=ask_id, seed=seed, scenario_mode="missing_evidence",
+        interpretation=interpretation, locked_bindings=supported.requested_bindings,
+    )
+    result, retained = _question_read(project, missing)
+    if (not retained or result.question.deficiencies() or result.answer.committed
+            or missing.question != supported.question or missing.query != supported.query):
+        return None
+    return len(supported.premises)
 
 
 def inspect_target(project: Project, rule, item, seeds=SEEDS):
@@ -38,19 +70,41 @@ def inspect_target(project: Project, rule, item, seeds=SEEDS):
         return dict(row, status=item.generation)
     if not item.supported:
         return dict(row, status=_blocked(item.blockers))
+    co_emissions = set()
     for seed in seeds:
         try:
             if question:
                 example = generate_ask_scenario(project, ask_id=item.id, seed=seed)
-                result = solve(example.question, project.registry, tracing=False)
-                hit = match_ask(result.question, project.registry, store=result.store)
-                selected = hit is not None and (hit[0].id, hit[0].question_form) == (
-                    item.id, example.ask_form or "default",
-                )
+                result, selected = _question_read(project, example)
                 issues = result.question.deficiencies()
+                if selected and not issues and rule.interpretations:
+                    choice = result.answer.clarification
+                    if (result.answer.committed or choice is None or choice.selected is not None
+                            or [o.id for o in choice.options] != [o.id for o in rule.interpretations]):
+                        return dict(row, status="interpretation lost", seed=seed)
+                    planned = {plan.interpretation for plan in rule.generation.evidence_plans}
+                    for option in choice.options:
+                        if option.id in planned:
+                            count = _confirmed_evidence(project, item.id, option.id, seed)
+                            if count is None:
+                                return dict(row, status="evidence failed", seed=seed,
+                                            interpretation=option.id)
+                            row.setdefault("confirmed_evidence", {}).setdefault(option.id, []).append(count)
+                elif selected and not issues and rule.generation.evidence_plans:
+                    if result.answer.committed:
+                        return dict(row, status="unsupported commitment", seed=seed)
+                    supported = generate_ask_scenario(
+                        project, ask_id=item.id, seed=seed, scenario_mode="answerable",
+                    )
+                    answer, retained = _question_read(project, supported)
+                    if (not retained or answer.question.deficiencies() or not answer.answer.committed
+                            or not supported.premises or not supported.minimal):
+                        return dict(row, status="evidence failed", seed=seed)
+                    row["evidence"] = "minimal"
             else:
                 example = generate_candidate(project, rule_id=item.id, seed=seed, generation_mode="strict")
                 selected = example.target_status == "matched"
+                co_emissions.update(f["source"] for f in example.facts if f["source"] != item.id)
                 issues = list(dict.fromkeys((*example.deficiencies, *example.grammar_deficiencies)))
                 if not example.clean_reading and not issues:
                     issues.append("collision, relaxation or incomplete match")
@@ -60,7 +114,9 @@ def inspect_target(project: Project, rule, item, seeds=SEEDS):
                             seed=seed, reasons=issues or ["another rule won"])
         except GenerationError as exc:
             return dict(row, status="realization failed", seed=seed, reasons=[str(exc)])
-    return dict(row, status="clean")
+    if co_emissions:
+        row["co_emissions"] = sorted(co_emissions)
+    return dict(row, status="clarification" if question and rule.interpretations else "clean")
 
 
 def audit(project: Project, pack: str):

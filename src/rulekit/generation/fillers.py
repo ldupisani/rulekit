@@ -40,8 +40,11 @@ from ..kernel.patterns import (
     SKIPPABLE_SENSES,
     _role_is_proper_name,
     _canonical_phrase,
+    _naive_singular,
     is_bare_verb_form,
     is_finite_verb_form,
+    is_singular_finite_form,
+    matches_simple_tense,
     is_past_participle_form,
     proportional_delta_is_compatible,
     subsumes,
@@ -496,6 +499,7 @@ def _where_blocker(rule: PatternRule) -> list[str]:
             or pred.owner_matches is not None
             or pred.qualifier_matches is not None
             or pred.same_lemma is not None
+            or pred.same_phrase is not None
             or pred.same_surface is not None
             or pred.same_number is not None
             or pred.same_category_membership is not None
@@ -1061,6 +1065,10 @@ def _phrase_domain(token: MatchToken, reg: Registry, fixtures: _Fixtures) -> lis
             options = [item.surface for item in _domain(
                 MatchToken(slot="part", cat=part.cat), reg, fixtures,
             ) if not part.forms or item.surface in part.forms]
+            if part.number:
+                heads = dict.fromkeys(reg.plural_to_singular.get(word, word) for word in options)
+                options = (list(heads) if part.number == "singular" else
+                           [reg.singular_to_plural[h] for h in heads if h in reg.singular_to_plural])
         else:
             options = list(part.forms or ())
         if not options:
@@ -1175,7 +1183,8 @@ def _raw_domain(
         ):
             plural_fillers = [
                 _Filler(
-                    surface=surface,
+                    surface=(surface.title() if reg.word_in_category(singular, "conventionally_capitalized_noun")
+                             else surface),
                     identity=singular,
                     number="plural",
                 )
@@ -1216,9 +1225,10 @@ def _raw_domain(
     if slot_type in {"name", "proper_name"}:
         return [
             _Filler(
-                name, name.casefold(), number="singular", kind="name"
+                name, name.casefold(), number="plural" if token.plural_class else "singular", kind="name"
             )
             for name in fixtures.names_for(token.generation_names)
+            if not token.plural_class or _naive_singular(name.casefold()) != name.casefold()
         ]
     if slot_type == "entity":
         return [
@@ -1673,6 +1683,10 @@ def _domain(
     if include_entity_plurals:
         fillers = [*fillers, *(replace(filler, kind="noun") for filler in _plural_noun_fillers(reg))]
     domain = _qualify_domain(token, fillers, reg)
+    if token.simple_tense:
+        domain = [item for item in domain if matches_simple_tense(token, item.surface, reg)]
+    if token.singular_finite:
+        domain = [item for item in domain if is_singular_finite_form(item.surface, item.identity, reg)]
     if token.generation_forms:
         domain = [item for item in domain if item.surface in token.generation_forms]
     with _CACHE_LOCK:

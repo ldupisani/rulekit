@@ -21,7 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from ..data.project import Project
 from ..kernel.engine import analyze, solve
 from ..kernel.model import _jsonable
-from ..kernel.patterns import match_ask
+from ..kernel.patterns import interpreted_query, match_ask
 from .candidate import AskScenarioMode, GenerationMode, LexicalRelaxation
 
 
@@ -70,7 +70,7 @@ _REVIEW_EVIDENCE_ROWS_CACHE: dict[
 _ASK_EVIDENCE_CACHE: dict[tuple[str, int, int, str], dict[str, Any]] = {}
 _PREMISE_EVIDENCE_CACHE: dict[tuple[str, int, int, str], dict[str, Any]] = {}
 _VALIDATED_PREMISE_CACHE: dict[
-    tuple[str, int, int, str], tuple[dict[str, Any], ...]
+    tuple[str, int, int, str, frozenset[str]], tuple[dict[str, Any], ...]
 ] = {}
 _REVIEW_REPLAY_CACHE: dict[str, dict] = {}
 
@@ -182,6 +182,7 @@ class AskScenarioReviewEvidence(BaseModel):
 
     target_ask: str = Field(min_length=1, max_length=256)
     scenario_mode: AskScenarioMode
+    interpretation: str | None = Field(default=None, min_length=1, max_length=128)
     question: str = Field(min_length=1, max_length=2000)
     text: str = Field(min_length=1, max_length=8000)
     consumer: str | None = Field(default=None, min_length=1, max_length=128)
@@ -199,6 +200,9 @@ class AskScenarioReviewEvidence(BaseModel):
 
     @model_validator(mode="after")
     def _scenario_is_self_consistent(self) -> "AskScenarioReviewEvidence":
+        choice = (self.answer.get("clarification") or {}).get("selected")
+        if choice != self.interpretation:
+            raise ValueError("the reviewed interpretation must match the confirmed answer")
         if self.question not in self.text:
             raise ValueError("ask scenario text must contain its exact question")
         if len(self.premises) != len(self.premise_rules):
@@ -542,6 +546,8 @@ def ask_review_signature(review: dict) -> str | None:
         "binding_fields": sorted((review.get("requested_bindings") or {}).keys()),
         "premise_rules": scenario.get("premise_rules") or [],
     }
+    if scenario.get("interpretation"):
+        payload["interpretation"] = scenario["interpretation"]
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     return "askcov-" + hashlib.sha256(encoded.encode("utf-8")).hexdigest()[:16]
 
@@ -1002,19 +1008,31 @@ def premise_review_evidence(project: Project) -> dict[str, Any]:
     return _bounded_cache_store(_PREMISE_EVIDENCE_CACHE, cache_key, result)
 
 
-def validated_premise_candidates(project: Project) -> list[dict[str, Any]]:
-    """Return one replay-valid strict premise per structural review group."""
+def validated_premise_candidates(
+    project: Project, *, preserve_bindings_for: frozenset[str] = frozenset(),
+) -> list[dict[str, Any]]:
+    """Use canonical examples unless a join needs distinct reviewed bindings."""
 
-    cache_key = _evidence_cache_key(project)
+    cache_key = (*_evidence_cache_key(project), preserve_bindings_for)
     cached = _VALIDATED_PREMISE_CACHE.get(cache_key)
     if cached is not None:
         return list(cached)
     by_id = {review.get("id"): review for review in _live_premise_reviews(project)}
     candidates: list[dict[str, Any]] = []
-    for group in premise_review_evidence(project)["groups"]:
-        if group["generation_mode"] != "strict":
-            continue
-        review = by_id.get(group["canonical_review_id"])
+    selected = dict.fromkeys(
+        group["canonical_review_id"] for group in premise_review_evidence(project)["groups"]
+        if group["generation_mode"] == "strict" and group["canonical_review_id"]
+    )
+    # A structural group deliberately ignores slot values. Two premises
+    # drawn from that group can still state different facts about one entity.
+    if preserve_bindings_for:
+        for rid, row in by_id.items():
+            if (rid and row.get("target_rule") in preserve_bindings_for
+                    and (row.get("generation_mode") or "strict") == "strict"
+                    and _is_clean_valid_review(row)):
+                selected.setdefault(rid)
+    for rid in selected:
+        review = by_id.get(rid)
         if review is None:
             continue
         replay = replay_premise_review(project, review, include_candidate=True)
@@ -1041,6 +1059,7 @@ def ask_review_surface_signature(
     consumer: str | None,
     query_fields: list[str] | tuple[str, ...],
     binding_fields: list[str] | tuple[str, ...],
+    interpretation: str | None = None,
 ) -> str:
     """Key the independently selectable surface branch of an ask."""
 
@@ -1051,6 +1070,7 @@ def ask_review_surface_signature(
             "consumer": consumer,
             "query_fields": sorted(query_fields),
             "binding_fields": sorted(binding_fields),
+            **({"interpretation": interpretation} if interpretation else {}),
         },
         sort_keys=True,
         separators=(",", ":"),
@@ -1143,6 +1163,7 @@ def ask_review_surface_counts(project: Project) -> dict[str, int]:
         if not _is_clean_valid_review(review):
             continue
         signature = ask_review_surface_signature(
+            interpretation=scenario.get("interpretation"),
             target_ask=str(scenario.get("target_ask")),
             scenario_mode=str(scenario.get("scenario_mode")),
             consumer=(
@@ -1163,6 +1184,7 @@ def _answer_contract(answer: Any) -> dict[str, Any]:
         "value": _jsonable(answer.value),
         "committed": answer.committed,
         "clarification": answer.clarification is not None,
+        "interpretation": answer.clarification.selected if answer.clarification else None,
     }
 
 
@@ -1172,7 +1194,8 @@ def _expected_answer_contract(scenario: dict) -> dict[str, Any]:
         "kind": answer.get("kind"),
         "value": answer.get("value"),
         "committed": bool(answer.get("committed")),
-        "clarification": scenario.get("answer_shape") == "clarification",
+        "clarification": scenario.get("answer_shape") == "clarification" or bool(scenario.get("interpretation")),
+        "interpretation": scenario.get("interpretation"),
     }
 
 
@@ -1216,9 +1239,17 @@ def _read_reviewed_ask(project: Project, review: dict):
         project.registry,
         tracing=False,
         reference_year=scenario.get("reference_year"),
+        interpretation=scenario.get("interpretation"),
     )
     reading = result.question or analyze(question, project.registry)
-    return result, match_ask(reading, project.registry, store=result.store)
+    matched = match_ask(reading, project.registry, store=result.store)
+    if matched and scenario.get("interpretation"):
+        request = result.answer.clarification
+        if not request or request.selected != scenario["interpretation"]:
+            return result, None
+        ask, query, binding = matched
+        matched = (ask, interpreted_query(query, request.selected), binding)
+    return result, matched
 
 
 def replay_ask_review(project: Project, review: dict) -> dict[str, str]:
@@ -1298,6 +1329,7 @@ def ask_review_evidence(project: Project) -> dict[str, Any]:
                 "signature": signature,
                 "target_ask": scenario.get("target_ask"),
                 "scenario_mode": scenario.get("scenario_mode"),
+                "interpretation": scenario.get("interpretation"),
                 "consumer": scenario.get("consumer"),
                 "answer_shape": scenario.get("answer_shape"),
                 "query_fields": sorted((scenario.get("query") or {}).keys()),

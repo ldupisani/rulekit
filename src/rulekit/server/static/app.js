@@ -1136,6 +1136,14 @@ function semanticNodeCard(node, cls = "") {
   return card;
 }
 
+function showInterpretationScope(section, scope) {
+  if (!scope) return;
+  const perspective = scope.query?.fields?.evidence_temporal_perspective;
+  section.append(el("div", "dim", scope.selected
+    ? [`Confirmed · ${scope.selected}`, scope.label, perspective].filter(Boolean).join(" · ")
+    : "Interpretation pending"));
+}
+
 function renderSemantic(t) {
   const box = $("semantic");
   box.replaceChildren();
@@ -1147,6 +1155,7 @@ function renderSemantic(t) {
 
   const query = el("section", "sem-section query-section");
   query.append(el("div", "pane-title", "Query projection"));
+  showInterpretationScope(query, t.semantic?.interpretation);
   if (sem.query) query.append(semanticNodeCard(sem.query, "query-node"));
   else query.append(el("div", "dim", "no question was projected"));
   box.append(query);
@@ -1240,6 +1249,7 @@ function renderProof(t) {
 
   const query = el("section", "proof-query");
   query.append(el("div", "pane-title", "Normalized question"));
+  showInterpretationScope(query, t.semantic?.interpretation);
   if (t.semantic?.query) query.append(semanticNodeCard(t.semantic.query, "query-node"));
   else query.append(el("div", "dim", "no recognized question"));
   box.append(query);
@@ -1499,6 +1509,19 @@ function renderField(t) {
     return pill;
   }
   function relation(row, dimension) {
+    if (row.role === "class-scope") {
+      const statement = [row.subject, row.polarity === false && "not", row.genericity,
+        row.predicate_polarity === false && "not", row.relation].filter(Boolean).join(" ");
+      return evidence(row, dimension, statement, row.object);
+    }
+    if (row.role === "class-location" || row.role === "predicate-location") {
+      const subject = row.role === "class-location" ? row.subject : row.activity;
+      return evidence(row, dimension, subject, [row.role, row.scope].join(" · "));
+    }
+    if (row.role === "activity-restriction") {
+      return evidence(row, dimension, [row.subject, row.polarity === false && "not", row.activity]
+        .filter(Boolean).join(" "), row.scope);
+    }
     const owner = row.reference?.resolved && row.reference.owner;
     const object = owner?.resolved ? [owner.head, row.object].join(" · ") : row.object;
     const label = [row.subject, row.polarity === false && "not", row.relation,
@@ -2015,7 +2038,7 @@ function renderCoverageGroups(box, groups, kind) {
     const detail = el("div", "rv-coverage-detail");
     if (kind === "ask") {
       detail.append(
-        el("div", "", `${group.scenario_mode.replaceAll("_", " ")} · ${group.answer_shape}`),
+        el("div", "", [group.scenario_mode.replaceAll("_", " "), group.interpretation, group.answer_shape].filter(Boolean).join(" · ")),
         el("div", "mono dim", `query fields: ${group.query_fields.join(", ") || "none"}`),
       );
     } else {
@@ -2523,7 +2546,7 @@ async function openReviewInReader(r) {
   $("view-reading").classList.add("on");
   const source = reviewSource(r);
   if (source) await openGenerationSource(source);
-  await runTrace();
+  await runTrace(r.ask_scenario?.interpretation ?? null);
 }
 
 /* ---------- generation and human review ---------- */
@@ -2734,6 +2757,7 @@ async function saveAskGenerationReview() {
     context_after: [],
     target_rule: null,
     ask_scenario: {
+      interpretation: candidate.interpretation ?? null,
       reference_year: candidate.reference_year ?? null,
       target_ask: candidate.target_ask,
       scenario_mode: candidate.scenario_mode,
@@ -2832,17 +2856,33 @@ function selectedGenerationAsk() {
 function generationAskSupportsSelectedMode(ask) {
   if (!ask) return true;
   const mode = $("generation-ask-mode").value || "ask_only";
-  return (ask.supported_modes || []).includes(mode);
+  const choice = ask.interpretations?.find(
+    (entry) => entry.id === $("generation-ask-choice").value,
+  );
+  return (choice?.supported_modes || ask.supported_modes || []).includes(mode);
 }
 
 function updateAskGenerationState() {
   const ask = selectedGenerationAsk();
+  const selector = $("generation-ask-choice");
+  const options = ask?.interpretations || [];
+  const signature = JSON.stringify([ask?.id, options]);
+  if (selector.dataset.options !== signature) {
+    selector.dataset.options = signature;
+    selector.replaceChildren(new Option("Leave open for clarification", ""));
+    for (const choice of options) {
+      selector.add(new Option(choice.description || choice.id, choice.id));
+    }
+  }
+  $("generation-choice-control").classList.toggle("hidden", !options.length);
   const modeSupported = !state.generationAsksReady || generationAskSupportsSelectedMode(ask);
   const blocker = $("generation-ask-blocker");
   blocker.classList.toggle("hidden", !ask || modeSupported);
   blocker.textContent = ask && !modeSupported
     ? `Unavailable in ${$("generation-ask-mode").selectedOptions[0].text}: ` +
-      ask.blockers.join(" · ")
+      (options.length && !selector.value
+        ? "Choose an interpretation before selecting evidence."
+        : ask.blockers.join(" · "))
     : "";
   $("generation-ask-next").disabled = !state.generationAsksReady || Boolean(ask && !modeSupported);
 }
@@ -2866,7 +2906,7 @@ function renderAskGenerationCandidate(candidate) {
   $("generation-candidate").classList.add("hidden");
   const box = $("generation-ask-candidate");
   box.classList.remove("hidden");
-  $("generation-ask-target").textContent = [candidate.target_ask, candidate.ask_form].filter(Boolean).join(" · ");
+  $("generation-ask-target").textContent = [candidate.target_ask, candidate.ask_form, candidate.interpretation].filter(Boolean).join(" · ");
   $("generation-ask-consumer").textContent = candidate.consumer
     ? `consumer: ${candidate.consumer}`
     : "consumer selected by ask interpretation";
@@ -2965,7 +3005,12 @@ function renderAskGenerationCandidate(candidate) {
       ),
     );
   }
-  if (candidate.answer.clarification) {
+  if (candidate.answer.clarification?.selected) {
+    const selected = candidate.answer.clarification.options.find(
+      (choice) => choice.id === candidate.interpretation,
+    );
+    answer.append(el("div", "ask-generation-answer-value", selected?.label || candidate.interpretation));
+  } else if (candidate.answer.clarification) {
     answer.append(
       el(
         "div",
@@ -3000,6 +3045,7 @@ async function generateAskScenario() {
   try {
     const candidate = await api("POST", "/api/generation/ask", {
       ask_id: selected?.id || null,
+      interpretation: $("generation-ask-choice").value || null,
       scenario_mode: $("generation-ask-mode").value || "ask_only",
       reference_year: new Date().getFullYear(),
       seed,
@@ -3026,7 +3072,7 @@ function inspectAskGenerationReading() {
   if (!state.askCandidate) return;
   $("trace-input").value = state.askCandidate.text;
   setView("reading");
-  runTrace();
+  runTrace(state.askCandidate.interpretation ?? null);
 }
 
 function explorationLabel(item) {
@@ -4882,6 +4928,7 @@ $("generation-next").onclick = generateNext;
 $("generation-ask-next").onclick = generateAskScenario;
 $("generation-ask-reading").onclick = inspectAskGenerationReading;
 $("generation-ask-mode").onchange = updateAskGenerationState;
+$("generation-ask-choice").onchange = updateAskGenerationState;
 $("generation-ask-save-review").onclick = saveAskGenerationReview;
 $("generation-ask-seed").addEventListener("input", () => {
   state.lastAskGenerationSeed = null;

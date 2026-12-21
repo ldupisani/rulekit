@@ -3480,7 +3480,7 @@ entries:
   fresh:
     senses:
     - adjective
-  friday: {senses: [noun]}
+  friday: {senses: [noun], plural: fridays}
   fridge: {senses: [noun], plural: fridges}
   friend: {senses: [noun], plural: friends}
   fries: {"senses": ["noun"], "number": "plural"}
@@ -5287,7 +5287,7 @@ entries:
   moment:
     senses:
     - noun
-  monday: {senses: [noun]}
+  monday: {senses: [noun], plural: mondays}
   money: {senses: [noun]}
   monitor:
     senses:
@@ -7359,7 +7359,7 @@ entries:
     - verb
   sate: {senses: [verb]}
   satisfy: {senses: [verb]}
-  saturday: {senses: [noun]}
+  saturday: {senses: [noun], plural: saturdays}
   sauce:
     senses:
     - noun
@@ -8325,7 +8325,7 @@ entries:
   suit: {senses: [noun], plural: suits}
   sum: {senses: [noun]}
   summer: {senses: [noun]}
-  sunday: {senses: [noun]}
+  sunday: {senses: [noun], plural: sundays}
   sunflower: {senses: [noun], plural: sunflowers}
   sunflower oil:
     senses:
@@ -8726,7 +8726,7 @@ entries:
     verb:
       lemma: throw
       number: singular
-  thursday: {senses: [noun]}
+  thursday: {senses: [noun], plural: thursdays}
   tic-tac-toe:
     senses:
     - noun
@@ -9009,7 +9009,7 @@ entries:
       lemma: try
   tub: {senses: [noun], plural: tubs}
   tube: {senses: [noun], plural: tubes}
-  tuesday: {senses: [noun]}
+  tuesday: {senses: [noun], plural: tuesdays}
   tuition:
     senses:
     - noun
@@ -9451,7 +9451,7 @@ entries:
     senses:
     - noun
     plural: weddings
-  wednesday: {senses: [noun]}
+  wednesday: {senses: [noun], plural: wednesdays}
   week: {senses: [noun], plural: weeks}
   weekday:
     senses:

@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 
 from ..numeric import magnitude, subset_counts, whole_partition, whole_product
 from ..data.registry import Registry
-from .temporal import TIMELESS, normalize_perspective
+from .temporal import TIMELESS, logic_perspective
 from ..data.schemas import AskRule, MatchToken, PatternRule, declared_match_tokens
 from .evaluate import ArithmeticLog, EvaluationError, evaluate
 from .model import (
@@ -82,6 +82,8 @@ from .model import (
     PartitionQuantity,
     PartitionAggregateShare,
     PositiveGroundConditional,
+    Generic,
+    UnresolvedClassClaim,
     Quantified,
     QuantifiedAdjustment,
     QuantifiedQuantity,
@@ -176,6 +178,7 @@ _FACT_CLASSES = {
     "relation": Relation,
     "membership": Membership,
     "atom": Atom,
+    "generic": Generic,
     "quantified": Quantified,
     "quantified_adjustment": QuantifiedAdjustment,
     "quantified_quantity": QuantifiedQuantity,
@@ -333,6 +336,20 @@ def is_finite_verb_form(fold: str, lemma: str, reg: Registry | None = None) -> b
     return not (fold.endswith("ing") and fold != lemma)
 
 
+def matches_simple_tense(token: MatchToken, surface: str, reg: Registry) -> bool:
+    perspective = logic_perspective(surface, reg, singular=token.singular_finite)
+    return perspective is not None and token.simple_tense in ("either", perspective)
+
+
+def is_singular_finite_form(fold: str, lemma: str, reg: Registry) -> bool:
+    """A bare plural present cannot predicate an event of a single name."""
+    return is_finite_verb_form(fold, lemma, reg) and (
+        not is_bare_verb_form(fold, lemma)
+        or reg.word_in_category(fold, "invariant_past_verb")
+        or reg.word_in_category(fold, "past_tense_clause_verb")
+    )
+
+
 def proportional_delta_is_compatible(
     value: object, polarity: int | None
 ) -> bool:
@@ -396,6 +413,13 @@ def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
             # needs productive participial morphology or an explicit lexical
             # declaration. Bare suffix lookalikes remain excluded.
             return False
+    if token.simple_tense and (unit.features.get("perfect_auxiliary")
+                               or not matches_simple_tense(token, unit.surface, reg)):
+        return False
+    if token.singular_finite and not is_singular_finite_form(
+        unit.features.get("fold") or "", _lemma_of(unit), reg
+    ):
+        return False
     if token.bare_form and not is_bare_verb_form(
         unit.features.get("fold") or "",
         _lemma_of(unit),
@@ -637,6 +661,9 @@ def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
             # NAME sense only — no resolved-pronoun path (schemas.SLOT_TYPES:
             # a pronoun subject is definite reference, and the bare-plural
             # universal rule must never read "They are dogs" as a generic)
+            if token.plural_class:
+                word = unit.surface.casefold()
+                return sense == "name" and _naive_singular(word) != word
             return sense == "name"
         if t == "bare_plural":
             # a plural noun that can head a GENERIC (schemas.SLOT_TYPES):
@@ -1005,6 +1032,16 @@ def _span_article_units(span: tuple, reading) -> list[tuple]:
     return pairs
 
 
+def definite_tails(span: tuple, reading, reg: Registry) -> tuple[str, ...]:
+    """Keep the attachment of each definite article within a flat phrase."""
+    return tuple(
+        _canonical_phrase(tail)
+        for article, tail in _span_article_units(span, reading)
+        if reg.word_in_category(article.features.get("fold", ""), "definite_article")
+        and tail
+    )
+
+
 def span_swallowed_indefinite(span: tuple, reading, reg: Registry) -> bool:
     """The span's phrase was INDEFINITE — an 'a'/'an' rode inside it or on
     its leading edge (dropped from the key either way, being skippable)."""
@@ -1226,6 +1263,37 @@ def _try_match_at(
                     u.sense() not in SKIPPABLE_SENSES for u in units[end:]
                 ):
                     continue  # final span: nothing meaningful may trail it
+                if (token.span_blocks_infinitive_after and i and len(captured) >= 2
+                        and _unit_in_category(units[i - 1], token.span_blocks_infinitive_after, reg)
+                        and _unit_in_category(captured[0], "infinitival_marker", reg)
+                        and "verb" in captured[1].senses()
+                        and is_bare_verb_form(captured[1].features.get("fold", ""), _lemma_of(captured[1]))):
+                    continue
+                # An overt article introduces a nominal description, even
+                # if its first modifier is also a verbal participle.
+                if token.span_blocks_progressive and not (i and units[i - 1].sense() == "article"):
+                    first = next((u for u in captured if u.sense() not in SKIPPABLE_SENSES), None)
+                    if first is not None and "verb" in first.senses():
+                        fold = first.features.get("fold") or ""
+                        if fold.endswith("ing") and fold != _lemma_of(first):
+                            continue
+                if token.span_head_number:
+                    # Keep the complete restriction in the key. A noun in
+                    # a trailing PP does not control subject agreement.
+                    head = None
+                    for member in captured:
+                        if member.sense() == "preposition":
+                            break
+                        if member.sense() not in SKIPPABLE_SENSES:
+                            head = member
+                    if token.span_requires_noun and (
+                        head is None or head.sense() != "noun" or head.features.get("owner")
+                        or head.features.get("number") != token.span_head_number
+                    ):
+                        continue
+                    if (head is not None and head.sense() == "noun"
+                            and head.features.get("number") not in (None, token.span_head_number)):
+                        continue
                 if token.span_blocks_counted and any(
                     u.sense() == "noun" and "value" in u.features
                     for u in captured
@@ -2152,6 +2220,24 @@ def _check_where(
             ]
             if len(values) != len(set(values)):
                 return False
+        if scope := pred.unmarked_present:
+            verb = slots.get(scope.verb)
+            complement = slots.get(scope.complement)
+            if not isinstance(verb, Unit) or not isinstance(complement, tuple):
+                return False
+            unmarked = (
+                not verb.features.get("perfect_auxiliary")
+                and logic_perspective(verb.surface, reg, singular=True) == "present"
+                and not any(
+                    u.sense() in {"time", "multiplier"} or any(
+                        _unit_in_category(u, category, reg)
+                        for category in ("named_calendar_period", "current_holding_anchor_adverb")
+                    )
+                    for u in complement
+                )
+            )
+            if unmarked != scope.required:
+                return False
         if pred.preceding_verb_category is not None:
             spec = pred.preceding_verb_category
             unit = slots.get(spec["slot"])
@@ -2832,6 +2918,8 @@ def _slot_value(unit: Unit, attr: str | None) -> str:
         if not unit.senses() or unit.sense() == "name":
             rendered = " ".join(_naive_singular(w) for w in rendered.split())
         return rendered
+    if attr == "aspect":
+        return "perfect" if unit.features.get("perfect_auxiliary") else "simple"
     if attr == "surface":
         return unit.surface
     if attr == "value":
@@ -3018,6 +3106,28 @@ def _template_reference(raw, slots):
     return reference if matched.group(2) in (None, "optional") else None
 
 
+def location_restriction(span, reg: Registry) -> tuple[Unit, Unit] | None:
+    """Return a terminal locative attachment without reconstructing a phrase."""
+    if not isinstance(span, tuple):
+        return None
+    content = [u for u in span if u.sense() not in SKIPPABLE_SENSES]
+    if len(content) >= 3:
+        prep, obj = content[-2:]
+        if (prep.sense() == "preposition"
+                and _unit_in_category(prep, "spatial_location_preposition", reg)
+                and (obj.sense() == "name" or _unit_in_category(obj, "quantity_location", reg))):
+            return prep, obj
+    return None
+
+
+def _field_location(template, slots, reg) -> tuple[str, str]:
+    for binding in _TEMPLATE.finditer(template):
+        if pair := location_restriction(slots.get(binding.group(1)), reg):
+            prep, obj = pair
+            return _lemma_of(prep), _canonical_phrase((obj,))
+    return "", ""
+
+
 def _build_fact(
     emit_fields: dict, fact_kind: str, slots: dict[str, Unit], reg: Registry,
     provenance: Provenance, log: ArithmeticLog | None, rule_id: str,
@@ -3029,9 +3139,10 @@ def _build_fact(
         perspective = _resolve_field(
             temporal_perspective, slots, reg, False, log, rule_id
         )
-        if cls in (Atom, Disjunction, Alias) and perspective != TIMELESS:
-            # A captured copula and a fixed declaration name the same period.
-            perspective = normalize_perspective(perspective, reg)
+        if cls in (Atom, Disjunction, Alias, VerbalRelation, Existential, Generic) and perspective != TIMELESS:
+            # Named event readers require singular finite agreement. A
+            # plural existential cannot inherit that disambiguation.
+            perspective = logic_perspective(perspective, reg, singular=cls in (Atom, VerbalRelation))
             if perspective is None:
                 return None
         provenance = replace(provenance, temporal_perspective=str(perspective))
@@ -3105,11 +3216,13 @@ def _build_fact(
         # (model.Atom.indef_obj / model.VerbalRelation.indef_obj)
         pred_tpl = emit_fields.get(_indef_field)
         if isinstance(pred_tpl, str):
-            kwargs["indef_obj"] = any(
-                span_swallowed_indefinite(slots[mm.group(1)], reading, reg)
-                for mm in _TEMPLATE.finditer(pred_tpl)
-                if isinstance(slots.get(mm.group(1)), tuple)
-            )
+            spans = [span for mm in _TEMPLATE.finditer(pred_tpl)
+                     if isinstance(span := slots.get(mm.group(1)), tuple)]
+            kwargs["indef_obj"] = any(span_swallowed_indefinite(span, reading, reg) for span in spans)
+            if cls is Atom and kwargs["indef_obj"]:
+                kwargs["definite_tails"] = tuple(
+                    tail for span in spans for tail in definite_tails(span, reading, reg)
+                ) or None
     if cls in (Quantity, FractionQuantity, RestQuantity) and "occurrence" not in kwargs:
         # a rule-emitted quantity is an event unless its verb is stative
         verb = kwargs.get("verb", "have")
@@ -3128,6 +3241,16 @@ def _build_fact(
         # category). Their occurrence is the narration coordinate that keeps
         # repeated changes distinct and lets consumers apply them in order.
         kwargs["occurrence"] = provenance.sentence
+    if "aspect" in kwargs and cls in (Atom, Existential, Quantified, Generic):
+        from .models.logic import predicate_key
+        predicate = predicate_key(kwargs)
+        if not isinstance(predicate, str):
+            relation, site = _field_location(emit_fields["pred"], slots, reg)
+            if site:
+                predicate = replace(predicate, site=site, site_relation=relation)
+        kwargs["pred"] = predicate
+        for name in ("aspect", "frequency", "recurrence"):
+            kwargs.pop(name, None)
     fact = cls(provenance=provenance, **kwargs)
     if isinstance(fact, Price) and reading is not None:
         from .monetary import retain_price_currency
@@ -3266,6 +3389,26 @@ def _licensed_object(link, slots, reading, reg, document, log):
         dimension=deixis.DISCOURSE, journal=log.journal if log else None,
         source="activity-object",
     ) is not None
+
+
+def _class_reading(fact: Quantified, kind: str, reg: Registry) -> Fact:
+    """Resolve premise scope once, independently of all questions and witnesses."""
+    from .models.core import VerbalPredicate
+
+    marked = isinstance(fact.pred, VerbalPredicate) and bool(fact.pred.frequency)
+    if reg.bare_plural_reading == "formal" and not marked:
+        return fact
+    # A current class tendency cannot inherit the undated formal law's
+    # ability to follow a witness through time.
+    source = fact.provenance
+    if source.temporal_perspective is None:
+        source = replace(source, temporal_perspective="present")
+    if reg.bare_plural_reading == "generic":
+        return Generic(
+            source, fact.cls, fact.pred.phrase if marked else fact.pred, kind, "typical",
+            predicate_polarity=fact.polarity, marker=fact.pred.frequency if marked else "",
+        )
+    return UnresolvedClassClaim(source, fact.cls, fact.pred, kind, fact.polarity)
 
 
 def run_rules(
@@ -3416,6 +3559,12 @@ def run_rules(
                 )
                 if fact is None:
                     break
+                if e.bare_class:
+                    fact = _class_reading(fact, e.bare_class, reg)
+                if isinstance(fact, (Generic, UnresolvedClassClaim)):
+                    cr, cs = _field_location(e.fields["cls"], effective_slots, reg)
+                    pr, ps = _field_location(e.fields["pred"], effective_slots, reg)
+                    fact = replace(fact, class_relation=cr, class_site=cs, site_relation=pr, site=ps)
                 if isinstance(fact, Relation):
                     from .comparison_scope import scope_relation
                     fact = scope_relation(
@@ -3436,6 +3585,16 @@ def run_rules(
             if log is not None:
                 del log.entries[log_start:]
     return results
+
+
+def interpreted_query(query: dict, interpretation: str | None) -> dict:
+    """Project a caller-confirmed query from an ordinary ask match."""
+    if interpretation is None:
+        return query
+    for choice in query.get("__interpretations__", ()):
+        if choice["id"] == interpretation:
+            return choice["query"]
+    raise ValueError(f"unknown interpretation {interpretation!r}")
 
 
 def match_ask(
@@ -3503,7 +3662,14 @@ def match_ask(
         for key, raw in fields.items():
             try:
                 if isinstance(raw, str):
-                    resolved_fields[key] = resolve_template(raw, match)
+                    value = resolve_template(raw, match)
+                    if key == "evidence_temporal_perspective" and (slot := _TEMPLATE.fullmatch(raw)):
+                        token = declared_match_tokens(match.rule.match).get(slot.group(1))
+                        if token and token.singular_finite:
+                            value = logic_perspective(value, reg, singular=True)
+                            if value is None:
+                                raise AskResolutionMismatch
+                    resolved_fields[key] = value
                 else:
                     values = [
                         resolve_template(template, match) for template in raw

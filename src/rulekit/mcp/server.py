@@ -282,6 +282,10 @@ class _GenerateAskInput(BaseModel):
         default=None,
         description="Optional deterministic integer seed; random if omitted.",
     )
+    interpretation: str | None = Field(
+        default=None, min_length=1, max_length=128,
+        description="Explicit interpretation ID for a selected ambiguous ask. Omit to request clarification.",
+    )
     scenario_mode: AskScenarioMode = Field(
         default="ask_only",
         description=(
@@ -912,6 +916,7 @@ TOOLS: tuple[_ToolSpec, ...] = (
             ask_id=b.ask_id,
             seed=b.seed,
             scenario_mode=b.scenario_mode,
+            interpretation=b.interpretation,
             reference_year=b.reference_year,
             locked_bindings=b.locked_bindings,
         ),

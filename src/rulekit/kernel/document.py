@@ -74,11 +74,21 @@ class Document:
 
 
 def _satisfy_pattern_obligations(
-    reading: Reading, result: RuleMatchResult, reg: Registry
+    reading: Reading, result: RuleMatchResult, reg: Registry, journal: deixis.Journal | None = None
 ) -> None:
     """Apply only the reference/literal/need contracts of a matched rule."""
 
     from .reference_bindings import construction_references, project_references
+    from .models.logic import Generic, UnresolvedClassClaim
+    from .patterns import location_restriction
+    rule = result.match.rule
+    if (any(isinstance(f, (Generic, UnresolvedClassClaim)) for f in result.facts)
+            or (getattr(rule, "resolves", None) or {}).get("consumer") == "generic-verdict"
+            or any(o.resolves.get("consumer") == "generic-verdict" for o in getattr(rule, "interpretations", ()))):
+        for span in result.match.slots.values():
+            if place := location_restriction(span, reg):
+                reading.record("class-restriction", place[1], {"class_location": True},
+                               "place restricted to this class statement", rule_id=rule.id)
     selected = set(getattr(result.match.rule, "disambiguates", ()))
     pending = ([token for seq in result.match.rule.match.values() for token in seq]
                if selected or any(isinstance(slot, tuple) for slot in result.match.slots.values()) else [])
@@ -129,6 +139,33 @@ def _satisfy_pattern_obligations(
                 f"literal text validated by complete construction {result.match.rule.id}",
                 rule_id=result.match.rule.id,
             )
+    # The variable is identified by its complete local span. It never
+    # supplies a named participant or a mutable discourse antecedent.
+    match = result.match
+    for binder, names in getattr(match.rule, "local_binders", {}).items():
+        anchor = match.slots.get(binder)
+        if not anchor:
+            continue
+        units = anchor if isinstance(anchor, tuple) else (anchor,)
+        span = units[0].span[0], units[-1].span[1]
+        key = (reading.sentence_index, match.rule.id, binder, span)
+        referent = deixis.Referent("variable", key, sentence=reading.sentence_index, span=span)
+        for unit in (*units, *(match.slots.get(name) for name in names)):
+            if not isinstance(unit, Unit):
+                continue
+            changes = {"local_binder": key}
+            if unit.sense() == "pronoun" and (unit is anchor or all(unit is not member for member in units)):
+                if unit is not anchor and deixis.resolve(
+                    [referent], deixis.Origo(reading.sentence_index, unit.span),
+                    dimension="variable", journal=journal, source=match.rule.id,
+                ) is None:
+                    continue
+                changes["obligations"] = [
+                    Obligation(ob.role, ob.need, PATTERN, ob.optional)
+                    if ob.need == "refers" else ob for ob in unit.obligations()
+                ]
+            reading.record("pattern-variable", unit, changes,
+                           f"bound to local {binder} in {match.rule.id}", rule_id=match.rule.id)
     references = construction_references(result.match.rule, result.match.slots)
     if references:
         projected = project_references(references, result.match.slots, reg, sentence_index=reading.sentence_index)
@@ -234,6 +271,8 @@ def _discourse_candidates(
         subjects = {id(ob.target) for verb in reading.units if verb.sense() == "verb"
                     for ob in verb.obligations() if ob.need == "subject" and ob.met}
         for index, unit in enumerate(reading.units):
+            if unit.features.get("local_binder") or unit.features.get("class_location"):
+                continue
             if unit.sense() == "name":
                 lemma = unit.features.get("lemma", unit.features["fold"])
                 out[reference_from_unit(unit)] = (reading.sentence_index, unit)
@@ -326,7 +365,7 @@ def _animate_candidates(
         if reading.sentence_index >= upto:
             continue
         for unit in reading.units:
-            if unit.sense() != "noun":
+            if unit.sense() != "noun" or unit.features.get("local_binder"):
                 continue
             lemma = unit.features.get("lemma", unit.features["fold"])
             if (reg.word_in_category(lemma, "animate")
@@ -1026,6 +1065,7 @@ def _bind_discourse(
     journal: deixis.Journal | None = None,
     reg: Registry | None = None,
     document: Document | None = None,
+    structural_pronouns: tuple[Unit, ...] = (),
     plural_group_sentence: int | None = None,
     group_entities: frozenset[str] = frozenset(),
     relation_sentences: frozenset[int] = frozenset(),
@@ -1044,7 +1084,9 @@ def _bind_discourse(
         for unit in reading.units:
             pair = (unit.sense() == "noun" and document is not None and reg is not None
                     and reg.word_in_category(unit.features.get("lemma", ""), "discourse_pair_noun"))
-            if unit.sense() != "pronoun" and not pair:
+            if unit.features.get("local_binder") or (unit.sense() != "pronoun" and not pair):
+                continue
+            if any(unit is pronoun for pronoun in structural_pronouns):
                 continue
             # Group reference requires evidence for the current scope. Subject
             # and object pronouns expose plural agreement directly; a plural
@@ -1417,7 +1459,7 @@ def run_document(
         doc.rule_results[reading.sentence_index] = results
         consumed = doc.consumed_uids.setdefault(reading.sentence_index, set())
         for r in results:
-            _satisfy_pattern_obligations(reading, r, reg)
+            _satisfy_pattern_obligations(reading, r, reg, journal)
             consumed.update(r.match.consumed)
             for uid in r.match.consumed:
                 reading.record(
@@ -1501,7 +1543,7 @@ def run_document(
             doc.rule_results[reading.sentence_index] = results
             consumed = doc.consumed_uids.setdefault(reading.sentence_index, set())
             for r in results:
-                _satisfy_pattern_obligations(reading, r, reg)
+                _satisfy_pattern_obligations(reading, r, reg, journal)
                 for uid in r.match.consumed:
                     if uid in consumed:
                         continue

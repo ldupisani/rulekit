@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+import hashlib
 from pathlib import Path
 
 from ruamel.yaml import YAML
@@ -134,11 +135,17 @@ def load_project(root: Path | str, *, session: ValidationSession | None = None) 
     doc = load_project_doc(root)
     pack_paths = [_resolve_pack_path(name, root) for name in doc.packs]
     packs = load_packs(pack_paths, loader=session._load if session else None)
-    key = tuple(pack.root for pack in packs)
+    key = (tuple(pack.root for pack in packs), doc.bare_plural_reading)
     if session and key in session.registries:
         registry = session.registries[key]
     else:
         registry = compile_registry(packs)
+        # Never mutate the shared pack compilation when a project chooses
+        # a different reading. Reviews must also see the policy change.
+        if registry.bare_plural_reading != doc.bare_plural_reading:
+            key_text = f"{registry.fingerprint}|bare_plural_reading={doc.bare_plural_reading}"
+            registry = replace(registry, bare_plural_reading=doc.bare_plural_reading,
+                               fingerprint=hashlib.sha256(key_text.encode()).hexdigest())
         if session:
             session.registries[key] = registry
         if cache.enabled():

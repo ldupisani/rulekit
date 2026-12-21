@@ -305,12 +305,29 @@ alone establishes neither current membership nor the person's whereabouts.
 A schedule can identify a destination, and an arrangement can locate furniture. Each
 assertion stays attached to its own subject.
 
-In embedded logic questions the copula inside the claim sets the requested
+In embedded logic questions the finite verb inside the claim sets the requested
 perspective. The introductory question wrapper supplies no date. A past
 appointment supports a past role. Continuing in that role requires further
 evidence. Opposite claims at different times can coexist, while conflicts at
 one time still block a verdict. Direct lookup and hypothetical contradiction
 checks use the same view of the evidence.
+
+An invariant verb such as “read” can mark past time with a third-person
+singular subject. The same written form with a plural subject cannot supply
+that evidence. The logic pack declares which forms have this ambiguity.
+
+A dated existential requires its witness and predicate at the same time.
+A generic law can apply at a witness's time without supplying a witness.
+A future alternative cannot be eliminated using a denial about the present.
+A possible action and a completed event retain separate predicate keys.
+
+In “If a teacher visits museums, they visit parks”, the local variable
+ranges over teachers who visit museums. A named person needs evidence for
+both conditions. A teacher in a different sentence cannot supply another
+person's membership. The local pronoun has a variable observation in the
+deictic journal. Its binding ends with the construction and cannot become
+a discourse antecedent. A restriction such as “in Rome” stays in the
+class key. It supplies no separate location assertion about an individual.
 
 The wrapper in “Is it true that …?” introduces no participant. In a
 passive question, the agent of the action must also be the bearer of the
@@ -345,3 +362,135 @@ observations, period labels, groups and selected or excluded counts to the
 sentences that supplied them. The projection reads the stored evidence and
 the selection recorded during answering. The [regression examples](../tests/test_event_evidence.py)
 cover ambiguous references, incompatible restrictions and supported lookups.
+
+## Interpretation scope in the logic pack
+
+“Is it true that a teacher has a ticket?” has two supported readings.
+The caller chooses the quantifier. Having enough evidence for one or
+both readings never makes that choice. Only a matched wrapper may
+discharge its impersonal pronoun structurally. That pronoun makes no
+person observation, even when a single antecedent is available.
+
+| Reading | Sufficient for yes | Sufficient for no |
+| --- | --- | --- |
+| Existential | A matching existential fact or one member with the property | A matching universal denial |
+| Class-wide | A matching universal law, stated or derived | One member with the opposite property |
+
+For example, Mira and Nora are teachers. Mira has a ticket and Nora
+does not have a ticket. Mira proves the existential reading. Nora
+refutes the class-wide reading. Each proof uses membership and possession
+for the **same** person at the requested time. Without either proof the
+corresponding reading stays undetermined. A universal law alone supplies
+no witness. A denial concerning “the ticket” cannot exclude every ticket.
+
+The semantic field reports the pending or confirmed interpretation.
+The proof records the confirmed query and links its steps to the facts.
+Selecting an interpretation changes the question alone. It supplies no
+person, time, place or additional fact to the deictic field. “In Rome”
+on the class and “in Rome” on the possession remain distinct restrictions.
+
+### Verbal questions and recurring activities
+
+“Is it true that a teacher visits museums?” leaves two decisions open.
+Which teachers are covered? Does the question ask about a recurring
+practice? The [activity rules](../packs/logic/rules/activities.yaml) expose
+four supported interpretations. Each uses the same premise store.
+
+| Reading | Evidence required for yes |
+| --- | --- |
+| Existential | A simple assertion about some teacher, or one teacher with that simple predicate. |
+| Habitual | At least one teacher with an explicitly recurring practice, stated directly or derived with its scope intact. |
+| Class-wide | A strict law for every teacher. |
+| Generic | A stated tendency of teachers as a class that permits individual exceptions. |
+
+For example, “Mira is a teacher. Mira visits museums. Nora is a teacher.
+Nora does not visit museums.” yields **yes**, **undetermined**, **no** and **undetermined**
+respectively after confirmation. Repeating the simple fact never establishes
+a habit. “Mira visits museums every week” supplies the missing practice.
+A specific frequency or calendar restriction in the question must itself
+be supported. “Usually” supplies no numeric threshold. “Rarely” affirms
+a low frequency. “Does not usually” denies that frequency alone. “Never”
+excludes positive practices in the same scope. One person's denial cannot
+disprove the existence of a different witness.
+
+Keep the complete class and activity restrictions separate. A teacher in
+Rome who visits museums in Paris on Fridays supplies an activity restricted
+to Paris, with a recurring day. The deictic field can show this restriction
+without placing the person in Paris now or inventing a dated visit.
+A single Friday differs from Fridays. A former practice stays in the past.
+The aspect of “is visiting” or “has visited” stays attached to the predicate
+through instantiation, comparison, contradiction and proof. Explicit finite
+laws require matching temporal perspectives. The formal project setting retains the established
+undated law semantics for unmarked bare plurals.
+
+See the [scope and evidence tests](../tests/test_logic_habits.py) for
+contrasting stories, named witnesses, question choices and proof links.
+
+### Class tendencies and exceptions
+
+“Teachers typically visit museums” describes a class. The [generic
+rules](../packs/logic/rules/generics.yaml) represent this proposition
+separately from strict laws, existential claims and individual habits.
+“Teachers generally visit museums”, “Teachers tend to visit museums”
+and “A typical teacher visits museums” share the same qualitative reading.
+The original marker remains visible. No proportion or probability follows.
+
+Only a matching stated tendency affirms the generic question. Explicitly
+denying that same tendency answers **no**. Missing evidence leaves the
+question **undetermined**. “Dogs are typically not friendly” describes
+a negative property. “Dogs are not typically friendly” denies typicality
+of a positive property. The two negations have independent scope.
+
+A member with the opposite property is a compatible exception. Its proof
+step can explain that compatibility. The statement about the class supplies
+the evidence for the verdict. In contrast, a strict universal and a matching
+counterexample at the same perspective cause a conflict and a decline.
+Class tendencies supply no witness, contraposition or subclass entailment.
+A tendency about birds cannot establish a tendency about penguins.
+
+“Teachers in Rome typically visit museums in Paris on Fridays” restricts
+the class to Rome, the visits to Paris and the recurrence to Fridays.
+The field links these restrictions to the statement without creating a
+participant, current whereabouts, a dated event or an observation of an
+individual visit. The class and activity remain separate in the semantic
+field, and a restriction cannot silently disappear at query time.
+
+The project setting `bare_plural_reading` controls unmarked class premises.
+
+| Setting | “Teachers visit museums” | “Teachers usually visit museums” |
+| --- | --- | --- |
+| `formal` (default) | Undated universal law under the established controlled-language convention | Unresolved scope |
+| `ordinary` | Unresolved between a strict law and a class tendency | Unresolved scope |
+| `generic` | Present class tendency | Present class tendency, with “usually” as the class marker |
+
+An `UnresolvedClassClaim` preserves the reading alternatives without licensing
+a deduction. To resolve just one premise, reword it explicitly. “Every teacher
+usually visits museums” distributes an individual frequency over all members.
+“Teachers typically visit museums” identifies the class tendency. An explicit
+question choice never changes premise scope. The project setting participates
+in the project fingerprint and validation cache. The [scope tests](../tests/test_logic_generics.py)
+exercise all three settings with the same packs.
+
+### Indefinite subject audit
+
+The [scope tests](../tests/test_logic_possession_scope.py) inventory the
+asks and premise patterns that introduce a subject with an
+indefinite article, including conditional antecedents.
+
+| Construction | Current contract and boundary |
+| --- | --- |
+| A teacher has a ticket | Explicit choice above. “Some”, “every”, “all” and “no” specify their own quantifier. A bare indefinite premise supplies neither a named witness nor a law. |
+| A teacher was a manager | Past existential. Both properties need a witness at the past perspective. No supported historical class-wide ask shares this construction. |
+| A teacher visits museums | Simple present without a time anchor requires the four-way choice above. |
+| A typical teacher visits museums, a teacher typically visits museums, a typical teacher is friendly | The class tendency is explicit. |
+| A teacher usually or normally visits museums | Choose one member’s habit, every member’s habit or the class tendency. |
+| A teacher regularly visits museums, visits every week, visits on Fridays or usually visits on Fridays | The practice is explicit. Choose existence or a strict law, preserving all stated restrictions. |
+| A teacher visited, has visited, visits today, is visiting or used to visit museums | A bounded reading uses the stated perspective and aspect. Explicit past and former-practice witnesses need past membership. |
+| A teacher is (not) a worker, or is one of two classes | Four generic copular and disjunctive premise rules. They supply laws, never individual existence. The corresponding indefinite present copular question has no matching ask. |
+| A teacher will not visit museums | One generic future denial. It cannot refute a present event. |
+| If a teacher … | Five conditional premises. The subject binds a local variable with its full restriction. None asserts that a teacher exists. |
+
+Existential “there is/was” explicitly introduces existence. Articles in
+object, agent and predicate positions do not quantify the subject.
+A named question cannot skip a leading indefinite article to invent a
+named person.

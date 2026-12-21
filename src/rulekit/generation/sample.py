@@ -782,6 +782,14 @@ def _realize(
                         requirement=requirement,
                         broader_domain=broader_domain,
                     )
+            if token.generation_phrase and realized:
+                previous, article = realized[-1]
+                if (previous.lit and not previous.slot
+                        and reg.word_in_category(article.surface, "indefinite_article")):
+                    expected = _expected_indefinite_article(filler, reg)
+                    if expected in previous.lit_options:
+                        surfaces[-1] = expected
+                        realized[-1] = (previous, replace(article, surface=expected))
             entry = reg.lexicon.get(filler.surface.casefold())
             if surfaces and entry is not None and entry.senses == ["possessive"]:
                 surfaces[-1] += filler.surface
@@ -796,7 +804,7 @@ def _realize(
         realized[1:],
         strict=False,
     ):
-        if token.lit is None or article.surface.casefold() not in {"a", "an"}:
+        if token.lit is None or not reg.word_in_category(article.surface.casefold(), "indefinite_article"):
             continue
         expected = _expected_indefinite_article(following, reg)
         if expected is not None and article.surface.casefold() != expected:

@@ -350,10 +350,47 @@ the corresponding inference invalid.
 The [logic generation inventory](../tests/inventories/logic-generation.json)
 pins the expected fact kind and number emitted by each premise. For asks
 it records the answer kind and minimum support size for the tested plan.
-A null size covers the question surface and missing-evidence case only.
+The inventory must cover exactly the active rules in the pack. Reserve a
+null size for an explicit clarification with all readings preserved and
+none selected. An ambiguous reading needs a choice even if one
+interpretation could already be proved. For each declared plan confirm the
+reading explicitly and test its own minimal support, missing evidence
+and reviewed replay. Keep the same question and change the evidence to
+produce opposing verdicts where possible. Check that no choice or
+impersonal wrapper creates a person observation. Review new indefinite
+subjects against the [scope audit](deixis.md#indefinite-subject-audit).
+
+For verbal asks test quantification, temporal perspective and recurrence
+independently. Compare a simple assertion with a named occurrence, a
+progressive, a perfect, an explicit practice and a former practice. Change
+the member, object, place, period and polarity one at a time. Verify that
+the same proof preserves all restrictions across a quantified law and
+its named instance. Test a real conflict in both orders as well as two
+compatible facts at different times. Never infer a habit from the number
+of sentences, an exceptionless law from a sample, or a missing participant
+from the question. Check the [activity regressions](../tests/test_logic_habits.py)
+and verify that confirmation leaves facts and deictic observations unchanged.
+
+A characteristic attributed to a class does not establish it for any
+particular member. Individual observations do not establish a class tendency.
+Retain the full semantic and deictic scope through reading, reasoning,
+generation and explanation. Test the same individual exception against a
+generic claim and a strict universal in both sentence orders. Only the strict
+case should conflict. Exercise the [generic evidence tests](../tests/test_logic_generics.py)
+with inner and outer negation, explicit frequency, independent places and
+periods, and project policies. Check for accidental instantiation, subclass
+propagation, contraposition and quantitative conclusions. A generic marker
+must never be lost inside a broad class or predicate span.
+
 The [regression gate](../tests/test_logic_generation_scope.py) checks three
-fixed seeds and removes each supporting sentence in turn. Exercise reviewed
-scenarios with isolated replay records. Preserve unsupported spans in the
+fixed seeds, verifies any additional fact sources and removes each supporting
+sentence in turn. Verify the query after the whole story has been read.
+Exercise [reviewed scenarios](../tests/test_ask_review_evidence.py) with
+isolated replay records, including two different facts from one rule and
+a pair of facts about different people that must fail to join.
+Check [scope boundaries](../tests/test_logic_scope_boundaries.py) independently
+of generation. Retire ungrammatical constructions and keep them as
+negative controls. Preserve unsupported spans in the
 [coverage report](validation.md#pack-generation-coverage) until they have
 an independently verified realization or a justified context requirement.
 

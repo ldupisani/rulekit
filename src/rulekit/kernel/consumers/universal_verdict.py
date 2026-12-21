@@ -1,7 +1,6 @@
 """`universal-verdict` — A universal conclusion over the quantified facts.
 
-Moved out of `answer.py` UNCHANGED. The only edits are `query`/`reg`/`store`/
-`question`/`log`/`_match`/`ask` becoming `ctx.` lookups.
+Proofs cite the saturated law or both atoms of a counterexample.
 
 ⚠ TIME-SCOPED: this consumer lived BELOW the temporal origo, so it has
 always received the time-FILTERED store. It registers `time_scoped=True`
@@ -11,12 +10,13 @@ answer from unfiltered facts.
 
 from __future__ import annotations
 
+from ..models.logic import predicate_fields, predicate_key, predicate_supports, predicate_text
 from . import ConsumerContext, consumer
 
 
 @consumer("universal-verdict", time_scoped=True)
 def universal_verdict(ctx: ConsumerContext):
-    from ..answer import Answer
+    from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
 
     # "Is it true that all/no CLS are PRED?" — read the SATURATED
     # Quantified closure (synth/universal-chain materializes
@@ -42,30 +42,50 @@ def universal_verdict(ctx: ConsumerContext):
             "decline", None,
             f"question states {unread!r} but the universal query never read it",
         )
-    cls_p, pred = ctx.query["cls"], ctx.query["pred"]
+    cls_p, pred = ctx.query["cls"], predicate_key(ctx.query)
     pol = ctx.query.get("polarity", "true") == "true"  # True = ∀, False = ∀¬
+    query_node = SemanticNode(
+        "Universal", (("cls", cls_p), *predicate_fields(pred), ("polarity", pol)),
+    )
     for f in ctx.store.by_kind(Quantified):
-        if f.cls == cls_p and f.pred == pred and f.polarity == pol:
+        if f.cls == cls_p and predicate_supports(f.pred, pred, f.polarity) and f.polarity == pol:
             return Answer(
                 "verdict", "yes",
-                f"universal {cls_p!r}/{pred!r} "
+                f"universal {cls_p!r}/{predicate_text(pred)} "
                 f"({'+' if pol else '-'}) via {f.provenance.source}",
+                AnswerProof(query_node, (
+                    ProofStep(
+                        "universal-entailment", query_node, (f,),
+                        "the scoped store contains the required universal law",
+                    ),
+                )),
             )
     # Phase 0: an indefinite-premise atom is no counterexample to a
     # definite-description pred (composition-design.md)
     from ..patterns import field_definite_common
 
     q_defcom = field_definite_common(ctx.ask, "pred", ctx.match, ctx.question, ctx.reg)
-    in_cls = {f.entity for f in ctx.store.by_kind(Atom) if f.pred == cls_p and f.polarity}
+    in_cls = {
+        f.entity: f for f in ctx.store.by_kind(Atom) if f.pred == cls_p and f.polarity
+    }
     for f in ctx.store.by_kind(Atom):
         if q_defcom and f.indef_obj:
             continue
-        if f.entity in in_cls and f.pred == pred and f.polarity == (not pol):
+        if f.entity in in_cls and predicate_supports(f.pred, pred, f.polarity) and f.polarity == (not pol):
             return Answer(
                 "verdict", "no",
                 f"counterexample {f.entity!r}: {cls_p!r} and "
-                f"{'not ' if pol else ''}{pred!r}",
+                f"{'not ' if pol else ''}{predicate_text(pred)}",
+                AnswerProof(query_node, (
+                    ProofStep(
+                        "universal-counterexample",
+                        SemanticNode("Verdict", (("value", "no"), ("query_kind", "Universal"))),
+                        (in_cls[f.entity], f),
+                        f"{f.entity!r} belongs to the class and contradicts the law",
+                    ),
+                )),
             )
     return Answer(
-        "verdict", "undetermined", "no universal fact and no counterexample"
+        "verdict", "undetermined", "no universal fact and no counterexample",
+        AnswerProof(query_node),
     )

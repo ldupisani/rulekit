@@ -1,0 +1,640 @@
+format: rulekit/rules@1
+# Positive and negative characteristics admit individual exceptions.
+# The sign inside the operator differs from denial of the whole claim.
+rules:
+
+  - id: logic/generic-verbal
+    phase: read
+    match:
+      sentence:
+        - &pluralStart {slot: cls, span: true, span_head_number: plural, span_requires_noun: true, blocks_skipped: named_subject_article, span_blocks_counted: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, practice_frequency, characteristic_adverb, characteristic_modifier, repeated_weekday], generation_phrase: {parts: [{forms: [teachers, doctors, artists]}]}, at_start: true}
+        - &marker {slot: cue, cat: characteristic_adverb}
+        - &v {slot: v, type: nonstate_verb, bare_form: true, single_word: true, simple_tense: present, generation_forms: [visit, inspect]}
+        - &object {slot: p, span: true, blocks_skipped: named_subject_article, span_blocks_counted: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, practice_frequency, characteristic_adverb, characteristic_modifier, repeated_weekday], generation_phrase: {parts: [{cat: noun, number: plural, forms: [museum, park]}]}}
+    emits:
+      - {fact: generic, cls: "{cls}", pred: "{v} {p}", predicate_kind: verbal, genericity: typical, marker: "{cue.surface}", polarity: true, temporal_perspective: present}
+
+  - id: logic/generic-verbal-past
+    phase: read
+    match:
+      sentence:
+        - *pluralStart
+        - *marker
+        - &pastV {slot: v, type: nonstate_verb, single_word: true, simple_tense: past, generation_forms: [visited, inspected]}
+        - *object
+    emits:
+      - {fact: generic, cls: "{cls}", pred: "{v} {p}", predicate_kind: verbal, genericity: typical, marker: "{cue.surface}", polarity: true, temporal_perspective: past}
+
+  - id: logic/generic-copular
+    phase: read
+    match:
+      sentence:
+        - *pluralStart
+        - &are {lit: are}
+        - *marker
+        - &property {slot: p, span: true, span_blocks_progressive: true, span_blocks_counted: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, practice_frequency, characteristic_adverb, characteristic_modifier, repeated_weekday], generation_phrase: {parts: [{forms: [friendly, smart, happy]}]}}
+    emits:
+      - {fact: generic, cls: "{cls}", pred: "{p}", predicate_kind: copular, genericity: typical, marker: "{cue.surface}", polarity: true, temporal_perspective: present}
+
+  - id: logic/generic-copular-past
+    phase: read
+    match:
+      sentence:
+        - *pluralStart
+        - &were {lit: were}
+        - *marker
+        - *property
+    emits:
+      - {fact: generic, cls: "{cls}", pred: "{p}", predicate_kind: copular, genericity: typical, marker: "{cue.surface}", polarity: true, temporal_perspective: past}
+
+  - id: logic/generic-member-verbal
+    phase: read
+    match:
+      sentence:
+        - &aStart {lit: [a, an], consume_skipped: true, at_start: true}
+        - &modifier {slot: cue, cat: characteristic_modifier}
+        - &single {slot: cls, span: true, span_head_number: singular, span_requires_noun: true, span_blocks_counted: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, practice_frequency, characteristic_adverb, characteristic_modifier, repeated_weekday], generation_phrase: {parts: [{forms: [teacher, doctor, artist]}]}}
+        - &singularV {slot: v, type: nonstate_verb, singular_finite: true, single_word: true, simple_tense: present, generation_forms: [visits, inspects]}
+        - *object
+    emits:
+      - {fact: generic, cls: "{cls}", pred: "{v} {p}", predicate_kind: verbal, genericity: typical, marker: "{cue.surface}", polarity: true, temporal_perspective: present}
+
+  - id: logic/generic-member-copular
+    phase: read
+    match:
+      sentence:
+        - *aStart
+        - *modifier
+        - *single
+        - &is {lit: is}
+        - *property
+    emits:
+      - {fact: generic, cls: "{cls}", pred: "{p}", predicate_kind: copular, genericity: typical, marker: "{cue.surface}", polarity: true, temporal_perspective: present}
+
+  - id: logic/generic-indefinite-verbal
+    phase: read
+    match:
+      sentence: [*aStart, *single, *marker, *singularV, *object]
+    emits:
+      - {fact: generic, cls: "{cls}", pred: "{v} {p}", predicate_kind: verbal, genericity: typical, marker: "{cue.surface}", polarity: true, temporal_perspective: present}
+
+  - id: logic/generic-tendency
+    phase: read
+    match:
+      sentence:
+        - *pluralStart
+        - &tendency {slot: cue, cat: tendency_verb, bare_form: true}
+        - &to {lit: to, consume_skipped: true}
+        - &inf {slot: v, type: nonstate_verb, bare_form: true, single_word: true, generation_forms: [visit, inspect]}
+        - *object
+    emits:
+      - {fact: generic, cls: "{cls}", pred: "{v} {p}", predicate_kind: verbal, genericity: typical, marker: "{cue.surface}", polarity: true, temporal_perspective: present}
+
+  - id: logic/generic-weekday
+    phase: read
+    match:
+      sentence:
+        - *pluralStart
+        - *marker
+        - *v
+        - *object
+        - &on {lit: on, consume_skipped: true}
+        - &weekday {slot: period, cat: named_weekday, number: plural, uncounted: true}
+        - &stop {lit: ".", consume_skipped: true}
+    emits:
+      - {fact: generic, cls: "{cls}", pred: "{v} {p}", predicate_kind: verbal, genericity: typical, marker: "{cue.surface}", aspect: habitual, recurrence: "on {period}", polarity: true, temporal_perspective: present}
+
+  - id: logic/generic-recurring
+    phase: read
+    match:
+      sentence:
+        - *pluralStart
+        - *marker
+        - *v
+        - *object
+        - &every {lit: every}
+        - &period {slot: period, cat: practice_period, number: singular, uncounted: true, generation_forms: [day, week, month]}
+        - *stop
+    emits:
+      - {fact: generic, cls: "{cls}", pred: "{v} {p}", predicate_kind: verbal, genericity: typical, marker: "{cue.surface}", aspect: habitual, recurrence: "every {period}", polarity: true, temporal_perspective: present}
+
+  - id: logic/generic-frequency
+    phase: read
+    match:
+      sentence:
+        - *pluralStart
+        - *marker
+        - *v
+        - *object
+        - &frequency {slot: freq, cat: practice_frequency, generation_forms: [regularly, often]}
+        - *stop
+    emits:
+      - {fact: generic, cls: "{cls}", pred: "{v} {p}", predicate_kind: verbal, genericity: typical, marker: "{cue.surface}", aspect: habitual, frequency: "{freq}", polarity: true, temporal_perspective: present}
+
+  - id: logic/generic-negative-verbal
+    phase: read
+    match:
+      sentence:
+        - *pluralStart
+        - *marker
+        - &do {lit: do}
+        - &not {lit: not, slot: negative, capture_role: negator}
+        - *inf
+        - *object
+    bindings: {negative: {negates: v}}
+    emits:
+      - {fact: generic, cls: "{cls}", pred: "{v} {p}", predicate_kind: verbal, genericity: typical, marker: "{cue.surface}", predicate_polarity: false, polarity: true, temporal_perspective: present}
+
+  - id: logic/generic-denied-verbal
+    phase: read
+    match:
+      sentence: [*pluralStart, *do, *not, *marker, *inf, *object]
+    bindings: {negative: {negates: v}}
+    emits:
+      - {fact: generic, cls: "{cls}", pred: "{v} {p}", predicate_kind: verbal, genericity: typical, marker: "{cue.surface}", polarity: false, temporal_perspective: present}
+
+  - id: logic/generic-negative-copular
+    phase: read
+    match:
+      sentence: [*pluralStart, *are, *marker, *not, *property]
+    emits:
+      - {fact: generic, cls: "{cls}", pred: "{p}", predicate_kind: copular, genericity: typical, marker: "{cue.surface}", predicate_polarity: false, polarity: true, temporal_perspective: present}
+
+  - id: logic/generic-denied-copular
+    phase: read
+    match:
+      sentence: [*pluralStart, *are, *not, *marker, *property]
+    emits:
+      - {fact: generic, cls: "{cls}", pred: "{p}", predicate_kind: copular, genericity: typical, marker: "{cue.surface}", polarity: false, temporal_perspective: present}
+
+# A frequency over a class can describe the class or each member’s habits.
+  - id: logic/unresolved-verbal
+    phase: read
+    match:
+      sentence: [*pluralStart, &usual {slot: freq, cat: ambiguous_frequency}, *v, *object]
+    emits:
+      - {fact: quantified, bare_class: verbal, cls: "{cls}", pred: "{v} {p}", aspect: habitual, frequency: "{freq}", polarity: true, temporal_perspective: present}
+
+  - id: logic/unresolved-copular
+    phase: read
+    match:
+      sentence: [*pluralStart, *are, *usual, *property]
+    emits:
+      - {fact: quantified, bare_class: copular, cls: "{cls}", pred: "{p}", aspect: habitual, frequency: "{freq}", polarity: true, temporal_perspective: present}
+
+  - id: logic/universal-usual-property
+    phase: read
+    match:
+      sentence: [&allStart {lit: all, at_start: true}, &allClass {slot: cls, span: true, span_head_number: plural, span_requires_noun: true, span_blocks_counted: true, span_blocks: [negation, conjunction, quantifier, verb, practice_frequency, characteristic_adverb, characteristic_modifier], generation_phrase: {parts: [{forms: [teachers, doctors, artists]}]}}, *are, *usual, *property]
+    emits:
+      - {fact: quantified, cls: "{cls}", pred: "{p}", aspect: habitual, frequency: "{freq}", polarity: true, temporal_perspective: present}
+
+  - id: logic/named-usual-property
+    phase: read
+    match:
+      sentence: [{slot: subj, type: proper_name, at_start: true, blocks_skipped: named_subject_article, generation_names: person}, *is, *usual, *property]
+    emits:
+      - {fact: atom, entity: "{subj}", pred: "{p}", aspect: habitual, frequency: "{freq}", polarity: true, temporal_perspective: present}
+
+asks:
+
+  - id: ask/logic-generic-verbal
+    match:
+      question:
+        - &wrapper {lit: is, at_start: true, slot: wrapper, capture_role: verb}
+        - &expletive {lit: it, slot: expletive, capture_role: pronoun}
+        - &truth {lit: 'true'}
+        - &that {lit: that}
+        - &plural {slot: cls, span: true, span_head_number: plural, span_requires_noun: true, blocks_skipped: named_subject_article, span_blocks_counted: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, practice_frequency, characteristic_adverb, characteristic_modifier, repeated_weekday], generation_phrase: {parts: [{forms: [teachers, doctors, artists]}]}}
+        - *marker
+        - *v
+        - *object
+    satisfies: &impersonal {wrapper: [subject], expletive: [refers]}
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/generic-verbal, bindings: {cls: cls, cue: cue, v: v, p: p}}]
+    resolves:
+      consumer: generic-verdict
+      cls: "{cls}"
+      pred: "{v} {p}"
+      predicate_kind: verbal
+      genericity: typical
+      polarity: "true"
+      evidence_temporal_perspective: present
+
+  - id: ask/logic-generic-verbal-past
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *marker, *pastV, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/generic-verbal-past, bindings: {cls: cls, cue: cue, v: v, p: p}}]
+    resolves:
+      consumer: generic-verdict
+      cls: "{cls}"
+      pred: "{v} {p}"
+      predicate_kind: verbal
+      genericity: typical
+      polarity: "true"
+      evidence_temporal_perspective: past
+
+  - id: ask/logic-generic-copular
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *are, *marker, *property]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/generic-copular, bindings: {cls: cls, cue: cue, p: p}}]
+    resolves:
+      consumer: generic-verdict
+      cls: "{cls}"
+      pred: "{p}"
+      predicate_kind: copular
+      genericity: typical
+      polarity: "true"
+      evidence_temporal_perspective: present
+
+  - id: ask/logic-generic-copular-past
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *were, *marker, *property]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/generic-copular-past, bindings: {cls: cls, cue: cue, p: p}}]
+    resolves:
+      consumer: generic-verdict
+      cls: "{cls}"
+      pred: "{p}"
+      predicate_kind: copular
+      genericity: typical
+      polarity: "true"
+      evidence_temporal_perspective: past
+
+  - id: ask/logic-generic-member-verbal
+    match:
+      question:
+        - *wrapper
+        - *expletive
+        - *truth
+        - *that
+        - &a {lit: [a, an], consume_skipped: true}
+        - *modifier
+        - *single
+        - *singularV
+        - *object
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/generic-member-verbal, bindings: {cls: cls, cue: cue, v: v, p: p}}]
+    resolves:
+      consumer: generic-verdict
+      cls: "{cls}"
+      pred: "{v} {p}"
+      predicate_kind: verbal
+      genericity: typical
+      polarity: "true"
+      evidence_temporal_perspective: present
+
+  - id: ask/logic-generic-member-copular
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *a, *modifier, *single, *is, *property]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/generic-member-copular, bindings: {cls: cls, cue: cue, p: p}}]
+    resolves:
+      consumer: generic-verdict
+      cls: "{cls}"
+      pred: "{p}"
+      predicate_kind: copular
+      genericity: typical
+      polarity: "true"
+      evidence_temporal_perspective: present
+
+  - id: ask/logic-generic-indefinite-verbal
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *a, *single, *marker, *singularV, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/generic-indefinite-verbal, bindings: {cls: cls, cue: cue, v: v, p: p}}]
+    resolves:
+      consumer: generic-verdict
+      cls: "{cls}"
+      pred: "{v} {p}"
+      predicate_kind: verbal
+      genericity: typical
+      polarity: "true"
+      evidence_temporal_perspective: present
+
+  - id: ask/logic-generic-tendency
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *tendency, *to, *inf, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/generic-tendency, bindings: {cls: cls, cue: cue, v: v, p: p}}]
+    resolves:
+      consumer: generic-verdict
+      cls: "{cls}"
+      pred: "{v} {p}"
+      predicate_kind: verbal
+      genericity: typical
+      polarity: "true"
+      evidence_temporal_perspective: present
+
+  - id: ask/logic-generic-weekday
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *marker, *v, *object, *on, *weekday]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/generic-weekday, bindings: {cls: cls, cue: cue, v: v, p: p, period: period}}]
+    resolves:
+      consumer: generic-verdict
+      cls: "{cls}"
+      pred: "{v} {p}"
+      predicate_kind: verbal
+      genericity: typical
+      aspect: habitual
+      recurrence: "on {period}"
+      polarity: "true"
+      evidence_temporal_perspective: present
+
+  - id: ask/logic-generic-recurring
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *marker, *v, *object, *every, *period]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/generic-recurring, bindings: {cls: cls, cue: cue, v: v, p: p, period: period}}]
+    resolves:
+      consumer: generic-verdict
+      cls: "{cls}"
+      pred: "{v} {p}"
+      predicate_kind: verbal
+      genericity: typical
+      aspect: habitual
+      recurrence: "every {period}"
+      polarity: "true"
+      evidence_temporal_perspective: present
+
+  - id: ask/logic-generic-frequency
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *marker, *v, *object, *frequency]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/generic-frequency, bindings: {cls: cls, cue: cue, v: v, p: p, freq: freq}}]
+    resolves:
+      consumer: generic-verdict
+      cls: "{cls}"
+      pred: "{v} {p}"
+      predicate_kind: verbal
+      genericity: typical
+      aspect: habitual
+      frequency: "{freq}"
+      polarity: "true"
+      evidence_temporal_perspective: present
+
+  - id: ask/logic-generic-negative-verbal
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *marker, *do, *not, *inf, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/generic-negative-verbal, bindings: {cls: cls, cue: cue, v: v, p: p}}]
+    resolves:
+      consumer: generic-verdict
+      cls: "{cls}"
+      pred: "{v} {p}"
+      predicate_kind: verbal
+      genericity: typical
+      predicate_polarity: "false"
+      polarity: "true"
+      evidence_temporal_perspective: present
+
+  - id: ask/logic-generic-denied-verbal
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *do, *not, *marker, *inf, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/generic-denied-verbal, bindings: {cls: cls, cue: cue, v: v, p: p}}]
+    resolves:
+      consumer: generic-verdict
+      cls: "{cls}"
+      pred: "{v} {p}"
+      predicate_kind: verbal
+      genericity: typical
+      polarity: "false"
+      evidence_temporal_perspective: present
+
+  - id: ask/logic-generic-negative-copular
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *are, *marker, *not, *property]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/generic-negative-copular, bindings: {cls: cls, cue: cue, p: p}}]
+    resolves:
+      consumer: generic-verdict
+      cls: "{cls}"
+      pred: "{p}"
+      predicate_kind: copular
+      genericity: typical
+      predicate_polarity: "false"
+      polarity: "true"
+      evidence_temporal_perspective: present
+
+  - id: ask/logic-generic-denied-copular
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *are, *not, *marker, *property]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/generic-denied-copular, bindings: {cls: cls, cue: cue, p: p}}]
+    resolves:
+      consumer: generic-verdict
+      cls: "{cls}"
+      pred: "{p}"
+      predicate_kind: copular
+      genericity: typical
+      polarity: "false"
+      evidence_temporal_perspective: present
+
+  - id: ask/logic-universal-usual-property
+    match:
+      question: [*wrapper, *expletive, *truth, *that, {lit: all}, *allClass, *are, *usual, *property]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/universal-usual-property, bindings: {cls: cls, freq: freq, p: p}}]
+    resolves:
+      consumer: universal-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls}"
+      pred: "{p}"
+      aspect: habitual
+      frequency: "{freq}"
+      polarity: "true"
+
+  - id: ask/logic-named-usual-property
+    match:
+      question: [*wrapper, *expletive, *truth, *that, {slot: subj, type: proper_name, blocks_skipped: named_subject_article, generation_names: person}, *is, *usual, *property]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/named-usual-property, bindings: {subj: subj, freq: freq, p: p}}]
+    resolves:
+      consumer: logic-verdict
+      evidence_temporal_perspective: present
+      entity: "{subj}"
+      pred: "{p}"
+      aspect: habitual
+      frequency: "{freq}"
+      polarity: "true"
+
+  - id: ask/logic-ambiguous-plural-verbal
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *v, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - interpretation: class-wide
+          steps: [{rule: logic/universal-verbal-all, bindings: {cls: cls, v: v, p: p}}]
+        - interpretation: generic
+          steps: [{rule: logic/generic-verbal, bindings: {cls: cls, v: v, p: p}}]
+    clarification: "Do you mean every member or a class tendency?"
+    interpretations:
+      - id: class-wide
+        label: "All {cls.written} {v.surface} {p.written}"
+        description: "A strict claim about every member."
+        kind: Universal
+        resolves:
+          consumer: universal-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          polarity: "true"
+      - id: generic
+        label: "{cls.written} typically {v.surface} {p.written}"
+        description: "A characteristic that allows individual exceptions."
+        kind: Generic
+        resolves:
+          consumer: generic-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          genericity: typical
+          predicate_kind: verbal
+          polarity: "true"
+
+  - id: ask/logic-ambiguous-plural-frequency-verbal
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *usual, *v, *object]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - interpretation: class-wide
+          steps: [{rule: logic/activity-all-frequency, bindings: {cls: cls, v: v, freq: freq, p: p}}]
+        - interpretation: generic
+          steps: [{rule: logic/generic-verbal, bindings: {cls: cls, v: v, p: p}}]
+    clarification: "Do you mean every member or a class tendency?"
+    interpretations:
+      - id: class-wide
+        label: "All {cls.written} {freq} {v.surface} {p.written}"
+        description: "A strict claim about every member."
+        kind: Universal
+        resolves:
+          consumer: universal-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          aspect: habitual
+          frequency: "{freq}"
+          polarity: "true"
+      - id: generic
+        label: "{cls.written} typically {v.surface} {p.written}"
+        description: "A characteristic that allows individual exceptions."
+        kind: Generic
+        resolves:
+          consumer: generic-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          genericity: typical
+          predicate_kind: verbal
+          polarity: "true"
+
+  - id: ask/logic-ambiguous-plural-copular
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *are, *property]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - interpretation: class-wide
+          steps: [{rule: logic/universal-copular-all-are, bindings: {cls: cls, pred: p}}]
+        - interpretation: generic
+          steps: [{rule: logic/generic-copular, bindings: {cls: cls, p: p}}]
+    clarification: "Do you mean every member or a class tendency?"
+    interpretations:
+      - id: class-wide
+        label: "All {cls.written} are {p.written}"
+        description: "A strict claim about every member."
+        kind: Universal
+        resolves:
+          consumer: universal-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{p}"
+          polarity: "true"
+      - id: generic
+        label: "{cls.written} are typically {p.written}"
+        description: "A characteristic that allows individual exceptions."
+        kind: Generic
+        resolves:
+          consumer: generic-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{p}"
+          genericity: typical
+          predicate_kind: copular
+          polarity: "true"
+
+  - id: ask/logic-ambiguous-plural-frequency-copular
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *are, *usual, *property]
+    satisfies: *impersonal
+    generation:
+      evidence_plans:
+        - interpretation: class-wide
+          steps: [{rule: logic/universal-usual-property, bindings: {cls: cls, freq: freq, p: p}}]
+        - interpretation: generic
+          steps: [{rule: logic/generic-copular, bindings: {cls: cls, p: p}}]
+    clarification: "Do you mean every member or a class tendency?"
+    interpretations:
+      - id: class-wide
+        label: "All {cls.written} are {freq} {p.written}"
+        description: "A strict claim about every member."
+        kind: Universal
+        resolves:
+          consumer: universal-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{p}"
+          aspect: habitual
+          frequency: "{freq}"
+          polarity: "true"
+      - id: generic
+        label: "{cls.written} are typically {p.written}"
+        description: "A characteristic that allows individual exceptions."
+        kind: Generic
+        resolves:
+          consumer: generic-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{p}"
+          genericity: typical
+          predicate_kind: copular
+          polarity: "true"

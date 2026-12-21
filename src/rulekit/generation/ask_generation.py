@@ -20,7 +20,7 @@ from ..data.project import Project
 from ..data.schemas import AskRule, MatchToken, PatternRule
 from ..kernel.engine import analyze, solve
 from ..kernel.model import Unit, _jsonable
-from ..kernel.patterns import _check_where, match_ask, match_sequence
+from ..kernel.patterns import _check_where, interpreted_query, match_ask, match_sequence
 from .candidate import (
     AskAvailability,
     AskScenarioCandidate,
@@ -303,6 +303,7 @@ def _ask_mode_blockers(
     scenario_mode: AskScenarioMode,
     *,
     surface_blockers: tuple[str, ...] | None = None,
+    interpretation: str | None = None,
 ) -> tuple[str, ...]:
     """Return only blockers that apply to one requested scenario mode.
 
@@ -315,6 +316,15 @@ def _ask_mode_blockers(
     blockers = list(
         _ask_blockers(project, ask) if surface_blockers is None else surface_blockers
     )
+    if interpretation is not None:
+        if not any(choice.id == interpretation for choice in ask.interpretations):
+            blockers.append(f"unknown interpretation {interpretation!r}")
+        elif scenario_mode in {"answerable", "validated_premises"} and not any(
+            plan.interpretation == interpretation for plan in ask.generation.evidence_plans
+        ):
+            blockers.append("no evidence plan for the confirmed interpretation")
+    elif ask.interpretations and scenario_mode != "ask_only":
+        blockers.append("multiple interpretations require clarification before evidence selection")
     contracts = _span_contracts(ask)
     group_blocker = (
         "ask requires an antecedent discourse group; generate it as a "
@@ -339,7 +349,7 @@ def _ask_mode_blockers(
         if not any(
             all(not _rule_blockers(rules[step.rule], project.registry, fixtures)
                 for step in plan.steps)
-            for plan in ask.generation.evidence_plans
+            for plan in ask.generation.evidence_plans if plan.interpretation == interpretation
         ):
             blockers.append("no complete generatable evidence plan")
     return tuple(blockers)
@@ -562,14 +572,17 @@ def list_ask_availability(project: Project) -> list[AskAvailability]:
     availability: list[AskAvailability] = []
     for ask in project.registry.asks:
         forms = [(form, _ask_blockers(project, form)) for form in ask.question_forms()]
-        supported_modes = tuple(
-            mode
-            for mode in _ASK_SCENARIO_MODES
-            if any(
-                not _ask_mode_blockers(project, form, mode, surface_blockers=form_blockers)
-                for form, form_blockers in forms
+        def modes(interpretation=None):
+            return tuple(
+                mode for mode in _ASK_SCENARIO_MODES
+                if any(
+                    not _ask_mode_blockers(project, form, mode, surface_blockers=blockers,
+                                           interpretation=interpretation)
+                    for form, blockers in forms
+                )
             )
-        )
+
+        supported_modes = modes()
         availability.append(
             AskAvailability(
                 id=ask.id,
@@ -581,6 +594,11 @@ def list_ask_availability(project: Project) -> list[AskAvailability]:
                 supported="ask_only" in supported_modes,
                 blockers=() if "ask_only" in supported_modes else forms[0][1],
                 supported_modes=supported_modes,
+                interpretations=tuple(
+                    {"id": choice.id, "description": choice.description,
+                     "supported_modes": list(modes(choice.id))}
+                    for choice in ask.interpretations
+                ),
             )
         )
     return availability
@@ -588,6 +606,7 @@ def list_ask_availability(project: Project) -> list[AskAvailability]:
 
 def _candidate_ask_forms(
     project: Project, ask: AskRule, mode: AskScenarioMode, locks: dict[str, str], ask_form: str | None,
+    interpretation: str | None = None,
 ) -> list[AskRule]:
     if not ask.alternate_forms and ask_form is None:
         return [ask]
@@ -597,7 +616,7 @@ def _candidate_ask_forms(
     for form in forms:
         if ask_form is not None and form.question_form != ask_form:
             continue
-        if _ask_mode_blockers(project, form, mode):
+        if _ask_mode_blockers(project, form, mode, interpretation=interpretation):
             continue
         tokens = {token.slot: token for _, token, _ in _leaf_tokens(form.match["question"]) if token.slot}
         if all(
@@ -875,7 +894,8 @@ def _answer_json(answer) -> tuple[dict[str, Any], str]:
     clarification_json = None
     shape = answer.kind
     if clarification is not None:
-        shape = "clarification"
+        if clarification.selected is None:
+            shape = "clarification"
         clarification_json = {
             "prompt": clarification.prompt,
             "selected": clarification.selected,
@@ -966,8 +986,9 @@ def _generate_ask_surface(
     max_attempts: int,
     scenario_mode: AskScenarioMode,
     reviewed_surfaces: dict[str, int],
+    interpretation: str | None = None,
 ) -> tuple[str, dict[str, str], dict[str, str], dict[str, Any], int]:
-    blockers = _ask_mode_blockers(project, ask, scenario_mode)
+    blockers = _ask_mode_blockers(project, ask, scenario_mode, interpretation=interpretation)
     if blockers:
         raise GenerationError(f"{ask.id} is blocked: {'; '.join(blockers)}")
     rng = random.Random(seed)
@@ -1004,7 +1025,7 @@ def _generate_ask_surface(
             continue
         if (
             ask.generation.requires_committed_answer
-            and not solve(question, project.registry).answer.committed
+            and not solve(question, project.registry, interpretation=interpretation).answer.committed
         ):
             last_error = "generated data-backed ask has no supported answer"
             continue
@@ -1017,15 +1038,17 @@ def _generate_ask_surface(
         )
         if not has_reviewed_surfaces:
             return candidate
+        selected_query = interpreted_query(query, interpretation)
         signature = ask_review_surface_signature(
+            interpretation=interpretation,
             target_ask=ask.id,
             scenario_mode=scenario_mode,
             consumer=(
-                str(query["consumer"])
-                if query.get("consumer") is not None
+                str(selected_query["consumer"])
+                if selected_query.get("consumer") is not None
                 else None
             ),
-            query_fields=list(query.keys()),
+            query_fields=list(selected_query.keys()),
             binding_fields=list(requested.keys()),
         )
         count = reviewed_surfaces.get(signature, 0)
@@ -1249,6 +1272,7 @@ def _solve_text(
     *,
     conditional_embedding: bool = False,
     reference_year: int | None = None,
+    interpretation: str | None = None,
 ):
     text = _compose_scenario_text(
         premises,
@@ -1259,6 +1283,7 @@ def _solve_text(
         text,
         project.registry,
         reference_year=reference_year,
+        interpretation=interpretation,
     )
 
 
@@ -1269,6 +1294,7 @@ def _try_solve_text(
     *,
     conditional_embedding: bool = False,
     reference_year: int | None = None,
+    interpretation: str | None = None,
 ):
     """Treat a pathological generated combination as a failed search branch."""
 
@@ -1279,6 +1305,7 @@ def _try_solve_text(
             question,
             conditional_embedding=conditional_embedding,
             reference_year=reference_year,
+            interpretation=interpretation,
         )
     except ArithmeticError:
         return None
@@ -1333,6 +1360,7 @@ def _premise_set_is_minimal(
     *,
     conditional_embedding: bool = False,
     reference_year: int | None = None,
+    interpretation: str | None = None,
 ) -> bool:
     """Prove no generated premise can be removed while retaining an answer."""
 
@@ -1343,6 +1371,7 @@ def _premise_set_is_minimal(
             question,
             conditional_embedding=conditional_embedding,
             reference_year=reference_year,
+            interpretation=interpretation,
         )) is None
         or not solved[1].answer.committed
         for index in range(len(premises))
@@ -1350,7 +1379,7 @@ def _premise_set_is_minimal(
 
 
 def _aligned_scenario(
-    project, ask, mode, locks, pool, rng, max_attempts, budget, reviewed_surfaces, reference_year,
+    project, ask, mode, locks, rng, max_attempts, budget, reviewed_surfaces, reference_year, interpretation,
 ):
     """Join actual premise bindings before rendering the standalone question.
 
@@ -1366,7 +1395,7 @@ def _aligned_scenario(
         raise GenerationError(f"{ask.id}: unknown question slot in locked bindings")
     plans = [
         plan for plan in ask.generation.evidence_plans
-        if all(locks.get(k, v).casefold() == v.casefold() for k, v in plan.question.items())
+        if plan.interpretation == interpretation and all(locks.get(k, v).casefold() == v.casefold() for k, v in plan.question.items())
     ]
     if not plans:
         raise GenerationError(f"{ask.id}: no evidence plan matches the locked question")
@@ -1375,13 +1404,17 @@ def _aligned_scenario(
 
     def candidates():
         if reviewed:
+            pool = validated_premise_candidates(
+                project, preserve_bindings_for=frozenset(s.rule for p in plans for s in p.steps),
+            )
             for plan in plans:
                 groups = [
                     [row for row in pool if row["target_rule"] == step.rule][:_MAX_VALIDATED_PREMISE_POOL]
                     for step in plan.steps
                 ]
                 for rows in product(*groups):
-                    yield plan, rows
+                    if len({r["validated_review_id"] for r in rows}) == len(rows):
+                        yield plan, rows
         else:
             for index in range(budget):
                 plan = plans[index % len(plans)]
@@ -1430,17 +1463,20 @@ def _aligned_scenario(
             question, requested, actual, query, attempts = _generate_ask_surface(
                 project, ask, seed=rng.getrandbits(63), locked_bindings=question_locks,
                 max_attempts=max_attempts, scenario_mode=mode, reviewed_surfaces=reviewed_surfaces,
+                interpretation=interpretation,
             )
         except GenerationError:
             continue
-        solved = _try_solve_text(project, group, question, reference_year=reference_year)
+        solved = _try_solve_text(project, group, question, reference_year=reference_year,
+                                 interpretation=interpretation)
         if not solved or not solved[1].answer.committed:
             continue
         text, result = solved
         hit = match_ask(result.question, registry, store=result.store)
         if (not hit or hit[0].id != ask.id or hit[0].question_form != ask.question_form
                 or _json_value(hit[1]) != query or result.question.deficiencies()
-                or not _premise_set_is_minimal(project, group, question, reference_year=reference_year)):
+                or not _premise_set_is_minimal(project, group, question, reference_year=reference_year,
+                                              interpretation=interpretation)):
             continue
         return question, requested, actual, query, attempts, group, result, text, attempt
     raise GenerationError(f"{ask.id}: no complete aligned evidence within the search budget")
@@ -2033,6 +2069,7 @@ def generate_ask_scenario(
     seed: int | None = None,
     scenario_mode: AskScenarioMode = "ask_only",
     reference_year: int | None = None,
+    interpretation: str | None = None,
     locked_bindings: dict[str, str] | None = None,
     max_attempts: int = 64,
     max_search_attempts: int = 48,
@@ -2044,12 +2081,26 @@ def generate_ask_scenario(
         "ask_only", "answerable", "validated_premises", "missing_evidence"
     }:
         raise GenerationError(f"unknown ask scenario mode {scenario_mode!r}")
+    if interpretation is not None and ask_id is None:
+        raise GenerationError("Selecting an interpretation requires an ask rule ID.")
     if ask_form is not None and ask_id is None:
         raise GenerationError("Selecting a question form requires an ask rule ID.")
     seed = secrets.randbits(63) if seed is None else seed
     rng = random.Random(seed)
     locks = dict(locked_bindings or {})
     asks = {ask.id: ask for ask in project.registry.asks}
+    if ask_id is not None:
+        ask = asks.get(ask_id)
+        if ask is None:
+            raise GenerationError(f"unknown ask rule {ask_id!r}")
+        if not ask.alternate_forms and (mode_blockers := _ask_mode_blockers(
+            project, ask, scenario_mode, interpretation=interpretation
+        )):
+            raise GenerationError(
+                f"{ask.id} is blocked in {scenario_mode}: "
+                f"{'; '.join(mode_blockers)}"
+            )
+        ask_candidates = [ask]
     reviewed_surfaces = ask_review_surface_counts(project)
     validated_pool = (
         validated_premise_candidates(project)
@@ -2104,20 +2155,10 @@ def generate_ask_scenario(
             if scenario_mode in {"answerable", "validated_premises"}
             else ordered[:1]
         )
-    else:
-        ask = asks.get(ask_id)
-        if ask is None:
-            raise GenerationError(f"unknown ask rule {ask_id!r}")
-        if not ask.alternate_forms and (mode_blockers := _ask_mode_blockers(project, ask, scenario_mode)):
-            raise GenerationError(
-                f"{ask.id} is blocked in {scenario_mode}: "
-                f"{'; '.join(mode_blockers)}"
-            )
-        ask_candidates = [ask]
 
     forms = [
         form for ask in ask_candidates
-        for form in _candidate_ask_forms(project, ask, scenario_mode, locks, ask_form)
+        for form in _candidate_ask_forms(project, ask, scenario_mode, locks, ask_form, interpretation)
     ]
     if not forms:
         raise GenerationError(f"No question form for {ask_id!r} supports the requested generation bindings.")
@@ -2128,10 +2169,9 @@ def generate_ask_scenario(
             if aligned:
                 (question, requested, actual, query, attempts, premises,
                  result, text, search_attempts) = _aligned_scenario(
-                    project, ask, scenario_mode, locks, validated_pool, rng, max_attempts,
-                    max_search_attempts, reviewed_surfaces, reference_year,
+                    project, ask, scenario_mode, locks, rng, max_attempts,
+                    max_search_attempts, reviewed_surfaces, reference_year, interpretation,
                 )
-                ask_only = solve(question, project.registry, reference_year=reference_year)
             elif scenario_mode == "validated_premises":
                 (
                     question,
@@ -2161,11 +2201,6 @@ def generate_ask_scenario(
                     premise_pool=validated_pool,
                     reference_year=reference_year,
                 )
-                ask_only = solve(
-                    question,
-                    project.registry,
-                    reference_year=reference_year,
-                )
             else:
                 question, requested, actual, query, attempts = _generate_ask_surface(
                     project,
@@ -2175,14 +2210,15 @@ def generate_ask_scenario(
                     max_attempts=max_attempts,
                     scenario_mode=scenario_mode,
                     reviewed_surfaces=reviewed_surfaces,
+                    interpretation=interpretation,
                 )
-                ask_only = solve(
+                result = solve(
                     question,
                     project.registry,
                     reference_year=reference_year,
+                    interpretation=interpretation,
                 )
                 premises = []
-                result = ask_only
                 text = question
                 search_attempts = 0
             if scenario_mode == "answerable" and not aligned:
@@ -2235,11 +2271,17 @@ def generate_ask_scenario(
                 raise GenerationError(str(exc)) from exc
             continue
 
+        if interpretation is not None:
+            confirmed = result.answer.clarification
+            if confirmed is None or confirmed.selected != interpretation:
+                raise GenerationError("the ordinary reader did not confirm the requested interpretation")
+            query = interpreted_query(query, interpretation)
         answer, answer_shape = _answer_json(result.answer)
         digest = hashlib.sha256(
             (
                 f"{project.registry.fingerprint}\0{scenario_mode}\0{seed}\0"
                 f"{reference_year}\0{ask.id}\0{text}"
+                + (f"\0{interpretation}" if interpretation is not None else "")
             ).encode()
         ).hexdigest()[:20]
         source = (
@@ -2255,6 +2297,7 @@ def generate_ask_scenario(
             seed=seed,
             reference_year=reference_year,
             target_ask=ask.id,
+            interpretation=interpretation,
             ask_form=ask.question_form if asks[ask.id].alternate_forms else None,
             consumer=(
                 str(query.get("consumer"))
@@ -2278,6 +2321,7 @@ def generate_ask_scenario(
                     ask.generation.context_strategy == "conditional"
                 ),
                 reference_year=reference_year,
+                interpretation=interpretation,
             ),
             attempts=attempts,
             search_attempts=search_attempts,

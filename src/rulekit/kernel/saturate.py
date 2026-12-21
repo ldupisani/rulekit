@@ -59,6 +59,7 @@ from .model import (
 # that existed while the fold helpers lived inside answer.py. The folds now
 # live in `totals` (which imports `answer` one-way, never back), so the
 # workaround is gone with the cycle.
+from .models.logic import DATED_LOGIC
 from .measures import _resolve_measure, _resolve_measure_against
 from .temporal import TIMELESS, normalize_perspective, perspectives_match
 from .totals import _entity_total, _sign
@@ -128,7 +129,7 @@ def _apply_synth_rule(
         # state evidence dates a conclusion about that entity. Undated
         # universals supply a relation, never a new time for its witness.
         periods = {f.provenance.temporal_perspective for f in matched
-                   if isinstance(f, (Atom, Disjunction))
+                   if isinstance(f, DATED_LOGIC)
                    and f.provenance.temporal_perspective not in (None, TIMELESS)}
         if len(periods) > 1:
             continue
@@ -138,7 +139,7 @@ def _apply_synth_rule(
         blocked = False
         for shape in rule.unless:
             for fact in kind_facts[shape.fact]:
-                if (isinstance(fact, (Atom, Disjunction))
+                if (isinstance(fact, DATED_LOGIC)
                         and fact.provenance.temporal_perspective != period):
                     continue
                 if _unify_shape(shape.bindings(), fact, env) is not None:
@@ -169,7 +170,7 @@ def _apply_synth_rule(
             if ok:
                 provenance = Provenance(
                     source=rule.id, sentence=-1,
-                    temporal_perspective=period if cls in (Atom, Disjunction) else None,
+                    temporal_perspective=period if cls in DATED_LOGIC else None,
                     assumption=any(f.provenance.assumption for f in matched),
                 )
                 # Copying a predicate between names must not upgrade an
@@ -178,7 +179,7 @@ def _apply_synth_rule(
                     original = next((f for f in matched if isinstance(f, Atom)), None)
                     if original is not None:
                         kwargs = {**{key: getattr(original, key) for key in
-                                     ("indef_obj", "role", "site", "area", "site_relation")}, **kwargs}
+                                     ("indef_obj", "definite_tails", "role", "site", "area", "site_relation")}, **kwargs}
                 derived = cls(provenance=provenance, **kwargs)
                 log.record_derivation(derived, matched, rule.id)
                 emitted.append(derived)
