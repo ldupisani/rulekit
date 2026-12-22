@@ -820,7 +820,7 @@ def _field_json(result, registry=None) -> dict[str, Any]:
     """Project retained reference evidence and its original source coordinates."""
     from .field import field_evidence
     from ..kernel.calendar_choices import weekdays
-    evidence = field_evidence(result)
+    evidence = field_evidence(result, registry)
     frame = result.document.calendar if result.document else None
     readings = result.premises + ([result.question] if result.question else [])
     quantities = [
@@ -914,6 +914,11 @@ def _field_json(result, registry=None) -> dict[str, Any]:
             }} if frame and frame.context and (frame.sentences or frame.reference_date
                                                 or frame.context.evidence or frame.context.readings) else {}),
             "periods": evidence["periods"],
+            "selections": [
+                {**record, "sentence": result.question.sentence_index}
+                for record in assumption_records(result.answer)
+                if "scope" in record and result.question and result.answer.committed
+            ],
             "events": ordered_events,
             "before": [
                 {"earlier": fact.earlier, "later": fact.later}

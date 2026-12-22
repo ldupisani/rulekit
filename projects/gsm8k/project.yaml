@@ -17,6 +17,20 @@ approved_dev_discrepancies:
     published: 41
     accepted: 574
     assumptions: [repeated-partition-composition]
+    assumption_scopes:
+      repeated-partition-composition:
+        actor: henry
+        activity: took
+        item: pill
+        items_per_period: 9
+        period: day
+        duration: 14
+        duration_unit: day
+        activity_periods: 14
+        basis: activity-total
+        selected_periods: 14
+        target: whole
+        unit: dollar
     justification: The published answer covers one day. The requested total spans 14 days at the same composition and prices.
     approved_by: Project owner
     approved_on: "2026-11-05"

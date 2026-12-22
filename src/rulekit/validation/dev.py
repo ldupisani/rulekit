@@ -54,7 +54,7 @@ def evaluate(root, training, split, jobs):
         raise ValueError("Empty or duplicate DEV item identifiers")
     contract = dict(project=project.doc.name, dataset=dataset, split=split, count=len(items),
                     data=sha256(training.read_bytes()).hexdigest(), fields=spec.model_dump(mode="json"))
-    return dict(contract=contract, snapshot=snapshot, counts=report.counts,
+    return dict(contract=contract, snapshot=snapshot, counts=report.reviewed_counts,
                 approved=len(report.approvals or {}))
 
 

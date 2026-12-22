@@ -66,6 +66,22 @@ unique price in the same currency, even when the question asks only for the
 remaining items. The answer records the assumption that the composition and
 prices hold across periods.
 
+The Designer's **Time** axis distinguishes the stated recurrence and activity
+duration from the question's selection. The first two link to the activity
+sentence and remain visible when selection fails. A committed selection
+links to the question. The answer's `repeated-partition-composition`
+assumption carries the recurrence scope and cites the premise sentences
+that establish the population and its prices. This scope stays local to
+that answer and supplies no dated event or reusable premise.
+
+For example, for a daily subtotal of 17 over four days, **Proof & Summary**
+shows the selected subtotal, the repetition count and the multiplication.
+“Each day” selects one of the four periods and yields 17. “In total” selects
+all four and yields 68. “Over 96 hours” also yields 68 and keeps the requested
+duration in the normalized question. The time field retains the stated four
+days in all three readings. A reference to an unsupported fifth day cannot
+borrow that total.
+
 “Each month” selects one stated month. “Over one year” needs an explicit
 duration matching the entire activity, such as 12 months. A monthly
 recurrence gives no evidence about a particular calendar month. An omitted

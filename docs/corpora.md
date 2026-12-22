@@ -37,8 +37,12 @@ does not waive regressions or new wrong answers on other items.
 The [GSM8K project register](../projects/gsm8k/project.yaml) records the
 owner's approval for `fe6df6166d8c`. The benchmark and Designer separate
 approved discrepancies from unresolved wrong answers on `dev-train`.
-The project, dataset, slice, item ID, two numeric values and complete set
-of assumption IDs must match. A change to any of these needs fresh review.
+The project, dataset, slice, unique item ID, two numeric values and complete
+set of assumption IDs must match. If an assumption carries a recurrence
+scope, the register's `assumption_scopes` must match it exactly. This checks
+the participant, activity, item, count, recurrence, duration, number of
+periods, selection basis, requested part and answer unit. A missing or
+changed scope reopens the discrepancy even when the numbers agree.
 
 For this repeated pill-cost item, the published calculation finds the daily
 cost but omits the stated 14-day duration. The daily cost is

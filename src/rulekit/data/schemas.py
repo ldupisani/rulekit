@@ -2648,6 +2648,29 @@ class ProjectionProjectDef(StrictModel):
         return self
 
 
+class RecurrenceScope(StrictModel, frozen=True):
+    """Evidence and selection for a default applied to a recurring activity."""
+
+    actor: str = Field(min_length=1)
+    activity: str = Field(min_length=1)
+    item: str = Field(min_length=1)
+    items_per_period: int = Field(ge=0)
+    period: str = Field(min_length=1)
+    duration: float = Field(gt=0, allow_inf_nan=False)
+    duration_unit: str = Field(min_length=1)
+    activity_periods: int = Field(gt=0)
+    basis: Literal["per-period", "explicit-span", "activity-total"]
+    selected_periods: int = Field(gt=0)
+    target: str = Field(min_length=1)
+    unit: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _complete_selection(self) -> "RecurrenceScope":
+        if self.selected_periods != (1 if self.basis == "per-period" else self.activity_periods):
+            raise ValueError("selected periods must agree with the recurrence basis")
+        return self
+
+
 class DevGoldApproval(StrictModel):
     """A reviewed numeric disagreement, scoped to one project's training slice."""
 
@@ -2657,6 +2680,7 @@ class DevGoldApproval(StrictModel):
     published: float = Field(strict=True, allow_inf_nan=False)
     accepted: float = Field(strict=True, allow_inf_nan=False)
     assumptions: list[str] = Field(default_factory=list)
+    assumption_scopes: dict[str, RecurrenceScope] = Field(default_factory=dict)
     justification: str = Field(pattern=r"\S")
     approved_by: str = Field(pattern=r"\S")
     approved_on: date
@@ -2667,6 +2691,8 @@ class DevGoldApproval(StrictModel):
             raise ValueError("an approval needs two different answers")
         if len(set(self.assumptions)) != len(self.assumptions) or any(not a.strip() for a in self.assumptions):
             raise ValueError("assumption IDs must be distinct and nonempty")
+        if self.assumption_scopes.keys() - set(self.assumptions):
+            raise ValueError("each scope must refer to a reviewed assumption")
         return self
 
 

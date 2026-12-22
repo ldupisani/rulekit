@@ -36,10 +36,15 @@ def test_review_leaves_raw_gate_and_unrelated_failures_intact():
     assert reviewed.precision == raw.precision == 0
     assert reviewed.aggregates()["approved_discrepancies"] == 1
     assert reviewed.aggregates()["unresolved_wrong"] == 1
+    assert reviewed.reviewed_counts == dict(raw.counts, approved_discrepancies=1, unresolved_wrong=1)
+    assert raw.reviewed_counts == raw.counts
     assert reviewed.to_snapshot() == raw.to_snapshot()
     before = BenchReport([replace(r, outcome="declined", got=None) for r in raw.results], "baseline", 0)
     assert set(diff(before.to_snapshot(), reviewed.to_snapshot()).decl_to_wrong) == {"example-1", "example-2"}
     detail, work = reviewed.summary().split("confident-wrongs")
+    assert "raw benchmark score" in detail
+    assert "approved DEV discrepancies  1" in detail
+    assert "unresolved wrong answers    1" in detail
     assert "example-1" in detail and "Reviewer" in detail
     assert "example-1" not in work and "example-2" in work
     assert "example-1" not in reviewed.summary(items_visible=False)
@@ -67,6 +72,36 @@ def test_duplicate_results_are_never_approved():
     assert report.with_dev_review(project(APPROVAL), "dev-train").approvals == {}
 
 
+def test_review_requires_exact_scoped_interpretation_even_when_numbers_agree():
+    from rulekit.data.schemas import RecurrenceScope
+
+    scope = RecurrenceScope(
+        actor="mira", activity="used", item="ribbon", items_per_period=5, period="week",
+        duration=3, duration_unit="week", activity_periods=3, selected_periods=3,
+        target="whole", basis="activity-total", unit="dollar",
+    )
+    key, = ROW.assumption_ids
+    registered = project(dict(APPROVAL, assumption_scopes={key: scope.model_dump()}))
+    row = replace(ROW, assumption_scopes={key: scope})
+    raw = BenchReport([row], "fixture", 0)
+    reviewed = raw.with_dev_review(registered, "dev-train")
+    assert reviewed.reviewed_counts["unresolved_wrong"] == 0
+    assert reviewed.to_snapshot() == raw.to_snapshot()
+    assert "assumption_scopes" not in reviewed.to_snapshot()["items"][ROW.id]
+    for changes in (dict(actor="dara"), dict(target="remaining"), dict(period="day", duration_unit="day"),
+                    dict(basis="explicit-span"), dict(basis="per-period", selected_periods=1)):
+        changed = replace(row, assumption_scopes={key: scope.model_copy(update=changes)})
+        report = BenchReport([changed], "fixture", 0).with_dev_review(registered, "dev-train")
+        assert report.reviewed_counts["unresolved_wrong"] == 1
+        assert not report.approvals
+    assert not BenchReport([ROW], "fixture", 0).with_dev_review(registered, "dev-train").approvals
+    assert not raw.with_dev_review(project(APPROVAL), "dev-train").approvals
+    with pytest.raises(ValidationError):
+        project(dict(APPROVAL, assumption_scopes={"unknown": scope}))
+    with pytest.raises(ValidationError):
+        RecurrenceScope(**{**scope.model_dump(), "selected_periods": 1})
+
+
 @pytest.mark.parametrize("changes", [
     {"dataset": "unknown"}, {"slice": "test"}, {"slice": "dev-holdout"},
     {"published": 45}, {"accepted": float("inf")}, {"accepted": True},
@@ -76,6 +111,28 @@ def test_duplicate_results_are_never_approved():
 def test_register_rejects_invalid_or_unattributed_entries(changes):
     with pytest.raises(ValidationError):
         project({**APPROVAL, **changes})
+
+
+def test_dev_validation_carries_the_review_breakdown_without_changing_the_snapshot(monkeypatch, tmp_path):
+    from pathlib import Path
+    from rulekit.data import project as project_module
+    from rulekit.harness import bench, firewall
+    from rulekit.validation import dev
+
+    training = tmp_path / "invented.parquet"
+    training.write_bytes(b"synthetic fixture")
+    fixture = SimpleNamespace(doc=project(APPROVAL), registry=None, root=tmp_path)
+    raw = BenchReport([ROW], "fixture", 0)
+    sample = firewall.BenchItem(ROW.id, "Invented text.", ROW.expected)
+    monkeypatch.setattr(project_module, "load_project", lambda _: fixture)
+    monkeypatch.setattr(firewall, "load_dataset", lambda *args, **kwargs: [sample])
+    monkeypatch.setattr(firewall, "slice_items", lambda items, *_: items)
+    monkeypatch.setattr(bench, "run_suite", lambda *args, **kwargs: raw)
+    root = Path(bench.__file__).resolve().parents[3]
+    run = dev.evaluate(root, training, "dev-train", 1)
+    assert run["counts"] == dict(raw.counts, approved_discrepancies=1, unresolved_wrong=0)
+    assert run["snapshot"] == raw.to_snapshot()
+    assert dev.evaluate(root, training, "dev-holdout", 1)["counts"] == raw.counts
 
 
 def test_duplicate_approval_is_an_error():

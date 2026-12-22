@@ -30,7 +30,15 @@ def cmd_solve(args) -> int:
         print(f"  reason: {a.reason}")
         for assumption in a.assumptions:
             print(f"  assumption: {assumption.description}")
+            if scope := assumption.scope:
+                print(f"  {scope.actor} · {scope.item} · {scope.items_per_period} per {scope.period} · "
+                      f"duration {scope.duration:g} × {scope.duration_unit}")
+                print(f"  {scope.basis} · {scope.selected_periods} of {scope.activity_periods} periods · "
+                      f"target {scope.target}")
         if args.trace:
+            if a.proof:
+                for step in a.proof.steps:
+                    print(f"  [{step.rule}] {step.detail}")
             for event in result.trace():
                 if event["kind"] == "question-assumption":
                     print(f"  [{event['sentence']}] question-assumption {event['text']}")

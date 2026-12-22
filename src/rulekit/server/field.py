@@ -9,9 +9,14 @@ from ..kernel.model import (
 )
 
 
-def field_evidence(result):
+def field_evidence(result, registry=None):
     """Keep source coordinates, explicit facts and question selection distinct."""
     loci, groups, periods, counts = [], [], [], []
+
+    def count_surface(unit, value):
+        if registry is None or value == 1:
+            return unit
+        return registry.singular_to_plural.get(unit, unit)
 
     def add(target, f, role, subject, relation, obj, event=None):
         target.append({
@@ -139,7 +144,15 @@ def field_evidence(result):
             if f.index:
                 add(periods, f, "checkpoint", f.entity, f.kind, f"{f.index} {f.checkpoint}")
         elif isinstance(f, BatchEvidence):
-            if f.kind == "census-context":
+            if f.kind == "partition-pool" and f.marker and f.attribute:
+                # The activity supplies a frequency and a duration, never
+                # an occurrence on a particular date. Keep both on declines.
+                add(periods, f, "recurrence", f.entity, f.verb, f.measure)
+                periods[-1].update(value=f.value, period=f.marker, surface=count_surface(f.measure, f.value))
+                add(periods, f, "activity-duration", f.entity, f.verb, f.measure)
+                periods[-1].update(duration=f.per_member, unit=f.attribute,
+                                   surface=count_surface(f.attribute, f.per_member))
+            elif f.kind == "census-context":
                 add(loci, f, "counting-site", f.entity, f.measure, f.container)
             elif f.kind in {"bill-population", "named-cost-account"} and f.site:
                 # Only the introductory activity has a site. The subsequent

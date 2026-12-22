@@ -22,7 +22,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from ..data.registry import Registry
-from ..data.schemas import DevGoldApproval, ProjectDoc
+from ..data.schemas import DevGoldApproval, ProjectDoc, RecurrenceScope
 from ..kernel.engine import solve
 from .firewall import TypedGold
 
@@ -58,6 +58,7 @@ class ItemResult:
     collisions: int = 0
     unknown_words: list[str] = field(default_factory=list)
     assumption_ids: tuple[str, ...] = ()
+    assumption_scopes: dict[str, RecurrenceScope] = field(default_factory=dict)
 
     @property
     def fully_read(self) -> bool:
@@ -86,7 +87,8 @@ class BenchReport:
             if (entry and counts[row.id] == 1 and row.outcome == "wrong"
                     and type(row.expected) in (int, float) and type(row.got) in (int, float)
                     and (row.expected, row.got) == (entry.published, entry.accepted)
-                    and sorted(row.assumption_ids) == sorted(entry.assumptions)):
+                    and sorted(row.assumption_ids) == sorted(entry.assumptions)
+                    and row.assumption_scopes == entry.assumption_scopes):
                 approved[row.id] = entry
         return replace(self, approvals=approved)
 
@@ -123,25 +125,26 @@ class BenchReport:
     def fully_read_count(self) -> int:
         return sum(1 for r in self.results if r.fully_read)
 
-    def aggregates(self) -> dict:
+    @property
+    def reviewed_counts(self) -> dict[str, int]:
+        """Keep raw outcomes intact and annotate only a reviewed training run."""
         c = self.counts
+        if self.approvals is not None:
+            c.update(approved_discrepancies=len(self.approvals),
+                     unresolved_wrong=c["wrong"] - len(self.approvals))
+        return c
+
+    def aggregates(self) -> dict:
         return {
-            **self._review_counts(c["wrong"]),
             "items": len(self.results),
-            **c,
+            **self.reviewed_counts,
             "precision": self.precision,
             "coverage": self.coverage,
             "fully_read": self.fully_read_count,
         }
 
-    def _review_counts(self, wrong: int) -> dict[str, int]:
-        if self.approvals is None:
-            return {}
-        return {"approved_discrepancies": len(self.approvals),
-                "unresolved_wrong": wrong - len(self.approvals)}
-
     def summary(self, items_visible: bool = True) -> str:
-        c = self.counts
+        c = self.reviewed_counts if items_visible else self.counts
         precision = f"{self.precision:.1%}" if self.precision is not None else "n/a"
         n = len(self.results)
         ceiling = self.fully_read_count / n if n else 0.0
@@ -149,21 +152,23 @@ class BenchReport:
         lines = [
             f"items      {n}",
             f"correct    {c['correct']}",
-            f"wrong      {c['wrong']}   <- must trend to 0 (precision failures)",
+            f"wrong      {c['wrong']}   (raw benchmark score)",
+        ]
+        if "approved_discrepancies" in c:
+            lines.extend([
+                f"approved DEV discrepancies  {c['approved_discrepancies']}",
+                f"unresolved wrong answers    {c['unresolved_wrong']}",
+            ])
+        lines.extend([
             f"declined   {c['declined']}  (safe coverage gaps)",
             f"errored    {c['errored']}",
             f"precision  {precision}  (correct/committed — THE safety metric)",
             f"coverage   {self.coverage:.1%}  (committed/total)",
             f"fully-read {ceiling:.1%}  × hit-rate {hit_rate:.1%}  (coverage factorization)",
             f"elapsed    {self.elapsed:.2f}s",
-        ]
+        ])
         wrongs = [r for r in self.results if r.outcome == "wrong"]
         if items_visible and self.approvals is not None:
-            review = self._review_counts(c["wrong"])
-            lines.extend([
-                f"approved DEV discrepancies  {review['approved_discrepancies']}",
-                f"unresolved wrong answers    {review['unresolved_wrong']}",
-            ])
             for item_id, a in self.approvals.items():
                 lines.append(f"  {item_id}  published {a.published:g}, accepted {a.accepted:g} "
                              f"({a.approved_by}, {a.approved_on})  {a.justification}")
@@ -387,6 +392,7 @@ def _solve_item(index: int, item: dict, reg: Registry) -> ItemResult:
             collisions=len(result.store.collisions),
             unknown_words=unknown,
             assumption_ids=tuple(a.id for a in result.answer.assumptions),
+            assumption_scopes={a.id: a.scope for a in result.answer.assumptions if a.scope},
         )
     except Exception as exc:  # noqa: BLE001 — errored is a taxonomy bucket
         return ItemResult(item_id, "errored", expected, None, reason=repr(exc))

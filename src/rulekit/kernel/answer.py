@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 
 from ..numeric import exact_value
 from ..data.registry import Registry
+from ..data.schemas import RecurrenceScope
 from . import deixis
 from .evaluate import ArithmeticLog
 from .facts import FactStore
@@ -99,6 +100,7 @@ class AnswerAssumption:
     id: str
     description: str
     sentences: tuple[int, ...] = ()
+    scope: RecurrenceScope | None = None
 
 
 @dataclass
@@ -136,7 +138,8 @@ class Answer:
 def assumption_records(answer: Answer) -> list[dict]:
     """One JSON contract shared by diagnostics and the Designer answer output."""
     return [
-        {"id": item.id, "description": item.description, "sentences": list(item.sentences)}
+        {"id": item.id, "description": item.description, "sentences": list(item.sentences),
+         **({"scope": item.scope.model_dump(mode="json")} if item.scope else {})}
         for item in answer.assumptions
     ]
 

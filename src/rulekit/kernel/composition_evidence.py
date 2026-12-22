@@ -107,13 +107,13 @@ def closed_evidence(ctx, rows, operands, *, additional_kinds=(), covered=None, q
     )
 
 
-def finish_batch_answer(ctx, rows, value, reason, *, assumptions=()):
+def finish_batch_answer(ctx, rows, value, reason, *, assumptions=(), proof=None):
     if value is None or not isfinite(value):
         return Answer("decline", None, "the calculated result must be finite")
     ctx.log.consumed_batch_keys.update(
         r.key() for r in rows if isinstance(r, BatchEvidence)
     )
-    return Answer("number", value, reason, assumptions=tuple(assumptions))
+    return Answer("number", value, reason, proof=proof, assumptions=tuple(assumptions))
 
 
 def closed_batch_rows(ctx, numeric_fields, *, annotations=(), **audit_options):

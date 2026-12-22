@@ -97,6 +97,16 @@ premises. Asks and non-generative readers need their own coverage evidence.
 
 ## Run records and caches
 
+For `dev-train`, read the three counts together in the benchmark summary,
+Designer impact result and validation run's `dev-train.json` counts.
+`wrong` counts every mismatch against the published answer.
+`approved_discrepancies` counts exact matches to the [project's review
+register](corpora.md#approved-dev-gold-exceptions). `unresolved_wrong` counts
+the remaining items that need investigation. An approved mismatch still
+affects raw precision and the benchmark exit code. The comparison gates
+continue to use the original per-item snapshots. Approval details stay
+within the inspectable training slice.
+
 The coordinator serializes its runs in `.rulekit-cache/runs`. Each directory
 records the file manifest, base, revision, command, timings, exit status and
 logs. It checks inputs while waiting, during each subprocess and before issuing

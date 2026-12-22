@@ -2,7 +2,9 @@
 
 from math import isfinite
 from . import consumer
-from ..answer import Answer, AnswerAssumption
+from ...data.schemas import RecurrenceScope
+from ...numeric import exact_value
+from ..answer import Answer, AnswerAssumption, AnswerProof, ProofStep, SemanticNode
 from ..model import BatchEvidence, Quantity
 from ..composition_evidence import closed_evidence, finish_batch_answer
 from ..resource_equations import FractionalAllocation, FractionBasis
@@ -64,6 +66,41 @@ def _expenditure_targets(ctx, pool, amounts, shares, rest, count):
     return matches
 
 
+def _display(value):
+    return exact_value(value) or (str(int(value)) if float(value).is_integer() else str(value))
+
+
+def _expenditure_proof(request, scope, rows, pool, subtotal, terms, value):
+    """Describe the exact operands already selected by the closed account."""
+    fields = {"actor": scope.actor, "item": scope.item, "target": scope.target, "basis": scope.basis}
+    if request.get("span_unit"):
+        fields.update(requested_duration=float(request["span_value"]), requested_unit=request["span_unit"])
+    if request.get("period"):
+        fields["period"] = request["period"]
+    query = SemanticNode("RecurringExpenditure", tuple(fields.items()))
+    chosen = " + ".join(terms)
+    selection = {
+        "per-period": "The question selects one recurrence.",
+        "explicit-span": "The requested duration matches the entire activity.",
+        "activity-total": "The question covers the entire activity.",
+    }
+    return AnswerProof(query, (
+        ProofStep("partition-period-subtotal", SemanticNode("PeriodSubtotal", (
+            ("target", scope.target), ("period", scope.period), ("unit", scope.unit),
+            ("subtotal", subtotal),
+        )), tuple(rows), f"{chosen} = {_display(subtotal)} per {scope.period}."),
+        ProofStep("partition-repetition-periods", SemanticNode("RepetitionCount", (
+            ("duration", scope.duration), ("duration_unit", scope.duration_unit),
+            ("period", scope.period), ("activity_periods", scope.activity_periods),
+            ("basis", scope.basis), ("selected_periods", scope.selected_periods),
+        )), (pool,), selection[scope.basis]),
+        ProofStep("partition-valued-total", SemanticNode("Expenditure", (
+            ("subtotal", subtotal), ("periods", scope.selected_periods),
+            ("unit", scope.unit), ("value", value),
+        )), tuple(rows), f"{_display(subtotal)} × {scope.selected_periods} = {_display(value)} ({scope.unit})."),
+    ))
+
+
 @consumer(
     "partitioned-account",
     applicable=lambda s: any(r.kind in KINDS for r in s.by_kind(BatchEvidence)),
@@ -94,7 +131,8 @@ def consume(ctx):
     operands = []
     covered = {}
     scale = 1
-    assumptions = []
+    proof = None
+    assumptions = ()
     # Ordinary stated output totals retain their Quantity contract.
     if not pools:
         if len(quantities) != 1:
@@ -158,13 +196,6 @@ def consume(ctx):
             if scale is None or scale < 0 or not float(scale).is_integer():
                 return fail("the repeated partition needs complete compatible periods")
             operands[0][1].append(pool.per_member)
-            assumptions.append(
-                AnswerAssumption(
-                    "repeated-partition-composition",
-                    "Each stated period uses the same partition and unit prices.",
-                    (pool.provenance.sentence,),
-                )
-            )
     if actor is None or not actor.resolved:
         return fail("the partition needs one resolved owner")
     if ctx.query.get("entity") and reference_from_unit(ctx.match.slots["who"]) != actor:
@@ -232,6 +263,7 @@ def consume(ctx):
             or not ctx.reg.word_in_category(pool.verb, "past_tense_clause_verb")
         ):
             return fail("past expenditure requires a completed repeated activity")
+        activity_periods = scale
         if period:
             if span or period != pool.marker:
                 return fail("the question must select only the stated recurrence")
@@ -288,9 +320,10 @@ def consume(ctx):
             return fail("the requested items must identify one established partition or the pool")
         if count is not None:
             question_values.append(count)
+        subtotal = sum(terms[k] for k in targets)
         value = evaluate(
             "subtotal * periods",
-            dict(subtotal=sum(terms[k] for k in targets), periods=scale),
+            dict(subtotal=subtotal, periods=scale),
             ctx.log,
             source="partition-valued-total",
         )
@@ -347,10 +380,39 @@ def consume(ctx):
         ctx, [*rows, *quantities], operands, covered=covered, question_values=question_values
     ):
         return fail("every total, package, fraction, price and condition must be read")
+    if operation == "value":
+        scope = RecurrenceScope(
+            actor=actor.display(), activity=pool.verb, item=measure, items_per_period=total,
+            period=pool.marker, duration=pool.per_member, duration_unit=pool.attribute,
+            activity_periods=activity_periods, selected_periods=scale,
+            basis="per-period" if period else "explicit-span" if span else "activity-total",
+            target="whole" if len(targets) == len(amounts) else next(iter(targets))[1],
+            unit=unit,
+        )
+        assumptions = (AnswerAssumption(
+            "repeated-partition-composition",
+            "Each stated period uses the same partition and unit prices.",
+            tuple(sorted({row.provenance.sentence for row in rows})), scope,
+        ),)
+        contributions = []
+        for key in targets:
+            price, quoted_unit = prices[key]
+            term = (f"{_display(amounts[key])} × {_display(price)}" if quoted_unit == unit
+                    else _display(terms[key]))
+            contributions.append(f"{key[1]} ({term})")
+        proof = _expenditure_proof(ctx.query, scope, rows, pool, subtotal, contributions, value)
+    elif pools and pool.marker:
+        # A quantity-only projection has no price or expenditure selection.
+        assumptions = (AnswerAssumption(
+            "repeated-partition-composition",
+            "Each stated period uses the same partition.",
+            tuple(sorted({row.provenance.sentence for row in rows})),
+        ),)
     return finish_batch_answer(
         ctx,
         rows,
         value,
         "partition the stated total before scaling or applying each partition’s unit price",
         assumptions=assumptions,
+        proof=proof,
     )

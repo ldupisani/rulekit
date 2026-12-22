@@ -261,6 +261,80 @@ def test_price_scope_preserves_partition_and_period(reg, scope, expected):
     assert not r.deficiencies()
 
 
+@pytest.mark.parametrize("wording,basis,target,subtotal,selected", [
+    ("on the stickers", "activity-total", "whole", 36, 5),
+    ("on the other stickers each day", "per-period", "remaining", 30, 1),
+    ("on the specified stickers over 120 hours", "explicit-span", "specified", 6, 5),
+])
+def test_recurring_expenditure_proof_and_time_field(project, wording, basis, target, subtotal, selected):
+    from rulekit.server.api import TraceBody, trace_project
+
+    text = spending_question(wording).replace("took", "used").replace("pills", "stickers")
+    trace = trace_project(project, TraceBody(text=text))
+    answer = trace["answer"]
+    assert answer["value"] == subtotal * selected
+    assumption, = answer["assumptions"]
+    assert assumption["sentences"] == [0, 1]
+    time = trace["deixis"]["field"]["time"]
+    rate, span = time["periods"]
+    assert (rate["role"], rate["value"], rate["period"]) == ("recurrence", 8, "day")
+    assert (span["role"], span["duration"], span["unit"]) == ("activity-duration", 5, "day")
+    assert (rate["surface"], span["surface"]) == ("stickers", "days")
+    assert rate["sentence"] == span["sentence"] == 0
+    assert not time["ordered"] and not time["events"]
+    assert time["selections"] == [{**assumption, "sentence": 2}]
+    assert assumption["scope"] == dict(
+        actor="selene", activity="used", item="sticker", items_per_period=8, period="day",
+        duration=5, duration_unit="day", activity_periods=5, selected_periods=selected,
+        basis=basis, target=target, unit="dollar",
+    )
+    proof = trace["semantic"]["proof"]
+    assert proof["query"]["fields"]["basis"] == basis
+    if basis == "explicit-span":
+        assert proof["query"]["fields"]["requested_unit"] == "hour"
+        assert proof["query"]["fields"]["requested_duration"] == 120
+    cost, repetitions, total = proof["steps"]
+    assert [step["conclusion"]["kind"] for step in proof["steps"]] == [
+        "PeriodSubtotal", "RepetitionCount", "Expenditure",
+    ]
+    assert cost["conclusion"]["fields"]["subtotal"] == subtotal
+    if target == "whole":
+        assert "3 × 2" in cost["detail"] and "5 × 6" in cost["detail"]
+    assert repetitions["conclusion"]["fields"]["selected_periods"] == selected
+    assert total["conclusion"]["fields"] == dict(
+        subtotal=subtotal, periods=selected, unit="dollar", value=answer["value"],
+    )
+    facts = {f["id"]: f for f in trace["semantic"]["facts"]}
+    assert {f["id"] for f in cost["evidence"]} == set(facts)
+    pool, = repetitions["evidence"]
+    assert facts[pool["id"]]["fields"]["kind"] == "partition-pool"
+    assert all(f["id"] in facts for step in proof["steps"] for f in step["evidence"])
+    assert all(f["type"] == "BatchEvidence" for f in facts.values())
+    assert [n["id"] for n in trace["provenance_dag"]["nodes"] if n["kind"] == "proof"] == [
+        step["id"] for step in proof["steps"]
+    ]
+
+
+def test_recurrence_preserves_original_duration_and_converted_periods(reg):
+    text = repeated_prices().replace("took", "used").replace("pills", "stickers")
+    text = text.replace("a day for 5 days", "per month for one year")
+    answer = solve(text, reg).answer
+    scope = answer.assumptions[0].scope
+    assert (scope.duration, scope.duration_unit, scope.period) == (1, "year", "month")
+    assert scope.activity_periods == scope.selected_periods == 12
+    assert dict(answer.proof.steps[-1].conclusion.fields)["value"] == answer.value == 432
+
+
+def test_declined_period_preserves_duration_without_a_selection(project):
+    from rulekit.server.api import TraceBody, trace_project
+
+    trace = trace_project(project, TraceBody(text=spending_question("on the pills over 4 days")))
+    time = trace["deixis"]["field"]["time"]
+    assert [row["role"] for row in time["periods"]] == ["recurrence", "activity-duration"]
+    assert not time["selections"] and not trace["answer"]["assumptions"]
+    assert trace["answer"]["value"] is None and trace["semantic"]["proof"] is None
+
+
 @pytest.mark.parametrize("scope", [
     "per week", "during the 4 days", "over the 6 days", "over 0 days",
     "on the pills over the next 5 days", "on the pills last month",

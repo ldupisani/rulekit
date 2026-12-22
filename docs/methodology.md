@@ -539,6 +539,13 @@ See the [corpus reference](corpora.md#approved-dev-gold-exceptions). Keep their 
 outcomes visible alongside the approval; they do not silently become passing
 scores or relax the gate for unrelated items.
 
+When the interpretation depends on a recurring quantity, test the same
+evidence with a per-period ask, a complete span and a selected subset.
+Check the source citations and multiplication in the proof. A competing
+period or an unsupported date must leave the stated evidence visible
+without assigning an answer scope. Change the approved scope while holding
+the final number fixed and verify that the disagreement returns to review.
+
 ```sh
 uv run pytest -q tests/test_composed_question_families.py
 uv run rulekit --project projects/curated bench --slice suite

@@ -669,16 +669,33 @@ function renderAnswer(t) {
             : "declined",
       );
   b.replaceChildren(valueNode, reason);
-  if (isAnswer && t.answer.assumptions?.length) {
-    const assumptions = el("div", "answer-assumptions");
-    assumptions.append(el("strong", "", "Assumptions"));
-    const list = el("ul");
-    for (const assumption of t.answer.assumptions) {
-      list.append(el("li", "", assumption.description));
+  if (isAnswer) showAssumptions(b, t.answer);
+}
+
+function selectionLabel(scope) {
+  const basis = {
+    "activity-total": "Entire activity",
+    "explicit-span": "Matching duration",
+    "per-period": "Per " + scope.period,
+  }[scope.basis];
+  const target = scope.target === "whole" ? "all items" : scope.target + " items";
+  return `${basis} · ${scope.selected_periods} of ${scope.activity_periods} periods · ${target}`;
+}
+
+function showAssumptions(box, answer) {
+  if (!answer.assumptions?.length) return;
+  const assumptions = el("div", "answer-assumptions");
+  assumptions.append(el("strong", "", "Assumptions"));
+  const list = el("ul");
+  for (const assumption of answer.assumptions) {
+    const item = el("li", "", assumption.description);
+    if (assumption.scope) {
+      item.append(el("div", "dim", selectionLabel(assumption.scope)));
     }
-    assumptions.append(list);
-    b.append(assumptions);
+    list.append(item);
   }
+  assumptions.append(list);
+  box.append(assumptions);
 }
 
 function titleAnswerEntity(value) {
@@ -1348,6 +1365,7 @@ function renderProof(t) {
   showInterpretationScope(query, t.semantic?.interpretation);
   if (t.semantic?.query) query.append(semanticNodeCard(t.semantic.query, "query-node"));
   else query.append(el("div", "dim", "no recognized question"));
+  if (proof) showAssumptions(query, t.answer);
   box.append(query);
 
   const clarification = t.answer.clarification;
@@ -1436,7 +1454,8 @@ function renderProof(t) {
 
   const outcome = el("div", `proof-outcome ${proof.status}`);
   outcome.append(
-    el("span", "proof-outcome-label", proof.status.toUpperCase()),
+    el("span", "proof-outcome-label", proof.status === "proved" && t.answer.assumptions?.length
+      ? "PROVED UNDER ASSUMPTIONS" : proof.status.toUpperCase()),
     el(
       "span",
       "mono",
@@ -1724,11 +1743,21 @@ function renderField(t) {
       trow.append(evidence(period, "d-time",
         [period.subject, period.relation, period.object].filter(Boolean).join(" · "),
         [relative, weekday, part, origin, antecedent && "from " + antecedent, link].filter(Boolean).join(" · ")));
+    } else if (period.role === "recurrence") {
+      trow.append(evidence(period, "d-time", `${period.value} ${period.surface} per ${period.period}`,
+        `Recurrence · ${titleAnswerEntity(period.subject)}`));
+    } else if (period.role === "activity-duration") {
+      trow.append(evidence(period, "d-time", `${period.duration} ${period.surface}`,
+        `Activity duration · ${titleAnswerEntity(period.subject)}`));
     } else if (period.role === "comparison-standard-duration") {
       trow.append(evidence(period, "d-time",
         [period.subject, period.relation, period.measure, period.object].filter(Boolean).join(" · "),
         "duration of standard for " + period.compared));
     } else trow.append(relation(period, "d-time"));
+  }
+  for (const selection of f.time.selections || []) {
+    trow.append(evidence(selection, "d-time", selectionLabel(selection.scope), "Question scope"));
+    trow.append(el("span", "axis-note", "Assumption · " + selection.description));
   }
   for (const label of f.time.labels) {
     const pill = el("span", "cand d-time unanchored floating");
@@ -4653,6 +4682,19 @@ function setImpactBusy(busy, label) {
   document.body.classList.toggle("impact-busy", busy);
 }
 
+function scoreLabels(a) {
+  const labels = [`Raw wrong answers ${a.wrong}`];
+  if (a.approved_discrepancies !== undefined) {
+    labels.push(`Approved discrepancies ${a.approved_discrepancies}`, `Unresolved wrong answers ${a.unresolved_wrong}`);
+  }
+  if (a.errored) labels.push(`${a.errored} errors`);
+  return labels;
+}
+
+function needsReview(a) {
+  return (a.unresolved_wrong ?? a.wrong) > 0 || a.errored > 0;
+}
+
 async function runImpact() {
   if (impactRunning) return;
   const body = impactBody();
@@ -4674,11 +4716,7 @@ async function runImpact() {
   const a = r.aggregates;
   s.append(el("span", "bucket", `[${r.target}]`));
   s.append(el("span", "bucket", `✓ ${a.correct}`));
-  s.append(el("span", "bucket", `✗ ${a.wrong} wrong`));
-  if (a.approved_discrepancies !== undefined) {
-    s.append(el("span", "bucket", `${a.approved_discrepancies} approved discrepancies`));
-    s.append(el("span", "bucket", `${a.unresolved_wrong} unresolved wrong answers`));
-  }
+  for (const label of scoreLabels(a)) s.append(el("span", "bucket", label));
   s.append(el("span", "bucket", `− ${a.declined} declined`));
   s.append(el("span", "bucket", `precision ${a.precision === null ? "n/a" : (a.precision * 100).toFixed(1) + "%"}`));
   s.append(el("span", "bucket", `coverage ${(a.coverage * 100).toFixed(1)}%`));
@@ -4700,6 +4738,9 @@ async function runImpact() {
       if (!item.approval) continue;
       const { approved_by, approved_on, justification } = item.approval;
       s.append(el("span", "dim", `· ${id} published ${item.expected}, accepted ${item.got} (${approved_by}, ${approved_on}) ${justification}`));
+      for (const [key, scope] of Object.entries(item.approval.assumption_scopes || {})) {
+        s.append(el("span", "dim", `${key} · ${selectionLabel(scope)}`));
+      }
     }
     if (wrongs.length) {
       s.append(el("span", "dim",
@@ -4707,7 +4748,9 @@ async function runImpact() {
     }
   }
   const secs = ((performance.now() - started) / 1000).toFixed(1);
-  setStatus(`${r.target}: ${a.items} items in ${secs}s`, a.wrong ? "err" : "ok");
+  const regression = r.diff && (r.diff.broke.length || r.diff.decl_to_wrong.length);
+  setStatus(`${r.target} · ${a.items} items in ${secs}s · ${scoreLabels(a).join(" · ")}`,
+    needsReview(a) || regression ? "err" : "ok");
   $("spend-look-cb").checked = false;
 }
 
@@ -4726,7 +4769,9 @@ async function setBaseline() {
     setImpactBusy(false);
   }
   if (r.error) { setStatus(r.error, "err"); return; }
-  setStatus(`baseline [${r.target}]: ${r.aggregates.correct}/${r.aggregates.items} correct`, "ok");
+  const a = r.aggregates;
+  setStatus(`Baseline [${r.target}] · ${a.correct}/${a.items} correct · ${scoreLabels(a).join(" · ")}`,
+    needsReview(a) ? "err" : "ok");
 }
 
 /* ---------- export modal (LaTeX / Markdown / SVG) ---------- */
