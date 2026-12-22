@@ -524,6 +524,9 @@ asks:
   - id: ask/logic-activity-some-recurring
     match:
       question: [*wrapper, *expletive, *truth, *that, *someAsk, *pluralClass, *plural, *object, *every, *period]
+    alternate_forms:
+      direct:
+        question: [{lit: do, at_start: true}, *someAsk, *pluralClass, *plural, *object, *every, *period]
     satisfies: *impersonal
     generation:
       evidence_plans:
@@ -540,6 +543,9 @@ asks:
   - id: ask/logic-activity-some-weekday
     match:
       question: [*wrapper, *expletive, *truth, *that, *someAsk, *pluralClass, *plural, *object, *on, *weekday]
+    alternate_forms:
+      direct:
+        question: [{lit: do, at_start: true}, *someAsk, *pluralClass, *plural, *object, *on, *weekday]
     satisfies: *impersonal
     generation:
       evidence_plans:
@@ -672,6 +678,9 @@ asks:
   - id: ask/logic-activity-all-recurring
     match:
       question: [*wrapper, *expletive, *truth, *that, *allAsk, *pluralClass, *plural, *object, *every, *period]
+    alternate_forms:
+      direct:
+        question: [{lit: do, at_start: true}, *allAsk, *pluralClass, *plural, *object, *every, *period]
     satisfies: *impersonal
     generation:
       evidence_plans:
@@ -688,6 +697,9 @@ asks:
   - id: ask/logic-activity-all-weekday
     match:
       question: [*wrapper, *expletive, *truth, *that, *allAsk, *pluralClass, *plural, *object, *on, *weekday]
+    alternate_forms:
+      direct:
+        question: [{lit: do, at_start: true}, *allAsk, *pluralClass, *plural, *object, *on, *weekday]
     satisfies: *impersonal
     generation:
       evidence_plans:
@@ -795,6 +807,9 @@ asks:
   - id: ask/logic-activity-some-past
     match:
       question: [*wrapper, *expletive, *truth, *that, *someAsk, *pastClass, *pastPlural, *object]
+    alternate_forms:
+      direct:
+        question: [{lit: did, at_start: true}, *someAsk, *pastClass, *plural, *object]
     satisfies: *impersonal
     generation:
       evidence_plans:
@@ -865,6 +880,9 @@ asks:
   - id: ask/logic-activity-all
     match:
       question: [*wrapper, *expletive, *truth, *that, *allAsk, *pluralClass, *plural, *object]
+    alternate_forms:
+      direct:
+        question: [{lit: do, at_start: true}, *allAsk, *pluralClass, *plural, *object]
     satisfies: *impersonal
     generation:
       evidence_plans:
@@ -879,6 +897,9 @@ asks:
   - id: ask/logic-activity-no
     match:
       question: [*wrapper, *expletive, *truth, *that, *noAsk, *pluralClass, *plural, *object]
+    alternate_forms:
+      direct:
+        question: [{lit: do, at_start: true}, *noAsk, *pluralClass, *plural, *object]
     satisfies: *impersonal
     generation:
       evidence_plans:
@@ -915,6 +936,9 @@ asks:
   - id: ask/logic-activity-all-past
     match:
       question: [*wrapper, *expletive, *truth, *that, *allAsk, *pluralClass, *pastPlural, *object]
+    alternate_forms:
+      direct:
+        question: [{lit: did, at_start: true}, *allAsk, *pluralClass, *plural, *object]
     satisfies: *impersonal
     generation:
       evidence_plans:

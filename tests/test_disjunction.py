@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pytest
 
+from scratch_support import formal_registry
+
 from rulekit.data.packs import load_packs
 from rulekit.data.registry import compile_registry
 from rulekit.kernel import engine
@@ -205,6 +207,7 @@ def test_both_or_neither_refuses_larger_trailing_construction(logic_reg):
 # ---- Phase B reader 2: unrestricted bare-plural disjunction -----------------
 
 def test_bare_plural_disjunction_instantiates_then_cases(logic_reg):
+    logic_reg = formal_registry(logic_reg)
     assert _verdict(
         "Pets are dogs or cats. Rex is a pet. Every dog is an animal. "
         "Every cat is an animal. Is it true that Rex is an animal?", logic_reg,
@@ -212,6 +215,7 @@ def test_bare_plural_disjunction_instantiates_then_cases(logic_reg):
 
 
 def test_bare_plural_either_preserves_exclusivity(logic_reg):
+    logic_reg = formal_registry(logic_reg)
     assert _verdict(
         "Pets are either dogs or cats. Rex is a pet. Rex is a dog. "
         "Is it true that Rex is a cat?", logic_reg,

@@ -109,6 +109,13 @@ def _locations(ctx):
     verbs = {event_id(r.sentence_index, u.uid): u
              for r in ctx.premises for u in r.units if u.sense() == "verb"}
     answers = []
+    for f in ctx.store.by_kind(Atom):
+        group = f.provenance.group_scope
+        if (group and group.kind == "location" and group.selected == "distributive"
+                and group.site and f.entity == q["actor"] and f.polarity and not f.provenance.assumption
+                and group.anchor == q.get("day", "") and f.provenance.temporal_perspective ==
+                normalize_perspective(q["tense"], ctx.reg)):
+            answers.append((group.site, (f,)))
     for f in ctx.store.by_kind(LocationEvent):
         if f.entity != q["actor"] or f.provenance.assumption:
             continue

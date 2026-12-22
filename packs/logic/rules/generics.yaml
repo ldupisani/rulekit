@@ -32,7 +32,7 @@ rules:
         - *pluralStart
         - &are {lit: are}
         - *marker
-        - &property {slot: p, span: true, span_blocks_progressive: true, span_blocks_counted: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, practice_frequency, characteristic_adverb, characteristic_modifier, repeated_weekday], generation_phrase: {parts: [{forms: [friendly, smart, happy]}]}}
+        - &nonLocation {slot: p, span: true, span_location: exclude_whole, span_blocks_progressive: true, span_blocks_counted: true, span_blocks: &propertyBlocks [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, practice_frequency, characteristic_adverb, characteristic_modifier, repeated_weekday], generation_phrase: &properties {parts: [{forms: [friendly, smart, happy]}]}}
     emits:
       - {fact: generic, cls: "{cls}", pred: "{p}", predicate_kind: copular, genericity: typical, marker: "{cue.surface}", polarity: true, temporal_perspective: present}
 
@@ -43,7 +43,7 @@ rules:
         - *pluralStart
         - &were {lit: were}
         - *marker
-        - *property
+        - &property {slot: p, span: true, span_blocks_progressive: true, span_blocks_counted: true, span_blocks: *propertyBlocks, generation_phrase: *properties}
     emits:
       - {fact: generic, cls: "{cls}", pred: "{p}", predicate_kind: copular, genericity: typical, marker: "{cue.surface}", polarity: true, temporal_perspective: past}
 
@@ -196,6 +196,136 @@ rules:
     emits:
       - {fact: atom, entity: "{subj}", pred: "{p}", aspect: habitual, frequency: "{freq}", polarity: true, temporal_perspective: present}
 
+  # Scope is decided per premise. A temporal or spatial complement remains
+  # attached to its own argument under every licensed reading.
+  - id: logic/bare-located-verbal
+    phase: read
+    match:
+      sentence:
+        - &locatedClass {slot: cls, at_start: true, span: true, span_head_number: plural, span_requires_noun: true, span_location: attached, blocks_skipped: named_subject_article, span_blocks_counted: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, practice_frequency, characteristic_adverb, characteristic_modifier, repeated_weekday], generation_phrase: {parts: [{forms: [teachers, artists, doctors]}, {forms: [in]}, {names: city}]}}
+        - *v
+        - *object
+    emits:
+      - {fact: quantified, bare_class: verbal, cls: "{cls}", pred: "{v} {p}", polarity: true, temporal_perspective: present}
+
+  - id: logic/bare-located-copular
+    phase: read
+    match:
+      sentence:
+        - *locatedClass
+        - *are
+        - *nonLocation
+    emits:
+      - {fact: quantified, bare_class: copular, cls: "{cls}", pred: "{p}", polarity: true, temporal_perspective: present}
+
+  - id: logic/bare-located-negative-copular
+    phase: read
+    match:
+      sentence: [*locatedClass, *are, *not, *property]
+    emits:
+      - {fact: quantified, bare_class: copular, cls: "{cls}", pred: "{p}", polarity: false, temporal_perspective: present}
+
+  - id: logic/bare-location
+    phase: read
+    match:
+      sentence:
+        - *pluralStart
+        - *are
+        - &location {slot: p, span: true, span_location: whole, span_blocks_counted: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, practice_frequency, characteristic_adverb, characteristic_modifier, repeated_weekday], generation_phrase: {parts: [{forms: [in]}, {names: city}]}}
+    emits:
+      - {fact: quantified, bare_class: location, cls: "{cls}", pred: "{p}", polarity: true, temporal_perspective: present}
+
+  - id: logic/bare-possession
+    phase: read
+    match:
+      sentence:
+        - *pluralStart
+        - &have {lit: have}
+        - &possessions {slot: p, span: true, span_head_number: plural, span_requires_noun: true, blocks_skipped: named_subject_article, span_blocks_counted: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, practice_frequency, characteristic_adverb, characteristic_modifier, repeated_weekday], generation_phrase: {parts: [{cat: noun, number: plural, forms: [ticket, bicycle, car]}]}}
+    emits:
+      - {fact: quantified, bare_class: possession, cls: "{cls}", pred: "have {p}", polarity: true, temporal_perspective: present}
+
+  - id: logic/generic-possession
+    phase: read
+    match:
+      sentence: [*pluralStart, *marker, *have, *possessions]
+    emits:
+      - {fact: generic, cls: "{cls}", pred: "have {p}", predicate_kind: verbal, genericity: typical, marker: "{cue.surface}", polarity: true, temporal_perspective: present}
+
+  - id: logic/bare-weekday
+    phase: read
+    match:
+      sentence: [*pluralStart, *v, *object, *on, *weekday, *stop]
+    emits:
+      - {fact: quantified, bare_class: practice, cls: "{cls}", pred: "{v} {p}", aspect: habitual, recurrence: "on {period}", polarity: true, temporal_perspective: present}
+
+  - id: logic/bare-recurring
+    phase: read
+    match:
+      sentence: [*pluralStart, *v, *object, *every, *period, *stop]
+    emits:
+      - {fact: quantified, bare_class: practice, cls: "{cls}", pred: "{v} {p}", aspect: habitual, recurrence: "every {period}", polarity: true, temporal_perspective: present}
+
+  - id: logic/bare-negative-verbal
+    phase: read
+    match:
+      sentence: [*pluralStart, *do, *not, *inf, *object]
+    bindings: {negative: {negates: v}}
+    emits:
+      - {fact: quantified, bare_class: verbal, cls: "{cls}", pred: "{v} {p}", polarity: false, temporal_perspective: present}
+
+  # Only independently attributable activities can supply an anonymous
+  # witness. A collective action cannot be distributed over the group.
+  - id: logic/bare-past-event
+    phase: read
+    match:
+      sentence: [*pluralStart, *pastV, *object]
+    where: &individualEvent
+      - bound_requires_category: {bound: v, slot: v, cat: individual_event_verb}
+    emits:
+      - {fact: existential, bare_class: occurrence, cls: "{cls}", pred: "{v} {p}", polarity: true, temporal_perspective: past}
+
+  - id: logic/bare-progressive
+    phase: read
+    match:
+      sentence:
+        - *pluralStart
+        - *are
+        - &ongoing {slot: v, type: nonstate_verb, blocks_skipped: named_subject_article, single_word: true, present_participle: true, generation_forms: [visiting, inspecting]}
+        - *object
+    where: *individualEvent
+    emits:
+      - {fact: existential, bare_class: occurrence, cls: "{cls}", pred: "{v} {p}", aspect: progressive, polarity: true, temporal_perspective: present}
+
+  - id: logic/bare-past-progressive
+    phase: read
+    match:
+      sentence: [*pluralStart, *were, *ongoing, *object]
+    where: *individualEvent
+    emits:
+      - {fact: existential, bare_class: occurrence, cls: "{cls}", pred: "{v} {p}", aspect: progressive, polarity: true, temporal_perspective: past}
+
+  - id: logic/some-location
+    phase: read
+    match:
+      sentence: [{lit: some, at_start: true}, *allClass, *are, *location]
+    emits:
+      - {fact: existential, cls: "{cls}", pred: "{p}", polarity: true, temporal_perspective: present}
+
+  - id: logic/all-location
+    phase: read
+    match:
+      sentence: [*allStart, *allClass, *are, *location]
+    emits:
+      - {fact: quantified, cls: "{cls}", pred: "{p}", polarity: true, temporal_perspective: present}
+
+  - id: logic/generic-location
+    phase: read
+    match:
+      sentence: [*pluralStart, *are, *marker, *location]
+    emits:
+      - {fact: generic, cls: "{cls}", pred: "{p}", predicate_kind: copular, genericity: typical, marker: "{cue.surface}", polarity: true, temporal_perspective: present}
+
 asks:
 
   - id: ask/logic-generic-verbal
@@ -210,6 +340,9 @@ asks:
         - *v
         - *object
     satisfies: &impersonal {wrapper: [subject], expletive: [refers]}
+    alternate_forms:
+      direct:
+        question: [{lit: do, at_start: true}, *plural, *marker, *inf, *object]
     generation:
       evidence_plans:
         - steps: [{rule: logic/generic-verbal, bindings: {cls: cls, cue: cue, v: v, p: p}}]
@@ -240,8 +373,12 @@ asks:
 
   - id: ask/logic-generic-copular
     match:
-      question: [*wrapper, *expletive, *truth, *that, *plural, *are, *marker, *property]
+      question: [*wrapper, *expletive, *truth, *that, *plural, *are, *marker, *nonLocation]
     satisfies: *impersonal
+    alternate_forms:
+      direct:
+        question: [{lit: are, at_start: true, slot: copula, capture_role: verb}, *plural, *marker, *nonLocation]
+        satisfies: {copula: [subject]}
     generation:
       evidence_plans:
         - steps: [{rule: logic/generic-copular, bindings: {cls: cls, cue: cue, p: p}}]
@@ -347,6 +484,9 @@ asks:
     match:
       question: [*wrapper, *expletive, *truth, *that, *plural, *marker, *v, *object, *on, *weekday]
     satisfies: *impersonal
+    alternate_forms:
+      direct:
+        question: [{lit: do, at_start: true}, *plural, *marker, *inf, *object, *on, *weekday]
     generation:
       evidence_plans:
         - steps: [{rule: logic/generic-weekday, bindings: {cls: cls, cue: cue, v: v, p: p, period: period}}]
@@ -365,6 +505,9 @@ asks:
     match:
       question: [*wrapper, *expletive, *truth, *that, *plural, *marker, *v, *object, *every, *period]
     satisfies: *impersonal
+    alternate_forms:
+      direct:
+        question: [{lit: do, at_start: true}, *plural, *marker, *inf, *object, *every, *period]
     generation:
       evidence_plans:
         - steps: [{rule: logic/generic-recurring, bindings: {cls: cls, cue: cue, v: v, p: p, period: period}}]
@@ -400,7 +543,11 @@ asks:
   - id: ask/logic-generic-negative-verbal
     match:
       question: [*wrapper, *expletive, *truth, *that, *plural, *marker, *do, *not, *inf, *object]
-    satisfies: *impersonal
+    satisfies: {wrapper: [subject], expletive: [refers], negative: [negates]}
+    alternate_forms:
+      direct:
+        question: [{lit: do, at_start: true}, *plural, *marker, *not, *inf, *object]
+        satisfies: {negative: [negates]}
     generation:
       evidence_plans:
         - steps: [{rule: logic/generic-negative-verbal, bindings: {cls: cls, cue: cue, v: v, p: p}}]
@@ -417,7 +564,11 @@ asks:
   - id: ask/logic-generic-denied-verbal
     match:
       question: [*wrapper, *expletive, *truth, *that, *plural, *do, *not, *marker, *inf, *object]
-    satisfies: *impersonal
+    satisfies: {wrapper: [subject], expletive: [refers], negative: [negates]}
+    alternate_forms:
+      direct:
+        question: [{lit: do, at_start: true}, *plural, *not, *marker, *inf, *object]
+        satisfies: {negative: [negates]}
     generation:
       evidence_plans:
         - steps: [{rule: logic/generic-denied-verbal, bindings: {cls: cls, cue: cue, v: v, p: p}}]
@@ -434,6 +585,10 @@ asks:
     match:
       question: [*wrapper, *expletive, *truth, *that, *plural, *are, *marker, *not, *property]
     satisfies: *impersonal
+    alternate_forms:
+      direct:
+        question: [{lit: are, at_start: true, slot: copula, capture_role: verb}, *plural, *marker, *not, *property]
+        satisfies: {copula: [subject]}
     generation:
       evidence_plans:
         - steps: [{rule: logic/generic-negative-copular, bindings: {cls: cls, cue: cue, p: p}}]
@@ -451,6 +606,10 @@ asks:
     match:
       question: [*wrapper, *expletive, *truth, *that, *plural, *are, *not, *marker, *property]
     satisfies: *impersonal
+    alternate_forms:
+      direct:
+        question: [{lit: are, at_start: true, slot: copula, capture_role: verb}, *plural, *not, *marker, *property]
+        satisfies: {copula: [subject]}
     generation:
       evidence_plans:
         - steps: [{rule: logic/generic-denied-copular, bindings: {cls: cls, cue: cue, p: p}}]
@@ -499,6 +658,9 @@ asks:
     match:
       question: [*wrapper, *expletive, *truth, *that, *plural, *v, *object]
     satisfies: *impersonal
+    alternate_forms:
+      direct:
+        question: [{lit: do, at_start: true}, *plural, *v, *object]
     generation:
       evidence_plans:
         - interpretation: class-wide
@@ -534,6 +696,9 @@ asks:
     match:
       question: [*wrapper, *expletive, *truth, *that, *plural, *usual, *v, *object]
     satisfies: *impersonal
+    alternate_forms:
+      direct:
+        question: [{lit: do, at_start: true}, *plural, *usual, *v, *object]
     generation:
       evidence_plans:
         - interpretation: class-wide
@@ -569,8 +734,12 @@ asks:
 
   - id: ask/logic-ambiguous-plural-copular
     match:
-      question: [*wrapper, *expletive, *truth, *that, *plural, *are, *property]
+      question: [*wrapper, *expletive, *truth, *that, *plural, *are, *nonLocation]
     satisfies: *impersonal
+    alternate_forms:
+      direct:
+        question: [{lit: are, at_start: true, slot: copula, capture_role: verb}, *plural, *nonLocation]
+        satisfies: {copula: [subject]}
     generation:
       evidence_plans:
         - interpretation: class-wide
@@ -606,6 +775,10 @@ asks:
     match:
       question: [*wrapper, *expletive, *truth, *that, *plural, *are, *usual, *property]
     satisfies: *impersonal
+    alternate_forms:
+      direct:
+        question: [{lit: are, at_start: true, slot: copula, capture_role: verb}, *plural, *usual, *property]
+        satisfies: {copula: [subject]}
     generation:
       evidence_plans:
         - interpretation: class-wide
@@ -637,4 +810,391 @@ asks:
           pred: "{p}"
           genericity: typical
           predicate_kind: copular
+          polarity: "true"
+
+  - id: ask/logic-bare-past-event
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *pastV, *object]
+    satisfies: *impersonal
+    where: *individualEvent
+    alternate_forms:
+      direct:
+        question: [{lit: did, at_start: true}, *plural, *inf, *object]
+        where: *individualEvent
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/bare-past-event, bindings: {cls: cls, v: v, p: p}}]
+    resolves:
+      consumer: existential-verdict
+      evidence_temporal_perspective: past
+      cls: "{cls}"
+      pred: "{v} {p}"
+      polarity: "true"
+
+  - id: ask/logic-bare-progressive
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *are, *ongoing, *object]
+    satisfies: *impersonal
+    where: *individualEvent
+    alternate_forms:
+      direct:
+        question: [{lit: are, at_start: true, slot: copula, capture_role: verb}, *plural, *ongoing, *object]
+        satisfies: {copula: [subject]}
+        where: *individualEvent
+      explicit:
+        question: [*wrapper, *expletive, *truth, *that, {lit: some}, *plural, *are, *ongoing, *object]
+        satisfies: *impersonal
+        where: *individualEvent
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/bare-progressive, bindings: {cls: cls, v: v, p: p}}]
+    resolves:
+      consumer: existential-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls}"
+      pred: "{v} {p}"
+      aspect: progressive
+      polarity: "true"
+
+  - id: ask/logic-bare-past-progressive
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *were, *ongoing, *object]
+    satisfies: *impersonal
+    where: *individualEvent
+    alternate_forms:
+      direct:
+        question: [{lit: were, at_start: true, slot: copula, capture_role: verb}, *plural, *ongoing, *object]
+        satisfies: {copula: [subject]}
+        where: *individualEvent
+      explicit:
+        question: [*wrapper, *expletive, *truth, *that, {lit: some}, *plural, *were, *ongoing, *object]
+        satisfies: *impersonal
+        where: *individualEvent
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/bare-past-progressive, bindings: {cls: cls, v: v, p: p}}]
+    resolves:
+      consumer: existential-verdict
+      evidence_temporal_perspective: past
+      cls: "{cls}"
+      pred: "{v} {p}"
+      aspect: progressive
+      polarity: "true"
+
+  - id: ask/logic-generic-possession
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *marker, *have, *possessions]
+    satisfies: *impersonal
+    alternate_forms:
+      direct:
+        question: [{lit: do, at_start: true}, *plural, *marker, *have, *possessions]
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/generic-possession, bindings: {cls: cls, cue: cue, p: p}}]
+    resolves:
+      consumer: generic-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls}"
+      pred: "have {p}"
+      predicate_kind: verbal
+      genericity: typical
+      polarity: "true"
+
+  - id: ask/logic-generic-location
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *are, *marker, *location]
+    satisfies: *impersonal
+    alternate_forms:
+      direct:
+        question: [{lit: are, at_start: true, slot: copula, capture_role: verb}, *plural, *marker, *location]
+        satisfies: {copula: [subject]}
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/generic-location, bindings: {cls: cls, cue: cue, p: p}}]
+    resolves:
+      consumer: generic-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls}"
+      pred: "{p}"
+      predicate_kind: copular
+      genericity: typical
+      polarity: "true"
+
+  - id: ask/logic-ambiguous-plural-negative-verbal
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *do, *not, *inf, *object]
+    satisfies: {wrapper: [subject], expletive: [refers], negative: [negates]}
+    alternate_forms:
+      direct:
+        question: [{lit: do, at_start: true}, *plural, *not, *inf, *object]
+        satisfies: {negative: [negates]}
+    generation:
+      evidence_plans:
+        - interpretation: class-wide
+          steps: [{rule: logic/universal-no-verbal-plural, bindings: {cls: cls, v: v, pred: p}}]
+        - interpretation: generic
+          steps: [{rule: logic/generic-negative-verbal, bindings: {cls: cls, v: v, p: p}}]
+    clarification: "Do you mean no members or a typical negative property?"
+    interpretations:
+      - id: class-wide
+        label: "No {cls.written} {v.surface} {p.written}"
+        kind: Universal
+        resolves:
+          consumer: universal-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          polarity: "false"
+      - id: generic
+        label: "{cls.written} typically do not {v.surface} {p.written}"
+        kind: Generic
+        resolves:
+          consumer: generic-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          predicate_kind: verbal
+          genericity: typical
+          predicate_polarity: "false"
+          polarity: "true"
+
+  - id: ask/logic-ambiguous-plural-negative-copular
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *are, *not, *property]
+    satisfies: *impersonal
+    alternate_forms:
+      direct:
+        question: [{lit: are, at_start: true, slot: copula, capture_role: verb}, *plural, *not, *property]
+        satisfies: {copula: [subject]}
+    generation:
+      evidence_plans:
+        - interpretation: class-wide
+          steps: [{rule: logic/universal-no-are, bindings: {cls: cls, pred: p}}]
+        - interpretation: generic
+          steps: [{rule: logic/generic-negative-copular, bindings: {cls: cls, p: p}}]
+    clarification: "Do you mean no members or a typical negative property?"
+    interpretations:
+      - id: class-wide
+        label: "No {cls.written} are {p.written}"
+        kind: Universal
+        resolves:
+          consumer: universal-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{p}"
+          polarity: "false"
+      - id: generic
+        label: "{cls.written} are typically not {p.written}"
+        kind: Generic
+        resolves:
+          consumer: generic-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{p}"
+          predicate_kind: copular
+          genericity: typical
+          predicate_polarity: "false"
+          polarity: "true"
+
+  - id: ask/logic-ambiguous-plural-location
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *are, *location]
+    satisfies: *impersonal
+    alternate_forms:
+      direct:
+        question: [{lit: are, at_start: true, slot: copula, capture_role: verb}, *plural, *location]
+        satisfies: {copula: [subject]}
+    generation:
+      evidence_plans:
+        - interpretation: existential
+          steps: [{rule: logic/some-location, bindings: {cls: cls, p: p}}]
+        - interpretation: class-wide
+          steps: [{rule: logic/all-location, bindings: {cls: cls, p: p}}]
+        - interpretation: generic
+          steps: [{rule: logic/generic-location, bindings: {cls: cls, p: p}}]
+    clarification: "Do you mean some members, every member or a class tendency?"
+    interpretations:
+      - id: existential
+        label: "Some {cls.written} are {p.written}"
+        kind: Existential
+        resolves:
+          consumer: existential-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{p}"
+          polarity: "true"
+      - id: class-wide
+        label: "All {cls.written} are {p.written}"
+        kind: Universal
+        resolves:
+          consumer: universal-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{p}"
+          polarity: "true"
+      - id: generic
+        label: "{cls.written} are typically {p.written}"
+        kind: Generic
+        resolves:
+          consumer: generic-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{p}"
+          predicate_kind: copular
+          genericity: typical
+          polarity: "true"
+
+  - id: ask/logic-ambiguous-plural-possession
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *have, *possessions]
+    satisfies: *impersonal
+    alternate_forms:
+      direct:
+        question: [{lit: do, at_start: true}, *plural, *have, *possessions]
+    generation:
+      evidence_plans:
+        - interpretation: existential
+          steps:
+            - {rule: logic/ground-named-has-indefinite, bindings: {subj: $holder, pred: p}}
+            - {rule: logic/ground-copular-is, bindings: {subj: $holder, pred: cls}}
+        - interpretation: class-wide
+          steps: [{rule: logic/universal-all-have, bindings: {cls: cls, pred: p}}]
+        - interpretation: generic
+          steps: [{rule: logic/generic-possession, bindings: {cls: cls, p: p}}]
+    clarification: "Do you mean some members, every member or a class tendency?"
+    interpretations:
+      - id: existential
+        label: "Some {cls.written} have {p.written}"
+        kind: Existential
+        resolves:
+          consumer: existential-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "have {p}"
+          polarity: "true"
+      - id: class-wide
+        label: "All {cls.written} have {p.written}"
+        kind: Universal
+        resolves:
+          consumer: universal-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "have {p}"
+          polarity: "true"
+      - id: generic
+        label: "{cls.written} typically have {p.written}"
+        kind: Generic
+        resolves:
+          consumer: generic-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "have {p}"
+          predicate_kind: verbal
+          genericity: typical
+          polarity: "true"
+
+  - id: ask/logic-ambiguous-plural-weekday
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *v, *object, *on, *weekday]
+    satisfies: *impersonal
+    alternate_forms:
+      direct:
+        question: [{lit: do, at_start: true}, *plural, *v, *object, *on, *weekday]
+    generation:
+      evidence_plans:
+        - interpretation: existential
+          steps: [{rule: logic/activity-some-weekday, bindings: {cls: cls, v: v, p: p, period: period}}]
+        - interpretation: class-wide
+          steps: [{rule: logic/activity-all-weekday, bindings: {cls: cls, v: v, p: p, period: period}}]
+        - interpretation: generic
+          steps: [{rule: logic/generic-weekday, bindings: {cls: cls, v: v, p: p, period: period}}]
+    clarification: "Do you mean some members, every member or a class tendency?"
+    interpretations:
+      - id: existential
+        label: "Some {cls.written} {v.surface} {p.written} on {period.written}"
+        kind: Existential
+        resolves:
+          consumer: existential-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          aspect: habitual
+          recurrence: "on {period}"
+          polarity: "true"
+      - id: class-wide
+        label: "All {cls.written} {v.surface} {p.written} on {period.written}"
+        kind: Universal
+        resolves:
+          consumer: universal-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          aspect: habitual
+          recurrence: "on {period}"
+          polarity: "true"
+      - id: generic
+        label: "{cls.written} typically {v.surface} {p.written} on {period.written}"
+        kind: Generic
+        resolves:
+          consumer: generic-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          predicate_kind: verbal
+          genericity: typical
+          aspect: habitual
+          recurrence: "on {period}"
+          polarity: "true"
+
+  - id: ask/logic-ambiguous-plural-recurring
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *plural, *v, *object, *every, *period]
+    satisfies: *impersonal
+    alternate_forms:
+      direct:
+        question: [{lit: do, at_start: true}, *plural, *v, *object, *every, *period]
+    generation:
+      evidence_plans:
+        - interpretation: existential
+          steps: [{rule: logic/activity-some-recurring, bindings: {cls: cls, v: v, p: p, period: period}}]
+        - interpretation: class-wide
+          steps: [{rule: logic/activity-all-recurring, bindings: {cls: cls, v: v, p: p, period: period}}]
+        - interpretation: generic
+          steps: [{rule: logic/generic-recurring, bindings: {cls: cls, v: v, p: p, period: period}}]
+    clarification: "Do you mean some members, every member or a class tendency?"
+    interpretations:
+      - id: existential
+        label: "Some {cls.written} {v.surface} {p.written} every {period.written}"
+        kind: Existential
+        resolves:
+          consumer: existential-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          aspect: habitual
+          recurrence: "every {period}"
+          polarity: "true"
+      - id: class-wide
+        label: "All {cls.written} {v.surface} {p.written} every {period.written}"
+        kind: Universal
+        resolves:
+          consumer: universal-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          aspect: habitual
+          recurrence: "every {period}"
+          polarity: "true"
+      - id: generic
+        label: "{cls.written} typically {v.surface} {p.written} every {period.written}"
+        kind: Generic
+        resolves:
+          consumer: generic-verdict
+          evidence_temporal_perspective: present
+          cls: "{cls}"
+          pred: "{v} {p}"
+          predicate_kind: verbal
+          genericity: typical
+          aspect: habitual
+          recurrence: "every {period}"
           polarity: "true"

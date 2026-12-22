@@ -14,6 +14,8 @@ from pathlib import Path
 
 import pytest
 
+from scratch_support import formal_registry
+
 from rulekit.data.packs import load_packs
 from rulekit.data.registry import compile_registry
 from rulekit.kernel import engine
@@ -203,6 +205,7 @@ def test_verbal_no_longer_conditional_instantiates_the_negative(logic_reg):
 
 
 def test_verbal_conditional_lifts_the_fragment_veto_by_reading(logic_reg):
+    logic_reg = formal_registry(logic_reg)
     # the buyer's shape: the derivation is INDEPENDENT of the conditional,
     # which only needs reading so its 'if'/'no' stop vetoing the story
     got = _verdict(

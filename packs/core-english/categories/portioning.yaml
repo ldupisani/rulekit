@@ -1,5 +1,26 @@
 format: rulekit/categories@1
 categories:
+  additive_stock_item:
+    parent: noun
+    includes: [inanimate_transferable_object, consumable_quantity_object, currency]
+    notes: Physical inventory eligible for a sum of individual counts in a stock question.
+  collected_inventory: {parent: personal_inventory}
+  inclusion_preposition: {parent: preposition}
+  prior_state_adverb: {parent: adverb}
+  remainder_location_particle: {parent: preposition}
+  universal_member_quantifier: {parent: quantifier}
+  joint_collection_action:
+    parent: verb
+    surface_only: true
+  joint_result_action:
+    parent: retention_action
+    surface_only: true
+  coordinated_count_action:
+    parent: verb
+    surface_only: true
+  group_division_action:
+    parent: verb
+    surface_only: true
   component_depletion_verb:
     parent: verb
     notes: Explicit fractional use of a declared divisible whole; no global loss polarity is implied.
@@ -27,6 +48,15 @@ categories:
   occasion_product_modifier:
     parent: noun
 members:
+  collected_inventory: [collection]
+  inclusion_preposition: [including]
+  prior_state_adverb: [already]
+  remainder_location_particle: [behind]
+  universal_member_quantifier: [every]
+  joint_collection_action: [pick, picked, collect, collected]
+  joint_result_action: [take home, took home]
+  coordinated_count_action: [have, had, own, owned, buy, bought, get, got, order, ordered, pick, picked]
+  group_division_action: [share, shared, divide, divided, split]
   shared_lot_verb: [bought, buy, buys, get, got, ordered, order, orders]
   component_depletion_verb: [eat, eats, ate, consume, consumes, consumed, use, uses, used]
   component_residual_attribute: [remaining]

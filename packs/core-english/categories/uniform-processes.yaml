@@ -39,4 +39,4 @@ members:
 attribute_compatibility:
   equal_part_size_attribute: [partition_component_measure]
   rate_continuity_attribute: [continuation_rate_noun]
-  complete_extent_attribute: [partitioned_activity_whole]
+  complete_extent_attribute: [partitioned_activity_whole, collected_inventory]

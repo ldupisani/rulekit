@@ -27,9 +27,13 @@ def test_snapshot_diff_needs_only_a_manifest(tmp_path, monkeypatch, capsys):
 
 def test_shared_session_keeps_project_metadata_separate():
     session = ValidationSession()
-    a = session.project("projects/gsm8k")
+    a = session.project("projects/svamp")
     b = session.project("projects/asdiv")
+    controlled = session.project("projects/gsm8k")
     assert a.registry is b.registry
+    assert controlled.registry is not a.registry
+    assert controlled.registry.fingerprint != a.registry.fingerprint
+    assert (controlled.registry.retention_reading, a.registry.retention_reading) == ("word-problem", "ordinary")
     assert a.root != b.root and a.doc != b.doc and a.source_index is not b.source_index
 
 

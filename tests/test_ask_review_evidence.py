@@ -966,9 +966,13 @@ def test_reviewed_class_and_event_cannot_use_different_witnesses(tmp_path):
 
 @pytest.mark.parametrize("suffix,restrictions", [
     ("indefinite-has", {"pred": "ticket"}),
+    ("group-activity", {"action": "carried", "object": "piano", "article": "a"}),
     ("individual-frequency", {"freq": "regularly"}),
     ("plural-verbal", {}), ("plural-frequency-verbal", {"freq": "usually"}),
     ("plural-copular", {}), ("plural-frequency-copular", {"freq": "usually"}),
+    ("plural-negative-copular", {}), ("plural-negative-verbal", {}),
+    ("plural-location", {"p": "in Lima"}), ("plural-possession", {"p": "tickets"}),
+    ("plural-weekday", {"period": "Fridays"}), ("plural-recurring", {"period": "week"}),
     ("verbal", {}), ("frequency", {"freq": "usually"}),
     ("recurring", {"period": "week"}), ("weekday", {"period": "Fridays"}),
     ("frequency-weekday", {"freq": "usually", "period": "Fridays"}),
@@ -981,9 +985,11 @@ def test_confirmed_readings_replay_independently(tmp_path, suffix, restrictions)
     project = replace(source, root=tmp_path)
     target = f"ask/logic-ambiguous-{suffix}"
     bindings = {"cls": "teacher", **restrictions}
-    if suffix.startswith("plural-"):
-        bindings.update(cls="teachers", p="friendly")
-        if suffix.endswith("verbal"):
+    if suffix == "group-activity":
+        bindings = restrictions
+    elif suffix.startswith("plural-"):
+        bindings.update(cls="teachers", p=restrictions.get("p", "friendly"))
+        if suffix.endswith("verbal") or "period" in restrictions:
             bindings.update(v="visit", p="museums")
     elif suffix != "indefinite-has":
         bindings.update(v="visits", p="museums")

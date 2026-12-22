@@ -296,6 +296,58 @@ class ComparisonEvent:
 
 
 @dataclass(frozen=True)
+class ClassReading:
+    """One interpretation decision per premise occurrence, before saturation."""
+
+    id: str
+    sentence: int
+    rule: str
+    options: tuple[str, ...]
+    selected: str | None
+    origin: str
+    class_relation: str = ""
+    class_site: str = ""
+    site_relation: str = ""
+    site: str = ""
+    anchor: str = ""
+
+
+@dataclass(frozen=True)
+class GroupScope(ClassReading):
+    """Distribution over one roster or class, independent of its quantifier."""
+
+    members: tuple[str, ...] = ()
+    cls: str = ""
+    predicate: str = ""
+    activity: str = ""
+    event: str = ""
+    allocation: str = ""
+    kind: str = ""
+    dimension: str = "distribution"
+
+    @property
+    def cardinality(self) -> int | None:
+        return len(self.members) if self.members else None
+
+
+@dataclass(frozen=True)
+class RetentionScope(ClassReading):
+    """An outcome and its source activity have distinct event coordinates."""
+
+    source_event: str = ""
+    antecedent: str = ""
+    event: str = ""
+    activity: str = ""
+    members: tuple[str, ...] = ()
+    measure: str = ""
+    perspective: str = ""
+    amount_text: str = ""
+    participant_text: str = ""
+    action_text: str = ""
+    dimension: str = "retention"
+
+
+@dataclass(frozen=True)
 class Provenance:
     source: str  # rule id, "fold", or synthesizer name
     sentence: int  # sentence index within the document
@@ -329,6 +381,13 @@ class Provenance:
     # may, however, require evidence from the matching perspective rather
     # than silently treating past, present, and future statements alike.
     temporal_perspective: str | None = field(default=None, repr=False)
+    class_reading: ClassReading | None = field(default=None, repr=False, compare=False)
+    # A projection can audit the exact operands even when another rule
+    # also matched a different part of the same conditional.
+    footprint: tuple[int, ...] = field(default=(), repr=False, compare=False)
+    predicate_uid: int | None = field(default=None, repr=False, compare=False)
+    retention_scope: RetentionScope | None = field(default=None, repr=False, compare=False)
+    group_scope: GroupScope | None = field(default=None, repr=False, compare=False)
     attribution: EventAttribution | None = field(default=None, repr=False, compare=False)
     scope: ComparisonScope | None = field(default=None, repr=False)
     standard_scope: ComparisonScope | None = field(default=None, repr=False)

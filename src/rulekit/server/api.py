@@ -109,6 +109,7 @@ class SyntaxBody(BaseModel):
 
 class TraceBody(BaseModel):
     text: str
+    premise_readings: dict[str, str] = Field(default_factory=dict)
     interpretation: str | None = None
     reference_year: int | None = Field(default=None, ge=1, le=9999)
 
@@ -376,6 +377,12 @@ def _fact_json(
         "source": fact.provenance.source,
         "sentence": fact.provenance.sentence,
     }
+    if link := fact.provenance.retention_scope:
+        payload["retention_scope"] = _jsonable(vars(link))
+    if group := fact.provenance.group_scope:
+        payload["group_scope"] = _jsonable(vars(group))
+    if reading := fact.provenance.class_reading:
+        payload["premise_reading"] = _jsonable(vars(reading))
     ratios = {k: exact_value(v) for k, v in fields.items() if exact_value(v)}
     if ratios:
         payload["exact_fields"] = ratios
@@ -619,6 +626,7 @@ def _clarification_json(clarification) -> dict[str, Any] | None:
         return None
     return {
         "prompt": clarification.prompt,
+        **({"premise_id": clarification.premise_id} if clarification.premise_id else {}),
         "selected": clarification.selected,
         "options": [
             {
@@ -832,7 +840,7 @@ def _field_json(result) -> dict[str, Any]:
         }
         for r in readings
         for u in r.units
-        if u.sense() == "name" and not u.features.get("class_location")
+        if u.sense() == "name" and not u.features.get("class_location") and not u.features.get("local_binder")
     ]
 
     # DISCOURSE — measures and entities are bare strings. Their ONLY coordinate is the
@@ -978,6 +986,7 @@ def trace_project(project: Project, body: TraceBody) -> dict[str, Any]:
                 body.text,
                 registry,
                 interpretation=body.interpretation,
+                premise_readings=body.premise_readings,
                 reference_year=body.reference_year,
             )
             ask = (
@@ -1015,6 +1024,9 @@ def trace_project(project: Project, body: TraceBody) -> dict[str, Any]:
             else None
         ),
         "rounds": result.document.rounds if result.document else 1,
+        "premise_readings": [
+            _jsonable(vars(choice)) for choice in result.document.reading_choices.values()
+        ] if result.document else [],
         "ask": (
             {
                 "id": ask[0].id,

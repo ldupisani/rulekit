@@ -16,6 +16,13 @@ ROOT = Path(__file__).resolve().parents[1]
 CURATED = ROOT / "projects" / "curated"
 
 EXPECTED_OCCURRENCES = {
+    "arithmetic/collection-mixed-result": ((9,), "subset"),
+    "arithmetic/retained-entire-collection": ((2,), "all"),
+    "arithmetic/retained-every-member": ((2,), "each"),
+    "arithmetic/retained-proper-subset": ((3,), "subset"),
+    "arithmetic/retained-with-exclusion": ((2,), "all"),
+    "arithmetic/named-distributed-count": ((1,), "each"),
+    "arithmetic/named-distributed-count-trailing": ((3,), "each"),
     "arithmetic/population-output-demand": ((5,), "each"),
     "arithmetic/population-output-demand-owned-scope": ((5,), "each"),
     "arithmetic/unavailable-capacity-groups-counted": ((0, 1, 0), "both"),

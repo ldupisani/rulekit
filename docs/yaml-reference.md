@@ -2,7 +2,9 @@
 
 This guide is for authors editing projects and packs in the RuleKit Designer
 or a text editor. It explains how to express language knowledge and how to
-check it. The [architecture](architecture.md) explains the runtime behind it.
+check it. If you are authoring YAML for the first time, begin with the
+[Getting started](getting-started.md) walkthrough. The
+[architecture](architecture.md) explains the runtime behind it.
 
 The authoritative field definitions are the Pydantic models in
 `src/rulekit/data/schemas.py`; compilation adds cross-document checks.
@@ -887,13 +889,65 @@ with negative polarity. See the [activity rules](../packs/logic/rules/activities
 Class tendencies use `fact: generic` and `consumer: generic-verdict`. Use the
 same complete `cls` and `pred`, `genericity`, `predicate_kind`, property sign
 (`predicate_polarity`), assertion sign (`polarity`), perspective and activity
-qualifiers in both directions. The marker is explanatory. A strict
-`quantified` emission may opt into the project’s `bare_plural_reading`
-contract with `bare_class: verbal` or `bare_class: copular`. Reserve this for
-unquantified class subjects. The `formal` setting retains unmarked laws,
-`ordinary` preserves unresolved claims and `generic` explicitly selects the
-tendency. Ambiguous frequency markers remain unresolved under the first
-two settings. See the [class constructions](../packs/logic/rules/generics.yaml).
+qualifiers in both directions. The marker is explanatory.
+
+A single emission for a bare subject declares its scope with `bare_class`.
+The default project policy `bare_plural_reading: ordinary` preserves uncertainty.
+The `formal` and `generic` policies supply controlled readings where licensed.
+A frequency with ambiguous scope stays open in ordinary and formal projects.
+The [class constructions](../packs/logic/rules/generics.yaml) illustrate the
+following contracts.
+
+| `bare_class` | Underlying emission | Available readings |
+| --- | --- | --- |
+| `verbal`, `copular` | `quantified` | Class-wide or generic |
+| `practice`, `possession`, `location` | `quantified` | Existential, class-wide or generic |
+| `relative` | `conditional` | Unresolved or confirmed strict implication |
+| `disjunction` | `quantified_disjunction` | Unresolved or confirmed strict disjunction |
+| `occurrence` | `existential` | Grammar supplies a bounded or progressive witness |
+
+Use `span_location: attached` for a head with a terminal place restriction,
+`whole` for a location predicate, and `exclude_whole` for its property sibling.
+An independently recorded terminal time anchor leaves the complete phrase key
+intact. The Designer’s **Premise meaning** selector applies only to one
+occurrence. Choosing how to read a question leaves every premise unchanged.
+
+A coordinated copular reader declares `group_subjects: [s1, s2]` with distinct
+name slots, a shared `pred` span and one candidate atom per subject. The
+predicate's categories decide whether those atoms are licensed. A singular
+collective identity or reciprocal relation stays on the group. An unsupported
+property cannot default to individual assertions.
+
+For an overtly coordinated activity or quantity, use a named enumeration
+and a `group_claim` emission with `members: "{people.members}"`.
+`participation` can be `collective`, `distributive`, `reciprocal` or
+`ambiguous`. A shared batch can carry the same decision. A marker bound
+as `each` or `marker` supplies a grammatical reading for an otherwise
+ambiguous activity. The `action` slot supplies perspective. The `prep`
+and `place` slots preserve a site. `allocation: equal` describes an explicit
+division of a whole among the stated recipients.
+
+A trailing `group_total` uses `total_item` to identify its counted slot.
+This preserves the subject and activity preceding the total. A partial
+description cannot serve as an unrestricted comparison constraint.
+Use `group-verdict` for a matching roster and predicate. An activity query
+also supplies `verb` and `distribution`. The question's interpretation is
+independent of any choice attached to its evidence.
+
+`additive_stock_item` licenses summing separately held inventory.
+A per-member ownership count alone cannot establish how many distinct
+vehicles exist. Fractional allocations require a divisible measure or
+currency. For coordinated collection and retention, `kind: collection-result`
+binds `action` and `outcome` to different events. Put the retained count
+in `value`. Use `prep`, `place` and `source_day` for the source and
+`outcome_prep`, `destination` and `outcome_day` for the result.
+A `retained-portion` can specify the relation to a prior result using a
+resolved group subject and the same relative-clause subject. The supported
+`completeness` values are `complete`, `partial`, `mixed`, `exclusion`
+(with `offset`) and `fraction` (with `fraction`). Leave it unset when the
+wording identifies only a result. The project setting `retention_reading`
+defaults to `ordinary`. The explicit `word-problem` setting permits a
+disclosed, answer-local convention. See [deictic scope](deixis.md) for the collection examples.
 
 Exactly one of `resolves` or `interpretations` is required. Alternatives
 need a `clarification` prompt and unique interpretation ids, labels, kinds,

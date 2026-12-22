@@ -4,7 +4,7 @@
 57 dev-train premises carry the shape, 19 more the negated form. The
 subject is ONE unit, definite/possessive/pronoun subjects are refused
 (those are GROUND statements, not generics), and the -not variants are
-unambiguous ∀¬ — a bare plural has no quantifier for negation to
+read as ∀¬ under the formal convention — a bare plural has no quantifier for negation to
 out-scope, unlike the dropped "All X are not Y".
 
 The negative-chain synth (M⊆F ∧ P∩F=∅ ⊢ P∩M=∅) is landed WITH its buyer:
@@ -14,6 +14,8 @@ its only measured use needs a bare-plural premise for the positive hop.
 from pathlib import Path
 
 import pytest
+
+from scratch_support import formal_registry
 
 from rulekit.data.packs import load_packs
 from rulekit.data.registry import compile_registry
@@ -25,14 +27,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture(scope="module")
 def logic_reg():
-    return compile_registry(
+    return formal_registry(compile_registry(
         load_packs([
             ROOT / "packs/core-english",
             ROOT / "packs/arithmetic",
             ROOT / "packs/difg-mined",
             ROOT / "packs/logic",
         ])
-    )
+    ))
 
 
 def _verdict(text, reg):

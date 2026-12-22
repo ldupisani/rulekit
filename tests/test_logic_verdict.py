@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from scratch_support import formal_registry
 from rulekit.data.packs import load_packs
 from rulekit.data.registry import compile_registry
 from rulekit.kernel import engine
@@ -18,14 +19,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture(scope="module")
 def logic_reg():
-    return compile_registry(
+    return formal_registry(compile_registry(
         load_packs([
             ROOT / "packs/core-english",
             ROOT / "packs/arithmetic",
             ROOT / "packs/difg-mined",
             ROOT / "packs/logic",
         ])
-    )
+    ))
 
 
 def _verdict(text, reg):
@@ -252,7 +253,7 @@ def intersective_logic_reg(tmp_path_factory):
         "    choral: {senses: [adjective]}\n"
         "    european: {senses: [noun], plural: europeans}\n"
     )
-    return compile_registry(
+    return formal_registry(compile_registry(
         load_packs([
             ROOT / "packs/core-english",
             ROOT / "packs/arithmetic",
@@ -260,7 +261,7 @@ def intersective_logic_reg(tmp_path_factory):
             root,
             ROOT / "packs/logic",
         ])
-    )
+    ))
 
 
 def test_atom_decomposes_only_the_gated_modifier(intersective_logic_reg):

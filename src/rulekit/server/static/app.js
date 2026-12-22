@@ -27,6 +27,9 @@ const state = {
   generateTab: "premise",
   sidebarOpen: false,
   interpretation: null, // explicitly confirmed query reading
+  readingText: null,
+  premiseReadings: {},
+  traceRequest: 0,
   generationRules: [],
   generationAsks: [],
   generationExploration: { rules: [], fillers: [], summary: {} },
@@ -460,19 +463,38 @@ async function saveDoc() {
 
 /* ---------- trace ---------- */
 
-async function runTrace(interpretation = null) {
+async function runTrace(interpretation = null, readings = null) {
   const text = $("trace-input").value.trim();
   if (!text) return;
   setStatus("reading…");
-  const t = await api("POST", "/api/trace", {
-    text,
-    interpretation,
-    reference_year: new Date().getFullYear(),
+  const request = ++state.traceRequest;
+  const current = () => request === state.traceRequest && text === $("trace-input").value.trim();
+  const trace = premise_readings => api("POST", "/api/trace", {
+    text, interpretation, premise_readings, reference_year: new Date().getFullYear(),
   });
+  const changed = state.readingText !== text;
+  let t = await trace(readings ?? (changed ? {} : state.premiseReadings));
+  if (!current()) return;
+  if (changed && !readings && !t.error) {
+    // On a new question, replay only choices for surviving premise occurrences.
+    // The server owns the identities and the supported interpretations.
+    const retained = {};
+    for (const r of t.premise_readings || []) {
+      const choice = state.premiseReadings[r.id];
+      if (r.options.length && (choice === "unresolved" || r.options.includes(choice))) {
+        retained[r.id] = choice;
+      }
+    }
+    if (Object.keys(retained).length) t = await trace(retained);
+    if (!current()) return;
+  }
   if (t.error) {
     setStatus(t.error, "err");
     return;
   }
+  state.readingText = text;
+  state.premiseReadings = Object.fromEntries((t.premise_readings || [])
+    .filter(r => r.origin === "confirmed").map(r => [r.id, r.selected ?? "unresolved"]));
   state.interpretation = interpretation;
   state.trace = t;
   state.decisions = t.sentences.flatMap((s) =>
@@ -741,7 +763,11 @@ function renderClarification(t) {
       el("span", "clarification-option-description", option.description),
       semanticNodeCard(option.query, "clarification-query"),
     );
-    button.onclick = () => runTrace(option.id);
+    button.onclick = () => {
+      if (!request.premise_id) return runTrace(option.id);
+      if (state.readingText !== $("trace-input").value.trim()) return runTrace();
+      return runTrace(state.interpretation, { ...state.premiseReadings, [request.premise_id]: option.id });
+    };
     choices.append(button);
   }
   box.append(choices);
@@ -828,6 +854,42 @@ function renderSentences(t) {
       ribbon.append(chip);
     }
     card.append(ribbon);
+    for (const reading of (t.premise_readings || []).filter(r => r.sentence === s.index && r.options.length)) {
+      const row = el("label", "reading-review");
+      const select = el("select", "reading-review-target");
+      const group = reading.dimension === "distribution";
+      const amount = group && ["shared-lot", "quantity"].includes(reading.kind);
+      const retention = reading.dimension === "retention";
+      const title = retention ? "Collection retained" : group ? "Group participation" : "Premise interpretation";
+      select.setAttribute("aria-label", `${title} for sentence ${s.index}`);
+      const labels = {
+        complete: "All and only the original items",
+        partial: "Only some of the original items",
+        collective: amount ? "One total for the group" : "Acting together",
+        distributive: amount ? "The stated amount for each member" : "Acting individually",
+        "class-wide": "Every member",
+        generic: "Class tendency, allowing exceptions",
+        existential: "Some members",
+        unresolved: "Leave unresolved",
+      };
+      for (const id of ["", ...reading.options, "unresolved"]) {
+        const option = el("option", "", labels[id] ?? (group ? "Use the wording" : "Use project setting"));
+        option.value = id;
+        select.append(option);
+      }
+      select.value = state.premiseReadings[reading.id] ?? "";
+      select.onchange = () => {
+        if (state.readingText !== $("trace-input").value.trim()) return runTrace();
+        const next = { ...state.premiseReadings };
+        if (select.value) next[reading.id] = select.value;
+        else delete next[reading.id];
+        return runTrace(state.interpretation, next);
+      };
+      const current = labels[reading.selected] ?? "Unresolved";
+      row.append(el("span", "dim", group || retention ? title : "Premise meaning"), select,
+                 el("span", "dim", `${current} · ${reading.origin}`));
+      card.append(row);
+    }
     if (!s.is_question) {
       const review = el("div", "reading-review");
       const targets = s.review_targets || [];
@@ -1509,6 +1571,15 @@ function renderField(t) {
     return pill;
   }
   function relation(row, dimension) {
+    if (row.role === "participant-group" || row.role === "group-scope") {
+      const statement = [row.subject, row.polarity === false && "not", row.relation, row.value, row.object]
+        .filter(part => part || part === 0).join(" ");
+      const size = row.cardinality && `${row.cardinality} participants`;
+      return evidence(row, dimension, statement,
+        [row.distribution, row.allocation, size, row.quantifier, row.origin, row.perspective,
+          row.completeness && `retention ${row.completeness}`, row.source_event && `from ${row.source_event}`]
+          .filter(Boolean).join(" · "));
+    }
     if (row.role === "class-scope") {
       const statement = [row.subject, row.polarity === false && "not", row.genericity,
         row.predicate_polarity === false && "not", row.relation].filter(Boolean).join(" ");

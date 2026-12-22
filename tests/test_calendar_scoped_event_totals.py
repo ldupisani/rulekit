@@ -13,8 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
-from rulekit.data.registry import compile_registry
+from rulekit.data.project import compile_project_registry, load_project
 from rulekit.data.schemas import CategoriesDoc
 from rulekit.kernel.engine import analyze, solve
 from rulekit.kernel.learn import _sentence_time
@@ -296,7 +295,8 @@ def test_combined_registry_semantics_match_the_legacy_mined_ownership() -> None:
             ),
         ],
     )
-    legacy = compile_registry(
+    legacy = compile_project_registry(
+        project.doc,
         [legacy_core, arithmetic, physics, chemistry, legacy_mined]
     )
     compared_fields = {

@@ -5,6 +5,81 @@ format: rulekit/ask-coverage@1
 # Shared examples are replayed separately for each premise, including aliases.
 targets:
   direct:
+    arithmetic/group-collection-result:
+      - ask: ask/how-many-combined-named
+        premise: "Mira and Leo collected shells together and took home 20 shells total."
+        question: "How many shells did Mira and Leo take home in total?"
+        expect: 20
+        evidence: proof
+        verification: recall
+        variations:
+          - {question: "How many shells did Mira and Leo collect in total?", expect: null}
+          - {question: "If Mira collected 4 more shells than Leo, how many shells did Leo collect?", expect: null}
+          - {question: "How many shells did Leo take home?", expect: null}
+    arithmetic/collection-entire-result:
+      - ask: ask/how-many-entity
+        premise: "Mira and Leo collected shells together and took home their entire collection of 20 shells."
+        question: "If Mira collected 4 more shells than Leo, how many shells did Leo collect?"
+        expect: 8
+        evidence: proof
+        verification: projection
+        variations:
+          - {question: "If Mira collected 4 more shells than Nora, how many shells did Nora collect?", expect: null}
+          - {question: "How many shells did Leo collect?", expect: null}
+    arithmetic/collection-mixed-result:
+      - ask: ask/how-many-combined-named
+        premise: "Mira and Leo collected shells together and took home 20 shells, including some they already owned."
+        question: "How many shells did Mira and Leo take home in total?"
+        expect: 20
+        evidence: proof
+        verification: recall
+        variations:
+          - {question: "How many shells did Mira and Leo collect in total?", expect: null}
+    arithmetic/collection-with-remainder:
+      - ask: ask/how-many-entity
+        premise: "Mira and Leo took home 20 shells, leaving the remaining 4 shells they collected behind."
+        question: "If Mira collected 4 more shells than Leo, how many shells did Leo collect?"
+        expect: 10
+        evidence: proof
+        verification: projection
+        variations:
+          - {question: "If Mira collected 4 more shells than Leo, how many shells did Leo take home?", expect: null}
+    arithmetic/collection-partitive-remainder:
+      - ask: ask/how-many-combined-named
+        premise: "Mira and Leo took home 20 of the shells they collected, leaving the remaining 4 behind."
+        question: "How many shells did Mira and Leo collect in total?"
+        expect: 24
+        evidence: proof
+        verification: projection
+        variations:
+          - {question: "How many shells did Mira and Nora collect in total?", expect: null}
+    arithmetic/named-distributed-count:
+      - ask: ask/how-many-entity
+        premise: "Mira and Leo each bought 12 tickets."
+        question: "How many tickets did Leo buy?"
+        expect: 12
+        evidence: proof
+        verification: recall
+        variations:
+          - {question: "How many tickets did Nora buy?", expect: null}
+    arithmetic/named-distributed-count-trailing:
+      - ask: ask/how-many-combined-named
+        premise: "Mira and Leo have 12 apples each."
+        question: "How many apples do Leo and Mira have in total?"
+        expect: 24
+        evidence: proof
+        verification: projection
+        variations:
+          - {question: "How many apples do Leo and Nora have in total?", expect: null}
+    arithmetic/named-equal-allocation:
+      - ask: ask/how-many-entity
+        premise: "Mira and Leo shared 12 apples equally."
+        question: "How many apples did Mira receive?"
+        expect: 6
+        evidence: proof
+        verification: projection
+        variations:
+          - {question: "How many apples did Nora receive?", expect: null}
     arithmetic/measured-resource-removal-length:
       - ask: ask/stated-used-measure
         premise: "Nora used 4 meters of silk."
@@ -5602,6 +5677,46 @@ targets:
           - {premise: "Cato bought 14 flower cards and twice as many truck cards as rose cards.", expect: null}
           - {premise: "Cato bought 14 flower cards and twice as many truck cards as rose cards. Nora bought 10 rose cards.", expect: null}
   dependent:
+    arithmetic/retained-entire-collection:
+      - ask: ask/how-many-entity
+        premise: "Mira and Leo collected shells together and took home 20 shells total. They took home all the shells they collected."
+        question: "If Mira collected 4 more shells than Leo, how many shells did Leo collect?"
+        expect: 8
+        evidence: proof
+        verification: projection
+        variations:
+          - {premise: "They took home all the shells they collected.", expect: null}
+          - {question: "If Mira collected 4 more shells than Leo, how many shells did Leo take home?", expect: null}
+    arithmetic/retained-every-member:
+      - ask: ask/how-many-entity
+        premise: "Mira and Leo collected shells together and took home 20 shells total. They took home every shell they collected."
+        question: "If Mira collected 4 more shells than Leo, how many shells did Leo collect?"
+        expect: 8
+        evidence: proof
+        verification: projection
+        variations:
+          - {premise: "They took home every shell they collected.", expect: null}
+          - {question: "If Mira collected 4 more shells than Leo, how many shells did Leo take home?", expect: null}
+    arithmetic/retained-with-exclusion:
+      - ask: ask/how-many-entity
+        premise: "Mira and Leo collected shells together and took home 20 shells total. They took home all but 4 of the shells they collected."
+        question: "If Mira collected 4 more shells than Leo, how many shells did Leo collect?"
+        expect: 10
+        evidence: proof
+        verification: projection
+        variations:
+          - {premise: "They took home all but 4 of the shells they collected.", expect: null}
+          - {question: "If Mira collected 4 more shells than Leo, how many shells did Leo take home?", expect: null}
+    arithmetic/retained-fraction:
+      - ask: ask/how-many-entity
+        premise: "Mira and Leo collected shells together and took home 20 shells total. They took home half of the shells they collected."
+        question: "If Mira collected 4 more shells than Leo, how many shells did Leo collect?"
+        expect: 18
+        evidence: proof
+        verification: projection
+        variations:
+          - {premise: "They took home half of the shells they collected.", expect: null}
+          - {question: "If Mira collected 4 more shells than Leo, how many shells did Leo take home?", expect: null}
     arithmetic/remaining-partition-relative-unit-price: *arithmetic-repeated-item-population
     arithmetic/times-as-much-elided:
       - ask: ask/shared-resource-total
@@ -5642,6 +5757,9 @@ unverified:
     - arithmetic/comparison-repeated-predicate-difference
     - arithmetic/comparison-repeated-predicate-multiple
   dependent:
+    # A proper subset bounds the count but cannot supply an exact amount.
+    - arithmetic/retained-proper-subset
+    - arithmetic/named-group-holding  # Requires an occurrence-specific premise interpretation.
     - arithmetic/acquired-batch-disposal
     - arithmetic/acquired-batch-disposal-reason
     - arithmetic/acquired-batch-disposal-negative-reason

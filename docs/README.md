@@ -35,6 +35,9 @@ The canonical project instructions and constitution live in
 
 ## Authoring
 
+New to authoring packs in YAML? Start with
+[Getting started with YAML in the Designer](getting-started.md) for a
+plain-English walkthrough using ordinary grammar concepts.
 [Designer and review workbench](authoring-workbench.md) describes traces, safe
 YAML editing, generation, human reviews, coverage, and revision-pinned evidence.
 Executable worked examples and decline boundaries live in the test modules

@@ -546,6 +546,40 @@ class EnumeratedDisjunction(Fact):
 
 
 @dataclass(frozen=True)
+class GroupClaim(Fact):
+    """A group bears this proposition. Only licensed projections enter individual reasoning."""
+
+    kind: str
+    members: tuple[str, ...] = ()
+    cls: str = ""
+    quantifier: str = ""
+    pred: str | VerbalPredicate = ""
+    verb: str = ""
+    polarity: bool = True
+    measure: str = ""
+    value: float | None = None
+    allocation: str = ""
+    indef_obj: bool = False
+
+    completeness: str = ""
+    offset: float | None = None
+    fraction: float | None = None
+
+    def key(self):
+        source = self.provenance
+        scope = source.group_scope
+        return ("group", self.kind, tuple(sorted(self.members)), self.cls, self.quantifier,
+                self.pred, self.verb, self.measure, self.allocation, self.indef_obj, source.temporal_perspective,
+                scope.selected if scope else None, scope.anchor if scope else "",
+                scope.event if scope else "", scope.site if scope else "", scope.site_relation if scope else "")
+
+    def value_part(self):
+        if self.completeness:
+            return self.polarity, self.value, self.completeness, self.offset, self.fraction
+        return self.polarity, self.value
+
+
+@dataclass(frozen=True)
 class UnresolvedClassClaim(Fact):
     """The statement has no selected scope. It never enters the closure."""
 
@@ -553,7 +587,10 @@ class UnresolvedClassClaim(Fact):
     pred: str | VerbalPredicate
     predicate_kind: str
     polarity: bool
-    readings: tuple[str, str] = ("class-wide", "generic")
+    readings: tuple[str, ...] = ("class-wide", "generic")
+    restriction: str = ""
+    alternative: str = ""
+    exclusive: bool | None = None
     class_site: str = ""
     class_relation: str = ""
     site: str = ""
@@ -561,7 +598,8 @@ class UnresolvedClassClaim(Fact):
 
     def key(self) -> tuple:
         return ("unresolved-class", self.cls, self.predicate_kind, self.pred,
-                self.polarity, self.provenance.temporal_perspective)
+                self.polarity, self.restriction, self.alternative, self.exclusive,
+                self.provenance.temporal_perspective)
 
     def value_part(self) -> bool:
         return True
@@ -623,7 +661,7 @@ class Quantified(Fact):
 # A generic law can follow its witness through time without creating one.
 LOGIC_LAWS = (Quantified, QuantifiedDisjunction, Conditional)
 DATED_LOGIC = (
-    *LOGIC_LAWS, Generic, Atom, Disjunction, Existential, VerbalRelation, Equivalence,
+    *LOGIC_LAWS, Generic, GroupClaim, Atom, Disjunction, Existential, VerbalRelation, Equivalence,
     DisjunctiveConditional, GroundConditional, PositiveGroundConditional,
 )
 

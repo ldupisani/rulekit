@@ -1378,6 +1378,10 @@ def _spatial_verbal_relations(
         obj = _bound(prep, "object")
         if anchor is None or anchor.sense() != "verb" or obj is None:
             continue
+        # A matched class restriction cannot also locate a named subject.
+        # Exclude it before deriving either a relation or a location event.
+        if obj.features.get("class_location"):
+            continue
         if _nonfuture_modal_in_clause(reading, anchor, reg):
             continue
 

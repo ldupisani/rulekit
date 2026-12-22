@@ -48,7 +48,8 @@ def consume(ctx):
             or len(totals) != 1 or ctx.store.collisions or ctx.store.quarantined):
         return decline("one remaining holder needs one population, known prefix and total")
     population, share, total = populations[0], shares[0], totals[0]
-    if (population.entity != share.entity or share.entity != ctx.query["entity"]
+    if (total.members is not None or total.restricted
+            or population.entity != share.entity or share.entity != ctx.query["entity"]
             or share.measure != total.measure or total.measure != ctx.query["item"]
             or ctx.reg.attrs.get(share.marker, {}).get("ordinal_index") != 1):
         return decline("the holder prefix and total need matching identities")

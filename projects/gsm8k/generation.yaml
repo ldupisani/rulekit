@@ -19,3 +19,6 @@ structural_values:
   date: ["2024-01-01", "2024-03-01"]
   point: ["(0,0)", "(3,4)"]
   formula: [H2O, NaCl]
+
+name_groups:
+  city: [Lima, Oslo, Rome]

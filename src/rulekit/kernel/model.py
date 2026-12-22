@@ -42,6 +42,7 @@ from .models.logic import (
     EnumeratedDisjunction,
     Generic,
     UnresolvedClassClaim,
+    GroupClaim,
     Quantified,
     QuantifiedQuantity,
     QuantifiedAdjustment,

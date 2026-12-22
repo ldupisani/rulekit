@@ -420,8 +420,8 @@ without placing the person in Paris now or inventing a dated visit.
 A single Friday differs from Fridays. A former practice stays in the past.
 The aspect of “is visiting” or “has visited” stays attached to the predicate
 through instantiation, comparison, contradiction and proof. Explicit finite
-laws require matching temporal perspectives. The formal project setting retains the established
-undated law semantics for unmarked bare plurals.
+laws require matching temporal perspectives. The opt-in formal convention
+can preserve an undated law for a simple unmarked plural.
 
 See the [scope and evidence tests](../tests/test_logic_habits.py) for
 contrasting stories, named witnesses, question choices and proof links.
@@ -455,21 +455,133 @@ participant, current whereabouts, a dated event or an observation of an
 individual visit. The class and activity remain separate in the semantic
 field, and a restriction cannot silently disappear at query time.
 
-The project setting `bare_plural_reading` controls unmarked class premises.
+### Unmarked bare plurals
+
+The project setting `bare_plural_reading` controls the initial interpretation
+of a class premise in the logic pack. New projects and the interactive scratch
+project use `ordinary`. Controlled-language projects can opt into `formal`.
 
 | Setting | “Teachers visit museums” | “Teachers usually visit museums” |
 | --- | --- | --- |
-| `formal` (default) | Undated universal law under the established controlled-language convention | Unresolved scope |
-| `ordinary` | Unresolved between a strict law and a class tendency | Unresolved scope |
+| `formal` | Undated universal law under the established controlled-language convention | Unresolved scope |
+| `ordinary` (default) | Unresolved between a strict law and a class tendency | Unresolved scope |
 | `generic` | Present class tendency | Present class tendency, with “usually” as the class marker |
 
 An `UnresolvedClassClaim` preserves the reading alternatives without licensing
-a deduction. To resolve just one premise, reword it explicitly. “Every teacher
+a deduction. Resolve a single occurrence with **Premise meaning** in the
+Designer or reword it explicitly. “Every teacher
 usually visits museums” distributes an individual frequency over all members.
 “Teachers typically visit museums” identifies the class tendency. An explicit
 question choice never changes premise scope. The project setting participates
 in the project fingerprint and validation cache. The [scope tests](../tests/test_logic_generics.py)
 exercise all three settings with the same packs.
+
+| Statement | What survives before confirmation |
+| --- | --- |
+| Dogs are animals. | An unresolved classification or tendency. A noun predicate alone cannot prove universal scope. |
+| Dogs are not friendly. | A negative property. This leaves open whether it holds for every member or typically. |
+| Teachers are in Paris. | A place predicate. A reading about some teachers, all teachers or a class tendency can be confirmed. No named teacher is located by proximity. |
+| Teachers have tickets. | A possession predicate with the same three options. No count is supplied. |
+| Teachers in Rome visit museums in Paris on Fridays. | Rome restricts class membership, Paris restricts visits and Fridays supplies recurrence. Distribution remains open. |
+| Artists inspected parks yesterday. | An anonymous past occurrence with its time anchor intact. It supplies no participant identity, head count or recurring practice. |
+| Teachers who are artists are friendly. | Both requirements survive. Confirm a strict rule to instantiate it. |
+| Teachers are friendly or smart. | Both alternatives survive. The disjunction cannot support elimination without a strict reading. |
+
+Relative and disjunctive laws have a strict interpretation and can be left
+unresolved. The kernel has no generic distribution over their branches.
+The `generic` policy therefore leaves those compound cases unresolved.
+Only positive episodic predicates declared individually attributable in the
+[logic categories](../packs/logic/categories/logic.yaml) supply an anonymous
+witness. The current set covers attendance, visiting and inspection.
+Collective actions require separate evidence.
+
+A confirmed strict present statement requires present membership. The
+unmarked formal convention can carry a law across time only when the rule
+supplies no perspective and the text supplies no time anchor. The deictic
+field shows restrictions without projecting a class as a participant or
+turning a recurrence into an event.
+
+The Designer trace returns `premise_readings` with an occurrence ID, source
+sentence and rule, supported options, selected reading and origin.
+Pass `premise_readings={occurrence_id: "generic"}` to `solve` or the equivalent
+map in a trace request. The explicit value `unresolved` leaves the claim open.
+Omitting the entry restores the project policy. Edited or displaced occurrences
+require new IDs. The query's separate `interpretation` never supplies a
+premise reading. See the [replay and scope tests](../tests/test_logic_bare_plurals.py).
+
+### Collective and distributive readings
+
+A plural subject identifies participants. Whether a predicate holds of
+the group or of its members is a separate decision. Compare these readings.
+
+| Premise | Licensed question | Limit |
+| --- | --- | --- |
+| Mira and Leo are teachers. | Is Leo a teacher? Yes. | The plural role licenses two individual assertions. |
+| Mira and Leo are a team. | Are Leo and Mira a team? Yes. | Neither person is a team. This also leaves the identity of *the* team open. |
+| Mira and Leo are friends. | Is it true that Leo is a friend of Mira? Yes. | A longer list gives no permission to infer every pair. |
+| Mira and Leo lifted a piano together in Rome yesterday. | Did Leo and Mira lift a piano together in Rome yesterday? Yes. | No separate lifts or present whereabouts follow. |
+| Teachers in Rome visited museums together in Paris yesterday. | Did teachers in Rome visit museums together in Paris yesterday? Yes. | Rome restricts the class. Paris restricts the visit. No named visitor or head count follows. |
+| Mira and Leo bought 12 tickets. | How many tickets did Leo buy? Unresolved. | A joint purchase gives a total of 12. A distributive purchase gives 12 each. |
+| Mira and Leo shared 3 pizzas equally. | How much pizza did Leo receive? 3/2. | A joint total alone gives no allocation. |
+
+The Designer's **Group participation** control resolves one premise at a
+time. For “Mira and Leo carried a piano. Did Mira and Leo carry a piano?”
+the question has its own clarification. A confirmed joint question leaves
+the assertion open. A confirmed joint premise answers the joint question
+and leaves the individual reading undetermined. Selecting a class-wide
+reading in **Premise meaning** never authorizes a collective to become a
+member property.
+
+The trace exposes fixed and unresolved decisions under `premise_readings`.
+Use the occurrence ID with `collective`, `distributive` or `unresolved` only
+when the decision offers alternatives. An overt marker fixes the reading.
+The discourse field records the group, its source and the origin of the
+decision. A pronoun can reuse a unique prior participant group. A cardinal
+checks the group's size. Separate groups cannot be combined to make the
+requested count. See the [group controls](../tests/test_group_distribution.py).
+
+A place after the names can restrict a roster. “Mira and Leo in Paris
+have 18 pencils combined” identifies two holders in a particular context.
+Paris cannot become a third holder. An unconsumed modifier after a total,
+such as “yesterday”, blocks use as an unrestricted quantity.
+
+### Collection and retention
+
+“Mira and Leo collected shells together and took home 20 shells total”
+establishes two activities. The 20 belongs to the outcome. The deictic
+field gives each predicate its own event coordinate, participants,
+object, perspective, location and time anchor. The outcome links back
+to the source event. A reference to a retained portion in a later clause
+needs a unique prior outcome with the same roster, goods and actions.
+An explicit place or day remains local to its clause. The current
+unrestricted comparison cannot move a quantity across a restricted event.
+
+The group acted together. Whether they retained exactly what they collected
+is a separate premise choice. In ordinary reading a request for the original
+total or a comparison-based share pauses for clarification. The Designer
+uses the occurrence ID in `answer.clarification.premise_id`. Pass that ID
+in `premise_readings` with `complete`, `partial` or `unresolved`. The choice
+survives a different question about the same occurrence. Changes to the
+wording, position or rule invalidate it. Explicit grammar is fixed.
+
+| Further evidence about the 20 | Original count | Leo's share if Mira collected 4 more |
+| --- | ---: | ---: |
+| They took home every shell they collected. | 20 | 8 |
+| They took home all but 4 of the shells they collected. | 24 | 10 |
+| They took home half of the shells they collected. | 40 | 18 |
+| They took home only some of the shells they collected. | Undetermined | Undetermined |
+
+The arithmetic proof cites the outcome, any explicit extent and the
+comparison. A condition supplied by the question stays hypothetical. The
+temporary whole and the calculated shares never enter the document.
+A project declaring `retention_reading: word-problem` permits a reported
+`full-collection-retained` assumption for unrestricted cases. It can also
+date a present-tense narrative by the matched past conditional comparison.
+An explicit choice, partial retention, mixed origin, a competing event or
+an unread restriction prevents that default.
+
+See [the scope controls](../tests/test_collection_scope.py) and
+[the projection consumer](../src/rulekit/kernel/consumers/collection.py).
 
 ### Indefinite subject audit
 

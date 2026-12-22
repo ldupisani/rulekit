@@ -10,3 +10,6 @@ names:
     - Fia
     - John
     - Mary
+
+name_groups:
+  city: [Lima, Oslo, Rome]

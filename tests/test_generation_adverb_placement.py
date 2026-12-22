@@ -3,8 +3,7 @@
 from dataclasses import fields, replace
 from pathlib import Path
 
-from rulekit.data.project import load_project
-from rulekit.data.registry import compile_registry
+from rulekit.data.project import compile_project_registry, load_project
 from rulekit.generation import generate_candidate
 from rulekit.generation.exploration import exploration_status
 from rulekit.generation.sample import _flat_sentence, _leaf_tokens
@@ -76,7 +75,10 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
     }
 
     assert occurrences == {
+        "arithmetic/collection-mixed-result": ((11,), "prior", ()),
+        "arithmetic/retained-proper-subset": ((2,), "focus", ()),
         "arithmetic/bounded-capability-start": ((2, 0), "particle", ((2,),)),
+        "arithmetic/named-equal-allocation": ((3,), "division", ()),
         "arithmetic/equal-sharing-of-combined-stock": ((8,), "equally", ()),
         "arithmetic/equal-sharing-of-all-stock": ((7,), "equally", ()),
         "arithmetic/arrival-of-indexed-delivery": ((0, 0), "marker", ((0,),)),
@@ -282,7 +284,8 @@ def test_combined_pack_semantics_are_identical_to_legacy_ownership() -> None:
             MOVED_WORD: core.lexicon_sources[MOVED_WORD],
         },
     )
-    legacy = compile_registry(
+    legacy = compile_project_registry(
+        project.doc,
         [legacy_core, arithmetic, physics, chemistry, legacy_mined]
     )
     compared_fields = {

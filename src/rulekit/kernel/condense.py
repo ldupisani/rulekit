@@ -530,6 +530,20 @@ def _nominal_pass(reading: Reading, reg: Registry) -> bool:
                     {"senses": ["verb"], "sense": "verb", "lemma": lemma, "ambiguous": False},
                     "the auxiliary, declared actor frame and following adjunct identify a predicate")
                 return True
+        # A coordinated subject + finite division predicate + counted
+        # complement + equal-allocation adjunct supplies a complete verb frame.
+        if (i >= 3 and i + 2 < len(units) and a.sense() == "noun"
+                and b.sense() == "noun" and "value" in b.features
+                and reg.unit_in_category(a, "group_division_action")
+                and reg.unit_in_category(units[i + 2], "equal_division_adverb")
+                and units[i - 1].sense() == units[i - 3].sense() == "name"
+                and reg.unit_in_category(units[i - 2], "holder_list_conjunction")):
+            form = a.features["fold"]
+            reading.record("select-distribution-predicate", a,
+                           {"senses": ["verb"], "sense": "verb", "ambiguous": False,
+                            "lemma": reg.verb_lemmas.get(form, form)},
+                           "a counted complement and equal division identify a group action")
+            return True
         # An income predicate can introduce a service activity rather than a
         # noun modifier. Its declared theme frame supplies the distinction;
         # unrelated product compounds keep their ordinary nominal reading.
@@ -575,6 +589,16 @@ def _nominal_pass(reading: Reading, reg: Registry) -> bool:
             and "value" not in a.features
             and a.features.get("label") is None
             and not (a.features.get("owner") and b.features.get("owner"))
+            # In an inverted copular clause the two final plural nominals
+            # supply separate subject and complement positions. A nominal
+            # followed by another complement can still form a compound.
+            and not (
+                i in (1, 2)
+                and (i == 1 or units[1].sense() == "quantifier")
+                and a.features.get("number") == b.features.get("number") == "plural"
+                and reg.unit_in_category(units[0], "plural_copula")
+                and all(u.sense() == "punct" for u in units[i + 2:])
+            )
             # A recipient preceding a quantified payment is its own argument.
             # Keep the NP intact for the payment frame to bind or decline.
             and not (

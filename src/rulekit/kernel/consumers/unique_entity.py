@@ -87,7 +87,7 @@ def unique_entity(ctx: ConsumerContext):
     # group's total here would silently widen that group to the whole scene.
     entity_less_totals = [
         gt for gt in ctx.store.by_kind(GroupTotal)
-        if gt.measure == singular and gt.scope is None
+        if gt.measure == singular and gt.scope is None and gt.members is None and not gt.restricted
     ]
     if entity_less_totals:
         # mining candidate distributive-each-totals: a GroupTotal for this

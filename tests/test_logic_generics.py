@@ -157,7 +157,7 @@ def test_reading_policy_belongs_to_project_and_fingerprint(project, tmp_path):
         assert ask(loaded, "Teachers typically visit museums.", "every teacher visits museums").value == "undetermined"
         assert ask(loaded, "Dogs are friendly. Rex is a dog.", "Rex is friendly").value == answer
     assert len(fingerprints) == 3
-    assert project.registry.bare_plural_reading == "formal"
+    assert project.registry.bare_plural_reading == "ordinary"
 
 
 @pytest.mark.parametrize("story,claim", [

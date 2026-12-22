@@ -5,7 +5,7 @@ import pytest
 
 from rulekit.data.project import load_project
 from rulekit.kernel.engine import solve
-from rulekit.kernel.model import Atom, Quantified, VerbalRelation
+from rulekit.kernel.model import Atom, Quantified, UnresolvedClassClaim, VerbalRelation
 
 
 @pytest.fixture(scope="module")
@@ -47,7 +47,8 @@ def test_equivalence_needs_singular_subject_anaphor(reg, pronoun):
 
 def test_plural_class_does_not_assert_a_named_actor(reg):
     result = solve("Novans visit museums.", reg, tracing=False)
-    assert list(result.store.by_kind(Quantified))
+    assert list(result.store.by_kind(UnresolvedClassClaim))
+    assert not list(result.store.by_kind(Quantified))
     assert not list(result.store.by_kind(Atom))
     assert not list(result.store.by_kind(VerbalRelation))
 

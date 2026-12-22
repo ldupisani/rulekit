@@ -11,7 +11,7 @@ from rulekit.generation import generate_candidate
 from rulekit.generation.reviews import _reviewed_facts_match
 from rulekit.kernel.engine import solve
 from rulekit.kernel.item_references import project_item_reference
-from rulekit.kernel.model import Predication, Provenance, Quantity, Relation
+from rulekit.kernel.model import GroupTotal, Predication, Provenance, Quantity, Relation
 from rulekit.kernel.patterns import match_ask
 from rulekit.kernel.reference_identity import ReferenceIdentity as Ref, scope_reference_store
 from rulekit.server.api import _fact_json
@@ -121,7 +121,6 @@ def test_repeated_states_and_events_keep_their_own_arithmetic(project, verb, ask
 @pytest.mark.parametrize("tail", (
     "Cato sold 8 cards.", "Aven bought 8 cards.", "Aven sold 8 apples.",
     "Aven sold 8 cards yesterday.", "Aven will sell 8 cards.",
-    "Aven sold 8 cards in total.", "Aven sold 8 cards altogether.",
 ))
 def test_wrong_participant_predicate_scope_or_time_never_links(project, tail):
     result = checked(project, "Bira sold 3 more red cards than Aven. " + tail +
@@ -135,6 +134,22 @@ def test_wrong_participant_predicate_scope_or_time_never_links(project, tail):
 def test_non_actual_or_explicit_time_source_never_links(project, first):
     result = checked(project, first + " Aven sold 8 cards. How many red cards did Bira sell?", None)
     assert not any(q.item_reference for q in result.store.by_kind(Quantity))
+
+
+@pytest.mark.parametrize("tail", ["in total", "altogether"])
+@pytest.mark.parametrize("conditional", [True, False])
+def test_single_holder_total_cannot_seed_a_two_person_split(project, tail, conditional):
+    target = f"Aven sold 8 cards {tail}"
+    question = f"If {target}, how" if conditional else f"{target}. How"
+    result = solve("Bira sold 3 more red cards than Aven. " + question +
+                   " many red cards did Bira sell?", project.registry)
+    assert match_ask(result.question, project.registry) and result.store.by_kind(Relation)
+    assert not result.answer.committed and result.value is None
+    total, = result.store.by_kind(GroupTotal)
+    assert total.restricted and total.scope == "aven" and total.verb == "sell"
+    assert total.provenance.assumption is conditional
+    # A quantity here used to be an invented share from synth/sum-constraint.
+    assert not result.store.by_kind(Quantity)
 
 
 def linked_example(project):
@@ -272,7 +287,6 @@ def test_conditional_quantity_retains_hypothetical_item_link(project, verb, ask,
 @pytest.mark.parametrize('rival,target', [
     ('Cato sold 2 more blue cards than Aven. ', 'Aven sold 8 cards'),
     ('Aven sold blue cards. ', 'Aven sold 8 cards'),
-    ('', 'Aven sold 8 cards in total'),
     ('', 'Aven sold 8 cards yesterday'),
     ('', 'Cato sold 8 cards'),
     ('', 'Aven bought 8 cards'),

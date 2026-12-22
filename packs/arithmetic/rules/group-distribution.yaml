@@ -1,0 +1,192 @@
+format: rulekit/rules@1
+rules:
+- id: arithmetic/named-group-holding
+  description: A quantity with a coordinated subject leaves distribution open.
+  generation_profiles:
+    - slots: {items: retail_product}
+      quantities: [{slot: items, min: 2, max: 4}]
+  match:
+    sentence:
+    - &names {slot: people, span: true, enumeration_cat: name, enumeration_min_members: 2, generation_name_pair: true, at_start: true}
+    - {slot: action, cat: coordinated_possession_state, finite_form: true}
+    - &item {slot: items, cat: ownable_quantity_object, counted: true, bare: true, class_only: true}
+    - &stop {lit: '.', consume_skipped: true}
+  consumes: [action, items]
+  satisfies: &plural {action: [subject]}
+  emits:
+  - &holding {fact: group_claim, kind: quantity, participation: ambiguous, members: '{people.members}', verb: '{action}', measure: '{items}', value: items}
+
+- id: arithmetic/named-distributed-count
+  generation_profiles: &stock
+    - slots: {items: fruit}
+      quantities: [{slot: items, min: 2, max: 20}]
+  match:
+    sentence:
+    - *names
+    - &each {slot: each, cat: postpositive_distributive_quantifier}
+    - &verb {slot: action, cat: coordinated_count_action, finite_form: true, generation_forms: [have, had, bought, ordered]}
+    - *item
+    - *stop
+  consumes: [action, items]
+  satisfies: &eachSubject {each: [collection], action: [subject]}
+  emits:
+  - &individual {fact: group_claim, kind: quantity, participation: distributive, members: '{people.members}', verb: '{action}', measure: '{items}', value: items}
+
+- id: arithmetic/named-distributed-count-trailing
+  generation_profiles: *stock
+  match:
+    sentence: [*names, *verb, *item, *each, *stop]
+  consumes: [action, items]
+  satisfies: *eachSubject
+  emits: [*individual]
+
+- id: arithmetic/named-equal-allocation
+  description: The named recipients exhaust a stated equal division. Its value is the whole.
+  generation_profiles: [{slots: {items: fruit}}]
+  generation_quantities: [{slot: items, values: [4, 6, 8, 10, 12, 16, 24]}]
+  match:
+    sentence:
+    - *names
+    - {slot: action, cat: group_division_action, finite_form: true}
+    - *item
+    - {slot: division, cat: equal_division_adverb}
+    - *stop
+  consumes: [action, items]
+  satisfies: *plural
+  emits:
+  - {fact: group_claim, kind: quantity, allocation: equal, participation: collective, members: '{people.members}', verb: '{action}', measure: '{items}', value: items}
+
+- id: arithmetic/group-collection-result
+  description: A joint collection followed by a stated take-home total of the same goods.
+  # Generate one location and one time at most. The reader can preserve both.
+  generation_where:
+  - unbound: [destination]
+  - unbound: [source_day]
+  generation_where_examples:
+  - "Mira and Leo collected shells together in Rome and took home 20 shells total in Rome."
+  - "Mira and Leo collected shells together yesterday and took home 20 shells total today."
+  generation_profiles: &produce
+    - slots: {theme: fruit, items: fruit}
+      quantities: [{slot: items, min: 2, max: 20}]
+  match:
+    sentence:
+    - *names
+    - &collect {slot: action, cat: joint_collection_action, finite_form: true, generation_forms: [pick, collect]}
+    - &theme {slot: theme, cat: tangible_inventory_item, bare: true, uncounted: true, number: plural}
+    - &joint {slot: joint, cat: quantified_group_total_marker}
+    - opt:
+      - {slot: prep, cat: spatial_location_preposition, generation_forms: [in]}
+      - {slot: place, type: proper_name, generation_names: city}
+    - opt: [{slot: source_day, cat: deictic_temporal_marker, generation_forms: [today]}]
+    - {lit: and}
+    - &result {slot: outcome, cat: joint_result_action, finite_form: true, generation_forms: [take home]}
+    - &retained {slot: items, cat: tangible_inventory_item, counted: true, bare: true, class_only: true}
+    - {slot: agg, cat: group_total_marker, generation_forms: [total, altogether]}
+    - opt:
+      - {slot: outcome_prep, cat: spatial_location_preposition, generation_forms: [in]}
+      - {slot: destination, type: proper_name, generation_names: city}
+    - opt: [{slot: outcome_day, cat: deictic_temporal_marker, generation_forms: [today]}]
+    - *stop
+  where: &sameGoods
+    - same_lemma: [theme, items]
+  satisfies: {action: [subject, dobj], outcome: [subject, dobj], prep: [object], outcome_prep: [object]}
+  consumes: [action, outcome, items]
+  emits:
+    - &collection {fact: group_claim, kind: collection-result, participation: collective, members: '{people.members}', verb: '{action}', pred: '{outcome}', measure: '{items}', value: items}
+
+- id: arithmetic/collection-entire-result
+  description: A complete inventory explicitly identifies the extent of the joint result.
+  generation_profiles: *produce
+  match:
+    sentence:
+    - *names
+    - *collect
+    - *theme
+    - *joint
+    - {lit: and}
+    - *result
+    - {slot: owner, cat: plural_possessive_determiner}
+    - {slot: inventory, cat: collected_inventory, qualified: true, qualifier_cat: complete_extent_attribute, all_qualifiers: true, uncounted: true, number: singular}
+    - {slot: of, cat: partitive}
+    - *retained
+    - *stop
+  where: *sameGoods
+  satisfies: {action: [subject, dobj], outcome: [subject, dobj], owner: [refers]}
+  consumes: [action, outcome, items]
+  emits:
+  - {<<: *collection, completeness: complete}
+
+- id: arithmetic/collection-mixed-result
+  description: A retained count includes stock already owned by the same participants.
+  generation_profiles: *produce
+  match:
+    sentence:
+    - *names
+    - *collect
+    - *theme
+    - *joint
+    - {lit: and}
+    - *result
+    - *retained
+    - {lit: ',', consume_skipped: true}
+    - {slot: including, cat: inclusion_preposition}
+    - {slot: subset, cat: indefinite_subset_quantifier}
+    - &they {slot: local, cat: discourse_subject_group_pronoun}
+    - {slot: prior, cat: prior_state_adverb}
+    - {slot: own, cat: ownership_state, generation_forms: [owned], finite_form: true}
+    - *stop
+  where: *sameGoods
+  satisfies: {action: [subject, dobj], outcome: [subject, dobj], own: [subject, dobj], local: [refers], including: [object]}
+  consumes: [action, outcome, items, own]
+  emits:
+  - {<<: *collection, completeness: mixed}
+
+- id: arithmetic/collection-with-remainder
+  description: The retained items and explicit remaining items partition the collection.
+  generation_profiles:
+  - slots: {theme: fruit, items: fruit}
+    quantities: [{slot: items, min: 2, max: 20}, {slot: theme, min: 2, max: 8}]
+  match:
+    sentence:
+    - *names
+    - &pastResult {slot: outcome, cat: joint_result_action, finite_form: true, generation_forms: [took home]}
+    - *retained
+    - &comma {lit: ',', consume_skipped: true}
+    - &leave {slot: leaving, cat: location_terminating_verb, present_participle: true, generation_forms: [leaving]}
+    - &the {lit: the, consume_skipped: true}
+    - {slot: theme, cat: tangible_inventory_item, counted: true, qualified: true, qualifier_cat: prenominal_remnant_adj, all_qualifiers: true}
+    - *they
+    - &pastSource {slot: action, cat: joint_collection_action, finite_form: true, generation_forms: [picked, collected]}
+    - &behind {slot: behind, cat: remainder_location_particle}
+    - *stop
+  where: *sameGoods
+  satisfies: {action: [subject, dobj], outcome: [subject, dobj], leaving: [subject, dobj], local: [refers], behind: [object]}
+  consumes: [action, outcome, items, theme, leaving]
+  emits:
+  - {<<: *collection, completeness: exclusion, offset: theme}
+
+- id: arithmetic/collection-partitive-remainder
+  description: A counted portion of a collection plus its exact complement.
+  generation_profiles:
+  - slots: {theme: fruit}
+  match:
+    sentence:
+    - *names
+    - *pastResult
+    - {slot: amount, type: number, integer: true, standalone: true, value_min: 1}
+    - {slot: of, cat: partitive}
+    - *the
+    - *theme
+    - *they
+    - *pastSource
+    - *comma
+    - *leave
+    - *the
+    - {slot: remainder, cat: prenominal_remnant_adj}
+    - {slot: excluded, type: number, integer: true, standalone: true, value_min: 1}
+    - *behind
+    - *stop
+  satisfies: {action: [subject, dobj], outcome: [subject, dobj], leaving: [subject, dobj], local: [refers], behind: [object], amount: [quantifies], excluded: [quantifies]}
+  consumes: [action, outcome, amount, excluded, leaving]
+  emits:
+  - {<<: *collection, measure: '{theme}', value: amount, completeness: exclusion, offset: excluded}

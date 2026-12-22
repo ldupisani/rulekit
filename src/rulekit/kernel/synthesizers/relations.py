@@ -24,6 +24,7 @@ from ..model import (
     EnumeratedDisjunction,
     Fact,
     Goal,
+    GroupClaim,
     GroupTotal,
     MeasuredContentChange,
     Membership,
@@ -1173,6 +1174,12 @@ def _sum_constraint_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -
     totals_by_measure: dict[str, list[GroupTotal]] = {}
     for gt in store.by_kind(GroupTotal):
         totals_by_measure.setdefault(gt.measure, []).append(gt)
+    for row in store.by_kind(GroupClaim):
+        scope = row.provenance.group_scope
+        if row.kind == "quantity" and scope and scope.selected == "collective" and not row.allocation:
+            totals_by_measure.setdefault(row.measure, []).append(
+                GroupTotal(row.provenance, row.measure, row.value, verb=row.verb, members=row.members)
+            )
     relations_by_measure: dict[str, list[Relation]] = {}
     all_relations = list(store.by_kind(Relation))
     for rel in all_relations:
@@ -1214,7 +1221,14 @@ def _sum_constraint_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -
         # because their Relation happens to use the same measure. A list
         # of plain names cannot identify qualified holders or a subset of
         # the items in an unqualified total.
+        if total.restricted:
+            continue
         if total.members is not None:
+            if total.verb != rel.verb:
+                continue
+            if (total.provenance.temporal_perspective and rel.provenance.temporal_perspective
+                    and total.provenance.temporal_perspective != rel.provenance.temporal_perspective):
+                continue
             if (
                 len(total.members) != 2 or set(total.members) != {rel.subject, rel.standard}
                 or rel.subject_ref.described or rel.standard_ref.described
@@ -1254,11 +1268,12 @@ def _sum_constraint_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -
         if rel.subject in holders or rel.standard in holders:
             continue  # already resolved (or resolving) elsewhere — nothing to do
         standard_value = evaluate(
-            f"({total.value} - {rel.offset}) / (1 + {rel.factor})", {}, log,
+            "(total - offset) / (1 + factor)",
+            dict(total=total.value, offset=rel.offset, factor=rel.factor), log,
             source="synth/sum-constraint",
         )
         subject_value = evaluate(
-            f"{total.value} - ({standard_value})", {}, log,
+            "total - standard", dict(total=total.value, standard=standard_value), log,
             source="synth/sum-constraint",
         )
         if standard_value < 0 or subject_value < 0:

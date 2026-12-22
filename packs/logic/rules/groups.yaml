@@ -1,0 +1,157 @@
+format: rulekit/rules@1
+rules:
+  - id: logic/coordinated-activity
+    description: A coordinated action may be performed as a group or individually.
+    match:
+      sentence:
+        - &names {slot: people, span: true, enumeration_cat: name, enumeration_min_members: 2, generation_name_pair: true, at_start: true}
+        - opt: [&each {slot: each, cat: postpositive_distributive_quantifier}]
+        - &act {slot: action, cat: cooperative_activity, finite_form: true, generation_forms: [lifted, carried]}
+        - &article {lit: [a, the], slot: article, cat: article, consume_skipped: true}
+        - &item {slot: object, cat: movable_object, uncounted: true, number: singular, bare: true}
+        - opt: [&joint {slot: marker, cat: collective_marker}]
+        - opt:
+            - &prep {slot: prep, cat: spatial_location_preposition}
+            - &site {slot: place, type: proper_name, generation_names: city}
+        - opt: [&day {slot: day, cat: deictic_temporal_marker, generation_forms: [yesterday]}]
+        - &end {lit: '.', consume_skipped: true}
+    satisfies: {action: [subject, dobj], each: [collection], prep: [object]}
+    emits: &activity
+      - {fact: group_claim, kind: activity, participation: ambiguous, members: '{people.members}', verb: '{action}', pred: '{object}'}
+
+  - id: logic/coordinated-activity-adverb
+    match:
+      sentence:
+        - *names
+        - {slot: marker, cat: participation_adverb}
+        - *act
+        - *article
+        - *item
+        - opt: [*prep, *site]
+        - opt: [*day]
+        - *end
+    satisfies: {action: [subject, dobj], prep: [object]}
+    emits: *activity
+
+asks:
+  - id: ask/logic-group-property
+    match:
+      question:
+        - &wrapper {lit: is, at_start: true, slot: wrapper, capture_role: verb}
+        - &expletive {lit: it, slot: expletive, capture_role: pronoun}
+        - &truth {lit: 'true'}
+        - &that {lit: that}
+        - &one {slot: s1, type: name, generation_names: person}
+        - &and {lit: and}
+        - &two {slot: s2, type: name, generation_names: person}
+        - &copula {lit: are, slot: copula, capture_role: verb}
+        - &property {slot: pred, span: true, span_blocks: [negation, conjunction, disjunctive_marker, quantifier], span_blocks_counted: true, generation_phrase: {parts: [{forms: [teachers, doctors, artists, farmers]}]}}
+    satisfies: {wrapper: [subject], expletive: [refers], copula: [subject]}
+    where: [{distinct: [s1, s2]}]
+    alternate_forms:
+      direct:
+        question: [*copula, *one, *and, *two, *property]
+        satisfies: {copula: [subject]}
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/ground-copular-conj-subjects, bindings: {s1: s1, s2: s2, pred: pred}}]
+    resolves:
+      consumer: group-verdict
+      members: ["{s1}", "{s2}"]
+      pred: "{pred}"
+      evidence_temporal_perspective: present
+
+  - id: ask/logic-group-joint-activity
+    match:
+      question:
+        - *wrapper
+        - *expletive
+        - *truth
+        - *that
+        - &group {slot: people, span: true, enumeration_cat: name, enumeration_min_members: 2, generation_name_pair: true}
+        - &past {slot: action, cat: cooperative_past_activity, generation_forms: [lifted, carried]}
+        - *article
+        - *item
+        - *joint
+        - &where {opt: [*prep, *site]}
+        - &when {opt: [*day]}
+    satisfies: &wrapped {wrapper: [subject], expletive: [refers], action: [subject, dobj], prep: [object]}
+    alternate_forms:
+      direct:
+        question: [&did {lit: did, at_start: true}, *group, &base {slot: action, cat: cooperative_activity, bare_form: true, generation_forms: [lift, carry]}, *article, *item, *joint, *where, *when]
+        satisfies: &direct {action: [subject, dobj], prep: [object]}
+    generation:
+      prefer_omit_slots: [place, day]
+      evidence_plans:
+        - &jointPlan
+          steps: [{rule: logic/coordinated-activity-adverb, bindings: {people: people, action: action, article: article, object: object}}]
+    resolves: &jointQuery
+      consumer: group-verdict
+      members: "{people.name_list}"
+      verb: "{action}"
+      pred: "{object}"
+      distribution: collective
+      site_relation: "{prep}"
+      site: "{place}"
+      anchor: "{day}"
+      evidence_temporal_perspective: past
+
+  - id: ask/logic-group-individual-activity
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *group, *each, *past, *article, *item, *where, *when]
+    satisfies: {wrapper: [subject], expletive: [refers], action: [subject, dobj], prep: [object], each: [collection]}
+    alternate_forms:
+      direct:
+        question: [*did, *group, *each, *base, *article, *item, *where, *when]
+        satisfies: {action: [subject, dobj], prep: [object], each: [collection]}
+    generation:
+      prefer_omit_slots: [place, day]
+      evidence_plans:
+        - &eachPlan
+          steps: [{rule: logic/coordinated-activity-adverb, bindings: {people: people, action: action, article: article, object: object}}]
+    resolves: &eachQuery
+      <<: *jointQuery
+      distribution: distributive
+
+  - id: ask/logic-ambiguous-group-activity
+    match:
+      question: [*wrapper, *expletive, *truth, *that, *group, *past, *article, *item, *where, *when]
+    satisfies: *wrapped
+    alternate_forms:
+      direct:
+        question: [*did, *group, *base, *article, *item, *where, *when]
+        satisfies: *direct
+    generation:
+      prefer_omit_slots: [place, day]
+      evidence_plans:
+        - {<<: *jointPlan, interpretation: collective}
+        - {<<: *eachPlan, interpretation: distributive}
+    clarification: "Did the group act together, or did each member perform the action?"
+    interpretations:
+      - id: collective
+        label: "Acting together"
+        description: "One joint action by the named participants."
+        kind: Group
+        resolves: *jointQuery
+      - id: distributive
+        label: "Acting individually"
+        description: "Each named participant performed the action."
+        kind: Group
+        resolves: *eachQuery
+
+  - id: ask/logic-named-past-event
+    match:
+      question:
+        - *did
+        - {slot: subj, type: name, generation_names: person}
+        - {slot: v, type: nonstate_verb, bare_form: true, generation_forms: [visit, inspect]}
+        - {slot: p, span: true, span_blocks: [negation, conjunction, disjunctive_marker, practice_frequency, repeated_weekday, frequency_quantifier], span_blocks_counted: true, generation_phrase: {parts: [{cat: noun, number: plural, forms: [museum, park]}]}}
+    generation:
+      evidence_plans:
+        - steps: [{rule: logic/ground-verbal, bindings: {subj: subj, v: v, p: p}}]
+    resolves:
+      consumer: logic-verdict
+      entity: "{subj}"
+      pred: "{v} {p}"
+      evidence_temporal_perspective: past
+      polarity: "true"

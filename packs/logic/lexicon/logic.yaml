@@ -11,6 +11,11 @@ format: rulekit/lexicon@1
 # as the literal {lit: true}, which needs no sense at all — this entry exists
 # so the word is KNOWN (diagnostics) and known-safely.
 entries:
+  committee: {senses: [noun]}
+  majority: {senses: [noun]}
+  jointly: {senses: [adverb]}
+  lifted: {senses: [verb], verb: {lemma: lift}}
+  lifts: {senses: [verb], verb: {lemma: lift}}
   typical: {senses: [adjective]}
   typically: {senses: [adverb]}
   generally: {senses: [adverb]}

@@ -1,12 +1,12 @@
 """Existing existential witnesses lift through positive superclass edges."""
 
 
-from scratch_support import scratch_registry
+from scratch_support import formal_registry
 from rulekit.kernel.engine import solve
 
 
 def _value(text: str) -> str | None:
-    return solve(text, scratch_registry()).value
+    return solve(text, formal_registry()).value
 
 
 def test_positive_witness_property_survives_class_lift() -> None:

@@ -584,7 +584,8 @@ def _distributive_container_total_synth(store: FactStore, reg: Registry, log: Ar
             continue
         counts_by_container.setdefault(q.measure, []).append(q.value)
     for gt in store.by_kind(GroupTotal):
-        counts_by_container.setdefault(gt.measure, []).append(gt.value)
+        if gt.members is None and not gt.restricted:
+            counts_by_container.setdefault(gt.measure, []).append(gt.value)
 
     totals_by_content: dict[str, tuple[float, str]] = {}
     for (container, content), rates in rates_by_pair.items():

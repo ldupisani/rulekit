@@ -97,6 +97,7 @@ def _fact_values_by_sentence(store: FactStore) -> dict[int, "Counter[float]"]:
         Expenditure,
         ResourceAllocation,
         Goal,
+        GroupClaim,
         GroupTotal,
         MeasuredContentChange,
         PercentChange,
@@ -112,6 +113,7 @@ def _fact_values_by_sentence(store: FactStore) -> dict[int, "Counter[float]"]:
                 Rate,
                 Price,
                 Goal,
+                GroupClaim,
                 GroupTotal,
                 Discount,
                 PercentChange,
@@ -424,6 +426,7 @@ def _check_number(
         from .model import (
             Discount,
             Goal,
+            GroupClaim,
             GroupTotal,
             MeasuredContentChange,
             PercentChange,
@@ -440,18 +443,20 @@ def _check_number(
         # multiplies by those two raw numbers (rather than by the bare
         # `value`) is what counts as reading them; simple (non-compound)
         # Rates leave both None and contribute nothing new here.
-        rate_values = (
-            {float(r.value) for r in store.by_kind(Rate)}
-            | {float(r.numerator) for r in store.by_kind(Rate) if r.numerator is not None}
-            | {float(r.denominator) for r in store.by_kind(Rate) if r.denominator is not None}
-            | {float(p.value) for p in store.by_kind(Price)}
-            | {float(g.value) for g in store.by_kind(Goal)}
-            | {float(t.value) for t in store.by_kind(GroupTotal)}
-            | {float(d.value) for d in store.by_kind(Discount)}
-            | {float(pc.value) for pc in store.by_kind(PercentChange)}
-            | {float(change.value) for change in store.by_kind(MeasuredContentChange)}
-            if store is not None else set()
-        )
+        # A logged operand still needs a source in this very sentence.
+        # Never let a group amount (or rate) pay for an unrelated mention.
+        if store is not None:
+            gated = (Rate, Price, Goal, GroupTotal, GroupClaim, Discount, PercentChange,
+                     MeasuredContentChange)
+            for fact in store.facts:
+                if not isinstance(fact, gated):
+                    continue
+                amounts = [fact.value]
+                if isinstance(fact, Rate):
+                    amounts.extend((fact.numerator, fact.denominator))
+                for amount in amounts:
+                    if amount is not None and log.uses_value(float(amount)):
+                        fact_values.setdefault(fact.provenance.sentence, Counter())[float(amount)] += 1
         # A consumer that reads the WHOLE question number list by construction
         # (list-statistic: "the average of 4, 8, 15, 16, and 42"; vector: "the dot
         # product of (1, 2, 3) and (4, 5, 6)") accounts for every value in the
@@ -488,32 +493,23 @@ def _check_number(
             if exempt_document or reading is exempt_question:
                 continue
             used = consumed_uids.get(reading.sentence_index, set())
-            # a MUTABLE per-reading copy: each stated mention CLAIMS one fact of
-            # its value, so a sentence supplying value V once cannot account for
-            # two mentions of V (the same-value blind spot the Counter closes).
+            # Reserve matching evidence for already consumed occurrences FIRST.
+            # Otherwise an unread earlier mention can claim the later rule's
+            # operand, even though that rule matched only the second unit.
             own_values = Counter(fact_values.get(reading.sentence_index, ()))
+            pending = []
             for unit in reading.units:
                 kind = unit.features.get("value_kind")
-                # SINGLE DEFINITION, shared with answer.py: a consumer that takes
-                # the _WHOLE_LIST_CONSUMERS exemption below inherits exactly this
-                # duty, and re-listing the kinds there let one copy drift (the
-                # `physics` consumer discharged only the `count` third).
                 if kind not in _ACCOUNTED_VALUE_KINDS:
                     continue
                 value = float(unit.features["value"])
-                # NO global arithmetic-log fallback here: the fold's own sum
-                # would mask a same-number unread from another sentence.
-                # Facts-from-own-sentence and explicit consumption are the
-                # only honest evidence. Independently-accounted mentions (a
-                # consumed uid, a pattern-consumed unit) never claim a fact slot.
                 if unit.uid in used or unit.features.get("pattern_consumed"):
-                    continue
-                if used_cost_mentions.get((reading.sentence_index, unit.uid)) == value:
-                    continue
-                if own_values.get(value, 0) > 0:
                     own_values[value] -= 1
-                    continue
-                if value in rate_values and log.uses_value(value):
+                elif used_cost_mentions.get((reading.sentence_index, unit.uid)) != value:
+                    pending.append((unit, kind, value))
+            for unit, kind, value in pending:
+                if own_values[value] > 0:
+                    own_values[value] -= 1
                     continue
                 where = (
                     "the question"

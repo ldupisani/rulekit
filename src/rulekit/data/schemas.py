@@ -630,6 +630,9 @@ class MatchToken(StrictModel):
     span_head_number: Literal["singular", "plural"] | None = Field(
         default=None, description="Reject conflicting noun number at the head of a nominal span before any prepositional restriction.",
     )
+    span_location: Literal["attached", "whole", "exclude_whole"] | None = Field(
+        default=None, description="A terminal location modifying a head, a locative predicate alone, or its exclusion.",
+    )
     span_requires_noun: bool = Field(
         default=False, description="Require a common noun head with overt agreement and no possessor.",
     )
@@ -700,6 +703,8 @@ class MatchToken(StrictModel):
             return self
         if self.plural_class and self.type != "proper_name":
             raise ValueError("plural_class requires a proper_name slot")
+        if self.span_location and not self.span:
+            raise ValueError("span_location requires a span slot")
         if self.span_requires_noun and not (self.span and self.span_head_number):
             raise ValueError("span_requires_noun needs a span with span_head_number")
         if self.simple_tense and self.type not in {"verb", "nonstate_verb"}:
@@ -718,7 +723,7 @@ class MatchToken(StrictModel):
         if self.lit is not None and self.cat is not None:
             # A closed grammatical choice, optionally captured. No other
             # slot constraint can be evaluated by the literal match path.
-            extra = self.model_dump(exclude_defaults=True).keys() - {"lit", "cat", "slot", "generation_number"}
+            extra = self.model_dump(exclude_defaults=True).keys() - {"lit", "cat", "slot", "generation_number", "consume_skipped"}
             if not isinstance(self.lit, list) or extra or not self.cat:
                 raise ValueError("a category-backed literal requires only an alternation, cat and optional slot")
             return self
@@ -1556,9 +1561,16 @@ class FactEmit(StrictModel):
         "semantic_graph_node", "semantic_graph_edge",
         "alias", "enumerated_disjunction",
         "disjunctive_conditional", "ground_conditional",
-        "positive_ground_conditional",
+        "positive_ground_conditional", "group_claim",
     ] = Field(description="Closed fact kind emitted into the FactStore (put caret on the value to inspect its payload fields).")
-    bare_class: Literal["copular", "verbal"] | None = Field(
+    participation: Literal["collective", "distributive", "reciprocal", "ambiguous"] | None = Field(
+        default=None, description="Predicate distribution over an explicitly matched plural subject.",
+    )
+    total_item: str | None = Field(default=None, description="Counted slot whose clause supplies a total's action and named holders.")
+    bare_class: Literal[
+        "copular", "verbal", "relative", "disjunction", "location", "possession",
+        "practice", "occurrence",
+    ] | None = Field(
         default=None, description="Defer an unquantified class reading to the project's explicit policy.",
     )
     fields: dict[str, str | float | bool] = Field(default_factory=dict, description="Fact-specific payload fields using '{slot}' templates or arithmetic expressions (may also be written directly alongside fact).")
@@ -1574,8 +1586,18 @@ class FactEmit(StrictModel):
 
     @model_validator(mode="after")
     def _collect_extra(self) -> "FactEmit":
-        if self.bare_class and (self.fact != "quantified" or self.each or self.options_from):
-            raise ValueError("bare_class requires a single quantified emission")
+        if self.fact == "group_claim" and not self.participation:
+            raise ValueError("a group_claim must declare participation")
+        if self.participation and self.fact not in {"group_claim", "batch_evidence"}:
+            raise ValueError("participation needs a group claim or a group batch")
+        if self.total_item and self.fact != "group_total":
+            raise ValueError("total_item needs a group_total emission")
+        if self.bare_class:
+            expected = {"relative": "conditional", "disjunction": "quantified_disjunction",
+                        "occurrence": "existential"}.get(
+                self.bare_class, "quantified")
+            if self.fact != expected or self.each or self.options_from:
+                raise ValueError(f"bare_class requires a single {expected} emission")
         if self.distributive and self.fact not in {"quantity", "rate"}:
             raise ValueError("distributive provenance is valid only for quantity or rate facts")
         if self.container_count and self.fact != "quantity":
@@ -1743,6 +1765,7 @@ class PatternRule(StrictModel):
     consumes: list[str] = Field(default_factory=list, description="Numeric/counted slots claimed by this rule so value-accounting knows their numbers were used.")
     satisfies: dict[str, list[str]] = Field(default_factory=dict, description="Obligations structurally discharged by this construction ({slot: [need, ...]}).")
     bindings: dict[str, dict[str, str]] = Field(default_factory=dict, description="Explicit grammatical role links between matched slots ({source_slot: {need: target_slot}}).")
+    group_subjects: list[str] = Field(default_factory=list, description="Distinct named subjects of a shared, individually applicable copular property.")
     local_binders: dict[str, list[str]] = Field(
         default_factory=dict,
         description="Quantified variable and any pronouns bound only within this construction.",
@@ -2645,8 +2668,12 @@ class ProjectDoc(StrictModel):
     format: Literal["rulekit/project@1"]
     name: str
     packs: list[str]
+    retention_reading: Literal["ordinary", "word-problem"] = Field(
+        default="ordinary",
+        description="Opt in to a reported full-retention assumption for unqualified joint collection problems.",
+    )
     bare_plural_reading: Literal["formal", "ordinary", "generic"] = Field(
-        default="formal",
+        default="ordinary",
         description="Use strict laws, preserve ambiguity, or explicitly read unmarked classes as tendencies.",
     )
     datasets: dict[str, dict[str, DatasetDef]] = Field(default_factory=dict)

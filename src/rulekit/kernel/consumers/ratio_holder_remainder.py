@@ -24,16 +24,9 @@ def consume(ctx):
     pools = [r for r in rows if r.kind == "ratio-pool"]
     totals = list(ctx.store.by_kind(GroupTotal))
     for total in totals:
-        reading = next(
-            (r for r in ctx.premises if r.sentence_index == total.provenance.sentence),
-            None,
-        )
-        names = (
-            [reference_from_unit(u).head for u in reading.units if u.sense() == "name"]
-            if reading
-            else []
-        )
-        if len(names) != 2 or total.scope:
+        names = total.members or ()
+        if (len(names) != 2 or total.scope or total.restricted
+                or not ctx.reg.word_in_category(total.verb, "state")):
             return decline(
                 "a joint total must identify exactly the ordered ratio holders"
             )

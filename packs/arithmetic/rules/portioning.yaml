@@ -1,11 +1,14 @@
 format: rulekit/rules@1
 rules:
 - id: arithmetic/named-shared-quantity
-  description: A named group has one shared lot available for later distribution or use.
+  description: A coordinated acquisition can denote one lot or separate purchases.
+  generation_profiles:
+    - slots: {items: fruit, supplier: retail_organization}
+      quantities: [{slot: items, min: 2, max: 20}]
   match:
     sentence:
-    - {slot: people, span: true, enumeration_cat: name, enumeration_min_members: 2, at_start: true}
-    - {slot: action, cat: shared_lot_verb, finite_form: true}
+    - {slot: people, span: true, enumeration_cat: name, enumeration_min_members: 2, at_start: true, generation_name_pair: true}
+    - {slot: action, cat: shared_lot_verb, finite_form: true, generation_forms: [bought, ordered]}
     - {slot: items, cat: inventory_item, counted: true, class_only: true}
     - opt:
       - {slot: from, cat: transaction_supplier_preposition}
@@ -14,7 +17,7 @@ rules:
   consumes: [action, items]
   satisfies: {action: [subject, dobj], from: [object]}
   emits:
-  - {fact: batch_evidence, kind: shared-lot, entity: '', measure: '{items}', value: items,
+  - {fact: batch_evidence, kind: shared-lot, participation: ambiguous, entity: '', measure: '{items}', value: items,
      attribute: '{items.qualifier}', verb: '{action}', position: '{items.span_start}', members: '{people.members}'}
 - id: arithmetic/distributed-relative-use
   description: Each listed participant used a stated multiple of the standard participant's amount.

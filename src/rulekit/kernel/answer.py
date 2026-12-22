@@ -89,6 +89,7 @@ class ClarificationRequest:
     prompt: str
     options: tuple[ClarificationOption, ...]
     selected: str | None = None
+    premise_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -251,15 +252,17 @@ def _temporal_evidence_store(
     consumer = query.get("consumer")
     if consumer in {
         "logic-verdict", "passive-agent-verdict", "existential-verdict",
-        "generic-verdict", "universal-verdict", "logic-disjunction-verdict", "verbal-obj-class-verdict",
+        "group-verdict", "generic-verdict", "universal-verdict", "logic-disjunction-verdict", "verbal-obj-class-verdict",
     }:
         from .model import VerbalRelation
-        from .models.logic import DATED_LOGIC, LOGIC_LAWS
+        from .models.logic import DATED_LOGIC, LOGIC_LAWS, GroupClaim
 
         period = logic_perspective(required, reg)
 
         def compatible(fact):
             actual = fact.provenance.temporal_perspective
+            if isinstance(fact, GroupClaim) and fact.quantifier == "class-wide" and actual is None:
+                return True
             if isinstance(fact, LOGIC_LAWS) and actual is None:
                 return True  # a generic law, without existential import
             if isinstance(fact, VerbalRelation) and consumer == "passive-agent-verdict":

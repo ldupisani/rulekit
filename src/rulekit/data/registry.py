@@ -231,7 +231,8 @@ class Registry:
     unqualified_word_categories: Mapping[str, tuple[str, ...]] = field(default_factory=lambda: MappingProxyType({}))
     qualified_category_members: Mapping[str, tuple[str, ...]] = field(default_factory=lambda: MappingProxyType({}))
 
-    bare_plural_reading: str = "formal"
+    bare_plural_reading: str = "ordinary"
+    retention_reading: str = "ordinary"
 
     @cached_property
     def ask_forms(self) -> tuple[AskRule, ...]:
@@ -2360,7 +2361,17 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                             f"rule {rule.id!r} uses `finite_form: true` on "
                             f"non-verb slot {tok.slot!r}"
                         )
+        if rule.group_subjects and (
+            len(set(rule.group_subjects)) != len(rule.group_subjects) or len(rule.group_subjects) < 2
+            or any(slot not in slots or slots[slot].type != "name" for slot in rule.group_subjects)
+            or "pred" not in slots or not slots["pred"].span
+            or [e.fields.get("entity") for e in rule.emits] != ["{" + s + "}" for s in rule.group_subjects]
+            or any(e.fact != "atom" or e.fields.get("pred") not in {"{pred}", "{pred.singular}"} for e in rule.emits)
+        ):
+            raise CompileError(f"rule {rule.id!r}: group_subjects needs distinct name slots")
         for emit in rule.emits:
+            if emit.total_item and (emit.total_item not in slots or slots[emit.total_item].span):
+                raise CompileError(f"rule {rule.id!r}: total_item needs a scalar slot")
             if emit.when_bound is not None and emit.when_bound not in slots:
                 raise CompileError(
                     f"rule {rule.id!r}: when_bound emission slot "

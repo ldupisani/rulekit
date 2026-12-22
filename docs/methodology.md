@@ -154,6 +154,35 @@ duplicate declarations and `uv run pytest tests/test_premise_ask_coverage.py`
 to replay the examples. The contract is authoring data and never participates
 in choosing an answer.
 
+### Certifying conservation across activities
+
+A result count belongs to the activity that states it. Before transferring
+it to an earlier activity, check who participated, which items are in each
+population and whether the quantities are conserved. “Together” determines
+participation. “Total” scopes the quantity in its own clause. A shared noun,
+place or episode alone cannot establish that all and only the original
+items survived.
+
+1. Certify outcome recall separately. Remove the link and verify that the
+   outcome remains available while the projected original becomes unresolved.
+2. Require explicit equality, an exhaustive partition, an exact proportion
+   with a known basis, or an authorised and reported assumption. Check sums
+   and fractions through the arithmetic log and enforce whole discrete counts.
+3. Vary the source and result independently. Test full and partial retention,
+   additions, a change of participant, a competing lot, a different time
+   or place, and an unrelated assertion. Preserve qualifiers and pronouns.
+4. Test restrictions both as separate sentences and inside the question's
+   condition. Check the selected evidence footprint even when there are no
+   parser gaps. Repeat a number in two roles, then change just one occurrence.
+   A consumed operand cannot account for an unread occurrence of equal value.
+5. Test ordinary reading, explicit confirmation and any enabled project
+   convention independently. An answer assumption belongs to its proof.
+   User confirmation cannot override explicit contradictory evidence.
+
+The [retention tests](../tests/test_collection_scope.py) exercise these controls.
+The GSM8K project explicitly opts into the word-problem convention. The
+curated project keeps ordinary reading.
+
 ## Reviewing literals
 
 Use `lit` sparingly. For each literal in a new or changed rule, identify the
@@ -381,6 +410,40 @@ with inner and outer negation, explicit frequency, independent places and
 periods, and project policies. Check for accidental instantiation, subclass
 propagation, contraposition and quantitative conclusions. A generic marker
 must never be lost inside a broad class or predicate span.
+
+Ambiguity in one semantic dimension must preserve established evidence in
+the others. Keep class scope, event scope, time, place, polarity and references
+independent. A supported answer, an exception and an adjacent name provide no
+authority to select a premise reading. Record each reading against its source
+occurrence. Exercise replay after a question change, reject stale selections
+after premise edits and verify the evidence again after saturation.
+
+Review every logic law, existential and generic emission in the
+[class inventory](../tests/inventories/logic-class-scope.json). Require an
+explicit scope contract for bare subjects, including relative and disjunctive
+forms. Use [the bare plural controls](../tests/test_logic_bare_plurals.py) to
+check that removing a marker preserves independent restrictions and adds no
+synthetic participant, location or dated event. Check direct and embedded
+asks with each supported reading, mismatched evidence and no evidence.
+Use an explicit formal fixture for formal proofs. Keep ordinary-language
+tests on the default policy. Verify a conflicting strict rule in both orders
+without guessing a different reading to rescue the answer.
+
+For a coordinated subject, review the [group inventory](../tests/inventories/group-scope.json).
+Identify the bearer of each predicate and the grammatical or lexical evidence
+for distribution before emitting a member fact. A subject list, universal
+quantifier, plural agreement or question alone does not supply this evidence.
+Verify the [group controls](../tests/test_group_distribution.py) with the same
+roster in reverse order, a substituted member, a larger group and an unresolved
+pronoun. Swap the place, time, activity and object independently. A collective
+must survive as such even through a follow-up rule or an explicit class reading.
+
+For quantities, distinguish a whole, an amount per member and an equal allocation.
+Test indivisible remainders, exact fractions, potentially overlapping ownership
+and a comparison about other holders. Record which fact supports the answer.
+Review generated allocations for meaningful units and feasible examples.
+For ambiguous actions, replay each premise choice against both question choices
+and confirm that removing the evidence leaves the question unchanged.
 
 The [regression gate](../tests/test_logic_generation_scope.py) checks three
 fixed seeds, verifies any additional fact sources and removes each supporting

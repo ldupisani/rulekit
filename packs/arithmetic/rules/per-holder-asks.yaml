@@ -100,6 +100,13 @@ ask_variants:
       marker_guards: []
       generation: {}
 
+  - id: ask/how-many-each-discourse-group
+    template: discourse-per-holder
+    arguments:
+      ending:
+        - {slot: marker, cat: postpositive_distributive_quantifier}
+        - {slot: verb, type: verb, bare_form: true}
+
   - id: ask/how-many-individually-discourse-group
     template: discourse-per-holder
 

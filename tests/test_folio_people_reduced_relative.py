@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from scratch_support import formal_registry
 from rulekit.data.packs import load_packs
 from rulekit.data.registry import compile_registry
 from rulekit.kernel import engine
@@ -16,14 +17,14 @@ SOURCE = "logic/universal-people-reduced-relative-copular"
 
 @pytest.fixture(scope="module")
 def logic_reg():
-    return compile_registry(
+    return formal_registry(compile_registry(
         load_packs([
             ROOT / "packs/core-english",
             ROOT / "packs/arithmetic",
             ROOT / "packs/difg-mined",
             ROOT / "packs/logic",
         ])
-    )
+    ))
 
 
 def _facts(text, reg):

@@ -122,7 +122,7 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     assert availability["ask/measured-content-in-container-unit"].blockers == (
         "ask requires generated premise evidence; standalone realization is disabled",
     )
-    assert len(availability) == 696
+    assert len(availability) == 697
     assert {
         item.id for item in availability.values() if not item.supported
     } == {'ask/available-unit-assignments-with-vacancy',
@@ -143,6 +143,7 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
           'ask/how-many-combined-in-all-discourse-group',
           'ask/how-many-content-progress-fraction-of-remainder',
           'ask/how-many-content-progress-fraction-of-remainder-with-of',
+          'ask/how-many-each-discourse-group',
           'ask/how-many-individually-discourse-group',
           'ask/how-many-individually-discourse-group-postverbal',
           'ask/how-much-noun-entity-uninverted',
@@ -503,6 +504,7 @@ def test_uninverted_ask_is_generated_inside_a_conditional_clause(curated) -> Non
     [
         "ask/how-many-all-combined-discourse-group",
         "ask/how-many-combined-in-all-discourse-group",
+        "ask/how-many-each-discourse-group",
         "ask/how-many-individually-discourse-group",
         "ask/how-many-individually-discourse-group-postverbal",
         "ask/how-many-content-progress-fraction-of-remainder-with-of",

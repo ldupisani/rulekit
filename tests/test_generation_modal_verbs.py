@@ -5,8 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
-from rulekit.data.registry import compile_registry
+from rulekit.data.project import compile_project_registry, load_project
 from rulekit.data.schemas import CategoriesDoc
 from rulekit.generation import (
     GenerationError,
@@ -143,6 +142,7 @@ def test_modal_occurrence_and_core_ownership_maps_are_complete() -> None:
     assert project.registry.word_categories["can"] == (
         "ability_modal",
         "account_quantity_unit",
+        "additive_stock_item",
         "allocation_recipient",
         "allocation_storage",
         "assembled_component_bearer",
@@ -263,7 +263,8 @@ def test_combined_pack_semantics_are_identical_to_legacy_ownership() -> None:
             ),
         ],
     )
-    legacy = compile_registry(
+    legacy = compile_project_registry(
+        project.doc,
         [legacy_core, arithmetic, physics, chemistry, legacy_mined]
     )
     compared_fields = {

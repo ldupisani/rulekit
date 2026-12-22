@@ -13,7 +13,7 @@ from dataclasses import dataclass, field, replace
 from ..data.registry import Registry
 from .elapsed_time import resolve_elapsed_anchor
 from .model import (
-    Atom, BatchEvidence, Fact, GroupTotal, Predication, Price, Provenance, Quantity, VerbalRelation,
+    Atom, BatchEvidence, EventTime, Fact, Generic, GroupTotal, Predication, Price, Provenance, Quantity, VerbalRelation,
 )
 from .models.core import VerbalPredicate
 from .patterns import RuleMatchResult, subsumes
@@ -531,6 +531,11 @@ class FactStore:
                 survivors.append(r)
         if len(survivors) > 1:
             self._link_batch_descriptions(survivors)
+        # A time adjunct on a class description restricts the proposition.
+        # The fold otherwise invents a dated event with the noun as actor.
+        if any(f.provenance.class_reading or f.provenance.group_scope or isinstance(f, Generic)
+               for result in survivors for f in result.facts):
+            folded = [f for f in folded if not isinstance(f, EventTime)]
         timed_sentences = set()
         for group in [*(r.facts for r in survivors), folded]:
             for fact in group:

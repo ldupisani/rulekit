@@ -458,7 +458,9 @@ def _token_blockers(token: MatchToken, reg: Registry) -> list[str]:
     if token.slot is not None and token.type is not None:
         if token.type not in _SUPPORTED_SLOT_TYPES:
             blockers.append(f"slot type {token.type!r} has no current realizer")
-    if token.slot is not None and token.cat is not None:
+    # Closed grammatical alternatives have an explicit domain even if
+    # their category has no open-ended lexical generator.
+    if token.slot is not None and token.cat is not None and token.lit is None:
         root = reg.root_sense(token.cat)
         if root not in _SUPPORTED_CATEGORY_ROOTS:
             blockers.append(

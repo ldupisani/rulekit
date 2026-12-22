@@ -1,0 +1,100 @@
+format: rulekit/rules@1
+templates:
+  retained-portion:
+    parameters:
+      portion: []
+      consumes: []
+      mode: complete
+      number: plural
+      excluded: null
+      share: null
+      obligations: {outcome: [subject, dobj], action: [subject, dobj]}
+    rule:
+      description: The retained portion refers back to the same group's collection.
+      generation: contextual
+      generation_profiles: [{slots: {theme: fruit}}]
+      generation_context:
+        before:
+        - sentence:
+          - {slot: first, type: name}
+          - {lit: and}
+          - {slot: second, type: name}
+          - {slot: source, cat: joint_collection_action, finite_form: true, generation_forms: [picked, collected]}
+          - {slot: goods, cat: tangible_inventory_item, bare: true, uncounted: true, number: plural}
+          - {slot: joint, cat: quantified_group_total_marker}
+          - {lit: and}
+          - {slot: result, cat: joint_result_action, finite_form: true, generation_forms: [took home]}
+          - {slot: amount, cat: tangible_inventory_item, counted: true, bare: true, class_only: true, value_min: 2}
+          - {slot: total, cat: group_total_marker, generation_forms: [total]}
+          - {lit: '.', consume_skipped: true}
+          where:
+          - distinct: [first, second]
+          - same_lemma: [goods, amount]
+        target_identity_links: {source: action, goods: theme, amount: theme}
+        required_fact_counts: {group_claim: 1}
+      match:
+        sentence:
+        - {slot: who, cat: discourse_subject_group_pronoun, at_start: true}
+        - {slot: outcome, cat: joint_result_action, finite_form: true, generation_forms: [took home]}
+        - {parameter: portion}
+        - {slot: theme, cat: tangible_inventory_item, number: {parameter: number}, uncounted: true, bare: true}
+        - {slot: actor, cat: discourse_subject_group_pronoun}
+        - {slot: action, cat: joint_collection_action, finite_form: true, generation_forms: [picked, collected]}
+      consumes: [outcome, action, {parameter: consumes}]
+      satisfies: {parameter: obligations}
+      emits:
+      - fact: group_claim
+        kind: retained-portion
+        participation: collective
+        members: '{who.group_members}'
+        measure: '{theme}'
+        verb: '{action}'
+        pred: '{outcome}'
+        completeness: {parameter: mode}
+        offset: {parameter: excluded}
+        fraction: {parameter: share}
+variants:
+- id: arithmetic/retained-entire-collection
+  template: retained-portion
+  arguments:
+    portion:
+    - &all {slot: all, cat: universal_plural_quantifier}
+    - opt: [&of {slot: part, cat: partitive}]
+    - &the {lit: the, consume_skipped: true}
+- id: arithmetic/retained-every-member
+  template: retained-portion
+  arguments:
+    number: singular
+    portion: [{slot: each, cat: universal_member_quantifier}]
+- id: arithmetic/retained-proper-subset
+  template: retained-portion
+  arguments:
+    mode: partial
+    portion:
+    - {slot: focus, cat: restrictive_focus_adverb}
+    - {slot: subset, cat: indefinite_subset_quantifier}
+    - *of
+    - *the
+- id: arithmetic/retained-with-exclusion
+  template: retained-portion
+  arguments:
+    mode: exclusion
+    portion:
+    - *all
+    - {slot: except, cat: contrastive_conjunction}
+    - {slot: excluded, type: number, standalone: true, integer: true, value_min: 1}
+    - *of
+    - *the
+    consumes: [excluded]
+    excluded: excluded
+    obligations: {outcome: [subject, dobj], action: [subject, dobj], excluded: [quantifies]}
+- id: arithmetic/retained-fraction
+  template: retained-portion
+  arguments:
+    mode: fraction
+    portion:
+    - {slot: share, type: fraction, fraction_positive: true, fraction_within_whole: true, generation_proper_fraction: true, generation_forms: [half]}
+    - *of
+    - *the
+    consumes: [share]
+    share: share

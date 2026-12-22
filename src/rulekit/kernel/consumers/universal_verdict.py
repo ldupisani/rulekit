@@ -47,6 +47,10 @@ def universal_verdict(ctx: ConsumerContext):
     query_node = SemanticNode(
         "Universal", (("cls", cls_p), *predicate_fields(pred), ("polarity", pol)),
     )
+    from .group_evidence import class_group_echo
+    group = class_group_echo(ctx, query_node, "class-wide", cls_p, pred, pol)
+    if group is not None:
+        return group
     for f in ctx.store.by_kind(Quantified):
         if f.cls == cls_p and predicate_supports(f.pred, pred, f.polarity) and f.polarity == pol:
             return Answer(

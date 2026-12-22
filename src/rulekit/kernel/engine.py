@@ -870,6 +870,7 @@ def solve(
     tracing: bool = True,
     interpretation: str | None = None,
     reference_year: int | None = None,
+    *, premise_readings: dict[str, str] | None = None,
 ) -> Result:
     """Read `text` and answer it.
 
@@ -904,7 +905,7 @@ def solve(
         for i, (sentence, assumption) in enumerate(expanded_premises)
     ]
     journal = deixis.Journal() if tracing else None
-    doc = run_document(premises, reg, journal=journal)
+    doc = run_document(premises, reg, journal=journal, premise_readings=premise_readings)
 
     if question_text is None:
         result = Result(
@@ -935,6 +936,7 @@ def solve(
         journal=journal,
         reg=reg,
         plural_group_sentence=question.sentence_index,
+        group_scopes=tuple(doc.group_readings.values()),
         group_entities=frozenset(
             entity
             for fact in doc.store.facts

@@ -6,6 +6,21 @@ format: rulekit/categories@1
 # here license the both-conjuncts split; 'or' must never join ('either...or'
 # is Stage 3's case-analysis machinery, and FOLIO's golds read it as XOR).
 categories:
+    collective_identity: {parent: noun, includes: [social_group]}
+    individual_role: {parent: noun, includes: [living_agent]}
+    individual_property: {parent: adjective}
+    group_coverage: {parent: quantifier}
+    cooperative_activity: {parent: verb, surface_only: true}
+    cooperative_past_activity: {parent: cooperative_activity, surface_only: true}
+    participation_adverb: {parent: adverb}
+    movable_object: {parent: noun}
+    separate_activity: {parent: participation_adverb}
+    reciprocal_role: {parent: noun}
+    collective_marker: {parent: aggregate}
+    joint_adverb: {parent: participation_adverb}
+    individual_event_verb:
+        parent: verb
+        notes: An affirmative plural event licenses at least one participant performing this predicate.
     characteristic_adverb:
         parent: adverb
         notes: Describes a class tendency when the construction supplies a class subject.
@@ -131,6 +146,17 @@ categories:
     logic_singular_event_verb:
         parent: verb
 members:
+    collective_identity: [team, committee, majority, couple, crew, band, group]
+    individual_property: [friendly, happy, smart, famous, married, tall, short, old]
+    group_coverage: [both]
+    cooperative_activity: [lift, carry]
+    cooperative_past_activity: [lifted, carried]
+    movable_object: [piano, box, chair, table]
+    separate_activity: [individually, separately]
+    reciprocal_role: [friend, sibling, neighbor, partner]
+    collective_marker: [together]
+    joint_adverb: [jointly]
+    individual_event_verb: [attend, inspect, visit]
     characteristic_adverb: [typically, generally]
     characteristic_modifier: [typical]
     tendency_verb: [tend, tends, tended]

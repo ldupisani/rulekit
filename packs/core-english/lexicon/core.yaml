@@ -1237,9 +1237,7 @@ entries:
     senses:
     - noun
     plural: carpets
-  carried:
-    senses:
-    - verb
+  carried: {senses: [verb], verb: {lemma: carry}}
   carries: {senses: [verb], verb: {lemma: carry, number: singular}}
   carrot:
     senses:

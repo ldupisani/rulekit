@@ -102,6 +102,12 @@ def _tokens_intersect(a: MatchToken, b: MatchToken, reg: Registry) -> bool:
             return "uncounted"
         return None
 
+    # Aligned location spans are mutually exclusive by construction.
+    # An unconstrained span can still match either one.
+    if a.span and b.span and "whole" in (a.span_location, b.span_location) and (
+        a.span_location in {"attached", "exclude_whole"} or b.span_location in {"attached", "exclude_whole"}
+    ):
+        return False
     ca, cb = count_form(a), count_form(b)
     if ca is not None and cb is not None and ca != cb:
         return False

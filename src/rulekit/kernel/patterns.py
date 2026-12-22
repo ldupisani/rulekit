@@ -84,6 +84,7 @@ from .model import (
     PositiveGroundConditional,
     Generic,
     UnresolvedClassClaim,
+    GroupClaim,
     Quantified,
     QuantifiedAdjustment,
     QuantifiedQuantity,
@@ -179,6 +180,7 @@ _FACT_CLASSES = {
     "membership": Membership,
     "atom": Atom,
     "generic": Generic,
+    "group_claim": GroupClaim,
     "quantified": Quantified,
     "quantified_adjustment": QuantifiedAdjustment,
     "quantified_quantity": QuantifiedQuantity,
@@ -1277,6 +1279,19 @@ def _try_match_at(
                         fold = first.features.get("fold") or ""
                         if fold.endswith("ing") and fold != _lemma_of(first):
                             continue
+                if token.span_location:
+                    place = location_restriction(captured, reg)
+                    start = next((u for u in captured if u.sense() not in SKIPPABLE_SENSES), None)
+                    whole = bool(place and start is place[0])
+                    if (token.span_location == "exclude_whole" and start
+                            and start.sense() == "preposition"
+                            and _unit_in_category(start, "spatial_location_preposition", reg)):
+                        continue
+                    if token.span_location == "attached":
+                        if not place or whole:
+                            continue
+                    elif (token.span_location == "whole") != whole:
+                        continue
                 if token.span_head_number:
                     # Keep the complete restriction in the key. A noun in
                     # a trailing PP does not control subject agreement.
@@ -1289,6 +1304,10 @@ def _try_match_at(
                     if token.span_requires_noun and (
                         head is None or head.sense() != "noun" or head.features.get("owner")
                         or head.features.get("number") != token.span_head_number
+                        # A class must not end mid-restriction when a copula
+                        # precedes two adjacent nominal spans.
+                        or next(u for u in reversed(captured)
+                                if u.sense() not in SKIPPABLE_SENSES).sense() == "preposition"
                     ):
                         continue
                     if (head is not None and head.sense() == "noun"
@@ -2622,6 +2641,11 @@ def _named_enumeration(span: tuple, reg: Registry) -> list[str] | None:
 
 def _category_enumeration(span, category, reg, *, counted=False, qualified=False, shared_unit=False):
     """An exact singleton or conjunctive list of category-compatible heads."""
+    if category == "name" and any(
+        u.sense() == "conjunction" and not _unit_in_category(u, "holder_list_conjunction", reg)
+        for u in span
+    ):
+        return None
     segments = _enumeration_segments(span, shared_unit=shared_unit)
     if not segments:
         return None
@@ -3106,18 +3130,81 @@ def _template_reference(raw, slots):
     return reference if matched.group(2) in (None, "optional") else None
 
 
+def _split_time_anchor(content, reg):
+    """Separate a trailing time adjunct for projection only. Keep the full proposition key."""
+    if not content:
+        return content, ""
+    last = content[-1]
+    if last.sense() == "time" or _unit_in_category(last, "current_holding_anchor_adverb", reg):
+        return content[:-1], _lemma_of(last)
+    if (len(content) >= 2 and content[-2].sense() == "preposition"
+            and _unit_in_category(last, "named_calendar_period", reg)):
+        return content[:-2], _canonical_phrase(tuple(content[-2:]))
+    return content, ""
+
+
 def location_restriction(span, reg: Registry) -> tuple[Unit, Unit] | None:
     """Return a terminal locative attachment without reconstructing a phrase."""
     if not isinstance(span, tuple):
         return None
     content = [u for u in span if u.sense() not in SKIPPABLE_SENSES]
-    if len(content) >= 3:
+    content, _ = _split_time_anchor(content, reg)
+    if content and _unit_in_category(content[-1], "collective_marker", reg):
+        content = content[:-1]
+    if len(content) >= 2:
         prep, obj = content[-2:]
         if (prep.sense() == "preposition"
                 and _unit_in_category(prep, "spatial_location_preposition", reg)
                 and (obj.sense() == "name" or _unit_in_category(obj, "quantity_location", reg))):
             return prep, obj
     return None
+
+
+def _scope_total(total: GroupTotal, item: Unit, reading: Reading, reg: Registry, consumed):
+    """A trailing marker cannot erase the subject or relabel an action as a state."""
+    index = reading.units.index(item)
+    prefix = reading.units[:index]
+    if (item.features.get("reference_qualifiers") or item.features.get("owner")
+            or any(u.uid not in consumed and u.sense() not in SKIPPABLE_SENSES
+                   for u in reading.units[index + 1:])):
+        # The total cannot decide a bare question if the matched tail
+        # omitted a property, place, time or subsequent restriction.
+        return replace(total, restricted=True)
+    if not prefix:
+        return total
+    # A complete coordinated subject must exhaust the prefix before the verb.
+    verb = prefix[-1]
+    subject = tuple(prefix[:-1])
+    if site := location_restriction(subject, reg):
+        subject = subject[:-2]
+    names = _named_enumeration(subject, reg) if subject else None
+    if len(subject) == 1 and _unit_in_category(subject[0], "discourse_referential_group_pronoun", reg):
+        names = subject[0].features.get("referent_group")
+    if verb.sense() == "verb" and names and len(names) == len(set(names)):
+        perspective = logic_perspective(verb.surface, reg)
+        return replace(total, members=tuple(names), verb=_lemma_of(verb),
+                       scope=_canonical_phrase(site) if site else total.scope,
+                       provenance=replace(total.provenance, temporal_perspective=perspective,
+                                          footprint=tuple(u.uid for u in prefix) + tuple(consumed),
+                                          predicate_uid=verb.uid))
+    if any(u.sense() == "name" for u in prefix):
+        # A single holder or complex subject cannot supply an anonymous sum.
+        if len(subject) == 1 and verb.sense() == "verb":
+            return replace(total, scope=_lemma_of(subject[0]), restricted=True, verb=_lemma_of(verb),
+                           provenance=replace(total.provenance,
+                                              temporal_perspective=logic_perspective(verb.surface, reg)))
+        return replace(total, restricted=True)
+    if verb.sense() == "verb" and not _unit_in_category(verb, "copula", reg):
+        return replace(total, verb=_lemma_of(verb))
+    return total
+
+
+def class_subject_slots(rule: PatternRule) -> Iterator[str]:
+    """Class variables stay in the statement, even when parsed as names."""
+    for emission in rule.emits:
+        if emission.bare_class or emission.fact in {"quantified", "generic", "existential"}:
+            for binding in _TEMPLATE.finditer(emission.fields["cls"]):
+                yield binding.group(1)
 
 
 def _field_location(template, slots, reg) -> tuple[str, str]:
@@ -3391,26 +3478,6 @@ def _licensed_object(link, slots, reading, reg, document, log):
     ) is not None
 
 
-def _class_reading(fact: Quantified, kind: str, reg: Registry) -> Fact:
-    """Resolve premise scope once, independently of all questions and witnesses."""
-    from .models.core import VerbalPredicate
-
-    marked = isinstance(fact.pred, VerbalPredicate) and bool(fact.pred.frequency)
-    if reg.bare_plural_reading == "formal" and not marked:
-        return fact
-    # A current class tendency cannot inherit the undated formal law's
-    # ability to follow a witness through time.
-    source = fact.provenance
-    if source.temporal_perspective is None:
-        source = replace(source, temporal_perspective="present")
-    if reg.bare_plural_reading == "generic":
-        return Generic(
-            source, fact.cls, fact.pred.phrase if marked else fact.pred, kind, "typical",
-            predicate_polarity=fact.polarity, marker=fact.pred.frequency if marked else "",
-        )
-    return UnresolvedClassClaim(source, fact.cls, fact.pred, kind, fact.polarity)
-
-
 def run_rules(
     reading: Reading,
     reg: Registry,
@@ -3469,6 +3536,15 @@ def run_rules(
                 sentence=reading.sentence_index,
                 assumption=reading.assumption,
             )
+            if rule.group_subjects:
+                from .group_scope import coordinated_property
+                provenance, claim = coordinated_property(
+                    provenance, rule, effective_slots, reading, reg, document)
+                if claim is not None:
+                    results.append(RuleMatchResult(match=m, facts=[claim]))
+                    continue
+                if provenance is None:
+                    continue
             log_start = len(log.entries) if log is not None else 0
             facts = []
             for e in rule.emits:
@@ -3559,12 +3635,31 @@ def run_rules(
                 )
                 if fact is None:
                     break
-                if e.bare_class:
-                    fact = _class_reading(fact, e.bare_class, reg)
-                if isinstance(fact, (Generic, UnresolvedClassClaim)):
+                if isinstance(fact, (GroupClaim, Relation)):
+                    fact = replace(fact, provenance=replace(fact.provenance, footprint=tuple(m.consumed)))
+                if e.total_item:
+                    fact = _scope_total(fact, effective_slots[e.total_item], reading, reg, m.consumed)
+                if e.bare_class or isinstance(fact, (Generic, Quantified, Existential)):
                     cr, cs = _field_location(e.fields["cls"], effective_slots, reg)
-                    pr, ps = _field_location(e.fields["pred"], effective_slots, reg)
-                    fact = replace(fact, class_relation=cr, class_site=cs, site_relation=pr, site=ps)
+                    pr, ps = _field_location(e.fields.get("then_pred", e.fields.get("pred", "")), effective_slots, reg)
+                    if e.bare_class or cs or ps:
+                        from .class_scope import class_reading
+                        from .models.core import VerbalPredicate
+                        content = [u for u in reading.units if u.sense() not in SKIPPABLE_SENSES]
+                        _, anchor = _split_time_anchor(content, reg)
+                        if isinstance(getattr(fact, "pred", None), VerbalPredicate) and fact.pred.recurrence:
+                            anchor = ""
+                        fact = class_reading(fact, e.bare_class or "explicit", reg.bare_plural_reading, reading.text,
+                                             document.premise_readings if document else {},
+                                             cr, cs, pr, ps, anchor)
+                    if isinstance(fact, (Generic, UnresolvedClassClaim)):
+                        fact = replace(fact, class_relation=cr, class_site=cs, site_relation=pr, site=ps)
+                if (e.participation or e.bare_class or isinstance(fact, (Generic, Quantified, Existential))
+                        or isinstance(fact, GroupTotal) and fact.members):
+                    from .group_scope import scope_group
+                    fact = scope_group(fact, e, effective_slots, reading, reg, document)
+                    if fact is None:
+                        break
                 if isinstance(fact, Relation):
                     from .comparison_scope import scope_relation
                     fact = scope_relation(

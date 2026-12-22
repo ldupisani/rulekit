@@ -33,7 +33,7 @@ def test_venue_identity_is_required_on_both_sides(project, group, local, expecte
         "Rex Velodrome is the largest hall. Rex is either closed or still being used. "
         f"Velodromes that are still being used have games held at {group}. "
         f"Rex does not have games held at {local}. Is it true that Rex is closed?",
-        project.registry, tracing=False,
+        replace(project.registry, bare_plural_reading="formal"), tracing=False,
     )
     assert (result.value if result.answer.committed else None) == expected
 
@@ -213,8 +213,12 @@ def test_agreement_uses_the_entire_locked_phrase(project):
 
 def clarification_contract(suffix):
     # A named witness takes two sentences. A stated law or generic takes one.
+    if suffix == "group-activity":
+        return {mode: [1] * len(SEEDS) for mode in ("collective", "distributive")}
     evidence = {}
-    if not suffix.startswith("plural-"):
+    if suffix in {"plural-weekday", "plural-recurring", "plural-location"}:
+        evidence["existential"] = [1] * len(SEEDS)
+    elif not suffix.startswith("plural-") or suffix == "plural-possession":
         evidence["existential"] = [2] * len(SEEDS)
     if suffix == "verbal":
         evidence["habitual"] = [2] * len(SEEDS)
@@ -244,3 +248,22 @@ def test_clarification_is_a_complete_surface_with_no_automatic_evidence(project,
     for mode in ("answerable", "validated_premises", "missing_evidence"):
         with pytest.raises(GenerationError, match="clarification"):
             generate_ask_scenario(project, ask_id=target, scenario_mode=mode, seed=17)
+
+
+def test_logic_alternate_forms_use_the_confirmed_query(project):
+    """Exercise inversion and explicit subjects even when the wrapper is preferred."""
+    for rule in project.registry.asks:
+        if not rule.id.startswith("ask/logic-"):
+            continue
+        for form in rule.alternate_forms:
+            for choice in [o.id for o in rule.interpretations] or [None]:
+                example = generate_ask_scenario(
+                    project, ask_id=rule.id, ask_form=form, interpretation=choice,
+                    seed=SEEDS[0], scenario_mode="answerable",
+                )
+                result = solve(example.text, project.registry, interpretation=choice)
+                hit = match_ask(result.question, project.registry, store=result.store)
+                assert hit and (hit[0].id, hit[0].question_form) == (rule.id, form), example.text
+                assert result.answer.committed and example.minimal, example.text
+                assert not result.question.deficiencies(), example.text
+                assert not solve(example.question, project.registry, interpretation=choice).answer.committed

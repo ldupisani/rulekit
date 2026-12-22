@@ -846,6 +846,7 @@ class GroupTotal(Fact):
     # None preserves a total without a member list. An empty tuple records
     # an explicit group reference whose membership is still unresolved.
     members: tuple[str, ...] | None = None
+    restricted: bool | None = None
 
     def __post_init__(self):
         if self.scope == "":
@@ -853,7 +854,9 @@ class GroupTotal(Fact):
 
     def key(self) -> tuple:
         if self.members:
-            return ("group_total", tuple(sorted(self.members)), self.measure)
+            return ("group_total", tuple(sorted(self.members)), self.measure, self.verb,
+                    self.provenance.temporal_perspective,
+                    self.provenance.group_scope.site if self.provenance.group_scope else "")
         return ("group_total", self.scope, self.measure)
 
     def value_part(self) -> Any:

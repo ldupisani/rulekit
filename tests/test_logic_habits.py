@@ -28,7 +28,7 @@ def ask(project, evidence, claim, choice=None):
     ("Every teacher visits museums. Mira was a teacher.", "Mira visited museums", "undetermined"),
     ("Every teacher is visiting museums. Mira is a teacher.", "Mira visits museums", "undetermined"),
     ("Every teacher has visited museums. Mira is a teacher.", "Mira visits museums", "undetermined"),
-    ("Teachers visit museums. Mira is a teacher.", "Mira visits museums", "yes"),
+    ("Teachers visit museums. Mira is a teacher.", "Mira visits museums", "undetermined"),
     ("Mira is visiting museums.", "Mira visits museums", "undetermined"),
     ("Mira is not visiting museums.", "Mira visits museums", "undetermined"),
     ("Mira is not visiting museums.", "Mira is visiting museums", "no"),

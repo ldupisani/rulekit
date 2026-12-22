@@ -49,6 +49,10 @@ def existential_verdict(ctx: ConsumerContext):
             ("polarity", pol),
         ),
     )
+    from .group_evidence import class_group_echo
+    group = class_group_echo(ctx, query_node, "existential", cls_p, pred, pol)
+    if group is not None:
+        return group
     for f in ctx.store.by_kind(Existential):
         if f.cls == cls_p and predicate_supports(f.pred, pred, f.polarity):
             return Answer(

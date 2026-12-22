@@ -4311,6 +4311,7 @@ rules:
     consumes: [item]
     emits:
       - fact: group_total
+        total_item: item
         measure: "{item}"
         value: "item"
         verb: have
@@ -4347,6 +4348,7 @@ rules:
     consumes: [item]
     emits:
       - fact: group_total
+        total_item: item
         measure: "{item}"
         value: "item"
         verb: have

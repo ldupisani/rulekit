@@ -17,7 +17,7 @@ from fastapi import APIRouter, HTTPException
 from markdown_it import MarkdownIt
 from ruamel.yaml import YAML
 
-from rulekit.data.packs import LoadedPack, load_packs
+from rulekit.data.packs import LoadedPack, load_pack, load_packs
 from rulekit.data.registry import compile_registry
 from rulekit.data.schemas import KIND_MODELS, SLOT_TYPES, PackDoc
 from rulekit.kernel.engine import solve
@@ -29,13 +29,14 @@ from rulekit.server.help import (
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE = ROOT / "docs/yaml-reference.md"
+GETTING_STARTED = ROOT / "docs/getting-started.md"
 
 
-def guide_documents():
-    for token in MarkdownIt().parse(GUIDE.read_text()):
+def guide_documents(path: Path = GUIDE):
+    for token in MarkdownIt().parse(path.read_text()):
         if token.type == "fence" and token.info == "yaml":
             data = YAML(typ="safe").load(token.content)
-            if "format" in data:
+            if isinstance(data, dict) and "format" in data:
                 yield KIND_MODELS[data["format"]].model_validate(data)
 
 
@@ -60,6 +61,50 @@ def test_complete_yaml_examples_validate_and_rules_round_trip(tmp_path):
     ])
     result = solve("Aven has 4 apples. How many apples does Aven have?", registry)
     assert result.answer.value == 4
+
+
+def test_getting_started_walkthrough_validates_and_round_trips(tmp_path):
+    raw_blocks = []
+    for token in MarkdownIt().parse(GETTING_STARTED.read_text()):
+        if token.type == "fence" and token.info == "yaml":
+            data = YAML(typ="safe").load(token.content)
+            if isinstance(data, dict) and "format" in data:
+                KIND_MODELS[data["format"]].model_validate(data)
+                raw_blocks.append((data["format"], token.content))
+    formats = [fmt for fmt, _ in raw_blocks]
+    assert formats == [
+        "rulekit/lexicon@1",
+        "rulekit/categories@1",
+        "rulekit/rules@1",
+        "rulekit/rules@1",
+    ]
+    pack_dir = tmp_path / "tutorial"
+    pack_dir.mkdir()
+    (pack_dir / "pack.yaml").write_text(
+        "format: rulekit/pack@1\nname: tutorial\nversion: 0.1.0\nrequires: [core-english]\n"
+    )
+    for index, (_, content) in enumerate(raw_blocks):
+        (pack_dir / f"doc_{index}.yaml").write_text(content)
+    registry = compile_registry([
+        *load_packs([ROOT / "packs/core-english", ROOT / "packs/difg-mined"]),
+        load_pack(pack_dir),
+    ])
+    for passage, expected in [
+        ("Sienna stashed 6 medallions. How many medallions did Sienna stash?", 6),
+        ("Sienna stashes away 6 medallions. How many medallions does Sienna stash away?", 6),
+        ("Rowan stowed 4 lanterns. How many lanterns did Rowan stow?", 4),
+        ("The baker stows away 3 lanterns. How many lanterns does the baker stow away?", 3),
+    ]:
+        result = solve(passage, registry)
+        assert result.answer.kind == "number", (passage, result.answer)
+        assert result.answer.value == expected, (passage, result.answer)
+    for declined in [
+        "Sienna stash 6 medallions. How many medallions does Sienna stash?",
+        "The giraffe stashed 6 medallions. How many medallions did the giraffe stash?",
+        "Sienna stashed 6 apples. How many apples did Sienna stash?",
+    ]:
+        result = solve(declined, registry)
+        assert result.answer.kind == "decline", (declined, result.answer)
 
 
 def test_live_schemas_come_from_runtime_and_use_yaml_aliases():
@@ -177,8 +222,9 @@ def test_designer_help_routes_and_editor_link(monkeypatch):
     app = app_module.create_app(ROOT / "projects/curated")
     status, _, page = asyncio.run(_get(app, "/"))
     assert status == 200
+    assert 'href="/help/getting-started" target="_blank" rel="noopener"' in page
     assert 'href="/help/yaml-reference" target="_blank" rel="noopener"' in page
-    for path in ("/help/yaml-reference", "/help/architecture", "/help/schemas"):
+    for path in ("/help/getting-started", "/help/yaml-reference", "/help/architecture", "/help/schemas"):
         status, headers, body = asyncio.run(_get(app, path))
         assert status == 200
         assert b"text/html" in headers[b"content-type"]

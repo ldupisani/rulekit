@@ -2093,6 +2093,10 @@ def generate_ask_scenario(
         ask = asks.get(ask_id)
         if ask is None:
             raise GenerationError(f"unknown ask rule {ask_id!r}")
+        # Interpretation is shared by all surfaces. Report the missing
+        # choice before form filtering or evidence/review lookup.
+        if (ask.interpretations and not interpretation and scenario_mode != "ask_only"):
+            raise GenerationError(f"{ask.id} requires clarification before evidence selection")
         if not ask.alternate_forms and (mode_blockers := _ask_mode_blockers(
             project, ask, scenario_mode, interpretation=interpretation
         )):

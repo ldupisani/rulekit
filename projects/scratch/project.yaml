@@ -1,7 +1,7 @@
 format: rulekit/project@1
 name: scratch
-# Keep the established formal reading of unmarked bare plurals in this project.
-bare_plural_reading: formal
+# Interactive English preserves uncertainty until the author selects a reading.
+bare_plural_reading: ordinary
 # A SANDBOX for manual experiments — no datasets, no suite, no gate.
 #
 # The user pack lives INSIDE this project (./packs/user) and is loaded by no

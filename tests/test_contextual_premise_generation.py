@@ -176,7 +176,6 @@ def test_curated_premise_generation_inventory(curated_availability) -> None:
         "arithmetic/named-sales-purpose-context",
         "arithmetic/named-shared-completion-context",
         "arithmetic/named-shared-completion-participation",
-        "arithmetic/named-shared-quantity",
         "arithmetic/named-unspecified-allocation-group",
         "arithmetic/one-document-per-listed-recipient",
         "arithmetic/owned-output-scope-fraction-continuation",

@@ -71,6 +71,38 @@ class Document:
     rounds: int = 0
     gaps: list[Gap] = field(default_factory=list)
     rule_results: dict[int, list[RuleMatchResult]] = field(default_factory=dict)
+    premise_readings: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def class_readings(self):
+        # Keep repeated statements separately even when the fact store
+        # deduplicates identical propositions or quarantines a conflict.
+        return {decision.id: decision for results in self.rule_results.values()
+                for row in results for fact in row.facts
+                if (decision := fact.provenance.class_reading)}
+
+    @property
+    def group_readings(self):
+        # A narrow and a broad pattern can agree on the same fixed total.
+        # Retain one reading per occurrence, including repeated premises.
+        readings = {}
+        for results in self.rule_results.values():
+            for row in results:
+                for fact in row.facts:
+                    if scope := fact.provenance.group_scope:
+                        key = scope.id if scope.options else (scope.sentence, fact.key())
+                        readings.setdefault(key, scope)
+        return {scope.id: scope for scope in readings.values()}
+
+    @property
+    def retention_readings(self):
+        return {scope.id: scope for results in self.rule_results.values()
+                for row in results for fact in row.facts
+                if (scope := fact.provenance.retention_scope)}
+
+    @property
+    def reading_choices(self):
+        return self.class_readings | self.group_readings | self.retention_readings
 
 
 def _satisfy_pattern_obligations(
@@ -79,12 +111,19 @@ def _satisfy_pattern_obligations(
     """Apply only the reference/literal/need contracts of a matched rule."""
 
     from .reference_bindings import construction_references, project_references
-    from .models.logic import Generic, UnresolvedClassClaim
-    from .patterns import location_restriction
+    from .models.logic import Existential, Generic, Quantified, UnresolvedClassClaim
+    from .patterns import class_subject_slots, location_restriction
     rule = result.match.rule
-    if (any(isinstance(f, (Generic, UnresolvedClassClaim)) for f in result.facts)
-            or (getattr(rule, "resolves", None) or {}).get("consumer") == "generic-verdict"
+    if (any(f.provenance.class_reading or f.provenance.group_scope or isinstance(f, (Generic, UnresolvedClassClaim, Existential, Quantified))
+            for f in result.facts)
+            or (getattr(rule, "resolves", None) or {}).get("consumer") in {
+                "generic-verdict", "universal-verdict", "existential-verdict",
+            }
             or any(o.resolves.get("consumer") == "generic-verdict" for o in getattr(rule, "interpretations", ()))):
+        for fact in result.facts:
+            if (scope := fact.provenance.group_scope) and scope.site and "place" in result.match.slots:
+                reading.record("group-restriction", result.match.slots["place"], {"class_location": True},
+                               "place belongs to this group activity", rule_id=rule.id)
         for span in result.match.slots.values():
             if place := location_restriction(span, reg):
                 reading.record("class-restriction", place[1], {"class_location": True},
@@ -142,7 +181,11 @@ def _satisfy_pattern_obligations(
     # The variable is identified by its complete local span. It never
     # supplies a named participant or a mutable discourse antecedent.
     match = result.match
-    for binder, names in getattr(match.rule, "local_binders", {}).items():
+    binders = dict(getattr(rule, "local_binders", {}))
+    if any(f.provenance.class_reading or isinstance(f, Generic) for f in result.facts):
+        for slot in class_subject_slots(rule):
+            binders.setdefault(slot, ())
+    for binder, names in binders.items():
         anchor = match.slots.get(binder)
         if not anchor:
             continue
@@ -846,6 +889,8 @@ def _subject_group(
             lemma = candidate.features.get(
                 "lemma", candidate.features.get("fold", "")
             )
+            if candidate.features.get("class_location") or candidate.features.get("local_binder"):
+                continue
             eligible = False
             if candidate.sense() == "name":
                 eligible = lemma in group_entities
@@ -875,6 +920,7 @@ def _subject_group(
         for reading in prior
         for candidate in reading.units
         if candidate.sense() == "name"
+        and not candidate.features.get("class_location") and not candidate.features.get("local_binder")
         and candidate.features.get(
             "lemma", candidate.features.get("fold", "")
         ) not in targets
@@ -1069,6 +1115,7 @@ def _bind_discourse(
     plural_group_sentence: int | None = None,
     group_entities: frozenset[str] = frozenset(),
     relation_sentences: frozenset[int] = frozenset(),
+    group_scopes: tuple = (),
 ) -> set[int]:
     """Bind unmet pronoun `refers` obligations to a unique prior name, or —
     inside a question-local assumption context — to one strictly nearest name.
@@ -1155,9 +1202,18 @@ def _bind_discourse(
                         if document
                         else frozenset()
                     )
+                scopes = document.group_readings.values() if document else group_scopes
+                rosters = {frozenset(s.members) for s in scopes if s.members
+                           and s.sentence < reading.sentence_index
+                           and not readings[s.sentence].assumption}
+                if rosters:
+                    # Separate groups cannot silently merge into a new antecedent.
+                    participants = next(iter(rosters)) if len(rosters) == 1 else frozenset()
                 group = _subject_group(
                     readings, reading.sentence_index, reg, participants, relation_sentences,
                 ) if participants else None
+                if group and rosters and (frozenset(group[0]) != participants or pair and len(group[0]) != 2):
+                    group = None
                 if group is not None:
                     members, targets = group
                     obligations = unit.obligations()
@@ -1443,14 +1499,16 @@ def _bind_measure_anaphor(
 
 
 def run_document(
-    premises: list[Reading], reg: Registry, journal: deixis.Journal | None = None
+    premises: list[Reading], reg: Registry, journal: deixis.Journal | None = None,
+    *, premise_readings: dict[str, str] | None = None,
 ) -> Document:
     log = ArithmeticLog()
     # The journal rides on the log because the log is already threaded everywhere the
     # remaining resolution sites live (every SynthPlugin takes it as its third
     # argument). None whenever tracing is off — bench never builds one.
     log.journal = journal
-    doc = Document(readings=premises, store=FactStore(), log=log)
+    doc = Document(readings=premises, store=FactStore(), log=log,
+                   premise_readings=dict(premise_readings or {}))
 
     # round 0: pattern rules per sentence (their matches never change across
     # rounds — rules see one sentence; discourse changes only the fold)
@@ -1474,6 +1532,7 @@ def run_document(
             reference_from_unit(unit)
             for reading in premises for unit in reading.units
             if unit.sense() in ("name", "noun")
+            and not unit.features.get("class_location") and not unit.features.get("local_binder")
             and is_referential_entity(reading, unit, reg,
                                       bare_reference_category="bare_entity_reference")
         }))
@@ -1572,5 +1631,7 @@ def run_document(
             "a synthesizer or discourse pass is oscillating"
         )
 
+    if doc.premise_readings and doc.premise_readings.keys() - doc.reading_choices.keys():
+        raise ValueError("unknown or stale premise reading")
     doc.gaps = collect_gaps(premises)
     return doc

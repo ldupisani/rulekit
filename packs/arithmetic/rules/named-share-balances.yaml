@@ -214,6 +214,9 @@ rules:
     - group
     - have
 - id: arithmetic/named-joint-holder-count
+  generation_profiles:
+    - slots: {first: person, second: person, amount: fruit}
+      quantities: [{slot: amount, min: 2, max: 20}]
   match:
     sentence:
     - slot: first
@@ -239,6 +242,7 @@ rules:
       consume_skipped: true
   emits:
   - fact: group_total
+    total_item: amount
     measure: '{amount}'
     value: amount
     verb: have

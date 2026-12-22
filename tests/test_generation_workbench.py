@@ -614,7 +614,6 @@ def test_gsm8k_generation_fixtures_make_every_premise_rule_available() -> None:
         "arithmetic/member-rated-capacity-work",
         "arithmetic/distributed-relative-use",
         "arithmetic/named-sales-purpose-context",
-        "arithmetic/named-shared-quantity",
         "arithmetic/one-document-per-listed-recipient",
         "arithmetic/owned-output-scope-fraction-continuation",
         "arithmetic/package-purchase-line-continuation",

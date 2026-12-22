@@ -110,6 +110,8 @@ def scope_relation(fact, reading, slots, fields, reg, *, consumed=None):
         return None
 
     verb, item, standard = map(operand, ("verb", "measure", "standard"))
+    if verb and hasattr(verb, "uid"):
+        fact = replace(fact, provenance=replace(fact.provenance, predicate_uid=verb.uid))
     if span := slots.get("echo_span"):
         predicate, subject = slots.get("echo_verb"), operand("subject")
         if not (predicate and verb and subject and standard):

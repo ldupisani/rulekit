@@ -58,6 +58,11 @@ def logic_verdict(ctx: ConsumerContext):
         tail for span in ctx.match.slots.values() if isinstance(span, tuple)
         for tail in definite_tails(span, ctx.question, ctx.reg)
     } if q_defcom else set()
+    if pol and not q_defcom:
+        from .group_evidence import member_echo
+        member = member_echo(ctx, entity, pred)
+        if member is not None:
+            return member
     for f in ctx.store.by_kind(Atom):
         if q_defcom and f.indef_obj and not (requested and requested.issubset(f.definite_tails or ())):
             continue

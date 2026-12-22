@@ -307,6 +307,8 @@ def relative_use(ctx):
     if len(lots) != 1 or not comparisons or len(rows) != 1 + len(comparisons):
         return decline("relative use needs one shared lot and its participant comparisons")
     lot = lots[0]
+    if lot.provenance.group_scope and lot.provenance.group_scope.selected == "distributive":
+        return decline("a per-member purchase does not establish one shared lot")
     standard = comparisons[0].entity
     weights = {standard: 1.0}
     asked = ctx.query["entity"]

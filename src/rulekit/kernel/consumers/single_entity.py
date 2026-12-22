@@ -51,6 +51,11 @@ def single_entity(ctx: ConsumerContext):
     if has_stock_links(ctx.store):
         return relative_stock(ctx)
 
+    from .group_evidence import group_amount
+    group = group_amount(ctx)
+    if group is not None:
+        return group
+
     if ctx.store.by_kind(BatchEvidence):
         from .stated_context import explicit_batch_amount
         amount = explicit_batch_amount(ctx)
@@ -237,7 +242,7 @@ def single_entity(ctx: ConsumerContext):
     # `tom` is not a counted measure. Two rival totals stay a decline.
     matching_totals = [
         gt for gt in ctx.store.by_kind(GroupTotal)
-        if gt.measure == singular and (gt.scope is None or gt.scope == entity)
+        if gt.members is None and not gt.restricted and gt.measure == singular and (gt.scope is None or gt.scope == entity)
     ]
     if matching_totals and not measure_qualifier:
         # the held Quantity must genuinely STATE a per-container rate
@@ -563,7 +568,7 @@ def single_entity(ctx: ConsumerContext):
     # opt-out — only those that fold events without knowing about it.
     group_totals = [
         gt for gt in ctx.store.by_kind(GroupTotal)
-        if gt.measure == singular and (gt.scope is None or gt.scope == entity)
+        if gt.members is None and not gt.restricted and gt.measure == singular and (gt.scope is None or gt.scope == entity)
     ]
     if len(group_totals) == 1 and abs(group_totals[0].value - total) > 1e-9:
         g = group_totals[0].value

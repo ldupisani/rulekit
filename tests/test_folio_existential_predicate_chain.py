@@ -1,12 +1,12 @@
 """Existential witnesses propagate through exact universal predicates."""
 
 
-from scratch_support import scratch_registry
+from scratch_support import formal_registry
 from rulekit.kernel.engine import solve
 
 
 def _value(text: str) -> str | None:
-    return solve(text, scratch_registry()).value
+    return solve(text, formal_registry()).value
 
 
 def test_positive_predicate_chain_composes() -> None:

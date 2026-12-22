@@ -21,23 +21,71 @@ def field_evidence(result):
         })
 
     predicates = predicate_ids(result.premises)
+    seen_groups = set()
     for f in result.store.facts:
-        if isinstance(f, (Generic, UnresolvedClassClaim)):
+        reading = f.provenance.class_reading
+        group = f.provenance.group_scope
+        if group and group.id not in seen_groups:
+            seen_groups.add(group.id)
+            subject = ", ".join(group.members) or group.cls
+            mode = group.selected or "unresolved"
+            event = group.event or None
+            add(groups, f, "participant-group", subject, group.activity or group.kind, group.predicate, event)
+            groups[-1].update(members=list(group.members), cardinality=group.cardinality,
+                              distribution=mode, allocation=group.allocation, origin=group.origin,
+                              value=getattr(f, "value", None), anchor=group.anchor, site=group.site,
+                              polarity=getattr(f, "polarity", True), quantifier=getattr(f, "quantifier", ""))
+            if link := f.provenance.retention_scope:
+                groups[-1].update(value=None, outcome_event=link.event,
+                                  perspective=f.provenance.temporal_perspective)
+                add(groups, f, "participant-group", subject, link.activity, link.measure, link.event)
+                groups[-1].update(members=list(link.members), cardinality=len(link.members),
+                                  distribution=mode, origin=link.origin, value=f.value,
+                                  source_event=link.source_event, antecedent=link.antecedent, perspective=link.perspective,
+                                  site=link.site, anchor=link.anchor,
+                                  completeness=link.selected or "unresolved")
+                if link.site:
+                    add(loci, f, "activity-site", subject, link.site_relation, link.site, link.event)
+                    loci[-1].update(distribution=mode, participants=list(link.members), anchor=link.anchor,
+                                    activity=link.activity, scope=mode)
+                add(periods, f, "group-scope", subject, link.activity, link.anchor, link.event)
+                periods[-1].update(perspective=link.perspective, participants=list(link.members),
+                                   source_event=link.source_event, distribution=mode)
+            if not reading:
+                if group.site:
+                    role = {"location": "group-location", "activity": "activity-site"}.get(group.kind, "predicate-location")
+                    add(loci, f, role, subject, group.site_relation, group.site, event)
+                    loci[-1].update(distribution=mode, participants=list(group.members), anchor=group.anchor,
+                                    activity=group.activity or group.predicate, scope=mode)
+                if group.anchor or group.event:
+                    add(periods, f, "group-scope", subject, group.activity, group.anchor, event)
+                    periods[-1].update(anchor=group.anchor, perspective=f.provenance.temporal_perspective,
+                                       distribution=mode, participants=list(group.members))
+        if isinstance(f, (Generic, UnresolvedClassClaim)) or (reading and hasattr(f, "cls")):
             # A restriction has a source, never a participant or event coordinate.
-            pred = f.pred if isinstance(f.pred, VerbalPredicate) else None
-            activity = pred.phrase if pred else f.pred
-            scope = f.genericity if isinstance(f, Generic) else "unresolved"
-            outer, inner = f.polarity, getattr(f, "predicate_polarity", True)
+            raw = getattr(f, "then_pred", getattr(f, "pred", ""))
+            pred = raw if isinstance(raw, VerbalPredicate) else None
+            activity = pred.phrase if pred else raw
+            alternative = getattr(f, "alternative", "") or getattr(f, "right", "")
+            if alternative:
+                operator = " xor " if f.exclusive else " or "
+                activity = (raw or f.left) + operator + alternative
+            scope = f.genericity if isinstance(f, Generic) else (reading and reading.selected) or "unresolved"
+            anchor = reading.anchor if reading else ""
+            outer = f.polarity if isinstance(f, Generic) else True
+            inner = f.predicate_polarity if isinstance(f, Generic) else getattr(f, "polarity", True)
             perspective = f.provenance.temporal_perspective
             detail = " · ".join(filter(None, [
-                perspective, scope, pred.frequency if pred else "", pred.recurrence if pred else "",
+                perspective, scope, anchor, pred.frequency if pred else "", pred.recurrence if pred else "",
             ]))
             add(periods, f, "class-scope", f.cls, activity, detail)
-            periods[-1].update(perspective=perspective, genericity=scope, polarity=outer,
+            periods[-1].update(perspective=perspective, genericity=scope, polarity=outer, anchor=anchor,
+                               aspect=pred.aspect if pred else "simple",
                                predicate_polarity=inner, frequency=pred.frequency if pred else "",
                                recurrence=pred.recurrence if pred else "")
-            for role, relation, site in (("class-location", f.class_relation, f.class_site),
-                                         ("predicate-location", f.site_relation, f.site)):
+            origin = reading or f
+            for role, relation, site in (("class-location", origin.class_relation, origin.class_site),
+                                         ("predicate-location", origin.site_relation, origin.site)):
                 if site:
                     add(loci, f, role, f.cls, relation, site)
                     loci[-1].update(scope=detail, activity=activity,

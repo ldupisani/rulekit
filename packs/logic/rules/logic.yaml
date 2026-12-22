@@ -33,7 +33,7 @@ rules:
         - {lit: all, at_start: true}
         - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: &genOccupations {parts: [{cat: noun, number: plural, forms: [teacher, doctor, artist]}]}}
         - {lit: are}
-        - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: {parts: [{forms: [workers, employees, friendly, smart, happy]}]}}
+        - {slot: pred, span: true, span_blocks_progressive: true, span_location: exclude_whole, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: {parts: [{forms: [workers, employees, friendly, smart, happy]}]}}
     emits:
       - {fact: quantified, cls: "{cls.singular}", pred: "{pred.singular}", polarity: true}
 
@@ -105,7 +105,7 @@ rules:
         - {lit: no, at_start: true}
         - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genOccupations}
         - {lit: are}
-        - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: &genEmployments {parts: [{cat: noun, number: plural, forms: [worker, employee]}]}}
+        - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: {parts: [{forms: [friendly, smart, happy, workers, employees]}]}}
     emits:
       - {fact: quantified, cls: "{cls.singular}", pred: "{pred.singular}", polarity: false}
 
@@ -308,7 +308,7 @@ rules:
       sentence:
         - {slot: cls, type: bare_plural, at_start: true, blocks_skipped: definite_article, generation_forms: [teachers, doctors, artists]}
         - {lit: are}
-        - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: *genEmployments}
+        - {slot: pred, span: true, span_blocks_progressive: true, span_location: exclude_whole, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: &genEmployments {parts: [{cat: noun, number: plural, forms: [worker, employee]}]}}
     emits:
       - {fact: quantified, bare_class: copular, cls: "{cls.singular}", pred: "{pred.singular}", polarity: true}
 
@@ -393,7 +393,7 @@ rules:
         - {slot: modifier, type: nonstate_verb, at_start: true, blocks_skipped: definite_article, single_word: true, present_participle: true, generation_forms: [working]}
         - {slot: cls, type: bare_plural, generation_forms: [teachers, artists, doctors]}
         - {slot: v, type: nonstate_verb, bare_form: true, single_word: true, generation_forms: [visit, inspect]}
-        - {slot: p, span: true, span_blocks: [negation, conjunction, preposition, verb_particle, disjunctive_marker, verb, future_modal, capacity_modal, complementizer, interrogative, wh_which], span_blocks_counted: true, generation_phrase: *genDestinations}
+        - {slot: p, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, conjunction, preposition, verb_particle, disjunctive_marker, verb, future_modal, capacity_modal, complementizer, interrogative, wh_which], span_blocks_counted: true, generation_phrase: *genDestinations}
     bindings: {modifier: {subject: cls}}
     emits:
       - {fact: quantified, bare_class: verbal, cls: "{modifier} {cls.singular}", pred: "{v} {p}", polarity: true}
@@ -1217,11 +1217,11 @@ rules:
       sentence:
         - {lit: people, at_start: true, blocks_skipped: definite_article}
         - {slot: v, type: nonstate_verb, single_word: true, generation_forms: [working]}
-        - {slot: p, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genLocation}
+        - {slot: p, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genLocation}
         - {lit: are}
-        - {slot: q, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genOccupations}
+        - {slot: q, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genOccupations}
     emits:
-      - {fact: quantified, cls: "{v} {p.singular}", pred: "{q.singular}", polarity: true}
+      - {fact: quantified, bare_class: copular, cls: "{v} {p.singular}", pred: "{q.singular}", polarity: true}
 
   # Phase B reader 8: the class-scoped bare-plural copular relative —
   # "CLSs who are P are [not] Q" means ∀e. CLS(e) ∧ P(e) → [¬]Q(e).
@@ -1240,11 +1240,11 @@ rules:
         - {slot: cls, type: bare_plural, at_start: true, blocks_skipped: definite_article, generation_forms: [teachers, doctors]}
         - {lit: who}
         - {lit: are}
-        - {slot: p, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: &genCreatives {parts: [{cat: noun, number: plural, forms: [artist, writer]}]}}
+        - {slot: p, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, disjunctive_marker], generation_phrase: &genCreatives {parts: [{cat: noun, number: plural, forms: [artist, writer]}]}}
         - {lit: are}
-        - {slot: q, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: &genLeaderships {parts: [{cat: noun, number: plural, forms: [manager, captain]}]}}
+        - {slot: q, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, disjunctive_marker], generation_phrase: &genLeaderships {parts: [{cat: noun, number: plural, forms: [manager, captain]}]}}
     emits:
-      - {fact: conditional, cls: "{cls.singular}", pred: "{p.singular}", then_pred: "{q.singular}", polarity: true}
+      - {fact: conditional, bare_class: relative, cls: "{cls.singular}", pred: "{p.singular}", then_pred: "{q.singular}", polarity: true}
 
   - id: logic/conditional-bare-plural-who-are-not
     phase: read
@@ -1253,12 +1253,12 @@ rules:
         - {slot: cls, type: bare_plural, at_start: true, blocks_skipped: definite_article, generation_forms: [teachers, doctors]}
         - {lit: who}
         - {lit: are}
-        - {slot: p, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genCreatives}
+        - {slot: p, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, disjunctive_marker], generation_phrase: *genCreatives}
         - {lit: are}
         - {lit: not}
-        - {slot: q, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genLeaderships}
+        - {slot: q, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, disjunctive_marker], generation_phrase: *genLeaderships}
     emits:
-      - {fact: conditional, cls: "{cls.singular}", pred: "{p.singular}", then_pred: "{q.singular}", polarity: false}
+      - {fact: conditional, bare_class: relative, cls: "{cls.singular}", pred: "{p.singular}", then_pred: "{q.singular}", polarity: false}
 
   # ---- Stage 3: disjunction (ROADMAP.md). Exclusivity is SURFACE-DECIDED,
   # measured from folio DEV golds: bare 'or' is INCLUSIVE ("German or
@@ -1352,12 +1352,12 @@ rules:
     phase: read
     match:
       sentence:
-        - {slot: cls, type: proper_name, at_start: true, blocks_skipped: definite_article, generation_names: venue_class}
+        - {slot: cls, type: proper_name, plural_class: true, at_start: true, blocks_skipped: definite_article, generation_names: venue_class}
         - {lit: that}
         - {lit: are, slot: copula, capture_role: verb}
-        - {slot: p, span: true, span_blocks: [negation, conjunction, preposition, disjunctive_marker], generation_phrase: {parts: [{forms: [open, new]}]}}
+        - {slot: p, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, conjunction, preposition, disjunctive_marker], generation_phrase: {parts: [{forms: [open, new]}]}}
         - {lit: have, slot: possession, capture_role: verb}
-        - {slot: q, span: true, span_blocks: [negation, conjunction, preposition, disjunctive_marker], generation_phrase: &hostedEvent {parts: [{forms: [races, games]}, {forms: [held]}]}}
+        - {slot: q, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, conjunction, preposition, disjunctive_marker], generation_phrase: &hostedEvent {parts: [{forms: [races, games]}, {forms: [held]}]}}
         - {lit: at}
         - {slot: anaph, cat: discourse_group_pronoun}
         - opt:
@@ -1365,7 +1365,7 @@ rules:
     bindings: {copula: {subject: cls}, possession: {subject: cls}}
     references: {anaph: cls}
     emits:
-      - {fact: conditional, cls: "{cls.singular}", pred: "{p}", then_pred: "have {q}", polarity: true}
+      - {fact: conditional, bare_class: relative, cls: "{cls.singular}", pred: "{p}", then_pred: "have {q}", polarity: true}
 
   # Stage 9j: the do-support stative denial — "NAME does not have NP
   # PARTICIPLE at it" ("Islip doesn't have races held at it") -> a
@@ -1803,15 +1803,15 @@ rules:
     match:
       sentence:
         - {slot: cls, type: bare_plural, at_start: true, blocks_skipped: definite_article, generation_forms: [teachers, doctors]}
-        - {slot: rest, span: true, span_blocks: [negation, disjunctive_marker, either_marker], generation_phrase: *genLocation}
+        - {slot: rest, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, disjunctive_marker, either_marker], generation_phrase: *genLocation}
         - {lit: are}
         - {lit: either, slot: operator, capture_role: pronoun}
-        - {slot: l, span: true, span_blocks: [negation, conjunction, preposition, either_marker], generation_phrase: *genCreatives}
+        - {slot: l, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, conjunction, preposition, either_marker], generation_phrase: *genCreatives}
         - {lit: or}
-        - {slot: r, span: true, span_blocks: [negation, conjunction, preposition], generation_phrase: *genSports}
+        - {slot: r, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, conjunction, preposition], generation_phrase: *genSports}
     satisfies: {operator: [refers]}
     emits:
-      - {fact: quantified_disjunction, cls: "{cls.singular} {rest}", left: "{l.singular}", right: "{r.singular}", exclusive: true}
+      - {fact: quantified_disjunction, bare_class: disjunction, cls: "{cls.singular} {rest}", left: "{l.singular}", right: "{r.singular}", exclusive: true}
 
   # Phase B reader 2: the Stage 8 banked UNRESTRICTED bare-plural family now
   # has one buyer on each grouped split ("Bananas are grasses or fruits";
@@ -1826,11 +1826,11 @@ rules:
       sentence:
         - {slot: cls, type: bare_plural, at_start: true, blocks_skipped: definite_article, generation_forms: [teachers, doctors]}
         - {lit: are}
-        - {slot: l, span: true, span_blocks: [negation, conjunction, preposition, either_marker], generation_phrase: *genCreatives}
+        - {slot: l, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, conjunction, preposition, either_marker], generation_phrase: *genCreatives}
         - {lit: or}
-        - {slot: r, span: true, span_blocks: [negation, conjunction, preposition], generation_phrase: *genSports}
+        - {slot: r, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, conjunction, preposition], generation_phrase: *genSports}
     emits:
-      - {fact: quantified_disjunction, cls: "{cls.singular}", left: "{l.singular}", right: "{r.singular}", exclusive: false}
+      - {fact: quantified_disjunction, bare_class: disjunction, cls: "{cls.singular}", left: "{l.singular}", right: "{r.singular}", exclusive: false}
 
   - id: logic/qdisj-bare-plural-unrestricted-either
     phase: read
@@ -1839,12 +1839,12 @@ rules:
         - {slot: cls, type: bare_plural, at_start: true, blocks_skipped: definite_article, generation_forms: [teachers, doctors]}
         - {lit: are}
         - {lit: either, slot: operator, capture_role: pronoun}
-        - {slot: l, span: true, span_blocks: [negation, conjunction, preposition, either_marker], generation_phrase: *genCreatives}
+        - {slot: l, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, conjunction, preposition, either_marker], generation_phrase: *genCreatives}
         - {lit: or}
-        - {slot: r, span: true, span_blocks: [negation, conjunction, preposition], generation_phrase: *genSports}
+        - {slot: r, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, conjunction, preposition], generation_phrase: *genSports}
     satisfies: {operator: [refers]}
     emits:
-      - {fact: quantified_disjunction, cls: "{cls.singular}", left: "{l.singular}", right: "{r.singular}", exclusive: true}
+      - {fact: quantified_disjunction, bare_class: disjunction, cls: "{cls.singular}", left: "{l.singular}", right: "{r.singular}", exclusive: true}
 
   # Phase B reader 44: appositive-restricted plural-generic possession
   # disjunctions — "CLSs RESTRICTION, APPOSITIVE have either a/an L or a/an
@@ -1858,9 +1858,9 @@ rules:
     match:
       sentence:
         - {slot: cls, type: bare_plural, at_start: true, blocks_skipped: definite_article, generation_forms: [teachers, doctors]}
-        - {slot: rest, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], generation_phrase: {parts: [{forms: [in]}, {names: city}]}}
+        - {slot: rest, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], generation_phrase: {parts: [{forms: [in]}, {names: city}]}}
         - {lit: ",", consume_skipped: true}
-        - {slot: appositive, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], generation_phrase: {parts: [{names: country}]}}
+        - {slot: appositive, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], generation_phrase: {parts: [{names: country}]}}
         - {lit: have, slot: possession, capture_role: verb}
         - {lit: either, slot: operator, capture_role: pronoun}
         - {lit: [a, an], consume_skipped: true}
@@ -1872,7 +1872,7 @@ rules:
     satisfies: {operator: [refers]}
     bindings: {possession: {subject: cls}}
     emits:
-      - {fact: quantified_disjunction, cls: "{cls.singular} {rest} {appositive}", left: "have {l.surface}", right: "have {r.surface}", exclusive: true}
+      - {fact: quantified_disjunction, bare_class: disjunction, cls: "{cls.singular} {rest} {appositive}", left: "have {l.surface}", right: "have {r.surface}", exclusive: true}
 
   # Phase B reader 14: future-event generic disjunctions —
   # "CLSs will either V P or V2 Q". The plural class and both bare,
@@ -1888,13 +1888,13 @@ rules:
         - {lit: will}
         - {lit: either, slot: operator, capture_role: pronoun}
         - {slot: v1, type: nonstate_verb, bare_form: true, single_word: true, generation_forms: [visit]}
-        - {slot: p1, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genDestinations}
+        - {slot: p1, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genDestinations}
         - {lit: or}
         - {slot: v2, type: nonstate_verb, bare_form: true, single_word: true, generation_forms: [visit, inspect]}
-        - {slot: p2, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genOutsides}
+        - {slot: p2, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genOutsides}
     satisfies: {operator: [refers]}
     emits:
-      - {fact: quantified_disjunction, cls: "{cls.singular}", left: "{v1} {p1}", right: "{v2} {p2}", exclusive: true, temporal_perspective: future}
+      - {fact: quantified_disjunction, bare_class: disjunction, cls: "{cls.singular}", left: "{v1} {p1}", right: "{v2} {p2}", exclusive: true, temporal_perspective: future}
 
   # Phase B reader 55: restrictive-only modal-passive union —
   # "The only CLSs that can be V-ed REST are L and R." `Only` reverses the
@@ -2154,15 +2154,10 @@ rules:
     emits:
       - {fact: atom, entity: "{member}", pred: "{cls.singular} of {owner}", polarity: true, temporal_perspective: past}
 
-  # Phase B reader 34: three-name distributive copular subjects —
-  # "A, B and C are P" / "A, B, and C are P". This is the exactly-three
-  # sibling of Stage S2's two-name rule. Plural agreement singular-folds the
-  # shared predicate into the key each singular name would carry. The same
-  # article refusal keeps collective predicates ("are a team") unread;
-  # sign and disjunction remain whole-unread, and shorter/longer lists cannot
-  # satisfy this exact punctuation skeleton.
+  # Exact three-name roster with an optional Oxford comma.
   - id: logic/ground-copular-three-conj-subjects
     phase: read
+    group_subjects: [s1, s2, s3]
     match:
       sentence:
         - {slot: s1, type: name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
@@ -2172,7 +2167,7 @@ rules:
         - {lit: and}
         - {slot: s3, type: name, generation_names: person}
         - {lit: are, slot: copula, capture_role: verb}
-        - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [negation, disjunctive_marker, indefinite_article], blocks_skipped: indefinite_article, generation_phrase: &sharedClass {parts: [{forms: [teachers, doctors, artists, farmers]}]}}
+        - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [negation, disjunctive_marker, conjunction, quantifier], span_blocks_counted: true, generation_phrase: &sharedClass {parts: [{forms: [teachers, doctors, artists, farmers]}]}}
     # The coordinated subject, never one individual, licenses plural agreement.
     satisfies: {copula: [subject]}
     where: [{distinct: [s1, s2, s3]}]
@@ -2217,15 +2212,10 @@ rules:
     emits:
       - {fact: atom, entity: "{member}", pred: "{role} of {owner}", polarity: true, temporal_perspective: past}
 
-  # Phase B reader 36: four-name asyndetic copular enumeration —
-  # "A, B, C, D are P" distributes one shared predicate over four names.
-  # Reader 34 owns the three-name conjunction/Oxford-comma class; requiring
-  # three comma boundaries and no conjunction keeps the constructions
-  # separate. Plural agreement singular-folds the predicate, while the same
-  # article refusal excludes collectives ("are a team"). Sign, disjunction,
-  # non-name members, and shorter/longer lists remain whole-unread.
+  # Four comma-separated names without a final conjunction.
   - id: logic/ground-copular-four-asyndetic-subjects
     phase: read
+    group_subjects: [s1, s2, s3, s4]
     match:
       sentence:
         - {slot: s1, type: name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
@@ -2236,7 +2226,7 @@ rules:
         - {lit: ",", consume_skipped: true}
         - {slot: s4, type: name, generation_names: person}
         - {lit: are, slot: copula, capture_role: verb}
-        - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [negation, disjunctive_marker, indefinite_article], blocks_skipped: indefinite_article, generation_phrase: *sharedClass}
+        - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [negation, disjunctive_marker, conjunction, quantifier], span_blocks_counted: true, generation_phrase: *sharedClass}
     # The coordinated subject, never one individual, licenses plural agreement.
     satisfies: {copula: [subject]}
     where: [{distinct: [s1, s2, s3, s4]}]
@@ -2253,7 +2243,7 @@ rules:
         - {lit: some, at_start: true}
         - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genOccupations}
         - {lit: are}
-        - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: *genEmployments}
+        - {slot: pred, span: true, span_blocks_progressive: true, span_location: exclude_whole, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: *genEmployments}
     emits:
       - {fact: existential, cls: "{cls.singular}", pred: "{pred.singular}", polarity: true, temporal_perspective: present}
 
@@ -2501,30 +2491,20 @@ rules:
       - {fact: atom, entity: "{subj}", pred: "can be {v} {rest}", polarity: true, temporal_perspective: present}
       - {fact: atom, entity: "{subj}", pred: "{pred.singular}", polarity: true, temporal_perspective: present}
 
-  # ---- S2: conjunctive SUBJECTS distribute over a copular pred -------------
-  # "Oxford Street and Regent Street are in London" ⊢ in-london(os) ∧
-  # in-london(rs). Distribution is sound for distributive predicates and
-  # WRONG for collectives ("Ann and Bob are A TEAM" — neither is a team);
-  # the structural gate is the collective's own signal: a collective
-  # predicate takes the indefinite article ('a team', 'a couple'), a
-  # distributive one never does ('teachers', 'in London', 'famous') — so
-  # the pred refuses the article BOTH ways an article can ride: on the
-  # span's LEADING EDGE (blocks_skipped — the pre-token skip loop advances
-  # past it before capture, the Phase 0 asymmetry) and in its interior
-  # (span_blocks — captured skippables are block-checked). The collective
-  # surface stays unread (monotone-safe; the fragment guard keeps vetoing
-  # its story). Exactly two name conjuncts; longer lists stay unread.
+  # Plural agreement licenses a roster. Only individual properties project to names.
   - id: logic/ground-copular-conj-subjects
     phase: read
+    group_subjects: [s1, s2]
     match:
       sentence:
         - {slot: s1, type: name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: and}
         - {slot: s2, type: name, generation_names: person}
         - {lit: are, slot: copula, capture_role: verb}
-        - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [negation, disjunctive_marker, indefinite_article], blocks_skipped: indefinite_article, generation_phrase: *sharedClass}
+        - opt: [{slot: coverage, cat: group_coverage}]
+        - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [negation, disjunctive_marker, conjunction, quantifier], span_blocks_counted: true, generation_phrase: *sharedClass}
     # The coordinated subject, never one individual, licenses plural agreement.
-    satisfies: {copula: [subject]}
+    satisfies: {copula: [subject], coverage: [collection]}
     where: [{distinct: [s1, s2]}]
     emits:
       - {fact: atom, entity: "{s1}", pred: "{pred}", polarity: true, temporal_perspective: present}
@@ -2838,7 +2818,11 @@ asks:
         - {lit: some}
         - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genOccupations}
         - {lit: are}
-        - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: *genEmployments}
+        - &directExistentialSomeArePred {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: *genEmployments}
+    alternate_forms:
+      direct:
+        question: [{lit: are, at_start: true, slot: copula, capture_role: verb}, {lit: some}, {slot: cls, span: true, span_head_number: plural, span_requires_noun: true, blocks_skipped: named_subject_article, span_blocks_counted: true, span_blocks: [negation, quantifier, verb, conjunction, disjunctive_marker], generation_phrase: *genOccupations}, *directExistentialSomeArePred]
+        satisfies: {copula: [subject]}
     satisfies: *impersonalQuestion
     generation:
       evidence_plans:
@@ -2917,9 +2901,12 @@ asks:
         - {lit: 'true'}
         - {lit: that}
         - {lit: some}
-        - {slot: cls, span: true, span_blocks_counted: true, blocks_skipped: named_subject_article, span_head_number: plural, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], generation_phrase: {parts: [{cat: noun, number: plural, forms: [teacher, scientist, artist, doctor, farmer, manager]}]}}
+        - &directExistentialSomeHaveCls {slot: cls, span: true, span_blocks_counted: true, blocks_skipped: named_subject_article, span_head_number: plural, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], generation_phrase: {parts: [{cat: noun, number: plural, forms: [teacher, scientist, artist, doctor, farmer, manager]}]}}
         - {lit: have}
-        - {slot: pred, span: true, span_blocks_progressive: true, blocks_skipped: definite_article, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: &genPluralPossessions {parts: [{cat: noun, number: plural, forms: [car, bicycle, ticket]}]}}
+        - &directExistentialSomeHavePred {slot: pred, span: true, span_blocks_progressive: true, blocks_skipped: definite_article, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: &genPluralPossessions {parts: [{cat: noun, number: plural, forms: [car, bicycle, ticket]}]}}
+    alternate_forms:
+      direct:
+        question: [{lit: do, at_start: true}, {lit: some}, *directExistentialSomeHaveCls, {lit: have}, *directExistentialSomeHavePred]
     satisfies: *impersonalQuestion
     generation:
       evidence_plans:
@@ -2966,7 +2953,10 @@ asks:
         - {lit: all}
         - *possessionAllHaveCls
         - {lit: have}
-        - {slot: pred, span: true, span_blocks_progressive: true, blocks_skipped: definite_article, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true, generation_phrase: *genPluralPossessions}
+        - &directUniversalAllHavePred {slot: pred, span: true, span_blocks_progressive: true, blocks_skipped: definite_article, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true, generation_phrase: *genPluralPossessions}
+    alternate_forms:
+      direct:
+        question: [{lit: do, at_start: true}, {lit: all}, *possessionAllHaveCls, {lit: have}, *directUniversalAllHavePred]
     satisfies: *impersonalQuestion
     generation:
       evidence_plans:
@@ -3095,7 +3085,11 @@ asks:
         - {lit: all}
         - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genOccupations}
         - {lit: are}
-        - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: *genEmployments}
+        - &directUniversalAllArePred {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: *genEmployments}
+    alternate_forms:
+      direct:
+        question: [{lit: are, at_start: true, slot: copula, capture_role: verb}, {lit: all}, {slot: cls, span: true, span_head_number: plural, span_requires_noun: true, blocks_skipped: named_subject_article, span_blocks_counted: true, span_blocks: [negation, quantifier, verb, conjunction, disjunctive_marker], generation_phrase: *genOccupations}, *directUniversalAllArePred]
+        satisfies: {copula: [subject]}
     satisfies: *impersonalQuestion
     generation:
       evidence_plans:
@@ -3193,9 +3187,12 @@ asks:
         - {lit: 'true'}
         - {lit: that}
         - {lit: some}
-        - {slot: cls, span: true, span_head_number: plural, span_blocks: [characteristic_adverb, characteristic_modifier, negation, disjunctive_marker, practice_frequency, repeated_weekday, verb, conjunction, capacity_modal, future_modal], generation_phrase: *genOccupations}
-        - {slot: v, type: nonstate_verb, simple_tense: present, bare_form: true, generation_forms: [visit, inspect]}
-        - {slot: p, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, verb, negation, disjunctive_marker, practice_frequency, repeated_weekday, quantifier], span_blocks_counted: true, generation_phrase: *genDestinations}
+        - &directExistentialSomeVerbalCls {slot: cls, span: true, span_head_number: plural, span_blocks: [characteristic_adverb, characteristic_modifier, negation, disjunctive_marker, practice_frequency, repeated_weekday, verb, conjunction, capacity_modal, future_modal], generation_phrase: *genOccupations}
+        - &directExistentialSomeVerbalV {slot: v, type: nonstate_verb, simple_tense: present, bare_form: true, generation_forms: [visit, inspect]}
+        - &directExistentialSomeVerbalP {slot: p, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, verb, negation, disjunctive_marker, practice_frequency, repeated_weekday, quantifier], span_blocks_counted: true, generation_phrase: *genDestinations}
+    alternate_forms:
+      direct:
+        question: [{lit: do, at_start: true}, {lit: some}, *directExistentialSomeVerbalCls, *directExistentialSomeVerbalV, *directExistentialSomeVerbalP]
     satisfies: *impersonalQuestion
     generation:
       evidence_plans:

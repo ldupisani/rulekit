@@ -45,6 +45,11 @@ def combined(ctx: ConsumerContext):
             "the collective pronoun has no definitive antecedent group",
         )
 
+    from .group_evidence import group_amount
+    group = group_amount(ctx, combined=True)
+    if group is not None:
+        return group
+
     # Existential and passive aggregates both exclude scene totals from
     # sums across holders. Only a bare existential can read a scene state
     # directly. A count of objects cannot establish a passive event.
