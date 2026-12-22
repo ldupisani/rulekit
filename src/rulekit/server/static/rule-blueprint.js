@@ -773,34 +773,58 @@
         }
       } else if (fArc) {
         const isFail = showEx && !spec.ok && spec.fail_target === fArc.id;
-        const head = document.createElement("div");
-        head.className = "vis-detail-head";
-        const title = document.createElement("span");
-        title.className = "mono vis-detail-title";
-        title.textContent = `where: ${fArc.detail}`;
-        head.append(title);
-        const acts = document.createElement("div");
-        acts.className = "vis-detail-actions";
+        let statusPill = null;
         if (showEx) {
-          const pill = document.createElement("span");
-          pill.className = `vis-status-pill ${isFail ? "bad" : "ok"}`;
-          pill.textContent = isFail ? "✗ FAILED on active specimen" : "✓ PASSED on active specimen";
-          acts.append(pill);
+          statusPill = document.createElement("span");
+          statusPill.className = `vis-status-pill ${isFail ? "bad" : "ok"}`;
+          statusPill.textContent = isFail ? "✗ FAILED on active specimen" : "✓ PASSED on active specimen";
         }
-        if (fArc.source && inst.onOpenSource) {
-          const yb = document.createElement("button");
-          yb.type = "button";
-          yb.textContent = "Guard YAML";
-          yb.onclick = () => inst.onOpenSource(fArc.source);
-          acts.append(yb);
-        }
-        head.append(acts);
-        insp.append(head);
+        const failNodes = [];
         if (isFail && spec.fail_reason) {
           const body = document.createElement("div");
           body.className = "vis-detail-body";
           body.textContent = spec.fail_reason;
-          insp.append(body);
+          failNodes.push(body);
+        }
+        if (window.RulekitFactView?.renderConditionCard && fArc.arguments !== undefined) {
+          insp.append(window.RulekitFactView.renderConditionCard(
+            {
+              name: fArc.predicate,
+              arguments: fArc.arguments,
+              categories: fArc.categories || [],
+              kind: fArc.kind,
+              source: fArc.source,
+            },
+            {
+              compact: true,
+              indexLabel: `W${(fArc.index ?? 0) + 1}`,
+              statusNode: statusPill,
+              onOpenSource: inst.onOpenSource,
+              sourceLabel: "Guard YAML",
+              onExploreCategory: inst.onExploreCategory,
+              extraNodes: failNodes,
+            },
+          ));
+        } else {
+          const head = document.createElement("div");
+          head.className = "vis-detail-head";
+          const title = document.createElement("span");
+          title.className = "mono vis-detail-title";
+          title.textContent = `where: ${fArc.detail}`;
+          head.append(title);
+          const acts = document.createElement("div");
+          acts.className = "vis-detail-actions";
+          if (statusPill) acts.append(statusPill);
+          if (fArc.source && inst.onOpenSource) {
+            const yb = document.createElement("button");
+            yb.type = "button";
+            yb.textContent = "Guard YAML";
+            yb.onclick = () => inst.onOpenSource(fArc.source);
+            acts.append(yb);
+          }
+          head.append(acts);
+          insp.append(head);
+          for (const n of failNodes) insp.append(n);
         }
       }
       rrCard.append(insp);

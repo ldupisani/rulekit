@@ -414,3 +414,26 @@ def test_designer_static_html_includes_new_views_and_toggles() -> None:
         "/static/explore-views.js",
     ):
         assert token in html, f"missing expected Designer UI element/script {token!r}"
+
+
+def test_structured_runtime_condition_cards_wired_across_explore_and_blueprint(
+    client: _AsgiClient,
+) -> None:
+    fact_view = (STATIC / "fact-view.js").read_text()
+    explore_js = (STATIC / "explore.js").read_text()
+    blueprint_js = (STATIC / "rule-blueprint.js").read_text()
+
+    assert "function renderConditionCard(" in fact_view
+    assert "renderConditionCard," in fact_view
+    assert "RulekitFactView?.renderConditionCard" in explore_js
+    assert "RulekitFactView?.renderConditionCard" in blueprint_js
+
+    # Blueprint guard arcs expose structured arguments & category refs for the shared renderer.
+    res = client.get("/api/explore/blueprint", params={"id": "arithmetic/acquired-batch-counted-classify"})
+    assert res.status_code == 200
+    bp = res.json()
+    assert bp["arcs"], "expected at least one where predicate arc on acquired-batch-counted-classify"
+    for arc in bp["arcs"]:
+        assert "arguments" in arc
+        assert "categories" in arc
+        assert isinstance(arc["categories"], list)

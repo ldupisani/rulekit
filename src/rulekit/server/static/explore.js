@@ -517,14 +517,24 @@
     if (!payload.conditions.length) {
       condSec.append(el("p", "dim", "No where conditions declared."));
     } else {
-      for (const condition of payload.conditions) {
-        const row = el("div", "explore-condition");
-        if (condition.ask_form) row.append(el("span", "dim", condition.ask_form + " · "));
-        row.append(el("code", "", condition.name + " " + JSON.stringify(condition.arguments)));
-        for (const cat of condition.categories || []) row.append(" ", categoryLink(cat));
-        addSource(row, condition.source);
-        condSec.append(row);
-      }
+      const stack = el("div", "fv-stack");
+      payload.conditions.forEach((condition, idx) => {
+        if (window.RulekitFactView?.renderConditionCard) {
+          stack.append(window.RulekitFactView.renderConditionCard(condition, {
+            indexLabel: "W" + (idx + 1),
+            sourceControl: condition.source ? generationSourceControl(condition.source, "YAML") : null,
+            onExploreCategory: (cat) => visit("category", cat),
+          }));
+        } else {
+          const row = el("div", "explore-condition");
+          if (condition.ask_form) row.append(el("span", "dim", condition.ask_form + " · "));
+          row.append(el("code", "", condition.name + " " + JSON.stringify(condition.arguments)));
+          for (const cat of condition.categories || []) row.append(" ", categoryLink(cat));
+          addSource(row, condition.source);
+          stack.append(row);
+        }
+      });
+      condSec.append(stack);
     }
 
     results.append(detail, matchSec, catSec, condSec);
@@ -561,7 +571,15 @@
           body.append(renderPosition(rule, hit, wordMode, payload.fingerprint));
         }
         if (rule.conditions.length) body.append(disclosure("Runtime conditions", rule.conditions.map(
-          (condition) => () => {
+          (condition, idx) => () => {
+            if (window.RulekitFactView?.renderConditionCard) {
+              return window.RulekitFactView.renderConditionCard(condition, {
+                compact: true,
+                indexLabel: "W" + (idx + 1),
+                sourceControl: condition.source ? generationSourceControl(condition.source, "YAML") : null,
+                onExploreCategory: (cat) => visit("category", cat),
+              });
+            }
             const note = el("div", "explore-condition");
             if (condition.ask_form) note.append(el("span", "dim", condition.ask_form + " · "));
             note.append(el("code", "", condition.name + " " + JSON.stringify(condition.arguments)));

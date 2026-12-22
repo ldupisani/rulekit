@@ -1947,3 +1947,38 @@ dialog.designer-dialog::backdrop {
 .fv-grid-muted { margin-top: 6px; }
 .fv-kv-muted { background: var(--panel2); opacity: 0.88; }
 .fv-kv-muted dd { font-weight: 400; color: var(--text-2); font-size: 0.71rem; }
+
+/* ---------- Unified Structured Runtime Condition Card (fact-view.js) ---------- */
+.fv-cond-agreement { border-left-color: var(--green); }
+.fv-cond-roles { border-left-color: var(--purple); }
+.fv-cond-compatibility { border-left-color: var(--accent); }
+.fv-cond-conditional { border-left-color: var(--amber); }
+.fv-cond-exclusion { border-left-color: var(--red); }
+.fv-cond-distinct { border-left-color: var(--accent); }
+.fv-cond-order { border-left-color: var(--purple); }
+.explore-stack > .fv-cond-card { justify-self: stretch; width: 100%; }
+.fv-cond-badge-agreement { background: var(--green-soft); border-color: var(--green-border); color: var(--green); }
+.fv-cond-badge-roles { background: var(--purple-soft); border-color: var(--purple-border); color: var(--purple); }
+.fv-cond-badge-compatibility { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+.fv-cond-badge-conditional { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); }
+.fv-cond-badge-exclusion { background: var(--red-soft); border-color: var(--red-border); color: var(--red); }
+.fv-cond-badge-distinct { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+.fv-cond-badge-order { background: var(--purple-soft); border-color: var(--purple-border); color: var(--purple); }
+.cv-chip-group, .cv-scope-pair {
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px;
+}
+.cv-slot-chip {
+  display: inline-block; padding: 1px 6px; border-radius: 4px;
+  background: var(--panel2); border: 1px solid var(--border-strong);
+  font-size: 0.72rem; font-weight: 600; color: var(--text); line-height: 1.3;
+}
+.cv-cat-chip {
+  display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 4px;
+  background: var(--accent-soft); border: 1px solid var(--accent-border);
+  font-size: 0.72rem; font-weight: 600; color: var(--accent); line-height: 1.3;
+  cursor: pointer; width: auto;
+}
+.cv-cat-chip:hover { filter: brightness(0.95); text-decoration: underline; }
+.cv-cat-chip-static { cursor: default; }
+.cv-cat-chip-static:hover { filter: none; text-decoration: none; }
+.cv-arrow { color: var(--dim); font-size: 0.72rem; padding: 0 2px; }

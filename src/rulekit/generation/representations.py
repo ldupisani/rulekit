@@ -27,6 +27,7 @@ from .reviews import read_review_history
 from .rule_explorer import (
     ExploreIndex,
     UnknownExplorationTarget,
+    _PREDICATE_CATEGORIES,
     _lexical_senses,
     _source,
     fold_form,
@@ -469,10 +470,22 @@ def _extract_rule_nodes_and_arcs(
             key=lambda nid: node_order[nid],
         )
         src_ref = explore_index._predicate_source(rule, p_idx)
+        arc_cats: list[str] = []
+        if isinstance(pbody, dict):
+            for key in _PREDICATE_CATEGORIES.get(pname, ()):
+                raw_cat = pbody.get(key)
+                if isinstance(raw_cat, str) and raw_cat not in arc_cats:
+                    arc_cats.append(raw_cat)
+                elif isinstance(raw_cat, (list, tuple)):
+                    for item in raw_cat:
+                        if isinstance(item, str) and item not in arc_cats:
+                            arc_cats.append(item)
         arc: dict[str, Any] = {
             "id": f"where_{p_idx}",
             "index": p_idx,
             "predicate": pname,
+            "arguments": pbody,
+            "categories": arc_cats,
             "kind": _PREDICATE_KINDS.get(pname, "compatibility"),
             "label": _predicate_short_label(pname, pbody),
             "detail": _predicate_detail(pname, pbody),
