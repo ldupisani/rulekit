@@ -2926,7 +2926,7 @@ members:
       traveled, travels, walk, walked, work, worked, works]
   accompaniment_preposition: [with, without]
   acquire: [add, added, adds, bought, bring, brings, brought, buy, buys, catch, catches, caught, collect, 
-      collected, collects, earn, earned, earns, find, finds, found, gathered, get, gets, getting, got, order, 
+      collected, collects, earn, earned, earns, find, finds, found, gather, get, gets, getting, got, order,
       ordered, orders, pick, picked, picks, purchase, purchased, purchases, receive, received, receives, start,
     started, starts, win, wins, won]
   activity_duration_verb: [did]
@@ -3104,10 +3104,11 @@ members:
   standalone_currency_predicate: [have, spend, receive, win]
   standalone_count_predicate: [have, sell, earn, make, begin, find, play, eat]
   cultivation_quantity_verb: [plant, planted, planting, plants]
-  currency: [dollar, money, pound#currency]
+  currency: [buck#currency, dollar, euro, money, pound#currency]
   currency_unit:
   - cent
   - dollar
+  - euro
   - pound sterling
   canonical_currency_unit: [dollar]
   currency_measure: [cost, earnings]
@@ -3161,6 +3162,7 @@ members:
   - conch#food
   - crab#food
   - fish#food
+  - lamb#food
   - oyster#food
   - rabbit#food
   - salmon#food
@@ -3335,7 +3337,7 @@ members:
   location_terminating_past_verb: [left]
   location_terminating_verb: [leave, leaves, leaving, left]
   drinking_quantity_verb: [drank, drink, drinks]
-  lose: [ate, break, breaks, broke, drop, dropped, drops, eat, eats, gave, give, gives, lose, loses, lost, 
+  lose: [ate, break, breaks, broke, donate, drop, dropped, drops, eat, eats, gave, give, gives, lose, loses, lost,
       paid, pay, pays, sell, sells, sold, spend, spends, spent, threw, throw, throws, use, used, uses]
   magnitude_noun: [area, litter]
   manner_compatible_verb: [jump, jumped, ran, run, travel, traveled, travels, walk, walked, work, worked, 
@@ -3354,7 +3356,7 @@ members:
       cheese, cheese, chicken#food, clay, cloth, clothing, coffee, copper, corn, cream cheese, custard, 
       cutlery, data, dough, electricity, ethanol, fabric, fertilizer, flour, foam, food, frosting, frozen 
       yoghurt, frozen yogurt, fudge, fuel, fur, garbage, gas, glass, gloss, gluten, grass, guacamole, gum, 
-      helium, ice, ice cream, iron, jam, jelly, jewelry, juice, junk, land, lassi, laundry, lemonade, lettuce, 
+      helium, ice, ice cream, iron, jam, jelly, jewelry, juice, junk, lamb#food, land, lassi, laundry, lemonade, lettuce,
       lip gloss, litter, makeup, meat, merchandise, metal, milk, money, music, nitrogen, oatmeal, oil, oregano,
     paper, pizza, popcorn, pork, rain, rainfall, rainwater, "reese's", resin, rest, rice, rubber, salmon#food, 
       salt, salt water, saltwater, sand, sauce, seawater, silk, snow, soda, soup, spaghetti, stationery, 
@@ -3423,8 +3425,9 @@ members:
   - water
   - wheat
   - chicken#food
+  - lamb#food
   measured_content_transfer_verb: [pour, poured, pouring, pours, put, puts, putting]
-  monetary_amount_measure: [pound#currency]
+  monetary_amount_measure: [buck#currency, pound#currency]
   measurement_container: [barrel, beaker, bottle, bowl, box, bucket, canister, container, drum, flask, jar, 
       jug, tank, thermos, tray, vase, vessel, vial]
   measurement_container_entry_preposition: [into]
@@ -3452,7 +3455,8 @@ members:
   negation: [never, not]
   negative_person_pronoun: [nobody]
   non_event_verb: [be, been, being]
-  non_quantity_holder: [amount, calorie, cent, centimeter, clay, cost, day, degree, dollar, electronvolt, foot,
+  non_quantity_holder: [amount, calorie, cent, centimeter, clay, cost, day, degree, dollar, electronvolt,
+      euro, foot, fortnight,
     gallon, gram, half-hour, hour, inch, kelvin, kilogram, kilojoule, kilometer, kilowatts, kw/h, lb, lbs, 
       liter, meter, mile, minute, money, month, mpg, nanometer, number, ounce, paper, pint, pound, price, 
       quart, radian, remainder, rest, sand, time, watt, week, wool, yard, year]
@@ -3475,6 +3479,7 @@ members:
   - bagel
   - balloon
   - basketball
+  - bat#equipment
   - battery
   - bead
   - beanie
@@ -3715,7 +3720,8 @@ members:
   quantified_group_total_marker: [together]
   fronted_group_total_marker: [altogether, combined]
   quantity_anaphor: [amount, distance, number]
-  quantity_ask_verb: [enroll, enrolled, enrolling, enrolls, had, has, have, own, owns]
+  # Depicting or grasping objects reports an event count without a signed inventory change.
+  quantity_ask_verb: [draw, grab, enroll, enrolled, enrolling, enrolls, had, has, have, own, owns]
   quantity_container:
   - house
   portable_quantity_container:
@@ -3857,8 +3863,8 @@ members:
   temporal_start_preposition: [from, since]
   third_person_animate_possessive_determiner: [her, his]
   time_measure: [age]
-  time_unit: [day, hour, minute, month, second, week, year]
-  timeperiod: [afternoon, april, august, day, decade, december, evening, february, friday, january, july, june,
+  time_unit: [day, fortnight, hour, minute, month, second, week, year]
+  timeperiod: [afternoon, april, august, day, decade, december, evening, february, fortnight, friday, january, july, june,
     march, may, monday, month, morning, night, november, october, saturday, season, semester, september, 
       sunday, thursday, tuesday, vacation, wednesday, week, weekday, weekend, workweek, year]
   topical_quantity_host: [book, course, text, textbook, tutorial, video]
@@ -3881,7 +3887,7 @@ members:
   weighable_partitive_substance: [silk, yarn]
   bulk_weighable_substance: [applesauce, bacon, basil, batter, beef, beeswax, bread, buttercream, charcoal, 
       chicken#food, clay, coffee, custard, dough, flour, food, frosting, fudge, gluten, guacamole, gum, ice, 
-      jam, jelly, lettuce, meat, milk, oatmeal, oregano, paper, popcorn, pork, rice, salad, sand, sauce, snow, 
+      jam, jelly, lamb#food, lettuce, meat, milk, oatmeal, oregano, paper, popcorn, pork, rice, salad, sand, sauce, snow,
       soup, sugar, vanilla, wheat, wool]
   win_quantity_verb: [win, wins, won]
   winnable_quantity_object: [dollar, money]
@@ -3892,7 +3898,8 @@ members:
   shuckable_item: [corn, ear, oyster, peas]
   child: [daughter, son]
   contribute: [contribute, contributed, paid, pay, pays]
-  produce: [bake, baked, bakes, brew, build, builds, built, cook, cooks, create, created, creates, draw, made, 
+  produce: [bake, baked, bakes, brew, build, builds, built, cook, cooks, craft, create, created, creates,
+      knit, made,
       make, makes, paint, painted, paints, sew, sews, write, writes, wrote]
   means_noun: [boat, bus, car, taxi, train, transport, tricycle, van, vehicle, wagon, wheelchair]
   cause_noun: [accident, rain, wind, leak, heat, sunlight]
@@ -3911,7 +3918,7 @@ members:
   temporal_at_point_object: [night]
   consumable_quantity_object: [battery, pill]
   litter: [bottle, can]
-  attach: [add, added, adds, put, puts]
+  attach: [add, added, adds, attach, pin, put, puts, stick]
   multiplier_marker: [times]
   measure_anaphor: [ones]
   instrument_compatible_verb: [cut, cuts, use, used, uses, write, writes, wrote]

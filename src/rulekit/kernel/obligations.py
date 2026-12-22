@@ -584,6 +584,19 @@ def _quantity_licenses_noun(reading: Reading, unit: Unit, reg: Registry) -> bool
     if (reg.word_in_category(previous.features.get("fold", ""), "group_total_quantifier")
             and reg.plural_to_singular.get(fold, fold) != fold):
         return True
+    # A parallel count standard can itself be a plural/verb homograph.
+    # Require both nominal heads, the stated delta and a phrase boundary.
+    # A standard with its own subject retains its finite predicate.
+    if (index >= 4 and reg.word_in_category(previous.features.get("fold", ""), "relational_marker")
+            and reg.plural_to_singular.get(fold, fold) != fold):
+        amount, direction, head = reading.units[index - 4:index - 1]
+        return (
+            amount.sense() == "value" and amount.features.get("value_kind") == "count"
+            and reg.word_in_category(direction.features.get("fold", ""), "count_quantity_delta")
+            and "noun" in head.senses()
+            and (index + 1 == len(reading.units)
+                 or reading.units[index + 1].sense() in {"punct", "conjunction"})
+        )
     if reg.word_in_category(previous.features.get("fold", ""), "quantity_delta"):
         if index < 2:
             return False
@@ -1279,13 +1292,15 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
         boundary = next((u.span[1] for i, u in enumerate(reading.units)
                          if _temporal_participle_with_object(reading, i, reg)), -1)
         for unit, choices in zip(ambiguous, options):
-            # A tied predicate must not erase a noun already selected by
-            # its own adjacent cardinal. Never decide an open noun/verb tie.
+            # An unrelated tie cannot erase a noun selected by its own
+            # cardinal or governing adposition. Never decide an open tie.
             index = reading.units.index(unit)
-            counted_head = (choices == ["noun"] and index > 0
-                            and reading.units[index - 1].sense() == "value"
-                            and reading.units[index - 1].features.get("value_kind") == "count")
-            if len(choices) == 1 and (unit.span[1] <= boundary or counted_head):
+            nominal_head = choices == ["noun"] and (
+                (index > 0 and reading.units[index - 1].sense() == "value"
+                 and reading.units[index - 1].features.get("value_kind") == "count")
+                or _adposition_licenses_noun(reading, unit, reg)
+            )
+            if len(choices) == 1 and (unit.span[1] <= boundary or nominal_head):
                 reading.record("assign-sense", unit, selected_features(unit, choices[0]),
                                "local grammar uniquely licenses this sense")
             else:

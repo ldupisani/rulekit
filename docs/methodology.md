@@ -445,6 +445,23 @@ not only that hand-written test sentences parse:
   reader, and catch unintended ambiguity, agreement conflicts, or category reach
   early.
 
+### Lexical admission
+
+Check each surface against the compiled dictionary and plural map first.
+An inherited plural can already be active. Give each lemma one owner and
+review the categories reached through its inflections, including inherited
+polarity, agreement, attributes and personal reference eligibility. Retain
+ambiguous readings until the premise selects one. Test the direct count,
+an unsupported projection, and a competing participant or time.
+
+When withholding a surface, record its specific risk in the core quarantine.
+Before release, check the approved inventories, generated examples, saved
+reviews and the full synthetic suite. Compare complete DEV snapshots from
+the original and candidate registries, including independent corpora for
+shared vocabulary. Use holdout deltas only for validation. The
+[lexical admission controls](../tests/test_lexical_admission.py) cover
+the compiler boundary and examples of these distinctions.
+
 ### Auditing open spans
 
 Separate the ability to read a free span, the ability to sample it, and

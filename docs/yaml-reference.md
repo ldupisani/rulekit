@@ -156,8 +156,11 @@ must appear in `senses`), optional `countability` (`count` or `mass`), optional
 `number`, and `notes`. Plural inheritance respects `countability`: a
 `mass`-only sub-sense does not propagate onto distinct plural surfaces.
 
-Check quarantine before adding migrated vocabulary. A word's presence in a
-category does not replace its lexical sense declaration.
+Check quarantine before adding vocabulary. Compilation rejects a withheld
+surface both as a dictionary entry and as a declared plural, even across
+packs. Keep `words: {}` when there are no pending exclusions. A quarantine
+tag records a hypothesis. Review the sense, category reach and local evidence
+before granting a role. See “Lexical admission” in the [methodology](methodology.md).
 
 ## Categories and relationships
 

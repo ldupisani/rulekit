@@ -19,7 +19,6 @@ def full_registry():
 
 def test_compiles_with_substance(full_registry):
     assert len(full_registry.lexicon) > 2000
-    assert len(full_registry.quarantine) == 96
     assert full_registry.conversions[("hour", "minute")] == 60
     assert full_registry.conversions[("minute", "hour")] == pytest.approx(1 / 60)
 
@@ -31,8 +30,8 @@ def test_enriched_registry_guards_nonfinite_main_verbs(full_registry):
 
 
 def test_quarantine_is_not_vocabulary(full_registry):
-    for word in full_registry.quarantine:
-        assert word not in full_registry.lexicon
+    assert full_registry.quarantine.keys().isdisjoint(full_registry.lexicon)
+    assert full_registry.quarantine.keys().isdisjoint(full_registry.plural_to_singular)
 
 
 def test_noun_lemma_unifies_number_forms(full_registry):

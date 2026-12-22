@@ -98,6 +98,7 @@ operators:
 currencies:
   $: dollar
   £: pound sterling
+  €: euro
 
 percents:
   percent: 0.01

@@ -176,9 +176,9 @@ members:
   - it
   - them
   coin: [dime, nickel, penny, quarter]
-  discount: [coupon, discount, tip]
-  cashtoken: [bill, coin]
-  charge: [bill, cost, expense, fee, price]
+  discount: [coupon, discount, tip, voucher]
+  cashtoken: [banknote, bill, coin, note#banknote]
+  charge: [bill, cost, expense, fare, fee, price]
   tender_verb: [gave, give, gives, paid, pay, pays]
   account_product_attribute:
   - handmade

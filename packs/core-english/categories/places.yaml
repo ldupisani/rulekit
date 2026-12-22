@@ -73,8 +73,8 @@ members:
   offset_position: [above, below, inside, outside, beyond]
   activity_site: [arena, auditorium, beach, camp, field, gallery, garden, gym, hall, park, patio,
     market, playground, schoolyard, shop, stadium, station, store, studio, workplace, zoo]
-  building: [apartment, building, castle, church, factory, garage, home, hotel, house, library, museum, school,
-    theater, tower, treehouse, warehouse]
+  building: [apartment, building, castle, church, condo, factory, garage, home, hotel, house, library,
+      mansion, museum, school, skyscraper, theater, tower, treehouse, warehouse]
   room_location: [bedroom, classroom, room]
 context_synonyms:
   contains:

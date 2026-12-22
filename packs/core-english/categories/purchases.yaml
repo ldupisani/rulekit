@@ -195,7 +195,8 @@ members:
   - work
   - worked
   - works
-  clothing: [beanie, boot, cap, clothes, coat, costume, dress, jacket, jeans, leggings, mitten, outfit, pants, 
+  clothing: [beanie, blouse, boot, cap, clothes, coat, costume, dress, garment, jacket, jeans, leggings,
+      mitten, outfit, pants,
       scarf, shirt, shorts, skirt, sunglass, sweater, t-shirt, tie]
   residential_return_verb:
   - bring

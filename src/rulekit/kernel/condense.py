@@ -827,9 +827,15 @@ def _count_pass(reading: Reading, reg: Registry) -> bool:
                     },
                 )
             else:
+                changes = {"value": a.features["value"], "value_kind": "count"}
+                # A shared singular/plural spelling gets its number from
+                # the local cardinal. Never repair an overt inflection here.
+                head = b.features.get("lemma")
+                if head and reg.plural_to_singular.get(head) == head:
+                    changes["number"] = "singular" if changes["value"] == 1 else "plural"
                 _merge(reading, i, b, "merge-count",
                        f"count {a.surface!r} quantifies {b.surface!r} — one concept",
-                       {"value": a.features["value"], "value_kind": "count"})
+                       changes)
             return True
     return False
 

@@ -1023,6 +1023,13 @@ def _superordinate_total(
         return None
     if len(held_measures) < 2:
         return None
+    # A class named in the question cannot choose a noun's meaning in
+    # the premise. Every surviving reading of each count must belong.
+    for q in quantities:
+        senses = ((q.measure_sub_sense,) if q.measure_sub_sense
+                  else reg.word_sub_senses.get(q.measure, ()))
+        if any(not reg.word_in_category(q.measure, measure, sub_sense=s) for s in senses):
+            return None
     if coordinated_superordinate and not closed_superordinate:
         emission_sites = {
             (q.provenance.sentence, q.provenance.source) for q in quantities

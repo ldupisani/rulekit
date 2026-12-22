@@ -2169,7 +2169,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
     for pack in packs:
         for doc in pack.quarantine:
             for word, q in doc.words.items():
-                if word in lexicon:
+                if word in lexicon or word in plural_to_singular:
                     raise CompileError(
                         f"quarantined word {word!r} is also in the lexicon — "
                         "re-admission must remove it from quarantine"

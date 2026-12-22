@@ -226,6 +226,7 @@ members:
   - arranged
   - arrived
   - assembled
+  - attached
   - ate
   - attended
   - baked
@@ -233,6 +234,7 @@ members:
   - biked
   - booked
   - bought
+  - brewed
   - broke
   - brought
   - built
@@ -248,7 +250,10 @@ members:
   - consumed
   - contained
   - continued
+  - contributed
+  - cooked
   - covered
+  - crafted
   - created
   - decided
   - deleted
@@ -259,9 +264,11 @@ members:
   - discarded
   - discovered
   - divided
+  - donated
   - doubled
   - downloaded
   - drank
+  - drew
   - dropped
   - drove
   - earned
@@ -278,9 +285,11 @@ members:
   - gathered
   - gave
   - got
+  - grabbed
   - had
   - halved
   - held
+  - hiked
   - identified
   - inspected
   - invited
@@ -289,6 +298,7 @@ members:
   - kept
   - killed
   - knew
+  - knitted
   - knocked
   - leaked
   - learned
@@ -312,6 +322,7 @@ members:
   - paid
   - painted
   - picked
+  - pinned
   - placed
   - planted
   - played
@@ -334,10 +345,13 @@ members:
   - required
   - resumed
   - rode
+  - rowed
+  - sailed
   - saved
   - saw
   - scaled
   - scored
+  - sewed
   - shared
   - shelved
   - shoveled
@@ -349,8 +363,10 @@ members:
   - sorted
   - spent
   - spilled
+  - sprinted
   - started
   - stole
+  - stuck
   - swam
   - taught
   - threw

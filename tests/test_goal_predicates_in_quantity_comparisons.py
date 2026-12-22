@@ -97,6 +97,9 @@ def test_compatible_conjunct_still_generates_and_round_trips(curated) -> None:
         curated,
         rule_id=CONJUNCT_RULE,
         seed=65,
+        # The exact wording below exercises the comparison without a
+        # prepositional adjunct. Vocabulary changes can shift seed choices.
+        structural_target="optional:3:omitted",
         locked_bindings={
             "who": "the teacher",
             "verb": "has",

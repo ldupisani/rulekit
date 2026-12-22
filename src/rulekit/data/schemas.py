@@ -2539,9 +2539,7 @@ class QuarantineEntry(StrictModel):
 
 
 class QuarantineDoc(StrictModel):
-    """Words deliberately withheld from the lexicon (difg's poison list).
-    Loaded as documentation + lint data, never as vocabulary — re-admission
-    is a deliberate, firewalled act."""
+    """Withheld surfaces checked against explicit entries and declared plurals."""
 
     format: Literal["rulekit/quarantine@1"] = Field(description="Document format discriminator for pack quarantine files.")
     words: dict[str, QuarantineEntry] = Field(description="Withheld words mapped to their quarantine tags and rationale.")

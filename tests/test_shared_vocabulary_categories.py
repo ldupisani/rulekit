@@ -327,11 +327,13 @@ def test_shared_vocabulary_migration_preserves_quarantine_and_one_owner(registry
     from ruamel.yaml import YAML
     root = Path(__file__).resolve().parents[1]
     quarantine = YAML(typ='safe').load((root/'packs/core-english/quarantine.yaml').read_text())['words']
-    assert 'teammates' in quarantine
+    assert 'teammates' not in quarantine
     assert 'teammates' not in registry.lexicon
-    assert 'teammates' not in registry.plural_to_singular
+    assert registry.plural_to_singular['teammates'] == 'teammate'
+    assert registry.word_in_category('teammates', 'person')
     assert set(registry.quarantine) == set(quarantine)
     assert not set(quarantine).intersection(registry.lexicon)
+    assert not set(quarantine).intersection(registry.plural_to_singular)
 
 
 def test_a_homographic_verb_keeps_its_own_agreement_after_noun_selection(registry):

@@ -38,6 +38,12 @@ conversions:
 - from: week
   to: day
   factor: 7
+- from: fortnight
+  to: week
+  factor: 2
+- from: fortnight
+  to: day
+  factor: 14
 # Conventional whole-period arithmetic used by elementary word problems.
 # Calendar dates remain a separate domain; this pair says how a stated yearly
 # cadence is projected when no dates or partial weeks are supplied.

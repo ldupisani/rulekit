@@ -96,7 +96,7 @@ members:
   journey_goal_verb: [get]
   journey_mode_list_preposition: [with]
   journey_start_verb: [go, goes, going, went]
-  journey_vehicle: [bicycle, bike, boat, bus, jeep, minibus, minivan, scooter, sedan, subway, suv,
+  journey_vehicle: [bicycle, bike, boat, bus, jeep, minibus, minivan, motorcycle, scooter, sedan, subway, suv,
       taxi, tractor, trailer, train, tricycle, van, wagon, wheelchair]
   journey_vehicle_verb: [ride, rides]
   locative_goal_preposition: [to]
@@ -106,16 +106,17 @@ members:
   return_direction_adverb: [back and forth]
   weekly_leisure_period: [weekend]
   working_day_unit: [workday]
-  journey: [flight, journey, trip]
-  motion: [bike, biked, bikes, drive, drives, drove, flew, fly, go, goes, gone, jog, jogged, jogs,
-      ran, ride, rides, rode, run, runs, swam, swim, swims, travel, traveled, traveling, travels,
+  journey: [commute, flight, hike, journey, trip]
+  motion: [bike, biked, bikes, drive, drives, drove, flew, fly, go, goes, gone, hike, jog, jogged, jogs,
+      ran, ride, rides, rode, row, run, runs, sail, sprint, swam, swim, swims, travel, traveled, traveling, travels,
       walk, walked, walks, went]
   vehicle: [airplane, bicycle, bike, boat, bus, caboose, car, convertible, coupe, helicopter, jeep,
-      jet, minibus, minivan, rocket, scooter, sedan, skateboard, subway, suv, taxi, tractor, trailer,
+      jet, minibus, minivan, motorcycle, rocket, scooter, sedan, skateboard, subway, suv, taxi, tractor, trailer,
     train, tricycle, truck, van, vehicle, wagon, wheelchair]
   two_wheeled_vehicle:
   - bicycle
   - bike
+  - motorcycle
   - scooter
   four_wheeled_vehicle: [bus, car, jeep, minivan, sedan, suv, taxi, truck, van, wagon]
   transport_operation:

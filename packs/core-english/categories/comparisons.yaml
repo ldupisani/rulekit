@@ -17,7 +17,7 @@ categories:
 members:
   lower: [cheaper, fewer, less, lighter, lower, poorer, shorter, smaller, younger]
   change_direction: [decrease, increase]
-  higher: [bigger, heavier, higher, larger, longer, more, older, richer, taller]
+  higher: [bigger, costlier, heavier, higher, larger, longer, more, older, richer, taller]
   adnominal_quantity_word:
   - many
   - much

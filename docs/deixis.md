@@ -55,7 +55,14 @@ activity, and a combined balance requires support for every included amount.
 Mixed denominations stay ambiguous. Naming a unit in the question supplies
 no exchange rate.
 
-See the [monetary scope tests](../tests/test_monetary_disambiguation.py).
+The same distinction applies to “bucks”. A count can be repeated without
+settling its meaning. Only financial evidence in the relevant balance
+can support the monetary reading. A count of banknotes supplies no face
+value. Euros and the € symbol share a denomination, with no implied
+conversion to dollars.
+
+See the [monetary scope tests](../tests/test_monetary_disambiguation.py)
+and [lexical admission controls](../tests/test_lexical_admission.py).
 
 ### Purchases inferred from cash balances
 
@@ -114,6 +121,16 @@ readings, the choice selects the evidence or the number of distinct units
 before the consumer reports a result. The same roster controls totals and
 averages. General evidence appears on the discourse axis. Dedicated purchase
 and recurrence selections keep their own time and place projections.
+
+### Planned changes to a balance
+
+“Mira has 7 blouses. Mira will donate 3 blouses.” supports a projected
+balance of 4 when asked how many she **will** have left. The future
+donation cannot establish a completed donation or reduce her current
+balance. The single-entity reader checks the auxiliary of the question
+against the perspective of the quantity's own clause. “Can donate” and
+“might donate” leave the outcome open even when the question asks about
+the future.
 
 ### Repeated expenditure
 

@@ -420,6 +420,9 @@ entries:
     - noun
     plural: athletes
   atop: {senses: [preposition]}
+  attach: {senses: [verb], verb: {lemma: attach, number: plural}}
+  attached: {senses: [verb], verb: {lemma: attach}}
+  attaches: {senses: [verb], verb: {lemma: attach, number: singular}}
   attempted:
     senses:
     - verb
@@ -585,6 +588,7 @@ entries:
     - noun
     plural: bank accounts
     lexical_phrase: true
+  banknote: {senses: [noun], plural: banknotes}
   bar:
     senses:
     - noun
@@ -621,6 +625,12 @@ entries:
   bass:
     senses:
     - noun
+  bat:
+    senses: [noun]
+    plural: bats
+    sub_senses:
+      animal: {base_sense: noun, countability: count}
+      equipment: {base_sense: noun, countability: count}
   batch: {senses: [noun], plural: batches}
   bathroom:
     senses:
@@ -816,6 +826,7 @@ entries:
   bloom:
     senses:
     - verb
+  blouse: {senses: [noun], plural: blouses}
   blowfish: {senses: [noun], plural: blowfish}
   blue: {senses: [adjective]}
   blue-gill:
@@ -961,9 +972,9 @@ entries:
   breeding:
     senses:
     - adjective
-  brew:
-    senses:
-    - verb
+  brew: {senses: [verb], verb: {lemma: brew, number: plural}}
+  brewed: {senses: [verb], verb: {lemma: brew}}
+  brews: {senses: [verb], verb: {lemma: brew, number: singular}}
   bright: {senses: [adjective]}
   brine: {senses: [noun]}
   bring: {senses: [verb], number: plural}
@@ -997,6 +1008,12 @@ entries:
   brushing:
     senses:
     - verb
+  buck:
+    senses: [noun]
+    plural: bucks
+    sub_senses:
+      animal: {base_sense: noun, countability: count}
+      currency: {base_sense: noun, countability: count}
   bucket: {senses: [noun], plural: buckets}
   budget:
     senses:
@@ -1681,12 +1698,14 @@ entries:
     verb:
       lemma: commit
   common: {senses: [adjective]}
+  commute: {senses: [noun], plural: commutes}
   commuting:
     senses:
     - noun
   compacted:
     senses:
     - verb
+  companion: {senses: [noun], plural: companions}
   company: {senses: [noun], plural: companies}
   compare:
     senses:
@@ -1793,6 +1812,7 @@ entries:
   conditioner:
     senses:
     - noun
+  condo: {senses: [noun], plural: condos}
   conduct: {senses: [verb], number: plural}
   conducted: {senses: [verb], verb: {lemma: conduct}}
   conducting: {senses: [verb], verb: {lemma: conduct}}
@@ -1872,9 +1892,8 @@ entries:
     senses:
     - verb
     number: plural
-  contributed:
-    senses:
-    - verb
+  contributed: {senses: [verb], verb: {lemma: contribute}}
+  contributes: {senses: [verb], verb: {lemma: contribute, number: singular}}
   contribution:
     senses:
     - noun
@@ -1917,6 +1936,7 @@ entries:
     verb:
       lemma: cook
       number: plural
+  cooked: {senses: [verb], verb: {lemma: cook}}
   cookfire:
     senses:
     - noun
@@ -1957,6 +1977,7 @@ entries:
   cosmetic: {senses: [adjective]}
   cost: {senses: [noun, verb], plural: costs}
   costing: {senses: [verb], verb: {lemma: cost}}
+  costlier: {senses: [comparative]}
   costly:
     senses:
     - adjective
@@ -2078,10 +2099,9 @@ entries:
       food:
         base_sense: noun
         notes: Crab as a culinary seafood.
-  craft:
-    senses:
-    - noun
-    plural: crafts
+  craft: {senses: [noun, verb], plural: crafts, verb: {lemma: craft, number: plural}}
+  crafted: {senses: [verb], verb: {lemma: craft}}
+  crafts: {senses: [noun, verb], verb: {lemma: craft, number: singular}}
   crate: {senses: [noun], plural: crates}
   crayon:
     senses:
@@ -2109,9 +2129,7 @@ entries:
     senses:
     - noun
     plural: crepes
-  crew:
-    senses:
-    - noun
+  crew: {senses: [noun], plural: crews}
   cricket:
     senses:
     - noun
@@ -2264,6 +2282,7 @@ entries:
     - verb
   deep: {senses: [adjective]}
   deep-sea: {senses: [adjective]}
+  deer: {senses: [noun], plural: deer}
   defect: {senses: [noun], plural: defects}
   defective: {senses: [adjective]}
   degree:
@@ -2555,6 +2574,9 @@ entries:
     senses:
     - noun
     plural: dolphins
+  donate: {senses: [verb], verb: {lemma: donate, number: plural}}
+  donated: {senses: [verb], verb: {lemma: donate}}
+  donates: {senses: [verb], verb: {lemma: donate, number: singular}}
   donating:
     senses:
     - noun
@@ -2562,6 +2584,7 @@ entries:
     senses:
     - noun
     plural: donations
+  donkey: {senses: [noun], plural: donkeys}
   donut:
     senses:
     - noun
@@ -2653,9 +2676,7 @@ entries:
     - verb
     verb:
       lemma: drink
-  draw:
-    senses:
-    - verb
+  draw: {senses: [verb], verb: {lemma: draw, number: plural}}
   drawer:
     senses:
     - noun
@@ -2664,6 +2685,7 @@ entries:
     senses:
     - noun
     plural: drawings
+  draws: {senses: [verb], verb: {lemma: draw, number: singular}}
   dream:
     senses:
     - noun
@@ -2672,6 +2694,7 @@ entries:
     senses:
     - noun
     plural: dresses
+  drew: {senses: [name, verb], verb: {lemma: draw}}
   drink: {"senses": ["noun", "verb"], "plural": "drinks", "verb": {"lemma": "drink", number: plural}}
   drinking:
     senses:
@@ -2961,6 +2984,7 @@ entries:
   ethanol:
     senses:
     - noun
+  euro: {senses: [noun], plural: euros}
   evaluating:
     senses:
     - verb
@@ -3152,6 +3176,7 @@ entries:
     senses:
     - adjective
   far: {senses: [adverb]}
+  fare: {senses: [noun], plural: fares}
   farm: {senses: [noun], plural: farms}
   farmer:
     senses:
@@ -3334,6 +3359,7 @@ entries:
     - verb
     verb:
       lemma: fly
+  flies: {senses: [noun, verb], verb: {lemma: fly, number: singular}}
   flight:
     senses:
     - noun
@@ -3365,12 +3391,7 @@ entries:
   flutter:
     senses:
     - verb
-  fly:
-    senses:
-    - verb
-    verb:
-      lemma: fly
-      number: plural
+  fly: {senses: [noun, verb], plural: flies, verb: {lemma: fly, number: plural}}
   foam:
     senses:
     - noun
@@ -3422,6 +3443,7 @@ entries:
   forth:
     senses:
     - adverb
+  fortnight: {senses: [noun], plural: fortnights}
   forty:
     senses:
     - value
@@ -3459,9 +3481,7 @@ entries:
   fourth:
     senses:
     - adjective
-  fox:
-    senses:
-    - noun
+  fox: {senses: [noun], plural: foxes}
   fraction: {senses: [noun], plural: fractions}
   frame:
     senses:
@@ -3503,6 +3523,7 @@ entries:
     - noun
   frozen yoghurt: {"senses": ["noun"], "lexical_phrase": true}
   frozen yogurt: {"senses": ["noun"], "lexical_phrase": true}
+  fruit: {senses: [noun], plural: fruits}
   fry:
     senses:
     - verb
@@ -3572,6 +3593,7 @@ entries:
   garden: {senses: [noun], plural: gardens}
   gardener: {senses: [noun], plural: gardeners}
   gardening: {senses: [noun]}
+  garment: {senses: [noun], plural: garments}
   gas:
     senses:
     - noun
@@ -3581,11 +3603,9 @@ entries:
     - noun
     lexical_phrase: true
   gate: {senses: [noun], plural: gates}
-  gathered:
-    senses:
-    - verb
-    verb:
-      lemma: gather
+  gather: {senses: [verb], verb: {lemma: gather, number: plural}}
+  gathered: {senses: [verb], verb: {lemma: gather}}
+  gathers: {senses: [verb], verb: {lemma: gather, number: singular}}
   gave: {senses: [verb], verb: {lemma: give}}
   gecko:
     senses:
@@ -3694,10 +3714,15 @@ entries:
     - adjective
   goodie: {senses: [noun], plural: goodies}
   goods: {senses: [noun], number: plural}
+  goose: {senses: [noun], plural: geese}
+  gorilla: {senses: [noun], plural: gorillas}
   got: {senses: [verb], verb: {lemma: get}}
   government:
     senses:
     - noun
+  grab: {senses: [verb], verb: {lemma: grab, number: plural}}
+  grabbed: {senses: [verb], verb: {lemma: grab}}
+  grabs: {senses: [verb], verb: {lemma: grab, number: singular}}
   grade: {"senses": ["noun"], "plural": "grades"}
   grader:
     senses:
@@ -3983,6 +4008,9 @@ entries:
   highway:
     senses:
     - noun
+  hike: {senses: [noun, verb], plural: hikes, verb: {lemma: hike, number: plural}}
+  hiked: {senses: [verb], verb: {lemma: hike}}
+  hikes: {senses: [noun, verb], verb: {lemma: hike, number: singular}}
   hill:
     senses:
     - noun
@@ -4529,6 +4557,9 @@ entries:
     senses:
     - noun
     plural: knives
+  knit: {senses: [verb], verb: {lemma: knit, past_participle: true}}
+  knits: {senses: [verb], verb: {lemma: knit, number: singular}}
+  knitted: {senses: [verb], verb: {lemma: knit}}
   knock:
     senses:
     - verb
@@ -4570,6 +4601,12 @@ entries:
     - noun
     - name
     plural: lakes
+  lamb:
+    senses: [noun]
+    plural: lambs
+    sub_senses:
+      animal: {base_sense: noun, countability: count}
+      food: {base_sense: noun, countability: mass}
   land:
     senses:
     - noun
@@ -4981,6 +5018,7 @@ entries:
   manages: {senses: [verb], verb: {lemma: manage, number: singular}}
   managing: {senses: [verb], verb: {lemma: manage}}
   mango: {senses: [noun], plural: [mangoes, mangos]}
+  mansion: {senses: [noun], plural: mansions}
   manufacturing:
     senses:
     - noun
@@ -5308,6 +5346,7 @@ entries:
     senses:
     - noun
     plural: mothers
+  motorcycle: {senses: [noun], plural: motorcycles}
   mountain:
     senses:
     - noun
@@ -5514,6 +5553,12 @@ entries:
     senses:
     - noun
   not: {senses: [negator]}
+  note:
+    senses: [noun]
+    plural: notes
+    sub_senses:
+      message: {base_sense: noun, countability: count}
+      banknote: {base_sense: noun, countability: count}
   notebook:
     senses:
     - noun
@@ -5772,6 +5817,7 @@ entries:
   owed: {senses: [verb], verb: {lemma: owe}}
   owes: {senses: [verb], verb: {lemma: owe, number: singular}}
   owing: {senses: [verb], verb: {lemma: owe}}
+  owl: {senses: [noun], plural: owls}
   own: {senses: [verb], number: plural, verb: {lemma: own}}
   owned:
     senses:
@@ -5885,6 +5931,7 @@ entries:
     - noun
     plural: panes
   panel: {"senses": ["noun"], "plural": "panels"}
+  pant: {senses: [verb], verb: {lemma: pant, number: plural}}
   pantry: {senses: [noun], plural: pantries}
   pants:
     senses:
@@ -6136,10 +6183,7 @@ entries:
     - noun
     number: plural
   pilot: {senses: [noun], plural: pilots}
-  pin:
-    senses:
-    - noun
-    plural: pins
+  pin: {senses: [noun, verb], plural: pins, verb: {lemma: pin, number: plural}}
   pineapple:
     senses:
     - noun
@@ -6151,6 +6195,8 @@ entries:
     senses:
     - noun
   pink: {senses: [adjective]}
+  pinned: {senses: [verb], verb: {lemma: pin}}
+  pins: {senses: [noun, verb], verb: {lemma: pin, number: singular}}
   pint:
     senses:
     - noun
@@ -7051,6 +7097,7 @@ entries:
     - verb
     verb:
       lemma: research
+  resident: {senses: [noun], plural: residents}
   resin:
     senses:
     - noun
@@ -7251,10 +7298,9 @@ entries:
     number: singular
     verb:
       lemma: route
-  row:
-    senses:
-    - noun
-    plural: rows
+  row: {senses: [noun, verb], plural: rows, verb: {lemma: row, number: plural}}
+  rowed: {senses: [verb], verb: {lemma: row}}
+  rows: {senses: [noun, verb], verb: {lemma: row, number: singular}}
   rubber:
     senses:
     - noun
@@ -7294,6 +7340,9 @@ entries:
     plural: sacks
   safely: {senses: [adverb]}
   said: {senses: [verb], verb: {lemma: say, past_participle: true}}
+  sail: {senses: [noun, verb], plural: sails, verb: {lemma: sail, number: plural}}
+  sailed: {senses: [verb], verb: {lemma: sail}}
+  sails: {senses: [noun, verb], verb: {lemma: sail, number: singular}}
   salad:
     senses:
     - noun
@@ -7575,6 +7624,7 @@ entries:
     senses:
     - verb
     verb: {lemma: sew, number: plural}
+  sewed: {senses: [verb], verb: {lemma: sew}}
   sewer:
     senses:
     - noun
@@ -7621,6 +7671,7 @@ entries:
     - noun
     plural: sharpeners
   she: {senses: [pronoun], number: singular, anaphoric_form: *feminine}
+  sheep: {senses: [noun], plural: sheep}
   sheet: {"senses": ["noun"], "plural": "sheets"}
   shelf:
     senses:
@@ -7856,6 +7907,7 @@ entries:
   skittles:
     senses:
     - noun
+  skyscraper: {senses: [noun], plural: skyscrapers}
   sleep:
     senses:
     - verb
@@ -8091,6 +8143,7 @@ entries:
     senses:
     - noun
     number: plural
+  spouse: {senses: [noun], plural: spouses}
   spray:
     senses:
     - noun
@@ -8113,6 +8166,9 @@ entries:
     senses:
     - adjective
     - noun
+  sprint: {senses: [noun, verb], plural: sprints, verb: {lemma: sprint, number: plural}}
+  sprinted: {senses: [verb], verb: {lemma: sprint}}
+  sprints: {senses: [noun, verb], verb: {lemma: sprint, number: singular}}
   square: {"senses": ["adjective", "noun"], "plural": "squares"}
   stable:
     senses:
@@ -8208,11 +8264,9 @@ entries:
     senses:
     - noun
     plural: steps
-  stick:
-    senses:
-    - noun
-    plural: sticks
+  stick: {senses: [noun, verb], plural: sticks, verb: {lemma: stick, number: plural}}
   sticker: {senses: [noun], plural: stickers}
+  sticks: {senses: [noun, verb], verb: {lemma: stick, number: singular}}
   still: {senses: [adverb]}
   stock: {senses: [noun], plural: stocks}
   stole: {senses: [verb], verb: {lemma: steal}}
@@ -8274,6 +8328,7 @@ entries:
     - noun
     plural: stripes
   struck: {senses: [verb], verb: {lemma: strike, past_participle: true}}
+  stuck: {senses: [verb], verb: {lemma: stick, past_participle: true}}
   student: {senses: [noun], plural: students}
   studied: {senses: [verb], verb: {lemma: study}}
   studies: {senses: [verb], number: singular, verb: {lemma: study}}
@@ -8540,9 +8595,7 @@ entries:
   teaches: {senses: [verb], number: singular, verb: {lemma: teach}}
   teaching: {senses: [verb], verb: {lemma: teach}}
   team: {senses: [noun], plural: teams}
-  teammate:
-    senses:
-    - noun
+  teammate: {senses: [noun], plural: teammates}
   teaspoon:
     senses:
     - noun
@@ -8583,6 +8636,12 @@ entries:
     - adjective
   tennis: {senses: [noun]}
   tennis ball: {senses: [noun], plural: tennis balls, lexical_phrase: true}
+  term:
+    senses: [noun]
+    plural: terms
+    sub_senses:
+      expression: {base_sense: noun, countability: count}
+      period: {base_sense: noun, countability: count}
   test:
     senses:
     - noun
@@ -8750,6 +8809,7 @@ entries:
     verb:
       lemma: tie
       number: singular
+  tiger: {senses: [noun], plural: tigers}
   tile:
     senses:
     - noun
@@ -9348,6 +9408,7 @@ entries:
     verb:
       lemma: volunteer
       number: singular
+  voucher: {senses: [noun], plural: vouchers}
   vs: {senses: [preposition]}
   wage: {senses: [noun], plural: wages}
   wagon:
@@ -9603,6 +9664,7 @@ entries:
       lemma: withdraw
   within: {senses: [preposition]}
   without: {senses: [preposition]}
+  wolf: {senses: [noun], plural: wolves}
   woman:
     senses:
     - noun
@@ -9709,6 +9771,7 @@ entries:
     senses:
     - adjective
   your: {senses: [pronoun]}
+  zebra: {senses: [noun], plural: zebras}
   zit:
     senses:
     - noun

@@ -20,6 +20,7 @@ def single_entity(ctx: ConsumerContext):
     from ..evaluate import evaluate
     from ..facts import FactStore
     from ..model import GroupTotal, Quantity, Relation
+    from ..temporal import FUTURE
     from ..measures import (
         _check_req_unit,
         _resolve_category_measure,
@@ -207,6 +208,18 @@ def single_entity(ctx: ConsumerContext):
     if singular is None:
         return Answer("decline", None,
                       f"measure {measure!r} is ambiguous across the facts")
+    # A planned change is available to an explicit projection. An ordinary
+    # recall or balance cannot silently treat it as an accomplished event.
+    aux = ctx.match.slots.get("aux") if ctx.match else None
+    if any(
+        q.provenance.modal and not q.provenance.assumption
+        and q.entity == entity and q.measure == singular
+        and (is_state_ask or q.verb == ask_verb)
+        and (q.provenance.temporal_perspective != FUTURE
+             or aux is None or not ctx.reg.unit_in_category(aux, "future_modal"))
+        for q in ctx.store.by_kind(Quantity)
+    ):
+        return Answer("decline", None, "a modal quantity requires a compatible projection")
     if measure_qualifier and any(
         q.entity == entity and q.measure_qualifier == singular
         and ctx.reg.partitive_applies_to(q.measure.split("[", 1)[0], singular)

@@ -112,10 +112,10 @@ def test_lexical_category_labels_cannot_bridge_separated_families():
         compile_registry([base])
 
 
-def test_core_classification_does_not_admit_quarantined_vocabulary():
+def test_lexical_class_label_preserves_taxonomic_boundaries():
     registry = load_project(Path("projects/curated")).registry
     assert registry.word_in_category("apple", "fruit")
     assert registry.category_terms_disjoint("flower", "apple")
     assert registry.category_terms_disjoint("animal", "rose")
-    assert "fruit" not in registry.lexicon
-    assert "fruits" not in registry.lexicon
+    assert registry.plural_to_singular["fruits"] == "fruit"
+    assert registry.category_terms_disjoint("fruits", "flower")

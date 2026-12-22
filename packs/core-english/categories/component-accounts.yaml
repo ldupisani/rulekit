@@ -80,7 +80,7 @@ members:
   - collect
   - collected
   - collects
-  - gathered
+  - gather
   - assemble
   - assembled
   - assembles
@@ -88,7 +88,7 @@ members:
   - collect
   - collects
   - collected
-  - gathered
+  - gather
   component_assembly_verb:
   - assemble
   - assembles

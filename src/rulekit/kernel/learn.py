@@ -1793,11 +1793,15 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
         # one bucket's count). saturate's distributive-container-total synth
         # reads this to stop conflating the two into a garbage group total
         # (metadata only; Provenance is not part of any Fact.key()).
+        # Only a modal governing this predicate can date its projection.
+        # A capacity or possibility supplies no future commitment.
+        modals = tuple(_clause_modals(reading, verb))
+        perspective_head = modals[0] if len(modals) == 1 else verb
         prov = replace(
             base_prov,
             distributive=_has_distributive_determiner(reading, subject),
-            temporal_perspective=normalize_perspective(verb.surface, reg),
-            modal=any(_clause_modals(reading, verb)),
+            temporal_perspective=normalize_perspective(perspective_head.surface, reg),
+            modal=bool(modals),
         )
         polarity = not _negated(reading, verb)
         negated_clause = _clause_negated(reading, verb, reg)

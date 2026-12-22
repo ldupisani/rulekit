@@ -13,7 +13,7 @@ categories:
     notes: Culinary vegetables; a counted category distinct from flowers and fruit.
 members:
   flower: [daffodil, daisy, lilac, lily, rose, sunflower, tulip]
-  fruit: [apple, apricot, avocado, banana, berry, blackberry, blueberry, grape, lemon, mango, olive, orange,
+  fruit: [apple, apricot, avocado, banana, berry, blackberry, blueberry, fruit, grape, lemon, mango, olive, orange,
       peach, pear, pineapple, plum, raspberry, strawberry, watermelon]
   vegetable:
   - carrot

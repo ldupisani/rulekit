@@ -166,7 +166,9 @@ members:
   - nerd
   - passenger
   - principal
+  - resident
   - sibling
+  - spouse
   - teammate
   - technician
   - traveler
@@ -241,6 +243,7 @@ members:
   - boxer
   - cardinal
   - collector
+  - companion
   - player
   - pupil
   - reader

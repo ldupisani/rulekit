@@ -58,6 +58,8 @@ def registries():
 
 # (registry, question, expected consumer, kind, value, reason prefix)
 GOLDEN = [
+    ("curated", "Mira will donate 3 books. How many books did Mira donate?",
+     "single-entity", "decline", None, "a modal quantity requires a compatible projection"),
     ("curated", "Mary was president at a studio in Chicago. Mary was not president. "
      "Is it true that Mary was president?",
      "logic-verdict", "decline", None, "conflicting role claims at the requested time"),
@@ -672,7 +674,7 @@ def test_the_guards_are_the_bulk_of_the_coverage():
 
 # --- the coverage of this file, measured and enforced ----------------------
 
-_GUARD_FLOOR = 162  # guards WITH a probe: raise as probes are added, never lower
+_GUARD_FLOOR = 163  # guards WITH a probe: raise as probes are added, never lower
 _GAP_CEILING = 0    # guards WITHOUT one: lower as probes are added, never raise
 
 # The denominator is 91, and it was 92 until the boundary bug above was fixed:

@@ -65,7 +65,7 @@ def test_subfamilies_inherit_membership_and_only_declared_separation(project):
     assert not registry.category_terms_disjoint("flower", "plant")
 
 
-def test_classification_does_not_grant_unrelated_roles_or_admit_quarantined_words(project):
+def test_classification_does_not_grant_unrelated_roles_or_exhaustive_inventory(project):
     registry = project.registry
     for word in ["daffodil", "lily", "sunflower"]:
         assert not registry.word_in_category(word, "edible_quantity_object")
@@ -73,8 +73,9 @@ def test_classification_does_not_grant_unrelated_roles_or_admit_quarantined_word
     for word in ["technician", "penguin", "ant"]:
         assert not registry.word_in_category(word, "animate")
     assert not registry.word_in_category("mango", "edible_quantity_object")
-    assert "fruit" not in registry.lexicon
-    assert "fruits" not in registry.lexicon
+    assert registry.word_in_category("fruits", "fruit")
+    assert "fruit" not in registry.superordinate_categories
+    assert "fruit" not in registry.coordinated_superordinate_categories
 
 
 def test_promoted_vocabulary_has_no_redundant_mined_owner():

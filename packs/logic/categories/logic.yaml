@@ -165,7 +165,7 @@ members:
     former_habit_auxiliary: [used]
     individual_frequency: [always, frequently, habitually, often, rarely, regularly]
     repeated_weekday: [mondays, tuesdays, wednesdays, thursdays, fridays, saturdays, sundays]
-    invariant_past_verb: [beat, cut, hit, put, read, split, spread]
+    invariant_past_verb: [beat, cut, hit, knit, put, read, split, spread]
     singular_clause_subject_pronoun: [he, it, she]
     conjunctive_marker: [and]
     disjunctive_marker: [or]

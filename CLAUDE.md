@@ -109,8 +109,8 @@ uv run rulekit --project projects/gsm8k serve                          # visual 
 - `packs/core-english/` — lexicon, obligations, numbers, base categories (hand-curated)
 - `packs/physics/` — reusable dimension-bound physical quantities and ask shapes
 - `packs/chemistry/` — reusable formula chemistry, atomic masses, and chemistry asks
-- `packs/core-english/quarantine.yaml` lists words difg
-  deliberately withheld (holdout poison) — CHECK IT before admitting new vocabulary
+- `packs/core-english/quarantine.yaml` records withheld surfaces, including
+  plurals — check it before admitting new vocabulary or inflections
 - `packs/arithmetic/` — pattern rules, ask shapes, synthesizers (the general solver families)
 - `projects/curated/` — the 71 shared cases plus 12 cross-pack questions. Run the complete
   suite here. GSM8K shares only the base suite. Curated explicitly enables reference, logic

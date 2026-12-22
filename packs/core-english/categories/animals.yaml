@@ -50,20 +50,21 @@ categories:
     notes: An anatomical part, independently classified from the animal or person that may bear it.
 members:
   habitat_descriptor: [woodland]
-  animal: [alligator, alpaca, animal, bear, bird, blue-gill, bunny, camel, cat, cattle, chicken#animal,
-      chihuahua, conch#animal, cow, crab#animal, dinosaur, doe, dog, dolphin, duck, elephant, fish#animal, fox, frog,
-      gecko, giraffe, goat, hamster, hare, hen, hog, horse, iguana, insect, jaguar, kangaroo, kitten,
-    koala, lion, lizard, monkey, mouse, oyster#animal, panda, penguin, pig, puppy, rabbit#animal, rat, rooster,
-      salmon#animal, shark, snail, snake, swordfish, tadpole, tick, turtle, worm, starfish, seastar, sea
-      star]
+  animal: [alligator, alpaca, animal, bat#animal, bear, bird, blue-gill, buck#animal, bunny, camel, cat,
+      cattle, chicken#animal, chihuahua, conch#animal, cow, crab#animal, deer, dinosaur, doe, dog,
+      dolphin, donkey, duck, elephant, fish#animal, fox, frog, gecko, giraffe, goat, goose, gorilla,
+      hamster, hare, hen, hog, horse, iguana, insect, jaguar, kangaroo, kitten, koala, lamb#animal,
+      lion, lizard, monkey, mouse, owl, oyster#animal, panda, penguin, pig, puppy, rabbit#animal, rat,
+      rooster, salmon#animal, shark, sheep, snail, snake, swordfish, tadpole, tick, tiger, turtle, wolf,
+      worm, starfish, seastar, sea star, zebra]
   pet: [bird, cat, dog, fish#animal, frog, goldfish, hamster, rabbit#animal, snail]
-  bird: [bluebird, chicken#animal, crow, duck, hen, jay, kingfisher, parrot, pelican, penguin, pigeon,
-      robin, rooster, seagull, sparrow]
-  insect: [ant, bee, beetle, butterfly, grasshopper]
+  bird: [bluebird, chicken#animal, crow, duck, goose, hen, jay, kingfisher, owl, parrot, pelican,
+      penguin, pigeon, robin, rooster, seagull, sparrow]
+  insect: [ant, bee, beetle, butterfly, fly, grasshopper]
   fish: [angelfish, blowfish, blue-gill, clownfish, goldfish, guppy, pufferfish, salmon#animal, shark, swordfish]
   aquarium_fish: [angelfish, clownfish, goldfish, guppy]
-  quadruped: [bear, camel, cat, cow, dog, elephant, fox, frog, goat, horse, koala, lion, pig, rabbit#animal,
-    turtle]
+  quadruped: [bear, camel, cat, cow, deer, dog, donkey, elephant, fox, frog, goat, horse, koala, lamb#animal,
+      lion, pig, rabbit#animal, sheep, tiger, turtle, wolf, zebra]
   legless_animal:
   - snail
   - snake
