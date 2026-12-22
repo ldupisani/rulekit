@@ -8,6 +8,8 @@ registry stays live (a broken registry never serves traces).
 
 from __future__ import annotations
 
+from datetime import date
+
 import secrets
 import traceback
 from pathlib import Path
@@ -109,6 +111,7 @@ class SyntaxBody(BaseModel):
 
 class TraceBody(BaseModel):
     text: str
+    reference_date: date | None = None
     premise_readings: dict[str, str] = Field(default_factory=dict)
     interpretation: str | None = None
     reference_year: int | None = Field(default=None, ge=1, le=9999)
@@ -817,6 +820,7 @@ def _field_json(result) -> dict[str, Any]:
     """Project retained reference evidence and its original source coordinates."""
     from .field import field_evidence
     evidence = field_evidence(result)
+    frame = result.document.calendar if result.document else None
     readings = result.premises + ([result.question] if result.question else [])
     quantities = [
         f for f in result.store.facts if type(f).__name__ == "Quantity"
@@ -897,6 +901,11 @@ def _field_json(result) -> dict[str, Any]:
         },
         "time": {
             "labels": time_labels,
+            **({"calendar": {
+                "weekday_index": frame.weekday, "sentences": list(frame.sentences),
+                "date": frame.reference_date.isoformat() if frame.reference_date else None,
+                "conflict": frame.conflict,
+            }} if frame and (frame.sentences or frame.reference_date) else {}),
             "periods": evidence["periods"],
             "events": ordered_events,
             "before": [
@@ -987,6 +996,7 @@ def trace_project(project: Project, body: TraceBody) -> dict[str, Any]:
                 registry,
                 interpretation=body.interpretation,
                 premise_readings=body.premise_readings,
+                reference_date=body.reference_date,
                 reference_year=body.reference_year,
             )
             ask = (

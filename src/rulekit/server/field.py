@@ -20,6 +20,10 @@ def field_evidence(result):
             "relation": relation, "object": obj, "event": event,
         })
 
+    def attach_time(row, temporal):
+        if temporal:
+            row["temporal"] = temporal.to_dict()
+
     predicates = predicate_ids(result.premises)
     seen_groups = set()
     for f in result.store.facts:
@@ -36,20 +40,24 @@ def field_evidence(result):
                               value=getattr(f, "value", None), anchor=group.anchor, site=group.site,
                               polarity=getattr(f, "polarity", True), quantifier=getattr(f, "quantifier", ""))
             if link := f.provenance.retention_scope:
-                groups[-1].update(value=None, outcome_event=link.event,
+                groups[-1].update(value=None, outcome_event=link.event, site_relation=group.site_relation,
                                   perspective=f.provenance.temporal_perspective)
                 add(groups, f, "participant-group", subject, link.activity, link.measure, link.event)
                 groups[-1].update(members=list(link.members), cardinality=len(link.members),
                                   distribution=mode, origin=link.origin, value=f.value,
                                   source_event=link.source_event, antecedent=link.antecedent, perspective=link.perspective,
-                                  site=link.site, anchor=link.anchor,
+                                  site=link.site, site_relation=link.site_relation, anchor=link.anchor,
                                   completeness=link.selected or "unresolved")
+                attach_time(groups[-1], link.temporal)
+                attach_time(groups[-2], group.temporal)
                 if link.site:
                     add(loci, f, "activity-site", subject, link.site_relation, link.site, link.event)
                     loci[-1].update(distribution=mode, participants=list(link.members), anchor=link.anchor,
                                     activity=link.activity, scope=mode)
                 add(periods, f, "group-scope", subject, link.activity, link.anchor, link.event)
+                attach_time(periods[-1], link.temporal)
                 periods[-1].update(perspective=link.perspective, participants=list(link.members),
+                                   source_time_relation=link.ordering,
                                    source_event=link.source_event, distribution=mode)
             if not reading:
                 if group.site:
@@ -59,6 +67,7 @@ def field_evidence(result):
                                     activity=group.activity or group.predicate, scope=mode)
                 if group.anchor or group.event:
                     add(periods, f, "group-scope", subject, group.activity, group.anchor, event)
+                    attach_time(periods[-1], group.temporal)
                     periods[-1].update(anchor=group.anchor, perspective=f.provenance.temporal_perspective,
                                        distribution=mode, participants=list(group.members))
         if isinstance(f, (Generic, UnresolvedClassClaim)) or (reading and hasattr(f, "cls")):
@@ -177,8 +186,9 @@ def field_evidence(result):
             add(loci, q, "spatial-location", q.entity, f"{q.verb} {event.site_preposition}",
                 site.head, row.event)
             loci[-1].update(reference=site.to_dict())
-        if event and event.period and q.time:
+        if q.provenance.temporal or (event and event.period and q.time):
             add(periods, q, "period", q.entity, q.verb, q.time, row.event)
+            attach_time(periods[-1], q.provenance.temporal)
         if event and event.recipient_count is not None and event.recipient:
             add(groups, q, "recipient", q.entity, q.verb, event.recipient.head, row.event)
             groups[-1].update(value=event.recipient_count, reference=event.recipient.to_dict())

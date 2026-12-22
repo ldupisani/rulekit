@@ -1,5 +1,21 @@
 format: rulekit/rules@1
 rules:
+- id: arithmetic/discourse-weekday
+  description: An explicit weekday fixes the calendar origin for this discourse.
+  phase: read
+  match:
+    sentence:
+    - {slot: day, cat: current_day_marker, at_start: true}
+    - {slot: verb, cat: singular_copula, generation_forms: [is]}
+    - {slot: weekday, cat: named_weekday, bare: true, uncounted: true, number: singular}
+    - {lit: '.', consume_skipped: true}
+  where:
+    - bound_requires_category: {bound: day, slot: verb, cat: present_copula}
+  satisfies: {verb: [subject, dobj]}
+  consumes: [day, verb, weekday]
+  emits:
+    - {fact: predication, subject: '{day}', verb: '{verb}', dobj: '{weekday}'}
+
 - id: arithmetic/work-location-context
   phase: read
   match:

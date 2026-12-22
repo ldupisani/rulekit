@@ -132,10 +132,49 @@ Tests: [item-reference contracts](../tests/test_item_references.py) and
 
 ## Temporal evidence
 
-Opaque calendar labels support equality selection, not arbitrary temporal
-ordering. Explicitly timed same-activity events may be summed in supported
-unscoped questions; mixed timed/untimed evidence and unrelated activities
-cannot silently become one history.
+An event owns its time. The [temporal scope](../src/rulekit/kernel/temporal_scope.py)
+retains the wording, reporting unit and offset, weekday, part of day and
+any relative anchor separately. The comparison runs from evidence to
+request. An occurrence yesterday morning satisfies a request for yesterday.
+A report for yesterday alone cannot establish a morning count. Recall of
+the duration of a reporting period requires the same period. A duration
+inside a larger period cannot supply its total.
+
+| Evidence and request | What follows |
+| --- | --- |
+| Last week and the previous week | Equal relative periods under the same origin |
+| Yesterday morning and yesterday afternoon | Ordered, disjoint parts of one day |
+| On Monday and on Friday | Different weekdays, unknown order without a shared week |
+| Last hour and today | Possible overlap, including across midnight |
+| Yesterday and last week | Containment if today is Monday, disjoint if today is Tuesday, unresolved without an anchor |
+
+Only established disjointness or strict order excludes a temporal rival.
+Possible overlap and missing evidence leave the selection open. A result
+proved earlier than its source invalidates the collection inference.
+Unranked day parts remain unordered. A weekday alone cannot identify a week.
+
+The calendar is local to a reading. A complete assertion such as “Today is
+Monday.” supplies the weekday. The pack indexes Monday as zero. A caller
+can supply a date with `solve(..., reference_date=...)` using a Python
+`date`, or pass the ISO date in `reference_date` to the trace API through
+the Designer's **Story date** field. Week boundaries use Monday. Month and
+year boundaries require the corresponding calendar evidence. An empty field
+leaves the date unknown. The host clock supplies no story evidence. Conflicts
+block calendar-dependent conclusions.
+
+“The following morning” can use the dated activity in its own clause.
+“Earlier that day” in a subsequent retention statement needs a unique
+compatible episode. The roster, actions, goods and perspective must agree.
+A tie or a missing day blocks the binding. The deictic field exposes the
+antecedent occurrence, derived offset and relation between the source and
+result. See the [temporal contrasts](../tests/test_temporal_scope_relations.py).
+
+Opaque calendar labels support equality selection. Independently counted
+events of the same activity can contribute to a supported total. When two
+reports give different time windows, check for overlap again after filtering
+to the requested period. A Friday count may already be included in the
+weekly count. An unresolved overlap blocks automatic addition. Mixed dated
+and undated evidence and unrelated activities stay separate.
 
 `Provenance.temporal_perspective` retains supported finite-surface distinctions
 that a verb lemma cannot express. Pack-declared relative markers can emit
@@ -553,8 +592,55 @@ field gives each predicate its own event coordinate, participants,
 object, perspective, location and time anchor. The outcome links back
 to the source event. A reference to a retained portion in a later clause
 needs a unique prior outcome with the same roster, goods and actions.
-An explicit place or day remains local to its clause. The current
-unrestricted comparison cannot move a quantity across a restricted event.
+An explicit place or day remains local to its clause. In “Mira and Leo
+collected shells together in Rome yesterday and took home 20 shells total
+in Paris today”, the answer to “Where did they collect shells?” is Rome.
+“When did they take home shells?” asks about today. Only the second event
+states a count. The two locations are never members of the roster.
+
+#### Selecting a collection
+
+The [collection grammar](../packs/arithmetic/rules/collection-retention.yaml)
+binds a location with its preposition and a temporal restriction independently
+on each predicate. “Last week on Friday” retains both the week and the
+weekday. “Yesterday morning” retains both coordinates. “Last week” retains its
+modifier. Time is relative to the discourse. A day and an undated morning
+can overlap. A missing coordinate cannot satisfy an explicit restriction or
+exclude a possible rival.
+
+Match the requested activity, roster, goods and perspective. Apply place and
+time constraints to that activity. Distinct occurrences remain distinct even
+if their counts agree. An unmarked question may use the sole compatible
+occurrence. A restricted comparison before the standard, such as “Mira
+collected 4 more shells in Rome than Leo”, needs the same collection for
+both operands. A trailing restriction on the standard alone cannot license
+that inference. An unmarked comparison requires a unique local collection.
+
+With competing events, resolve these choices separately.
+
+- **Day.** An undated part of day can prompt for a day on that premise.
+  Only chronologically compatible choices are offered. Choosing another
+  day excludes the listed days without asserting a date. Leaving the
+  choice unresolved supplies no evidence.
+- **Report identity.** Two overlapping take-home reports may describe
+  separate occurrences. A compatible equal report may instead repeat the
+  same count. Confirming a repetition yields one count with both reports
+  cited. Confirming separate occurrences leaves the counting basis open.
+- **Question.** Pass a returned event option ID as `interpretation`. The ID
+  is tied to the question and the evidence. Selecting a day does not
+  supply a completeness statement. For two disjoint dated take-home
+  counts or two counts confirmed separate, the user may choose the sum
+  of reported counts. This counts a repeated item on both occasions.
+  It never establishes the size of the union.
+- **Reference.** “They took home every shell they collected in Rome” can
+  identify the source by location. With two possible antecedents, “they”
+  can identify the group while leaving the occurrence open. The Designer
+  exposes an event choice for that clause in `premise_readings`. Its key
+  includes the referring occurrence and the alternatives. Editing the
+  alternatives invalidates a saved choice.
+- **Extent.** Establish which items survived on the selected occasion.
+  Confirmation is local to that outcome. A reference choice never supplies
+  an extent, and an extent on another occasion cannot supply this one.
 
 The group acted together. Whether they retained exactly what they collected
 is a separate premise choice. In ordinary reading a request for the original

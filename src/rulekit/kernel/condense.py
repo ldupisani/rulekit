@@ -530,6 +530,16 @@ def _nominal_pass(reading: Reading, reg: Registry) -> bool:
                     {"senses": ["verb"], "sense": "verb", "lemma": lemma, "ambiguous": False},
                     "the auxiliary, declared actor frame and following adjunct identify a predicate")
                 return True
+        # A separated goal belongs to a declared phrasal verb. Keep the
+        # intervening plural direct object available to the ordinary grammar.
+        if (i and a.sense() == b.sense() == "noun" and a.features.get("number") == "plural"
+                and reg.unit_in_category(b, "retention_goal")):
+            head = i - 2 if units[i - 1].sense() == "article" else i - 1
+            if (head >= 0 and units[head].sense() == "verb"
+                    and reg.unit_in_category(units[head], "retention_head")
+                    and reg.word_in_category(units[head].features["fold"] + " " + b.features["fold"],
+                                             "joint_result_action")):
+                continue
         # A coordinated subject + finite division predicate + counted
         # complement + equal-allocation adjunct supplies a complete verb frame.
         if (i >= 3 and i + 2 < len(units) and a.sense() == "noun"

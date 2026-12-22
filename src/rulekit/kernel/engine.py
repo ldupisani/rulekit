@@ -8,6 +8,8 @@ why-not + what IS known).
 
 from __future__ import annotations
 
+from datetime import date
+
 import re
 from dataclasses import dataclass, field, replace
 
@@ -870,7 +872,7 @@ def solve(
     tracing: bool = True,
     interpretation: str | None = None,
     reference_year: int | None = None,
-    *, premise_readings: dict[str, str] | None = None,
+    *, premise_readings: dict[str, str] | None = None, reference_date: date | None = None,
 ) -> Result:
     """Read `text` and answer it.
 
@@ -881,6 +883,10 @@ def solve(
     It also skips the deictic journal, for the same reason and with the same effect:
     `deixis.resolve` takes the silent path when handed None, so bench pays nothing.
     """
+    if reference_date is not None:
+        if reference_year not in (None, reference_date.year):
+            raise ValueError("the reference year conflicts with the story date")
+        reference_year = reference_date.year
     # the reader stage: LaTeX math spans transcribed to plain text BEFORE any
     # splitting/tokenization; non-LaTeX text passes through as the same object
     # (mathtext.py — whole-span conservatism, unrecognized spans stay verbatim)
@@ -905,7 +911,8 @@ def solve(
         for i, (sentence, assumption) in enumerate(expanded_premises)
     ]
     journal = deixis.Journal() if tracing else None
-    doc = run_document(premises, reg, journal=journal, premise_readings=premise_readings)
+    doc = run_document(premises, reg, journal=journal, premise_readings=premise_readings,
+                       reference_date=reference_date)
 
     if question_text is None:
         result = Result(
@@ -918,6 +925,7 @@ def solve(
     question = analyze(
         question_text, reg, sentence_index=len(expanded_premise_texts), tracing=tracing
     )
+    question.calendar = doc.calendar
     from .patterns import match_ask as _match_ask, resolution_templates
 
     # A captured impersonal pronoun has no discourse candidates. Reserve

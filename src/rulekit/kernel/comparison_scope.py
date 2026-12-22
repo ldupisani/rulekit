@@ -28,6 +28,11 @@ def _object(reading, index):
 def _adjunct(prep, obj, verb, reg):
     """Only declared roles can license a projection. Keep unknown sites closed."""
     marker, key = _lemma(prep), _lemma(obj)
+    if (reg.word_in_category(verb, "joint_collection_action")
+            and reg.word_in_category(marker, "temporal_on_point_preposition")):
+        from .temporal_scope import temporal_phrase
+        if temporal := temporal_phrase((prep, obj), reg):
+            return ComparisonScope(time=temporal.label, temporal=temporal)
     if (reg.word_in_category(verb, "possession_state")
             and reg.word_in_category(marker, "spatial_location_preposition")
             and reg.word_in_category(marker, "quantity_location_preposition")
@@ -63,7 +68,8 @@ def _merge(left, right):
         return left or right
     if left.unresolved or right.unresolved or bool(left.site) == bool(right.site):
         return ComparisonScope(unresolved=True)
-    return replace(left if left.site else right, time=left.time or right.time)
+    return replace(left if left.site else right, time=left.time or right.time,
+                   temporal=left.temporal or right.temporal)
 
 
 def _group_members(standard, tail, reg):
@@ -146,10 +152,15 @@ def scope_relation(fact, reading, slots, fields, reg, *, consumed=None):
             return None
         remainder = [u for u in reading.units[last + 1:] if u.sense() not in {"article", "punct"}]
     if item_class:
+        if any(key in slots for key in ("event_city", "source_day", "source_period")):
+            return None  # A second measure cannot inherit a participant's collection scope.
         if consumed is not None and not _complete_standard(remainder, standard, predicated, reg):
             return None
         return fact
     left = right = None
+    if "event_city" in slots or "source_day" in slots or "source_period" in slots:
+        from .collection_scope import event_restriction
+        left = event_restriction(slots, reg, prep="event_site", place="event_city")
     covered = set()
     heads = {item.uid, verb.uid}
     if standard:
@@ -159,6 +170,8 @@ def scope_relation(fact, reading, slots, fields, reg, *, consumed=None):
     for i, prep in enumerate(reading.units):
         if prep.sense() != "preposition":
             continue
+        if prep is slots.get("event_site") or prep in slots.get("source_day", ()):
+            continue  # already bound by the pre-standard event construction
         head = _bound(prep, "anchor")
         obj = _object(reading, i)
         if not head or not obj or "value" in obj.features:

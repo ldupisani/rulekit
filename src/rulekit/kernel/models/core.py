@@ -14,6 +14,7 @@ import copy
 from dataclasses import dataclass, field
 from typing import Any, Iterator
 from ..reference_identity import ReferenceIdentity
+from ..temporal_scope import CalendarFrame, TemporalScope
 
 # Sentinel target: an obligation discharged by a pattern rule rather than by
 # binding to another unit (difg's _PATTERN_UNIT).
@@ -191,7 +192,7 @@ class VerbalPredicate:
 
 def _jsonable(value: Any) -> Any:
     """Best-effort JSON projection for trace serialization."""
-    if isinstance(value, (ReferenceIdentity, ItemClassReference, EventAttribution, ElapsedTime, VerbalPredicate)):
+    if isinstance(value, (TemporalScope, ReferenceIdentity, ItemClassReference, EventAttribution, ElapsedTime, VerbalPredicate)):
         return value.to_dict()
     if isinstance(value, dict):
         return {k: _jsonable(v) for k, v in value.items()}
@@ -274,6 +275,7 @@ class ComparisonScope:
     marker: str | None = None
     role: str | None = None
     unresolved: bool = False
+    temporal: TemporalScope | None = None
 
     def key(self) -> tuple:
         return (self.time, self.site.key() if self.site else None, self.marker, self.role, self.unresolved)
@@ -313,6 +315,22 @@ class ClassReading:
 
 
 @dataclass(frozen=True)
+class TimeReading(ClassReading):
+    """The missing day of a particular morning, afternoon or evening."""
+
+    dimension: str = "temporal"
+    target: str = ""
+
+
+@dataclass(frozen=True)
+class ReportReading(ClassReading):
+    """Whether two overlapping reports describe separate occurrences."""
+
+    dimension: str = "reports"
+    previous: str = ""
+
+
+@dataclass(frozen=True)
 class GroupScope(ClassReading):
     """Distribution over one roster or class, independent of its quantifier."""
 
@@ -324,6 +342,8 @@ class GroupScope(ClassReading):
     allocation: str = ""
     kind: str = ""
     dimension: str = "distribution"
+    temporal: TemporalScope | None = None
+    time_choice: TimeReading | None = None
 
     @property
     def cardinality(self) -> int | None:
@@ -331,10 +351,18 @@ class GroupScope(ClassReading):
 
 
 @dataclass(frozen=True)
+class EventReading(ClassReading):
+    """An ambiguous anaphor selects one of the preceding event occurrences."""
+
+    dimension: str = "event"
+
+
+@dataclass(frozen=True)
 class RetentionScope(ClassReading):
     """An outcome and its source activity have distinct event coordinates."""
 
     source_event: str = ""
+    ordering: str = ""
     antecedent: str = ""
     event: str = ""
     activity: str = ""
@@ -345,6 +373,10 @@ class RetentionScope(ClassReading):
     participant_text: str = ""
     action_text: str = ""
     dimension: str = "retention"
+    reference: EventReading | None = None
+    time_choice: TimeReading | None = None
+    reports: ReportReading | None = None
+    temporal: TemporalScope | None = None
 
 
 @dataclass(frozen=True)
@@ -381,6 +413,7 @@ class Provenance:
     # may, however, require evidence from the matching perspective rather
     # than silently treating past, present, and future statements alike.
     temporal_perspective: str | None = field(default=None, repr=False)
+    temporal: TemporalScope | None = field(default=None, repr=False)
     class_reading: ClassReading | None = field(default=None, repr=False, compare=False)
     # A projection can audit the exact operands even when another rule
     # also matched a different part of the same conditional.
@@ -482,6 +515,7 @@ class Reading:
         # not an asserted project premise. solve() creates a fresh document on
         # every call, so the scope cannot escape the current question.
         self.assumption = assumption
+        self.calendar = CalendarFrame()
         self.units: list[Unit] = []
         self.decisions: list[Decision] = []
         self.facts: list[Fact] = []

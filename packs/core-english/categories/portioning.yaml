@@ -9,6 +9,9 @@ categories:
   prior_state_adverb: {parent: adverb}
   remainder_location_particle: {parent: preposition}
   universal_member_quantifier: {parent: quantifier}
+  joint_event_infinitive: {parent: verb, surface_only: true}
+  retention_head: {parent: verb}
+  retention_goal: {parent: noun}
   joint_collection_action:
     parent: verb
     surface_only: true
@@ -55,6 +58,9 @@ members:
   universal_member_quantifier: [every]
   joint_collection_action: [pick, picked, collect, collected]
   joint_result_action: [take home, took home]
+  joint_event_infinitive: [collect, pick, take home]
+  retention_head: [take]
+  retention_goal: [home]
   coordinated_count_action: [have, had, own, owned, buy, bought, get, got, order, ordered, pick, picked]
   group_division_action: [share, shared, divide, divided, split]
   shared_lot_verb: [bought, buy, buys, get, got, ordered, order, orders]

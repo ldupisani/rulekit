@@ -178,8 +178,40 @@ items survived.
 5. Test ordinary reading, explicit confirmation and any enabled project
    convention independently. An answer assumption belongs to its proof.
    User confirmation cannot override explicit contradictory evidence.
+6. Certify event selection before conservation or distribution. With two
+   episodes, exchange their order, repeat their counts and vary each site's
+   preposition, day, relative period and part of day independently. Check
+   the IDs of the events cited by the proof. A concrete restriction needs
+   a matching coordinate. An unknown or overlapping interval cannot exclude
+   a rival. Test questions about the place and time on both predicates.
+7. Check direct recall with a partially read rival. A generic total that
+   consumed the number while losing the participants, action or restriction
+   is insufficient. Cover the exact evidence occurrences. Permit independent
+   facts only when their frames establish why they cannot change the
+   inference. Remove a competing restriction and verify that no recency,
+   numeric preference or implicit addition resolves the ambiguity.
+8. Replay question selection, anaphoric reference and completeness separately.
+   A new question must not inherit the previous query choice. Editing the
+   antecedents must invalidate a saved reference. Check that any sum counts
+   stated occurrences on the explicitly chosen basis. A distinct-object
+   total requires independent evidence about overlap.
 
-The [retention tests](../tests/test_collection_scope.py) exercise these controls.
+9. For temporal restrictions test both directions of containment. Swap the
+   source and result, compare broad and narrow periods, and include a
+   previous hour across a possible day boundary. Retain every part of a
+   compound restriction through direct recall, reference and comparison.
+   Test another family of counted events with the same contrasts.
+10. Add, remove and contradict the calendar origin. Exercise a week boundary,
+    a month boundary and a leap day. Never use the test machine's date.
+    Replace a relative anchor with a rival or an undated episode. Inspect
+    the deictic field for the selected occurrence and its origin.
+11. Replay day, report identity and counting basis independently. Reject
+    obsolete choices after editing their evidence. Verify both citations
+    for a repeated count and for an explicitly selected sum. Neither
+    confirmation authorizes a distinct-object total.
+
+The [retention tests](../tests/test_collection_scope.py) and
+[temporal scope tests](../tests/test_temporal_scope_relations.py) exercise these controls.
 The GSM8K project explicitly opts into the word-problem convention. The
 curated project keeps ordinary reading.
 

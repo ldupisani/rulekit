@@ -1,4 +1,214 @@
 format: rulekit/rules@1
+rules:
+- id: arithmetic/group-collection-result
+  description: A joint collection followed by a stated take-home total of the same goods.
+  # Prefer one location and one time in generated summaries.
+  generation_where:
+  - unbound: [destination]
+  - unbound: [source_day, source_period, source_part, outcome_period]
+  generation_where_examples:
+  - "Mira and Leo collected shells together in Rome and took home 20 shells total in Rome."
+  - "Mira and Leo collected shells together yesterday and took home 20 shells total today."
+  - "Mira and Leo collected shells together last week and took home 20 shells total last week."
+  - "Mira and Leo collected shells together in the morning and took home 20 shells total in the afternoon."
+  generation_profiles: &produce
+    - slots: {theme: fruit, items: fruit, place: recreation_site, destination: recreation_site, source_period: calendar_week_unit}
+      quantities: [{slot: items, min: 2, max: 20}]
+  match:
+    sentence:
+    - &names {slot: people, span: true, enumeration_cat: name, enumeration_min_members: 2, generation_name_pair: true, at_start: true}
+    - &collect {slot: action, cat: joint_collection_action, finite_form: true, generation_forms: [picked, collected]}
+    - &theme {slot: theme, cat: tangible_inventory_item, bare: true, uncounted: true, number: plural}
+    - &joint {slot: joint, cat: quantified_group_total_marker}
+    - &sourceSite
+      opt:
+      - {slot: prep, cat: spatial_location_preposition, generation_forms: [at]}
+      - {slot: place, type: entity, common_noun_cat: quantity_site_location, referential: true, bare: true, uncounted: true}
+    - &sourceDay
+      opt: [{slot: source_day, span: true, temporal_adjunct: true, generation_phrase: {parts: [{cat: day_deictic_marker, forms: [today]}]}}]
+    - &sourcePeriod
+      opt:
+      - {slot: source_period, cat: reporting_period_unit, qualified: true, qualifier_cat: past_relative_period_attribute,
+         all_qualifiers: true, uncounted: true, number: singular, class_only: true, referential: true,
+         bare_reference_category: past_deictic_period_attribute, determinerless_category: past_deictic_period_attribute,
+         generation_qualifier_cat: past_deictic_period_attribute}
+    - &sourcePart
+      opt:
+      - {slot: source_in, cat: temporal_in_point_preposition}
+      - {lit: the, consume_skipped: true}
+      - {slot: source_part, cat: part_of_day, uncounted: true, bare: true, number: singular, generation_forms: [morning, afternoon]}
+    - {lit: and}
+    - &result {slot: outcome, cat: joint_result_action, finite_form: true, generation_forms: [took home]}
+    - &retained {slot: items, cat: tangible_inventory_item, counted: true, bare: true, class_only: true}
+    - {slot: agg, cat: group_total_marker, generation_forms: [total, altogether]}
+    - &outcomeSite
+      opt:
+      - {slot: outcome_prep, cat: spatial_location_preposition, generation_forms: [at]}
+      - {slot: destination, type: entity, common_noun_cat: quantity_site_location, referential: true, bare: true, uncounted: true}
+    - &outcomeDay
+      opt: [{slot: outcome_day, span: true, temporal_adjunct: true, generation_phrase: {parts: [{cat: day_deictic_marker, forms: [today]}]}}]
+    - &outcomePeriod
+      opt:
+      - {slot: outcome_period, cat: reporting_period_unit, qualified: true, qualifier_cat: past_relative_period_attribute,
+         all_qualifiers: true, uncounted: true, number: singular, class_only: true, referential: true,
+         bare_reference_category: past_deictic_period_attribute, determinerless_category: past_deictic_period_attribute,
+         generation_qualifier_cat: past_deictic_period_attribute}
+    - &outcomePart
+      opt:
+      - {slot: outcome_in, cat: temporal_in_point_preposition}
+      - {lit: the, consume_skipped: true}
+      - {slot: outcome_part, cat: part_of_day, uncounted: true, bare: true, number: singular, generation_forms: [morning, afternoon]}
+    - &stop {lit: '.', consume_skipped: true}
+  where: &sameGoods
+    - same_lemma: [theme, items]
+    - &sourceTime {mutually_exclusive: [source_day, source_period, source_part]}
+    - &outcomeTime {mutually_exclusive: [outcome_day, outcome_period, outcome_part]}
+  satisfies: &roles {action: [subject, dobj], outcome: [subject, dobj], prep: [object], outcome_prep: [object], source_in: [object], outcome_in: [object]}
+  consumes: [action, outcome, items]
+  emits:
+    - &collection {fact: group_claim, kind: collection-result, participation: collective, members: '{people.members}', verb: '{action}', pred: '{outcome}', measure: '{items}', value: items}
+
+- id: arithmetic/collection-entire-result
+  description: A complete inventory explicitly identifies the extent of the joint result.
+  # A picking site is not a destination. Sample the source coordinates
+  # alone when generating an explicitly qualified inventory.
+  generation_where: &sourceOnly
+  - unbound: [destination, outcome_day, outcome_period, outcome_part]
+  generation_where_examples:
+  - "Mira and Leo collected shells together yesterday and took home their entire collection of 20 shells today."
+  - "Mira and Leo collected shells together and took home their entire collection of 20 shells in Rome."
+  generation_profiles: *produce
+  match:
+    sentence:
+    - *names
+    - *collect
+    - *theme
+    - *joint
+    - *sourceSite
+    - *sourceDay
+    - *sourcePeriod
+    - *sourcePart
+    - {lit: and}
+    - *result
+    - {slot: owner, cat: plural_possessive_determiner}
+    - {slot: inventory, cat: collected_inventory, qualified: true, qualifier_cat: complete_extent_attribute, all_qualifiers: true, uncounted: true, number: singular}
+    - {slot: of, cat: partitive}
+    - *retained
+    - *outcomeSite
+    - *outcomeDay
+    - *outcomePeriod
+    - *outcomePart
+    - *stop
+  where: *sameGoods
+  satisfies: {<<: *roles, owner: [refers]}
+  consumes: [action, outcome, items]
+  emits:
+  - {<<: *collection, completeness: complete}
+
+- id: arithmetic/collection-mixed-result
+  description: A retained count includes stock already owned by the same participants.
+  generation_where: *sourceOnly
+  generation_where_examples:
+  - "Mira and Leo collected shells together yesterday and took home 20 shells today, including some they already owned."
+  - "Mira and Leo collected shells together and took home 20 shells in Rome, including some they already owned."
+  generation_profiles: *produce
+  match:
+    sentence:
+    - *names
+    - *collect
+    - *theme
+    - *joint
+    - *sourceSite
+    - *sourceDay
+    - *sourcePeriod
+    - *sourcePart
+    - {lit: and}
+    - *result
+    - *retained
+    - *outcomeSite
+    - *outcomeDay
+    - *outcomePeriod
+    - *outcomePart
+    - {lit: ',', consume_skipped: true}
+    - {slot: including, cat: inclusion_preposition}
+    - {slot: subset, cat: indefinite_subset_quantifier}
+    - &they {slot: local, cat: discourse_subject_group_pronoun}
+    - {slot: prior, cat: prior_state_adverb}
+    - {slot: own, cat: ownership_state, generation_forms: [owned], finite_form: true}
+    - *stop
+  where: *sameGoods
+  satisfies: {<<: *roles, own: [subject, dobj], local: [refers], including: [object]}
+  consumes: [action, outcome, items, own]
+  emits:
+  - {<<: *collection, completeness: mixed}
+
+- id: arithmetic/collection-with-remainder
+  description: The retained items and explicit remaining items partition the collection.
+  generation_where: *sourceOnly
+  generation_where_examples:
+  - "Mira and Leo took home 20 shells today, leaving the 4 remaining shells they collected yesterday behind."
+  - "Mira and Leo took home 20 shells in Rome, leaving the 4 remaining shells they collected behind."
+  generation_profiles:
+  - slots: {theme: fruit, items: fruit, place: recreation_site, destination: recreation_site, source_period: calendar_week_unit}
+    quantities: [{slot: items, min: 2, max: 20}, {slot: theme, min: 2, max: 8}]
+  match:
+    sentence:
+    - *names
+    - &pastResult {slot: outcome, cat: joint_result_action, finite_form: true, generation_forms: [took home]}
+    - *retained
+    - *outcomeSite
+    - *outcomeDay
+    - *outcomePeriod
+    - *outcomePart
+    - &comma {lit: ',', consume_skipped: true}
+    - &leave {slot: leaving, cat: location_terminating_verb, present_participle: true, generation_forms: [leaving]}
+    - &the {lit: the, consume_skipped: true}
+    - {slot: theme, cat: tangible_inventory_item, counted: true, qualified: true, qualifier_cat: prenominal_remnant_adj, all_qualifiers: true}
+    - *they
+    - &pastSource {slot: action, cat: joint_collection_action, finite_form: true, generation_forms: [picked, collected]}
+    - *sourceSite
+    - *sourceDay
+    - *sourcePeriod
+    - *sourcePart
+    - &behind {slot: behind, cat: remainder_location_particle}
+    - *stop
+  where: *sameGoods
+  satisfies: {<<: *roles, leaving: [subject, dobj], local: [refers], behind: [object]}
+  consumes: [action, outcome, items, theme, leaving]
+  emits:
+  - {<<: *collection, completeness: exclusion, offset: theme}
+
+- id: arithmetic/collection-partitive-remainder
+  description: A counted portion of a collection plus its exact complement.
+  generation_profiles:
+  - slots: {theme: fruit, place: recreation_site, source_period: calendar_week_unit}
+  match:
+    sentence:
+    - *names
+    - *pastResult
+    - {slot: amount, type: number, integer: true, standalone: true, value_min: 1}
+    - {slot: of, cat: partitive}
+    - *the
+    - *theme
+    - *they
+    - *pastSource
+    - *sourceSite
+    - *sourceDay
+    - *sourcePeriod
+    - *sourcePart
+    - *comma
+    - *leave
+    - *the
+    - {slot: remainder, cat: prenominal_remnant_adj}
+    - {slot: excluded, type: number, integer: true, standalone: true, value_min: 1}
+    - *behind
+    - *stop
+  where: [*sourceTime]
+  satisfies: {action: [subject, dobj], outcome: [subject, dobj], prep: [object], source_in: [object], leaving: [subject, dobj], local: [refers], behind: [object], amount: [quantifies], excluded: [quantifies]}
+  consumes: [action, outcome, amount, excluded, leaving]
+  emits:
+  - {<<: *collection, measure: '{theme}', value: amount, completeness: exclusion, offset: excluded}
+
 templates:
   retained-portion:
     parameters:
@@ -8,11 +218,11 @@ templates:
       number: plural
       excluded: null
       share: null
-      obligations: {outcome: [subject, dobj], action: [subject, dobj]}
+      obligations: {prep: [object], source_in: [object], outcome: [subject, dobj], action: [subject, dobj]}
     rule:
       description: The retained portion refers back to the same group's collection.
       generation: contextual
-      generation_profiles: [{slots: {theme: fruit}}]
+      generation_profiles: [{slots: {theme: fruit, place: recreation_site, source_period: calendar_week_unit}}]
       generation_context:
         before:
         - sentence:
@@ -40,6 +250,11 @@ templates:
         - {slot: theme, cat: tangible_inventory_item, number: {parameter: number}, uncounted: true, bare: true}
         - {slot: actor, cat: discourse_subject_group_pronoun}
         - {slot: action, cat: joint_collection_action, finite_form: true, generation_forms: [picked, collected]}
+        - *sourceSite
+        - *sourceDay
+        - *sourcePeriod
+        - *sourcePart
+      where: [*sourceTime]
       consumes: [outcome, action, {parameter: consumes}]
       satisfies: {parameter: obligations}
       emits:
@@ -60,7 +275,7 @@ variants:
     portion:
     - &all {slot: all, cat: universal_plural_quantifier}
     - opt: [&of {slot: part, cat: partitive}]
-    - &the {lit: the, consume_skipped: true}
+    - *the
 - id: arithmetic/retained-every-member
   template: retained-portion
   arguments:
@@ -87,7 +302,7 @@ variants:
     - *the
     consumes: [excluded]
     excluded: excluded
-    obligations: {outcome: [subject, dobj], action: [subject, dobj], excluded: [quantifies]}
+    obligations: {prep: [object], source_in: [object], outcome: [subject, dobj], action: [subject, dobj], excluded: [quantifies]}
 - id: arithmetic/retained-fraction
   template: retained-portion
   arguments:
@@ -98,3 +313,136 @@ variants:
     - *the
     consumes: [share]
     share: share
+
+asks:
+- id: ask/joint-event-count
+  match:
+    question:
+    - &how {lit: how, at_start: true}
+    - &many {lit: many}
+    - &items {slot: item, cat: tangible_inventory_item, uncounted: true, number: plural, bare: true}
+    - &aux {slot: aux, cat: do_support_auxiliary, generation_forms: [did]}
+    - &roster {slot: holders, span: true, enumeration_cat: name, enumeration_min_members: 2, generation_name_pair: true}
+    - &activity {slot: verb, cat: joint_event_infinitive, bare_form: true}
+    - &total
+      opt:
+      - {slot: p, cat: group_total_preposition}
+      - {slot: agg, cat: prepositional_group_total_marker}
+    - *sourceSite
+    - *sourceDay
+    - *sourcePeriod
+    - *sourcePart
+    - &end {lit: '?', consume_skipped: true}
+  where: &time [*sourceTime]
+  satisfies: &questionRoles {verb: [subject, dobj], prep: [object], source_in: [object], p: [object]}
+  resolves: &eventQuery {consumer: collection-event, holders: '{holders.name_list}', measure: '{item}', verb: '{verb}'}
+  generation: &askGeneration {slot_categories: {item: fruit}, prefer_omit_slots: [place, source_period, source_part, source_day]}
+
+- id: ask/discourse-joint-event-count
+  match:
+    question:
+    - *how
+    - *many
+    - *items
+    - *aux
+    - &group {slot: people, cat: discourse_subject_group_pronoun}
+    - *activity
+    - *total
+    - *sourceSite
+    - *sourceDay
+    - *sourcePeriod
+    - *sourcePart
+    - *end
+  where: *time
+  satisfies: {<<: *questionRoles, people: [refers]}
+  resolves: &groupQuery {<<: *eventQuery, holders: '{people.group_members}'}
+  generation: &context
+    <<: *askGeneration
+    context_required: true
+    context_strategy: evidence
+    slot_categories: {item: fruit, verb: joint_result_action}
+    evidence_rules:
+    - rule: arithmetic/group-collection-result
+      bindings: {theme: measure, items: measure}
+
+- id: ask/collection-member-count
+  match:
+    question:
+    - *how
+    - *many
+    - *items
+    - *aux
+    - {slot: who, type: name}
+    - {slot: verb, cat: joint_collection_action, bare_form: true}
+    - *sourceSite
+    - *sourceDay
+    - *sourcePeriod
+    - *sourcePart
+    - *end
+  where: *time
+  satisfies: {verb: [subject, dobj], prep: [object], source_in: [object]}
+  resolves: {consumer: collection-event, entity: '{who}', measure: '{item}', verb: '{verb}'}
+  generation: *askGeneration
+
+- id: ask/where-joint-event
+  match:
+    question: [&where {lit: where, at_start: true}, *aux, *roster, *activity, *items, *sourceDay, *sourcePeriod, *sourcePart, *end]
+  where: *time
+  satisfies: &whereRoles {verb: [subject, dobj], source_in: [object]}
+  resolves: {<<: *eventQuery, field: place}
+  generation: {slot_categories: {item: fruit}, prefer_omit_slots: [source_period, source_part, source_day]}
+
+- id: ask/when-joint-event
+  match:
+    question: [&when {lit: when, at_start: true}, *aux, *roster, *activity, *items, *sourceSite, *end]
+  satisfies: &whenRoles {verb: [subject, dobj], prep: [object]}
+  resolves: {<<: *eventQuery, field: time}
+  generation: &whenGeneration {slot_categories: {item: fruit}, prefer_omit_slots: [place]}
+
+- id: ask/when-joint-result-separated
+  match:
+    question:
+    - *when
+    - *aux
+    - *roster
+    - &head {slot: verb, cat: retention_head, bare_form: true}
+    - *items
+    - &goal {slot: goal, cat: retention_goal, uncounted: true, bare: true, number: singular}
+    - *sourceSite
+    - *end
+  satisfies: *whenRoles
+  resolves: {<<: *eventQuery, field: time, verb: '{verb} {goal}'}
+  generation: *whenGeneration
+
+- id: ask/where-discourse-joint-event
+  match:
+    question: [*where, *aux, *group, *activity, *items, *sourceDay, *sourcePeriod, *sourcePart, *end]
+  where: *time
+  satisfies: {<<: *whereRoles, people: [refers]}
+  resolves: {<<: *groupQuery, field: place}
+  generation:
+    <<: *context
+    slot_categories: {item: fruit, verb: joint_collection_action}
+    prefer_omit_slots: [source_period, source_part, source_day]
+    evidence_rules:
+    - rule: arithmetic/group-collection-result
+      bindings: {theme: measure, items: measure, action: verb}
+
+- id: ask/when-discourse-joint-event
+  match:
+    question: [*when, *aux, *group, *activity, *items, *sourceSite, *end]
+  satisfies: {<<: *whenRoles, people: [refers]}
+  resolves: {<<: *groupQuery, field: time}
+  generation:
+    <<: *context
+    prefer_omit_slots: [place]
+
+- id: ask/when-discourse-joint-result-separated
+  match:
+    question: [*when, *aux, *group, *head, *items, *goal, *sourceSite, *end]
+  satisfies: {<<: *whenRoles, people: [refers]}
+  resolves: {<<: *groupQuery, field: time, verb: '{verb} {goal}'}
+  generation:
+    <<: *context
+    slot_categories: {item: fruit, verb: retention_head}
+    prefer_omit_slots: [place]

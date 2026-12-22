@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass, replace
+from itertools import combinations
 
 from . import deixis
 from .event_evidence import EventEvidence, quantity_events
@@ -10,6 +11,8 @@ from .facts import FactStore
 from .learn import _bound, _lemma
 from .model import Quantity, Relation
 from .reference_identity import ReferenceIdentity, reference_from_unit, resolve_reference
+from .temporal_scope import (MAX_TEMPORAL_UNITS, CalendarFrame, TemporalScope, in_scope,
+                             marker_scope, period_scope, relate, trailing_time)
 from .reporting_periods import ReportingPeriod, period_annotation, reporting_period
 
 
@@ -41,8 +44,9 @@ class Restriction:
     participant: ReferenceIdentity | None = None
     site: ReferenceIdentity | None = None
     period: ReportingPeriod | None = None
+    temporal: TemporalScope | None = None
 
-    def test(self, row: EventEvidence, reg) -> bool | None:
+    def test(self, row: EventEvidence, reg, frame=CalendarFrame()) -> bool | None:
         if self.dimension == deixis.PERSON:
             event = row.quantity.provenance.attribution
             if not event or event.predicate != row.quantity.verb or not event.recipient:
@@ -75,26 +79,16 @@ class Restriction:
             return None
         moment = next(iter(row.moments))
         if self.relation == "temporal-point":
-            # Distinct labels can overlap across calendars or granularities.
-            # A named weekday may be today or fall in a named month.
+            event = row.quantity.provenance.attribution
+            observed = row.quantity.provenance.temporal or (
+                period_scope(event.period, reg) if event and event.period else marker_scope(moment, reg))
+            requested = self.temporal or (
+                TemporalScope(self.key, self.period) if self.period else marker_scope(self.key, reg))
+            if ((observed and (observed.period or observed.part or observed.weekday))
+                    or (requested and (requested.period or requested.part or requested.weekday))):
+                return in_scope(observed, requested, reg, frame)
             if moment == self.key:
                 return True
-            event = row.quantity.provenance.attribution
-            if event and event.period:
-                observed = reporting_period(event.period, reg)
-                requested = self.period or reporting_period(ReferenceIdentity(self.key), reg)
-                if not observed or not requested:
-                    return None
-                if observed.unit == requested.unit:
-                    return observed == requested
-                # A current day cannot be in a previous week or month.
-                # Other cross-grain comparisons require calendar evidence.
-                if ((observed.offset == 0 and reg.word_in_category(moment, "day_deictic_marker")
-                     and requested.offset != 0)
-                        or (requested.offset == 0 and reg.word_in_category(self.key, "day_deictic_marker")
-                            and observed.offset != 0)):
-                    return False
-                return None
             if any(reg.word_in_category(moment, category) != reg.word_in_category(self.key, category)
                    for category in ("named_month", "named_weekday", "day_deictic_marker")):
                 return None
@@ -266,7 +260,13 @@ def _restrictions(question, match, reg, verb):
         if u.uid in taken or u.uid in used:
             continue
         word = _lemma(u)
-        if _relative_period(u, reg):
+        if (1 < len(units) - i <= MAX_TEMPORAL_UNITS + 1 and not any(x.uid in taken for x in units[i:])
+                and (time := trailing_time(units[i:], reg))):
+            if time.unresolved:
+                return None
+            restrictions.append(Restriction(deixis.TIME, "temporal-point", time.label, temporal=time))
+            used.update(x.uid for x in units[i:])
+        elif _relative_period(u, reg):
             ref = reference_from_unit(u)
             period = reporting_period(ref, reg)
             if period is None:
@@ -380,12 +380,32 @@ def _bind(restriction, rows, question, log):
         for row in rows:
             for key in sorted(row.moments):
                 options.setdefault(key, deixis.Referent(
-                    dim, key, sentence=row.quantity.provenance.sentence))
+                    dim, key, sentence=row.quantity.provenance.sentence,
+                    payload=row.quantity.provenance.temporal))
         candidates = list(options.values())
     winner = deixis.resolve(candidates, deixis.Origo(sentence=question.sentence_index),
                             deixis.constant, dimension=dim, journal=log.journal,
                             source=f"ask/reference-{dim}")
-    return replace(restriction, key=winner.key) if winner else None
+    if not winner:
+        return None
+    return replace(restriction, key=winner.key, temporal=restriction.temporal or winner.payload)
+
+
+def _overlapping_counts(rows, reg, frame):
+    """A broad report may already include a narrower one for the same activity."""
+    if len(rows) < 2 or not any(r.quantity.provenance.temporal for r in rows):
+        return False
+    intervals = []
+    for row in rows:
+        if len(row.moments) != 1:
+            continue
+        time = row.quantity.provenance.temporal or marker_scope(next(iter(row.moments)), reg)
+        if time:
+            intervals.append(time)
+    # Independent events at the same stated moment retain their existing
+    # occurrence semantics. Changing the reporting window needs disjointness.
+    return any(a.label != b.label and not relate(a, b, reg, frame).excludes
+               for a, b in combinations(intervals, 2))
 
 
 def select_events(query, question, match, premises, store, reg, log):
@@ -401,6 +421,8 @@ def select_events(query, question, match, premises, store, reg, log):
             if (r.quantity.entity, r.quantity.verb) == (actor, verb)
             and (not item or r.quantity.measure.split("[", 1)[0] == item)]
     if not restrictions:
+        if _overlapping_counts(rows, reg, question.calendar):
+            return EventScope((), "the reported time windows may overlap")
         if any(r.times for r in rows) and any(not r.moments for r in rows):
             return EventScope((), "the activity mixes dated and undated occurrences")
         return None
@@ -414,7 +436,7 @@ def select_events(query, question, match, premises, store, reg, log):
         return EventScope((), "the requested activity has no grounded event counts")
     decisions = []
     for row in rows:
-        results = [(r, r.test(row, reg)) for r in bound]
+        results = [(r, r.test(row, reg, question.calendar)) for r in bound]
         excluded = [r for r, ok in results if ok is False]
         unknown = [r for r, ok in results if ok is None]
         outcome = "excluded" if excluded else "unresolved" if unknown else "included"
@@ -425,4 +447,6 @@ def select_events(query, question, match, premises, store, reg, log):
         failure = "an event has no unique evidence for the requested scope"
     elif not any(d.outcome == "included" for d in decisions):
         failure = "no stated event satisfies all the requested restrictions"
+    elif _overlapping_counts([d.row for d in decisions if d.outcome == "included"], reg, question.calendar):
+        failure = "the selected time windows may overlap"
     return EventScope(tuple(decisions), failure)

@@ -18,7 +18,7 @@ def occurrence_id(source, text, dimension="class"):
 
 
 def group_reading(fact, text, choices, participation, *, members=(), cls="", predicate="",
-                  activity="", event="", allocation="", class_place=("", ""), site=("", ""), anchor=""):
+                  activity="", event="", allocation="", class_place=("", ""), site=("", ""), anchor="", temporal=None, time_choice=None):
     source = fact.provenance
     key = occurrence_id(source, text, "distribution")
     options = ("collective", "distributive") if participation == "ambiguous" else ()
@@ -31,7 +31,7 @@ def group_reading(fact, text, choices, participation, *, members=(), cls="", pre
         origin = "confirmed"
     decision = GroupScope(key, source.sentence, source.source, options, selected, origin,
                           *class_place, *site, anchor, tuple(members), cls, predicate,
-                          activity, event, allocation, getattr(fact, "kind", "quantity"))
+                          activity, event, allocation, getattr(fact, "kind", "quantity"), temporal=temporal, time_choice=time_choice)
     return replace(fact, provenance=replace(source, group_scope=decision))
 
 

@@ -7,6 +7,9 @@ elapsed_time:
   upper_bounds: [within]
   sequence: [then, later, later on]
 categories:
+  current_time_determiner: {parent: article}
+  earlier_time_modifier: {parent: adverb}
+  following_time_modifier: {parent: preposition}
   event_horizon_preposition: {parent: preposition}
   event_time_preposition: {parent: preposition}
   event_date_anchor: {parent: duration_measure}
@@ -108,8 +111,14 @@ categories:
   reporting_time_marker:
     parent: day_deictic_marker
 attrs:
+  morning: {day_part_order: 1}
+  afternoon: {day_part_order: 2}
+  evening: {day_part_order: 3}
   month: {undated_budget_weeks: 4}
 members:
+  current_time_determiner: [this]
+  earlier_time_modifier: [earlier]
+  following_time_modifier: [following]
   event_horizon_preposition: [before, from]
   event_time_preposition: [at, on]
   event_date_anchor: [day]

@@ -212,7 +212,12 @@ def test_convention_is_an_explicit_project_policy(project, tmp_path):
 
 
 def test_separate_whole_blocks_a_contradictory_projection(project):
-    direct = OUTCOME + "They collected 24 shells together. If " + COMPARE
+    story = OUTCOME + "They collected 24 shells together. "
+    for question, expected, source in ((ASK, 24, 1), (RETAINED, 20, 0)):
+        recalled = solve(story + question, project.registry)
+        assert recalled.value == expected and not recalled.answer.assumptions
+        assert {f.provenance.sentence for step in recalled.answer.proof.steps for f in step.evidence} == {source}
+    direct = story + "If " + COMPARE
     r = solve(direct, project.registry)
     assert r.value == 10 and not r.answer.assumptions
     for incompatible in [
@@ -223,3 +228,197 @@ def test_separate_whole_blocks_a_contradictory_projection(project):
               .replace("They collected 24 shells together", "Mira collected 24 shells"),
     ]:
         assert not solve(incompatible, project.registry).answer.committed
+
+
+@pytest.mark.parametrize("tail", ["last week", "in the morning", "at a different beach"])
+@pytest.mark.parametrize("amount", [12, 20])
+def test_unread_competitor_cannot_hide_behind_a_total(project, tail, amount):
+    other = OUTCOME.replace("20 shells total", f"{amount} shells total {tail}")
+    for story in (OUTCOME + other, other + OUTCOME):
+        r = solve(story + "How many shells did Mira and Leo take home in total?", project.registry)
+        assert not r.answer.committed
+
+
+@pytest.mark.parametrize("independent", [
+    "Mira is happy. ", "Mira has 3 apples. ",
+    OUTCOME.replace("shells", "pears"), OUTCOME.replace("Mira and Leo", "Nora and Sam"),
+])
+def test_only_operands_relevant_to_this_collection_enter_proof(project, independent):
+    story = OUTCOME + "They took home every shell they collected. " + independent
+    r = solve(story + "If " + COMPARE, project.registry)
+    assert r.value == 8, r.answer.reason
+    assert {f.provenance.sentence for step in r.answer.proof.steps for f in step.evidence} == {0, 1, 3}
+
+
+def _episode(source="", result="", amount=20):
+    return OUTCOME.replace("together", "together" + source).replace(
+        "20 shells total", f"{amount} shells total{result}")
+
+
+def test_location_time_and_role_are_independent(project):
+    story = _episode(" in Rome yesterday", " in Paris today")
+    for question, expected in [
+        ("How many shells did Mira and Leo take home in Paris today?", 20),
+        ("How many shells did Leo and Mira take home in total?", 20),
+        ("How many shells did they take home today?", 20),
+        ("How many shells did Mira and Leo take home in Rome yesterday?", None),
+        ("How many shells did Mira and Leo take home in Paris yesterday?", None),
+        ("How many shells did Mira and Leo take home at Paris today?", None),
+        ("Where did Mira and Leo collect shells?", "rome"),
+        ("Where did they collect shells?", "rome"),
+        ("When did they take home shells?", "today"),
+        ("When did they take the shells home?", "today"),
+        ("Where did Mira and Leo take home shells today?", "paris"),
+        ("When did Mira and Leo take the shells home?", "today"),
+        ("When did Mira and Leo collect shells in Rome?", "yesterday"),
+        ("When did Mira and Leo collect shells in Paris?", None),
+        ("Where did Mira and Nora collect shells?", None),
+        ("Where did Mira and Leo collect red shells?", None),
+        ("How many shells did Mira and Leo take home today and yesterday?", None),
+    ]:
+        result = solve(story + question, project.registry)
+        assert result.value == expected, (question, result.answer)
+        if expected is not None:
+            assert result.answer.proof and not result.answer.assumptions
+    q = "How many shells did Mira and Leo collect in Rome yesterday?"
+    result = solve(story + q, project.registry)
+    assert result.answer.clarification and not result.answer.committed
+    assert not solve(OUTCOME + q, project.registry).answer.clarification
+
+
+@pytest.mark.parametrize("modifier", [
+    " in Rome", " at the beach", " yesterday", " in Rome yesterday", " last week",
+    " in the morning", " in the afternoon",
+])
+def test_scoped_equation_and_removal(project, modifier):
+    story = _episode(modifier)
+    extent = "They took home all but 4 of the shells they collected" + modifier + ". "
+    question = "If " + COMPARE.replace(" than", modifier + " than").replace("collect?", "collect" + modifier + "?")
+    r = solve(story + extent + question, project.registry)
+    assert r.value == 10, r.answer.reason
+    assert dict(r.answer.proof.steps[0].conclusion.fields)["event"] == "s0:u3"
+    assert not r.answer.assumptions
+    assert not solve(OUTCOME + extent + question, project.registry).answer.committed
+    assert not solve(story + extent + question.replace(modifier + " than", " in Paris than"),
+                     project.registry).answer.committed
+    assert solve(story + question, project.registry).answer.clarification
+    simple = story + "They took home every shell they collected. If " + COMPARE
+    assert solve(simple, project.registry).value == 8
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_independent_comparison_and_reference_selection(project, reverse):
+    rome, paris = _episode(" in Rome"), _episode(" in Paris", amount=12)
+    story = paris + rome if reverse else rome + paris
+    extent = "They took home every shell they collected in Rome. "
+    q = "If Mira collected 4 more shells in Rome than Leo, how many shells did Leo collect in Rome?"
+    r = solve(story + extent + q, project.registry)
+    assert r.value == 8, r.answer
+    event = r.answer.proof.steps[0].evidence[0].provenance.retention_scope.event
+    assert r.answer.proof.steps[0].evidence[1].provenance.retention_scope.antecedent == event
+    for change in (q.replace("Rome than", "Paris than"), q.replace(" in Rome than", " than"),
+                   q.replace("Rome?", "Paris?")):
+        assert not solve(story + extent + change, project.registry).answer.committed
+    # The unqualified relative needs its own choice even when the ask identifies one episode.
+    unbound = story + extent.replace(" in Rome", "") + q
+    ref = solve(unbound, project.registry).answer.clarification
+    assert ref and ref.premise_id
+    assert solve(unbound, project.registry, premise_readings={ref.premise_id: event}).value == 8
+    other = next(o.id for o in ref.options if o.id not in {event, "unresolved"})
+    assert not solve(unbound, project.registry, premise_readings={ref.premise_id: other}).answer.committed
+    with pytest.raises(ValueError):
+        solve(unbound.replace("20", "22"), project.registry, premise_readings={ref.premise_id: event})
+
+
+def test_event_choices_are_question_local(project):
+    from rulekit.server.api import TraceBody, trace_project
+
+    story = _episode(result=" yesterday") + _episode(result=" today", amount=12)
+    q = "How many shells did Mira and Leo take home in total?"
+    for word, value in (("today", 12), ("yesterday", 20)):
+        for marker in ("", "in total "):
+            r = solve(story + q.replace("in total", marker + word), project.registry)
+            assert r.value == value and not r.answer.assumptions
+    trace = trace_project(project, TraceBody(text=story + q))
+    request = trace["answer"]["clarification"]
+    assert not request.get("premise_id")
+    for option, expected in zip(request["options"], [20, 12, 32, None], strict=True):
+        selected = trace_project(project, TraceBody(text=story + q, interpretation=option["id"]))
+        assert selected["answer"]["value"] == expected
+        assert selected["answer"]["clarification"]["selected"] == option["id"]
+        changed = solve(story + ASK, project.registry, interpretation=option["id"])
+        assert not changed.answer.committed
+    # Confirmation of completeness applies only to the chosen occurrence.
+    query = story + ASK
+    event = solve(query, project.registry).answer.clarification
+    first, second, unknown = event.options
+    extent = solve(query, project.registry, interpretation=second.id).answer.clarification
+    assert extent and extent.premise_id
+    choices = {extent.premise_id: "complete"}
+    assert solve(query, project.registry, interpretation=second.id, premise_readings=choices).value == 12
+    assert not solve(query, project.registry, interpretation=first.id, premise_readings=choices).answer.committed
+    assert not solve(query, project.registry, interpretation=unknown.id, premise_readings=choices).answer.committed
+
+
+def test_restrictions_do_not_authorise_retention_convention(project):
+    from dataclasses import replace
+    reg = replace(project.registry, retention_reading="word-problem")
+    for story in (_episode(" in Rome"), _episode(result=" yesterday")):
+        r = solve(story + "If " + COMPARE, reg)
+        assert not r.answer.committed and not r.answer.assumptions
+        explicit = story + "They took home every shell they collected. If " + COMPARE
+        assert solve(explicit, reg).value == 8
+    # A different grain, missing restriction or unknown qualifier cannot exclude a rival.
+    for other in ("", " in the morning", " last week"):
+        story = _episode(result=" yesterday") + _episode(result=other, amount=12)
+        assert not solve(story + "How many shells did they take home yesterday?", reg).answer.committed
+
+
+def test_joint_event_question_generation(project):
+    from rulekit.generation.ask_generation import generate_ask_scenario
+    from rulekit.validation.generation_coverage import SEEDS
+
+    for ask in project.registry.ask_forms:
+        if ask.resolves.get("consumer") != "collection-event":
+            continue
+        mode = "answerable" if ask.generation.context_required else "ask_only"
+        for seed in SEEDS:
+            candidate = generate_ask_scenario(project, ask_id=ask.id, seed=seed, scenario_mode=mode)
+            assert candidate.target_ask == ask.id
+            if mode == "answerable":
+                r = solve(candidate.text, project.registry)
+                assert r.answer.committed and r.answer.proof, candidate.text
+                assert not solve(candidate.question, project.registry).answer.committed
+
+
+@pytest.mark.parametrize("rival", [
+    "Mira and Leo took home 12 shells total yesterday. ",
+    "Mira and Leo took home 12 red shells total. ",
+    "They took home 20 shells total last week. ",
+    "Mira and Leo collected shells together and took home 12 shells total at a different beach. ",
+])
+def test_incomplete_competitor_preserves_action_and_object_uncertainty(project, rival):
+    for story in (OUTCOME + rival, rival + OUTCOME):
+        for q in (RETAINED, "How many shells did Mira and Leo take home in total?"):
+            assert not solve(story + q, project.registry).answer.committed
+
+
+def test_competitors_use_the_requested_perspective_and_action(project):
+    present = OUTCOME.replace("collected", "collect").replace("took home 20", "take home 12")
+    r = solve(present + OUTCOME + RETAINED, project.registry)
+    assert r.value == 20, r.answer.reason
+    assert solve(OUTCOME + present + RETAINED.replace("did", "do"), project.registry).value == 12
+    for text in (_episode(" today", " yesterday"), _episode(result=" tomorrow")):
+        assert not solve(text + RETAINED, project.registry).answer.committed
+
+
+def test_anchored_picking_episode_has_its_own_equation(project):
+    story = ("Nora and Sam picked pears together at the park and took home 12 pears total yesterday. "
+             "They took home half of the pears they picked at the park. ")
+    q = "If Nora picked 4 more pears at the park than Sam, how many pears did Sam pick at the park?"
+    result = solve(story + q, project.registry)
+    assert result.value == 10, result.answer.reason
+    for changed in (q.replace("at the park than", "at the beach than"),
+                    q.replace("at the park?", "at the beach?"),
+                    q.replace("at the park?", "yesterday?")):
+        assert not solve(story + changed, project.registry).answer.committed

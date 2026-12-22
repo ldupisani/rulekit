@@ -477,6 +477,11 @@ html[data-density="presentation"] body:not(.explore-mode) #trace-view {
 .tracebar-top {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
 }
+.story-date { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 0.75rem; }
+.story-date input {
+  border: 1px solid var(--border); border-radius: 5px; color: var(--text);
+  background: var(--bg); padding: 2px 5px; font: inherit;
+}
 .examples-strip {
   display: inline-flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: 0.7rem;
 }

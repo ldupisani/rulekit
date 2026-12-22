@@ -8,6 +8,14 @@ from ..model import Atom, BatchEvidence, GroupClaim, GroupTotal, Quantity, Relat
 from .stated import decline, unscoped
 
 
+@consumer("collection-event", applicable=lambda store: any(
+    f.provenance.retention_scope for f in store.by_kind(GroupClaim)
+))
+def collection_event(ctx):
+    """Restrict before any general quantity fold or document-wide time filter."""
+    return group_amount(ctx, combined="holders" in ctx.query) or decline("no matching group event")
+
+
 def group_amount(ctx, *, combined=False, series=False):
     """An exact roster is a total's subject. A member needs independent authority."""
     q = ctx.query
@@ -26,6 +34,8 @@ def group_amount(ctx, *, combined=False, series=False):
                         for r in rows))):
         from .collection import collection_amount
         return collection_amount(ctx, rows, combined=combined, series=series)
+    if q.get("consumer") == "collection-event":
+        return decline("no collection evidence for these goods")
     if not (combined or series) and all(isinstance(r, GroupTotal) or (
             r.provenance.group_scope.selected == "collective" and not r.provenance.group_scope.allocation
     ) for r in rows) and any(

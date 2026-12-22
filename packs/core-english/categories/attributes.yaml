@@ -4,6 +4,9 @@ attrs:
   couple: {member_count: 2}
   duo: {member_count: 2}
   trio: {member_count: 3}
+  # Keep the lexical category path for a clause linker independent of
+  # its temporal use in "that morning".
+  that: {anaphoric_day_determiner: 1}
   weekend: {weekday_start: 5, weekday_end: 6}
   monday: {weekday_index: 0}
   tuesday: {weekday_index: 1}

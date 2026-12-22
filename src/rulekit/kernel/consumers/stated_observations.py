@@ -5,7 +5,7 @@ from ..model import (
     ActivityAccountEvidence, BatchEvidence, CollectionAttribute, InventoryScope,
     JourneyPace, MeasuredContentChange, Quantity, RegionEvidence,
 )
-from ..reporting_periods import reporting_period
+from ..temporal_scope import Relation as TimeRelation, period_scope, relate
 from ..totals import _sign
 
 
@@ -14,7 +14,7 @@ def activity(ctx):
     q = ctx.query
     if unscoped(ctx):
         return decline("the activity interval has an unsupported restriction")
-    period = reporting_period(ctx.query_reference("period"), ctx.reg)
+    period = period_scope(ctx.query_reference("period"), ctx.reg)
     pause = ctx.query_reference("pause")
 
     def matches(row):
@@ -25,7 +25,10 @@ def activity(ctx):
             following = row.provenance.attribution
             return (following and following.event_kind == "following-pause"
                     and following.actor == row.entity_ref and following.subject == pause)
-        return period and reporting_period(row.reporting_period_ref, ctx.reg) == period
+        # An observation of an interval can answer only for that interval.
+        # Containment alone cannot establish the duration for a wider window.
+        observed = period_scope(row.reporting_period_ref, ctx.reg)
+        return period and relate(observed, period, ctx.reg, ctx.question.calendar) == TimeRelation.SAME
 
     row = select(ctx, filter(matches, ctx.store.by_kind(ActivityAccountEvidence)), "activity-interval")
     if not row:
@@ -35,8 +38,8 @@ def activity(ctx):
         for other in ctx.store.by_kind(ActivityAccountEvidence):
             if (other.kind == row.kind and other.entity_ref == row.entity_ref
                     and other.verb == row.verb and other.measure == row.measure
-                    and (other_period := reporting_period(other.reporting_period_ref, ctx.reg))
-                    and other_period != period):
+                    and (other_period := period_scope(other.reporting_period_ref, ctx.reg))
+                    and relate(other_period, period, ctx.reg, ctx.question.calendar) != TimeRelation.SAME):
                 ctx.log.consumed_batch_keys.add(other.key())
     if pause:
         # The continuation is outside the requested interval. Account for

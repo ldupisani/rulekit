@@ -637,6 +637,7 @@ class MatchToken(StrictModel):
         default=False, description="Require a common noun head with overt agreement and no possessor.",
     )
     span_blocks_counted: bool = Field(default=False, description="Span-only: forbid capturing merged counted nouns (e.g., '3 apples') inside a logic prose span.")
+    temporal_adjunct: bool = Field(default=False, description="Require a closed event-time phrase, including its own determiners.")
     elapsed_time: bool = Field(default=False, description="Require the captured span to match a pack-declared relative elapsed-time interval.")
     plural_class: bool = Field(
         default=False, description="Require plural morphology on an unknown capitalized class.",
@@ -747,6 +748,8 @@ class MatchToken(StrictModel):
             raise ValueError("clause context and boundaries must be top-level tokens")
         if self.span_head_number and not self.span:
             raise ValueError("span_head_number requires a span slot")
+        if self.temporal_adjunct and (not self.span or self.elapsed_time):
+            raise ValueError("temporal_adjunct requires a dedicated span slot")
         if self.elapsed_time and not self.span:
             raise ValueError("elapsed_time requires a span slot")
         if self.span:

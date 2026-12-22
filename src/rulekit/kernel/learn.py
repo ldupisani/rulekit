@@ -30,6 +30,7 @@ from .model import (
     VerbalRelation,
 )
 from .temporal import normalize_perspective
+from .temporal_scope import trailing_time
 from .obligations import _crosses_clause_boundary
 
 
@@ -2019,7 +2020,16 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
         has_parts = (len(tail) >= 2
                      and reg.word_in_category(_lemma(tail[0]), "component_attachment_preposition")
                      and tail[1].sense() == "noun" and "value" in tail[1].features)
-        dobj_is_rate = dobj is not None and not has_parts and _is_rate(
+        # An explicitly dated observation owns its adjunct. A demonstrative
+        # day part is not the denominator of a per-unit rate.
+        observation = None
+        if (tail and dobj.features.get("value_kind") == "count"
+                and reg.word_in_category(verb_lemma, "quantity_event_verb")
+                and sum(u.sense() == "verb" for u in reading.units) == 1
+                and not any(u.sense() == "time" or reg.unit_in_category(u, "timeperiod")
+                            for u in reading.units[:reading.units.index(verb)])):
+            observation = trailing_time(tail, reg)
+        dobj_is_rate = dobj is not None and not has_parts and not observation and _is_rate(
             reading, dobj, stop_at_list_boundary=True
         )
         dobj_is_counted_noun = (
@@ -2231,7 +2241,7 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
             if not negated_clause:
                 facts.append(
                     Quantity(
-                        provenance=prov,
+                        provenance=replace(prov, temporal=observation) if observation else prov,
                         entity=_lemma(subject),
                         entity_ref=reference_from_unit(subject),
                         owner=_owner(subject),
@@ -2244,7 +2254,7 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                         value=float(dobj.features["value"]),
                         verb=verb_lemma,
                         occurrence=occurrence,
-                        time=time_label,
+                        time=observation.label if observation else time_label,
                     )
                 )
                 if flat_price_value is not None:

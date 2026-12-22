@@ -465,14 +465,18 @@ async function saveDoc() {
 
 async function runTrace(interpretation = null, readings = null) {
   const text = $("trace-input").value.trim();
+  const storyDate = $("trace-date").value;
   if (!text) return;
   setStatus("reading…");
   const request = ++state.traceRequest;
-  const current = () => request === state.traceRequest && text === $("trace-input").value.trim();
+  const current = () => request === state.traceRequest && text === $("trace-input").value.trim()
+    && storyDate === $("trace-date").value;
   const trace = premise_readings => api("POST", "/api/trace", {
-    text, interpretation, premise_readings, reference_year: new Date().getFullYear(),
+    text, interpretation, premise_readings,
+    ...(storyDate ? { reference_date: storyDate, reference_year: Number(storyDate.slice(0, 4)) }
+                  : { reference_year: new Date().getFullYear() }),
   });
-  const changed = state.readingText !== text;
+  const changed = state.readingText !== text || state.storyDate !== storyDate;
   let t = await trace(readings ?? (changed ? {} : state.premiseReadings));
   if (!current()) return;
   if (changed && !readings && !t.error) {
@@ -493,6 +497,7 @@ async function runTrace(interpretation = null, readings = null) {
     return;
   }
   state.readingText = text;
+  state.storyDate = storyDate;
   state.premiseReadings = Object.fromEntries((t.premise_readings || [])
     .filter(r => r.origin === "confirmed").map(r => [r.id, r.selected ?? "unresolved"]));
   state.interpretation = interpretation;
@@ -634,7 +639,7 @@ function renderAnswer(t) {
     isUndetermined ? "undetermined" : isAnswer ? "number" : "decline",
   );
   const confirmed = clarification?.selected
-    ? `   ·   confirmed ${clarification.selected}`
+    ? `   ·   confirmed ${clarification.options.find(o => o.id === clarification.selected)?.label ?? clarification.selected}`
     : "";
   const askLabel = t.ask && [t.ask.id, t.ask.ask_form].filter(Boolean).join(" · ");
   const reason = el(
@@ -764,8 +769,8 @@ function renderClarification(t) {
       semanticNodeCard(option.query, "clarification-query"),
     );
     button.onclick = () => {
+      if (state.readingText !== $("trace-input").value.trim() || state.storyDate !== $("trace-date").value) return runTrace();
       if (!request.premise_id) return runTrace(option.id);
-      if (state.readingText !== $("trace-input").value.trim()) return runTrace();
       return runTrace(state.interpretation, { ...state.premiseReadings, [request.premise_id]: option.id });
     };
     choices.append(button);
@@ -860,7 +865,10 @@ function renderSentences(t) {
       const group = reading.dimension === "distribution";
       const amount = group && ["shared-lot", "quantity"].includes(reading.kind);
       const retention = reading.dimension === "retention";
-      const title = retention ? "Collection retained" : group ? "Group participation" : "Premise interpretation";
+      const event = reading.dimension === "event";
+      const temporal = reading.dimension === "temporal";
+      const reports = reading.dimension === "reports";
+      const title = temporal ? "Day of " + reading.anchor : reports ? "Relationship between reports" : event ? "Collection reference" : retention ? "Collection retained" : group ? "Group participation" : "Premise interpretation";
       select.setAttribute("aria-label", `${title} for sentence ${s.index}`);
       const labels = {
         complete: "All and only the original items",
@@ -872,6 +880,20 @@ function renderSentences(t) {
         existential: "Some members",
         unresolved: "Leave unresolved",
       };
+      if (temporal || reports) {
+        labels[""] = "Use the wording";
+        labels["other-day"] = "Another day";
+        labels.separate = "Separate counts";
+        labels.repeated = "The same count reported twice";
+        for (const id of reading.options) labels[id] ??= id[0].toUpperCase() + id.slice(1);
+      }
+      if (event) {
+        labels[""] = "Use the wording";
+        for (const id of reading.options) {
+          const target = t.premise_readings.find(r => r.event === id);
+          if (target) labels[id] = `Sentence ${target.sentence + 1} · ${t.sentences[target.sentence].text}`;
+        }
+      }
       for (const id of ["", ...reading.options, "unresolved"]) {
         const option = el("option", "", labels[id] ?? (group ? "Use the wording" : "Use project setting"));
         option.value = id;
@@ -879,14 +901,20 @@ function renderSentences(t) {
       }
       select.value = state.premiseReadings[reading.id] ?? "";
       select.onchange = () => {
-        if (state.readingText !== $("trace-input").value.trim()) return runTrace();
+        if (state.readingText !== $("trace-input").value.trim() || state.storyDate !== $("trace-date").value) return runTrace();
         const next = { ...state.premiseReadings };
         if (select.value) next[reading.id] = select.value;
         else delete next[reading.id];
-        return runTrace(state.interpretation, next);
+        if (temporal) {
+          // Rebinding the day can remove a report pair or an anaphoric tie.
+          for (const old of t.premise_readings) {
+            if (["reports", "event"].includes(old.dimension)) delete next[old.id];
+          }
+        }
+        return runTrace(temporal || reports ? null : state.interpretation, next);
       };
       const current = labels[reading.selected] ?? "Unresolved";
-      row.append(el("span", "dim", group || retention ? title : "Premise meaning"), select,
+      row.append(el("span", "dim", temporal || reports || event || group || retention ? title : "Premise meaning"), select,
                  el("span", "dim", `${current} · ${reading.origin}`));
       card.append(row);
     }
@@ -1577,7 +1605,8 @@ function renderField(t) {
       const size = row.cardinality && `${row.cardinality} participants`;
       return evidence(row, dimension, statement,
         [row.distribution, row.allocation, size, row.quantifier, row.origin, row.perspective,
-          row.completeness && `retention ${row.completeness}`, row.source_event && `from ${row.source_event}`]
+          row.site && [row.site_relation, row.site].filter(Boolean).join(" "), row.anchor,
+          row.antecedent && `refers to ${row.antecedent}`, row.completeness && `retention ${row.completeness}`, row.source_event && `from ${row.source_event}`]
           .filter(Boolean).join(" · "));
     }
     if (row.role === "class-scope") {
@@ -1647,6 +1676,12 @@ function renderField(t) {
   const time = el("div", `axis${hasTime ? "" : " degenerate"}`);
   time.append(el("div", "axis-name d-time", "TIME"));
   const trow = el("div", "axis-row");
+  const calendar = f.time.calendar;
+  if (calendar) {
+    const anchors = calendar.sentences.map(i => t.sentences[i].text);
+    trow.append(el("span", "cand d-time", [calendar.conflict && "Conflicting dates", calendar.date, ...anchors]
+      .filter(Boolean).join(" · ")));
+  }
   for (const event of f.time.events || []) {
     const object = event.object ? " → " + event.object : "";
     trow.append(evidence(event, "d-time", event.entity + " · " + event.verb + object,
@@ -1664,7 +1699,16 @@ function renderField(t) {
     trow.append(pair);
   }
   for (const period of f.time.periods || []) {
-    if (period.role === "comparison-standard-duration") {
+    if (period.temporal) {
+      const { period: window, weekday, part, antecedent, origin } = period.temporal;
+      const relative = window && window.unit + " " + (window.offset > 0 ? "+" : "") + window.offset;
+      const order = period.source_time_relation;
+      const link = order && order !== "unknown" && period.source_event &&
+        [period.source_event, order, period.event].join(" ");
+      trow.append(evidence(period, "d-time",
+        [period.subject, period.relation, period.object].filter(Boolean).join(" · "),
+        [relative, weekday, part, origin, antecedent && "from " + antecedent, link].filter(Boolean).join(" · ")));
+    } else if (period.role === "comparison-standard-duration") {
       trow.append(evidence(period, "d-time",
         [period.subject, period.relation, period.measure, period.object].filter(Boolean).join(" · "),
         "duration of standard for " + period.compared));
@@ -4870,6 +4914,7 @@ function openCommandPalette() {
 /* ---------- wiring ---------- */
 
 $("trace-btn").onclick = () => runTrace();
+$("trace-date").onchange = () => runTrace();
 $("trace-input").addEventListener("keydown", (e) => { if (e.key === "Enter") runTrace(); });
 document.querySelectorAll(".example-pill").forEach((btn) => {
   btn.onclick = () => {

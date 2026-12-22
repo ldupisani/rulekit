@@ -18,6 +18,7 @@ from dataclasses import dataclass, field, fields, replace
 from fractions import Fraction
 from .reporting_periods import duration_fits
 from .elapsed_time import elapsed_time
+from .temporal_scope import MAX_TEMPORAL_UNITS, temporal_phrase
 from .reference_identity import reference_from_unit
 from .model import AllocationGroup, IndexedPathEvidence, MeasuredComponent, RegionEvidence
 from .reference_bindings import construction_references, project_references
@@ -1165,7 +1166,7 @@ def _try_match_at(
                 and any(reg.word_in_category(_lemma_of(u), "conditional_subordinator") for u in units[:i])):
             # The consequent of a condition supplies no chronological link.
             return None
-        while i < len(units) and not token.elapsed_time and units[i].sense() in SKIPPABLE_SENSES:
+        while i < len(units) and not (token.elapsed_time or token.temporal_adjunct) and units[i].sense() in SKIPPABLE_SENSES:
             if (
                 token.lit is not None
                 and token.consume_skipped
@@ -1242,10 +1243,14 @@ def _try_match_at(
             # overclaim this flag exists to prevent.
             rest = tokens[k + 1:]
             stop = len(units)
+            if token.temporal_adjunct:
+                stop = min(stop, i + MAX_TEMPORAL_UNITS)
             if token.elapsed_time:
                 stop = min(stop, i + reg.elapsed_time_max_units)
             for end in range(stop, i, -1):
                 captured = tuple(units[i:end])
+                if token.temporal_adjunct and not temporal_phrase(captured, reg):
+                    continue
                 if token.elapsed_time and elapsed_time(captured, reg) is None:
                     continue
                 if token.enumeration_cat:
@@ -1261,7 +1266,7 @@ def _try_match_at(
                     continue  # a span must capture something meaningful
                 # A closed elapsed phrase at the end of an optional group can
                 # precede its parent's next token, e.g. subject [delay] verb.
-                if not rest and not (token.elapsed_time and followed_by_tokens) and any(
+                if not rest and not ((token.elapsed_time or token.temporal_adjunct) and followed_by_tokens) and any(
                     u.sense() not in SKIPPABLE_SENSES for u in units[end:]
                 ):
                     continue  # final span: nothing meaningful may trail it
@@ -1494,6 +1499,17 @@ def match_all(
         else:
             start = matched_here[1]
     return out
+
+
+def _modifier_target(modifier, obj, rule, reg):
+    # A weekday qualifying a day part governs the preposition. Only a
+    # construction retaining the full time expression can take this route.
+    if (obj.features.get("qualifier") and reg.unit_in_category(obj, "part_of_day")
+            and any(t.temporal_adjunct for t in declared_match_tokens(rule.match).values())):
+        phrase = temporal_phrase((modifier, obj), reg)
+        if phrase and phrase.weekday:
+            return phrase.weekday
+    return _lemma_of(obj)
 
 
 def _check_where(
@@ -2163,7 +2179,7 @@ def _check_where(
                 isinstance(attribute, tuple)
                 or isinstance(noun, tuple)
                 or not reg.attribute_applies_to(
-                    _lemma_of(attribute), _lemma_of(noun),
+                    _lemma_of(attribute), _modifier_target(attribute, noun, rule, reg),
                     routes=pred.attribute_compatible.routes,
                     when_declared=pred.attribute_compatible.when_declared
                 )
@@ -2194,7 +2210,7 @@ def _check_where(
             if not reg.modifier_frame_compatible(
                     _lemma_of(modifier),
                     host.surface.casefold() if pred.modifier_host_compatible.host_type == "verb" else _lemma_of(host),
-                    _lemma_of(object_) if object_ is not None else None,
+                    _modifier_target(modifier, object_, rule, reg) if object_ is not None else None,
                     host_type=pred.modifier_host_compatible.host_type,
                     name_object=object_ is not None and object_.sense() == "name",
                     nominal_host=_lemma_of(nominal) if nominal is not None else None):
@@ -3338,6 +3354,18 @@ def _build_fact(
         kwargs["pred"] = predicate
         for name in ("aspect", "frequency", "recurrence"):
             kwargs.pop(name, None)
+    if cls is Quantity and kwargs.get("time"):
+        # Only the period actually referenced by this emission can supply
+        # its calendar coordinate. A neighbouring clause's period cannot.
+        from .temporal_scope import period_scope
+        for match in _TEMPLATE.finditer(emit_fields["time"]):
+            unit = slots.get(match.group(1))
+            if (unit and not isinstance(unit, tuple) and unit.features.get("qualifier")
+                    and reg.unit_in_category(unit, "reporting_period_unit")):
+                observed = period_scope(reference_from_unit(unit), reg)
+                if observed and observed.label == kwargs["time"]:
+                    provenance = replace(provenance, temporal=observed)
+                    break
     fact = cls(provenance=provenance, **kwargs)
     if isinstance(fact, Price) and reading is not None:
         from .monetary import retain_price_currency

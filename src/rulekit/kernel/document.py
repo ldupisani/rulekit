@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 
 from ..data.registry import Registry
 from .evaluate import ArithmeticLog
+from .temporal_scope import CalendarFrame, calendar_assertion
 from .facts import FactStore
 from .learn import learn
 from .measures import _resolve_measure_against
@@ -72,6 +73,7 @@ class Document:
     gaps: list[Gap] = field(default_factory=list)
     rule_results: dict[int, list[RuleMatchResult]] = field(default_factory=dict)
     premise_readings: dict[str, str] = field(default_factory=dict)
+    calendar: CalendarFrame = field(default_factory=CalendarFrame)
 
     @property
     def class_readings(self):
@@ -102,7 +104,12 @@ class Document:
 
     @property
     def reading_choices(self):
-        return self.class_readings | self.group_readings | self.retention_readings
+        links = self.retention_readings
+        references = {link.reference.id: link.reference for link in links.values() if link.reference}
+        groups = self.group_readings
+        times = {s.time_choice.id: s.time_choice for s in (*groups.values(), *links.values()) if s.time_choice}
+        reports = {s.reports.id: s.reports for s in links.values() if s.reports}
+        return self.class_readings | groups | links | references | times | reports
 
 
 def _satisfy_pattern_obligations(
@@ -124,6 +131,9 @@ def _satisfy_pattern_obligations(
             if (scope := fact.provenance.group_scope) and scope.site and "place" in result.match.slots:
                 reading.record("group-restriction", result.match.slots["place"], {"class_location": True},
                                "place belongs to this group activity", rule_id=rule.id)
+            if (link := fact.provenance.retention_scope) and link.site and "destination" in result.match.slots:
+                reading.record("group-restriction", result.match.slots["destination"], {"class_location": True},
+                               "place belongs to this group outcome", rule_id=rule.id)
         for span in result.match.slots.values():
             if place := location_restriction(span, reg):
                 reading.record("class-restriction", place[1], {"class_location": True},
@@ -1500,7 +1510,7 @@ def _bind_measure_anaphor(
 
 def run_document(
     premises: list[Reading], reg: Registry, journal: deixis.Journal | None = None,
-    *, premise_readings: dict[str, str] | None = None,
+    *, premise_readings: dict[str, str] | None = None, reference_date=None,
 ) -> Document:
     log = ArithmeticLog()
     # The journal rides on the log because the log is already threaded everywhere the
@@ -1510,11 +1520,16 @@ def run_document(
     doc = Document(readings=premises, store=FactStore(), log=log,
                    premise_readings=dict(premise_readings or {}))
 
+    if reference_date is not None:
+        doc.calendar = CalendarFrame(reference_date.weekday(), reference_date)
+
     # round 0: pattern rules per sentence (their matches never change across
     # rounds — rules see one sentence; discourse changes only the fold)
     for reading in premises:
+        reading.calendar = doc.calendar
         results = run_rules(reading, reg, phase="read", log=log, document=doc)
         doc.rule_results[reading.sentence_index] = results
+        doc.calendar = calendar_assertion(doc.calendar, reading, results, reg)
         consumed = doc.consumed_uids.setdefault(reading.sentence_index, set())
         for r in results:
             _satisfy_pattern_obligations(reading, r, reg, journal)

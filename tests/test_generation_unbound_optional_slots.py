@@ -28,10 +28,10 @@ EXPECTED_PATHS = {
         (4,): ("partitive_seen",),
     },
     "arithmetic/anchored-relation": {
-        (9, 1): ("standard_tail_item",),
-        (12,): ("conjunction_seen",),
-        (13,): ("scoped_period_seen",),
-        (15,): ("scoped_place_seen",),
+        (12, 1): ("standard_tail_item",),
+        (15,): ("conjunction_seen",),
+        (16,): ("scoped_period_seen",),
+        (18,): ("scoped_place_seen",),
     },
     "arithmetic/anchored-relation-fully-elided": {
         (4,): ("item_seen",),

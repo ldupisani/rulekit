@@ -1141,6 +1141,21 @@ def _anchor_quantity_synth(store: FactStore, reg: Registry, log: ArithmeticLog) 
         )
     return out
 
+
+def split_total(total, rel: Relation, log: ArithmeticLog):
+    """Evaluate a two-member equation after its caller has established the population."""
+    standard_value = evaluate(
+        "(total - offset) / (1 + factor)",
+        dict(total=total, offset=rel.offset, factor=rel.factor), log,
+        source="synth/sum-constraint",
+    )
+    subject_value = evaluate(
+        "total - standard", dict(total=total, standard=standard_value), log,
+        source="synth/sum-constraint",
+    )
+    return standard_value, subject_value
+
+
 def _sum_constraint_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> list[Fact]:
     """sum-constraint linear systems (mining candidate sum-constraint-
     relations): "Anais has 30 more toys than Kamari. There are 160 toys
@@ -1267,15 +1282,7 @@ def _sum_constraint_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -
             continue  # a third relation also implicates one of these two entities — a chain, not a 2-holder split
         if rel.subject in holders or rel.standard in holders:
             continue  # already resolved (or resolving) elsewhere — nothing to do
-        standard_value = evaluate(
-            "(total - offset) / (1 + factor)",
-            dict(total=total.value, offset=rel.offset, factor=rel.factor), log,
-            source="synth/sum-constraint",
-        )
-        subject_value = evaluate(
-            "total - standard", dict(total=total.value, standard=standard_value), log,
-            source="synth/sum-constraint",
-        )
+        standard_value, subject_value = split_total(total.value, rel, log)
         if standard_value < 0 or subject_value < 0:
             continue  # a physically impossible split — decline rather than commit
         out.append(

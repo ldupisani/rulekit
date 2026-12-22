@@ -11,9 +11,14 @@ class ReportingPeriod:
     unit: str
     offset: float
 
-    def precedes(self, other):
-        # Different grains require dates or an explicit containment relation.
-        return self.unit == other.unit and self.offset < other.offset
+    def precedes(self, other, reg=None):
+        if self.unit == other.unit:
+            return self.offset < other.offset
+        # A previous calendar week/month/year ends before today. A previous
+        # hour may still belong to today. Neither implies a rolling duration.
+        return bool(reg and self.offset < 0 and other.offset == 0
+                    and other.unit == calendar_day(reg)
+                    and reg.word_in_category(self.unit, "calendar_span_unit"))
 
 
 def calendar_day(reg):

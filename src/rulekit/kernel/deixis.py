@@ -76,14 +76,13 @@ class Origo:
 
     Fields are all optional: a dimension that has no metric yet simply leaves its
     coordinate unset, and its distance function ignores it. `sentence` and `span` are
-    available today (they are what `obligations.py` already ranks on). `moment` and
-    `locus` are the temporal and spatial coordinates — reserved, and unused until
-    those origos are built (deixis.md phases 2 and 4).
+    positional coordinates. `moment` can record the question's temporal
+    restriction. A calendar label supplies no numerical distance by itself.
     """
 
     sentence: int | None = None
     span: tuple[int, int] | None = None
-    moment: Any = None  # reserved: the temporal origo (deixis.md phase 2)
+    moment: Any = None
     locus: Any = None  # reserved: the spatial origo (deixis.md phase 4)
 
 

@@ -596,6 +596,7 @@ arbitrary definite plural references. Live schemas lists all `SLOT_TYPES`.
 | `span_blocks_infinitive_after` | Block a leading infinitive only after a head in the specified verb category |
 | `simple_tense` | Require a simple finite verb in the `present`, `past` or `either` tense, excluding merged perfects |
 | `span_head_number` | On a span, reject a conflicting known singular or plural noun head before the first preposition. Preserve the full captured phrase. |
+| `temporal_adjunct` | Requires a dedicated `span: true` slot. Capture a complete event-time phrase of up to four analysed units, including its determiners and attached day part. Use a compatible `generation_phrase` for standalone generation. Keep elapsed durations in their own `elapsed_time` slots. |
 | `enumeration_cat` | Span-only: an exact singleton or conjunctive list of heads in this category |
 | `enumeration_counted` | Require one counted nominal per enumeration member; per-item emission retains its value and reference |
 | `enumeration_shared_unit` | With `enumeration_counted`, earlier numbers may share the final measured noun. In “6, 8 and 12 years,” `each` emits three separate values and `{slot.shared_unit}` gives their common unit. |

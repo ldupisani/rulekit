@@ -47,6 +47,8 @@ class EventEvidence:
 
     @property
     def moments(self) -> set[str]:
+        if self.quantity.provenance.temporal:
+            return {self.quantity.provenance.temporal.label}
         labels = {t.marker for t in self.times}
         if self.quantity.time:
             labels.add(self.quantity.time)

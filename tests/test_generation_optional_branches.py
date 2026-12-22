@@ -119,7 +119,9 @@ def test_recursive_optional_class_inventory() -> None:
     # A device now qualifies its interruption noun in a separate complete frame.
     # Source and outcome each admit a place and a time. A universal
     # partitive can omit its preposition.
-    assert _optional_profile(project) == (646, 1114, 103, 3)
+    # Collection and retention frames add 52 flat site and time options.
+    # The pre-standard comparison adds three alternatives.
+    assert _optional_profile(project) == (654, 1169, 103, 3)
 
 
 def test_optional_branches_rule_availability(curated_availability) -> None:

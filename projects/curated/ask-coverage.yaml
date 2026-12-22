@@ -6,7 +6,7 @@ format: rulekit/ask-coverage@1
 targets:
   direct:
     arithmetic/group-collection-result:
-      - ask: ask/how-many-combined-named
+      - ask: ask/joint-event-count
         premise: "Mira and Leo collected shells together and took home 20 shells total."
         question: "How many shells did Mira and Leo take home in total?"
         expect: 20
@@ -16,8 +16,32 @@ targets:
           - {question: "How many shells did Mira and Leo collect in total?", expect: null}
           - {question: "If Mira collected 4 more shells than Leo, how many shells did Leo collect?", expect: null}
           - {question: "How many shells did Leo take home?", expect: null}
+      - ask: ask/where-joint-event
+        premise: "Mira and Leo collected shells together in Rome yesterday and took home 20 shells total in Paris today."
+        question: "Where did Mira and Leo collect shells yesterday?"
+        expect: rome
+        evidence: proof
+        verification: recall
+        variations:
+          - {question: "Where did Mira and Leo collect shells today?", expect: null}
+      - ask: ask/when-joint-result-separated
+        premise: "Mira and Leo collected shells together in Rome yesterday and took home 20 shells total in Paris today."
+        question: "When did Mira and Leo take the shells home?"
+        expect: today
+        evidence: proof
+        verification: recall
+        variations:
+          - {question: "How many shells did Mira and Leo take home in Rome?", expect: null}
+      - ask: ask/discourse-joint-event-count
+        premise: "Nora and Sam picked pears together and took home 12 pears total yesterday. Nora and Sam picked pears together and took home 8 pears total today."
+        question: "How many pears did they take home today?"
+        expect: 8
+        evidence: proof
+        verification: recall
+        variations:
+          - {question: "How many pears did they take home?", expect: null}
     arithmetic/collection-entire-result:
-      - ask: ask/how-many-entity
+      - ask: ask/collection-member-count
         premise: "Mira and Leo collected shells together and took home their entire collection of 20 shells."
         question: "If Mira collected 4 more shells than Leo, how many shells did Leo collect?"
         expect: 8
@@ -27,7 +51,7 @@ targets:
           - {question: "If Mira collected 4 more shells than Nora, how many shells did Nora collect?", expect: null}
           - {question: "How many shells did Leo collect?", expect: null}
     arithmetic/collection-mixed-result:
-      - ask: ask/how-many-combined-named
+      - ask: ask/joint-event-count
         premise: "Mira and Leo collected shells together and took home 20 shells, including some they already owned."
         question: "How many shells did Mira and Leo take home in total?"
         expect: 20
@@ -36,7 +60,7 @@ targets:
         variations:
           - {question: "How many shells did Mira and Leo collect in total?", expect: null}
     arithmetic/collection-with-remainder:
-      - ask: ask/how-many-entity
+      - ask: ask/collection-member-count
         premise: "Mira and Leo took home 20 shells, leaving the remaining 4 shells they collected behind."
         question: "If Mira collected 4 more shells than Leo, how many shells did Leo collect?"
         expect: 10
@@ -45,7 +69,7 @@ targets:
         variations:
           - {question: "If Mira collected 4 more shells than Leo, how many shells did Leo take home?", expect: null}
     arithmetic/collection-partitive-remainder:
-      - ask: ask/how-many-combined-named
+      - ask: ask/joint-event-count
         premise: "Mira and Leo took home 20 of the shells they collected, leaving the remaining 4 behind."
         question: "How many shells did Mira and Leo collect in total?"
         expect: 24
@@ -5678,7 +5702,7 @@ targets:
           - {premise: "Cato bought 14 flower cards and twice as many truck cards as rose cards. Nora bought 10 rose cards.", expect: null}
   dependent:
     arithmetic/retained-entire-collection:
-      - ask: ask/how-many-entity
+      - ask: ask/collection-member-count
         premise: "Mira and Leo collected shells together and took home 20 shells total. They took home all the shells they collected."
         question: "If Mira collected 4 more shells than Leo, how many shells did Leo collect?"
         expect: 8
@@ -5688,7 +5712,7 @@ targets:
           - {premise: "They took home all the shells they collected.", expect: null}
           - {question: "If Mira collected 4 more shells than Leo, how many shells did Leo take home?", expect: null}
     arithmetic/retained-every-member:
-      - ask: ask/how-many-entity
+      - ask: ask/collection-member-count
         premise: "Mira and Leo collected shells together and took home 20 shells total. They took home every shell they collected."
         question: "If Mira collected 4 more shells than Leo, how many shells did Leo collect?"
         expect: 8
@@ -5698,7 +5722,7 @@ targets:
           - {premise: "They took home every shell they collected.", expect: null}
           - {question: "If Mira collected 4 more shells than Leo, how many shells did Leo take home?", expect: null}
     arithmetic/retained-with-exclusion:
-      - ask: ask/how-many-entity
+      - ask: ask/collection-member-count
         premise: "Mira and Leo collected shells together and took home 20 shells total. They took home all but 4 of the shells they collected."
         question: "If Mira collected 4 more shells than Leo, how many shells did Leo collect?"
         expect: 10
@@ -5708,7 +5732,7 @@ targets:
           - {premise: "They took home all but 4 of the shells they collected.", expect: null}
           - {question: "If Mira collected 4 more shells than Leo, how many shells did Leo take home?", expect: null}
     arithmetic/retained-fraction:
-      - ask: ask/how-many-entity
+      - ask: ask/collection-member-count
         premise: "Mira and Leo collected shells together and took home 20 shells total. They took home half of the shells they collected."
         question: "If Mira collected 4 more shells than Leo, how many shells did Leo collect?"
         expect: 18
@@ -5734,6 +5758,14 @@ targets:
           - {premise: "3 of them are red.", expect: null}
           - {premise: "There are 9 apples. 5 of them are red.", expect: 5}
   frame:
+    arithmetic/discourse-weekday:
+      - ask: ask/joint-event-count
+        premise: "Today is Monday. Mira and Leo collected shells together and took home 20 shells total yesterday."
+        question: "How many shells did Mira and Leo take home last week?"
+        expect: 20
+        evidence: fact
+        variations:
+          - {premise: "Today is Wednesday. Mira and Leo collected shells together and took home 20 shells total yesterday.", expect: null}
     arithmetic/purchase-site:
       - ask: ask/where-activity
         premise: "Nora bought 4 apples at the store."

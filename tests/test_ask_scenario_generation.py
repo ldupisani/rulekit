@@ -91,7 +91,8 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     # Every direct recall question must have an independent realization.
     assert all(item.supported for key, item in availability.items()
                if key.startswith("ask/stated-"))
-    assert sum(item.supported for item in availability.values()) == 649
+    # Five new independent forms and four requiring a real antecedent group.
+    assert sum(item.supported for item in availability.values()) == 654
     for rule_id in (
         "ask/stated-equal-bill-person-modal",
         "ask/equal-itemized-bill-person-modal",
@@ -122,7 +123,7 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     assert availability["ask/measured-content-in-container-unit"].blockers == (
         "ask requires generated premise evidence; standalone realization is disabled",
     )
-    assert len(availability) == 697
+    assert len(availability) == 706
     assert {
         item.id for item in availability.values() if not item.supported
     } == {'ask/available-unit-assignments-with-vacancy',
@@ -138,6 +139,10 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
           'ask/chem-molar-mass',
           'ask/chem-moles-from-grams',
           'ask/chem-weight-of-moles',
+          'ask/discourse-joint-event-count',
+          'ask/where-discourse-joint-event',
+          'ask/when-discourse-joint-event',
+          'ask/when-discourse-joint-result-separated',
           'ask/how-many-all-combined-discourse-group',
           'ask/how-many-combined-discourse-group',
           'ask/how-many-combined-in-all-discourse-group',

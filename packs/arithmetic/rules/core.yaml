@@ -68,9 +68,11 @@ rules:
       - &counted_play_object {bound_requires_category: {bound: verb, bound_cat: play_quantity_verb, slot: item, cat: counted_play_object}}
       - &droppable_quantity_object {bound_requires_category: {bound: verb, bound_cat: transfer_out, slot: item, cat: droppable_quantity_object}}
       - &discrete_direction {bound_requires_category: {bound: dir, slot: dir, cat: count_quantity_delta}}
-      - unbound: [pp_prep, appos_det, scoped_time_seen]
+      - unbound: [pp_prep, appos_det, scoped_time_seen, event_site, source_day, source_period]
     generation_where_examples:
       - "Nora sold 3 more books in the library than Mira."
+      - "Nora collected 3 more shells in Rome yesterday than Mira."
+      - "Nora picked 3 more pears last week than Mira."
       - "The cat ate 2 more birds than the dog."
       - "Nora made 2 more pages than Mira."
       - "Nora earned 2 more points than Mira."
@@ -92,6 +94,15 @@ rules:
             - opt:
                 - {slot: pp_det, cat: possessive_determiner}
             - {slot: pp_obj, type: noun, referential: true, bare_reference_category: bare_pp_object, determinerless_category: named_calendar_period}
+        # Before the standard, a collection adjunct restricts both operands.
+        - opt:
+            - {slot: event_site, cat: spatial_location_preposition}
+            - {slot: event_city, type: proper_name, generation_names: city}
+        - opt: [{slot: source_day, span: true, temporal_adjunct: true, generation_phrase: {parts: [{cat: day_deictic_marker, forms: [today]}]}}]
+        - opt:
+            - {slot: source_period, cat: reporting_period_unit, qualified: true, qualifier_cat: past_relative_period_attribute,
+               all_qualifiers: true, uncounted: true, number: singular, class_only: true, referential: true,
+               bare_reference_category: past_deictic_period_attribute, determinerless_category: past_deictic_period_attribute}
         - {lit: than}
         - opt:
             - {slot: appos_det, cat: animate_possessive_determiner}
@@ -127,6 +138,11 @@ rules:
             - {slot: place_prep, cat: spatial_location_preposition}
             - {slot: scoped_place_seen, cat: quantity_location, uncounted: true}
     where:
+      - mutually_exclusive: [pp_prep, event_site]
+      - mutually_exclusive: [source_day, source_period]
+      - bound_requires_category: {bound: event_site, slot: verb, cat: joint_collection_action}
+      - bound_requires_category: {bound: source_day, slot: verb, cat: joint_collection_action}
+      - bound_requires_category: {bound: source_period, slot: verb, cat: joint_collection_action}
       - same_number: [n, item]
       - mutually_exclusive: [standard_tail_verb, past_support, present_support]
       - number_compatible: [std, present_support]
