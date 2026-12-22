@@ -215,6 +215,32 @@ The [retention tests](../tests/test_collection_scope.py) and
 The GSM8K project explicitly opts into the word-problem convention. The
 curated project keeps ordinary reading.
 
+## Certifying calendar relationships
+
+1. Test the complete question against two differently timed observations
+   in at least two activity families. Substitute a malformed date, an
+   unsupported restriction and an excluded period. A shorter ask must never
+   silently recover the unrestricted total.
+2. Remove the origin and compare the result with every admissible origin.
+   Move both observations together through the seven weekdays. Check both
+   directions of containment and reverse the source and result. Exercise
+   all days of a leap year, a non-leap February and a year boundary.
+3. Supply the same coordinate before and after the activity, then remove
+   the day, month or year independently. An event date cannot set the
+   origin. Contradict one coordinate and check both a dependent conclusion
+   and an unaffected fact. Keep elapsed durations out of calendar selection.
+4. Test a relative expression with one compatible antecedent, none and two.
+   Cross a week boundary without an absolute date. Check the occurrence ID,
+   the recorded time relation and the inclusion or exclusion decision in
+   the deictic field.
+5. Replay every clarification, including leaving it open. Change the story
+   and the question separately. A question choice must apply consistently to
+   every rival. A local premise choice must leave unrelated dates untouched.
+   Confirming a time never confirms event identity or collection completeness.
+
+The [calendar relationship tests](../tests/test_calendar_relationships.py)
+exercise these controls with invented premises.
+
 ## Reviewing literals
 
 Use `lit` sparingly. For each literal in a new or changed rule, identify the

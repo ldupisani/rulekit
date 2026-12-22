@@ -147,27 +147,56 @@ inside a larger period cannot supply its total.
 | On Monday and on Friday | Different weekdays, unknown order without a shared week |
 | Last hour and today | Possible overlap, including across midnight |
 | Yesterday and last week | Containment if today is Monday, disjoint if today is Tuesday, unresolved without an anchor |
+| Last week on Friday and yesterday | Friday is earlier for every possible weekday of the story origin |
+| Last week on Sunday and yesterday | The same day on Monday, otherwise two different days |
+| This month and this year | Containment for every month, even with no story date |
 
 Only established disjointness or strict order excludes a temporal rival.
 Possible overlap and missing evidence leave the selection open. A result
 proved earlier than its source invalidates the collection inference.
 Unranked day parts remain unordered. A weekday alone cannot identify a week.
 
-The calendar is local to a reading. A complete assertion such as “Today is
-Monday.” supplies the weekday. The pack indexes Monday as zero. A caller
+The calendar is local to a reading. The [calendar reader](../src/rulekit/kernel/calendar_evidence.py)
+accepts complete assertions such as “Yesterday was Sunday.”, “Today is
+March 1.”, “Today is the first day of the month.” and “This year is 2024.”
+Each constrains only the coordinates it establishes. An independent
+assertion can appear after the activity. An event date, a hypothetical
+premise and the wording of a question cannot set the story origin. A caller
 can supply a date with `solve(..., reference_date=...)` using a Python
 `date`, or pass the ISO date in `reference_date` to the trace API through
-the Designer's **Story date** field. Week boundaries use Monday. Month and
-year boundaries require the corresponding calendar evidence. An empty field
-leaves the date unknown. The host clock supplies no story evidence. Conflicts
-block calendar-dependent conclusions.
+the Designer's **Story date** field. The host clock supplies no evidence.
+Calendar weeks start on Monday (index zero). “Last weekend” selects the
+pack's weekend interval in the preceding calendar week.
+
+Compare both occurrences under the same possible origin. Retain only
+conclusions shared by all admissible readings. A partial date can establish
+a boundary without fixing a particular year. March 1 places yesterday in
+February, but establishing February 29 requires leap-year evidence.
+Conflicting weekdays block a conclusion that depends on that weekday.
+Independent facts, including a known first day of the month, remain usable.
+The Designer's deictic field shows asserted coordinates, remaining weekdays,
+conflicts, confirmations and the relation used to include, exclude or leave
+each candidate unresolved.
 
 “The following morning” can use the dated activity in its own clause.
 “Earlier that day” in a subsequent retention statement needs a unique
 compatible episode. The roster, actions, goods and perspective must agree.
 A tie or a missing day blocks the binding. The deictic field exposes the
 antecedent occurrence, derived offset and relation between the source and
-result. See the [temporal contrasts](../tests/test_temporal_scope_relations.py).
+result. Preserve the source week when advancing a named weekday. Two days
+after Friday stays in that week, while the morning after Sunday enters
+the next week. “Earlier that week” and “later that month” require a
+recoverable reporting period. See the [temporal contrasts](../tests/test_temporal_scope_relations.py).
+
+[Calendar clarifications](../src/rulekit/kernel/calendar_choices.py) distinguish
+the shared origin from an individual reference. A week boundary may require
+only knowing whether today is Monday. Identifying one occurrence of a named
+weekday does not identify other occurrences. “Last Friday” can mean the most
+recent preceding Friday or the Friday of the previous week. Ask when those
+readings affect selection. A premise confirmation belongs to its discourse
+and occurrence. A question interpretation applies to all its competing
+events and expires when the question changes. Leaving a choice unresolved
+supplies no evidence. See the [calendar tests](../tests/test_calendar_relationships.py).
 
 Opaque calendar labels support equality selection. Independently counted
 events of the same activity can contribute to a supported total. When two
@@ -175,6 +204,13 @@ reports give different time windows, check for overlap again after filtering
 to the requested period. A Friday count may already be included in the
 weekly count. An unresolved overlap blocks automatic addition. Mixed dated
 and undated evidence and unrelated activities stay separate.
+
+A dated holding needs evidence for the requested time. “Mira has 5 shells.”
+alone cannot answer a question about Monday. A measure whose ask explicitly
+requires a temporal perspective can use a proven present state for “today”.
+If one person is 11 and another is twice as old, the second is 22 today.
+This conveys no age for yesterday or an unspecified Monday.
+An ask that explicitly requires a dated observation still needs one.
 
 `Provenance.temporal_perspective` retains supported finite-surface distinctions
 that a verb lemma cannot express. Pack-declared relative markers can emit

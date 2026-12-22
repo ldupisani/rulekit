@@ -861,27 +861,31 @@ def _date_pass(reading: Reading, reg: Registry) -> bool:
     units = reading.units
     for i in range(len(units) - 2):
         day, mon, year = units[i], units[i + 1], units[i + 2]
-        if day.features.get("value_kind") != "count":
-            continue
+        first, middle, year = day, mon, year
+        if first.features.get("fold") in reg.month_numbers:
+            mon, day = first, middle
         if year.features.get("value_kind") != "count":
             continue
         if len(year.features.get("fold", "")) != 4:
+            continue
+        digits = day.surface.removesuffix(",")
+        if not digits.isdecimal() or len(digits) > 2:
             continue
         number = reg.month_numbers.get(mon.features.get("fold", ""))
         if number is None or mon.sense() not in ("name", "noun"):
             continue
         try:
             stamp = datetime.date(
-                int(year.features["value"]), number, int(day.features["value"])
+                int(year.features["value"]), number, int(digits)
             )
         except (TypeError, ValueError):
             continue
-        merged = reading.new_unit(day.words + mon.words + year.words, {})
+        merged = reading.new_unit(first.words + middle.words + year.words, {})
         units[i : i + 3] = [merged]
         reading.record(
             "merge-date", merged,
             {
-                "fold": f"{day.features['fold']} {mon.features['fold']} {year.features['fold']}",
+                "fold": merged.surface.casefold(),
                 "senses": ["date"],
                 "value_kind": "date",
                 "components": stamp.isoformat(),

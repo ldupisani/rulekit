@@ -1166,7 +1166,7 @@ def _try_match_at(
                 and any(reg.word_in_category(_lemma_of(u), "conditional_subordinator") for u in units[:i])):
             # The consequent of a condition supplies no chronological link.
             return None
-        while i < len(units) and not (token.elapsed_time or token.temporal_adjunct) and units[i].sense() in SKIPPABLE_SENSES:
+        while i < len(units) and not (token.elapsed_time or token.temporal_adjunct or token.calendar_role) and units[i].sense() in SKIPPABLE_SENSES:
             if (
                 token.lit is not None
                 and token.consume_skipped
@@ -1243,12 +1243,20 @@ def _try_match_at(
             # overclaim this flag exists to prevent.
             rest = tokens[k + 1:]
             stop = len(units)
+            if token.calendar_role:
+                from .calendar_evidence import calendar_statement
+                assertion = calendar_statement(units, reg)
+                if not assertion:
+                    return None
+                stop = assertion.split if token.calendar_role == "origin" else len(units) - 1
             if token.temporal_adjunct:
                 stop = min(stop, i + MAX_TEMPORAL_UNITS)
             if token.elapsed_time:
                 stop = min(stop, i + reg.elapsed_time_max_units)
             for end in range(stop, i, -1):
                 captured = tuple(units[i:end])
+                if token.calendar_role and end != stop:
+                    break
                 if token.temporal_adjunct and not temporal_phrase(captured, reg):
                     continue
                 if token.elapsed_time and elapsed_time(captured, reg) is None:

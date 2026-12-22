@@ -1073,6 +1073,25 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
     for u in ambiguous:
         senses = u.senses()
         index = reading.units.index(u)
+        # A terminal calendar group or weekday following a relative
+        # modifier belongs to the preceding predicate ("bought ... last
+        # weekend"). A following noun would permit a different attachment.
+        for start in (index - 1, index):
+            if start < 1 or start + 2 >= len(reading.units):
+                continue
+            modifier, head, end = reading.units[start:start + 3]
+            key = head.features.get("fold", "")
+            if (end.sense() == "punct" and "adjective" in modifier.senses()
+                    and "noun" in head.senses()
+                    and reg.word_in_category(modifier.features.get("fold", ""), "relative_period_attribute")
+                    and (reg.attribute_value(key, "weekday_start") is not None
+                         or reg.word_in_category(key, "named_weekday"))
+                    and any(x.sense() == "verb" for x in reading.units[:start])):
+                senses = ["adjective" if u is modifier else "noun"]
+                break
+        if len(senses) == 1:
+            options.append(senses)
+            continue
         if "aggregate" in senses and _terminal_aggregate_licenses_aggregate(reading, u, reg):
             options.append(["aggregate"])
             continue

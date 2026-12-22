@@ -11,8 +11,8 @@ from .facts import FactStore
 from .learn import _bound, _lemma
 from .model import Quantity, Relation
 from .reference_identity import ReferenceIdentity, reference_from_unit, resolve_reference
-from .temporal_scope import (MAX_TEMPORAL_UNITS, CalendarFrame, TemporalScope, in_scope,
-                             marker_scope, period_scope, relate, trailing_time)
+from .temporal_scope import (MAX_TEMPORAL_UNITS, CalendarFrame, TemporalScope,
+                             account_time, marker_scope, period_scope, relate, trailing_time)
 from .reporting_periods import ReportingPeriod, period_annotation, reporting_period
 
 
@@ -84,9 +84,15 @@ class Restriction:
                 period_scope(event.period, reg) if event and event.period else marker_scope(moment, reg))
             requested = self.temporal or (
                 TemporalScope(self.key, self.period) if self.period else marker_scope(self.key, reg))
-            if ((observed and (observed.period or observed.part or observed.weekday))
-                    or (requested and (requested.period or requested.part or requested.weekday))):
-                return in_scope(observed, requested, reg, frame)
+            if any(t and (t.period or t.part or t.weekday or t.stamp or t.named or t.year or t.relative)
+                   for t in (observed, requested)):
+                result = relate(observed, requested, reg, frame, sentence=row.quantity.provenance.sentence,
+                                event=row.event)
+                if not result.entails and not result.excludes:
+                    from .calendar_choices import calendar_gap
+                    calendar_gap(observed, requested, reg, frame, row.quantity.provenance.sentence)
+                    return None
+                return result.entails
             if moment == self.key:
                 return True
             if any(reg.word_in_category(moment, category) != reg.word_in_category(self.key, category)
@@ -227,6 +233,8 @@ def unsupported_adjunct(query, question, match, premises, store, reg, log):
         return False
     taken = _operands(match)
     units = question.units
+    if unbound_calendar(units, taken, reg, modified_only=True):
+        return True
     for i, u in enumerate(units):
         if u.uid in taken:
             continue
@@ -243,6 +251,25 @@ def unsupported_adjunct(query, question, match, premises, store, reg, log):
         ):
             if not comparison and not shared_place(query, question, i, premises, store, reg, log):
                 return True
+    return False
+
+
+def unbound_calendar(units, taken, reg, *, modified_only=False):
+    """An unparsed calendar adjunct is still a material restriction."""
+    for i, unit in enumerate(units):
+        if unit.uid in taken:
+            continue
+        if unit.features.get("value_kind") == "date":
+            return True
+        head = _lemma(unit)
+        modifier = unit.features.get("qualifier") or (units[i-1].features.get("fold") if i else None)
+        modified = modifier and reg.word_in_category(modifier, "relative_period_attribute")
+        if modified and reg.word_in_category(head, "reporting_period_unit"):
+            return True
+        if (modified or not modified_only) and (
+                any(reg.word_in_category(head, cat) for cat in ("named_weekday", "named_month", "part_of_day", "named_season"))
+                or reg.attribute_value(head, "weekday_start") is not None):
+            return True
     return False
 
 
@@ -264,6 +291,7 @@ def _restrictions(question, match, reg, verb):
                 and (time := trailing_time(units[i:], reg))):
             if time.unresolved:
                 return None
+            account_time(question, units[i:], time)
             restrictions.append(Restriction(deixis.TIME, "temporal-point", time.label, temporal=time))
             used.update(x.uid for x in units[i:])
         elif _relative_period(u, reg):
@@ -329,6 +357,8 @@ def _restrictions(question, match, reg, verb):
         else:
             continue
         used.add(u.uid)
+    if not restrictions and unbound_calendar(units, taken, reg):
+        return None
     if restrictions and any(u.uid not in taken | used and u.sense() not in {"punct", "article"}
                             for u in units):
         return None

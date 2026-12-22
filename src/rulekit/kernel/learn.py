@@ -30,7 +30,7 @@ from .model import (
     VerbalRelation,
 )
 from .temporal import normalize_perspective
-from .temporal_scope import trailing_time
+from .temporal_scope import account_time, trailing_time
 from .obligations import _crosses_clause_boundary
 
 
@@ -2029,6 +2029,7 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                 and not any(u.sense() == "time" or reg.unit_in_category(u, "timeperiod")
                             for u in reading.units[:reading.units.index(verb)])):
             observation = trailing_time(tail, reg)
+            account_time(reading, tail, observation)
         dobj_is_rate = dobj is not None and not has_parts and not observation and _is_rate(
             reading, dobj, stop_at_list_boundary=True
         )

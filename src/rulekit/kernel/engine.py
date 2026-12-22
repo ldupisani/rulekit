@@ -926,6 +926,10 @@ def solve(
         question_text, reg, sentence_index=len(expanded_premise_texts), tracing=tracing
     )
     question.calendar = doc.calendar
+    context = doc.calendar.context
+    context.query = question.text
+    context.interpretation = interpretation
+    context.pending = None
     from .patterns import match_ask as _match_ask, resolution_templates
 
     # A captured impersonal pronoun has no discourse candidates. Reserve
@@ -987,7 +991,10 @@ def solve(
         }
         for slot_name, unit in matched_ask[2].slots.items():
             if isinstance(unit, tuple):
-                continue  # a span slot carries no scalar value to consume
+                if any("value" in u.features for u in unit):
+                    from .temporal_scope import account_time, temporal_phrase
+                    account_time(question, unit, temporal_phrase(unit, reg))
+                continue
             if slot_name in value_slots:
                 question.record(
                     "ask-consume", unit, {"pattern_consumed": True},
@@ -1002,6 +1009,10 @@ def solve(
         interpretation=interpretation,
         reference_year=reference_year,
     )
+    if interpretation and interpretation.startswith("calendar-") and not context.chosen:
+        proposed = Answer("decline", None, "the calendar interpretation no longer applies")
+    elif not proposed.committed and not proposed.clarification and context.pending:
+        proposed.clarification = context.clarify()
     veto = run_guards(
         premises, doc.consumed_uids, doc.log, reg, proposed, doc.store, question,
         # the clause pre-split erases its boundary word from the readings, so

@@ -655,6 +655,10 @@ def _is_clean_valid_review(review: dict) -> bool:
     return review.get("verdict") == "valid" and not review_needs_attention(review)
 
 
+def _is_resolved_review(review: dict) -> bool:
+    return review.get("review_status") == "resolved" or bool(review.get("resolves"))
+
+
 def premise_review_signature(review: dict) -> str | None:
     target = review.get("target_rule")
     if not isinstance(target, str):
@@ -914,17 +918,25 @@ def _canonical_review(
     project: Project,
     rows: list[dict],
 ) -> tuple[dict | None, dict]:
-    """Prefer natural exemplars that still replay; retain failures for reporting."""
+    """Prefer natural exemplars that still replay; mark resolved failures retired."""
     preference = {"preferred": 0, "acceptable": 1, None: 2, "marginal": 3}
     ordered = sorted(rows, key=lambda row: str(row.get("timestamp") or ""), reverse=True)
     ordered.sort(key=lambda row: preference.get(row.get("naturalness"), 2))
     fallback = (None, {"status": "unvalidated", "detail": "no valid judgment"})
+    unresolved_fallback: tuple[dict, dict] | None = None
     for index, row in enumerate(ordered):
         result = review_replay(project, row)
         if index == 0:
             fallback = row, result
         if result["status"] in {"current", "machine_reconfirmed"}:
             return row, result
+        if unresolved_fallback is None and not _is_resolved_review(row):
+            unresolved_fallback = row, result
+    if unresolved_fallback is not None:
+        return unresolved_fallback
+    canonical, replay = fallback
+    if canonical is not None and replay["status"] == "regressed":
+        return canonical, {"status": "retired", "detail": replay["detail"]}
     return fallback
 
 
@@ -962,6 +974,7 @@ def premise_review_evidence(project: Project) -> dict[str, Any]:
                     for value in ("preferred", "acceptable", "marginal")
                 },
                 "canonical_review_id": canonical.get("id") if canonical else None,
+                "resolution_note": canonical.get("resolution_note") if canonical else None,
                 "last_reviewed_at": max(
                     str(row.get("timestamp") or "") for row in rows
                 ),
@@ -972,6 +985,8 @@ def premise_review_evidence(project: Project) -> dict[str, Any]:
     groups.sort(key=lambda group: (str(group["target_rule"]), group["signature"]))
     targets: dict[str, dict[str, int]] = {}
     for group in groups:
+        if group["replay_status"] == "retired":
+            continue
         target = str(group["target_rule"])
         counts = targets.setdefault(
             target,
@@ -981,6 +996,9 @@ def premise_review_evidence(project: Project) -> dict[str, Any]:
         counts["valid_reviews"] += group["verdict_counts"]["valid"]
         if group["replay_status"] in {"current", "machine_reconfirmed"}:
             counts["validated_groups"] += 1
+    retired_group_count = sum(
+        group["replay_status"] == "retired" for group in groups
+    )
     result = {
         "summary": {
             "review_count": len(reviews),
@@ -992,7 +1010,7 @@ def premise_review_evidence(project: Project) -> dict[str, Any]:
                 for row in reviews
             )
             + sum(group["replay_status"] == "regressed" for group in groups),
-            "group_count": len(groups),
+            "group_count": len(groups) - retired_group_count,
             "validated_group_count": sum(
                 group["replay_status"] in {"current", "machine_reconfirmed"}
                 for group in groups
@@ -1000,6 +1018,7 @@ def premise_review_evidence(project: Project) -> dict[str, Any]:
             "regressed_group_count": sum(
                 group["replay_status"] == "regressed" for group in groups
             ),
+            "retired_group_count": retired_group_count,
             "target_count": len(targets),
         },
         "targets": targets,
@@ -1021,7 +1040,9 @@ def validated_premise_candidates(
     candidates: list[dict[str, Any]] = []
     selected = dict.fromkeys(
         group["canonical_review_id"] for group in premise_review_evidence(project)["groups"]
-        if group["generation_mode"] == "strict" and group["canonical_review_id"]
+        if group["generation_mode"] == "strict"
+        and group["canonical_review_id"]
+        and group["replay_status"] in {"current", "machine_reconfirmed"}
     )
     # A structural group deliberately ignores slot values. Two premises
     # drawn from that group can still state different facts about one entity.
@@ -1347,6 +1368,7 @@ def ask_review_evidence(project: Project) -> dict[str, Any]:
                     for value in ("preferred", "acceptable", "marginal")
                 },
                 "canonical_review_id": canonical.get("id") if canonical else None,
+                "resolution_note": canonical.get("resolution_note") if canonical else None,
                 "last_reviewed_at": max(
                     str(row.get("timestamp") or "") for row in rows
                 ),
@@ -1358,6 +1380,8 @@ def ask_review_evidence(project: Project) -> dict[str, Any]:
 
     target_counts: dict[str, dict[str, int]] = {}
     for group in groups:
+        if group["replay_status"] == "retired":
+            continue
         target = str(group["target_ask"])
         counts = target_counts.setdefault(
             target,
@@ -1368,6 +1392,9 @@ def ask_review_evidence(project: Project) -> dict[str, Any]:
         if group["replay_status"] in {"current", "machine_reconfirmed"}:
             counts["validated_groups"] += 1
 
+    retired_group_count = sum(
+        group["replay_status"] == "retired" for group in groups
+    )
     result = {
         "summary": {
             "review_count": len(reviews),
@@ -1379,7 +1406,7 @@ def ask_review_evidence(project: Project) -> dict[str, Any]:
                 for row in reviews
             )
             + sum(group["replay_status"] == "regressed" for group in groups),
-            "group_count": len(groups),
+            "group_count": len(groups) - retired_group_count,
             "validated_group_count": sum(
                 group["replay_status"] in {"current", "machine_reconfirmed"}
                 for group in groups
@@ -1387,6 +1414,7 @@ def ask_review_evidence(project: Project) -> dict[str, Any]:
             "regressed_group_count": sum(
                 group["replay_status"] == "regressed" for group in groups
             ),
+            "retired_group_count": retired_group_count,
             "target_count": len(target_counts),
         },
         "targets": target_counts,

@@ -774,6 +774,7 @@ body.impact-busy #impact-btn { position: relative; animation: pulse 1.2s ease-in
 }
 .rv-coverage-group.regressed { border-left-color: var(--red); }
 .rv-coverage-group.unvalidated { border-left-color: var(--amber); }
+.rv-coverage-group.retired { border-left-color: var(--dim); opacity: 0.86; }
 .rv-coverage-group > summary { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 8px 11px; }
 .rv-coverage-detail { padding: 0 11px 10px 25px; }
 .rv-evidence-status, .rv-regressed {
@@ -783,6 +784,22 @@ body.impact-busy #impact-btn { position: relative; animation: pulse 1.2s ease-in
 .rv-evidence-status.current, .rv-evidence-status.machine_reconfirmed { color: var(--green); border-color: var(--green-border); background: var(--green-soft); }
 .rv-evidence-status.regressed, .rv-regressed { color: var(--red); border-color: var(--red-border); background: var(--red-soft); }
 .rv-evidence-status.unvalidated { color: var(--amber); border-color: var(--amber-border); background: var(--amber-soft); }
+.rv-evidence-status.retired { color: var(--dim); border-color: var(--border); background: var(--panel2); }
+.rv-retired-section {
+  margin-top: 16px; border: 1px solid var(--border); border-radius: 9px;
+  background: var(--panel2); padding: 4px 12px 10px;
+}
+.rv-retired-section > summary {
+  cursor: pointer; padding: 8px 2px; font-size: 0.74rem; font-weight: 600;
+  color: var(--dim); letter-spacing: .02em;
+}
+.rv-retired-section[open] > summary { margin-bottom: 4px; }
+.rv-retired-note { margin: 0 0 10px; font-size: 0.72rem; }
+.rv-retired-subhead {
+  margin: 10px 0 6px; font-size: 0.64rem; text-transform: uppercase;
+  letter-spacing: .08em; color: var(--dim); font-weight: 650;
+}
+.rv-resolution-note { margin-top: 4px; color: var(--text-2); }
 .rv-regressed { display: inline-block; margin: 4px 0 0 6px; }
 .rv-pager { display: flex; justify-content: center; align-items: center; gap: 10px; padding: 12px; }
 .rv-table {

@@ -20,7 +20,7 @@ from .evaluate import ArithmeticLog
 from .facts import FactStore
 from .model import Reading
 from .patterns import match_ask
-from .temporal import TIMELESS, logic_perspective, perspectives_match
+from .temporal import PRESENT, TIMELESS, logic_perspective, perspectives_match
 
 if TYPE_CHECKING:  # pragma: no cover - types only
     from .model import Fact
@@ -142,7 +142,7 @@ def assumption_records(answer: Answer) -> list[dict]:
 
 
 def _question_reference_time(
-    question: Reading, reg: Registry, match, *, include_deictic: bool = False,
+    question: Reading, reg: Registry, match, *, include_deictic: bool = False, include_days: bool = False,
 ) -> list:
     """The moment the QUESTION asks about — the ask's origo on the TIME dimension.
 
@@ -175,10 +175,9 @@ def _question_reference_time(
         if unit.uid in taken:
             continue
         lemma = unit.features.get("lemma", unit.features.get("fold", ""))
-        if (
-            include_deictic
-            and unit.sense() == "time"
-            and reg.word_in_category(lemma, "deictic_temporal_marker")
+        if unit.sense() == "time" and (
+            (include_deictic and reg.word_in_category(lemma, "deictic_temporal_marker"))
+            or (include_days and reg.word_in_category(lemma, "day_deictic_marker"))
         ):
             out.append(deixis.Referent(
                 dimension=deixis.TIME, key=lemma, payload=unit,
@@ -448,9 +447,20 @@ def answer(
         store = scope.project(store)
 
     strict_time = query.get("evidence_reference_time_required") == "true"
+    state_lookup = consumer in {"single-entity", "single-entity-elided-measure"} and scope is None
     time_candidates = [] if scope is not None else _question_reference_time(
-        question, reg, _match, include_deictic=strict_time,
+        question, reg, _match, include_deictic=strict_time, include_days=state_lookup,
     )
+    if state_lookup and time_candidates:
+        # The perspective filter above already requires explicit present
+        # evidence for the declared measure. It supports the current day
+        # only, never another day or an unanchored named weekday.
+        current_state = (
+            query.get("evidence_measure_category")
+            and perspectives_match(PRESENT, query.get("evidence_temporal_perspective"), reg)
+            and all(reg.word_in_category(t.key, "current_day_marker") for t in time_candidates)
+        )
+        strict_time = strict_time or not current_state
     explicit_reference_time = query.get("reference_time")
     if explicit_reference_time:
         time_candidates.append(

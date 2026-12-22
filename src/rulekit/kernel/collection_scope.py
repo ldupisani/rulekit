@@ -46,10 +46,14 @@ def event_match(request, event, reg, frame=CalendarFrame()):
             # Repetition can recall a bound relative description. It cannot
             # independently create the reference it needs.
             if (not observed or not observed.antecedent or wanted.relative != observed.relative
-                    or wanted.part != observed.part):
+                    or wanted.part != observed.part or wanted.shift != observed.shift
+                    or wanted.relative_unit != observed.relative_unit):
                 return None
             wanted = observed
-        relation = relate(observed, wanted, reg, frame)
+        relation = relate(observed, wanted, reg, frame, sentence=event.sentence, event=event.event)
+        if not relation.entails and not relation.excludes and place is True:
+            from .calendar_choices import calendar_gap
+            calendar_gap(observed, wanted, reg, frame, event.sentence)
         if not relation.entails:
             return False if relation.excludes else None
     return place
@@ -57,8 +61,6 @@ def event_match(request, event, reg, frame=CalendarFrame()):
 
 def coherent_order(activity, outcome, perspective, reg, frame=CalendarFrame()):
     """The result cannot precede the activity it is claimed to conserve."""
-    if frame.conflict:
-        return False
     for scope in (activity.temporal, outcome.temporal):
         if scope and perspective == "past" and (scope.day_offset(reg, frame) or 0) > 0:
             return False

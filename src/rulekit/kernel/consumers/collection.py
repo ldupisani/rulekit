@@ -223,7 +223,7 @@ def _choose_event(ctx, rows, *, reference=None):
 
 def collection_amount(ctx, rows, *, combined, series):
     q = ctx.query
-    if (series or not ctx.match or not ctx.question or ctx.question.calendar.conflict
+    if (series or not ctx.match or not ctx.question
             or ctx.store.collisions or ctx.store.quarantined
             or q.get("measure_qualifier") or uncovered_units(ctx.question, ctx.match.consumed)):
         return decline("a collection needs a fully read question and consistent evidence")

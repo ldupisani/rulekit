@@ -19,7 +19,9 @@ from dataclasses import dataclass, field
 
 from ..data.registry import Registry
 from .evaluate import ArithmeticLog
-from .temporal_scope import CalendarFrame, calendar_assertion
+from .temporal_scope import CalendarFrame, bind_observations
+from .calendar_evidence import add_assertion, calendar_statement
+from .calendar_choices import prepare_calendar
 from .facts import FactStore
 from .learn import learn
 from .measures import _resolve_measure_against
@@ -109,7 +111,8 @@ class Document:
         groups = self.group_readings
         times = {s.time_choice.id: s.time_choice for s in (*groups.values(), *links.values()) if s.time_choice}
         reports = {s.reports.id: s.reports for s in links.values() if s.reports}
-        return self.class_readings | groups | links | references | times | reports
+        calendar = self.calendar.context.readings if self.calendar.context else {}
+        return self.class_readings | groups | links | references | times | reports | calendar
 
 
 def _satisfy_pattern_obligations(
@@ -1521,15 +1524,31 @@ def run_document(
                    premise_readings=dict(premise_readings or {}))
 
     if reference_date is not None:
-        doc.calendar = CalendarFrame(reference_date.weekday(), reference_date)
+        doc.calendar = CalendarFrame(reference_date.weekday(), reference_date, year=reference_date.year,
+                                     month=reference_date.month, day=reference_date.day)
 
+    # Only independent, fully matched assertions constrain the common origin.
+    # Resolve it before reading any event-relative phrases, irrespective of
+    # the order of the calendar assertion and the event in the discourse.
+    for reading in premises:
+        if reading.assumption or not (assertion := calendar_statement(reading.units, reg)):
+            continue
+        hits = run_rules(reading, reg, phase="read", log=log, document=doc)
+        if any(hit.facts and any(t.calendar_role for t in hit.match.rule.match["sentence"])
+               and all(u.uid in hit.match.consumed for u in reading.units if u.sense() != "punct")
+               for hit in hits):
+            doc.rule_results[reading.sentence_index] = hits
+            doc.calendar = add_assertion(doc.calendar, assertion, reading.sentence_index)
+
+    doc.calendar = prepare_calendar(doc, reg)
     # round 0: pattern rules per sentence (their matches never change across
     # rounds — rules see one sentence; discourse changes only the fold)
     for reading in premises:
         reading.calendar = doc.calendar
-        results = run_rules(reading, reg, phase="read", log=log, document=doc)
+        results = doc.rule_results.get(reading.sentence_index)
+        if results is None:
+            results = run_rules(reading, reg, phase="read", log=log, document=doc)
         doc.rule_results[reading.sentence_index] = results
-        doc.calendar = calendar_assertion(doc.calendar, reading, results, reg)
         consumed = doc.consumed_uids.setdefault(reading.sentence_index, set())
         for r in results:
             _satisfy_pattern_obligations(reading, r, reg, journal)
@@ -1556,6 +1575,7 @@ def run_document(
                           for hit in results for f in hit.facts)
         for reading in premises:
             observations = learn(reading, reg)
+            bind_observations(observations, premises, reading, store, reg, journal)
             if comparisons:
                 scope_observations(observations, reading, reg)
             store.admit_sentence(doc.rule_results.get(reading.sentence_index, []), observations, reg)

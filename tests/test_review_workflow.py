@@ -266,14 +266,21 @@ def test_updated_coverage_does_not_hide_a_regressed_source_issue(workbench):
     attention = call("history", method="GET", view="attention")
     issue = next(row for row in attention["reviews"] if row["id"] == old["id"])
     assert any(reason["code"] == "regressed" for reason in issue["attention_reasons"])
-    call(
+    resolved = call(
         "review/{review_id}/resolve",
         old["id"],
         ReviewResolutionBody(note="Replaced by reviewed current evidence."),
-    )
+    )["review"]
     assert old["id"] not in {
         row["id"] for row in call("history", method="GET", view="attention")["reviews"]
     }
+    archived = next(
+        row
+        for row in call("history", method="GET", view="archive")["reviews"]
+        if row["id"] == resolved["id"]
+    )
+    assert archived["review_status"] == "resolved"
+    assert not any(reason["code"] == "regressed" for reason in archived["attention_reasons"])
 
 
 def test_confirmations_reject_changed_registry_superseded_sources_and_tampering(
@@ -433,6 +440,8 @@ def test_ui_exposes_separate_retest_record_and_resolve_actions():
     assert "Mark resolved" in script
     assert "Current evidence" in script and "Recorded evidence" in script
     assert "reference_year: candidate.reference_year ?? null" in script
+    assert "Retired / superseded coverage shapes" in script
+    assert 'group.replay_status !== "retired"' in script
 
 
 @pytest.mark.parametrize("sentence,rule", [

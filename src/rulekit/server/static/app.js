@@ -869,7 +869,9 @@ function renderSentences(t) {
       const temporal = reading.dimension === "temporal";
       const reports = reading.dimension === "reports";
       const title = temporal ? "Day of " + reading.anchor : reports ? "Relationship between reports" : event ? "Collection reference" : retention ? "Collection retained" : group ? "Group participation" : "Premise interpretation";
-      select.setAttribute("aria-label", `${title} for sentence ${s.index}`);
+      const calendar = reading.dimension === "calendar";
+      const caption = calendar ? reading.anchor : title;
+      select.setAttribute("aria-label", `${caption} for sentence ${s.index + 1}`);
       const labels = {
         complete: "All and only the original items",
         partial: "Only some of the original items",
@@ -880,6 +882,10 @@ function renderSentences(t) {
         existential: "Some members",
         unresolved: "Leave unresolved",
       };
+      if (calendar) {
+        labels[""] = "Use the wording";
+        reading.options.forEach((id, i) => { labels[id] = reading.labels[i]; });
+      }
       if (temporal || reports) {
         labels[""] = "Use the wording";
         labels["other-day"] = "Another day";
@@ -905,16 +911,16 @@ function renderSentences(t) {
         const next = { ...state.premiseReadings };
         if (select.value) next[reading.id] = select.value;
         else delete next[reading.id];
-        if (temporal) {
+        if (temporal || calendar) {
           // Rebinding the day can remove a report pair or an anaphoric tie.
           for (const old of t.premise_readings) {
             if (["reports", "event"].includes(old.dimension)) delete next[old.id];
           }
         }
-        return runTrace(temporal || reports ? null : state.interpretation, next);
+        return runTrace(temporal || reports || calendar ? null : state.interpretation, next);
       };
       const current = labels[reading.selected] ?? "Unresolved";
-      row.append(el("span", "dim", temporal || reports || event || group || retention ? title : "Premise meaning"), select,
+      row.append(el("span", "dim", calendar || temporal || reports || event || group || retention ? caption : "Premise meaning"), select,
                  el("span", "dim", `${current} · ${reading.origin}`));
       card.append(row);
     }
@@ -1679,8 +1685,18 @@ function renderField(t) {
   const calendar = f.time.calendar;
   if (calendar) {
     const anchors = calendar.sentences.map(i => t.sentences[i].text);
-    trow.append(el("span", "cand d-time", [calendar.conflict && "Conflicting dates", calendar.date, ...anchors]
-      .filter(Boolean).join(" · ")));
+    const weekdays = (calendar.weekday_options || []).map(i => calendar.weekday_names?.[i] || i);
+    const origin = [calendar.conflict && "Conflicting " + (calendar.conflicts || ["dates"]).join(", "),
+      calendar.date, ...anchors, !calendar.conflict && weekdays.length > 0 && "Possible weekdays " + weekdays.join(", ")];
+    trow.append(el("span", "cand d-time", origin.filter(Boolean).join(" · ")));
+    for (const choice of calendar.confirmations || []) {
+      trow.append(el("span", "cand d-time", choice.question + " · " + choice.label));
+    }
+    for (const decision of calendar.decisions || []) {
+      const where = decision.event || "Sentence " + (decision.sentence + 1);
+      trow.append(el("span", "cand d-time", [where, decision.observed || "unknown time",
+        decision.relation, decision.requested, decision.decision].join(" · ")));
+    }
   }
   for (const event of f.time.events || []) {
     const object = event.object ? " → " + event.object : "";
@@ -2042,10 +2058,16 @@ function renderReviews() {
 
   const head = el("div", "rv-head");
   head.append(el("div", "pane-title", "Human review evidence"));
-  if (state.reviewView === "validated" && !state.reviewLoading && !state.reviewError) head.append(el("span", "dim",
-    `${premiseSummary.validated_group_count || 0}/${premiseSummary.group_count || 0} premise shapes · ` +
-    `${summary.validated_group_count || 0}/${summary.group_count || 0} ask shapes validated · ` +
-    `${(summary.regressed_group_count || 0) + (premiseSummary.regressed_group_count || 0)} coverage groups regressed · append-only`));
+  if (state.reviewView === "validated" && !state.reviewLoading && !state.reviewError) {
+    const regressed = (summary.regressed_group_count || 0) + (premiseSummary.regressed_group_count || 0);
+    const retired = (summary.retired_group_count || 0) + (premiseSummary.retired_group_count || 0);
+    head.append(el("span", "dim",
+      `${premiseSummary.validated_group_count || 0}/${premiseSummary.group_count || 0} premise shapes · ` +
+      `${summary.validated_group_count || 0}/${summary.group_count || 0} ask shapes validated · ` +
+      `${regressed} regressed` +
+      (retired ? ` · ${retired} retired` : "") +
+      " · append-only"));
+  }
   box.append(head);
 
   const views = el("div", "rv-views");
@@ -2128,13 +2150,37 @@ function renderValidatedCoverage(box) {
     box.append(el("div", "rv-empty", "No validated evidence has been recorded yet."));
     return;
   }
-  if (premiseGroups.length) {
-    box.append(el("div", "pane-title rv-coverage-title", "Validated premise coverage"));
-    renderCoverageGroups(box, premiseGroups, "premise");
+  const activePremise = premiseGroups.filter((group) => group.replay_status !== "retired");
+  const retiredPremise = premiseGroups.filter((group) => group.replay_status === "retired");
+  const activeAsk = askGroups.filter((group) => group.replay_status !== "retired");
+  const retiredAsk = askGroups.filter((group) => group.replay_status === "retired");
+  const retiredCount = retiredPremise.length + retiredAsk.length;
+
+  if (!activePremise.length && !activeAsk.length && retiredCount) {
+    box.append(el("div", "rv-empty", "No active coverage shapes yet; retired historical shapes are below."));
   }
-  if (askGroups.length) {
+  if (activePremise.length) {
+    box.append(el("div", "pane-title rv-coverage-title", "Validated premise coverage"));
+    renderCoverageGroups(box, activePremise, "premise");
+  }
+  if (activeAsk.length) {
     box.append(el("div", "pane-title rv-coverage-title", "Validated ask coverage"));
-    renderCoverageGroups(box, askGroups, "ask");
+    renderCoverageGroups(box, activeAsk, "ask");
+  }
+  if (retiredCount) {
+    const section = el("details", "rv-retired-section");
+    section.append(el("summary", "", `Retired / superseded coverage shapes (${retiredCount})`));
+    section.append(el("p", "dim rv-retired-note",
+      "Historical signatures whose valid reviews were resolved after rule or contract updates. Preserved here and in Evidence archive for auditability."));
+    if (retiredPremise.length) {
+      section.append(el("div", "rv-retired-subhead", `Retired premise shapes (${retiredPremise.length})`));
+      renderCoverageGroups(section, retiredPremise, "premise");
+    }
+    if (retiredAsk.length) {
+      section.append(el("div", "rv-retired-subhead", `Retired ask shapes (${retiredAsk.length})`));
+      renderCoverageGroups(section, retiredAsk, "ask");
+    }
+    box.append(section);
   }
 }
 
@@ -2163,6 +2209,9 @@ function renderCoverageGroups(box, groups, kind) {
       el("div", "mono dim", `binding fields: ${group.binding_fields.join(", ") || "none"}`),
       el("div", "dim", group.replay_detail),
     );
+    if (group.resolution_note) {
+      detail.append(el("div", "rv-resolution-note", `Resolution: ${group.resolution_note}`));
+    }
     if (Object.values(group.naturalness_counts || {}).some(Boolean)) {
       detail.append(el("div", "dim",
         `naturalness: ${Object.entries(group.naturalness_counts)

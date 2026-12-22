@@ -691,7 +691,12 @@ class GenerationWorkbench:
                 if group["replay_status"] == "regressed"
             })
             for review in history:
-                if review.get("verdict") == "valid" and not review_needs_attention(review):
+                if (
+                    review.get("review_status") != "resolved"
+                    and not review.get("resolves")
+                    and review.get("verdict") == "valid"
+                    and not review_needs_attention(review)
+                ):
                     replay = review_replay(project, review)
                     if replay["status"] == "regressed":
                         regressions[review["id"]] = replay["detail"]

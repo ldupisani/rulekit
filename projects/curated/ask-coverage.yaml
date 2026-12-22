@@ -5758,7 +5758,7 @@ targets:
           - {premise: "3 of them are red.", expect: null}
           - {premise: "There are 9 apples. 5 of them are red.", expect: 5}
   frame:
-    arithmetic/discourse-weekday:
+    arithmetic/discourse-calendar:
       - ask: ask/joint-event-count
         premise: "Today is Monday. Mira and Leo collected shells together and took home 20 shells total yesterday."
         question: "How many shells did Mira and Leo take home last week?"

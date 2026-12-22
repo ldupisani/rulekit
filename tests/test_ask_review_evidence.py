@@ -130,6 +130,7 @@ def test_valid_ask_reviews_collapse_into_one_replayed_coverage_group(
         "group_count": 1,
         "validated_group_count": 1,
         "regressed_group_count": 0,
+        "retired_group_count": 0,
         "target_count": 1,
     }
     group = evidence["groups"][0]
@@ -190,12 +191,21 @@ def test_reviewed_combined_count_needs_both_premises(curated, curated_review_row
 def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
     evidence = ask_review_evidence(curated)
     history = {r["id"]: r for r in read_review_history(curated, limit=10000)}
-    # Resolution retains the original evidence. Only the archived missing-article
-    # example above may fail replay. Its replacement uses different premise rules.
+    # Resolution retains the original evidence. The archived missing-article
+    # example above fails replay after being explicitly resolved, so its group
+    # is marked retired rather than regressed while remaining in the archive.
     archived_article, = (
         row for row in history.values()
         if row.get("resolves") == ARTICLE_REVIEW and row["review_status"] == "resolved"
     )
+    retired_ask_group, = (
+        group for group in evidence["groups"]
+        if group["signature"] == "askcov-2f0ac0dad26f8b55"
+    )
+    assert retired_ask_group["canonical_review_id"] == archived_article["id"]
+    assert retired_ask_group["replay_status"] == "retired"
+    assert retired_ask_group["replay_detail"] == "the answer or decline contract changed"
+    assert retired_ask_group["resolution_note"] == archived_article["resolution_note"]
     regressions = [
         {
             "target_ask": group["target_ask"],
@@ -204,14 +214,10 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         }
         for group in evidence["groups"]
         if group["replay_status"] == "regressed"
-        and not (
-            group["canonical_review_id"] == archived_article["id"]
-            and group["signature"] == "askcov-2f0ac0dad26f8b55"
-            and group["replay_detail"] == "the answer or decline contract changed"
-        )
     ]
 
     assert regressions == []
+    assert evidence["summary"]["regressed_group_count"] == 0
     # The location-population grammar replaces one context holding's generic
     # fold with an explicit rule. Do not silently re-approve the human review:
     # prove the exact semantic contract is unchanged, then leave its new
@@ -388,9 +394,10 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
             matches = result.document.rule_results.get(0, ())
             assert any(m.match.rule.id == target for m in matches) == accepted, text
         checked_boundaries.add(review_id)
+    premise_evidence = premise_review_evidence(curated)
     premise_regressions = [
         group
-        for group in premise_review_evidence(curated)["groups"]
+        for group in premise_evidence["groups"]
         if group["replay_status"] == "regressed"
         and group["canonical_review_id"]
         not in {
@@ -416,6 +423,10 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         }
     ]
     assert premise_regressions == []
+    assert premise_evidence["summary"]["regressed_group_count"] == 0
+    assert premise_evidence["summary"]["retired_group_count"] == 6
+    assert evidence["summary"]["retired_group_count"] == 1
+    assert "arithmetic/comparison-repeated-predicate-multiple-auxiliary" not in premise_evidence["targets"]
 
 
 def test_old_positive_is_machine_reconfirmed_and_query_drift_regresses(
@@ -690,6 +701,7 @@ def test_valid_premise_is_grouped_and_exactly_replayed(
         "group_count": 1,
         "validated_group_count": 1,
         "regressed_group_count": 0,
+        "retired_group_count": 0,
         "target_count": 1,
     }
     group = evidence["groups"][0]
@@ -703,6 +715,149 @@ def test_valid_premise_is_grouped_and_exactly_replayed(
     resolve_review(project, review["id"], "confirmed fixed")
     resolved_evidence = premise_review_evidence(project)
     assert resolved_evidence["summary"]["validated_group_count"] == 1
+    assert resolved_evidence["summary"]["retired_group_count"] == 0
+
+
+def test_resolving_regressed_reviews_retires_signature_without_hiding_open_regressions(
+    curated, tmp_path: Path
+) -> None:
+    # Ask lifecycle: regressed -> retired after resolution -> regressed again if a
+    # new unresolved failing review arrives on the same signature.
+    ask_candidate = generate_ask_scenario(
+        curated,
+        ask_id="ask/how-old-is",
+        seed=732,
+        scenario_mode="ask_only",
+    )
+    ask_project = replace(curated, root=tmp_path / "ask-retired")
+    first_ask = append_review(
+        ask_project,
+        _review(
+            ask_candidate,
+            fingerprint=ask_project.registry.fingerprint,
+            query={**ask_candidate.query, "entity": "someone-else"},
+            naturalness="preferred",
+        ),
+    )
+    before_resolve = ask_review_evidence(ask_project)
+    assert before_resolve["groups"][0]["replay_status"] == "regressed"
+    assert before_resolve["summary"]["regressed_group_count"] == 1
+    assert before_resolve["summary"]["retired_group_count"] == 0
+    assert before_resolve["summary"]["group_count"] == 1
+    assert before_resolve["summary"]["action_count"] == 1
+
+    resolve_review(ask_project, first_ask["id"], "Superseded by updated ask contract.")
+    retired_ask = ask_review_evidence(ask_project)
+    assert retired_ask["summary"]["regressed_group_count"] == 0
+    assert retired_ask["summary"]["retired_group_count"] == 1
+    assert retired_ask["summary"]["group_count"] == 0
+    assert retired_ask["summary"]["action_count"] == 0
+    assert retired_ask["summary"]["target_count"] == 0
+    assert retired_ask["targets"] == {}
+    retired_group = retired_ask["groups"][0]
+    assert retired_group["replay_status"] == "retired"
+    assert retired_group["replay_detail"] == "the normalized query changed"
+    assert retired_group["resolution_note"] == "Superseded by updated ask contract."
+    assert len(read_review_history(ask_project, limit=100)) == 1
+
+    # A fresh unresolved failing review in the same signature must surface as regressed.
+    second_ask = append_review(
+        ask_project,
+        _review(
+            ask_candidate,
+            fingerprint=ask_project.registry.fingerprint,
+            query={**ask_candidate.query, "entity": "another-person"},
+            naturalness="acceptable",
+        ),
+    )
+    reopened_ask = ask_review_evidence(ask_project)
+    assert reopened_ask["summary"]["regressed_group_count"] == 1
+    assert reopened_ask["summary"]["retired_group_count"] == 0
+    assert reopened_ask["summary"]["group_count"] == 1
+    assert reopened_ask["summary"]["action_count"] == 1
+    assert reopened_ask["groups"][0]["replay_status"] == "regressed"
+    assert reopened_ask["groups"][0]["canonical_review_id"] == second_ask["id"]
+
+    # Premise lifecycle: regressed -> retired after resolution -> current again once
+    # a passing review is recorded on the same signature.
+    prem_dir = tmp_path / "premise-retired"
+    prem_dir.mkdir()
+    copy2(CURATED / "generation.yaml", prem_dir / "generation.yaml")
+    prem_project = replace(curated, root=prem_dir)
+    candidate = generate_candidate(
+        curated,
+        rule_id="arithmetic/stated-age",
+        seed=123,
+        locked_bindings={"n": "2 years"},
+    ).to_json()
+    drifted_facts = deepcopy(candidate["facts"])
+    drifted_facts[0]["fields"] = {**drifted_facts[0]["fields"], "value": 999}
+    drifted_premise = append_review(
+        prem_project,
+        ReviewRecord(
+            candidate_id=candidate["id"],
+            review_kind="premise",
+            sentence=candidate["sentence"],
+            target_rule=candidate["target_rule"],
+            seed=candidate["seed"],
+            generation_mode=candidate["generation_mode"],
+            requested_bindings=candidate["requested_bindings"],
+            registry_fingerprint=prem_project.registry.fingerprint,
+            verdict="valid",
+            naturalness="preferred",
+            premise_evidence=PremiseReviewEvidence(
+                target_status=candidate["target_status"],
+                target_bindings=candidate["target_bindings"],
+                actual_rule_ids=candidate["actual_rule_ids"],
+                facts=drifted_facts,
+                collisions=candidate["collisions"],
+                deficiencies=candidate["deficiencies"],
+            ),
+        ),
+    )
+    assert premise_review_evidence(prem_project)["groups"][0]["replay_status"] == "regressed"
+    resolve_review(prem_project, drifted_premise["id"], "Retired after rule contract change.")
+    retired_prem = premise_review_evidence(prem_project)
+    assert retired_prem["summary"]["regressed_group_count"] == 0
+    assert retired_prem["summary"]["retired_group_count"] == 1
+    assert retired_prem["summary"]["group_count"] == 0
+    assert retired_prem["summary"]["action_count"] == 0
+    assert retired_prem["summary"]["target_count"] == 0
+    assert retired_prem["groups"][0]["replay_status"] == "retired"
+    assert retired_prem["groups"][0]["resolution_note"] == "Retired after rule contract change."
+    assert validated_premise_candidates(prem_project) == []
+    assert len(read_review_history(prem_project, limit=100)) == 1
+
+    # Recording a fresh passing review on the same signature restores active coverage.
+    fresh_premise = append_review(
+        prem_project,
+        ReviewRecord(
+            candidate_id=candidate["id"],
+            review_kind="premise",
+            sentence=candidate["sentence"],
+            target_rule=candidate["target_rule"],
+            seed=candidate["seed"],
+            generation_mode=candidate["generation_mode"],
+            requested_bindings=candidate["requested_bindings"],
+            registry_fingerprint=prem_project.registry.fingerprint,
+            verdict="valid",
+            naturalness="acceptable",
+            premise_evidence=PremiseReviewEvidence(
+                target_status=candidate["target_status"],
+                target_bindings=candidate["target_bindings"],
+                actual_rule_ids=candidate["actual_rule_ids"],
+                facts=candidate["facts"],
+                collisions=candidate["collisions"],
+                deficiencies=candidate["deficiencies"],
+            ),
+        ),
+    )
+    restored = premise_review_evidence(prem_project)
+    assert restored["summary"]["validated_group_count"] == 1
+    assert restored["summary"]["retired_group_count"] == 0
+    assert restored["summary"]["group_count"] == 1
+    assert restored["groups"][0]["replay_status"] == "current"
+    assert restored["groups"][0]["canonical_review_id"] == fresh_premise["id"]
 
 
 def test_validated_premise_mode_generates_an_answered_ask(

@@ -816,9 +816,10 @@ def _observation_json(obs) -> dict[str, Any]:
     }
 
 
-def _field_json(result) -> dict[str, Any]:
+def _field_json(result, registry=None) -> dict[str, Any]:
     """Project retained reference evidence and its original source coordinates."""
     from .field import field_evidence
+    from ..kernel.calendar_choices import weekdays
     evidence = field_evidence(result)
     frame = result.document.calendar if result.document else None
     readings = result.premises + ([result.question] if result.question else [])
@@ -903,9 +904,15 @@ def _field_json(result) -> dict[str, Any]:
             "labels": time_labels,
             **({"calendar": {
                 "weekday_index": frame.weekday, "sentences": list(frame.sentences),
+                "weekday_options": [frame.weekday] if frame.weekday is not None else list(frame.weekdays),
+                "weekday_names": weekdays(registry) if registry else {},
                 "date": frame.reference_date.isoformat() if frame.reference_date else None,
-                "conflict": frame.conflict,
-            }} if frame and (frame.sentences or frame.reference_date) else {}),
+                "year": frame.year, "month": frame.month, "day": frame.day,
+                "conflict": frame.conflict, "conflicts": list(frame.conflicts),
+                "decisions": frame.context.evidence,
+                "confirmations": list(frame.context.confirmations()),
+            }} if frame and frame.context and (frame.sentences or frame.reference_date
+                                                or frame.context.evidence or frame.context.readings) else {}),
             "periods": evidence["periods"],
             "events": ordered_events,
             "before": [
@@ -913,8 +920,8 @@ def _field_json(result) -> dict[str, Any]:
                 for fact in before
             ],
             "ordered": bool(ordered_events),
-            "note": "Only explicit ordering and relative offsets establish chronology. "
-                    "Calendar labels support equality. Indices apply within their own sequence. "
+            "note": "Calendar selection requires a relationship supported under every remaining origin. "
+                    "Indices apply within their own sequence. "
                     "A comparison duration applies only to the standard event.",
         },
         "place": {
@@ -1152,7 +1159,7 @@ def trace_project(project: Project, body: TraceBody) -> dict[str, Any]:
                 if result.log.journal is not None
                 else []
             ),
-            "field": _field_json(result),
+            "field": _field_json(result, registry),
         },
     }
     payload["provenance_dag"] = build_provenance_dag(result, payload, source_index)
@@ -1879,9 +1886,14 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
                 if group["replay_status"] == "regressed"
             })
             # Coverage can choose another healthy exemplar. Check each clean
-            # positive independently for the attention inbox.
+            # unresolved positive independently for the attention inbox.
             for review in history:
-                if review.get("verdict") == "valid" and not review_needs_attention(review):
+                if (
+                    review.get("review_status") != "resolved"
+                    and not review.get("resolves")
+                    and review.get("verdict") == "valid"
+                    and not review_needs_attention(review)
+                ):
                     replay = review_replay(project, review)
                     if replay["status"] == "regressed":
                         regressions[review["id"]] = replay["detail"]

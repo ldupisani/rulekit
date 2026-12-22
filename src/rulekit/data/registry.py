@@ -2099,6 +2099,11 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
     # divisor ERRORS rather than letting one silently win.
     calendar_span_days: dict[str, float] = {}
     month_numbers: dict[str, int] = {}
+    for name, properties in attrs.items():
+        if (index := properties.get("month_index")) is not None:
+            if not 1 <= index <= 12 or int(index) != index:
+                raise CompileError(f"month {name!r} has invalid month_index {index}")
+            month_numbers[name] = int(index)
     for pack in packs:
         for doc in pack.calendar:
             for name, number in doc.months.items():
