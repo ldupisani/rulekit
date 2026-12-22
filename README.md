@@ -17,7 +17,7 @@ Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 ```sh
 uv sync --all-extras --dev
 
-# Run the curated 71-item regression suite (with fresh-process determinism check)
+# Run 71 shared cases and 12 mixed questions with a fresh-process determinism check
 uv run rulekit --project projects/curated bench --slice suite --twice
 
 # Solve a single question from the CLI

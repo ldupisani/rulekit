@@ -18,7 +18,7 @@ from ..source_coverage import uncovered_document_units
 
 
 @consumer(
-    "budget-purpose-amount",
+    "budget-purpose-amount", account_descriptions=True,
     applicable=lambda s: any(
         b.kind == "budget-share" for b in s.by_kind(BatchEvidence)
     ),

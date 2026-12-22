@@ -18,7 +18,11 @@ asks:
   - id: ask/physics-quantity-imperative
     match:
       question:
-        - {lit: calculate}
+        # Simple commands belong to physics-quantity's imperative.
+        # A nominal value complement introduces the target through "of".
+        - {slot: command, cat: compute_verb, bare_form: true, at_start: true}
+        - {lit: value}
+        - {lit: of}
         - {slot: q, cat: physics_quantity}
     resolves:
       consumer: physics
@@ -39,8 +43,9 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: was}
+        - {lit: was, slot: be, capture_role: verb}
         - {slot: q, cat: physics_quantity}
+    satisfies: {be: [subject]}
     resolves:
       consumer: physics
       quantity: "{q.qualified}"

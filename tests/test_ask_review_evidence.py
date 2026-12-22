@@ -261,6 +261,24 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
     standard_spans["rev-5599f9ced7f84365"] = standard_spans["rev-a659cfb3ab0e4ff0"]
     standard_spans["rev-30414df2b3f64079"] = standard_spans["rev-7dac4569899842fa"]
     changed_evidence.update(standard_spans)
+    # A new co-reader is observable review drift. Keep the original vote
+    # untouched and check the old contract independently of the new evidence.
+    additional_readers = {
+        "arithmetic/goal-need-comparative-quantity": ["logic/ground-verbal"],
+        "arithmetic/named-encounter": ["logic/ground-verbal", "logic/verbal-relation-dobj"],
+        "arithmetic/mixture-volume-additivity": ["logic/universal-bare-plural-noun"],
+        "arithmetic/explicit-proportion-adoption-owned-scope": ["logic/ground-verbal"],
+        "arithmetic/personal-role-at-definite-location-in-area": ["logic/ground-copular-is"],
+        "arithmetic/office-role-at-definite-location": ["logic/ground-copular-was"],
+        "arithmetic/office-role-at-indefinite-location": ["logic/ground-copular-was"],
+        "arithmetic/office-role-at-indefinite-location-in-area": ["logic/ground-copular-was"],
+    }
+    pending = {
+        "rev-3e2112d812f8413d",
+        "rev-b2649715e9ac416b", "rev-c5a06208a36340ce", "rev-be87a73c21844531",
+        "rev-767541c3fcae4eab", "rev-d45d24383fda4175", "rev-81e291e490b54807", "rev-28ed9d30ccca4bdc",
+    }
+    changed_evidence.update(pending)
     checked_evidence = set()
     for history_id, review in history.items():
         review_id = review.get("resolves") or history_id
@@ -336,7 +354,32 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
                     role=bindings["role"], site=bindings["place"],
                     area=bindings.get("area", ""), site_relation=bindings["prep"],
                 )
-        assert _reviewed_facts_match(candidate["facts"], expected["facts"])
+        if review_id in pending | situated_roles:
+            extra = additional_readers[review["target_rule"]]
+            assert candidate["actual_rule_ids"] == [*expected["actual_rule_ids"], *extra]
+            expected["actual_rule_ids"].extend(extra)
+            if review_id == "rev-767541c3fcae4eab":
+                projection, = [f for f in candidate["facts"] if f["source"] == "logic/ground-copular-is/intersective"]
+                fields = projection["fields"]
+                assert (fields["entity"], fields["pred"], fields["polarity"]) == ("john", "carpenter", True)
+                candidate["facts"] = [f for f in candidate["facts"] if f != projection]
+            if review_id == "rev-3e2112d812f8413d":
+                description, = [f for f in candidate["facts"] if f["source"] in extra]
+                fields = description["fields"]
+                assert (description["type"], fields["entity"], fields["pred"], fields["polarity"]) == (
+                    "Atom", "dena", "need 1 fewer packet than john", True,
+                )
+                candidate["facts"] = [f for f in candidate["facts"] if f != description]
+            if review_id == "rev-b2649715e9ac416b":
+                additions = [f for f in candidate["facts"] if f["source"] in extra]
+                assert [f["source"] for f in additions] == extra
+                atom, relation = (f["fields"] for f in additions)
+                assert atom["entity"] == relation["entity"] == "aven"
+                assert atom["polarity"] and relation["polarity"]
+                assert (relation["verb"], relation["obj"]) == ("meet", "fia")
+                assert atom["pred"] == "meet fia"
+                candidate["facts"] = [f for f in candidate["facts"] if f not in additions]
+        assert _reviewed_facts_match(candidate["facts"], expected["facts"]), review_id
         for field in ("target_status", "target_bindings", "actual_rule_ids"):
             assert candidate[field] == expected[field]
         assert set(candidate["deficiencies"]) <= set(expected["deficiencies"])
@@ -429,7 +472,10 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         }
     ]
     assert premise_regressions == []
-    assert premise_evidence["summary"]["regressed_group_count"] == 0
+    changed = {group["canonical_review_id"] for group in premise_evidence["groups"]
+               if group["replay_status"] == "regressed"}
+    assert changed <= pending & checked_evidence
+    assert premise_evidence["summary"]["regressed_group_count"] == len(changed)
     # Contribution comparisons no longer scale holdings. The earlier
     # overlapping exhibit total also needs clarification.
     assert premise_evidence["summary"]["retired_group_count"] == 7

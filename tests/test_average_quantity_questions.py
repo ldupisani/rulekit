@@ -5,7 +5,7 @@ routed to a NEW 'average' consumer (answer.py) that reuses the 'combined'
 consumer's own holder-enumeration helper UNCHANGED (Sigma over every entity
 holding the resolved measure, >=2-holders-or-decline, same state/event-verb
 fallback) and divides by the holder count. No new fact kind. 'average' is
-now lexiconed with sense 'aggregate' (moved from difg-mined, alongside
+now lexiconed with sense 'aggregate' (alongside
 'total'/'combined') so condense.py's general NOUN+NOUN merge-compound pass
 never eats it into an "average number" compound before the ask pattern sees
 a separate 'average' token. Synthetic only."""

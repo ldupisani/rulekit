@@ -27,6 +27,7 @@ asks:
         - {slot: src, type: name}
         - {lit: to}
         - {slot: dst, type: name}
+    satisfies: {qty: [quantifies]}
     resolves:
       consumer: affine-convert
       value: "{qty.value}"

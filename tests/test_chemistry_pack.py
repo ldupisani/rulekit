@@ -34,5 +34,5 @@ def test_unknown_element_formula_declines(curated):
     assert not result.answer.committed
 
 
-def test_singular_mole_remains_unknown(curated):
-    assert "mole" not in curated.registry.lexicon
+def test_singular_unit_without_chemical_evidence_is_not_a_mass(curated):
+    assert not solve("Mira saw a mole. What is the molar mass of the mole?", curated.registry).answer.committed

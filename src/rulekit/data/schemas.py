@@ -636,6 +636,9 @@ class MatchToken(StrictModel):
     span_requires_noun: bool = Field(
         default=False, description="Require a common noun head with overt agreement and no possessor.",
     )
+    span_blocks_values: bool | Literal["operators"] = Field(
+        default=False, description="Span-only: exclude all values or unembedded fractions and multipliers."
+    )
     span_blocks_counted: bool = Field(default=False, description="Span-only: forbid capturing merged counted nouns (e.g., '3 apples') inside a logic prose span.")
     temporal_adjunct: bool = Field(default=False, description="Require a closed event-time phrase, including its own determiners.")
     calendar_role: Literal["origin", "coordinate"] | None = Field(default=None, description="Calendar assertion operand with a complete, typed reference.")
@@ -2409,6 +2412,7 @@ class ElementsDoc(StrictModel):
     """
 
     format: Literal["rulekit/elements@1"] = Field(description="Document format discriminator for chemical atomic-weight files.")
+    materials: dict[str, str] = Field(default_factory=dict, description="Exact chemical formulas for unambiguous material names.")
     masses: dict[str, float] = Field(description="Element symbol (e.g., H, O, Fe) mapped to standard atomic weight in g/mol.")
 
     @model_validator(mode="after")
@@ -2782,7 +2786,7 @@ class ProjectDoc(StrictModel):
     approved_dev_discrepancies: list[DevGoldApproval] = Field(default_factory=list)
     splits: dict[str, SplitDef] = Field(default_factory=dict)
     projection: ProjectionProjectDef | None = None
-    suite: str | None = None  # path to a curated YAML suite (small projects)
+    suite: str | list[str] | None = None  # one suite or an ordered composition
 
     @property
     def primary_dataset(self) -> str | None:

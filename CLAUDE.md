@@ -88,7 +88,7 @@ uv run python -m rulekit.validation clean --jobs 4       # reproduce CI without 
 uv run pytest -q tests/test_generation_workbench.py -k aggregate            # focused example
 uv run pytest -n 4 --dist=worksteal                      # full synthetic gate (parallel)
 uv run pytest                                            # equivalent serial/debug path
-uv run rulekit --project projects/curated bench --slice suite              # fast 71/71 regression gate (includes reference + logic-arithmetic)
+uv run rulekit --project projects/curated bench --slice suite              # 83 cases including the mixed suite
 uv run rulekit --project projects/gsm8k bench --slice dev-train|dev-holdout
 uv run rulekit --project projects/gsm8k bench --slice dev-train --snapshot before.json
 uv run rulekit --project projects/gsm8k diff before.json after.json    # ship gate
@@ -109,11 +109,12 @@ uv run rulekit --project projects/gsm8k serve                          # visual 
 - `packs/core-english/` — lexicon, obligations, numbers, base categories (hand-curated)
 - `packs/physics/` — reusable dimension-bound physical quantities and ask shapes
 - `packs/chemistry/` — reusable formula chemistry, atomic masses, and chemistry asks
-- `packs/difg-mined/` — vocabulary mined from difg; `quarantine.yaml` lists words difg
+- `packs/core-english/quarantine.yaml` lists words difg
   deliberately withheld (holdout poison) — CHECK IT before admitting new vocabulary
 - `packs/arithmetic/` — pattern rules, ask shapes, synthesizers (the general solver families)
-- `projects/curated/` — the fast 71-item regression suite; loads the reference pack required by
-  its eight lookup/aggregate cases. Always run the suite through THIS project, not gsm8k.
+- `projects/curated/` — the 71 shared cases plus 12 cross-pack questions. Run the complete
+  suite here. GSM8K shares only the base suite. Curated explicitly enables reference, logic
+  and logic-arithmetic. Keep the independent FOLIO safety project free of broad logic.
 - `projects/gsm8k/` — the benchmark project (data + snapshots gitignored)
 - `projects/asdiv/` — the CROSS-CORPUS precision gate: same packs, DIFFERENT authors' problems, run
   through the same ship gate to catch confident-wrongs GSM8K structurally can't see (methodology §3b).

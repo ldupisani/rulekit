@@ -97,11 +97,8 @@ def test_subordinating_that_clause_declines():
     # by a VERB ("found out"), never a counted noun — the antecedent gate
     # must not fire here, so the clause's own verb still cannot borrow a
     # subject it was never given.
-    mined = REPO / "packs/difg-mined"
-    if not mined.exists():
-        pytest.skip("difg-mined not generated")
     reg = compile_registry(
-        load_packs([REPO / "packs/core-english", REPO / "packs/arithmetic", mined])
+        load_packs([REPO / "packs/core-english", REPO / "packs/arithmetic", REPO / "packs/physics", REPO / "packs/chemistry"])
     )
     r = solve(
         "Omar found out that 7 caps weigh 3 pounds. How many caps does Omar have?",

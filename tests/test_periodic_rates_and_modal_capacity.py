@@ -18,8 +18,7 @@ Two mechanisms, bundled on purpose:
     (packs/arithmetic/rules/core.yaml) — exact copies of the existing
     ask/how-many-rate-span / ask/how-much-rate-span with `{slot: aux, cat:
     capacity_modal}` instead of `type: auxiliary`. `capacity_modal` (a new
-    category, packs/core-english/categories/core.yaml + packs/difg-mined/
-    categories/semantic.yaml) covers the six capacity/hypothetical modals
+    category, packs/core-english/categories) covers the six capacity/hypothetical modals
     (can/could/should/may/might/must) and DELIBERATELY EXCLUDES will/would
     — a future-tense rate question can carry an un-modeled exception clause
     a genuinely hypothetical-capacity question does not (see that

@@ -10,6 +10,10 @@ categories:
   stat_median: {parent: statistic}
   stat_product: {parent: statistic}
   stat_mode: {parent: statistic}
+attribute_compatibility:
+  stat_mean: [countable_aggregate_noun]
+  stat_median: [countable_aggregate_noun]
+  stat_mode: [countable_aggregate_noun]
 members:
   stat_mean: [mean]
   stat_median: [median]

@@ -13,10 +13,58 @@ statements, implications, disjunctions, and verbal relations. The accepted
 fragment is defined by those rules; loading the pack does not enable general
 first-order theorem proving.
 
-[The logic/arithmetic pack](../packs/logic-arithmetic/pack.yaml) is a narrower
-bridge loaded by curated. It depends on core English and arithmetic without
-loading the broad logic reader surface. The ordinary FOLIO safety project
-remains a separate arithmetic-only configuration.
+[Curated](../projects/curated/project.yaml) loads both the logic pack and
+[the arithmetic bridge](../packs/logic-arithmetic/pack.yaml). The bridge
+depends only on core English and arithmetic. The FOLIO safety project
+continues to omit the broad logic readers. COGS and PMB can load logic
+without the arithmetic inventory.
+
+The former DIFG definitions now have subject owners. Core English holds
+shared vocabulary, attributes, conversions, scales and the lexical quarantine.
+Arithmetic owns numerical questions, geometry, motion and calendar conventions.
+Physics supplies scientific units and formulas. Chemistry owns atomic masses
+and named formulas. Reference owns dated population observations. The
+[DIFG benchmark](../projects/difg/project.yaml) remains independently runnable.
+
+## Evidence shared between readings
+
+A logical description can preserve the truth of a reported observation or
+comparison. Its phrase match cannot displace an independent structured
+reader or account for a number by itself. The accounting view links a
+description only when the structured match covers its meaningful words
+at the same occurrence, with compatible participants, polarity and scope.
+The underlying facts remain available for a verdict. Independent clauses
+and unexplained values still block a calculation that needs complete evidence.
+
+Curated keeps ordinary bare plurals. A tendency or an unresolved class
+reading cannot supply an exact allocation. The selected word-problem
+policies apply to the current question and leave their assumptions in
+the answer. An explicit condition stays local to its question.
+
+## Mixed questions and verification
+
+The [mixed suite](../projects/curated/mixed-suite.yaml) extends the 71 shared
+questions with twelve independent cases. For example, a teacher who is a
+reader starts with four books and buys two. The purchase is two, the
+current holding is six, and membership and exact-count verdicts cite their
+own supporting facts. A law restricted to teachers at a university requires
+evidence of that restriction.
+
+The [class measure consumers](../src/rulekit/kernel/consumers/class_measures.py)
+also use named holdings for statistics, require explicit right triangles
+for hypotenuses and carry per-item counts into weight or chemical amount.
+For the combined allocation, the reference year selects the population
+observation. The proof traces 67 kits to 134 samples and 134 moles of water.
+The declared formula and atomic masses yield 2.41401 kilograms. The physics
+formula yields 23.657298 newtons. Removing any required source or conversion
+breaks that proof.
+
+Run `rulekit --project projects/curated bench --slice suite` and
+`pytest tests/test_mixed_scope.py tests/test_domain_pack_ownership.py`.
+The tests change individual operands, remove sources, check incompatible
+scopes and confirm generation under ordinary reading. Standalone generation
+and certified premise-to-ask coverage are separate checks. Pending mappings
+stay explicit in the [coverage inventory](../projects/curated/ask-coverage.yaml).
 
 ## Exact class quantities
 

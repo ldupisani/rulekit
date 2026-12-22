@@ -80,3 +80,28 @@ conversions:
 - from: yard
   to: foot
   factor: 3.0
+
+# Angle. The ONE irrational factor in this table: pi/180 to full double
+# precision, because the typed-gold comparator is 1% RELATIVE (bench.TOL +
+# 0.01*|gold|) and difg's golds are rounded to 4dp ("3.1416" for pi).
+- from: degree
+  to: radian
+  factor: 0.017453292519943295
+- from: gallon
+  to: ounce
+  factor: 128
+- from: gallon
+  to: pint
+  factor: 8
+- from: gallon
+  to: quart
+  factor: 4
+- from: centimeter
+  to: inch
+  factor: 0.3937007874015748
+- from: meter
+  to: foot
+  factor: 3.280839895013123
+- from: gallon
+  to: liter
+  factor: 3.785411784

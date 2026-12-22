@@ -3,7 +3,6 @@ name: logic
 version: 0.1.0
 requires:
 - core-english
-- difg-mined
 description: >
   Reusable phrase-keyed universal/ground extraction, Horn-clause synthesis
   (instantiation + chaining), and embedded-declarative verdict asks. The pack

@@ -92,7 +92,7 @@ checked in each file. Counts describe this audit and are not a release gate.
 | [scoped-rates](../packs/arithmetic/rules/scoped-rates.yaml) | 4 | 10 | 10 | Do not transfer a rate from one job to another. Retain explicit periods, including a day on one side and a week on the other. |
 | [uniform-processes](../packs/arithmetic/rules/uniform-processes.yaml) | 1 | 2 | 2 | Supply a timed first part and preserve performer, task and owner. Continuing at the same pace expresses capability. |
 | [unit-plans](../packs/arithmetic/rules/unit-plans.yaml) | 1 | 1 | 1 | A named product can be the focus of the count. Limited stock does not give a quantity on hand. |
-| [distance (DIFG)](../packs/difg-mined/rules/distance.yaml) | 1 | 2 | 3 | An animal may travel a measured distance. Preserve the distance dimension under alternative comparative wording. |
+| [distance](../packs/arithmetic/rules/distance.yaml) | 1 | 2 | 3 | An animal may travel a measured distance. Preserve the distance dimension under alternative comparative wording. |
 | **Total** | **102** | **251** | **337** | |
 
 ## Replay and limits

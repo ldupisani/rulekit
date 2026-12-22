@@ -78,6 +78,18 @@ def logic_verdict(ctx: ConsumerContext):
                     "verbal-evidence", SemanticNode("Verdict", (("value", verdict),)),
                     (f,), "the named participant and scoped activity match",
                 ),))
+            elif isinstance(pred, str) and f.polarity and f.provenance.sentence < 0:
+                # Only display a derivation when its exact class path is
+                # recoverable. Other derivations retain their own provenance.
+                from .class_measures import Incomplete, membership
+                try:
+                    path = membership(ctx.store, ctx.reg, entity, pred)
+                except Incomplete:
+                    path = ()
+                if path and path[-1] is f:
+                    query = SemanticNode("Atom", (("entity", entity), ("pred", pred), ("polarity", pol)))
+                    conclusion = SemanticNode("Verdict", (("value", "yes" if pol else "no"),))
+                    proof = AnswerProof(query, (ProofStep("membership", conclusion, tuple(path)),))
             return Answer(
                 "verdict",
                 "yes" if f.polarity == pol else "no",

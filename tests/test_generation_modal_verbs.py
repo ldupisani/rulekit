@@ -223,7 +223,7 @@ def test_modal_occurrence_and_core_ownership_maps_are_complete() -> None:
 
 def test_combined_pack_semantics_are_identical_to_legacy_ownership() -> None:
     project = load_project(GSM8K)
-    core, arithmetic, physics, chemistry, mined = project.packs
+    core, arithmetic, physics, chemistry = project.packs
     legacy_core = replace(
         core,
         lexicon={
@@ -240,21 +240,21 @@ def test_combined_pack_semantics_are_identical_to_legacy_ownership() -> None:
             _without_moved_members(doc) for doc in core.categories
         ],
     )
-    legacy_mined = replace(
-        mined,
+    legacy_arithmetic = replace(
+        arithmetic,
         lexicon={
-            **mined.lexicon,
+            **arithmetic.lexicon,
             **{word: core.lexicon[word] for word in MOVED_WORDS},
         },
         lexicon_sources={
-            **mined.lexicon_sources,
+            **arithmetic.lexicon_sources,
             **{
                 word: core.lexicon_sources[word]
                 for word in MOVED_WORDS
             },
         },
         categories=[
-            *mined.categories,
+            *arithmetic.categories,
             CategoriesDoc.model_validate(
                 {
                     "format": "rulekit/categories@1",
@@ -265,7 +265,7 @@ def test_combined_pack_semantics_are_identical_to_legacy_ownership() -> None:
     )
     legacy = compile_project_registry(
         project.doc,
-        [legacy_core, arithmetic, physics, chemistry, legacy_mined]
+        [legacy_core, legacy_arithmetic, physics, chemistry]
     )
     compared_fields = {
         field.name

@@ -21,7 +21,7 @@ from ..source_coverage import uncovered_units
 from ..resource_equations import resource_residual
 
 
-@consumer("calendar-resource-total")
+@consumer("calendar-resource-total", account_descriptions=True)
 def consume(ctx):
     if ctx.query.get("operation") == "days":
         from ..calendar_amounts import explicit_calendar_total

@@ -4,7 +4,7 @@ and dimension asks (height / length / weight).
 Three things ship here:
 
 1. A new `dimension_comparative` category (packs/core-english/categories/
-   core.yaml, members in packs/difg-mined/categories/semantic.yaml) tagging
+   core.yaml, members in packs/core-english/categories) tagging
    the physical-dimension comparative adjectives ('taller'/'shorter',
    'longer'/'shorter', 'heavier'/'lighter', 'wider'/'larger'/'smaller',
    'higher') with a sign, via two child categories (`dimension_more`/

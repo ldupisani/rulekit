@@ -92,7 +92,7 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     assert all(item.supported for key, item in availability.items()
                if key.startswith("ask/stated-"))
     assert availability["ask/counted-observation-at-boundary"].supported
-    assert sum(item.supported for item in availability.values()) == 655
+    assert sum(item.supported for item in availability.values()) == 816
     for rule_id in (
         "ask/stated-equal-bill-person-modal",
         "ask/equal-itemized-bill-person-modal",
@@ -123,22 +123,18 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     assert availability["ask/measured-content-in-container-unit"].blockers == (
         "ask requires generated premise evidence; standalone realization is disabled",
     )
-    assert len(availability) == 707
+    assert len(availability) == 864
     assert {
         item.id for item in availability.values() if not item.supported
     } == {'ask/available-unit-assignments-with-vacancy',
           'ask/container-content-cubic-amount',
           'ask/actor-attributed-cubic-loss',
-          'ask/chem-cost-of-moles',
           'ask/measured-remainder-after-production-varieties',
           'ask/process-part-remainder-numeric-index',
           'ask/process-part-remainder-in-duration-numeric-index',
           'ask/process-part-remainder-how-long-numeric-index',
           'ask/process-part-remainder-time-spent-numeric-index',
 
-          'ask/chem-molar-mass',
-          'ask/chem-moles-from-grams',
-          'ask/chem-weight-of-moles',
           'ask/discourse-joint-event-count',
           'ask/where-discourse-joint-event',
           'ask/when-discourse-joint-event',
@@ -247,7 +243,7 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     assert all(
         "answerable" in item.supported_modes
         for item in availability.values()
-        if not item.supported and not item.id.startswith("ask/chem-")
+        if not item.supported
         and item.id not in unfilled_ordinals | unfilled_scale_labels | unfilled_collections | unfilled_powered_units | unfilled_production | unfilled_process_indices | unfilled_capacity_participants
     )
     for ask_id in deadline_asks:
@@ -257,8 +253,7 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
             "ask_only", "answerable", "validated_premises", "missing_evidence",
         )
     assert all(
-        item.supported_modes == ()
-        and item.blockers == ("no project-backed ask filler exists for f",)
+        item.supported and not item.blockers
         for item in availability.values()
         if item.id.startswith("ask/chem-")
     )

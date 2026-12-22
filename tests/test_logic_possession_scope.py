@@ -99,7 +99,7 @@ def test_restrictions_stay_attached_to_their_own_role(project):
 
 @pytest.mark.parametrize("story,reading,rule,ids", [
     (MIXED, "existential", "existential-introduction", ["f0", "f1"]),
-    (MIXED, "class-wide", "universal-counterexample", ["f2", "f3"]),
+    (MIXED, "class-wide", "universal-counterexample", ["f3", "f4"]),
     ("Every teacher has a ticket.", "class-wide", "universal-entailment", ["f0"]),
     ("No teacher has a ticket.", "existential", "negative-universal-refutation", ["f0"]),
 ])
@@ -117,6 +117,14 @@ def test_designer_records_scope_and_links_the_decisive_evidence(project, story, 
     step, = sem["proof"]["steps"]
     assert step["rule"] == rule
     assert [f["id"] for f in step["evidence"]] == ids
+    if story == MIXED:
+        # The separate arithmetic fold on the affirmative possession is
+        # not a premise of either quantifier proof.
+        assert [(f["type"], f["sentence"]) for f in step["evidence"]] == (
+            [("Atom", 0), ("Atom", 1)] if reading == "existential" else [("Atom", 2), ("Atom", 3)]
+        )
+    assert {e["from"] for e in confirmed["provenance_dag"]["edges"]
+            if e["to"] == step["id"] and e["label"] == "evidence"} == set(ids)
     assert any(e["from"] == "confirmed_interpretation" and e["to"] == step["id"]
                for e in confirmed["provenance_dag"]["edges"])
 

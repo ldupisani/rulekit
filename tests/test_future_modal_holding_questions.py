@@ -5,10 +5,7 @@ answer ("does/did"), now ALSO phrased in the future/conditional tense
 (data/schemas.py SLOT_TYPES, kernel/patterns.py _slot_ok) matches an
 auxiliary-sense token OR a modal-sense token whose word is in the new
 `future_modal` category (packs/core-english/categories/core.yaml declares
-the category against the new 'modal' root sense; its two members, will and
-would, are difg-mined-only words and so live in
-packs/difg-mined/categories/semantic.yaml, mirroring the 'negation'/'never'
-precedent). Applied to exactly four existing ask ids (how-many-entity,
+the category against the new 'modal' root sense; both will and would are core vocabulary). Applied to exactly four existing ask ids (how-many-entity,
 how-much-money-entity-left, how-much-noun-entity, how-many-combined) —
 every other auxiliary-gated ask is untouched.
 

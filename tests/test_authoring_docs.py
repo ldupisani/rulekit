@@ -56,7 +56,7 @@ def test_complete_yaml_examples_validate_and_rules_round_trip(tmp_path):
     )
     pack.rules = [doc for doc in documents if doc.format == "rulekit/rules@1"]
     registry = compile_registry([
-        *load_packs([ROOT / "packs/core-english", ROOT / "packs/difg-mined"]),
+        *load_packs([ROOT / "packs/core-english"]),
         pack,
     ])
     result = solve("Aven has 4 apples. How many apples does Aven have?", registry)
@@ -86,7 +86,7 @@ def test_getting_started_walkthrough_validates_and_round_trips(tmp_path):
     for index, (_, content) in enumerate(raw_blocks):
         (pack_dir / f"doc_{index}.yaml").write_text(content)
     registry = compile_registry([
-        *load_packs([ROOT / "packs/core-english", ROOT / "packs/difg-mined"]),
+        *load_packs([ROOT / "packs/core-english"]),
         load_pack(pack_dir),
     ])
     for passage, expected in [

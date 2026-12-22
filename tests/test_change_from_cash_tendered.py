@@ -8,8 +8,7 @@ invariant travels with it unscoped: any unpriced purchase, or a 'splits/
 shares the cost' predicate on the buyer, declines the whole total).
 
 The tender is the general SVO fold's own plain currency Quantity EVENT for
-a verb in the new `tender_verb` category (pay/give — packs/difg-mined/
-categories/semantic.yaml): no new fact kind and no learn.py change were
+a verb in the new `tender_verb` category (pay/give — packs/core-english/categories/commerce.yaml): no new fact kind and no learn.py change were
 needed, since "pays $50" / "pays with a $50 bill" / "gave $250 [to X]"
 already produce this Quantity fact today; the category only lets the
 change consumer name it specifically. Existence of a tender-shaped

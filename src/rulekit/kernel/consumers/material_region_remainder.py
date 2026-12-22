@@ -15,7 +15,7 @@ from ..reference_identity import constrains
 from ...data.properties import PropertyError
 
 
-@consumer("material-region-remainder", applicable=lambda s: bool(s.by_kind(RegionEvidence)))
+@consumer("material-region-remainder", account_descriptions=True, applicable=lambda s: bool(s.by_kind(RegionEvidence)))
 def consume(ctx):
     if any(r.kind == 'fractional-resource-use' for r in ctx.store.by_kind(BatchEvidence)):
         from .fractional_resource_remainder import consume as fractional_remainder

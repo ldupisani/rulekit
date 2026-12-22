@@ -219,7 +219,8 @@ def learn_expenditures(reading: Reading, reg: Registry) -> list[Expenditure]:
         purchase = reg.word_in_category(_lemma(verb), "purchase")
         if not purchase and not reg.word_in_category(_lemma(verb), "spend_verb"):
             continue
-        if purchase and verb.features.get("pattern_consumed"):
+        if (purchase and verb.features.get("pattern_consumed")
+                and not verb.features.get("phrase_description")):
             continue
         subject = _bound(verb, "subject")
         amount = _bound(verb, "dobj")

@@ -119,7 +119,14 @@ def measured(ctx):
     material, source = _measurement(row)
     unit = ctx.query["unit"]
     family = "component_measure" if isinstance(row, MeasuredComponent) else "resource_measure_unit"
-    factor = conversion_factor(ctx.reg, source, unit, category=family)
+    # A resource or component can carry several physical dimensions.
+    # An ounce shared by two tables cannot turn volume into mass.
+    source_dimensions = {d for d in ctx.reg.dimension_categories if ctx.reg.word_in_category(source, d)}
+    shared = {d for d in source_dimensions if ctx.reg.word_in_category(unit, d)}
+    if source_dimensions and not shared:
+        return decline("no licensed measurement conversion for this substance")
+    category = next(iter(shared)) if len(shared) == 1 else family
+    factor = conversion_factor(ctx.reg, source, unit, category=category)
     if material != target.head or factor is None:
         return decline("no licensed measurement conversion for this substance")
     # Account for the entire typed selection. Only the selected row supplies

@@ -39,6 +39,9 @@ EXPECTED_PATHS = {
     "arithmetic/anaphoric-multiplier-conjunct-many": {
         (9,): ("item2_seen",),
     },
+    "arithmetic/anaphoric-multiplier-standard-motion-distance": {
+        (5,): ("direct_std_seen",),
+    },
     "arithmetic/anaphoric-multiplier-standard-many": {
         (5,): ("direct_std_seen",),
         (6,): ("scoped_period_seen",),
@@ -196,7 +199,7 @@ def test_unbound_branch_class_inventory() -> None:
         "partitive_seen": 1,
         "standard_tail_item": 1,
         "conjunction_seen": 1,
-        "direct_std_seen": 4,
+        "direct_std_seen": 5,
         "item_seen": 1,
         "item2_seen": 3,
         "item_std_seen": 2,

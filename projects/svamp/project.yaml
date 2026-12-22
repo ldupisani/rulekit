@@ -15,7 +15,7 @@ name: svamp
 # build_corpus.py (its OWN split, not SVAMP's, so DEV is a controlled inspectable
 # pool and TEST stays reserved). `--slice dev` is the standing check; `--slice
 # test` is one-look-only and ledgered, exactly like gsm8k and asdiv.
-packs: [core-english, arithmetic, difg-mined]
+packs: [core-english, arithmetic, physics, chemistry]
 datasets:
   svamp:
     train: {parquet: data/svamp_dev.parquet, question: question, answer: answer}

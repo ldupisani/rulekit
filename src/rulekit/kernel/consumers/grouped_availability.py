@@ -11,7 +11,7 @@ from ..model import BatchEvidence
 from ..reference_identity import constrains, reference_from_unit
 
 
-@consumer("grouped-availability")
+@consumer("grouped-availability", account_descriptions=True)
 def consume(ctx):
     def decline(reason):
         return Answer("decline", None, reason)

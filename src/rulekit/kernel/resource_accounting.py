@@ -298,14 +298,16 @@ def purchase_background_facts(store, total):
     price conditions and facts inside/after that transaction are never hidden.
     Numeric completeness remains the caller's responsibility.
     """
-    from .model import LocationEvent, Membership, Predication, VerbalRelation
+    from .model import Atom, LocationEvent, Membership, Predication, VerbalRelation
 
     background = []
     for fact in store.facts:
         if fact.provenance.sentence >= total.provenance.sentence or fact.provenance.assumption:
             continue
         if (isinstance(fact, (Membership, Predication))
-                or isinstance(fact, VerbalRelation) and fact.role == "spatial-location"
+                or isinstance(fact, Atom) and fact.polarity and not fact.provenance.modal
+                or isinstance(fact, VerbalRelation) and (fact.role == "spatial-location"
+                    or not fact.role and fact.polarity and not fact.provenance.modal)
                 or isinstance(fact, LocationEvent) and fact.effect in {"holds", "not-holds"}
                 or isinstance(fact, ResourceAccountingIssue) and fact.domain == "balance"):
             background.append(fact)

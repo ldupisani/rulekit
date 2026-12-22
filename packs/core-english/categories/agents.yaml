@@ -150,6 +150,8 @@ members:
   - robot
   - scanner
   person:
+  - chemist
+  - courier
   - adult
   - attendee
   - boss

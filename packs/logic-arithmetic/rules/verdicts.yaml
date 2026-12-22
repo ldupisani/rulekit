@@ -1,0 +1,32 @@
+format: rulekit/rules@1
+rules: []
+asks:
+  - id: ask/exact-current-holding
+    match:
+      question:
+        - &be {lit: is, at_start: true, slot: be, capture_role: verb}
+        - &it {lit: it, slot: it, capture_role: pronoun}
+        - &true {lit: 'true'}
+        - &that {lit: that}
+        - &subject {slot: who, type: name}
+        - &has {lit: has}
+        - &amount {slot: amount, type: counted, bare: true}
+        - &now {opt: [{lit: now, consume_skipped: true}]}
+        - &end {lit: '?', consume_skipped: true}
+    satisfies: &wrapper {be: [subject], it: [refers]}
+    resolves: &holding {consumer: holding-verdict, entity: '{who}', measure: '{amount}', threshold: '{amount.value}', comparison: equal}
+  - id: ask/minimum-current-holding
+    match:
+      question: [*be, *it, *true, *that, *subject, *has, {lit: at}, {lit: least}, *amount, *now, *end]
+    satisfies: *wrapper
+    resolves: {<<: *holding, comparison: minimum}
+  - id: ask/maximum-current-holding
+    match:
+      question: [*be, *it, *true, *that, *subject, *has, {lit: at}, {lit: most}, *amount, *now, *end]
+    satisfies: *wrapper
+    resolves: {<<: *holding, comparison: maximum}
+  - id: ask/comparative-current-holding
+    match:
+      question: [*be, *it, *true, *that, *subject, *has, {slot: direction, cat: count_quantity_delta}, {lit: than}, *amount, *now, *end]
+    satisfies: *wrapper
+    resolves: {<<: *holding, comparison: strict, direction: '{direction}'}

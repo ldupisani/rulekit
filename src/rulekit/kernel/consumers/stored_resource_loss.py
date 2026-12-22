@@ -14,7 +14,7 @@ from ..reference_identity import constrains
 from ..predicate_compatibility import predicates_compatible
 
 
-@consumer("stored-resource-loss", applicable=lambda s: any(
+@consumer("stored-resource-loss", account_descriptions=True, applicable=lambda s: any(
     r.kind == "resource-remainder-store" for r in s.by_kind(BatchEvidence)))
 def consume(ctx):
     def decline(reason):

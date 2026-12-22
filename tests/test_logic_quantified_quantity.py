@@ -616,7 +616,7 @@ def test_question_local_head_teacher_assumption_completes_the_composition():
         if fact.entity == "bob" and fact.value == 25
     )
     assert adjusted.provenance.assumption
-    assert ";assumption=fold@3]" in adjusted.provenance.source
+    assert ";assumption=logic/ground-copular-is@3]" in adjusted.provenance.source
     assert {
         event["kind"]
         for event in result.trace()

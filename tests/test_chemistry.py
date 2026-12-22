@@ -88,7 +88,7 @@ def test_an_unknown_symbol_blocks_the_whole_run(reg):
 
 
 def test_a_project_with_no_element_table_cannot_reach_the_pass():
-    # the pass is DATA-gated: gsm8k loads difg-mined so it does have the table,
+    # the pass is DATA-gated: gsm8k loads chemistry so it does have the table,
     # but a pack set without one must be untouched
     from rulekit.data.packs import load_packs
     from rulekit.data.registry import compile_registry
@@ -188,8 +188,6 @@ def test_the_plain_molar_mass_ask_is_unaffected(reg):
     )
 
 
-def test_the_mole_SINGULAR_is_deliberately_unknown(reg):
-    # 'mole' the ANIMAL appears in ASDiv; admitting the singular would change
-    # how those items read, and every chemistry question says "moles"
-    assert "mole" not in reg.lexicon
+def test_the_singular_unit_does_not_establish_a_molecule(reg):
+    assert _formulas("a mole in the garden", reg) == []
     assert "moles" in reg.lexicon

@@ -28,10 +28,11 @@ class Project:
     def suite_items(self) -> list[dict]:
         if not self.doc.suite:
             return []
-        path = self.root / self.doc.suite
-        with path.open() as fh:
-            data = _yaml.load(fh)
-        items = data["items"]
+        suite = self.doc.suite
+        items = []
+        for filename in [suite] if isinstance(suite, str) else suite:
+            with (self.root / filename).open() as fh:
+                items.extend(_yaml.load(fh)["items"])
         seen: set[str] = set()
         for i, item in enumerate(items):
             item.setdefault("id", f"item-{i:03d}")

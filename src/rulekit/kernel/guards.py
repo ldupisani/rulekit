@@ -194,7 +194,11 @@ def check(
     if not proposed.committed:
         return None
     if proposed.kind == "verdict":
-        return _check_verdict(premises, consumed_uids, reg, clause_split)
+        veto = _check_verdict(premises, consumed_uids, reg, clause_split)
+        if veto or not proposed.proof or proposed.proof.query.kind != "holding-verdict":
+            return veto
+        # A numerical proposition must pass both the truth-scope and
+        # operand-accounting guards before committing either polarity.
     if proposed.kind == "text":
         # Text lookups have their own occurrence and coverage checks. Retain
         # the truth-scope guard, independently of numeric operand accounting.
@@ -281,6 +285,58 @@ def _check_verdict(
     return None
 
 
+def _discount_in_scope(discount, buyer, attached, premises, reg):
+    """A price adjustment may inherit a transaction, never another beneficiary.
+
+    A detached adjustment must stand alone or have a resolved receipt or
+    existential frame. An attached one shares the purchase clause. Neither
+    licenses a different participant, modality, time or restricted object.
+    """
+    from .reference_identity import ReferenceIdentity, reference_from_unit
+
+    source = discount.provenance
+    reading = next((r for r in premises if r.sentence_index == source.sentence), None)
+    if reading is None or source.modal or source.assumption or source.temporal:
+        return False
+    actor = source.attribution.actor if source.attribution else None
+    expected = ReferenceIdentity(buyer)
+    if actor is not None and actor != expected:
+        return False
+    existential = any(u.sense() == "existential" for u in reading.units)
+    received = actor is not None
+    last = max((u.span[1] for u in reading.units if u.uid in source.footprint), default=-1)
+    for unit in reading.units:
+        sense = unit.sense()
+        if sense in {"time", "modal"} or reg.unit_in_category(unit, "negation"):
+            return False
+        if sense in {"name", "pronoun"}:
+            if reference_from_unit(unit) != expected:
+                return False
+        if unit.uid in source.footprint or sense in {"article", "punct", "existential"}:
+            continue
+        if sense == "verb" and reg.unit_in_category(unit, "receive"):
+            subject = next((o.target for o in unit.obligations()
+                            if o.need == "subject" and o.met), None)
+            if subject is None:
+                if not attached:
+                    return False
+            elif reference_from_unit(subject) != expected:
+                return False
+            received = True
+        elif not attached:
+            if sense == "verb" and reg.unit_in_category(unit, "copula"):
+                continue
+            if sense in {"name", "pronoun", "preposition"}:
+                continue
+            if not reg.unit_in_category(unit, "group_total_marker"):
+                return False
+        elif unit.span[0] > last and sense == "noun":
+            return False
+    return attached or received or existential or all(
+        u.uid in source.footprint or u.sense() in {"article", "punct"} for u in reading.units
+    )
+
+
 def _check_number(
     readings: list[Reading],
     consumed_uids: dict[int, set[int]],
@@ -292,6 +348,10 @@ def _check_number(
     proposed: Answer | None = None,
 ) -> GuardVeto | None:
     """Numeric guards, including explicit use of allocation endpoints."""
+
+    for discount, buyer, attached in log.applied_discounts:
+        if not _discount_in_scope(discount, buyer, attached, premises, reg):
+            return GuardVeto("answer-accounting", "discount is outside the supported purchase scope")
 
     if _enabled(reg, "answer-accounting") and store is not None:
         from .model import JOURNEY_KINDS, Quantity
@@ -503,7 +563,10 @@ def _check_number(
                 if kind not in _ACCOUNTED_VALUE_KINDS:
                     continue
                 value = float(unit.features["value"])
-                if unit.uid in used or unit.features.get("pattern_consumed"):
+                # A number inside an opaque phrase still needs an
+                # independently accounted operand in a numerical answer.
+                if ((unit.uid in used or unit.features.get("pattern_consumed"))
+                        and not unit.features.get("phrase_only")):
                     own_values[value] -= 1
                 elif used_cost_mentions.get((reading.sentence_index, unit.uid)) != value:
                     pending.append((unit, kind, value))

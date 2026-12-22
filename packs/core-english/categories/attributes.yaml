@@ -97,6 +97,30 @@ attrs:
     leap_year_days: 31
   year:
     common_year_days: 365
+  spider:
+    legs: 8
+  unicycle:
+    wheels: 1
+  deer:
+    legs: 4
+  donkey:
+    legs: 4
+  lamb:
+    legs: 4
+  sheep:
+    legs: 4
+  tiger:
+    legs: 4
+  wolf:
+    legs: 4
+  zebra:
+    legs: 4
+  goose:
+    legs: 2
+  owl:
+    legs: 2
+  motorcycle:
+    wheels: 2
 categories:
   color_variation_noun: {parent: attribute_class_noun}
   preference_attribute:

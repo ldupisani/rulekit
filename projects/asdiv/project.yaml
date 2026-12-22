@@ -17,7 +17,7 @@ name: asdiv
 #
 # No `suite:` — the suite is a curated-item concept; a cross-corpus gate has no
 # hand-curated items, only the held-in DEV pool.
-packs: [core-english, arithmetic, difg-mined]
+packs: [core-english, arithmetic, physics, chemistry]
 datasets:
   asdiv:
     train: {parquet: data/asdiv_dev.parquet, question: question, answer: answer}

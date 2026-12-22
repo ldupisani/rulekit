@@ -1205,7 +1205,7 @@ rules:
     phase: read
     match:
       sentence:
-        - {slot: agent, cat: semantic_pmb_finite_agent_person_pronoun,
+        - {slot: agent, cat: semantic_pmb_person_pronoun,
            at_start: true}
         - {slot: event, cat: semantic_pmb_finite_agent_person_pronoun_verb,
            single_word: true}

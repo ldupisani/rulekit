@@ -17,7 +17,7 @@ name: difg
 # 6). If this number is ever quoted next to the GSM8K/ASDiv precision numbers
 # without that caveat, the caveat has failed. `--slice dev` is a domain-coverage
 # WORKLIST; the salted TEST half is a regression guard, not a benchmark.
-packs: [core-english, arithmetic, difg-mined]
+packs: [core-english, arithmetic, physics, chemistry]
 datasets:
   difg:
     # `gold: typed` — the loader classifies the gold payload structurally into a

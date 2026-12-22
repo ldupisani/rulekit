@@ -83,7 +83,7 @@ def quantity_account(name, prerequisite):
 
     def register(function):
         @consumer(
-            name, applicable=lambda store: any(r.kind in kinds for r in store.by_kind(BatchEvidence))
+            name, account_descriptions=True, applicable=lambda store: any(r.kind in kinds for r in store.by_kind(BatchEvidence))
         )
         def solve_account(ctx):
             try:

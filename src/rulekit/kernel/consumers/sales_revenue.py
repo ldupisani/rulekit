@@ -14,7 +14,7 @@ from ..evaluate import evaluate
 from ..resource_equations import resource_residual
 
 
-@consumer("sales-revenue")
+@consumer("sales-revenue", account_descriptions=True)
 def consume(ctx):
     if ctx.query.get("mode") == "difference":
         return _product_revenue_difference(ctx)

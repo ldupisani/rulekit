@@ -315,7 +315,7 @@ def _valuation_change(ctx, rows, price):
     )
 
 
-@consumer("measured-value-account")
+@consumer("measured-value-account", account_descriptions=True)
 def consume(ctx):
     rows = list(ctx.store.by_kind(BatchEvidence))
     prices = list(ctx.store.by_kind(Price))

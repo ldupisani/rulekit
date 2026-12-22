@@ -2,7 +2,7 @@
 asks (the ask names the COMPLEMENTARY label of a stated partition, not its
 negation). A pack-declared complementary-pair relation (boy<->girl, two
 singleton categories linked by `antonym:` — packs/core-english/categories/
-core.yaml + packs/difg-mined/categories/semantic.yaml) licenses a new
+core.yaml + packs/core-english/categories) licenses a new
 saturate.py synth plugin (`synth/partition-complement-quantity`): once a
 MEMBERSHIP partition ("N of them are boys") resolves its collection to a
 real measure with exactly one holder, and the asked label ('girl') is the

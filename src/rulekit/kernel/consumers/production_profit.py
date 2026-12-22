@@ -67,7 +67,7 @@ def consume(ctx):
     if any(f.provenance.assumption for f in rates):
         return decline("the sales schedule is not asserted")
     # This is a closed account, not a guess that unread cash flows are zero.
-    if uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed):
+    if uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed, require_structured=True):
         return decline("the production account contains an unread condition or transaction")
     expected = {}
     for f in (*terms, *rates):

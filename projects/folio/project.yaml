@@ -33,7 +33,7 @@ name: folio
 # one-look-only and ledgered, exactly like gsm8k.
 #
 # No `suite:` — a cross-corpus gate has no hand-curated items, only the DEV pool.
-packs: [core-english, arithmetic, difg-mined]
+packs: [core-english, arithmetic, physics, chemistry]
 datasets:
   folio:
     # `gold: typed` — True/False land as kind='verdict' (compared as booleans);

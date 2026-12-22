@@ -49,9 +49,9 @@ def _purchase_annotations(ctx, quantities):
 _INCREMENTAL_RATES = {"incremental-ratio", "incremental-unit-rate"}
 
 
-@consumer("purchased-container-total")
+@consumer("purchased-container-total", account_descriptions=True)
 @consumer(
-    "dependent-quantity-total",
+    "dependent-quantity-total", account_descriptions=True,
     applicable=lambda store: any(
         r.kind in {*_INCREMENTAL_RATES, "qualified-pool", "previous-period-relative", "relative-period-stock-inflow"}
         for r in store.by_kind(BatchEvidence)

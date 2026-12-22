@@ -82,6 +82,22 @@ class FactStore:
         default_factory=list, repr=False
     )
 
+    # Exact per-occurrence descriptions, retained for verdicts and tracing.
+    account_descriptions: list[tuple[Fact, tuple[Fact, ...]]] = field(
+        default_factory=list, repr=False
+    )
+
+    def accounting_view(self) -> FactStore:
+        """Collapse a second wording only while all its source facts survive."""
+        if not self.account_descriptions:
+            return self
+        present = {id(f) for f in self.facts}
+        duplicates = {
+            id(description) for description, sources in self.account_descriptions
+            if all(id(f) in present for f in sources)
+        }
+        return replace(self, facts=[f for f in self.facts if id(f) not in duplicates])
+
     def _compatibility_rekey(self, fact: Fact, **changes) -> Fact:
         """Carry exact surviving agreement attribution through display rekeys."""
         updated = replace(fact, **changes)
@@ -512,6 +528,63 @@ class FactStore:
             if len(candidates) == 1:
                 self.batch_descriptions.append((candidates[0], description))
 
+    def _link_account_descriptions(self, survivors, reg):
+        """A proposition may describe one or more explicit accounting clauses.
+
+        Require coverage of every non-incidental unit, at this occurrence,
+        by the structured readers themselves. Do not use pattern_consumed
+        here: it includes the broad reading we are trying to verify.
+        """
+        from .model import Expenditure, MeasuredContentChange, Quantified, Relation, ServiceScope, UnresolvedClassClaim
+
+        from .temporal import logic_perspective
+
+        structured = [hit for hit in survivors if
+                      any(isinstance(f, (BatchEvidence, Relation, ServiceScope, MeasuredContentChange, Predication, Expenditure))
+                          for f in hit.facts)
+                      or (not hit.facts and hit.match.rule.bindings and hit.match.rule.consumes)]
+        if not structured:
+            return
+        for hit in survivors:
+            if not hit.match.phrase_assertion() or len(hit.facts) != 1:
+                continue
+            desc = hit.facts[0]
+            if (not isinstance(desc, (Atom, VerbalRelation, Quantified, UnresolvedClassClaim))
+                    or not getattr(desc, "polarity", True) or getattr(desc, "role", "")
+                    or desc.provenance.assumption or desc.provenance.modal
+                    or getattr(desc, "site", "") or getattr(desc, "area", "")
+                    or getattr(desc, "prep", "") or getattr(desc, "event", "")):
+                continue
+            footprint = set(hit.match.consumed)
+            overlaps = [h for h in structured if footprint.intersection(h.match.consumed)]
+            covered = {uid for h in overlaps for uid in h.match.consumed}
+            if not covered or footprint - covered - hit.match.incidental_units():
+                continue
+            sources = tuple(f for h in overlaps for f in h.facts)
+            if any(f.provenance.sentence != desc.provenance.sentence
+                   or f.provenance.assumption or f.provenance.modal
+                   or (f.provenance.temporal_perspective and desc.provenance.temporal_perspective
+                       and logic_perspective(f.provenance.temporal_perspective, reg) != desc.provenance.temporal_perspective)
+                   for f in sources):
+                continue
+            actors = {getattr(f, "entity", "") or getattr(f, "subject", "") for f in sources}
+            actors.discard("")
+            actor = getattr(desc, "entity", "")
+            if actor and actors and actors != {actor}:
+                # A relative clause has a different actor only if explicitly
+                # attached to the object of this encounter.
+                encounters = [f for f in sources if isinstance(f, Predication)
+                              and f.provenance.attribution
+                              and f.provenance.attribution.event_kind == "encounter"]
+                if len(encounters) != 1 or encounters[0].subject != actor or actors != {actor, encounters[0].dobj}:
+                    continue
+            if isinstance(desc, UnresolvedClassClaim) and not any(
+                isinstance(f, Atom) and f.entity in actors and f.polarity
+                for other in survivors if other.match.consumed == hit.match.consumed for f in other.facts
+            ):
+                continue
+            self.account_descriptions.append((desc, sources))
+
     def admit_sentence(self, results: list[RuleMatchResult], folded: list[Fact], reg: Registry) -> None:
         """Admit the rule and fold evidence for one sentence, then resolve its timing.
 
@@ -531,6 +604,7 @@ class FactStore:
                 survivors.append(r)
         if len(survivors) > 1:
             self._link_batch_descriptions(survivors)
+            self._link_account_descriptions(survivors, reg)
         # A time adjunct on a class description restricts the proposition.
         # The fold otherwise invents a dated event with the noun as actor.
         if any(f.provenance.class_reading or f.provenance.group_scope or isinstance(f, Generic)

@@ -1,0 +1,18 @@
+format: rulekit/conversions@1
+conversions:
+# scibench thermo: 'kJ' (lexicon kilojoule) reaches the canonical 'joule' of
+# formulas.yaml's energy dimension through this pair at physics bind time
+- from: kilojoule
+  to: joule
+  factor: 1000.0
+# scibench quantum mechanics: eV reaches the canonical joule energy dimension
+# before the de Broglie formula evaluates. Exact SI definition (2019): one
+# electronvolt is exactly 1.602176634e-19 joule.
+- from: electronvolt
+  to: joule
+  factor: 1.602176634e-19
+# scibench optics: wavelength premises use the nm symbol; physics formulas bind
+# their distance operand in canonical meters.
+- from: nanometer
+  to: meter
+  factor: 1.0e-9

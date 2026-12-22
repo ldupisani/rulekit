@@ -24,12 +24,13 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {lit: magnitude}
         - {lit: of}
         - opt:
             - {lit: vector}
         - {slot: first, type: number}
+    satisfies: {be: [subject], first: [quantifies]}
     resolves: {consumer: vector, op: magnitude}
 
   - id: ask/vector-dot
@@ -44,8 +45,9 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {lit: dot product}
         - {lit: of}
         - {slot: first, type: number}
+    satisfies: {be: [subject], first: [quantifies]}
     resolves: {consumer: vector, op: dot}

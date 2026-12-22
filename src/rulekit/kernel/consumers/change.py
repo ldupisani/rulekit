@@ -29,7 +29,7 @@ def change(ctx: ConsumerContext):
     # the whole total). A tender is the general SVO fold's own plain
     # currency Quantity EVENT for a tender_verb-category verb (pay/
     # give) — no new fact kind, no learn.py change needed (see
-    # packs/difg-mined/categories/semantic.yaml's tender_verb
+    # packs/core-english/categories/commerce.yaml's tender_verb
     # docstring). Both 'pay' and 'give' are already 'lose'-tagged,
     # signed event Quantities that already participate in the
     # general money fold elsewhere unchanged — this consumer is the
@@ -57,8 +57,7 @@ def change(ctx: ConsumerContext):
             "change ask needs exactly one stated payment amount",
         )
     tender = tenders[0]
-    # A discount/tip predicate on the SAME buyer (packs/difg-mined/
-    # categories/semantic.yaml's `discount` category — 'coupon'/
+    # A discount/tip predicate on the SAME buyer (packs/core-english/categories/commerce.yaml's `discount` category — 'coupon'/
     # 'discount'/'tip') means the raw priced-purchase total isn't
     # necessarily the final amount owed: the increment-10 'splits the
     # cost' unconsumed-predicate discipline, generalized from one

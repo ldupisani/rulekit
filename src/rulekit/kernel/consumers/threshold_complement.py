@@ -76,7 +76,10 @@ def consume(ctx):
     if numeric:
         expected[share.provenance.sentence][share.boundary_value] += 1
         expected[ctx.question.sentence_index][float(requested_numeric)] += 1
-    if (uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed)
+    # A proposition can describe a report. Only the structured reader
+    # establishes which observer, population and boundary the share applies to.
+    if (uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed,
+                                 require_structured=True)
             or audit_numeric_mentions((*ctx.premises, ctx.question), expected,
                                       missing='missing', duplicate='duplicate')):
         return decline('the threshold partition must account for all source content')

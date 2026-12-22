@@ -43,28 +43,31 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {lit: [sine, sin], operator_spelling: sine}
         - {lit: of}
         - {slot: x, cat: angle_degrees, counted: true}
+    satisfies: {be: [subject]}
     resolves: {consumer: trigonometry, op: sin, x: "{x.value}"}
 
   - id: ask/trig-cosine
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {lit: cosine}
         - {lit: of}
         - {slot: x, cat: angle_degrees, counted: true}
+    satisfies: {be: [subject]}
     resolves: {consumer: trigonometry, op: cos, x: "{x.value}"}
 
   - id: ask/trig-tangent
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {lit: tangent}
         - {lit: of}
         - {slot: x, cat: angle_degrees, counted: true}
+    satisfies: {be: [subject]}
     resolves: {consumer: trigonometry, op: tan, x: "{x.value}"}

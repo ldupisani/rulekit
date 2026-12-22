@@ -31,7 +31,7 @@ The canonical project instructions and constitution live in
 | [Arithmetic answer assumptions](assumptions.md) | Confirmation, evidence, alternatives and the review checklist |
 | [Clause scope and assumptions](complementizers.md) | Supported clause routing, comparison predicates, and question-local assumptions |
 | [Composition](composition.md) | Typed derivations, recurring budgets, measured regions, batches, mixture ledgers, and evidence accounting |
-| [Logic and arithmetic](logic-arithmetic.md) | Exact class membership, role derivation, refinements, and class-scoped quantities |
+| [Logic and arithmetic](logic-arithmetic.md) | Exact membership, class quantities, mixed proofs, deictic constraints and the curated suite |
 | [Semantic projection](semantic-projection.md) | Semantic graph facts, graph scoring, project boundaries, and supported diagnostics |
 
 ## Authoring

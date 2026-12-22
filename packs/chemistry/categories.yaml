@@ -1,7 +1,14 @@
 format: rulekit/categories@1
 categories:
+  specimen_portion: {parent: noun}
+  chemical_measure: {parent: noun}
+  named_chemical: {parent: noun}
   amount_of_substance_unit: {parent: noun}
   molar_mass_base_unit: {parent: mass_unit}
 members:
-  amount_of_substance_unit: [moles]
+  amount_of_substance_unit: [moles, mole]
   molar_mass_base_unit: [gram]
+  specimen_portion: [sample, bottle, packet]
+  chemical_measure: [gram, mole, moles]
+  named_chemical: [water]
+  # The property is keyed by the named material, independently of the lot.

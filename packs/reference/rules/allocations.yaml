@@ -1,0 +1,26 @@
+format: rulekit/rules@1
+rules:
+  - id: reference/dated-population-allocation
+    match:
+      sentence:
+        - {slot: distribution, cat: distributive_quantifier, at_start: true}
+        - {slot: scope, cat: allocation_beneficiary, uncounted: true, number: singular, bare: true}
+        - {slot: event, cat: allocation_receipt, finite_form: true}
+        - {slot: items, cat: counted_distribution_item, counted: true, bare: true}
+        - {lit: for}
+        - {lit: every}
+        - {slot: basis, cat: population_count_basis, counted: true, bare: true}
+        - {lit: it, slot: local, capture_role: pronoun, consume_skipped: true}
+        - {lit: had}
+        - {lit: in}
+        - {slot: year, type: number, standalone: true}
+        - {lit: '.', consume_skipped: true}
+    where:
+      - number_compatible: [scope, event]
+    satisfies: {year: [quantifies]}
+    bindings: {local: {refers: scope}}
+    consumes: [items, basis, year]
+    emits:
+      - {fact: batch_evidence, kind: reference-allocation, entity: '{scope}', verb: '{event}',
+         measure: '{items}', value: items, per_member: basis, year: year,
+         attribute: population, position: '{items.span_start}'}

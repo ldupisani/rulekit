@@ -29,7 +29,7 @@ KINDS = {
 
 
 @consumer(
-    "activity-account-opening",
+    "activity-account-opening", account_descriptions=True,
     applicable=lambda s: any(
         r.kind in KINDS for r in s.by_kind(ActivityAccountEvidence)
     ),

@@ -25,7 +25,7 @@ def test_chained_rate_span(full_registry):
 
 
 def test_stated_bridge_overrides_generic_conversion(full_registry):
-    # day -> hour has a generic 24x conversion in packs/difg-mined, but
+    # day -> hour has a generic 24x conversion in packs/core-english, but
     # THIS text states the machine only runs 4 hours a day — the stated
     # bridge must win, not the physical unit conversion (which would give
     # the wrong-but-plausible 30 * 24 * 3 = 2160).

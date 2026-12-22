@@ -43,7 +43,6 @@ def registry_full():
         load_packs([
             REPO / "packs/core-english",
             REPO / "packs/arithmetic",
-            REPO / "packs/difg-mined",
         ])
     )
 

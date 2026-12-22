@@ -42,12 +42,9 @@ REPO = Path(__file__).resolve().parent.parent
 
 @pytest.fixture(scope="module")
 def full_registry():
-    mined = REPO / "packs/difg-mined"
-    if not mined.exists():
-        pytest.skip("difg-mined not generated")
     return compile_registry(
         load_packs([
-            REPO / "packs/core-english", REPO / "packs/arithmetic", mined,
+            REPO / "packs/core-english", REPO / "packs/arithmetic", REPO / "packs/physics", REPO / "packs/chemistry",
             # The top-level logic pack remains opt-in. These contracts pin the
             # explicit pack list that loads it.
             REPO / "packs/logic",

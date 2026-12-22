@@ -1,0 +1,38 @@
+# Synthetic cross-pack questions. The base suite is shared with other projects.
+items:
+  - id: mixed-count
+    text: All teachers are readers. All readers have 4 books. Mira is a teacher. She buys 2 books. How many books does she have now?
+    expect: 6
+  - id: mixed-purchase
+    text: All teachers are readers. All readers have 4 books. Mira is a teacher. She buys 2 books. How many books did Mira buy?
+    expect: 2
+  - id: mixed-class
+    text: All teachers are readers. All readers have 4 books. Mira is a teacher. She buys 2 books. Is it true that Mira is a reader?
+    expect: "yes"
+  - id: mixed-verdict
+    text: All teachers are readers. All readers have 4 books. Mira is a teacher. She buys 2 books. Is it true that Mira has 6 books now?
+    expect: "yes"
+  - id: mixed-restriction
+    text: All teachers at the university are readers. All readers have 4 books. Mira is a teacher. How many books does Mira have?
+    expect: "decline"
+  - id: mixed-hypothesis
+    text: All teachers are readers. All readers have 4 books. If Mira is a teacher, how many books does she have?
+    expect: 4
+  - id: mixed-statistic
+    text: All teachers are readers. All readers have 4 books. Mira is a teacher. Nora has 7 books. Otis has 8 books. What is the median number of books that Mira, Nora and Otis have?
+    expect: 7
+  - id: mixed-geometry
+    text: All blue signs are right triangles. Each blue sign has legs of 3 meters and 4 meters. Mira has 2 identical blue signs. What is the combined length of their hypotenuses?
+    expect: 10
+  - id: mixed-physics
+    text: All drivers are couriers. All couriers have 2 crates. Mira is a driver. Each crate has a mass of 3 kilograms. What is the combined weight of Mira's crates?
+    expect: 58.8
+  - id: mixed-chemistry
+    text: All chemists are technicians. All technicians have 2 samples. Mira is a chemist. Each sample contains 18.015 grams of H2O. How many moles of H2O does Mira have?
+    expect: 2
+  - id: mixed-reference
+    text: All pilot countries are participants. Each participant receives one kit for every million people it had in 2020. France is a pilot country. How many kits does France receive?
+    expect: 67
+  - id: mixed-allocation
+    text: All pilot countries are participants. Each participant receives one kit for every million people it had in 2020. France is a pilot country. Each kit contains 2 samples. Each sample contains 1 mole of H2O. What is the total weight of the water allocated to France?
+    expect: 23.657298

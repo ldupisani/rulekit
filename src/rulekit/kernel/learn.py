@@ -1807,7 +1807,23 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
             dobj is not None and dobj.features.get("pattern_consumed")
         )
         if consumed:
-            continue
+            # Preserve the independent predicate of a plain occurrence.
+            # A class assertion still needs the complete copular complement.
+            if not verb.features.get("phrase_description") or negated_clause or prov.modal:
+                continue
+            if not (any(reg.word_in_category(verb_lemma, category) for category in (
+                    "possession_state", "purchase", "acquire", "sell", "divide", "spend_action_verb",
+                    "shopping_activity", "spatial_motion_verb", "participation_light_verb"))
+                    or (dobj is not None and reg.word_in_category(_lemma(dobj), "generic_purchase_collection_noun"))
+                    or reg.word_in_category(verb.features.get("fold", ""), "copula")):
+                continue
+            if reg.word_in_category(verb.features.get("fold", ""), "copula"):
+                if (dobj is None or dobj.sense() != "noun"
+                        or any(u.sense() not in ("punct", "article") for u in
+                               reading.units[reading.units.index(dobj)+1:])
+                        or not any(reg.word_in_category(attr, "refining_modifier")
+                                   for attr in dobj.features.get("fold", "").split()[:1])):
+                    continue
         # An infinitival verb governed by a goal predicate ("wants to sell 9
         # apples", "needs to lose 5 pounds") is unrealized/non-factual. If no
         # explicit Goal rule consumed it, the generic SVO fold must not turn

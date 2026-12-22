@@ -29,7 +29,6 @@ def logic_reg():
         load_packs([
             ROOT / "packs/core-english",
             ROOT / "packs/arithmetic",
-            ROOT / "packs/difg-mined",
             ROOT / "packs/logic",
         ])
     )
@@ -88,7 +87,7 @@ def test_copular_sentences_stay_copular(logic_reg):
 
 @pytest.mark.parametrize("verb", ["be", "been", "being"])
 def test_additional_be_forms_stay_out_of_verbal_universals(logic_reg, verb):
-    # These forms are lexically owned by difg-mined. They extend the event-
+    # These forms are lexically owned by core-english. They extend the event-
     # reader exclusion category, not the narrower arithmetic state category.
     r = engine.solve(f"Every dog {verb} friendly.", logic_reg, tracing=False)
     assert not list(r.store.by_kind(Quantified))

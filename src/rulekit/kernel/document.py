@@ -27,6 +27,8 @@ from .learn import learn
 from .measures import _resolve_measure_against
 from . import deixis
 from .model import (
+    Atom,
+    VerbalRelation,
     BatchEvidence,
     Before,
     EventTime,
@@ -1564,25 +1566,53 @@ def run_document(
             doc.calendar = add_assertion(doc.calendar, assertion, reading.sentence_index)
 
     doc.calendar = prepare_calendar(doc, reg)
-    # round 0: pattern rules per sentence (their matches never change across
-    # rounds — rules see one sentence; discourse changes only the fold)
+
+    def record_matches(reading, results, *, rerun=False):
+        """Use the same evidence boundary after resolving a pronoun as on first read."""
+        doc.rule_results[reading.sentence_index] = results
+        consumed = doc.consumed_uids.setdefault(reading.sentence_index, set())
+        # A phrase assertion can describe a transaction without accounting
+        # for the price, supplier or existence of an unquantified object.
+        # Let the transaction reader check the complete tail independently.
+        plain = [u for u in reading.units if u.sense() not in {"article", "punct", "quantifier"}]
+        affirmative = (
+            len(plain) >= 3 and plain[1].sense() == "verb" and bool(results)
+            and all(hit.facts and all(
+                isinstance(f, (Atom, VerbalRelation)) and f.polarity
+                and not (f.provenance.modal or f.provenance.group_scope or f.provenance.class_reading)
+                for f in hit.facts) for hit in results)
+            and not any(u.features.get("value_kind") for u in plain)
+        )
+        for verb in plain:
+            if verb.sense() == "verb" and bool(verb.features.get("phrase_description")) != affirmative:
+                reading.record("phrase-description", verb, {"phrase_description": affirmative},
+                               "check independent arguments of an affirmative predicate")
+        structured = {uid for hit in results if not hit.match.phrase_assertion()
+                      for uid in hit.match.consumed}
+        for r in results:
+            _satisfy_pattern_obligations(reading, r, reg, journal)
+            for uid in r.match.consumed:
+                unit = reading.unit(uid)
+                opaque = uid not in structured
+                if rerun and uid in consumed and bool(unit.features.get("phrase_only")) == opaque:
+                    continue
+                consumed.add(uid)
+                change = {"pattern_consumed": True}
+                if opaque or unit.features.get("phrase_only"):
+                    change["phrase_only"] = opaque
+                reading.record(
+                    "pattern-consume", unit, change,
+                    f"consumed by rule {r.match.rule.id}",
+                    rule_id=r.match.rule.id,
+                )
+
+    # Round zero precedes discourse binding.
     for reading in premises:
         reading.calendar = doc.calendar
         results = doc.rule_results.get(reading.sentence_index)
         if results is None:
             results = run_rules(reading, reg, phase="read", log=log, document=doc)
-        doc.rule_results[reading.sentence_index] = results
-        consumed = doc.consumed_uids.setdefault(reading.sentence_index, set())
-        for r in results:
-            _satisfy_pattern_obligations(reading, r, reg, journal)
-            consumed.update(r.match.consumed)
-            for uid in r.match.consumed:
-                reading.record(
-                    "pattern-consume", reading.unit(uid),
-                    {"pattern_consumed": True},
-                    f"consumed by rule {r.match.rule.id}",
-                    rule_id=r.match.rule.id,
-                )
+        record_matches(reading, results)
 
     def rebuild_store() -> FactStore:
         store = FactStore(references=tuple({
@@ -1657,20 +1687,7 @@ def run_document(
             if reading.sentence_index not in sentence_indexes:
                 continue
             results = run_rules(reading, reg, phase="read", log=log, document=doc)
-            doc.rule_results[reading.sentence_index] = results
-            consumed = doc.consumed_uids.setdefault(reading.sentence_index, set())
-            for r in results:
-                _satisfy_pattern_obligations(reading, r, reg, journal)
-                for uid in r.match.consumed:
-                    if uid in consumed:
-                        continue
-                    consumed.add(uid)
-                    reading.record(
-                        "pattern-consume", reading.unit(uid),
-                        {"pattern_consumed": True},
-                        f"consumed by rule {r.match.rule.id}",
-                        rule_id=r.match.rule.id,
-                    )
+            record_matches(reading, results, rerun=True)
 
     doc.store = rebuild_store()
     for round_no in range(1, MAX_ROUNDS + 1):

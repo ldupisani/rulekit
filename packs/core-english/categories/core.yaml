@@ -276,6 +276,7 @@ categories:
       Stative predicates that report the contents of an interior
       location. Their actor must be a declared container/location rather
       than an arbitrary entity.
+  present_containment: {parent: literal_containment_verb}
   literal_containment_verb:
     parent: quantity_comparison_verb
     notes: >
@@ -1570,8 +1571,7 @@ categories:
       magnitude words 'more'/'fewer'/'less' that also sit in 'delta' (and
       in 'higher'/'lower'). Scoped to exactly these two words. Their
       generic comparative lexicon and `more_dir`/`less_dir` memberships
-      live here; difg-mined may still extend them with its own
-      `higher`/`lower` categories.
+      live here alongside the broader signed categories.
   dimension_comparative:
     parent: comparative
     notes: >
@@ -1589,8 +1589,7 @@ categories:
       `dimension_less` below carry the actual sign, mirroring 'more_dir'/
       'less_dir's own polarity structure but scoped to this family only;
       the generic comparative words and their signed memberships live
-      here, while difg-mined may extend them with its broader
-      `higher`/`lower` categories.
+      here alongside the broader signed categories.
   dimension_more: {parent: dimension_comparative, antonym: dimension_less, polarity: 1}
   dimension_less: {parent: dimension_comparative, antonym: dimension_more, polarity: -1}
   linear_dimension_comparative:
@@ -1621,8 +1620,7 @@ categories:
       but needing a CATEGORY (several base words) rather than one literal
       ('old'). A sibling of 'dimension_comparative' (the comparative
       forms), not a member of it: an ask needs the base form only, never
-      'taller'/'shorter' etc. Most members are difg-mined words; 'small'/
-      'large' are core-english, tagged in this file's own `members:`.
+      'taller'/'shorter' etc. The core vocabulary supplies the base forms.
   unit_dimension_adjective:
     parent: dimension_adjective
     notes: >
@@ -1686,8 +1684,7 @@ categories:
       turns what would be (2 markers x N shapes) asks into (1 x N). Any marker
       whose word is not a verb still needs its own literal ask.
 
-      Members live in difg-mined — both words are difg-mined lexicon entries,
-      so a core-only registry must still compile (the litter/age_noun rule).
+      The base vocabulary owns both verbs and their category membership.
   start_marker_preposition:
     parent: preposition
     notes: >
@@ -3328,7 +3325,8 @@ members:
   linear_dimension_holder: [book, box, cable, gift, hose, pipe, plank, pyramid, ribbon, rope, snake, string, 
       table, tape, tooth, toothpick, towel, track, trail, tree, wall, wavelength, whisker, yarn]
   linear_unit_dimension_adjective: [high, tall, thick, wide]
-  literal_containment_verb: [contain, contained, contains]
+  present_containment: [contain, contains]
+  literal_containment_verb: [contained]
   livestock_raising_quantity_verb: [raise, raised, raises, raising]
   location_impossibility_modal: [can]
   location_initiating_past_verb: [arrived]

@@ -20,10 +20,11 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {slot: stat, cat: statistic, bare: true}
         - {lit: of}
         - {slot: first, type: number}
+    satisfies: {be: [subject], first: [quantifies]}
     resolves:
       consumer: list-statistic
       stat: "{stat}"
@@ -38,10 +39,11 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {lit: average}
         - {lit: of}
         - {slot: first, type: number}
+    satisfies: {be: [subject], first: [quantifies]}
     resolves:
       consumer: list-statistic
       stat: mean

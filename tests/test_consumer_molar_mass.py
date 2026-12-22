@@ -5,7 +5,7 @@ could not produce one: they are unreachable through ordinary input BY DESIGN.
 numbers.py validates every symbol against the same table the consumer
 re-checks, so "no atomic mass known" cannot fire from text; the ask's rate slot
 is `type: counted`, so "a cost needs a numeric rate" cannot either; and the
-weight branch's table check cannot fire on a project that loads difg-mined.
+weight branch's table check cannot fire on a project that loads chemistry and its dependencies.
 
 They are DEFENSIVE guards, and inside a 3,479-line if-chain there was no way to
 call them. That is the argument for the extraction stated as a test: these

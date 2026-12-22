@@ -13,4 +13,4 @@ bare_plural_reading: ordinary
 # benchmark project.
 #
 #   uv run rulekit --project projects/scratch solve --trace "<sentence>"
-packs: [core-english, arithmetic, difg-mined, ./packs/user, logic]
+packs: [core-english, arithmetic, physics, chemistry, ./packs/user, logic]

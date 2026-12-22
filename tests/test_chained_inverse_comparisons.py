@@ -18,7 +18,7 @@ Two things are established here, not one:
    only production change, `arithmetic/times-comparative-age-relation`
    (packs/arithmetic/rules/core.yaml) plus the new `age_comparative`
    category (packs/core-english/categories/core.yaml, members in
-   packs/difg-mined/categories/semantic.yaml), closes exactly that
+   packs/core-english/categories), closes exactly that
    extraction gap, scoped to 'older'/'younger' only. Once the Relation fact
    exists, the already-working fixpoint above finishes the job.
 

@@ -22,7 +22,6 @@ def full_registry():
             [
                 ROOT / "packs/core-english",
                 ROOT / "packs/arithmetic",
-                ROOT / "packs/difg-mined",
             ]
         )
     )

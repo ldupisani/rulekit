@@ -351,9 +351,11 @@ def _quantified_quantity_materialization_synth(
     # Atom when both representations exist so the old PP-instantiation
     # provenance remains stable; simple copular membership takes the sibling
     # source below.
+    from ..temporal import PRESENT, TIMELESS
     memberships: dict[tuple[str, str], Fact] = {}
     for fact in store.by_kind(Atom):
-        if fact.polarity:
+        if (fact.polarity and not fact.provenance.modal
+                and fact.provenance.temporal_perspective in (None, PRESENT, TIMELESS)):
             memberships.setdefault((fact.entity, fact.pred), fact)
     for fact in store.by_kind(Membership):
         if fact.polarity:

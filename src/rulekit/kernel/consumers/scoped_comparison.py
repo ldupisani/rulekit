@@ -16,7 +16,7 @@ from ..source_coverage import covered_temporal_annotation
 from ..totals import _sign
 
 
-@consumer("scoped-comparison")
+@consumer("scoped-comparison", account_descriptions=True)
 def consume(ctx):
     def decline(reason):
         return Answer("decline", None, reason)

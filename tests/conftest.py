@@ -164,13 +164,10 @@ def registry() -> Registry:
 
 @pytest.fixture(scope="session")
 def full_registry() -> Registry:
-    """Arithmetic with the extended difg vocabulary."""
-    mined = REPO / "packs/difg-mined"
-    if not mined.exists():
-        pytest.skip("difg-mined not generated")
+    """Arithmetic with physical and chemical quantities."""
     return _arithmetic_word_problems(
         packs_module.load_packs(
-            [REPO / "packs/core-english", REPO / "packs/arithmetic", mined]
+            [REPO / "packs/core-english", REPO / "packs/arithmetic", REPO / "packs/physics", REPO / "packs/chemistry"]
         )
     )
 

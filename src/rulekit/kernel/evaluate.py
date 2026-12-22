@@ -17,6 +17,7 @@ from ..numeric import ExactNumber, rational
 
 if TYPE_CHECKING:
     from ..data.schemas import PurchaseScope
+    from .model import Discount
 
 _BIN_OPS = {
     ast.Add: operator.add,
@@ -69,6 +70,8 @@ class ArithmeticLog:
     # Shared by answer selection, accounting and the field projection.
     event_scope: Any = None
     purchase_scope: PurchaseScope | None = None
+    # The accounting guard checks the source clause against the actual buyer.
+    applied_discounts: list[tuple[Discount, str, bool]] = field(default_factory=list)
     event_links: dict[int, set[int]] = field(default_factory=dict)
     reference_time: str | None = None
     # The projection consumes these observations. Never add a zero to the store.

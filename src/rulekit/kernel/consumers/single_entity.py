@@ -60,6 +60,10 @@ def single_entity(ctx: ConsumerContext):
     if group is not None:
         return group
 
+    if any(r.kind == "reference-allocation" for r in ctx.store.by_kind(BatchEvidence)):
+        from .class_measures import uniform_measure
+        return uniform_measure(ctx)
+
     if ctx.store.by_kind(BatchEvidence):
         from .stated_context import explicit_batch_amount
         amount = explicit_batch_amount(ctx)
@@ -78,8 +82,8 @@ def single_entity(ctx: ConsumerContext):
             return result
         if (any(r.kind == "transfer-opening" for r in ctx.store.by_kind(BatchEvidence))
                 and ctx.reg.word_in_category(ctx.query.get("verb", ""), "purchase")):
-            from .recipient_stock_reconstruction import consume as opening_transfers
-            return opening_transfers(ctx)
+            from . import dispatch_consumer
+            return dispatch_consumer("recipient-stock-reconstruction", ctx)
         if any(r.kind == "item-relation" for r in ctx.store.by_kind(BatchEvidence)):
             from .relative_item_total import consume as relative_inventory
             return relative_inventory(ctx)
@@ -321,25 +325,26 @@ def single_entity(ctx: ConsumerContext):
         # verb's own event quantities — a holdings fold answering an
         # eat-question with a buy-total is a category error (the
         # question's verb is part of the query, difg playbook lesson).
+        # Keep exactly the events selected after identity and time scoping.
+        events = []
         total = (
-            _verb_total(ctx.store, f"{entity}[{owner}]", singular, ask_verb, ctx.log)
+            _verb_total(ctx.store, f"{entity}[{owner}]", singular, ask_verb, ctx.log, evidence=events)
             if owner else None
         )
         if total is None and qualifier:
-            total = _verb_total(ctx.store, f"{entity}[{qualifier}]", singular, ask_verb, ctx.log)
+            total = _verb_total(ctx.store, f"{entity}[{qualifier}]", singular, ask_verb, ctx.log, evidence=events)
         if total is None:
             scoped = (
                 owner_store if owner
                 else qualifier_store if qualifier
                 else ctx.store
             )
-            total = _verb_total(scoped, entity, singular, ask_verb, ctx.log)
+            total = _verb_total(scoped, entity, singular, ask_verb, ctx.log, evidence=events)
         if total is not None:
             from .event_period_total import event_total_answer
             return event_total_answer(
                 total, f"Σ {ask_verb!r} events of {entity!r}/{singular!r}",
-                (q for q in ctx.store.by_kind(Quantity)
-                 if q.entity == entity and q.verb == ask_verb and q.measure == singular),
+                events,
             )
         # "how much did X pay/spend?" over priced purchases ("3 toys at
         # $10 each") is a DERIVED total, not a literal 'pay'/'spend'
@@ -350,12 +355,23 @@ def single_entity(ctx: ConsumerContext):
                 ctx.store, ctx.reg, entity, ctx.log, currency=req_unit or measure,
             )
             if total is not None:
+                from ..answer import AnswerProof, ProofStep, SemanticNode
+                from ..model import Discount, Price
+                proof = None
+                if discounts := ctx.store.by_kind(Discount):
+                    purchases = [q for q in ctx.store.by_kind(Quantity)
+                                 if q.entity == entity and ctx.reg.word_in_category(q.verb, "purchase")]
+                    prices = [p for p in ctx.store.by_kind(Price) if any(q.measure == p.item for q in purchases)]
+                    node = SemanticNode("purchase-total", (("buyer", entity), ("value", total)))
+                    proof = AnswerProof(node, (ProofStep(
+                        "discounted-total", node, tuple([*purchases, *prices, *discounts]),
+                    ),))
                 return Answer(
-                    "number", total, f"Σ price × qty over {entity!r}'s purchases"
+                    "number", total, f"Σ price × qty over {entity!r}'s purchases", proof=proof
                 )
         # "how much money does WHO make/earn?" over priced sales ("5
         # cakes at $3 each") is likewise a DERIVED total — gated to the
-        # narrow wage_verb category (packs/difg-mined/categories/wage.yaml)
+        # narrow wage_verb category (packs/core-english/categories/core.yaml)
         # so an unrelated 'how much did Mary buy' never reaches here;
         # sell-side mirror of the spend_verb branch above (increment
         # 10's purchase-total, sales-revenue-asks candidate).
@@ -592,4 +608,16 @@ def single_entity(ctx: ConsumerContext):
                     f"{entity!r}'s loose {singular!r} ({total:g}) plus its "
                     f"{c_fact.measure!r} contents (group total {g:g})",
                 )
-    return Answer("number", total, f"fold over {entity!r}/{singular!r}")
+    answer = Answer("number", total, f"fold over {entity!r}/{singular!r}")
+    if any(q.entity == entity and q.measure == singular
+           and q.provenance.source == "synth/quantified-quantity-instantiation"
+           for q in ctx.store.by_kind(Quantity)):
+        from ..answer import AnswerProof
+        from .class_measures import holding_evidence, Incomplete, step
+        try:
+            sources = holding_evidence(ctx.store, ctx.reg, entity, singular)
+        except Incomplete:
+            return Answer("decline", None, "no unique membership path to the opening amount")
+        result = step("holding", sources, entity=entity, unit=singular, value=total)
+        answer.proof = AnswerProof(result.conclusion, (result,))
+    return answer

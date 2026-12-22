@@ -16,6 +16,13 @@ ROOT = Path(__file__).resolve().parents[1]
 CURATED = ROOT / "projects" / "curated"
 
 EXPECTED_OCCURRENCES = {
+        "chemistry/uniform-formula-content": ((0,), 'distribution'),
+        "logic-arithmetic/paired-leg-lengths": ((0,), 'distribution'),
+        "logic-arithmetic/uniform-contained-count": ((0,), 'distribution'),
+        "logic-arithmetic/uniform-object-mass": ((0,), 'distribution'),
+        "logic/coordinated-activity": ((1, 0), 'each'),
+        "logic/ground-copular-conj-subjects": ((4, 0), 'coverage'),
+        "reference/dated-population-allocation": ((0,), 'distribution'),
     "arithmetic/collection-mixed-result": ((17,), "subset"),
     "arithmetic/retained-entire-collection": ((2,), "all"),
     "arithmetic/retained-every-member": ((2,), "each"),
@@ -200,6 +207,7 @@ EXPECTED_OCCURRENCES = {
     "arithmetic/two-per-member-shared-period-rates": ((5,), "each2"),
 }
 EXPECTED_FILLERS = {
+    "least",
     "most",
     "all",
     "both",

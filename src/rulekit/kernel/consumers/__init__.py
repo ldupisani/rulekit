@@ -24,7 +24,7 @@ honest order is EXTRACT FIRST, then close the guard gaps.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Callable
 
 if TYPE_CHECKING:  # pragma: no cover - import cycle at runtime, types only
@@ -43,6 +43,7 @@ class ConsumerContract:
     internal: bool = False
     batch_kinds: tuple[str, ...] = ()
     allowed_fact_kinds: tuple[type, ...] | None = None
+    account_descriptions: bool = False
     require_clean_store: bool = False
     require_no_assumptions: bool = False
     require_full_coverage: bool = False
@@ -185,6 +186,8 @@ def dispatch_consumer(name: str | None, ctx: ConsumerContext):
         reason = contract.contract_decline_reason or f"{name} evidence contract not satisfied"
         if contract.require_clean_store and (ctx.store.collisions or ctx.store.quarantined):
             return Answer("decline", None, reason)
+        if contract.account_descriptions:
+            ctx = replace(ctx, store=ctx.store.accounting_view())
         if contract.allowed_fact_kinds is not None and any(
             not isinstance(fact, contract.allowed_fact_kinds)
             for fact in ctx.store.facts
@@ -210,6 +213,7 @@ def consumer(
     internal: bool = False,
     batch_kinds: tuple[str, ...] = (),
     allowed_fact_kinds: tuple[type, ...] | None = None,
+    account_descriptions: bool = False,
     require_clean_store: bool = False,
     require_no_assumptions: bool = False,
     require_full_coverage: bool = False,
@@ -244,6 +248,7 @@ def consumer(
             internal=internal,
             batch_kinds=tuple(batch_kinds),
             allowed_fact_kinds=allowed_fact_kinds,
+            account_descriptions=account_descriptions,
             require_clean_store=require_clean_store,
             require_no_assumptions=require_no_assumptions,
             require_full_coverage=require_full_coverage,
@@ -263,6 +268,7 @@ def consumer(
 
 
 from . import (  # noqa: E402,F401  (import registers each handler)
+    class_measures as _class_measures,
     stated as _stated,
     stated_context as _stated_context,
     stated_observations as _stated_observations,

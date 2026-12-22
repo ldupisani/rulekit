@@ -33,7 +33,6 @@ def logic_reg():
         load_packs([
             REPO / "packs/core-english",
             REPO / "packs/arithmetic",
-            REPO / "packs/difg-mined",
             REPO / "packs/logic",
         ])
     )
@@ -45,7 +44,6 @@ def arithmetic_reg():
         load_packs([
             REPO / "packs/core-english",
             REPO / "packs/arithmetic",
-            REPO / "packs/difg-mined",
         ])
     )
 

@@ -81,6 +81,12 @@ def molar_mass(ctx: ConsumerContext):
             value = evaluate(expr, {"mass": grams * factor}, ctx.log, source="molar-mass")
         except EvaluationError as exc:
             return Answer("decline", None, f"weight formula failed: {exc}")
+        from ..answer import AnswerProof, SemanticNode, ProofStep
+        mass = SemanticNode("molar-mass", (("formula", raw), ("grams_per_mole", molar)))
+        conversion = SemanticNode("mass-conversion", (("grams", grams), ("kilograms", grams * factor)))
+        weight = SemanticNode("weight", (("value", value), ("expression", expr)))
+        proof = AnswerProof(weight, (ProofStep("molar-mass", mass),
+                                     ProofStep("mass-conversion", conversion), ProofStep("weight", weight)))
         return Answer("number", value,
-                      f"molar-mass: {amount} mol of {raw} = {grams} g -> {value}")
+                      f"molar-mass: {amount} mol of {raw} = {grams} g -> {value}", proof=proof)
     return Answer("decline", None, f"unsupported molar-mass operation {op!r}")

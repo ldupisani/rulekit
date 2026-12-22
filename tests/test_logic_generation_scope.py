@@ -65,7 +65,9 @@ def test_every_logic_target_has_a_contract(project):
 
 @pytest.mark.parametrize("rule_id,contract", approved("logic-generation").items())
 @pytest.mark.parametrize("seed", SEEDS)
-def test_logic_generation_contract(project, rule_id, contract, seed):
+@pytest.mark.parametrize("project_name", ["scratch", "curated"])
+def test_logic_generation_contract(project_name, rule_id, contract, seed):
+    project = load_project(Path("projects") / project_name)
     kind, expected = contract
     if rule_id.startswith("ask/"):
         modes = ["ask_only"] if kind == "clarification" else [
@@ -100,11 +102,16 @@ def test_logic_generation_contract(project, rule_id, contract, seed):
     # One event may project both an atomic predicate and a structured object.
     # A relative clause also preserves its head membership and full description.
     projections = {
+        "logic/ground-named-has-indefinite": {"fold"},
         "logic/ground-verbal": {"logic/verbal-relation-dobj"},
         "logic/verbal-relation-dobj": {"logic/ground-verbal"},
         "logic/relative-verbal-pp": {"logic/ground-copular-is", "logic/ground-copular-is/intersective"},
     }
     assert {f["source"] for f in c.facts} - {rule_id} == projections.get(rule_id, set())
+    if rule_id == "logic/ground-named-has-indefinite":
+        possession, = [f for f in c.facts if f["source"] == "fold"]
+        assert possession["type"] == "Predication"
+        assert possession["fields"]["verb"] == "have"
     facts = [f["fields"] for f in c.facts if f["source"] == rule_id and f["type"] == kind]
     assert len(facts) == expected, (c.sentence, facts)
     if kind == "EnumeratedDisjunction":

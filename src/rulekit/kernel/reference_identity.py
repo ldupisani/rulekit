@@ -252,8 +252,7 @@ def scope_reference_store(store, query: ReferenceIdentity, *, allow_absent: bool
     # A later fold may query another head. Its amount-free rivals must remain
     # visible even though this view narrowed the current participant.
     references = tuple(ref for ref in pool if ref.head != query.head) + (selected,)
-    return FactStore(facts=scoped, references=references,
-                     item_reference_clauses=store.item_reference_clauses)
+    return replace(store, facts=scoped, references=references)
 
 
 def scope_entity_store(store, entity: str):

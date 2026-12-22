@@ -7,7 +7,7 @@ earn/make EVENTS — it never reached the rate-span consumer even when a
 Rate fact ("$10 an hour") and a worked span ("Rob works 8 hours") were
 both known. A new ask (packs/arithmetic/rules/core.yaml, ask/earn-span)
 gates the verb slot on the narrow wage_verb category
-(packs/difg-mined/categories/wage.yaml: earn/earns/earned/make/makes/made)
+(packs/core-english/categories/core.yaml: earn/earns/earned/make/makes/made)
 and routes to the SAME rate-span consumer used since increments 8-9,
 untouched in its unique-rate/bridging/conversion discipline. The 'in
 SPAN' clause is optional; when absent, the consumer (a small, general

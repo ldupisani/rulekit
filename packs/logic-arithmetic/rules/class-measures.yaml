@@ -1,0 +1,90 @@
+format: rulekit/rules@1
+# Uniform quantities are properties of this class. No instance or total is
+# asserted by the reader. A question must supply or derive its exact lot.
+rules:
+  - id: logic-arithmetic/uniform-object-mass
+    match:
+      sentence:
+        - &each {slot: distribution, cat: distributive_quantifier, at_start: true}
+        - &lot {slot: lot, cat: carried_container, number: singular, uncounted: true, bare: true}
+        - {lit: has}
+        - {slot: property, cat: individual_mass_property, uncounted: true, bare: true}
+        - {lit: of}
+        - {slot: amount, cat: mass_unit, counted: true, bare: true}
+        - &end {lit: '.', consume_skipped: true}
+    consumes: [amount]
+    emits:
+      - {fact: batch_evidence, kind: uniform-mass, entity: '{lot}', measure: '{amount}',
+         value: amount, position: '{amount.span_start}'}
+  - id: logic-arithmetic/uniform-contained-count
+    match:
+      sentence:
+        - *each
+        - *lot
+        - {slot: verb, cat: present_containment, finite_form: true}
+        - {slot: item, cat: contained_unit, counted: true, bare: true}
+        - *end
+    where:
+      - number_compatible: [lot, verb]
+      - distinct: [lot, item]
+    consumes: [item]
+    emits:
+      - {fact: batch_evidence, kind: uniform-content, entity: '{lot}', measure: '{item}',
+         verb: '{verb}', value: item, position: '{item.span_start}', temporal_perspective: '{verb.surface}'}
+  - id: logic-arithmetic/paired-leg-lengths
+    match:
+      sentence:
+        - *each
+        - {slot: item, cat: planar_artifact, uncounted: true, number: singular}
+        - {lit: has}
+        - {slot: part, cat: paired_side_measure, number: plural, uncounted: true, bare: true}
+        - {lit: of}
+        - {slot: a, cat: length_unit, counted: true, bare: true}
+        - {lit: and}
+        - {slot: b, cat: length_unit, counted: true, bare: true}
+        - *end
+    consumes: [a, b]
+    emits:
+      - {fact: batch_evidence, kind: paired-lengths, entity: '{item.qualified}', measure: '{a}',
+         value: a, container: '{b}', per_member: b, position: '{a.span_start}'}
+asks:
+  - id: ask/holding-list-statistic
+    match:
+      question:
+        - &what {lit: what, at_start: true}
+        - &is {lit: is, slot: be, capture_role: verb}
+        - {slot: index, cat: countable_aggregate_noun, number: singular, qualified: true, qualifier_cat: statistic, uncounted: true}
+        - &of {lit: of}
+        - {slot: item, type: plural, bare: true}
+        - {lit: that, consume_skipped: true}
+        - {slot: holders, span: true}
+        - {lit: have, slot: state, capture_role: verb}
+        - &endq {lit: '?', consume_skipped: true}
+    satisfies: {be: [subject], state: [subject]}
+    resolves: {consumer: holding-statistic, stat: '{index.qualifier}', measure: '{item}', holders: '{holders.name_list}'}
+  - id: ask/combined-opposite-length
+    match:
+      question:
+        - *what
+        - *is
+        - &total {slot: total, cat: prenominal_group_total_marker}
+        - {slot: dimension, cat: linear_extent_property, bare: true, uncounted: true}
+        - *of
+        - {lit: their, slot: group, capture_role: pronoun, consume_skipped: true}
+        - {slot: property, cat: opposite_side_measure, uncounted: true, number: plural}
+        - *endq
+    # The consumer requires a single evidenced plural lot of this class.
+    satisfies: {be: [subject], group: [refers]}
+    resolves: {consumer: uniform-measure, operation: geometry, property: '{property}'}
+  - id: ask/owned-aggregate-mass
+    match:
+      question:
+        - *what
+        - *is
+        - *total
+        - {slot: property, cat: mass_quantity_attribute, uncounted: true, bare: true}
+        - *of
+        - {slot: lot, type: possessed, number: plural}
+        - *endq
+    satisfies: {be: [subject]}
+    resolves: {consumer: uniform-measure, operation: measured, weight_unit: newton, entity: '{lot.owner_identity}', measure: '{lot}', property: '{property}'}

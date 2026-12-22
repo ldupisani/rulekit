@@ -1,10 +1,9 @@
-"""The reusable physics pack and its DIFG extension boundary."""
+"""The reusable physics pack and its subject ownership."""
 
 from pathlib import Path
 
 import pytest
 
-from rulekit.data.packs import load_packs
 from rulekit.data.project import load_project
 from rulekit.kernel.engine import solve
 
@@ -85,19 +84,8 @@ def test_power_from_work_over_time_is_reusable_in_curated(curated):
     assert result.answer.value == pytest.approx(21.0)
 
 
-def test_difg_manifest_resolves_the_physics_dependency_transitively():
-    packs = load_packs(
-        [
-            ROOT / "packs" / "core-english",
-            ROOT / "packs" / "arithmetic",
-            ROOT / "packs" / "difg-mined",
-        ]
-    )
-    names = [pack.name for pack in packs]
-    assert names == [
-        "core-english",
-        "arithmetic",
-        "physics",
-        "chemistry",
-        "difg-mined",
+def test_difg_project_loads_the_sciences_explicitly():
+    project = load_project(ROOT / "projects/difg")
+    assert [pack.name for pack in project.packs] == [
+        "core-english", "arithmetic", "physics", "chemistry",
     ]

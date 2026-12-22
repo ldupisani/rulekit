@@ -19,9 +19,10 @@ rules:
     where:
       - number_compatible: [who, verb]
       - bound_requires_category: {bound: dir, slot: item, cat: dimension_difference_measure}
-      - verb_role_compatible: {verb: verb, roles: [who], verb_cat: motion_comparison_verb, role_cat: motion_participant}
-      - verb_role_compatible: {verb: verb, roles: [std], verb_cat: motion_comparison_verb, role_cat: motion_participant}
-      - verb_role_compatible: {verb: verb, roles: [item], verb_cat: motion_comparison_verb, role_cat: motion_comparison_measure}
+      - verb_roles_compatible:
+          verb: verb
+          roles: {actor: [who, std], theme: [item]}
+          allow_proper_name: [who, std]
       - slot_not_category: {slot: who, cat: non_quantity_holder}
       - slot_not_category: {slot: std, cat: non_quantity_holder}
       - distinct: [who, std]
@@ -94,8 +95,10 @@ rules:
             - {slot: direct_std_seen, type: entity}
     where:
       - number_compatible: [who, verb]
-      - bound_requires_category: {bound: verb, slot: head, cat: motion_comparison_measure}
-      - verb_role_compatible: {verb: verb, roles: [who], verb_cat: motion_comparison_verb, role_cat: motion_participant}
+      - verb_roles_compatible:
+          verb: verb
+          roles: {actor: [who], theme: [head]}
+          allow_proper_name: [who]
       - slot_not_category: {slot: who, cat: non_quantity_holder}
       - absent: {cat: partitive}
       - unbound: [direct_std_seen]

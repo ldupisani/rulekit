@@ -1,7 +1,8 @@
 format: rulekit/lexicon@1
 entries:
-  # Plural-only: the singular `mole` remains unavailable because it also names
-  # an animal. Every supported chemistry ask uses the unambiguous plural form.
+  # The counted singular is a chemical amount only before an explicit formula.
+  # Keep the plural unit used by mixture grammar independent of this homonym.
+  mole: {senses: [noun]}
   # Adjective sense prevents premature noun-compound folding before the ask's
   # exact `molar mass` literal is considered.
   molar: {senses: [adjective]}

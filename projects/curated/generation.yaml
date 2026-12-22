@@ -1,7 +1,7 @@
 format: rulekit/generation@1
 # Open proper names for designer-only sentence generation. These are authoring
 # fixtures, not runtime lexicon entries; parsing remains entirely unchanged.
-names:
+names: &people
     - Aven
     - Bira
     - Cato
@@ -11,5 +11,22 @@ names:
     - John
     - Mary
 
+structural_values:
+  date: ["2024-01-01", "2024-03-01"]
+  point: ["(0,0)", "(3,4)"]
+  formula: [H2O, NaCl]
+
 name_groups:
   city: [Lima, Oslo, Rome]
+  person: *people
+  place: [Rome, Lima, Oslo]
+  organization: [Acme, Novara, Elara]
+  venue: [Orion, Lyra, Arion]
+  object: [Nova, Vega, Altair]
+  venue_class: [Stadiums, Velodromes, Speedways]
+  alias: [Ria, Ari, Lex]
+  population: [Novans, Rilans, Torvans]
+  landmark: [Meridian, Orion, Lyra]
+  country: [Peru]
+  associate: [Aven, Bira, Cato, Dena]
+  supervisor: [Eron, Fia, John, Mary]

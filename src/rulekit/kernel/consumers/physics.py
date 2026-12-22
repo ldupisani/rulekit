@@ -29,7 +29,7 @@ def physics(ctx: ConsumerContext):
     # The difg `physics` domain: a NAMED physical quantity computed from the
     # parameters its formula scope admits — "the speed of an object that travels
     # 100 meters in 5 seconds". The formulas and the unit->dimension map are
-    # DATA (packs/difg-mined/formulas.yaml); this branch is the generic
+    # DATA (packs/physics/formulas.yaml); this branch is the generic
     # evaluator and names no quantity, no unit and no formula (rule 1). Same
     # shape as the `geometry` consumer above, minus the shape key.
     # Ask templates may preserve a compound quantity's modifier by rendering

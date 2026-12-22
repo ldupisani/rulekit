@@ -33,33 +33,36 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {slot: pct, cat: percent_word}
         - {slot: dir, cat: change_direction}
         - {lit: from}
         - {slot: x, type: number}
         - {lit: to}
         - {slot: y, type: number}
+    satisfies: {be: [subject], x: [quantifies], y: [quantifies]}
     resolves: {consumer: arithmetic, op: percent_change, x: "{x.value}", y: "{y.value}"}
 
   - id: ask/arith-plus
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {slot: x, type: number}
         - {lit: plus}
         - {slot: y, type: number}
+    satisfies: {be: [subject], x: [quantifies], y: [quantifies]}
     resolves: {consumer: arithmetic, op: add, x: "{x.value}", y: "{y.value}"}
 
   - id: ask/arith-minus
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {slot: x, type: number}
         - {lit: minus}
         - {slot: y, type: number}
+    satisfies: {be: [subject], x: [quantifies], y: [quantifies]}
     resolves: {consumer: arithmetic, op: subtract, x: "{x.value}", y: "{y.value}"}
 
   - id: ask/arith-times
@@ -69,20 +72,22 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {slot: x, type: multiplier}
         - {slot: y, type: number}
+    satisfies: {be: [subject], y: [quantifies]}
     resolves: {consumer: arithmetic, op: multiply, x: "{x.value}", y: "{y.value}"}
 
   - id: ask/arith-divide
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {slot: x, type: number}
-        - {lit: divided}
+        - {lit: divided, slot: operator, capture_role: verb}
         - {lit: by}
         - {slot: y, type: number}
+    satisfies: {be: [subject], operator: [subject], x: [quantifies], y: [quantifies]}
     resolves: {consumer: arithmetic, op: divide, x: "{x.value}", y: "{y.value}"}
 
   - id: ask/arith-power
@@ -92,12 +97,13 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {slot: x, type: number}
         - {lit: to}
         - {lit: power}
         - {lit: of}
         - {slot: y, type: number}
+    satisfies: {be: [subject], x: [quantifies], y: [quantifies]}
     resolves: {consumer: arithmetic, op: power, x: "{x.value}", y: "{y.value}"}
 
   - id: ask/arith-sqrt
@@ -108,10 +114,11 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {lit: square root}
         - {lit: of}
         - {slot: x, type: number}
+    satisfies: {be: [subject], x: [quantifies]}
     resolves: {consumer: arithmetic, op: sqrt, x: "{x.value}"}
 
   - id: ask/arith-percent-of
@@ -121,8 +128,9 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {slot: x, type: percent}
         - {lit: of}
         - {slot: y, type: number}
+    satisfies: {be: [subject], y: [quantifies]}
     resolves: {consumer: arithmetic, op: percent, x: "{x.value}", y: "{y.value}"}

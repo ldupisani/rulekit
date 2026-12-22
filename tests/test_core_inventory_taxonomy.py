@@ -79,8 +79,8 @@ def test_classification_does_not_grant_unrelated_roles_or_admit_quarantined_word
 
 def test_promoted_vocabulary_has_no_redundant_mined_owner():
     project = load_project(Path("projects/gsm8k"))
-    core, *_, mined = project.packs
+    core, arithmetic, *_ = project.packs
     words = {"ant", "ants", "duck", "insect", "insects", "lily", "lilies",
              "penguin", "sparrow", "sunflower"}
-    assert not words & mined.lexicon.keys()
+    assert not words & arithmetic.lexicon.keys()
     assert {"ant", "duck", "insect", "lily", "penguin", "sparrow", "sunflower"} <= core.lexicon.keys()

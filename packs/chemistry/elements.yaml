@@ -2,6 +2,7 @@ format: rulekit/elements@1
 # Standard atomic weights (IUPAC conventional values), symbol -> g/mol.
 # The table is both data and validation: a formula is readable only when every
 # symbol occurs here. Adding an element remains a declarative pack change.
+materials: {water: H2O}
 masses:
   H: 1.008
   He: 4.0026

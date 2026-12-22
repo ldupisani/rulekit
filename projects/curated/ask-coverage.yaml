@@ -3596,6 +3596,63 @@ targets:
         expect: 240
         verification: projection
   relation:
+    logic/ground-copular-is:
+      - ask: ask/exact-current-holding
+        premise: "All teachers are readers. All readers have 4 books. Mira is a teacher. She buys 2 books."
+        question: "Is it true that Mira has 6 books now?"
+        expect: "yes"
+        evidence: proof
+        verification: projection
+    logic/universal-copular-all-are:
+      - ask: ask/exact-current-holding
+        premise: "All teachers are readers. All readers have 4 books. Mira is a teacher. She buys 2 books."
+        question: "Is it true that Mira has 6 books now?"
+        expect: "yes"
+        evidence: proof
+        verification: projection
+    logic-arithmetic/paired-leg-lengths:
+      - ask: ask/combined-opposite-length
+        premise: "All blue signs are right triangles. Each blue sign has legs of 3 meters and 4 meters. Mira has 2 identical blue signs."
+        question: "What is the combined length of their hypotenuses?"
+        expect: 10
+        evidence: proof
+        verification: projection
+    logic-arithmetic/uniform-object-mass:
+      - ask: ask/owned-aggregate-mass
+        premise: "All drivers are couriers. All couriers have 2 crates. Mira is a driver. Each crate has a mass of 3 kilograms."
+        question: "What is the combined weight of Mira's crates?"
+        expect: 58.8
+        evidence: proof
+        verification: projection
+    chemistry/uniform-formula-content:
+      - ask: ask/owned-chemical-amount
+        premise: "All chemists are technicians. All technicians have 2 samples. Mira is a chemist. Each sample contains 18.015 grams of H2O."
+        question: "How many moles of H2O does Mira have?"
+        expect: 2
+        evidence: proof
+        verification: projection
+    reference/dated-population-allocation:
+      - ask: ask/how-many-entity
+        premise: "All pilot countries are participants. Each participant receives one kit for every million people it had in 2020. France is a pilot country."
+        question: "How many kits does France receive?"
+        expect: 67
+        evidence: proof
+        verification: projection
+    logic-arithmetic/uniform-contained-count:
+      - ask: ask/allocated-material-weight
+        premise: "All pilot countries are participants. Each participant receives one kit for every million people it had in 2020. France is a pilot country. Each kit contains 2 samples. Each sample contains 1 mole of H2O."
+        question: "What is the total weight of the water allocated to France?"
+        expect: 23.657298
+        evidence: proof
+        verification: projection
+    arithmetic/motion-distance-comparative:
+      - ask: ask/how-many-entity
+        premise: "Bira ran 6 miles. Aven ran 4 miles farther than Bira."
+        question: "How many miles did Aven run?"
+        expect: 10
+        verification: projection
+        variations:
+          - {premise: "Aven ran 4 miles farther than Bira.", expect: null}
     arithmetic/relative-finite-activity-tenure:
       - ask: ask/stated-duration-difference
         premise: "The clerk bakes for 80 days longer than the buyer."
@@ -5756,6 +5813,14 @@ targets:
           - {premise: "Cato bought 14 flower cards and twice as many truck cards as rose cards.", expect: null}
           - {premise: "Cato bought 14 flower cards and twice as many truck cards as rose cards. Nora bought 10 rose cards.", expect: null}
   dependent:
+    arithmetic/anaphoric-multiplier-standard-motion-distance:
+      - ask: ask/how-many-entity
+        premise: "Bira ran 6 miles. Aven ran twice that distance."
+        question: "How many miles did Aven run?"
+        expect: 12
+        verification: projection
+        variations:
+          - {premise: "Aven ran twice that distance.", expect: null}
     arithmetic/retained-entire-collection:
       - ask: ask/collection-member-count
         premise: "Mira and Leo collected shells together and took home 20 shells total. They took home all the shells they collected."
@@ -5835,15 +5900,210 @@ targets:
 # For direct and relation overlaps see tests/test_stated_observation_scope.py.
 unverified:
   direct:
+    # Logical assertions. Generation contracts are tested separately.
+    - logic/activity-former
+    - logic/activity-frequency
+    - logic/activity-frequency-final
+    - logic/activity-frequency-weekday
+    - logic/activity-never
+    - logic/activity-not-frequency
+    - logic/activity-past-denial
+    - logic/activity-past-progressive
+    - logic/activity-progressive
+    - logic/activity-progressive-negative
+    - logic/activity-recurring
+    - logic/activity-some-frequency
+    - logic/activity-some-frequency-weekday
+    - logic/activity-some-past
+    - logic/activity-some-recurring
+    - logic/activity-some-singular
+    - logic/activity-some-weekday
+    - logic/activity-weekday
+    - logic/appositive-role-member-relative-event
+    - logic/bare-past-event
+    - logic/bare-past-progressive
+    - logic/bare-progressive
+    - logic/coordinated-activity
+    - logic/coordinated-activity-adverb
+    - logic/existential-some-are
+    - logic/existential-some-are-not
+    - logic/existential-some-intransitive
+    - logic/existential-some-irregular-passive-have
+    - logic/existential-some-modal-passive
+    - logic/existential-some-past-passive
+    - logic/existential-some-verbal
+    - logic/existential-there-is-indefinite-named-pp
+    - logic/existential-there-was-indefinite-definite-pp
+    - logic/ground-copular-conj-subjects
+    - logic/ground-copular-definite-description-is-indefinite
+    - logic/ground-copular-definite-description-reduced-passive
+    - logic/ground-copular-four-asyndetic-subjects
+    - logic/ground-copular-is-not
+    - logic/ground-copular-local-it-negative
+    - logic/ground-copular-three-conj-subjects
+    - logic/ground-copular-was
+    - logic/ground-copular-was-not
+    - logic/ground-definite-role-of-owner-is-name
+    - logic/ground-definite-role-of-owner-was-name
+    - logic/ground-do-not-have-at
+    - logic/ground-modal-passive-local-it-positive
+    - logic/ground-named-does-not-have-indefinite
+    - logic/ground-named-has-indefinite
+    - logic/ground-one-of-owned-class-was-name
+    - logic/ground-verbal
+    - logic/ground-verbal-after-being-adjective
+    - logic/ground-verbal-does-not
+    - logic/historical-origin
+    - logic/named-usual-property
+    - logic/neither-nor-ground
+    - logic/passive-appointive-as
+    - logic/passive-dobj-definite-patient-named-agent
+    - logic/relative-verbal-pp
+    - logic/some-location
+    - logic/verbal-relation-dobj
     - arithmetic/contrastive-cohort-counts-with-group-and-member
     - arithmetic/owned-color-inventory
     - arithmetic/scoped-account-projection-span
   relation:
+    # Logical laws and alternatives. Generation contracts are tested separately.
+    - logic/activity-all-frequency
+    - logic/activity-all-frequency-weekday
+    - logic/activity-all-recurring
+    - logic/activity-all-weekday
+    - logic/activity-every-frequency
+    - logic/activity-every-frequency-weekday
+    - logic/activity-every-recurring
+    - logic/activity-every-weekday
+    - logic/activity-no-frequency
+    - logic/activity-no-frequency-weekday
+    - logic/activity-no-past
+    - logic/activity-no-recurring
+    - logic/activity-no-singular
+    - logic/activity-no-weekday
+    - logic/alias-known-as
+    - logic/all-location
+    - logic/conditional-generic-you-are-then-you-are
+    - logic/conditional-indefinite-is-repeated-definite-is
+    - logic/conditional-indefinite-pp-is-then-they-do-not-verbal
+    - logic/conditional-indefinite-verbal-comma-they-verbal
+    - logic/conditional-indefinite-verbal-comma-they-verbal-free-relative
+    - logic/conditional-indefinite-verbal-then-they-verbal-then
+    - logic/conditional-is-then-it-is
+    - logic/conditional-is-then-it-is-not
+    - logic/conditional-is-then-they-are
+    - logic/conditional-is-then-they-are-not
+    - logic/conditional-name-either-or-then-is-not
+    - logic/conditional-people-are-then-they-are
+    - logic/conditional-people-are-then-they-are-not
+    - logic/conditional-people-are-then-they-verbal
+    - logic/conditional-people-restricted-verbal-then-they-verbal
+    - logic/conditional-someone-is-then-they-are
+    - logic/conditional-someone-is-then-they-are-not
+    - logic/conditional-someone-is-then-they-verbal
+    - logic/conditional-someone-restricted-is-then-they-are
+    - logic/conditional-someone-restricted-is-then-they-are-not
+    - logic/conditional-verbal-no-longer
+    - logic/conditional-verbal-then-it-is
+    - logic/disj-ground-bare
+    - logic/disj-ground-either
+    - logic/disj-ground-has-or-verbal
+    - logic/enumeration-of-types
+    - logic/equivalence-ground-both-or-anaphor-neither
+    - logic/equivalence-ground-both-or-neither
+    - logic/equivalence-ground-both-or-neither-repeated
+    - logic/generic-copular
+    - logic/generic-copular-past
+    - logic/generic-denied-copular
+    - logic/generic-denied-verbal
+    - logic/generic-frequency
+    - logic/generic-indefinite-verbal
+    - logic/generic-location
+    - logic/generic-member-copular
+    - logic/generic-member-verbal
+    - logic/generic-negative-copular
+    - logic/generic-negative-verbal
+    - logic/generic-possession
+    - logic/generic-recurring
+    - logic/generic-tendency
+    - logic/generic-verbal
+    - logic/generic-verbal-past
+    - logic/generic-weekday
+    - logic/ground-conditional-not-then-name-is
+    - logic/positive-ground-possession-conditional
+    - logic/qdisj-all-are-bare
+    - logic/qdisj-all-are-either
+    - logic/qdisj-every-is-bare
+    - logic/qdisj-every-is-either
+    - logic/qdisj-everyone-restricted-is-bare
+    - logic/qdisj-everyone-restricted-is-either
+    - logic/qdisj-everyone-restricted-or-they-or-both
+    - logic/qdisj-everything-reduced-passive-is-either
+    - logic/qdisj-indefinite-copular-bare
+    - logic/qdisj-indefinite-copular-either
+    - logic/qdisj-only-modal-passive-union
+    - logic/universal-all-have
+    - logic/universal-any-are
+    - logic/universal-any-is
+    - logic/universal-anything-copular
+    - logic/universal-copular-all-is
+    - logic/universal-copular-every-is
+    - logic/universal-each-is
+    - logic/universal-every-has
+    - logic/universal-everyone-participial-has
+    - logic/universal-everyone-who-is
+    - logic/universal-everyone-who-is-not
+    - logic/universal-everyone-who-verbal
+    - logic/universal-everything-copular
+    - logic/universal-indefinite-copular
+    - logic/universal-indefinite-copular-not
+    - logic/universal-indefinite-future-not-verbal
+    - logic/universal-no-are
+    - logic/universal-no-has
+    - logic/universal-no-have
+    - logic/universal-no-is
+    - logic/universal-no-one-copular
+    - logic/universal-no-relative-named-verbal-have
+    - logic/universal-no-singular-pp-verbal
+    - logic/universal-no-verbal-plural
+    - logic/universal-none-of-pp-verbal
+    - logic/universal-nothing-restricted-has
+    - logic/universal-usual-property
+    - logic/universal-verbal-all
+    - logic/universal-verbal-all-past
+    - logic/universal-verbal-every
+    - logic/universal-verbal-every-past
     - arithmetic/paired-removal-shares
     - arithmetic/owned-scaled-area-difference
     - arithmetic/comparison-repeated-predicate-difference
     - arithmetic/comparison-repeated-predicate-multiple
   dependent:
+    # Logical claims requiring a reading choice. Generation contracts are tested separately.
+    - logic/bare-located-copular
+    - logic/bare-located-negative-copular
+    - logic/bare-located-verbal
+    - logic/bare-location
+    - logic/bare-negative-verbal
+    - logic/bare-possession
+    - logic/bare-recurring
+    - logic/bare-weekday
+    - logic/conditional-bare-plural-who-are
+    - logic/conditional-bare-plural-who-are-not
+    - logic/conditional-restricted-plural-have-at
+    - logic/qdisj-bare-plural-appositive-have-either
+    - logic/qdisj-bare-plural-future-events-either
+    - logic/qdisj-bare-plural-restricted-either
+    - logic/qdisj-bare-plural-unrestricted-bare
+    - logic/qdisj-bare-plural-unrestricted-either
+    - logic/universal-bare-plural-name
+    - logic/universal-bare-plural-name-not
+    - logic/universal-bare-plural-noun
+    - logic/universal-bare-plural-noun-not
+    - logic/universal-participial-bare-plural-verbal
+    - logic/universal-people-reduced-relative-copular
+    - logic/universal-verbal-bare-plural-name
+    - logic/universal-verbal-bare-plural-noun
+    - logic/unresolved-copular
+    - logic/unresolved-verbal
     # A proper subset bounds the count but cannot supply an exact amount.
     - arithmetic/retained-proper-subset
     - arithmetic/named-group-holding  # Requires an occurrence-specific premise interpretation.
@@ -6204,6 +6464,7 @@ unverified:
     - arithmetic/discovered-object-resource-assessment
     - arithmetic/active-component-work-context
   guard:
+    - arithmetic/dangling-motion-distance-comparative
     - arithmetic/dangling-comparative-safety
     - arithmetic/partition-membership-of-mass-measure-safety
     - arithmetic/ratio-split-of-to-possession-safety

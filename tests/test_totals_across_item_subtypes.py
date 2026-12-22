@@ -13,7 +13,7 @@ Mechanism, three pieces:
     subtype A) resolves over successive rounds with no extra loop.
 (2) A pack-declared, EXPLICITLY opted-in `superordinate: true` category
     (data/schemas.py CategoryDef; packs/core-english/categories/core.yaml +
-    packs/difg-mined/categories/semantic.yaml) names the superordinate word
+    packs/core-english/categories) names the superordinate word
     itself and lists its exhaustive subtype members ('child': daughter/son;
     'toy': soldier/car; 'fish': goldfish/angelfish/guppy).
 (3) A new answer.py consumer, `_superordinate_total`, sums an entity's own

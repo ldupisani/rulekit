@@ -34,6 +34,13 @@ def list_statistic(ctx: ConsumerContext):
     ]
     if not nums:
         return Answer("decline", None, f"no numbers to take the {stat!r} of")
+    return statistic(ctx, stat, nums)
+
+
+def statistic(ctx, stat, nums):
+    """Apply the same operation to explicit numbers or validated holdings."""
+    from ..answer import Answer
+
     # register every operand in the arithmetic log — they ARE all inputs to
     # the statistic, so value-accounting must see them consumed (else it
     # vetoes the commit for "stated count reached no fact"). The sum is just

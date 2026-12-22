@@ -1,8 +1,7 @@
 """Core ownership for broadly useful English preposition senses.
 
-The ownership move is deliberately semantic-neutral for projects that already
-loaded ``difg-mined``.  It makes the same grammar vocabulary available to a
-core-only project without assigning a spatial, temporal, or circumstantial
+The shared pack supplies the same grammar vocabulary to a core-only
+project without assigning a spatial, temporal, or circumstantial
 role to any word merely because it is a preposition.
 """
 
@@ -122,7 +121,7 @@ def test_multiword_prepositions_merge_before_role_binding() -> None:
 
 def test_combined_pack_semantics_are_identical_to_legacy_ownership() -> None:
     project = load_project(GSM8K)
-    core, arithmetic, physics, chemistry, mined = project.packs
+    core, arithmetic, physics, chemistry = project.packs
     legacy_core = replace(
         core,
         lexicon={
@@ -136,14 +135,14 @@ def test_combined_pack_semantics_are_identical_to_legacy_ownership() -> None:
             if word not in MOVED_PREPOSITIONS
         },
     )
-    legacy_mined = replace(
-        mined,
+    legacy_arithmetic = replace(
+        arithmetic,
         lexicon={
-            **mined.lexicon,
+            **arithmetic.lexicon,
             **{word: core.lexicon[word] for word in MOVED_PREPOSITIONS},
         },
         lexicon_sources={
-            **mined.lexicon_sources,
+            **arithmetic.lexicon_sources,
             **{
                 word: core.lexicon_sources[word]
                 for word in MOVED_PREPOSITIONS
@@ -152,7 +151,7 @@ def test_combined_pack_semantics_are_identical_to_legacy_ownership() -> None:
     )
     legacy = compile_project_registry(
         project.doc,
-        [legacy_core, arithmetic, physics, chemistry, legacy_mined]
+        [legacy_core, legacy_arithmetic, physics, chemistry]
     )
     compared_fields = {
         field.name

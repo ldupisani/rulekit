@@ -75,6 +75,37 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
     }
 
     assert occurrences == {
+        "logic/activity-all-frequency": ((2,), 'freq', ()),
+        "logic/activity-all-frequency-weekday": ((2,), 'freq', ()),
+        "logic/activity-every-frequency": ((2,), 'freq', ()),
+        "logic/activity-every-frequency-weekday": ((2,), 'freq', ()),
+        "logic/activity-frequency": ((1,), 'freq', ()),
+        "logic/activity-frequency-final": ((3,), 'freq', ()),
+        "logic/activity-frequency-weekday": ((1,), 'freq', ()),
+        "logic/activity-no-frequency": ((2,), 'freq', ()),
+        "logic/activity-no-frequency-weekday": ((2,), 'freq', ()),
+        "logic/activity-not-frequency": ((3,), 'freq', ()),
+        "logic/activity-some-frequency": ((2,), 'freq', ()),
+        "logic/activity-some-frequency-weekday": ((2,), 'freq', ()),
+        "logic/coordinated-activity-adverb": ((1,), 'marker', ()),
+        "logic/generic-copular": ((2,), 'cue', ()),
+        "logic/generic-copular-past": ((2,), 'cue', ()),
+        "logic/generic-denied-copular": ((3,), 'cue', ()),
+        "logic/generic-denied-verbal": ((3,), 'cue', ()),
+        "logic/generic-frequency": ((4,), 'freq', ()),
+        "logic/generic-indefinite-verbal": ((2,), 'cue', ()),
+        "logic/generic-location": ((2,), 'cue', ()),
+        "logic/generic-negative-copular": ((2,), 'cue', ()),
+        "logic/generic-negative-verbal": ((1,), 'cue', ()),
+        "logic/generic-possession": ((1,), 'cue', ()),
+        "logic/generic-recurring": ((1,), 'cue', ()),
+        "logic/generic-verbal": ((1,), 'cue', ()),
+        "logic/generic-verbal-past": ((1,), 'cue', ()),
+        "logic/generic-weekday": ((1,), 'cue', ()),
+        "logic/named-usual-property": ((2,), 'freq', ()),
+        "logic/universal-usual-property": ((3,), 'freq', ()),
+        "logic/unresolved-copular": ((2,), 'freq', ()),
+        "logic/unresolved-verbal": ((1,), 'freq', ()),
         "arithmetic/collection-mixed-result": ((19,), "prior", ()),
         "arithmetic/retained-proper-subset": ((2,), "focus", ()),
         "arithmetic/measured-removal-2d-shared-unit": ((8, 0), "particle", ((8,),)),
@@ -252,6 +283,8 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
         for word, entry in sorted(project.registry.lexicon.items())
         if "adverb" in entry.senses
     ] == sorted([
+        "jointly", "typically", "generally", "habitually", "regularly", "rarely",
+        "reversibly", "isothermally",
         "actively", "actually", "afterward", "all-around", "already", "always", "back", "continuously", "correctly", "downhill", "earlier", "exactly", "forever", "forth", "initially", "instead", "later", "normally", "otherwise", "quickly", "separately", "strictly", "incorrectly", "very",
         "usually", "o'clock", "again", "ago", "also", "away", "back and forth", "completely", MOVED_WORD, "daily", "down", "entirely", "equally", "evenly", "far", "finally", "fully", "further", "however", "immediately", "individually",
         "frequently", "halfway", "just", "namely", "next", "off", "often", "once again", "online", "only", "originally", "out", "outside", "recently", "respectively", "safely", "still", "then", "thereafter", "too", "up", "upstairs", "vertically", "yet",
@@ -260,7 +293,7 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
 
 def test_combined_pack_semantics_are_identical_to_legacy_ownership() -> None:
     project = load_project(GSM8K)
-    core, arithmetic, physics, chemistry, mined = project.packs
+    core, arithmetic, physics, chemistry = project.packs
     legacy_core = replace(
         core,
         lexicon={
@@ -274,20 +307,20 @@ def test_combined_pack_semantics_are_identical_to_legacy_ownership() -> None:
             if word != MOVED_WORD
         },
     )
-    legacy_mined = replace(
-        mined,
+    legacy_arithmetic = replace(
+        arithmetic,
         lexicon={
-            **mined.lexicon,
+            **arithmetic.lexicon,
             MOVED_WORD: core.lexicon[MOVED_WORD],
         },
         lexicon_sources={
-            **mined.lexicon_sources,
+            **arithmetic.lexicon_sources,
             MOVED_WORD: core.lexicon_sources[MOVED_WORD],
         },
     )
     legacy = compile_project_registry(
         project.doc,
-        [legacy_core, arithmetic, physics, chemistry, legacy_mined]
+        [legacy_core, legacy_arithmetic, physics, chemistry]
     )
     compared_fields = {
         field.name

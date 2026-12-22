@@ -13,7 +13,7 @@ from ..reference_identity import reference_from_unit
 from ..source_coverage import uncovered_document_units
 
 
-@consumer("projected-measured-state")
+@consumer("projected-measured-state", account_descriptions=True)
 def consume(ctx):
     def decline(reason):
         return Answer("decline", None, reason)

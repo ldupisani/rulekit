@@ -58,6 +58,11 @@ def registries():
 
 # (registry, question, expected consumer, kind, value, reason prefix)
 GOLDEN = [
+    ("curated", "All teachers are readers. All artists are readers. Mira is a teacher. "
+     "Mira is an artist. All readers have 4 books. How many books does Mira have?",
+     "single-entity", "decline", None, "no unique membership path to the opening amount"),
+    ("curated", "Each crate has a mass of 3 kilograms. What is the combined weight of Mira's crates?",
+     "uniform-measure", "decline", None, "incomplete measurement evidence (no unqualified curr"),
     ('curated', 'A repair costs £120. How much is the bill?',
      'itemized-charge-total', 'decline', None, 'one base charge and its stated supplements are requi'),
     ('curated', 'A repair costs £120. The shop adds a £30 callout fee. '

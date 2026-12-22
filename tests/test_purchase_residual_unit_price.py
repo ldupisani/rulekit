@@ -8,7 +8,7 @@ from rulekit.data.project import load_project
 from rulekit.generation import generate_candidate
 from rulekit.kernel.engine import solve
 from rulekit.kernel.model import (
-    Expenditure, LocationEvent, Membership, Predication, Price, PurchaseTotal,
+    Atom, Expenditure, LocationEvent, Membership, Predication, Price, PurchaseTotal,
     QuantityEventContext, ResourceAccountingIssue, VerbalRelation,
 )
 
@@ -55,8 +55,13 @@ def test_generic_progressive_activity_is_background_not_class_membership(project
     assert not result.deficiencies()
     assert result.store.by_kind(PurchaseTotal)[0].entity == "aven"
     background = [f for f in result.store.facts if f.provenance.sentence == 0]
-    assert len(background) == 1
-    predicate = background[0]
+    if project.doc.name == "curated":
+        event, = [f for f in background if isinstance(f, Atom)]
+        expected = "activity-progressive" if copula == "is" else "activity-past-progressive"
+        assert event.provenance.source == f"logic/{expected}"
+        assert event.entity == "aven" and event.polarity
+        background.remove(event)
+    predicate, = background
     assert isinstance(predicate, Predication)
     assert (predicate.subject, predicate.verb, predicate.dobj) == ("aven", "do", lemma)
     assert not result.store.by_kind(Membership)
@@ -74,7 +79,11 @@ def test_background_is_preserved_in_the_store_and_purchase_proof(project, openin
     assert result.answer.value == 6, result.answer
     background = [s for s in result.answer.proof.steps if s.rule == "purchase-background"]
     assert len(background) == 1
-    assert any(isinstance(f, kind) for f in background[0].evidence)
+    if kind is Membership and project.doc.name == "curated":
+        claim, = [f for f in background[0].evidence if isinstance(f, Atom)]
+        assert (claim.entity, claim.pred, claim.polarity) == ("aven", "shopper", True)
+    else:
+        assert any(isinstance(f, kind) for f in background[0].evidence)
     assert all(f in result.store.facts for f in background[0].evidence)
     assert all(f.provenance.sentence == 0 for f in background[0].evidence)
 

@@ -709,6 +709,7 @@ class BatchEvidence(Fact):
     # Contents of each inner unit in an explicitly nested collection.
     content_count: float = 0.0
     subtotal: float = 0.0
+    year: float | None = None  # reference period, independent of the event time
     members: tuple[str, ...] = ()
     entity_ref: ReferenceIdentity | None = field(default=None, metadata={"reference_for": "entity"})
     container_ref: ReferenceIdentity | None = field(default=None, metadata={"reference_for": "container"})

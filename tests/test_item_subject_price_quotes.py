@@ -1,6 +1,6 @@
 """Subject-priced items — 'ITEM cost(s) $X each' — a price
 stated with the ITEM as grammatical SUBJECT, not the object of buy. 'cost'
-gains a verb sense (packs/difg-mined lexicon), gated by a new price_verb
+gains a verb sense (packs/core-english lexicon), gated by a new price_verb
 category; learn.py emits a Price fact keyed on the SUBJECT noun when a
 price_verb's dobj is a currency-valued count noun followed by the existing
 distributive-'each' structure (reused, unwidened, from increment 10's

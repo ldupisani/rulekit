@@ -1,8 +1,6 @@
 format: rulekit/lexicon@1
 entries:
-  # Ordinary vocabulary required by the reusable base formulas. These words
-  # previously lived in difg-mined even though neither their meaning nor the
-  # supported questions are corpus-specific.
+  # Ordinary vocabulary required by the reusable base formulas.
   done: {senses: [adjective]}
   earth: {senses: [noun]}
   energy: {senses: [noun]}

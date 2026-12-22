@@ -2,7 +2,7 @@
 
 SYNTHETIC ONLY (constitution rule 3): invented magnitudes, not difg CASES.
 
-The formulas and the unit->dimension map are DATA (packs/difg-mined/formulas.yaml);
+The formulas and the unit->dimension map are DATA (packs/physics/formulas.yaml);
 answer.py's `physics` consumer is the generic evaluator — the geometry template
 with the shape dropped. It names no quantity, no unit and no formula.
 """

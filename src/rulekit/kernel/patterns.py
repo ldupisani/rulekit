@@ -250,6 +250,12 @@ class Match:
         default_factory=dict, compare=False, repr=False
     )
 
+    def phrase_assertion(self) -> bool:
+        """Does this reading capture a whole proposition as opaque phrases?"""
+        return bool(self.rule.emits) and all(
+            e.fact in {"atom", "verbal_relation", "quantified"} for e in self.rule.emits
+        ) and any(isinstance(value, tuple) for value in self.slots.values())
+
     def incidental_units(self) -> set[int]:
         """Skippables captured inside a phrase, never explicitly claimed literals."""
         return {
@@ -1325,6 +1331,20 @@ def _try_match_at(
                     if (head is not None and head.sense() == "noun"
                             and head.features.get("number") not in (None, token.span_head_number)):
                         continue
+                if token.span_blocks_values == "operators":
+                    # A fraction in a reported proposition belongs to the
+                    # embedded predicate. A free year or comparison count can
+                    # also be part of prose. Neither supplies a numeric fact.
+                    # Licensed particles have already joined the verb.
+                    # An intervening unbound particle breaks the report.
+                    reported = (i and captured[0].sense() == "complementizer"
+                                and _unit_in_category(units[i - 1], "factive_report_verb", reg))
+                    if not reported and any(
+                        u.features.get("value_kind") in {"fraction", "multiplier"} for u in captured
+                    ):
+                        continue
+                elif token.span_blocks_values and any(u.features.get("value_kind") for u in captured):
+                    continue
                 if token.span_blocks_counted and any(
                     u.sense() == "noun" and "value" in u.features
                     for u in captured
@@ -2882,7 +2902,7 @@ def atom_variants(fact: Fact, emit_fields: dict, slots: dict, reg: Registry) -> 
     # actor" is a singer and is an actor), each with its own intersective
     # variants. Gated on the opt-in `conjunctive_marker` CATEGORY, not the
     # conjunction sense: 'or' ALSO carries the conjunction sense
-    # (difg-mined), and a sense gate would split a DISJUNCTION into two
+    # (core-english), and a sense gate would split a DISJUNCTION into two
     # asserted disjuncts — a confident-wrong machine
     # (test_disjunction_asserts_neither_side caught it pre-ship). A
     # disjunction asserts NEITHER side; case analysis is Stage 3's
@@ -3474,6 +3494,12 @@ def specificity(match: Match, reg: Registry) -> tuple[int, int, int]:
 def subsumes(a: Match, b: Match, reg: Registry) -> bool:
     """a strictly subsumes b: a consumed a superset of b's units and is
     strictly more specific — the narrow rule silently wins."""
+    if a.phrase_assertion() and any(
+        e.fact not in {"atom", "verbal_relation", "quantified"} for e in b.rule.emits
+    ):
+        # A longer opaque predicate says nothing about the operands of a
+        # calculation inside it. Only a structured reading can replace them.
+        return False
     if b.rule.overlapping:
         # An opt-in overlapping rule declares a LOCAL edge/window that must
         # coexist with an enclosing construction match. Dropping it because a
@@ -3672,7 +3698,7 @@ def run_rules(
                 )
                 if fact is None:
                     break
-                if isinstance(fact, (GroupClaim, Relation)):
+                if isinstance(fact, (GroupClaim, Relation, Discount)):
                     fact = replace(fact, provenance=replace(fact.provenance, footprint=tuple(m.consumed)))
                 if e.total_item:
                     fact = _scope_total(fact, effective_slots[e.total_item], reading, reg, m.consumed)

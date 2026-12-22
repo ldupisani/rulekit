@@ -6,7 +6,7 @@ name: mawps
 # classic aggregation of grade-school arithmetic word problems — a DIFFERENT
 # source again, same task. The packs were mined only on GSM8K, so it is another
 # corpus the engine was not tuned on. Same shape/firewall as asdiv/svamp.
-packs: [core-english, arithmetic, difg-mined]
+packs: [core-english, arithmetic, physics, chemistry]
 datasets:
   mawps:
     train: {parquet: data/mawps_dev.parquet, question: question, answer: answer}

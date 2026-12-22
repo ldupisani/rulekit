@@ -236,7 +236,7 @@ def test_required_age_literals_are_owned_by_core_english() -> None:
 
 def test_combined_pack_semantics_preserve_the_legacy_literal_ownership() -> None:
     project = load_project(GSM8K)
-    core, arithmetic, physics, chemistry, mined = project.packs
+    core, arithmetic, physics, chemistry = project.packs
     legacy_core = replace(
         core,
         lexicon={
@@ -267,21 +267,21 @@ def test_combined_pack_semantics_preserve_the_legacy_literal_ownership() -> None
             for doc in core.categories
         ],
     )
-    legacy_mined = replace(
-        mined,
+    legacy_arithmetic = replace(
+        arithmetic,
         lexicon={
-            **mined.lexicon,
+            **arithmetic.lexicon,
             **{word: core.lexicon[word] for word in AGE_LITERAL_WORDS},
         },
         lexicon_sources={
-            **mined.lexicon_sources,
+            **arithmetic.lexicon_sources,
             **{
                 word: core.lexicon_sources[word]
                 for word in AGE_LITERAL_WORDS
             },
         },
         categories=[
-            *mined.categories,
+            *arithmetic.categories,
             CategoriesDoc.model_validate(
                 {
                     "format": "rulekit/categories@1",
@@ -292,7 +292,7 @@ def test_combined_pack_semantics_preserve_the_legacy_literal_ownership() -> None
     )
     legacy = compile_project_registry(
         project.doc,
-        [legacy_core, arithmetic, physics, chemistry, legacy_mined]
+        [legacy_core, legacy_arithmetic, physics, chemistry]
     )
     compared_fields = {
         field.name

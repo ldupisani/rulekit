@@ -1,6 +1,6 @@
 format: rulekit/categories@1
 # The conjunctive-predicate split gate (Stage 2.3). A SENSE gate cannot do
-# this job: difg-mined lexicons 'or' as `conjunction` too, so sense alone
+# this job: core English classifies 'or' as `conjunction` too, so sense alone
 # would split a DISJUNCTION into two asserted disjuncts — caught by
 # test_disjunction_asserts_neither_side before it shipped. Only words listed
 # here license the both-conjuncts split; 'or' must never join ('either...or'
@@ -60,7 +60,7 @@ categories:
     # otherwise swallow and silently subsume the narrower disjunction match.
     disjunctive_marker:
         parent: conjunction
-    # 'either' is a difg-mined PRONOUN, which is doubly poisonous inside a
+    # 'either' is a core pronoun, which is doubly poisonous inside a
     # span: the bare-or rule's span swallows it (and then strictly SUBSUMES
     # the narrower either-rule match), and the anaphora resolver renders a
     # captured pronoun as its ANTECEDENT ('either a dog' rendered 'rex
@@ -89,7 +89,7 @@ categories:
     # declines either way, but an unread premise would lose real atoms.
     agent_marker:
         parent: preposition
-    # Stage 9b: 'neither' is a difg-mined ADJECTIVE, so no span_blocks entry
+    # Stage 9b: 'neither' is a core adjective, so no span_blocks entry
     # could see it and "Tom is neither a Merriam's turkey nor a Rio Grande
     # turkey" minted a POSITIVE atom keyed on the whole negated phrase --
     # a negation swallowed into a phrase key, which this pack's header

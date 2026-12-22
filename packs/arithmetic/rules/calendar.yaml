@@ -23,10 +23,11 @@ asks:
         - {lit: many}
         - {slot: unit, cat: calendar_span_unit, number: plural}
         - {lit: are}
-        - {lit: between}
+        - {lit: between, slot: between_prep, capture_role: preposition}
         - {slot: d1, type: date}
         - {lit: and}
         - {slot: d2, type: date}
+    satisfies: {between_prep: [object]}
     resolves:
       consumer: calendar
       op: span
@@ -41,14 +42,15 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {lit: the, consume_skipped: true}
         - {lit: day}
         - {lit: of}
         - {lit: the, consume_skipped: true}
         - {lit: year}
-        - {lit: for}
+        - {lit: for, slot: for_prep, capture_role: preposition}
         - {slot: d1, type: date}
+    satisfies: {be: [subject], for_prep: [object]}
     resolves:
       consumer: calendar
       op: day_of_year

@@ -144,7 +144,7 @@ def test_transfer_and_content_ask_are_generation_supported(reg):
     assert candidate.target_status == "matched"
     assert candidate.context_before
     assert candidate.to_json()["actual_rule_ids"] == [
-        "arithmetic/container-totality-transfer"
+        "arithmetic/container-totality-transfer", "logic/ground-verbal"
     ]
 
 

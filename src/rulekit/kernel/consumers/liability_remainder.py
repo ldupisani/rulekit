@@ -88,7 +88,7 @@ def liability_remainder(ctx: ConsumerContext):
     # numeric context is independently checked above. Inside the interval,
     # every nontrivial unit must have been read by a rule.
     for reading in ctx.premises:
-        for unit in uncovered_units(reading):
+        for unit in uncovered_units(reading, require_structured=True):
             before_opening = (reading.sentence_index < opening.provenance.sentence or
                               reading.sentence_index == opening.provenance.sentence
                               and unit.span[0] < opening.position)

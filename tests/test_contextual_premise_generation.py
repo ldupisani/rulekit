@@ -27,6 +27,7 @@ CONTEXTUAL_RULES = {
 SAFETY_RULES = {
     "arithmetic/capacity-progress-anaphoric-multiplier-safety",
     "arithmetic/dangling-comparative-safety",
+    "arithmetic/dangling-motion-distance-comparative",
     "arithmetic/partition-membership-of-mass-measure-safety",
     "arithmetic/realized-progress-anaphoric-multiplier-safety",
     "arithmetic/realized-progress-deictic-anaphoric-multiplier-safety",

@@ -14,7 +14,7 @@ question that was never about money at all.
 
 The fix requires the verb to be a member of the `purchase` category (buy/
 buys/bought/buying/purchase/purchases/purchased/order/orders/ordered —
-packs/difg-mined/categories/semantic.yaml) — exactly the verbs the
+packs/core-english/categories) — exactly the verbs the
 capacity consumer's own semantics (budget divided by unit price) are
 about, and the same category `_purchase_total`/the remaining-budget
 subtraction already use elsewhere in answer.py to recognise a genuine

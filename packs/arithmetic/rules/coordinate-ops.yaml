@@ -30,16 +30,17 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {lit: the, consume_skipped: true}
         - {lit: distance}
-        - {lit: between}
+        - {lit: between, slot: link, capture_role: preposition}
         - opt:
             - {lit: the, consume_skipped: true}
             - {lit: points}
         - {slot: p1, type: point}
         - {lit: and}
         - {slot: p2, type: point}
+    satisfies: {be: [subject], link: [object]}
     resolves:
       consumer: coordinate
       op: distance
@@ -52,13 +53,14 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {lit: the, consume_skipped: true}
         - {lit: distance}
-        - {lit: from}
+        - {lit: from, slot: from_prep, capture_role: preposition}
         - {slot: p1, type: point}
-        - {lit: to}
+        - {lit: to, slot: to_prep, capture_role: preposition}
         - {slot: p2, type: point}
+    satisfies: {be: [subject], from_prep: [object], to_prep: [object]}
     resolves:
       consumer: coordinate
       op: distance
@@ -70,16 +72,17 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {lit: the, consume_skipped: true}
         - {lit: slope}
-        - {lit: between}
+        - {lit: between, slot: link, capture_role: preposition}
         - opt:
             - {lit: the, consume_skipped: true}
             - {lit: points}
         - {slot: p1, type: point}
         - {lit: and}
         - {slot: p2, type: point}
+    satisfies: {be: [subject], link: [object]}
     resolves:
       consumer: coordinate
       op: slope

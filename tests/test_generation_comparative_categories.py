@@ -113,6 +113,7 @@ def test_comparative_category_class_inventory() -> None:
         "count_intensifier": 4,
         "dimension_comparative": 1,
         "measured_comparative": 2,
+        "motion_distance_comparative": 2,
         "sequence_growth_descriptor": 1,
         "text_length_comparative": 2,
         "batch_additional_marker": 7,

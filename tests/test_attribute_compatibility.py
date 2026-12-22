@@ -357,6 +357,7 @@ def test_only_reviewed_descriptor_or_pp_rules_have_compatibility_premises() -> N
     }
 
     assert adjective_rules == {
+        "logic/ground-verbal-after-being-adjective",
         "arithmetic/partition-attribute",
         "arithmetic/partition-attribute-fraction",
         "arithmetic/partition-attribute-of-noun",

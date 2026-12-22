@@ -13,7 +13,7 @@ from ..reference_identity import constrains
 
 
 @consumer(
-    "cyclic-saving-average",
+    "cyclic-saving-average", account_descriptions=True,
     batch_kinds=(
         "expense-purpose",
         "active-period",

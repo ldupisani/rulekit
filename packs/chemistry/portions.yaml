@@ -1,0 +1,49 @@
+format: rulekit/rules@1
+rules:
+  - id: chemistry/uniform-formula-content
+    match:
+      sentence:
+        - {slot: distribution, cat: distributive_quantifier, at_start: true}
+        - {slot: lot, cat: specimen_portion, uncounted: true, number: singular, bare: true}
+        - {slot: verb, cat: present_containment, finite_form: true}
+        - {slot: amount, cat: chemical_measure, counted: true, bare: true}
+        - {lit: of, slot: of, capture_role: preposition}
+        - {slot: formula, type: formula}
+        - {lit: '.', consume_skipped: true}
+    where:
+      - number_compatible: [lot, verb]
+    bindings: {of: {object: formula}}
+    consumes: [amount]
+    emits:
+      - {fact: batch_evidence, kind: formula-content, entity: '{lot}', measure: '{amount}',
+         attribute: '{formula.components}', value: amount, position: '{amount.span_start}'}
+asks:
+  - id: ask/owned-chemical-amount
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: unit, cat: amount_of_substance_unit, number: plural, bare: true, uncounted: true}
+        - {lit: of, slot: of, capture_role: preposition}
+        - {slot: formula, type: formula}
+        - {lit: does}
+        - {slot: who, type: name}
+        - {lit: have}
+        - {lit: '?', consume_skipped: true}
+    satisfies: {of: [object]}
+    resolves: {consumer: uniform-measure, operation: chemical, entity: '{who}', formula: '{formula.components}', unit: '{unit}'}
+  - id: ask/allocated-material-weight
+    match:
+      question:
+        - {lit: what, at_start: true}
+        - {lit: is, slot: be, capture_role: verb}
+        - {slot: total, cat: prenominal_group_total_marker}
+        - {slot: property, cat: mass_dimension_noun, bare: true, uncounted: true}
+        - {lit: of}
+        - {slot: material, cat: named_chemical, bare: true, uncounted: true}
+        - {slot: action, cat: allocation_transfer_verb, past_participle: true, generation_forms: [allocated]}
+        - {lit: to}
+        - {slot: who, type: name}
+        - {lit: '?', consume_skipped: true}
+    satisfies: {be: [subject]}
+    resolves: {consumer: uniform-measure, operation: allocated, weight_unit: newton, unit: mole, entity: '{who}', property: '{property}', material: '{material}'}

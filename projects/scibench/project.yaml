@@ -12,7 +12,7 @@ name: scibench
 # verbatim and decline), so "declines what it can't read" survives structurally.
 # FOLIO is now the sole expect-0-commits gate. Baseline at reframing: 0 commits
 # across 524 dev items. Same shape/firewall as asdiv/svamp/mawps.
-packs: [core-english, arithmetic, difg-mined]
+packs: [core-english, arithmetic, physics, chemistry]
 # gold: typed — scibench golds are book answers ROUNDED to 2-3 significant
 # figures ("#### 67" for 25000/373.15 = 66.997), so the untyped float path's
 # TOL=1e-6 would score every physically-correct commit WRONG. The typed judge

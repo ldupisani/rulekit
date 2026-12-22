@@ -305,8 +305,7 @@ def test_pet_scenario_blast_radius(tmp_path):
 
 def test_real_packs_lint_clean():
     packs = [REPO / "packs/core-english", REPO / "packs/arithmetic"]
-    if (REPO / "packs/difg-mined").exists():
-        packs.append(REPO / "packs/difg-mined")
+    packs.extend([REPO / "packs/physics", REPO / "packs/chemistry"])
     reg = compile_registry(load_packs(packs))
     errors = [f for f in lint_overlaps(reg) if f.level == "error"]
     assert errors == []
@@ -1030,7 +1029,6 @@ conversions:
     # All four taxonomy symmetry checks must report zero findings across the real packs.
     real_reg = compile_registry(load_packs([
         REPO / "packs" / "core-english",
-        REPO / "packs" / "difg-mined",
         REPO / "packs" / "arithmetic",
         REPO / "packs" / "logic",
         REPO / "packs" / "physics",

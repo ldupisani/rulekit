@@ -39,7 +39,7 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - opt:
             - {lit: total}
         - {lit: cost}
@@ -49,6 +49,7 @@ asks:
         - {slot: rate, type: counted}
         - {lit: per}
         - {slot: runit, cat: measure_unit}
+    satisfies: {be: [subject]}
     resolves:
       consumer: rate-cost
       value: "{qty.value}"

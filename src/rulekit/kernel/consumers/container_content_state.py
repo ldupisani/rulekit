@@ -41,7 +41,7 @@ def _axis(reg, adjective):
     )
 
 
-@consumer("container-content-state")
+@consumer("container-content-state", account_descriptions=True)
 def consume(ctx):
     def decline(reason):
         return Answer("decline", None, reason)

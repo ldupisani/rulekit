@@ -228,10 +228,10 @@ def test_calendar_vocabulary_and_membership_are_core_owned(curated_project) -> N
 
 def test_calendar_vocabulary_is_not_quarantined_or_multiply_owned() -> None:
     project = load_project(GSM8K)
-    core, _arithmetic, _physics, _chemistry, mined = project.packs
+    core, arithmetic, *_ = project.packs
 
     assert CALENDAR_POINTS <= set(core.lexicon)
-    assert CALENDAR_POINTS.isdisjoint(mined.lexicon)
+    assert CALENDAR_POINTS.isdisjoint(arithmetic.lexicon)
     assert CALENDAR_POINTS.isdisjoint(project.registry.quarantine)
     # May was admitted later as a context-disambiguated modal/month surface;
     # it is deliberately outside this increment's legacy ownership comparison.
@@ -241,9 +241,9 @@ def test_calendar_vocabulary_is_not_quarantined_or_multiply_owned() -> None:
     assert project.registry.word_in_category("may", "named_month")
 
 
-def test_combined_registry_semantics_match_the_legacy_mined_ownership() -> None:
+def test_combined_registry_semantics_match_the_legacy_arithmetic_ownership() -> None:
     project = load_project(GSM8K)
-    core, arithmetic, physics, chemistry, mined = project.packs
+    core, arithmetic, physics, chemistry = project.packs
     legacy_core = replace(
         core,
         lexicon={
@@ -275,18 +275,18 @@ def test_combined_registry_semantics_match_the_legacy_mined_ownership() -> None:
             for doc in core.categories
         ],
     )
-    legacy_mined = replace(
-        mined,
+    legacy_arithmetic = replace(
+        arithmetic,
         lexicon={
-            **mined.lexicon,
+            **arithmetic.lexicon,
             **{word: core.lexicon[word] for word in CALENDAR_POINTS},
         },
         lexicon_sources={
-            **mined.lexicon_sources,
+            **arithmetic.lexicon_sources,
             **{word: core.lexicon_sources[word] for word in CALENDAR_POINTS},
         },
         categories=[
-            *mined.categories,
+            *arithmetic.categories,
             CategoriesDoc.model_validate(
                 {
                     "format": "rulekit/categories@1",
@@ -297,7 +297,7 @@ def test_combined_registry_semantics_match_the_legacy_mined_ownership() -> None:
     )
     legacy = compile_project_registry(
         project.doc,
-        [legacy_core, arithmetic, physics, chemistry, legacy_mined]
+        [legacy_core, legacy_arithmetic, physics, chemistry]
     )
     compared_fields = {
         field.name for field in fields(project.registry) if field.name != "fingerprint"

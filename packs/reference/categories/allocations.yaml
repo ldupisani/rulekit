@@ -1,0 +1,11 @@
+format: rulekit/categories@1
+categories:
+  allocation_beneficiary: {parent: noun}
+  counted_distribution_item: {parent: noun}
+  population_count_basis: {parent: noun}
+  allocation_receipt: {parent: verb}
+members:
+  allocation_beneficiary: [participant, country, city]
+  counted_distribution_item: [kit, package, box, book, ticket]
+  population_count_basis: [person]
+  allocation_receipt: [receive, receives]

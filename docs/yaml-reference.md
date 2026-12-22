@@ -54,7 +54,7 @@ Unknown fields are normally errors, not ignored configuration.
 | `rulekit/formulas@1` | `dimensions, formulas` | Dimension-bound formulas |
 | `rulekit/geometry@1` | `formulas` | Shape-bound formulas |
 | `rulekit/calendar@1` | `span_units, months` | Calendar data |
-| `rulekit/elements@1` | `masses` | Atomic masses |
+| `rulekit/elements@1` | `masses, materials` | Atomic masses and optional material names mapped to explicit formulas. Each element needs a declared mass. |
 | `rulekit/contractions@1` | `expansions` | Explicit contractions |
 | `rulekit/reference@1` | `tables` | Typed reference records |
 | `rulekit/quarantine@1` | `words` | Withheld vocabulary and reasons |
@@ -74,7 +74,7 @@ A project is a directory with `project.yaml`. For example:
 ```yaml
 format: rulekit/project@1
 name: authoring-example
-packs: [core-english, difg-mined, arithmetic]
+packs: [core-english, arithmetic, physics, chemistry]
 ```
 
 Named packs resolve in the nearest repository's `packs/` directory.
@@ -93,7 +93,9 @@ description: Reusable constructions for a domain.
 duplicate base vocabulary to make a pack self-contained. Duplicate or
 incompatible declarations can fail loading or compilation.
 
-`suite` points to a curated YAML suite. Answer `datasets` identify Parquet
+`suite` accepts one YAML path or an ordered list such as
+`[suite.yaml, mixed-suite.yaml]`. Paths are relative to the project. All
+case IDs must be unique across those files. Answer `datasets` identify Parquet
 paths and question/answer columns; `splits` select a source, optional MD5
 bucket, and an optional aggregate-only firewall. A `projection` project
 instead specifies a COGS/PMB adapter and projection splits. Projection cannot
@@ -597,7 +599,9 @@ arbitrary definite plural references. Live schemas lists all `SLOT_TYPES`.
 | `fraction_within_whole, word_fraction_within_whole, fraction_positive` | Part-of-whole and positivity contracts |
 | `fraction_proper, allow_percent_endpoints` | Require a value strictly between zero and one. The optional second flag also admits explicit 0% and 100% shares. |
 | `bare_form, finite_form, present_participle, past_participle` | Verb morphology |
-| `span, span_blocks, span_blocks_counted` | Bounded span capture and barriers |
+| `span, span_blocks` | Bounded span capture and category barriers |
+| `span_blocks_counted` | Exclude counted nouns while allowing other values such as a year inside a verbal description |
+| `span_blocks_values` | `true` blocks any value. `operators` blocks fractions and multipliers unless the span begins with the complementizer of a factive report. It preserves bare years and comparison counts. |
 | `span_requires_noun` | With `span_head_number`, require a non-possessed common noun head with the specified number before any PP |
 | `span_blocks_progressive` | Refuse a leading verbal present participle in a copular complement while retaining article-led nominal descriptions |
 | `span_blocks_infinitive_after` | Block a leading infinitive only after a head in the specified verb category |

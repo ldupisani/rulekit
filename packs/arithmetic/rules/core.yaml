@@ -1266,7 +1266,7 @@ rules:
       of -future above: an explicit trailing "is now"/"today" marker on
       the standard (`cat: temporal_marker` — widened this increment to
       also cover 'now' alongside its pre-existing 'today' member, packs/
-      difg-mined/categories/semantic.yaml) states that THAT side of the
+      core-english/categories/core.yaml) states that THAT side of the
       ratio is evaluated at the CURRENT moment, not the sentence's own
       future offset — so `standard_offset` is 0.0 while `subject_offset`
       still carries the stated `n`. `opt: [{lit: is}]` covers both the
@@ -3267,7 +3267,7 @@ rules:
     description: >
       mining candidate anaphoric-multiplier-standards: the bare-noun
       sibling of arithmetic/anaphoric-multiplier-standard-much, for the
-      two NOUN-sensed anaphor heads 'amount'/'number' (packs/difg-mined) —
+      two NOUN-sensed anaphor heads 'amount'/'number' (packs/core-english) —
       these two DO share a root sense ('noun'), so `quantity_anaphor`
       (packs/core-english/categories/core.yaml) gates them through one
       category rather than two more literal siblings. See
@@ -6410,12 +6410,7 @@ rules:
       extraposed-infinitive construction ask/how-long-take-span's own
       comment already documents as structure, not lexicon. The verb is
       gated on the narrow `duration_verb` category — declared in
-      packs/core-english/categories/core.yaml (parent: verb, no members
-      there, since 'take' is a difg-mined-only lexicon entry), membered
-      in packs/difg-mined/categories/semantic.yaml, the SAME
-      declared-in-core/membered-in-mined split 'negation'/'future_modal'
-      already use, so a core-english-only registry still compiles this
-      rule — rather than a literal: unlike the ask side (always the bare
+      packs/core-english/categories/core.yaml. Unlike the ask side (always the bare
       infinitive after a modal — one literal fold), a declarative
       premise inflects for tense (takes/took), so the category names
       both inflections directly — mirrors the

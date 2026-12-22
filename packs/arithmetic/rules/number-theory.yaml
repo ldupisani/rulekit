@@ -10,13 +10,14 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {slot: op, cat: number_op}
         - {lit: of}
         - {slot: x, type: number}
         - opt:
             - {lit: and}
             - {slot: y, type: number}
+    satisfies: {be: [subject], x: [quantifies], y: [quantifies]}
     resolves:
       consumer: number-theory
       op: "{op}"
@@ -30,8 +31,9 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {slot: xf, cat: op_factorial}
+    satisfies: {be: [subject]}
     resolves:
       consumer: number-theory
       op: factorial
@@ -42,10 +44,11 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {slot: x, type: number}
-        - {lit: choose}
+        - {lit: choose, slot: operator, capture_role: verb}
         - {slot: y, type: number}
+    satisfies: {be: [subject], operator: [subject], x: [quantifies], y: [quantifies]}
     resolves:
       consumer: number-theory
       op: choose

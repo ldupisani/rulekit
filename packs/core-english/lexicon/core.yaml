@@ -1404,6 +1404,7 @@ entries:
     senses:
     - noun
     plural: chefs
+  chemist: {senses: [noun], plural: chemists}
   chemistry:
     senses:
     - noun
@@ -1461,6 +1462,7 @@ entries:
     senses:
     - noun
     plural: choices
+  choose: {senses: [verb]}
   chopped:
     senses:
     - verb
@@ -2023,6 +2025,7 @@ entries:
     plural: coupons
     senses:
     - noun
+  courier: {senses: [noun], plural: couriers}
   course: {senses: [noun], plural: courses}
   coursework:
     senses:
@@ -2079,6 +2082,7 @@ entries:
     senses:
     - noun
     plural: crafts
+  crate: {senses: [noun], plural: crates}
   crayon:
     senses:
     - noun
@@ -3971,6 +3975,7 @@ entries:
     senses:
     - noun
   higher: {senses: [comparative]}
+  highest: {senses: [noun]}
   highlighter:
     senses:
     - noun
@@ -4119,9 +4124,7 @@ entries:
     senses:
     - verb
   husband: {senses: [noun], plural: husbands}
-  hypotenuse:
-    senses:
-    - noun
+  hypotenuse: {senses: [noun], plural: hypotenuses}
   i:
     senses: [pronoun]
     notes: >
@@ -4502,6 +4505,7 @@ entries:
     senses:
     - noun
     plural: kingfishers
+  kit: {senses: [noun], plural: kits}
   kitchen:
     senses:
     - noun
@@ -4662,9 +4666,7 @@ entries:
     verb:
       lemma: learn
   learns: {senses: [verb], number: singular, verb: {lemma: learn}}
-  least:
-    senses:
-    - adjective
+  least: {senses: [quantifier, adjective]}
   leave: {senses: [verb], number: plural}
   leaves: {senses: [verb], number: singular, verb: {lemma: leave}}
   leaving: {senses: [verb], verb: {lemma: leave}}
@@ -4901,6 +4903,7 @@ entries:
     senses:
     - comparative
     - adjective
+  lowest: {senses: [noun]}
   lunch:
     senses:
     - noun
@@ -5337,7 +5340,7 @@ entries:
   ms:
     senses:
     - title
-  much: {senses: [interrogative, quantifier], notes: moved from difg-mined; also the how-MUCH ask cue}
+  much: {senses: [interrogative, quantifier], notes: also the how-MUCH ask cue}
   muffin:
     senses:
     - noun
@@ -5906,6 +5909,7 @@ entries:
     senses:
     - noun
     plural: parts
+  participant: {senses: [noun], plural: participants}
   participate:
     senses:
     - verb
@@ -6131,6 +6135,7 @@ entries:
     senses:
     - noun
     number: plural
+  pilot: {senses: [noun], plural: pilots}
   pin:
     senses:
     - noun
@@ -6463,6 +6468,7 @@ entries:
     - verb
     verb:
       lemma: produce
+  product: {senses: [noun]}
   production:
     senses:
     - adjective
@@ -7116,6 +7122,7 @@ entries:
   reunion:
     senses:
     - noun
+  reversibly: {senses: [adverb]}
   review:
     senses:
     - noun
@@ -7329,9 +7336,7 @@ entries:
     senses:
     - noun
     plural: samosas
-  samples:
-    senses:
-    - noun
+  sample: {senses: [noun], plural: samples}
   sand: {senses: [noun]}
   sandbox:
     senses:
@@ -7744,6 +7749,7 @@ entries:
   sidewalk:
     senses:
     - noun
+  sign: {senses: [noun], plural: signs}
   signed:
     senses:
     - verb
@@ -8591,7 +8597,7 @@ entries:
     plural: textbooks
   than: {senses: [particle]}
   thank you card: {senses: [noun], plural: thank you cards, lexical_phrase: true}
-  that: {senses: [complementizer], notes: moved from difg-mined (was mis-lexiconed as article there)}
+  that: {senses: [complementizer], notes: complementizer in embedded statements}
   the: {senses: [article]}
   theater:
     senses:

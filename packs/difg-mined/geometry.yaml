@@ -1,4 +1,0 @@
-format: rulekit/geometry@1
-# Shared category properties own the definitions, including the optional
-# right-angle compound. The registry derives the legacy compatibility table.
-formulas: []

@@ -8,7 +8,7 @@ from ..reference_identity import reference_from_unit, constrains
 from ..evaluate import evaluate
 
 
-@consumer("section-stock-reconstruction")
+@consumer("section-stock-reconstruction", account_descriptions=True)
 def consume(ctx):
     rows = list(ctx.store.by_kind(BatchEvidence))
     contexts = [r for r in rows if r.kind == "section-stock-context"]

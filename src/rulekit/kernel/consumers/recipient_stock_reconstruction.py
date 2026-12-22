@@ -11,7 +11,7 @@ from ..resource_equations import resource_residual
 
 
 @consumer(
-    "recipient-stock-reconstruction",
+    "recipient-stock-reconstruction", account_descriptions=True,
     internal=True,
     applicable=lambda s: any(
         r.kind == "transfer-opening" for r in s.by_kind(BatchEvidence)

@@ -44,7 +44,7 @@ _SELECTIONAL_ROLE_SLOT_ROOTS = frozenset({
 })
 
 # Senses that can root a category hierarchy. 'conjunction' was added so a
-# clause-marker category (packs/difg-mined/categories/clauses.yaml) can name
+# clause-marker category (packs/core-english/categories/clauses.yaml) can name
 # specific subordinators like 'when' -- purely additive: 'conjunction' was
 # already a known sense (and thus already a valid pattern-rule gate via the
 # "a sense name is a valid degenerate category" rule below), so this only
@@ -102,7 +102,7 @@ _SELECTIONAL_ROLE_SLOT_ROOTS = frozenset({
 # imperative task-cue verbs ('compute'/'calculate'/'determine') that gate
 # the new imperative-headed aggregate asks -- purely additive: 'imperative'
 # was already a known lexicon sense (packs/core-english/lexicon/core.yaml's
-# 'compute' entry, difg-mined's 'calculate'/'determine' entries, used today
+# 'compute' entry, core-english's 'calculate'/'determine' entries, used today
 # only by engine.py's ASK_CUE_SENSES to detect a task sentence with no
 # question mark), so this only permits a NEW category to root here; it
 # changes no existing word's sense or any other imperative-sensed word's
@@ -194,6 +194,7 @@ class Registry:
     unit_dimension: Mapping[str, str]  # unit lemma -> dimension name
     calendar_span_days: Mapping[str, float]  # span unit lemma -> days per unit
     month_numbers: Mapping[str, int]  # month name/abbreviation -> 1..12
+    chemical_formulas: Mapping[str, str]
     atomic_masses: Mapping[str, float]  # element symbol -> g/mol
     # clitic -> expansion, LONGEST CLITIC FIRST (see compile_registry)
     contractions: tuple[tuple[str, str], ...]
@@ -2086,15 +2087,26 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
 
     # atomic masses: element symbol -> g/mol. Same conflict discipline as the
     # tables above — a redeclaration with a different mass ERRORS.
+    chemical_formulas: dict[str, str] = {}
     atomic_masses: dict[str, float] = {}
     for pack in packs:
         for doc in pack.elements:
+            for material, formula in doc.materials.items():
+                if material not in lexicon or material in chemical_formulas or not formula:
+                    raise CompileError(f"unknown or repeated chemical material {material!r}")
+                chemical_formulas[material] = formula
             for sym, mass in doc.masses.items():
                 if atomic_masses.get(sym, mass) != mass:
                     raise CompileError(
                         f"element {sym!r} declared twice with different masses"
                     )
                 atomic_masses[sym] = mass
+
+    for material, formula in chemical_formulas.items():
+        parts = re.findall(r"([A-Z][a-z]?)([1-9][0-9]*)?", formula)
+        if ("".join(symbol + n for symbol, n in parts) != formula
+                or any(symbol not in atomic_masses for symbol, _ in parts)):
+            raise CompileError(f"invalid chemical formula {formula!r} for {material!r}")
 
     # calendar spans: span unit lemma -> days per unit. Same conflict
     # discipline as the tables above -- a redeclaration with a different
@@ -3478,6 +3490,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
         cadence_conversions=_freeze(cadence_conversions),
         calendar_span_days=_freeze(calendar_span_days),
         month_numbers=_freeze(month_numbers),
+        chemical_formulas=_freeze(chemical_formulas),
         atomic_masses=_freeze(atomic_masses),
         contractions=contractions,
         affine_scales=_freeze(affine_scales),

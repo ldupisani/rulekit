@@ -983,7 +983,7 @@ def _complement_word(reg: Registry, word: str) -> str | None:
     """The pack-declared COMPLEMENT of a word ('girl' for 'boy'), mining
     candidate complement-labeled-subsets: two singleton categories linked
     by `antonym:` (packs/core-english/categories/core.yaml's structure,
-    packs/difg-mined/categories/semantic.yaml's members) — the SAME
+    packs/core-english/categories's members) — the SAME
     antonym mechanism polarity pairs use (acquire/lose), reused here
     purely structurally (no `polarity` declared for this pair). A category
     with anything other than exactly one member on the antonym side is

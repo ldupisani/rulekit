@@ -8,7 +8,7 @@ from ..answer import (Answer, AnswerAssumption, AnswerProof, ClarificationOption
                       ClarificationRequest, ProofStep, SemanticNode)
 from ..collection_scope import coherent_order, event_match, event_restriction
 from ..evaluate import evaluate
-from ..model import GroupClaim, GroupTotal, Predication, Quantity, Relation
+from ..model import Atom, GroupClaim, GroupTotal, Predication, Quantity, Relation
 from ..source_coverage import uncovered_units
 from ..temporal import logic_perspective
 from ..temporal_scope import relate
@@ -34,8 +34,8 @@ def _separate_counts(total, result, facts):
 def _independent(ctx, row, excluded, reading, fact):
     """License only whole independent statements, never a convenient partial match."""
     units = [u for u in reading.units if u.sense() not in {"article", "punct"}]
-    if isinstance(fact, Predication):
-        return (len(units) == 3 and units[0].sense() == "name"
+    if isinstance(fact, (Atom, Predication)):
+        return (fact.polarity and not fact.provenance.modal and len(units) == 3 and units[0].sense() == "name"
                 and ctx.reg.unit_in_category(units[1], "copula") and units[2].sense() == "adjective")
     if isinstance(fact, Quantity):
         # A simple inventory assertion, with its own subject and object,

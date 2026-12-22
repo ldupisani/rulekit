@@ -7,7 +7,7 @@ asks:
   match:
     question:
     - {lit: what}
-    - {lit: is}
+    - {lit: is, slot: be, capture_role: verb}
     - {lit: hypotenuse}
     - {lit: of}
     - {lit: right triangle}
@@ -16,6 +16,7 @@ asks:
     - {slot: a, type: number}
     - {lit: and}
     - {slot: b, type: number}
+  satisfies: {be: [subject], a: [quantifies], b: [quantifies]}
   resolves:
     consumer: geometry
     shape: right triangle

@@ -374,7 +374,7 @@ rules:
       sentence:
         - {slot: cls, type: proper_name, plural_class: true, at_start: true, blocks_skipped: definite_article, generation_names: population}
         - {slot: v, type: nonstate_verb, bare_form: true, generation_forms: [visit, inspect]}
-        - {slot: p, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, negation, disjunctive_marker, verb, practice_frequency, repeated_weekday, quantifier], span_blocks_counted: true, generation_phrase: *genDestinations}
+        - {slot: p, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, negation, disjunctive_marker, verb, practice_frequency, repeated_weekday, quantifier], span_blocks_values: true, generation_phrase: *genDestinations}
     local_binders: {cls: []}
     emits:
       - {fact: quantified, bare_class: verbal, cls: "{cls.singular}", pred: "{v} {p}", polarity: true}
@@ -434,7 +434,7 @@ rules:
   # ---- ground atoms: "<Name> is/was [not] [a] PRED", "<Name> <verb> REST" --
   # `neither_marker` in the pred span (Stage 9b) enforces this file's own
   # header rule -- a negation may never be swallowed into a phrase key.
-  # 'neither' is a difg-mined ADJECTIVE, so no span_blocks entry could see
+  # 'neither' is a core adjective, so no span_blocks entry could see
   # it and "Tom is neither a Merriam's turkey nor a Rio Grande turkey" minted
   # a POSITIVE atom keyed on the whole negated phrase. Refusing it leaves the
   # sentence unread at the atom layer (monotone-safe: the atom it replaced
@@ -447,7 +447,7 @@ rules:
       sentence:
         - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: is}
-        - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [ambiguous_frequency, negation, disjunctive_marker, neither_marker], generation_phrase: &profession {indefinite: true, parts: [&occupations {cat: noun, forms: [teacher, scientist, artist, doctor, farmer, manager]}]}}
+        - {slot: pred, span: true, span_blocks_values: true, span_blocks_progressive: true, span_blocks: [ambiguous_frequency, negation, disjunctive_marker, neither_marker], generation_phrase: &profession {indefinite: true, parts: [&occupations {cat: noun, forms: [teacher, scientist, artist, doctor, farmer, manager]}]}}
     emits:
       - {fact: atom, entity: "{subj}", pred: "{pred}", polarity: true, temporal_perspective: present}
 
@@ -472,7 +472,7 @@ rules:
       sentence:
         - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: was}
-        - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *profession}
+        - {slot: pred, span: true, span_blocks_progressive: true, span_blocks_values: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *profession}
     emits:
       - {fact: atom, entity: "{subj}", pred: "{pred}", polarity: true, temporal_perspective: past}
 
@@ -1925,7 +1925,7 @@ rules:
       - {fact: quantified_disjunction, cls: "{cls.singular} can be {v} {rest}", left: "{left.singular}", right: "{right.singular}", exclusive: false}
 
   # ---- Stage 4: quantifier morphology + existentials (ROADMAP.md) -----------
-  # 'any' is an ARTICLE (difg-mined) — auto-skipped, so an ordinary lit can
+  # 'any' is an ARTICLE (core-english) — auto-skipped, so an ordinary lit can
   # never see it; `consume_skipped` (schemas.MatchToken) stops the skip AT
   # the word and claims it. 'each' is a plain quantifier lit. 'everyone' is
   # a difg pronoun, matched as a lit (never in a span — a captured pronoun
@@ -2379,7 +2379,7 @@ rules:
       sentence:
         - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
         - {slot: v, type: nonstate_verb, singular_finite: true, generation_forms: [visits, inspects, visited, inspected]}
-        - {slot: p, span: true, span_blocks_infinitive_after: former_habit_auxiliary, span_blocks: [characteristic_adverb, characteristic_modifier, negation, disjunctive_marker, practice_frequency, repeated_weekday, frequency_quantifier], span_blocks_counted: true, generation_phrase: *genDestinations}
+        - {slot: p, span: true, span_blocks_infinitive_after: former_habit_auxiliary, span_blocks: [characteristic_adverb, characteristic_modifier, negation, disjunctive_marker, practice_frequency, repeated_weekday, frequency_quantifier], span_blocks_counted: true, span_blocks_values: operators, generation_phrase: *genDestinations}
     emits:
       - {fact: atom, aspect: "{v.aspect}", entity: "{subj}", pred: "{v} {p}", polarity: true, temporal_perspective: "{v.surface}"}
 
@@ -2548,7 +2548,7 @@ rules:
       sentence:
         - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
         - {slot: v, type: nonstate_verb, simple_tense: either, generation_forms: [built, designed], singular_finite: true}
-        - {slot: obj, span: true, span_blocks: [negation, disjunctive_marker, preposition], span_blocks_counted: true, generation_phrase: {parts: [{names: object}]}}
+        - {slot: obj, span: true, span_blocks: [negation, disjunctive_marker, preposition], span_blocks_values: true, generation_phrase: {parts: [{names: object}]}}
     emits:
       - {fact: verbal_relation, entity: "{subj}", verb: "{v}", obj: "{obj}", polarity: true, temporal_perspective: "{v.surface}"}
 
@@ -2655,7 +2655,7 @@ asks:
         - {lit: that}
         - {slot: subj, type: name, blocks_skipped: indefinite_article, generation_names: person}
         - {slot: v, type: nonstate_verb, singular_finite: true, generation_forms: [visits, inspects]}
-        - {slot: p, span: true, span_blocks_infinitive_after: former_habit_auxiliary, span_blocks: [characteristic_adverb, characteristic_modifier, negation, disjunctive_marker, practice_frequency, repeated_weekday, frequency_quantifier], span_blocks_counted: true, generation_phrase: *genDestinations}
+        - {slot: p, span: true, span_blocks_infinitive_after: former_habit_auxiliary, span_blocks: [characteristic_adverb, characteristic_modifier, negation, disjunctive_marker, practice_frequency, repeated_weekday, frequency_quantifier], span_blocks_counted: true, span_blocks_values: operators, generation_phrase: *genDestinations}
     satisfies: &impersonalQuestion {wrapper: [subject], expletive: [refers]}
     generation:
       evidence_plans:

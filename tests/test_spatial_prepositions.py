@@ -132,7 +132,11 @@ def test_spatial_relation_is_supplementary_and_does_not_claim_the_sentence() -> 
 
     assert list(document.store.by_kind(VerbalRelation))
     assert list(document.store.by_kind(Predication))
-    assert document.consumed_uids[0] == set()
+    # The optional spatial fold consumes nothing. The independently
+    # inspectable logic assertion now accounts for the predicate.
+    assertion, = document.rule_results[0]
+    assert assertion.match.rule.id == "logic/ground-verbal"
+    assert document.consumed_uids[0] == set(assertion.match.consumed)
 
 
 def test_arrival_vocabulary_and_morphology_are_core_owned() -> None:

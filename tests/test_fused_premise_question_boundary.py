@@ -18,7 +18,6 @@ def logic_reg():
         load_packs([
             ROOT / "packs/core-english",
             ROOT / "packs/arithmetic",
-            ROOT / "packs/difg-mined",
             ROOT / "packs/logic",
         ])
     )

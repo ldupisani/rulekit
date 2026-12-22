@@ -221,7 +221,8 @@ def _item_evidence(store, reference, measure, verb, qualifier, peers, reg, log):
 
 
 def _verb_total(
-    store: FactStore, entity: str, measure: str, verb: str, log: ArithmeticLog
+    store: FactStore, entity: str, measure: str, verb: str, log: ArithmeticLog,
+    *, evidence: list[Quantity] | None = None,
 ) -> float | None:
     """Σ of an entity's quantities UNDER ONE VERB — the activity total
     ("how many did X sell"). Derived relation facts carry the verb too, so
@@ -323,6 +324,8 @@ def _verb_total(
         # different verb may describe the same quantity from another view.
         if None in times or any(q.is_state or q.verb != verb for q in scoped):
             return None
+    if evidence is not None:
+        evidence.extend(matching)
     return evaluate(
         " + ".join(str(q.value) for q in matching), {}, log, source="verb-fold"
     )
@@ -423,6 +426,10 @@ def _purchase_total(
     if expr is None:
         return None
     total = evaluate(expr, {}, log, source="purchase-total")
+    if discounts:
+        discount = discounts[0]
+        attached = any(q.provenance.sentence == discount.provenance.sentence for q in buys)
+        log.applied_discounts.append((discount, entity, attached))
     # A legacy quantity × price calculation can consume the same purchase
     # represented by an explicit expense. Record only an exact event/item
     # correspondence, never a globally matching numeric value.
@@ -953,8 +960,7 @@ def _superordinate_total(
     daughters as sons... how many children does he have?" — the asked
     measure ('child') carries no fact of its own, but every measure this
     entity actually holds is a pack-DECLARED subtype of it (packs/core-
-    english/categories/core.yaml + packs/difg-mined/categories/
-    semantic.yaml: `reg.category_members[measure]` — the superordinate
+    english/categories/core.yaml + packs/core-english/categories: `reg.category_members[measure]` — the superordinate
     WORD doubles as its own category name, mirroring 'currency's
     structural role — resolved generically, never a hardcoded word list in
     Python, constitution rule 1).

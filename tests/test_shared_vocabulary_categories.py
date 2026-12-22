@@ -179,11 +179,11 @@ def test_personal_noun_homographs_keep_their_common_noun_reading(registry, noun)
     assert unit.sense() == "noun"
 
 
-def test_volume_classification_does_not_supply_an_unstated_conversion(registry):
+def test_substance_bridge_requires_declared_volume_conversion(registry):
     from rulekit.kernel.dimensions import substance_conversion_factor
     assert registry.word_in_category("gallon", "volume_measure")
     assert substance_conversion_factor(registry, "water", "kilogram", "liter") == 1
-    assert substance_conversion_factor(registry, "water", "kilogram", "gallon") is None
+    assert substance_conversion_factor(registry, "water", "kilogram", "gallon") == pytest.approx(1 / 3.785411784)
     assert substance_conversion_factor(registry, "foam", "kilogram", "liter") is None
 
 
@@ -215,9 +215,8 @@ def test_measured_additions_are_not_newly_acquired_opening_stock(registry):
     assert result.value == pytest.approx(2), result.answer
     assert len(result.store.by_kind(MeasuredContentChange)) == 2
     assert result.store.by_kind(RegionEvidence) == []
-    unavailable = solve(text.replace('liters of water', 'gallons of water'), registry)
-    assert not unavailable.answer.committed
-    assert "no known 'water' conversion" in unavailable.answer.reason
+    converted = solve(text.replace('liters of water', 'gallons of water'), registry)
+    assert converted.value == pytest.approx(2 / 3.785411784)
 
 
 @pytest.mark.parametrize('action', ['bought', 'received', 'collected'])
@@ -327,12 +326,12 @@ def test_measurement_vocabulary_does_not_imply_a_density(registry):
 def test_shared_vocabulary_migration_preserves_quarantine_and_one_owner(registry):
     from ruamel.yaml import YAML
     root = Path(__file__).resolve().parents[1]
-    quarantine = YAML(typ='safe').load((root/'packs/difg-mined/quarantine.yaml').read_text())['words']
+    quarantine = YAML(typ='safe').load((root/'packs/core-english/quarantine.yaml').read_text())['words']
     assert 'teammates' in quarantine
     assert 'teammates' not in registry.lexicon
     assert 'teammates' not in registry.plural_to_singular
-    for filename in ('a-f.yaml', 'g-m.yaml', 'n-s.yaml', 't-z.yaml'):
-        assert not (root/'packs/difg-mined/lexicon'/filename).exists()
+    assert set(registry.quarantine) == set(quarantine)
+    assert not set(quarantine).intersection(registry.lexicon)
 
 
 def test_a_homographic_verb_keeps_its_own_agreement_after_noun_selection(registry):

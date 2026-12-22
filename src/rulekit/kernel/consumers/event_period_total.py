@@ -8,11 +8,20 @@ from ..event_evidence import ONE_ITEM_PER_RECIPIENT, inferred_from_recipients
 
 def event_total_answer(value, reason, quantities):
     """A count of people is explicit. Its conversion to goods is defeasible."""
-    from ..answer import Answer, AnswerAssumption
+    from ..answer import Answer, AnswerAssumption, AnswerProof, ProofStep, SemanticNode
 
+    quantities = tuple(quantities)
     inferred = [q for q in quantities if inferred_from_recipients(q)]
     if not inferred:
-        return Answer("number", value, reason)
+        proof = None
+        if quantities and all(q.provenance.sentence >= 0 for q in quantities):
+            first = quantities[0]
+            node = SemanticNode("event-total", (
+                ("entity", first.entity), ("verb", first.verb),
+                ("unit", first.measure.split("[", 1)[0]), ("value", value),
+            ))
+            proof = AnswerProof(node, (ProofStep("event-total", node, quantities),))
+        return Answer("number", value, reason, proof=proof)
     if any(not float(q.value).is_integer() for q in inferred):
         return Answer("decline", None, "the assumed transfer does not yield whole item counts")
     assumption = AnswerAssumption(

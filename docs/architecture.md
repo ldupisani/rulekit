@@ -276,8 +276,8 @@ invented analogues and boundary cases, not copied benchmark prose.
 
 `packs/core-english/` owns base language; `arithmetic/`, `physics/`,
 `chemistry/`, `logic/`, `logic-arithmetic/` and `reference/` add reusable
-domains. `difg-mined/` supplies migrated knowledge, with its quarantine
-boundary intact. Projects may also load local packs.
+domains. Core English owns the checked vocabulary quarantine. Projects may
+also load local packs.
 
 ## Declared but not implemented
 

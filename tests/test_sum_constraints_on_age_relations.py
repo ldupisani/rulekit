@@ -17,7 +17,7 @@ core.yaml, all emitting the pre-existing GroupTotal fact:
   constraint — 'sum'/'of' framing with the age noun and the value on
   OPPOSITE sides of the copula, a shape no existing group-total-* rule
   reads. Gated on a new single-word `age_noun` category (packs/core-
-  english/categories/core.yaml + packs/difg-mined/categories/semantic.yaml
+  english/categories/core.yaml + packs/core-english/categories
   for the member itself, mirroring 'child'/'toy'/'fish') so it can emit the
   hardcoded DATA measure 'year' the age family already commits to
   everywhere (arithmetic/stated-age, ask/how-old-is) — never a bare 'age'

@@ -31,7 +31,6 @@ def reg():
         load_packs([
             REPO / "packs/core-english",
             REPO / "packs/arithmetic",
-            REPO / "packs/difg-mined",
         ])
     )
 

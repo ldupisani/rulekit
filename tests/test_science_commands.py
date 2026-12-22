@@ -33,6 +33,17 @@ def test_science_forms_share_a_typed_query(reg, opening, punctuation, form, targ
     assert (ask.id, ask.question_form) == (ask_id, form)
 
 
+@pytest.mark.parametrize("text, value", [
+    ("Calculate the value of the speed of an object that travels 75 meters in 5 seconds.", 15),
+    ("Compute the value of the power if 88 joules of work is done over 4 seconds.", 22),
+])
+def test_explicit_value_complement_has_its_own_command(reg, text, value):
+    result = solve(text, reg)
+    assert result.value == value and not result.deficiencies()
+    ask, _, _ = match_ask(result.question, reg, store=result.store)
+    assert ask.id == "ask/physics-quantity-imperative"
+
+
 @pytest.mark.parametrize("text", [
     "Compute the speed of an object that travels in 5 seconds.",
     "Calculate the speed of an object that travels 75 meters in 5 seconds and 3 minutes?",
