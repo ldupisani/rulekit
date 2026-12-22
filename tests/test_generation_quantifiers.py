@@ -41,6 +41,7 @@ EXPECTED_OCCURRENCES = {
     "arithmetic/individual-package-contents": ((0,), "each"),
     "arithmetic/individual-package-size": ((0,), "each"),
     "arithmetic/individual-periodic-supply": ((0,), "each"),
+    "arithmetic/reused-individual-supply": ((5,), "frequency"),
     "arithmetic/measured-packaged-purchase": ((8,), "each"),
     "arithmetic/periodic-complimentary-item": ((0,), "every"),
     "arithmetic/seller-periodic-complimentary-item": ((5,), "every"),

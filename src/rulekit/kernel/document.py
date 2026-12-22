@@ -1238,6 +1238,19 @@ def _bind_discourse(
                     group = None
                 if group is not None:
                     members, targets = group
+                    if not rosters and not pair:
+                        people = tuple(m for m, target in zip(members, targets)
+                                       if target.sense() == "name" or reg.unit_in_category(target, "person"))
+                        if 2 <= len(people) < len(members):
+                            # Preserve competing rosters without binding a pronoun
+                            # to the union. Explicit coordination takes priority.
+                            choices = (people, members)
+                            if unit.features.get("referent_group_candidates") != choices:
+                                reading.record("competing-discourse-groups", unit,
+                                               {"referent_group_candidates": choices},
+                                               "both a personal group and a wider group are available")
+                                changed.add(reading.sentence_index)
+                            continue
                     obligations = unit.obligations()
                     updated = list(obligations)
                     group_changed = pair and unit.features.get("referent_group") != members

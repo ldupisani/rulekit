@@ -199,20 +199,30 @@ def test_inline_qualified_package_rates_compose_with_totality_transfer(reg):
         ),
     ],
 )
-def test_two_explicit_package_group_transfer_paraphrases(reg, transfer, ask):
+@pytest.mark.parametrize(("count", "quantifier", "expected"), [
+    (1, "both", 35),
+    (4, "both", None),
+    (4, "all the", 130),
+])
+def test_explicit_package_transfer_respects_cardinality(reg, transfer, ask, count, quantifier, expected):
+    transfer = transfer.replace("both", quantifier)
+    packages = ("1 large bag with 25 coins and 1 small bag of 10 coins" if count == 1
+                else "4 large bags with 25 coins and 3 small bags of 10 coins")
     result = solve(
         "Bira is wondering how many coins she can fit in a jar. "
-        "She buys 4 large bags with 25 coins, and 3 small bags of 10 coins. "
+        f"She buys {packages}. "
         f"If {transfer}, {ask}",
         reg,
         tracing=False,
     )
 
-    assert result.answer.committed, result.answer.reason
-    assert result.answer.value == 130.0
+    assert result.answer.value == expected, result.answer.reason
+    assert result.answer.committed == (expected is not None)
+    if expected is None:
+        assert not any(q.entity == "jar" for q in result.store.by_kind(Quantity))
     assert result.deficiencies() == []
     assert any(
-        fact.package_class_count == 2
+        fact.package_quantifier == quantifier.split()[0]
         for fact in result.store.by_kind(TotalityTransfer)
     )
 
@@ -332,7 +342,25 @@ def test_capacity_observation_boundaries_decline(reg):
     assert "inquiry context; found 0" in malformed_path.answer.reason
 
 
-def test_both_package_groups_requires_exactly_two_qualified_classes(reg):
+@pytest.mark.parametrize("count,quantifier,expected", [
+    (2, "both", 10), (3, "both", None), (3, "all the", 15),
+])
+@pytest.mark.parametrize("description,rate", [
+    ("bags", "Each bag has 5 coins."),
+    ("large bags", "A large bag has 5 coins."),
+])
+def test_individual_packages_can_share_a_single_rate(reg, count, quantifier, expected, description, rate):
+    text = (
+        f"Mira buys {count} {description} of coins. {rate} "
+        f"She puts the contents of {quantifier} bags in the jar. How many coins does the jar contain?"
+    )
+    answer = solve(text, reg).answer
+    assert answer.value == expected
+    assert answer.committed == (expected is not None)
+    assert not solve(text.replace("bag has", "box has"), reg).answer.committed
+
+
+def test_four_bags_do_not_license_a_pair_transfer(reg):
     result = solve(
         "Bira is wondering how many coins she can fit in a jar. "
         "She buys 4 large bags with 25 coins. "

@@ -672,7 +672,17 @@ function renderAnswer(t) {
   if (isAnswer) showAssumptions(b, t.answer);
 }
 
+function inferenceSourceLabel(source) {
+  return [source.participant, source.action, source.recipient, source.amount,
+    source.measure, source.item, ...(source.details || []), source.period, source.site]
+    .filter(value => value || value === 0).join(" ") || source.kind;
+}
+
 function selectionLabel(scope) {
+  if (scope.sources) {
+    const cites = new Set(scope.sources.map(row => "s" + row.sentence + " · " + inferenceSourceLabel(row)));
+    return [scope.activity, ...cites].join(" · ");
+  }
   if (scope.purpose_sentence !== undefined) {
     return [titleAnswerEntity(scope.actor), scope.item, scope.site,
       purchaseTiming(scope.basis), `${scope.opening} → ${scope.closing} ${scope.currency}`].filter(Boolean).join(" · ");
@@ -699,11 +709,21 @@ function showAssumptions(box, answer) {
   for (const assumption of answer.assumptions) {
     const item = el("li", "", assumption.description);
     if (assumption.scope) {
-      item.append(el("div", "dim", selectionLabel(assumption.scope)));
+      const origin = assumption.origin === "confirmed" ? "Confirmed" : "Assumed";
+      item.append(el("div", "dim", origin + " · " + selectionLabel(assumption.scope)));
     }
     list.append(item);
   }
   assumptions.append(list);
+  if (answer.can_review_assumptions && !answer.clarification?.selected) {
+    const review = el("button", "mini", "Review assumptions");
+    review.type = "button";
+    review.onclick = () => {
+      if (state.readingText !== $("trace-input").value.trim() || state.storyDate !== $("trace-date").value) return runTrace();
+      return runTrace("review-assumptions", state.premiseReadings);
+    };
+    assumptions.append(review);
+  }
   box.append(assumptions);
 }
 
@@ -1700,6 +1720,12 @@ function renderField(t) {
     drow.append(evidence(group, "d-discourse",
       [share + "% " + group.subject, descriptor, state].filter(Boolean).join(" · "),
       [group.role, group.observer].filter(Boolean).join(" · ")));
+  }
+  for (const assumption of f.discourse.assumptions || []) {
+    drow.append(el("span", "axis-note", assumption.origin + " · " + assumption.description));
+    for (const row of assumption.scope.sources) {
+      drow.append(evidence(row, "d-discourse", inferenceSourceLabel(row), row.kind));
+    }
   }
   if (!drow.children.length) drow.append(el("span", "dim", "no measures or entities"));
   disc.append(drow);

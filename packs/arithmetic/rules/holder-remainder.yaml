@@ -79,6 +79,9 @@ rules:
   - bound_requires_category: {bound: verb, bound_cat: ownership_state, slot: holders, cat: intentional_agent}
   - number_compatible: [population, cop]
 - id: arithmetic/holder-prefix-0
+  generation_profiles:
+  - slots: {holders: bulk_package, contents: small_container_item, verb: plain_have_state}
+    quantities: [{slot: holders, min: 2, max: 20}, {slot: contents, min: 2, max: 12}]
   phase: read
   description: A counted initial group of holders with equal contents.
   match:
@@ -88,7 +91,7 @@ rules:
     - {lit: the, consume_skipped: true}
     - {slot: holders, cat: ordinal_quantity_holder, counted: true, qualified: true, qualifier_cat: holder_prefix_order, all_qualifiers: true}
     - {slot: verb, cat: possession_state, finite_form: true}
-    -  {slot: contents, cat: ownable_quantity_object, counted: true, bare: true}
+    -  {slot: contents, cat: ownable_quantity_object, counted: true, generation_positive_count: true, bare: true}
     - opt:
       - {slot: local_prep, cat: spatial_location_preposition}
       - {slot: local, cat: spatial_reference_noun, bare: true, referential: true, bare_reference_category: bare_pp_object}
@@ -100,6 +103,8 @@ rules:
   - &holder_share_evidence {fact: batch_evidence, kind: holder-share, entity: '{holders}', measure: '{contents}', value: holders, position: '{holders.span_start}',
     marker: '{holders.qualifier}', per_member: contents}
   where:
+  # Mass-only readings need a counted unit rather than a bare cardinal.
+  - slot_not_category: {slot: contents, cat: many_incompatible_noun}
   - attribute_compatible: {attribute: local_prep, noun: local, when_declared: true}
   - number_compatible: [each, verb]
 - id: arithmetic/holder-prefix-combined-1-bare

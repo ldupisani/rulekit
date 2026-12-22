@@ -158,6 +158,8 @@ rules:
       - {fact: service_scope, entity: '{who}', verb: '{second}', item: '{other}'}
 
   - id: arithmetic/coordinated-service-tariffs
+    generation_profiles:
+    - slots: {who: group_participant, amount: canonical_currency_unit, other_amount: canonical_currency_unit}
     phase: read
     description: >
       Coordinated per-object service prices retain both activities. A missing
@@ -173,17 +175,23 @@ rules:
         - {slot: item, cat: service_object, bare: true, number: singular, uncounted: true}
         - {lit: and}
         - {slot: other_amount, cat: currency_unit, counted: true}
-        - {lit: to}
+        - {slot: infinitive, cat: infinitival_marker}
         - {slot: second, cat: service_activity_verb, bare_form: true}
+        - opt:
+            - {lit: a, consume_skipped: true}
+            - {slot: other, cat: service_object, bare: true, number: singular, uncounted: true}
+          generation_include: true
         - {lit: '.', consume_skipped: true}
     where:
+      - distinct: [item, other]
       - number_compatible: [who, quote]
       - verb_roles_compatible: {verb: first, roles: {actor: [who], theme: [item]}, allow_proper_name: [who], frame_categories: [service_activity_verb], require_declared_frame: true}
-      - verb_roles_compatible: {verb: second, roles: {actor: [who]}, allow_proper_name: [who], frame_categories: [service_activity_verb], require_declared_frame: true}
+      - verb_roles_compatible: {verb: second, roles: {actor: [who], theme: [other]}, allow_ellipsis: [other], allow_proper_name: [who], frame_categories: [service_activity_verb], require_declared_frame: true}
+    satisfies: {infinitive: [object]}
     consumes: [amount, other_amount, quote, first, second]
     emits:
       - {fact: earning_rate, entity: '{who}', measure: '{amount}', per: '{item}', value: amount, verb: '{first}', basis: service, position: 0}
-      - {fact: earning_rate, entity: '{who}', measure: '{other_amount}', per: '', value: other_amount, verb: '{second}', basis: service, position: 1}
+      - {fact: earning_rate, entity: '{who}', measure: '{other_amount}', per: '{other.optional}', value: other_amount, verb: '{second}', basis: service, position: 1}
 
   - id: arithmetic/purchase-cash-remainder
     phase: read

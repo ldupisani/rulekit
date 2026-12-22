@@ -67,10 +67,10 @@ EXPECTED_PATHS = {
         (5,): ("item2_seen",),
     },
     "arithmetic/percent-change-event": {
-        (5,): ("std_seen",),
+        (6,): ("std_seen",),
     },
     "arithmetic/percent-change-event-count": {
-        (5,): ("std_seen",),
+        (6,): ("std_seen",),
     },
     "arithmetic/realized-progress-anaphoric-multiplier": {
         (15,): ("standard_seen",),

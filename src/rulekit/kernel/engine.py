@@ -883,6 +883,10 @@ def solve(
     It also skips the deictic journal, for the same reason and with the same effect:
     `deixis.resolve` takes the silent path when handed None, so bench pays nothing.
     """
+    from .assumptions import apply_policy, prior_selection
+
+    choice = interpretation
+    interpretation = prior_selection(choice)
     if reference_date is not None:
         if reference_year not in (None, reference_date.year):
             raise ValueError("the reference year conflicts with the story date")
@@ -982,8 +986,8 @@ def solve(
         resolve_templates = list(
             resolution_templates(matched_ask[0].resolves)
         )
-        for choice in matched_ask[0].interpretations:
-            resolve_templates.extend(resolution_templates(choice.resolves))
+        for alternative in matched_ask[0].interpretations:
+            resolve_templates.extend(resolution_templates(alternative.resolves))
         value_slots = {
             m.group(1)
             for raw in resolve_templates
@@ -1000,6 +1004,7 @@ def solve(
                     "ask-consume", unit, {"pattern_consumed": True},
                     f"value consumed by ask {matched_ask[0].id}",
                 )
+    doc.log.reading_context = (reference_year, str(reference_date), sorted((premise_readings or {}).items()))
     proposed = run_answer(
         question,
         doc.store,
@@ -1022,6 +1027,8 @@ def solve(
     )
     if veto is not None:
         proposed = Answer("decline", None, f"[{veto.guard}] {veto.reason}")
+    if matched_ask is not None:
+        proposed = apply_policy(proposed, matched_ask, premises, question, doc.store, reg, choice, doc.log)
     result = Result(proposed, premises, question, doc.store, doc.log, veto)
     result.document = doc
     return result
@@ -1047,6 +1054,12 @@ def diagnose(result: Result) -> dict:
         "kind": kind,
         "reason": result.answer.reason,
         "default_assumptions": assumption_records(result.answer),
+        **({"clarification": {
+            "prompt": result.answer.clarification.prompt,
+            "selected": result.answer.clarification.selected,
+            "options": [{"id": option.id, "label": option.label, "description": option.description}
+                        for option in result.answer.clarification.options],
+        }} if result.answer.clarification else {}),
         "known": [repr(f) for f in result.store.facts],
         "assumptions": [
             {"sentence": reading.sentence_index, "text": reading.text}

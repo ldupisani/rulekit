@@ -218,6 +218,12 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
 
     assert regressions == []
     assert evidence["summary"]["regressed_group_count"] == 0
+    # A per-container statement cannot establish an independent balance.
+    archived, = (r for r in history.values() if r.get("resolves") == "rev-00960c1a0faf4337")
+    scenario = archived["ask_scenario"]
+    assert scenario["answer"]["value"] == 18
+    current = solve(scenario["text"], curated.registry)
+    assert not current.answer.committed and current.answer.clarification
     # The location-population grammar replaces one context holding's generic
     # fold with an explicit rule. Do not silently re-approve the human review:
     # prove the exact semantic contract is unchanged, then leave its new
@@ -424,8 +430,10 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
     ]
     assert premise_regressions == []
     assert premise_evidence["summary"]["regressed_group_count"] == 0
-    assert premise_evidence["summary"]["retired_group_count"] == 6
-    assert evidence["summary"]["retired_group_count"] == 1
+    # Contribution comparisons no longer scale holdings. The earlier
+    # overlapping exhibit total also needs clarification.
+    assert premise_evidence["summary"]["retired_group_count"] == 7
+    assert evidence["summary"]["retired_group_count"] == 2
     assert "arithmetic/comparison-repeated-predicate-multiple-auxiliary" not in premise_evidence["targets"]
 
 

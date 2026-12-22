@@ -1,11 +1,13 @@
 format: rulekit/rules@1
 rules:
 - id: arithmetic/practiced-skill-context
+  generation_profiles:
+  - slots: {who: person, practice: preparation_activity_verb}
   match:
     sentence:
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
     - {slot: be, cat: copula}
-    - {slot: practice, cat: timed_activity_verb, present_participle: true}
+    - {slot: practice, cat: skill_development_verb, present_participle: true}
     - opt: [{slot: owner, cat: possessive_determiner}]
     - {slot: skill, cat: practiced_skill, uncounted: true}
     - {lit: '.', consume_skipped: true}

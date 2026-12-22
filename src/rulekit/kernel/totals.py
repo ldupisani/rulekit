@@ -488,7 +488,14 @@ def _unit_price_from_total(
     ]
     if len(totals) != 1:
         return None
-    grand_total = totals[0].value
+    total = totals[0]
+    if (not reg.word_in_category(total.entity, "purchase_collection_noun")
+            or total.provenance.sentence < holder.provenance.sentence
+            or holder.provenance.assumption or total.provenance.assumption
+            or holder.time != total.time or holder.measure_qualifier
+            or any(p.item == item for p in store.by_kind(Price))):
+        return None
+    grand_total = total.value
     other_items = {
         q.measure for q in store.by_kind(Quantity)
         if q.entity == entity and q.measure != item
@@ -503,7 +510,7 @@ def _unit_price_from_total(
     residual = evaluate(
         f"{grand_total} - {other_total}", {}, log, source="unit-price-from-total"
     )
-    if residual < 0:
+    if residual <= 0:
         return None
     unit_price = evaluate(
         f"{residual} / {count}", {}, log, source="unit-price-from-total"
@@ -725,45 +732,16 @@ def _entity_total(
         s_ = _sign(verb, reg)
         return -s_ if invert_events else s_
     if not state:
-        # AN EVENTS-ONLY FOLD HAS NO ANCHOR, and two shapes prove the
-        # implicit zero unfounded (the SVAMP campaign's second live wrong,
-        # "Randy has some blocks. He uses 52... how many did he have at
-        # the start?" answered -52):
-        #
-        # (1) The holding was STATED WITHOUT A VALUE — a state-category
-        # Predication for this exact (entity, measure) whose dobj was
-        # bound by a bare quantifier (`dobj_unquantified`: "has SOME
-        # blocks") with no state Quantity. The text itself says the
-        # anchor exists and is unknown, so folding events from zero is
-        # unfounded in EITHER direction ("has some, buys 4" is as
-        # unanswerable as "has some, uses 4"). The `state` category is
-        # referenced as STRUCTURE (constitution rule 1's named
-        # exemption); no verb is enumerated here. The flag is what keeps
-        # this off modal have-artifacts — "Jerry HAD TO SELL boxes"
-        # mints the same have/box Predication shape with no quantifier,
-        # and Jerry's anchorless '10 he started with minus 5 sold' fold
-        # is correct and must survive (an ASDiv BROKE caught exactly
-        # this before the flag existed).
-        #
-        # (2) The signed events SUM NEGATIVE — consumption exceeding
-        # stated acquisitions presupposes prior holdings the text never
-        # quantified ("Rina uses 4 blocks. How many does Rina have?"
-        # answered -4). A negative HOLDING from positive stated counts is
-        # never a reading, only an artifact of the zero anchor. Summed in
-        # plain Python, not `evaluate` — a declined probe must not enter
-        # the arithmetic log's value accounting.
-        #
-        # An anchorless fold of pure acquisitions ("bought 4 and 3, how
-        # many does she have?" = 7) is the standard word-problem reading
-        # and stays untouched: no Predication, non-negative sum.
-        if any(
-            p.polarity and p.subject == entity and p.dobj == measure
-            and p.dobj_unquantified
+        # A stated unknown holding can name a dimension rather than a
+        # denomination. It still rules out an empty starting balance.
+        if invert_events or any(
+            p.polarity and p.subject == entity and p.dobj_unquantified
             and reg.word_in_category(p.verb, "state")
+            and (p.dobj == measure or (
+                reg.word_in_category(p.dobj or "", "uncountable_currency_noun")
+                and reg.word_in_category(measure, "currency_unit")))
             for p in store.by_kind(Predication)
         ):
-            return None
-        if sum(_esign(q.verb) * q.value for q in events) < 0:
             return None
     if state and events:
         earliest_event = min(q.provenance.sentence for q in events)
@@ -779,12 +757,33 @@ def _entity_total(
             # count; a state that precedes every event (the anchor
             # narrative order) is unaffected.
             return None
-    total = 0.0
-    parts: list[str] = []
-    for q in state:
-        parts.append(str(q.value))
-    for q in events:
-        parts.append(f"{'+' if _esign(q.verb) > 0 else '-'} {q.value}")
+    # Check every narrated prefix, not only the final net change. An
+    # acquisition cannot retrospectively fund a prior withdrawal.
+    if events and not invert_events:
+        # A derived event may have no token offset. Keep the reading's
+        # original order for those sentences instead of sorting it first.
+        incomplete = {q.provenance.sentence for q in events if q.event_position is None}
+        events.sort(key=lambda q: (q.provenance.sentence, () if q.provenance.sentence in incomplete
+                                    else q.event_position, q.segment or 0))
+        if any(_esign(q.verb) < 0 for q in events):
+            # The order in the text is a fallback for an undated episode.
+            # Only compare offsets attached to the actual predicate identities.
+            dated = [log.event_times.get(q.key(), ()) for q in events]
+            if any(dated):
+                if any(len(times) != 1 for times in dated):
+                    return None
+                events.sort(key=lambda q: log.event_times[q.key()][0].offset)
+                earliest = log.event_times[events[0].key()][0].offset
+                if any(t.offset > earliest for q in state for t in log.event_times.get(q.key(), ())):
+                    return None
+            running = evaluate(" + ".join(str(q.value) for q in state), {}, log,
+                               source="holding-opening") if state else 0
+            for event in events:
+                running = evaluate("prior + sign * amount",
+                                   dict(prior=running, sign=_esign(event.verb), amount=event.value),
+                                   log, source="holding-after-event")
+                if running < 0:
+                    return None
     if state:
         expr = " + ".join(str(q.value) for q in state)
         if events:
@@ -801,6 +800,15 @@ def _entity_total(
             )
     if reg.word_in_category(measure, "currency"):
         changes = [pc for pc in store.by_kind(PercentChange) if pc.entity == entity]
+        if changes and (len(state) != 1 or any(
+            (pc.measure != measure and pc.measure != "currency"
+             and not reg.word_in_category(pc.measure, "uncountable_currency_noun"))
+            or any(q.provenance.sentence >= pc.provenance.sentence for q in (*state, *events))
+            for pc in changes
+        )):
+            # A transaction comparison has no automatic opening standard.
+            # Never scale a later transaction or a different denomination.
+            return None
         if changes and invert_events:
             # A PercentChange is an EVENT — it SCALES the running total by
             # (1 +/- fraction). `invert_events` negates the polarity of event
@@ -825,9 +833,26 @@ def _entity_total(
             for pc in sorted(
                 changes, key=lambda p: p.occurrence if p.occurrence is not None else 0
             ):
+                before = log.account_sites.get(state[0].provenance.sentence, ())
+                destination = log.account_sites.get(pc.provenance.sentence, ())
+                # A placement needs a verified destination. A different
+                # store or owner cannot explain a change to this balance.
+                placement = reg.word_in_category(pc.verb, "resource_transfer_verb")
+                if placement or destination:
+                    if (len(destination) != 1 or before != destination
+                            or not destination[0].resolved
+                            or (destination[0].owner and destination[0].owner.head != entity)):
+                        return None
+                if not reg.word_in_category(pc.verb, "state"):
+                    pair = (state[0], pc)
+                    if pair not in log.balance_comparisons:
+                        log.balance_comparisons.append(pair)
                 op = "+" if pc.sign > 0 else "-"
                 expr = f"({expr}) * (1 {op} {pc.value})"
-    return evaluate(expr, {}, log, source="fold")
+    result = evaluate(expr, {}, log, source="fold")
+    if not state and events and not reg.word_in_category(events[0].verb, "start_marker_verb"):
+        log.opening_events.extend(q for q in events if q not in log.opening_events)
+    return result
 
 
 def _conversion_factor(
@@ -1237,6 +1262,27 @@ def _combined_holder_totals(
                 f"a combined ask needs at least two holders of {singular!r}; "
                 f"found {entities}",
             )
+
+    # Per-unit statements are rates even when no count was available to
+    # consume them. A container and its owner can describe the same stock.
+    from .answer import ClarificationRequest
+    from .synthesizers.containers import _distributive_rate_source
+    selected_rows = [q for q in store.by_kind(Quantity)
+                     if q.entity in entities and q.measure == singular]
+    containers = {q.entity for q in selected_rows
+                  if reg.word_in_category(q.entity, "quantity_container")}
+    # A transfer re-describes a lot at its destination. It never creates
+    # a second lot, including when the question follows a hypothetical.
+    from .model import TotalityTransfer
+    overlap = any(t.destination in entities and t.source in entities
+                  and t.content in (None, singular) for t in store.by_kind(TotalityTransfer))
+    if len(entities) > 1 and (overlap or (containers and (
+        any(_distributive_rate_source(q) and q.entity in containers for q in selected_rows)
+        or (any(q.entity in containers and q.is_state for q in selected_rows)
+            and any(q.entity not in containers for q in selected_rows))
+    ))):
+        reason = "Which containers and holders have separate quantities at the requested time?"
+        return Answer("decline", None, reason, clarification=ClarificationRequest(reason, ()))
 
     # A known collective amount covers the whole set exactly once. It
     # supplies no individual values for averages or partial selections.

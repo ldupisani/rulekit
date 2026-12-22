@@ -157,12 +157,33 @@ rules:
     - {lit: per, consume_skipped: true}
     - {slot: period, cat: duration_measure, uncounted: true, bare: true}
     - {lit: ., consume_skipped: true}
+  where: [{number_compatible: [person, act]}]
   satisfies: {each: [collection], act: [subject]}
   consumes: [each, person, act, amount, period]
   emits:
   - {fact: batch_evidence, kind: per-person-consumption, entity: '', measure: '{amount}', value: amount, position: '{amount.span_start}',
     marker: '{period}', acquisition: '{amount}', container: '{person}'}
   disambiguates: [each, person, act, amount, period]
+- id: arithmetic/reused-individual-supply
+  independent_clause: true
+  match:
+    sentence:
+    - {slot: each, cat: distributive_quantifier, at_start: true}
+    - {slot: person, cat: person, uncounted: true, bare: true}
+    - {slot: act, cat: resource_usage_verb, finite_form: true}
+    - {lit: the, consume_skipped: true}
+    - {slot: amount, cat: consumable_supply, uncounted: true, number: singular, qualified: true,
+       qualifier_cat: identity_descriptor, all_qualifiers: true}
+    - {slot: frequency, cat: frequency_quantifier}
+    - {slot: period, cat: duration_measure, uncounted: true, bare: true, number: singular}
+    - {lit: ., consume_skipped: true}
+  where: [{number_compatible: [person, act]}]
+  satisfies: {each: [collection], act: [subject], frequency: [collection]}
+  consumes: [each, person, act, amount, frequency, period]
+  emits:
+  - {fact: batch_evidence, kind: per-person-consumption, entity: '', measure: '{amount}', value: 1,
+     position: '{amount.span_start}', marker: '{period}', acquisition: '{amount}', container: '{person}', attribute: reuse}
+  disambiguates: [each, person, act, amount, frequency, period]
 asks:
 - id: ask/required-processing-batches
   match:

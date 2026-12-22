@@ -27,15 +27,21 @@ rules:
     marker: '{unit}'}
   disambiguates: [unit, goods, normal, act, old, be, sale, amount]
 - id: arithmetic/ordinary-purchase-lot-price
+  generation_profiles:
+  - slots: {unit: volume_unit, goods: process_water}
+  - slots: {unit: mass_unit, goods: divisible_stock}
+  generation_quantities: [{slot: amount, min: 1, max: 6}]
   independent_clause: true
+  where:
+  - number_compatible: [unit, act]
   match:
     sentence:
-    - {slot: unit, cat: purchase_lot_measure, uncounted: true, bare: true, at_start: true}
+    - {slot: unit, cat: purchase_lot_measure, uncounted: true, referential: true, generation_indefinite: true, number: singular, at_start: true}
     - {lit: of, consume_skipped: true}
     - {slot: goods, cat: purchase_item, uncounted: true}
     - {slot: normal, cat: standard_price_adverb}
     - {slot: act, cat: price_verb, finite_form: true}
-    - {slot: amount, cat: currency_unit, counted: true, bare: true}
+    - {slot: amount, cat: currency_unit, counted: true, generation_positive_count: true, bare: true}
     - {lit: ., consume_skipped: true}
   satisfies: {act: [subject]}
   consumes: [unit, goods, normal, act, amount]

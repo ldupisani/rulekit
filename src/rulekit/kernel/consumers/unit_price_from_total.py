@@ -44,13 +44,29 @@ def unit_price_from_total(ctx: ConsumerContext):
             "exactly one buyer, one owned grand total, and every "
             "other purchased item priced",
         )
-    entity, unit_price, _count = resolved
+    from ..answer import AnswerAssumption
+    from ..model import Price, Quantity
+    entity, unit_price, count = resolved
+    lines = [q for q in ctx.store.by_kind(Quantity)
+             if q.entity == entity and ctx.reg.word_in_category(q.verb, "purchase")]
+    total = next(q for q in ctx.store.by_kind(Quantity)
+                 if q.owner == entity and ctx.reg.word_in_category(q.measure, "currency"))
+    if any(q.provenance.sentence > total.provenance.sentence or q.time != total.time
+           or q.provenance.assumption for q in lines):
+        return Answer("decline", None, "the grand total and purchases must share one account interval")
+    prices = [p for p in ctx.store.by_kind(Price) if any(p.item == q.measure for q in lines)]
+    sources = tuple(sorted({q.provenance.sentence for q in [*lines, *prices, total]}))
+    assumptions = (AnswerAssumption("complete-purchase-list",
+                                   "The listed purchases account for the whole stated cost.", sources),)
+    if count > 1:
+        assumptions += (AnswerAssumption("uniform-lot-price",
+                                         f"All {count:g} units of {item} have the same price.", sources),)
     qty_raw = ctx.query.get("qty_value")
     if qty_raw is None:
         return Answer(
             "number", unit_price,
             f"{entity!r}'s grand total minus other priced purchases, "
-            f"divided by {item!r}'s purchased count",
+            f"divided by {item!r}'s purchased count", assumptions=assumptions,
         )
     qty = evaluate(str(qty_raw), {}, ctx.log, source="unit-price-from-total-qty")
     total = evaluate(
@@ -59,5 +75,5 @@ def unit_price_from_total(ctx: ConsumerContext):
     return Answer(
         "number", total,
         f"{qty} * {unit_price} — question qty x recovered unit price "
-        f"of {item!r}",
+        f"of {item!r}", assumptions=assumptions,
     )

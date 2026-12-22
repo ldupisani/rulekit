@@ -419,6 +419,10 @@ def test_any_container_axis_can_use_a_fraction_or_multiplier(reg, dimensions, vo
     "dimensions",
     [
         "4 feet long, half as wide as it is high, and twice as high as it is wide",
+        # An independent height cannot anchor either a contradictory
+        # cycle or two mutually consistent ratios with no stated scale.
+        "six fourths as long as it is wide, 1 foot high, and eighty fifths as wide as it is long",
+        "half as wide as it is long, 4 feet high, and twice as long as it is wide",
         "4 feet long, half as wide as it is wide, and 3 feet high",
         "4 feet long, 3 feet high, and half as tall as it is long",
         "4 feet long, half as wide as the bucket is long, and 3 feet high",

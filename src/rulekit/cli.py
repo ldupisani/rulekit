@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from .data.project import load_project, load_project_doc
-from .data.schemas import PurchaseScope
+from .data.schemas import InferenceScope, PurchaseScope
 from .harness.bench import run_suite, write_snapshot
 from .harness.snapshot import diff as snapshot_diff, load_snapshot
 from .kernel.engine import diagnose as run_diagnose, solve
@@ -22,19 +22,27 @@ def _registry(args):
 
 def cmd_solve(args) -> int:
     _project, reg = _registry(args)
-    result = solve(args.text, reg, reference_year=args.reference_year)
+    result = solve(args.text, reg, reference_year=args.reference_year,
+                   interpretation=getattr(args, "interpretation", None))
     if args.json:
         print(json.dumps(run_diagnose(result), indent=2))
     else:
         a = result.answer
         print(f"{a.kind}: {a.value if a.value is not None else '(no result)'}")
         print(f"  reason: {a.reason}")
+        if a.clarification and not a.clarification.selected:
+            print(a.clarification.prompt)
+            for option in a.clarification.options:
+                print(f"  {option.label} · {option.description} · {option.id}")
         for assumption in a.assumptions:
             print(f"  assumption: {assumption.description}")
             scope = assumption.scope
             if isinstance(scope, PurchaseScope):
                 print(f"  {scope.actor} · {scope.item} · {scope.basis} · "
                       f"{scope.opening:g} → {scope.closing:g} {scope.currency}")
+            elif isinstance(scope, InferenceScope):
+                sources = ", ".join(str(i + 1) for i in assumption.sentences)
+                print(f"  {assumption.origin} · {scope.activity} · sources {sources}")
             elif scope:
                 print(f"  {scope.actor} · {scope.item} · {scope.items_per_period} per {scope.period} · "
                       f"duration {scope.duration:g} × {scope.duration_unit}")
@@ -66,7 +74,8 @@ def cmd_solve(args) -> int:
 
 def cmd_diagnose(args) -> int:
     _project, reg = _registry(args)
-    result = solve(args.text, reg, reference_year=args.reference_year)
+    result = solve(args.text, reg, reference_year=args.reference_year,
+                   interpretation=getattr(args, "interpretation", None))
     print(json.dumps(run_diagnose(result), indent=2))
     return 0
 
@@ -451,6 +460,7 @@ def main(argv: list[str] | None = None) -> int:
         type=int,
         help="absolute calendar year used to resolve deictic questions such as 'now'",
     )
+    p.add_argument("--interpretation", help="question-local selection ID, or review-assumptions")
     p.set_defaults(fn=cmd_solve)
 
     p = sub.add_parser("diagnose", help="the epistemic report for a text")
@@ -460,6 +470,7 @@ def main(argv: list[str] | None = None) -> int:
         type=int,
         help="absolute calendar year used to resolve deictic questions such as 'now'",
     )
+    p.add_argument("--interpretation", help="question-local selection ID, or review-assumptions")
     p.set_defaults(fn=cmd_diagnose)
 
     p = sub.add_parser("bench", help="run the project suite or a dataset slice")

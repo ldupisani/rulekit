@@ -9,6 +9,7 @@ so no operation word reaches answer.py -- the `arithmetic` template's
 add/subtract-per-ask discipline, one domain over.
 """
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -19,7 +20,19 @@ from rulekit.kernel.engine import solve
 
 @pytest.fixture(scope="module")
 def reg():
-    return load_project(Path("projects/difg")).registry
+    # These exercises use the conventional rectangle and common-axis model.
+    return replace(load_project(Path("projects/difg")).registry, assumption_reading="word-problem")
+
+
+def test_ordinary_reader_requires_geometry_confirmation():
+    ordinary = load_project(Path("projects/difg")).registry
+    text = "How much to fence a 10 by 20 yard at $3 per meter?"
+    pending = solve(text, ordinary).answer
+    assert not pending.committed
+    choice, = pending.clarification.options
+    result = solve(text, ordinary, interpretation=choice.id)
+    assert result.value == 180
+    assert all(a.origin == "confirmed" for a in result.answer.assumptions)
 
 
 def test_perimeter_costing(reg):

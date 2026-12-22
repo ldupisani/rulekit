@@ -62,30 +62,34 @@ rules:
   - {fact: batch_evidence, kind: population-relocation-remainder, entity: '{target}', measure: '{item}',
      value: kept, position: '{kept.span_start}'}
 - id: arithmetic/equal-population-arrival-with-return-share
+  generation_profiles:
+  - slots: {equal: countable_aggregate_noun, item: domestic_animal, standard: domestic_animal, target: animal_housing, origin: animal_housing, move: past_tense_clause_verb}
   match:
     sentence:
-    - {slot: equal, cat: nominal_count_comparison_head, uncounted: true, qualified: true, qualifier_cat: equal_amount_attribute, all_qualifiers: true, at_start: true}
+    - {slot: equal, cat: nominal_count_comparison_head, generation_number: singular, generation_referential: true, generation_indefinite: true, uncounted: true, qualified: true, qualifier_cat: equal_amount_attribute, all_qualifiers: true, at_start: true}
     - {lit: of}
-    - {slot: item, cat: relocatable_population_member, uncounted: true, bare: true}
-    - {slot: join, cat: crew_joining_verb, finite_form: true}
-    - {slot: standard, cat: relocatable_population_member, uncounted: true, bare: true}
+    - {slot: item, cat: relocatable_population_member, uncounted: true, number: plural, bare: true}
+    - {slot: join, cat: crew_joining_verb, generation_forms: [joined], finite_form: true}
+    - {slot: standard, cat: relocatable_population_member, uncounted: true, number: plural, generation_referential: true}
     - {lit: in}
     - {slot: target, cat: quantity_container, uncounted: true, referential: true}
     - opt: [{lit: ',', consume_skipped: true}]
     - {slot: but, cat: contrastive_conjunction}
     - opt: [{slot: then, cat: narration_sequence_adverb}]
-    - {slot: fraction, type: fraction, fraction_within_whole: true}
+    - {slot: fraction, type: fraction, fraction_within_whole: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}
     - {lit: of}
     - {lit: these, consume_skipped: true}
-    - {slot: repeated, cat: relocatable_population_member, uncounted: true, bare: true}
-    - {slot: move, cat: population_entry_verb, finite_form: true}
+    - {slot: repeated, cat: relocatable_population_member, uncounted: true, number: plural, bare: true}
+    - {slot: move, cat: population_entry_verb, generation_forms: [went], finite_form: true}
     - {lit: back}
-    - {slot: into, cat: spatial_goal_preposition}
+    - {slot: into, cat: spatial_goal_preposition, generation_forms: [into, to]}
     - {slot: owner, cat: group_possessive_determiner}
     - opt: [{lit: own}]
-    - {slot: origin, cat: quantity_container, uncounted: true, bare: true}
+    - {slot: origin, cat: quantity_container, uncounted: true, bare: true, generation_forms: [cage, house]}
     - {lit: '.', consume_skipped: true}
   where:
+  - number_compatible: [item, join]
+  - number_compatible: [repeated, move]
   - same_lemma: [item, repeated]
   - distinct: [item, standard]
   consumes: [join, move, fraction]

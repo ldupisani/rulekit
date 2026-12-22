@@ -11,7 +11,7 @@ statement about what the text determines, never a guess.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from ..numeric import exact_value
 from ..data.registry import Registry
@@ -101,6 +101,9 @@ class AnswerAssumption:
     description: str
     sentences: tuple[int, ...] = ()
     scope: AssumptionScope | None = None
+    origin: Literal["assumed", "confirmed"] = "assumed"
+    # Specialised readers can own their confirmation policy.
+    policy: Literal["assumption_reading", "purchase_reading", "retention_reading"] = "assumption_reading"
 
 
 @dataclass
@@ -139,7 +142,7 @@ def assumption_records(answer: Answer) -> list[dict]:
     """One JSON contract shared by diagnostics and the Designer answer output."""
     return [
         {"id": item.id, "description": item.description, "sentences": list(item.sentences),
-         **({"scope": item.scope.model_dump(mode="json")} if item.scope else {})}
+         **({"scope": item.scope.model_dump(mode="json"), "origin": item.origin} if item.scope else {})}
         for item in answer.assumptions
     ]
 
@@ -331,6 +334,22 @@ def answer(
 
     log.reference_time = log.event_scope = None
     log.event_links.clear()
+    log.opening_events.clear()
+    log.balance_comparisons.clear()
+    log.account_sites.clear()
+    from .model import PercentChange
+    if premises and store.by_kind(PercentChange):
+        from .reference_identity import reference_from_unit
+        for reading in premises:
+            sites = tuple(reference_from_unit(u) for u in reading.units
+                          if u.sense() == "noun" and reg.unit_in_category(u, "monetary_account"))
+            if sites:
+                log.account_sites[reading.sentence_index] = sites
+    log.event_times.clear()
+    from .model import EventTime
+    if premises and store.by_kind(EventTime):
+        from .event_evidence import quantity_events
+        log.event_times.update((e.quantity.key(), e.times) for e in quantity_events(premises, store) if e.times)
     matched = match_ask(question, reg, store=store)
     if matched is None:
         return Answer("decline", None, "no ask shape recognizes this question")
@@ -411,6 +430,19 @@ def answer(
             return Answer("decline", None, "the ask does not establish the requested place or period")
         if clarification is not None:
             result.clarification = clarification
+        if result.committed and log.opening_events:
+            from .assumptions import opening_assumption
+            result.assumptions += (opening_assumption(log.opening_events),)
+        if result.committed and log.balance_comparisons:
+            result.assumptions += tuple(
+                AnswerAssumption(
+                    "change-relative-to-balance",
+                    f"The comparison for {change.entity} changes the preceding balance "
+                    f"in {base.measure} by the stated proportion.",
+                    (base.provenance.sentence, change.provenance.sentence),
+                )
+                for base, change in log.balance_comparisons
+            )
         return result
 
     # EXTRACTED CONSUMERS FIRST (kernel/consumers/). Consulted before the

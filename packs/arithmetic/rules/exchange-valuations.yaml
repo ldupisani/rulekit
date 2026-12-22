@@ -1,6 +1,20 @@
 format: rulekit/rules@1
 rules:
 - id: arithmetic/planned-coin-exchange
+  generation: contextual
+  generation_context:
+    before:
+    - sentence:
+      - {slot: actor, type: entity, common_noun_cat: person, referential: true}
+      - {slot: had, cat: plain_have_state, generation_forms: [had]}
+      # A sample lot divisible by every offered denomination. The
+      # intention itself entails neither payment nor receipt of change.
+      - {slot: coins, cat: small_change_coin, counted: true, value_min: 50, value_max: 50}
+      - {lit: ., consume_skipped: true}
+    target_identity_links: {actor: who}
+    required_fact_counts: {quantity: 1}
+  generation_profiles:
+  - slots: {who: person, who2: person, go: outing_motion_verb}
   phase: read
   match:
     sentence:
@@ -11,19 +25,23 @@ rules:
       at_start: true
     - slot: want
       cat: finite_infinitival_goal_predicate
+      generation_forms: [hoped, intended]
     - lit: to
       consume_skipped: true
     - slot: exchange
       cat: exchange_verb
       bare_form: true
     - slot: them
-      cat: discourse_referential_group_pronoun
+      cat: plural_object_pronoun
+      generation_forms: [them]
     - lit: for
       consume_skipped: true
     - slot: coin
       cat: coin
+      generation_forms: [dimes, nickels, quarters]
       uncounted: true
-      bare: true
+      generation_number: plural
+      generation_all_numbers: true
     - lit: and
       consume_skipped: true
     - lit: so
@@ -34,13 +52,14 @@ rules:
       referential: true
     - slot: go
       cat: spatial_motion_verb
+      generation_forms: [went]
       finite_form: true
     - lit: to
       consume_skipped: true
     - slot: bank
       cat: bank_site
       uncounted: true
-      bare: true
+      referential: true
     - lit: .
       consume_skipped: true
   emits:
@@ -64,6 +83,8 @@ rules:
     them:
     - refers
   where:
+  - number_compatible: [who, want]
+  - number_compatible: [who2, go]
   - same_lemma:
     - who
     - who2

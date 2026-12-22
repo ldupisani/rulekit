@@ -328,6 +328,13 @@ and its declared lemma. `frame_categories` optionally restricts the family.
 `require_declared_frame: true` rejects a verb with no applicable declared
 frame; without it, the historical no-frame path is open.
 
+For coordinated clauses, `allow_ellipsis` lists mapped **slot names** that
+may be absent. An explicit complement still has to fit the selected frame.
+For example, the second service in “charges $6 to wash a car and $3 to
+paint” can omit its object. Leave the unit empty until a unique service
+for that provider establishes it. The first object's unit does not carry
+over automatically. The schema rejects duplicate or unmapped names.
+
 A verb category can set `explicit_frame_only: true` when its meaning depends
 on the construction. Its frames and descendant frames participate only when
 `frame_categories` selects that family or a subcategory. For example, the

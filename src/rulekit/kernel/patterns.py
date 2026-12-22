@@ -576,7 +576,6 @@ def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
     if (
         token.word_fraction_within_whole
         and unit.features.get("value_kind") == "fraction"
-        and unit.features.get("fraction_lemma") is not None
         and not unit.features.get("percent")
     ):
         value = unit.features.get("value")
@@ -1765,6 +1764,8 @@ def _check_where(
                         )
                         for role_name in role_names:
                             role = slots.get(role_name)
+                            if role is None and role_name in compatibility.allow_ellipsis:
+                                continue
                             if role is None or isinstance(role, tuple):
                                 frame_ok = False
                                 break

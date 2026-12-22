@@ -123,7 +123,10 @@ def test_recursive_optional_class_inventory() -> None:
     # The pre-standard comparison adds three alternatives.
     # Cash carriage allows an accompaniment. Outing and personal expenses
     # add an additive marker and a possessor respectively.
-    assert _optional_profile(project) == (657, 1172, 103, 3)
+    # The second coordinated service may state its own object.
+    # In both monetary comparison rules the account phrase now stands
+    # alongside the standard, removing the former third nesting level.
+    assert _optional_profile(project) == (658, 1173, 101, 2)
 
 
 def test_optional_branches_rule_availability(curated_availability) -> None:

@@ -480,6 +480,18 @@ def _label(unit: Unit) -> str | None:
     return unit.features.get("label")
 
 
+def _feasible_activity_rate(verb, amount, period, reg):
+    """Keep the general rate fold from reviving impossible activity durations."""
+    from .reporting_periods import duration_fits
+
+    if not (reg.word_in_category(verb, "timed_activity_verb")
+            and reg.unit_in_category(amount, "duration_measure")
+            and reg.unit_in_category(period, "duration_measure")):
+        return True
+    return duration_fits(amount.features["value"] / period.features.get("value", 1),
+                         _lemma(amount), _lemma(period), reg)
+
+
 def _rate_unit(reading: Reading, counted: Unit) -> Unit | None:
     """For the article rate form 'N X a/an/per U', the unit noun U."""
     units = reading.units
@@ -2081,6 +2093,8 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                 # a compound rate is not a balance.
                 numerator = float(dobj.features["value"])
                 denominator = float(compound_span.features["value"])
+                if not _feasible_activity_rate(verb_lemma, dobj, compound_span, reg):
+                    continue
                 facts.append(
                     Rate(
                         provenance=prov,
@@ -2102,6 +2116,8 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                 and dobj.features.get("value_kind") == "count"
                 and dobj.sense() == "noun"
             ):
+                if not _feasible_activity_rate(verb_lemma, dobj, unit_noun, reg):
+                    continue
                 # the article/per form is a RATE FACT ("$18 an hour"); it
                 # never folds into holdings, but the rate-span consumer can
                 # multiply it.

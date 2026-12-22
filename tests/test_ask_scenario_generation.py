@@ -91,8 +91,8 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     # Every direct recall question must have an independent realization.
     assert all(item.supported for key, item in availability.items()
                if key.startswith("ask/stated-"))
-    # Five new independent forms and four requiring a real antecedent group.
-    assert sum(item.supported for item in availability.values()) == 654
+    assert availability["ask/counted-observation-at-boundary"].supported
+    assert sum(item.supported for item in availability.values()) == 655
     for rule_id in (
         "ask/stated-equal-bill-person-modal",
         "ask/equal-itemized-bill-person-modal",
@@ -123,7 +123,7 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     assert availability["ask/measured-content-in-container-unit"].blockers == (
         "ask requires generated premise evidence; standalone realization is disabled",
     )
-    assert len(availability) == 706
+    assert len(availability) == 707
     assert {
         item.id for item in availability.values() if not item.supported
     } == {'ask/available-unit-assignments-with-vacancy',

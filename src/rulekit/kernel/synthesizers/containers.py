@@ -112,6 +112,11 @@ def _distributive_rate_source(q: Quantity) -> bool:
     return p.distributive
 
 
+def _container_count_source(q: Quantity) -> bool:
+    """Only directly stated counts can underlie a per-container product."""
+    return q.provenance.source == "fold" or q.provenance.container_count
+
+
 def _container_contents_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> list[Fact]:
     """container-content bridge (mining candidate container-content-bridge):
     'Mia bought 3 boxes of pencils. Each box has 10 pencils.' folds to two
@@ -177,14 +182,7 @@ def _container_contents_synth(store: FactStore, reg: Registry, log: ArithmeticLo
         q for q in store.by_kind(Quantity)
         if not q.provenance.source.startswith("synth/")
     ]
-    holder_quantities = [
-        q
-        for q in direct_quantities
-        if (
-            q.provenance.source == "fold"
-            or q.provenance.container_count
-        )
-    ]
+    holder_quantities = [q for q in direct_quantities if _container_count_source(q)]
     known_measures_by_entity: dict[str, set[str]] = {}
     for q in store.by_kind(Quantity):
         known_measures_by_entity.setdefault(q.entity, set()).add(q.measure)
@@ -272,8 +270,8 @@ def _container_totality_transfer_synth(
 ) -> list[Fact]:
     """Move one source's unambiguous complete quantity into a container.
 
-    ``TotalityTransfer`` deliberately carries no measure: a surface such as
-    "she puts them all in the bin" leaves that information anaphoric.  The
+    A transfer can specify a package and its contents, or leave them
+    anaphoric, as in "she puts them all in the bin". The
     transfer becomes quantitative only when the resolved source has exactly
     one non-container measure. Package counts are excluded because they name
     the means of carrying the contents, not additional contents to place in
@@ -289,22 +287,25 @@ def _container_totality_transfer_synth(
         ) != 1:
             continue
 
-        if transfer.package_class_count is not None:
-            package_classes = {
-                quantity.measure
-                for quantity in store.by_kind(Quantity)
-                if quantity.entity == transfer.source
-                and quantity.measure_qualifier is not None
-                and (
-                    transfer.package is None
-                    or quantity.measure.split("[", 1)[0] == transfer.package
-                )
-                and reg.word_in_category(
-                    quantity.measure.split("[", 1)[0],
-                    "sized_quantity_container",
-                )
-            }
-            if len(package_classes) != transfer.package_class_count:
+        if transfer.package is not None:
+            # A source-wide total is usable only if every contribution
+            # belongs to this lot, with a unique rate per package head.
+            packages = [
+                q for q in store.by_kind(Quantity)
+                if q.entity == transfer.source and _container_count_source(q)
+                and (q.provenance.container_count
+                     or reg.word_in_category(q.measure.split("[", 1)[0], "quantity_container"))
+            ]
+            if not packages or any(
+                q.measure.split("[", 1)[0] != transfer.package
+                or q.provenance.sentence > transfer.provenance.sentence
+                or q.value <= 0 or not float(q.value).is_integer()
+                for q in packages
+            ):
+                continue
+            if (transfer.package_quantifier
+                    and reg.word_in_category(transfer.package_quantifier, "package_group_total_quantifier")
+                    and sum(q.value for q in packages) != 2):
                 continue
 
         measures = {
@@ -324,6 +325,20 @@ def _container_totality_transfer_synth(
         if len(measures) != 1:
             continue
         (measure,) = measures
+        if transfer.package is not None:
+            rates = [q for q in store.by_kind(Quantity)
+                     if _distributive_rate_source(q) and q.measure == measure]
+            if any(
+                sum(q.entity == package.measure and q.time == package.time
+                    and q.provenance.sentence <= transfer.provenance.sentence
+                    for q in rates) != 1
+                for package in packages
+            ):
+                continue
+            if any(q.entity == transfer.source and q.measure == measure
+                   and q.provenance.source != "synth/container-contents"
+                   for q in store.by_kind(Quantity)):
+                continue
         value = _entity_total(store, reg, transfer.source, measure, log)
         if value is None:
             continue

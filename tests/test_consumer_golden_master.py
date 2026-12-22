@@ -530,6 +530,16 @@ _OFFER_ASK = "How much more does each bottle cost at the shop, in cents?"
 
 GOLDEN += [
     (
+        "curated", "Mira had $2. She bought 2 books for $3 each. She received $10. "
+        "How much money does Mira have left?",
+        "money-left", "decline", None, "available funds do not establish the balance at purchase time"[:52],
+    ),
+    (
+        "curated", "Mira buys 4 kites. The total cost of Mira's items is $40. "
+        "Mira buys 2 hats for $5 each. How much does each kite cost?",
+        "unit-price-from-total", "decline", None, "the grand total and purchases must share one account",
+    ),
+    (
         "curated",
         "Nora needs to prepare notebooks for three groups with 4 children each and a class "
         "with 5 children. How many muffins does Nora need to prepare?",

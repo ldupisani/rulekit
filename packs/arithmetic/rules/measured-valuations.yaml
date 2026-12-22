@@ -60,7 +60,12 @@ rules:
   - starting
   - property2
 - id: arithmetic/ability-based-measured-sale-quote
+  generation_profiles:
+  - slots: {who: delivery_supplier, item: weighable_material, unit: bulk_mass_unit, amount: canonical_currency_unit}
+    quantities: [{slot: amount, min: 2, max: 20}]
   phase: read
+  where:
+  - number_compatible: [who, be]
   match:
     sentence:
     - slot: who
@@ -79,6 +84,8 @@ rules:
       bare_form: true
     - slot: item
       cat: component_bearing_object
+      generation_all_numbers: true
+      generation_referential: true
       uncounted: true
     - lit: for
       consume_skipped: true
@@ -90,6 +97,7 @@ rules:
       consume_skipped: true
     - slot: unit
       cat: resource_measure_unit
+      number: singular
       uncounted: true
       bare: true
     - lit: .

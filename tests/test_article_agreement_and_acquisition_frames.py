@@ -169,7 +169,11 @@ def test_package_totality_generation_supplies_matching_package_context(
     package = candidate.requested_bindings["packages"].casefold()
 
     assert len(candidate.context_before) == 1
-    assert package in candidate.context_before[0].casefold()
+    # The two individual packages are named separately in the singular.
+    singular = curated.registry.plural_to_singular[package]
+    context = candidate.context_before[0].casefold()
+    assert len(re.findall(rf"(?<!\w){re.escape(singular)}(?!\w)", context)) == 2
+    assert context.startswith(candidate.requested_bindings["who"].casefold() + " ")
     assert candidate.target_status in {"matched", "shadowed"}
     if "item" in candidate.requested_bindings:
         item = candidate.requested_bindings["item"].casefold()
@@ -212,7 +216,7 @@ def test_explicit_package_transfer_preserves_surface_roles_without_amount(
     )
     transfers = list(result.store.by_kind(TotalityTransfer))
 
-    assert result.answer.value == pytest.approx(130.0)
+    assert not result.answer.committed
     assert len(transfers) == 1
     assert transfers[0].package == "bag"
     assert transfers[0].content == "coin"

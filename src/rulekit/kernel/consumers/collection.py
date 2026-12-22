@@ -420,7 +420,7 @@ def _project(ctx, row, portion, comparison):
         mode = "complete"
         assumptions = (AnswerAssumption(
             "full-collection-retained", "The group retained all and only its joint collection.",
-            (link.sentence,),
+            (link.sentence,), policy="retention_reading",
         ),)
     evidence = (row, portion) if portion else (row,)
     if mode == "complete":

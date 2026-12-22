@@ -7,8 +7,7 @@ from pathlib import Path
 import pytest
 
 from rulekit.data.packs import load_packs
-from rulekit.data.registry import compile_registry
-from rulekit.data.project import load_project
+from rulekit.data.project import compile_project_registry, load_project
 from rulekit.harness.bench import run_suite
 from rulekit.lint.checks import lint_checks
 
@@ -23,7 +22,8 @@ def full_registry():
     # the curated project's own pack list (incl. packs/reference since B1)
     # PLUS the mined pack — the diff-neutral test below compares against the
     # curated registry, so the only delta may be the enrichment itself
-    return compile_registry(
+    return compile_project_registry(
+        load_project(REPO / "projects/curated").doc,
         load_packs([
             REPO / "packs/core-english",
             REPO / "packs/arithmetic",

@@ -516,6 +516,9 @@ rules:
   description: A repeated, counted input population can be valued using an exhaustive price partition.
     Consumptive readings of taking require a consumable item.
 - id: arithmetic/counted-partition-price
+  generation_profiles:
+  - slots: {total: small_container_item, subset: small_container_item}
+    quantities: [{slot: total, min: 6, max: 40}, {slot: subset, min: 2, max: 5}]
   match:
     sentence:
     - lit: of
@@ -529,6 +532,7 @@ rules:
     - lit: ','
       consume_skipped: true
     - slot: subset
+      generation_positive_count: true
       cat: purchase_item
       counted: true
       bare: true
@@ -541,7 +545,7 @@ rules:
       bare: true
     - slot: each
       cat: postpositive_distributive_quantifier
-    - lit: ','
+    - lit: ['.', ',']
       consume_skipped: true
   emits:
   - fact: batch_evidence
@@ -575,6 +579,8 @@ rules:
     each:
     - collection
   where:
+  - number_compatible: [subset, cost]
+  - subset_counts: [total, subset]
   - same_lemma:
     - total
     - subset

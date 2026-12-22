@@ -69,8 +69,21 @@ def full_reading(project):
     return read
 
 
+@pytest.fixture(scope="module")
+def check_interpretation(project):
+    registry = replace(project.registry, assumption_reading="ordinary", purchase_reading="ordinary")
+
+    @lru_cache(maxsize=64)
+    def confirm(text):
+        pending = solve(text, registry).answer
+        assert not pending.committed and pending.clarification and pending.clarification.options, text
+        option = pending.clarification.options[0]
+        return solve(text, registry, interpretation=option.id).answer
+    return confirm
+
+
 @pytest.mark.parametrize("rule,target,text,expected", sorted(_examples(), key=lambda p: p.values[2]))
-def test_declared_answer(project, full_reading, rule, target, text, expected):
+def test_declared_answer(project, full_reading, check_interpretation, rule, target, text, expected):
     result = full_reading(text)
     note = (text, result.answer.reason)
     if expected is None:
@@ -94,6 +107,16 @@ def test_declared_answer(project, full_reading, rule, target, text, expected):
                              for step in proof.steps for f in step.evidence), note
     if target.verification != "example":
         assert sorted(a.id for a in result.answer.assumptions) == sorted(target.assumptions), note
+        if target.assumptions:
+            assert result.answer.proof
+            for item in result.answer.assumptions:
+                assert item.scope and item.sentences and item.origin == "assumed", note
+                if hasattr(item.scope, "sources"):
+                    assert {s.sentence for s in item.scope.sources} == set(item.sentences), note
+            confirmed = check_interpretation(text)
+            assert confirmed.proof and _same_value(confirmed.value, expected), note
+            assert sorted(a.id for a in confirmed.assumptions) == sorted(target.assumptions), note
+            assert all(a.origin == "confirmed" for a in confirmed.assumptions), note
         # A syntactic co-match, a condition introduced by the question, or
         # a second reader supplying the same answer cannot certify this rule.
         assert any(f.provenance.source == rule and not f.provenance.assumption

@@ -157,10 +157,8 @@ class TotalityTransfer(Fact):
     destination: str
     verb: str
     occurrence: int
-    # An explicit "both PACKAGE" surface selects two previously introduced
-    # qualified package classes.  The ordinary anaphoric "them all" form
-    # leaves this unset and retains its established unique-content contract.
-    package_class_count: int | None = None
+    # Preserve what quantifies the head. Two classes need not be two objects.
+    package_quantifier: str | None = None
     # Explicit package-group surfaces retain their package and content heads.
     # They constrain which prior package quantities may satisfy the transfer;
     # neither field supplies an amount by itself.
@@ -178,7 +176,7 @@ class TotalityTransfer(Fact):
     def value_part(self) -> Any:
         return (
             self.verb,
-            self.package_class_count,
+            self.package_quantifier,
             self.package,
             self.content,
         )

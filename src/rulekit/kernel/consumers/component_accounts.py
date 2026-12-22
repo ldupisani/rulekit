@@ -160,9 +160,20 @@ def consumption_loads(a, ctx):
         require(group.measure == per_group.measure, "The member count must name the group in the stay.")
         members, member_type = per_group.value, per_group.marker
     span = a.one("group-period", "value")
-    use = a.one("per-person-consumption", "value")
+    use = a.one("per-person-consumption")
     capacity = a.one("processing-capacity", "value")
-    if use.attribute:
+    from dataclasses import replace
+    from ..assumptions import alternatives
+    from ..answer import Answer
+    supply = use.acquisition_ref
+    require(supply and supply.resolved, "The supply needs a resolved item identity.")
+    fresh = len(supply.qualifiers) == 1 and ctx.reg.word_in_category(supply.qualifiers[0], "new_purchase_condition")
+    reuse = use.attribute == "reuse"
+    if fresh or reuse:
+        supply = replace(supply, qualifiers=())
+    if not reuse:
+        a.extra_value(use, use.value)
+    if use.attribute == "replacement":
         require(use.subtotal == 1, "A replacement must be one new item.")
         a.extra_value(use, use.subtotal)
     require(
@@ -170,12 +181,12 @@ def consumption_loads(a, ctx):
         and group.value.is_integer()
         and members.is_integer()
         and (not use.container or use.container == member_type)
-        and capacity.acquisition_ref == use.acquisition_ref
+        and capacity.acquisition_ref == supply
         and capacity.marker == ctx.query["measure"]
         and capacity.value > 0
         and capacity.value.is_integer()
         and use.value.is_integer()
-        and (not ctx.query.get("goods") or ctx.query_reference("goods") == use.acquisition_ref),
+        and (not ctx.query.get("goods") or ctx.query_reference("goods") == supply),
         "Group size, period, supply and batch capacity must refer to the same work.",
     )
     if ctx.query.get("activity"):
@@ -198,6 +209,17 @@ def consumption_loads(a, ctx):
     require(
         periods is not None and periods.is_integer(), "The duration must cover whole supply periods."
     )
+    request = None
+    if periods > 1 and not (use.attribute or fresh):
+        request = alternatives(ctx, "Are the supplies replaced or reused each period?", [
+            ("distinct-supply-per-period", "Replaced", "Each person uses a fresh supply every period."),
+            ("reused-supply", "Reused", "Each person uses the same supply throughout the stay."),
+        ])
+        choice = next((o for o in request.options if o.id == request.selected), request.options[0])
+        reuse = choice == request.options[1]
+        a.assume(choice.id.partition("/")[0], choice.description, *a.rows)
+    if reuse:
+        periods = 1
     loads = a.calculate(
         "groups * members * periods * supplies / capacity",
         groups=group.value,
@@ -206,7 +228,14 @@ def consumption_loads(a, ctx):
         supplies=use.value,
         capacity=capacity.value,
     )
-    return a.finish(ceil(loads), "Round the required batch count up so every used item fits.")
+    result = a.finish(ceil(loads), "Round the required batch count up so every distinct item fits.")
+    if request and result.committed:
+        if request.selected:
+            result.assumptions = tuple(replace(item, origin="confirmed") for item in result.assumptions)
+            result.clarification = request
+        elif ctx.reg.assumption_reading == "ordinary" or ctx.interpretation:
+            return Answer("decline", None, request.prompt, clarification=request)
+    return result
 
 
 def section_extent_in(value, unit, target, ctx):

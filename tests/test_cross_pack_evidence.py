@@ -79,8 +79,13 @@ OBSERVATION = (
 
 
 def test_counting_context_and_report_keep_one_observer_and_two_logic_readings(mixed, arithmetic):
-    base = solve(OBSERVATION, arithmetic)
-    result = solve(OBSERVATION, mixed)
+    def confirmed(reg):
+        pending = solve(OBSERVATION, reg).answer
+        assert not pending.committed
+        option, = pending.clarification.options
+        return solve(OBSERVATION, reg, interpretation=option.id)
+    base = confirmed(arithmetic)
+    result = confirmed(mixed)
     assert base.value == result.value == 11
     assert result.answer.assumptions == base.answer.assumptions
     rows = list(result.store.by_kind(BatchEvidence))

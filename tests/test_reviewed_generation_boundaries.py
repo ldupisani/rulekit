@@ -165,7 +165,7 @@ POSITIVE_FRACTION_RULES = {
     "arithmetic/percent-change-event-count",
 }
 
-WORD_FRACTION_COMPARISON_RULES = POSITIVE_FRACTION_RULES
+ELIDED_DELTA = "arithmetic/fraction-delta-relation-elided"
 
 
 def test_every_fraction_comparison_or_change_requires_positive_magnitude(
@@ -201,16 +201,16 @@ def test_every_fraction_comparison_or_change_requires_positive_magnitude(
         assert token.fraction_positive is False
 
 
-def test_word_fraction_comparisons_allow_improper_fractions(registry) -> None:
+def test_only_elided_delta_bounds_word_and_slash_fractions(registry) -> None:
     rules = {rule.id: rule for rule in registry.rules}
 
-    for rule_id in WORD_FRACTION_COMPARISON_RULES:
+    for rule_id in POSITIVE_FRACTION_RULES:
         token = next(
             token
             for token in rules[rule_id].match["sentence"]
             if token.slot == "f"
         )
-        assert token.word_fraction_within_whole is False
+        assert token.word_fraction_within_whole == (rule_id == ELIDED_DELTA)
 
 @pytest.mark.parametrize(
     ("rule_id", "zero", "positive"),
@@ -2636,7 +2636,7 @@ def test_fraction_delta_keeps_compatible_mass_count_and_location_neighbours(
         ),
     ],
 )
-def test_decreases_above_one_whole_decline_but_increases_remain_unbounded(
+def test_larger_increases_require_explicit_measure_or_percent(
     rule_id: str,
     word_decrease: str,
     word_increase: str,
@@ -2645,7 +2645,7 @@ def test_decreases_above_one_whole_decline_but_increases_remain_unbounded(
     registry,
 ) -> None:
     assert rule_id not in _matched_rules(word_decrease, registry)
-    assert rule_id in _matched_rules(word_increase, registry)
+    assert (rule_id in _matched_rules(word_increase, registry)) == (rule_id != ELIDED_DELTA)
     assert rule_id not in _matched_rules(percent_decrease, registry)
     assert rule_id in _matched_rules(percent_increase, registry)
 

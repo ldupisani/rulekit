@@ -9,6 +9,27 @@ from ..rate_calculation import apply_ratio
 from ..resource_equations import resource_residual
 
 
+def observed_count(ctx):
+    """A counted subset is an observation, even if its extent is unknown."""
+    from .stated import decline, select, stated, unscoped
+    rows = closed_batch_rows(ctx, {
+        "census-context": (), "visibility-partition": ("value",),
+        "visibility-condition": (), "census-count": ("value",),
+    })
+    q = ctx.query
+    if not rows or unscoped(ctx) or q.get("measure_qualifier") or q.get("measure_substance"):
+        return decline("the count needs an unambiguous observation and scope")
+    row = select(ctx, (r for r in rows if r.kind == "census-count"
+                       and r.entity_ref == ctx.query_reference() and r.verb == q["verb"]
+                       and r.measure == q["measure"] and _whole(r.value)
+                       and (not q.get("place") or (q["position"] == r.attribute
+                            and ctx.query_reference("place") == r.container_ref))), "observed-count")
+    if not row:
+        return decline("no single count matches this observer, population and boundary")
+    ctx.log.consumed_batch_keys.update(r.key() for r in rows)
+    return stated(ctx, row, row.value, "observed-count", unit=row.measure)
+
+
 def _whole(value):
     return value is not None and value >= 0 and isclose(value, round(value), abs_tol=1e-8, rel_tol=0)
 

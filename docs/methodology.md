@@ -123,6 +123,15 @@ List the IDs of any defeasible answer assumptions in `assumptions`. A
 recall cannot rely on one. Preserve the full ordered records for a series
 or witness list. Unclassified examples retain their existing checks.
 
+When a projection needs a convention, give it a stable ID, a plain-language
+description and the supporting sentence indices. Check the [assumption
+inventory](assumptions.md) before introducing a new one. Exercise the ordinary
+reading, confirm it locally and verify the same result and proof. Change one
+relevant actor, event, date, item or amount and retry the earlier choice.
+If the new evidence is incompatible, decline even under the word-problem
+reading. Include direct recall and explicit evidence controls. A premise
+that already supplies the answer should require no assumption.
+
 For each classified positive, require a retained fact from the named reader
 outside any question assumption. Replay the same text with only that reader
 removed. A decline or a different value is necessary. If another reader
@@ -407,6 +416,18 @@ not only that hand-written test sentences parse:
   catch missing determiners, subject–verb or tense mismatches across clauses,
   incompatible partitive/unit combinations, selectional mismatches, or
   degenerate zero values that a narrow unit test can miss.
+- **Verify the surrounding story**. For a pronoun, remaining lot, time
+  interval or comparison, read the generated context alongside the target.
+  Check that each reference has a unique antecedent and that the quantities
+  can coexist. Count individual packages for a pair, bound a subset by its
+  population and check whole items after a fractional removal. Change the
+  holder, account, activity or time window independently to test scope.
+- **Replay a flagged example before resolving it**. Keep the reviewed text
+  and verdict in the ledger, check the saved seed and fresh samples, and
+  exercise a valid neighbour. A sampling defect can leave a reader valid.
+  When a prior answer relied on an unsupported inference, keep a regression
+  for the new clarification or decline and retire the original coverage
+  through `resolve_review`. A regenerated example needs its own review.
 - **Keep reader-only fragments explicit**: embedded sub-clause or phrase rules
   that cannot stand alone as complete sentences should declare
   `generation: reader-only` (and guard against matching standalone verbless

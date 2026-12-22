@@ -232,7 +232,7 @@ templates:
   relative-axis:
     parameters:
       measurement: &relative_axis_clause
-      - {slot: first_amount, type: ratio, value_positive: true, generation_explicit_unit_fraction: true}
+      - {slot: first_amount, type: ratio, value_positive: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true}
       - {lit: as}
       - {slot: first_axis, cat: linear_axis_adjective}
       - {lit: as}
@@ -468,6 +468,7 @@ templates:
       description: Record one measured transfer of material into or out of its stated container.
   intransitive-content-loss:
     parameters:
+      samples: [{slots: {container: portable_liquid_container, content: process_water}}]
       loss_category: content_spill_verb
       context_actions: []
       opener: []
@@ -480,8 +481,7 @@ templates:
       constraints: []
       obligations: {loss: [subject, dobj]}
     rule:
-      generation_profiles:
-      - slots: {container: portable_liquid_container, content: process_water}
+      generation_profiles: {parameter: samples}
       phase: read
       match:
         sentence:
@@ -580,6 +580,8 @@ templates:
       references: {parameter: references}
   three-axis-container:
     parameters:
+      anchors: []
+      contrasts: []
       first:
         tokens:
         - {slot: first_amount, cat: length_unit, counted: true, bare: true}
@@ -620,6 +622,8 @@ templates:
       obligations: {be: [subject]}
       extra_constraints: []
     rule:
+      generation_where: {parameter: anchors}
+      generation_where_examples: {parameter: contrasts}
       description: A cuboid takes three measured axes, each stated directly or as a ratio of another axis.
       question_assumption: true
       phase: read
@@ -792,17 +796,20 @@ variants:
 - id: arithmetic/fractional-content-loss-with-cause-clause
   template: intransitive-content-loss
   arguments:
+    samples:
+    - slots: {container: portable_liquid_container, content: process_water, reason_actor: person,
+        reason_action: past_tense_clause_verb, loss: past_tense_clause_verb}
     location:
     - opt:
       - {lit: in}
-      - {slot: source, cat: volumetric_container, uncounted: true, number: singular}
+      - {slot: source, cat: volumetric_container, uncounted: true, number: singular, referential: true}
     ending:
     - {lit: because}
     - opt:
       - {slot: reason_owner, cat: possessive_determiner}
-    - {slot: reason_actor, type: entity, referential: true}
+    - {slot: reason_actor, type: entity, common_noun_cat: living_agent, referential: true}
     - {slot: reason_action, cat: container_overturn_verb, finite_form: true}
-    - {slot: container, cat: volumetric_container, uncounted: true, number: singular}
+    - {slot: container, cat: volumetric_container, uncounted: true, number: singular, referential: true}
     - {slot: result, cat: overturn_result_particle}
     attribution:
       predicate: loss
@@ -811,6 +818,7 @@ variants:
       reason_actor: reason_actor
       reason_predicate: reason_action
     constraints:
+    - number_compatible: [reason_actor, reason_action]
     - number_compatible: [content, loss]
     - same_lemma: [source, container]
     obligations: {loss: [subject, dobj], reason_action: [subject], result: [object]}
@@ -967,7 +975,7 @@ variants:
   arguments:
     second: &relative_second_axis
       tokens:
-      - {slot: second_amount, type: ratio, value_positive: true, generation_explicit_unit_fraction: true}
+      - {slot: second_amount, type: ratio, value_positive: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true}
       - {lit: as}
       - {slot: second_axis, cat: linear_axis_adjective}
       - {lit: as}
@@ -996,7 +1004,7 @@ variants:
   arguments:
     third: &relative_third_axis
       tokens:
-      - {slot: third_amount, type: ratio, value_positive: true, generation_explicit_unit_fraction: true}
+      - {slot: third_amount, type: ratio, value_positive: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true}
       - {lit: as}
       - {slot: third_axis, cat: linear_axis_adjective}
       - {lit: as}
@@ -1023,6 +1031,8 @@ variants:
 - id: arithmetic/container-dimensions-relative-first-and-second
   template: three-axis-container
   arguments:
+    anchors: [same_lemma: [first_basis, third_axis]]
+    contrasts: ["The tank is half as long as it is wide, half as wide as it is tall and 4 feet tall."]
     first: *relative_first_axis
     second: *relative_second_axis
     references: {first_reference: container, second_reference: container}
@@ -1036,6 +1046,8 @@ variants:
 - id: arithmetic/container-dimensions-relative-first-and-third
   template: three-axis-container
   arguments:
+    anchors: [same_lemma: [first_basis, second_axis]]
+    contrasts: ["The tank is half as long as it is wide, 4 feet tall and half as wide as it is tall."]
     first: *relative_first_axis
     third: *relative_third_axis
     references: {first_reference: container, third_reference: container}
@@ -1049,6 +1061,8 @@ variants:
 - id: arithmetic/container-dimensions-relative-second-and-third
   template: three-axis-container
   arguments:
+    anchors: [same_lemma: [second_basis, first_axis]]
+    contrasts: ["The tank is 4 feet tall, half as long as it is wide and half as wide as it is tall."]
     second: *relative_second_axis
     third: *relative_third_axis
     references: {second_reference: container, third_reference: container}

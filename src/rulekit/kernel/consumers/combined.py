@@ -32,6 +32,10 @@ def combined(ctx: ConsumerContext):
     if has_stock_links(ctx.store):
         return relative_stock(ctx)
 
+    from .group_evidence import resolve_holders
+    ctx, selection = resolve_holders(ctx)
+    if isinstance(ctx, Answer):
+        return ctx
     # Some collective-pronoun grammar can be realized without a surrounding
     # discourse so the authoring generator can inspect the question surface.
     # Runtime answering is stricter: if that surface explicitly requires a
@@ -78,4 +82,4 @@ def combined(ctx: ConsumerContext):
     # itself (see that function's own comment) — shared by this
     # branch and 'average' below.
     combined = evaluate(" + ".join(str(t) for t in totals), {}, ctx.log, source="combined")
-    return Answer("number", combined, f"Σ over {entities}")
+    return Answer("number", combined, f"Σ over {entities}", clarification=selection)

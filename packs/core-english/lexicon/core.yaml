@@ -4289,15 +4289,9 @@ entries:
     senses:
     - verb
   invisible: {senses: [adjective]}
-  invite:
-    senses:
-    - verb
-  invited:
-    senses:
-    - verb
-  invites:
-    senses:
-    - verb
+  invite: {senses: [verb], number: plural, verb: {lemma: invite}}
+  invited: {senses: [verb], verb: {lemma: invite}}
+  invites: {senses: [verb], number: singular, verb: {lemma: invite}}
   invoice: {senses: [noun], plural: invoices}
   involves:
     senses:

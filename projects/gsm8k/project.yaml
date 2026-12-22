@@ -3,6 +3,7 @@ name: gsm8k
 # Controlled arithmetic narratives permit a disclosed, question-local assumption.
 retention_reading: word-problem
 purchase_reading: word-problem
+assumption_reading: word-problem
 packs: [core-english, arithmetic, difg-mined]
 # the curated suite doubles as this project's fast regression check —
 # impact target "suite" (seconds) before the full dev slices (~12s)

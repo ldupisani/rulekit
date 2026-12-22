@@ -958,7 +958,6 @@ targets:
         question: "How many liters of oil will Nora need for both months?"
         expect: 15.25
         verification: projection
-        assumptions: ["non-leap-calendar"]
     arithmetic/year-qualified-month-schedule: &arithmetic-year-qualified-month-schedule
       - ask: ask/both-months-resource-requirement
         premise: "Nora feeds the birds in January and February of 2027. She feeds them 1/4 cup in the morning and 3/4 cup in the afternoon."
@@ -1264,12 +1263,14 @@ targets:
         question: "How many coins can we safely say will fit in the jar?"
         expect: 130
         verification: projection
+        assumptions: ["zero-opening-balance"]
     arithmetic/container-remainder-after-fill-observation:
       - ask: ask/how-many-container-observed-capacity
         premise: "Bira is wondering how many coins she can fit in a jar. She buys 4 large bags with 25 coins, and 3 small bags of 10 coins. There are still 5 coins left after the jar is filled."
         question: "How many coins can fit in the jar?"
         expect: 125
         verification: projection
+        assumptions: ["zero-opening-balance"]
     arithmetic/existential-premise-total: &arithmetic-existential-premise-total
       - ask: ask/remaining-holder-qualified-ordinal-have
         premise: "There are 4 boxes. The first three boxes each have 6 apples. There are 27 apples in total."
@@ -2334,7 +2335,16 @@ targets:
         expect: 56
         verification: projection
     arithmetic/stated-monetary-deduction: *arithmetic-gross-receipt
-    arithmetic/counted-observation: &arithmetic-counted-observation
+    arithmetic/counted-observation:
+      - ask: ask/counted-observation-at-boundary
+        premise: "Anna counts 6 fish at the surface."
+        question: "How many fish does Anna count at the surface?"
+        expect: 6
+        verification: recall
+        evidence: proof
+        variations:
+          - {question: "How many fish does Anna count below the surface?", expect: null}
+          - {question: "How many fish does Leo count at the surface?", expect: null}
       - ask: ask/population-relative-to-boundary
         premise: "20% of fish are at the surface and the rest are below the surface. Anna counts 6 fish at the surface."
         question: "How many fish are below the surface?"
@@ -2644,6 +2654,7 @@ targets:
         question: "How much was her previous monthly income?"
         expect: 300
         verification: projection
+        assumptions: ["unchanged-expense-amount", "income-increase-applies-to-base"]
         evidence: proof
     arithmetic/income-increase-with-expense-copula: &arithmetic-income-increase-with-expense-copula
       - ask: ask/previous-periodic-income
@@ -2651,6 +2662,7 @@ targets:
         question: "How much was her previous monthly income?"
         expect: 300
         verification: projection
+        assumptions: ["unchanged-expense-amount", "income-increase-applies-to-base"]
         evidence: proof
     arithmetic/specification-application: &arithmetic-specification-application
       - ask: ask/scaled-specification-input-count
@@ -2817,12 +2829,14 @@ targets:
         question: "How many loads will it take to transport all the blankets?"
         expect: 3
         verification: projection
+        assumptions: ["distinct-supply-per-period"]
     arithmetic/counted-groups-of-members: &arithmetic-counted-groups-of-members
       - ask: ask/required-processing-batches
         premise: "There was 1 group of 6 people. The group shared a house for 4 days. Everyone used 1 blanket a day. The truck can hold 10 blankets per load."
         question: "How many loads will it take to transport all the blankets?"
         expect: 3
         verification: projection
+        assumptions: ["distinct-supply-per-period"]
     arithmetic/group-activity-duration: *arithmetic-counted-groups-of-members
     arithmetic/counted-group-stay: &arithmetic-counted-group-stay
       - ask: ask/required-processing-batches
@@ -2830,6 +2844,7 @@ targets:
         question: "How many loads will it take to transport all the blankets?"
         expect: 3
         verification: projection
+        assumptions: ["distinct-supply-per-period"]
     arithmetic/partitive-stock-loss:
       - ask: ask/replenished-inventory-result
         premise: "Nora has 32 stickers. She lost 25% of them one day. A friend gave her triple the amount Nora had after she lost them."
@@ -2914,6 +2929,7 @@ targets:
         question: "How much did Mira pay for the shoes?"
         expect: 75
         verification: projection
+        assumptions: ["complete-budget-expenses"]
     arithmetic/resource-budget-amount-first:
       - ask: ask/stated-budget
         premise: "Mira has a $180 budget."
@@ -5040,7 +5056,13 @@ targets:
         verification: projection
         assumptions: ["complete-visible-count"]
     arithmetic/visibility-threshold-partition-active: *arithmetic-visual-count
-    arithmetic/observation-boundary-partition: *arithmetic-counted-observation
+    arithmetic/observation-boundary-partition:
+      - ask: ask/population-relative-to-boundary
+        premise: "20% of fish are at the surface and the rest are below the surface. Anna counts 6 fish at the surface."
+        question: "How many fish are below the surface?"
+        expect: 24
+        verification: projection
+        assumptions: ["complete-visible-count"]
     arithmetic/only-observation-boundary-partition:
       - ask: ask/population-relative-to-boundary
         premise: "Nora is counting frogs in a pond. Only 20% of frogs are at the surface and the rest are below the surface. Nora counts 11 frogs at the surface."
@@ -5220,12 +5242,14 @@ targets:
         premise: "Marco has $300 in the bank. Marco gets 10% more money into the bank. Marco gets 5% more money into the bank."
         question: "How much money will Marco have?"
         expect: 346.5
+        assumptions: ["change-relative-to-balance", "change-relative-to-balance"]
         verification: projection
     arithmetic/percent-change-event-count:
       - ask: ask/how-many-entity
-        premise: "Susie had 100 dollars. Susie puts 20% more dollars into her piggy bank."
+        premise: "Susie had 100 dollars in her piggy bank. Susie puts 20% more dollars into her piggy bank."
         question: "How many dollars does Susie have?"
         expect: 120
+        assumptions: ["change-relative-to-balance"]
         verification: projection
         variations:
           - {question: "How many dollars did Susie have last week?", expect: null}
@@ -5441,8 +5465,15 @@ targets:
         question: "How many loads will it take to transport all the blankets?"
         expect: 3
         verification: projection
+        assumptions: ["distinct-supply-per-period"]
     arithmetic/uniform-group-member-count: *arithmetic-counted-group-stay
     arithmetic/individual-periodic-supply: *arithmetic-counted-group-stay
+    arithmetic/reused-individual-supply:
+      - ask: ask/required-processing-batches
+        premise: "2 teams of 3 people shared a house for 4 days. Each person uses the same blanket every day. The truck can hold 10 blankets per load."
+        question: "How many loads will it take to transport all the blankets?"
+        expect: 1
+        verification: projection
     arithmetic/relative-item-multiple:
       - ask: ask/relative-production-count
         premise: "A garden produced 5 apples and twice as many pears as potatoes. The garden produced 10 potatoes."
@@ -5463,6 +5494,7 @@ targets:
         question: "How much did each hat cost?"
         expect: 6
         verification: projection
+        assumptions: ["purchase-total-includes-continuation"]
         evidence: proof
     arithmetic/current-sales-factor:
       - ask: ask/current-sales-value

@@ -79,21 +79,28 @@ rules:
   phase: read
   description: An adjacent-event proportional increase, retaining the stated
     fraction for the numeric audit.
+  where:
+  - number_compatible: [expert, predict]
+  - bound_requires_form: {bound: modal, slot: cause, form: bare}
+  - unbound_requires_category: {unbound: modal, slot: cause, cat: singular_causation_verb}
   match:
     sentence:
     - opt:
       - slot: expert
         cat: forecast_agent
+        generation_referential: true
         uncounted: true
         bare: true
       - slot: predict
         cat: forecast_verb
+        generation_forms: [predicted]
       - opt:
         - lit: that
     - lit: each
     - lit: following
     - slot: event
       cat: repeating_event
+      generation_forms: [storm, tornado, earthquake]
       uncounted: true
       bare: true
     - opt:
@@ -101,8 +108,11 @@ rules:
         type: future_modal
     - slot: cause
       cat: causation_verb
+      finite_form: true
     - slot: share
       type: fraction
+      generation_forms: [half, one-third, one-quarter, three-quarters]
+      generation_explicit_unit_fraction: true
     - lit: more
     - slot: objects
       cat: event_result_object

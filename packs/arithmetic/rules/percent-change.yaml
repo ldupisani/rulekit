@@ -6,24 +6,40 @@ templates:
 
   percent-change:
     parameters:
+      located_examples: ["Nora had $40 in her wallet. Nora puts 25% more money into her wallet."]
       quantity:
         - {slot: dir, cat: mass_quantity_delta}
         - {slot: item, cat: mass_currency_noun, number: singular}
     rule:
       phase: read
+      generation_where: [unbound: [pp_prep]]
+      generation_where_examples: {parameter: located_examples}
+      generation: contextual
+      generation_context:
+        before:
+          - sentence:
+              - {slot: holder, type: entity, common_noun_cat: quantity_holder, referential: true}
+              - {slot: held, cat: plain_have_state, generation_forms: [had]}
+              - {slot: balance, cat: canonical_currency_unit, counted: true, value_min: 2}
+              - {lit: ., consume_skipped: true}
+        target_identity_links: {holder: who}
+        target_integral_share_links: {balance: f}
+        required_fact_counts: {quantity: 1}
+      generation_profiles:
+        - slots: {who: person, verb: present_possession_state, item: currency}
       match:
         sentence:
-          - {slot: who, type: entity, common_noun_cat: quantity_holder}
-          - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
-          - {slot: f, type: fraction, fraction_positive: true}
+          - {slot: who, type: entity, common_noun_cat: quantity_holder, generation_referential: true}
+          - {slot: verb, cat: balance_change_predicate, finite_form: true}
+          - {slot: f, type: fraction, fraction_positive: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true}
           - {parameter: quantity}
           - opt:
+              - {slot: pp_prep, cat: preposition}
               - opt:
-                  - {slot: pp_prep, cat: preposition}
-                  - opt:
-                      - {slot: pp_det, cat: possessive_determiner}
-                  - {slot: pp_obj, type: noun, referential: true, bare_reference_category: bare_pp_object,
-                      determinerless_category: named_calendar_period}
+                  - {slot: pp_det, cat: possessive_determiner}
+              - {slot: pp_obj, type: noun, referential: true, bare_reference_category: bare_pp_object,
+                  determinerless_category: named_calendar_period}
+          - opt:
               - {lit: than}
               - opt:
                   - {slot: appos_det, cat: possessive_determiner}
@@ -38,6 +54,14 @@ templates:
             roles: {actor: [who], theme: [item]}
             allow_proper_name: [who]
         - {unbound: [std_seen]}
+        - category_requires_bound: {slot: verb, cat: resource_transfer_verb, bound: pp_obj}
+        - bound_requires_category: {bound: verb, bound_cat: resource_transfer_verb, slot: pp_prep, cat: resource_store_transfer_preposition}
+        - bound_requires_category: {bound: verb, bound_cat: resource_transfer_verb, slot: dir, cat: quantity_more_dir}
+        - bound_requires_category: {bound: verb, bound_cat: collection_addition_quantity_verb, slot: dir, cat: quantity_more_dir}
+        - bound_requires_category: {bound: pp_obj, slot: pp_obj, cat: balance_change_context}
+        - bound_requires_category: {bound: pp_obj, bound_cat: monetary_account, slot: pp_prep, cat: account_preposition}
+        - bound_requires_category: {bound: pp_obj, bound_cat: service_task_noun, slot: pp_prep, cat: from_source_preposition}
+        - bound_requires_category: {bound: pp_obj, bound_cat: service_task_noun, slot: verb, cat: access_transition_verb}
         - polarity_compatible: {slots: [verb, dir], categories: [directional_change_verb, delta]}
         - proportional_delta_compatible: {fraction: f, direction: dir, direction_cat: delta}
       consumes: [f]
@@ -46,7 +70,7 @@ templates:
           entity: '{who}'
           value: f
           sign: sign(dir)
-          measure: currency
+          measure: "{item}"
           verb: '{verb}'
 
 variants:
@@ -56,7 +80,7 @@ variants:
     description: >
       "Susie has 20% more money" — a proportional change to the subject's own currency holding. This mass-noun form accepts
       `less/more money`. The count sibling below accepts `fewer/more dollars`; keeping the two forms separate prevents count/mass
-      agreement errors. A decrease cannot exceed 100%, and an explicit increase/decrease verb must agree with the direction.
+      agreement errors. A decrease cannot exceed 100%. The comparison must concern a holding or an addition to it.
       A trailing `than STANDARD` belongs to the comparative relation rules, so the optional lookahead binds it and `unbound`
       rejects this self-change reading whenever such a standard is present.
 
@@ -67,6 +91,7 @@ variants:
       plural currency noun and the count-compatible directions `fewer/more`. Agreement, comparative lookahead, polarity, and
       proportional-decrease safety are identical to the mass form.
     arguments:
+      located_examples: ["Nora had $40 in her wallet. Nora puts 25% more dollars into her wallet."]
       quantity:
         - {slot: dir, cat: count_quantity_delta}
-        - {slot: item, cat: currency, number: plural}
+        - {slot: item, cat: currency, number: plural, generation_forms: [dollars]}

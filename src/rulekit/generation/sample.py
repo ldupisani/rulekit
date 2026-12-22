@@ -715,6 +715,13 @@ def _realize(
                     realized[-1][1].identity, "possessive_determiner",
                 ),
             )
+            if (
+                not parent_path and token_no == len(tokens) - 1
+                and token.lit and path != structural_literal_path
+                and set(token.lit_options) == {".", ","}
+            ):
+                # Prefer a complete statement over an optional continuation.
+                domain = [f for f in domain if f.surface == "."]
             if path == structural_literal_path:
                 domain = [
                     filler
@@ -1663,7 +1670,7 @@ def generate_candidate(
     if locked_bindings and (rule.generation_where or rule.generation_quantities or rule.generation_profiles):
         rule = _author_preferences(rule, locked_bindings)
     last_sentence = ""
-    pending_reference = False
+    pending_diagnostic = False
     last_bindings: dict[str, str] = {}
     last_results: list[RuleMatchResult] = []
     last_doc = None
@@ -1797,14 +1804,16 @@ def generate_candidate(
                 for result in results
             )
         )
-        # A syntactic match may still have an ungrounded pronoun. Prefer a
-        # self-contained realization, retaining the first matching diagnostic
-        # if the rule or a requested binding genuinely needs more context.
+        # A successful match may still leave a required complement or
+        # reference unresolved. Keep the first diagnostic for inspection
+        # if no clean realization exists, including when bindings are pinned.
+        # Some readers deliberately leave a comparison standard open.
+        # Retrying those cannot supply the missing discourse context.
         unresolved = matched and generation_mode == "strict" and any(
-            ob.need == "refers" and not ob.met and not ob.optional
+            ob.need in {"refers", "object", "dobj"} and not ob.met and not ob.optional
             for unit in reading.units for ob in unit.obligations()
         )
-        if pending_reference and (not matched or unresolved):
+        if pending_diagnostic and (not matched or unresolved):
             continue
         last_sentence = sentence
         last_bindings = requested
@@ -1817,7 +1826,7 @@ def generate_candidate(
         last_context_after = context_after
         if matched and not unresolved:
             break
-        pending_reference = unresolved
+        pending_diagnostic = unresolved
     if last_doc is None or last_reading is None:
         profile = "; ".join(
             f"{count}× {cause}"

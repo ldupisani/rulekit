@@ -87,6 +87,8 @@ rules:
     - ratio
     - be
 - id: arithmetic/named-holders-proportional-pool
+  generation_profiles:
+  - slots: {first: person, second: person, item: small_container_item}
   match:
     sentence:
     - slot: first

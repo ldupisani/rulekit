@@ -247,12 +247,6 @@ def consume(ctx):
             if v is None:
                 return fail("daily portions use incompatible units")
             amounts.append(v)
-        value = evaluate(
-            "daily * days",
-            dict(daily=sum(amounts), days=sum(days)),
-            ctx.log,
-            source="named-month-resource-total",
-        )
         operands = [
             (schedule, [schedule.subtotal] if schedule.subtotal else []),
             *((r, [r.value]) for r in portions),
@@ -277,23 +271,48 @@ def consume(ctx):
         ):
             return fail("every daily portion and calendar condition must be read")
         assumptions = []
+        request = None
+        calendar = f"Calendar year {year}" if year else "Same duration in either calendar"
         if not year:
-            assumptions.append(AnswerAssumption(
-                "non-leap-calendar", "An unstated calendar year is treated as non-leap.",
-                (schedule.provenance.sentence,),
-            ))
+            leap_days = [ctx.reg.attribute_value(m, "leap_year_days") for m in months]
+            if any(v is None for v in leap_days):
+                return fail("the possible calendar durations are unknown")
+            if days != leap_days:
+                from ..assumptions import alternatives
+                request = alternatives(ctx, "Which calendar applies to these months?", [
+                    ("non-leap-calendar", "Non-leap year", f"The schedule spans {sum(days):g} days."),
+                    ("leap-calendar", "Leap year", f"The schedule spans {sum(leap_days):g} days."),
+                ])
+                if not request.selected and (ctx.reg.assumption_reading == "ordinary" or ctx.interpretation):
+                    return Answer("decline", None, request.prompt, clarification=request)
+                leap = request.selected == request.options[1].id
+                if leap:
+                    days = leap_days
+                calendar = "Leap year" if leap else "Non-leap year"
+                assumptions.append(AnswerAssumption(
+                    "leap-calendar" if leap else "non-leap-calendar",
+                    f"The schedule refers to a {calendar.lower()}.", (schedule.provenance.sentence,),
+                    origin="confirmed" if request.selected else "assumed",
+                ))
+                if not request.selected:
+                    calendar = "Assuming a non-leap year"
+        value = evaluate(
+            "daily * days", dict(daily=sum(amounts), days=sum(days)), ctx.log,
+            source="named-month-resource-total",
+        )
         if not schedule.attribute and not named_portions and not resource_is_implied:
             assumptions.append(AnswerAssumption(
                 "queried-portion-material", f"The unlabeled portions are of the {material} named in the question.",
                 tuple(sorted({r.provenance.sentence for r in portions} | {ctx.question.sentence_index})),
             ))
-        return finish_batch_answer(
-            ctx,
-            facts,
-            value,
-            f'{"Calendar year "+str(year) if year else "Assuming a non-leap year"}: {sum(days):g} days, with all stated portions supplied every day',
+        result = finish_batch_answer(
+            ctx, facts, value,
+            f"{calendar} covers {sum(days):g} days with all stated portions supplied every day",
             assumptions=tuple(assumptions),
         )
+        if request and request.selected:
+            result.clarification = request
+        return result
     elif op == "savings":
         groups = [r for r in rows if r.kind == "saving-group"]
         shares = [r for r in rows if r.kind == "saving-share"]

@@ -31,8 +31,12 @@ rules:
     value: 0
     position: '{occasion.span_start}'
 - id: arithmetic/fixed-purchase-line
+  generation_profiles:
+  - slots: {buyer: person, item: small_container_item}
   phase: read
   description: One actual purchased item with an explicit whole-item price.
+  where:
+  - number_compatible: [buyer, buy]
   match:
     sentence:
     - opt:
@@ -41,11 +45,14 @@ rules:
     - slot: buyer
       type: entity
       common_noun_cat: intentional_agent
+      referential: true
     - slot: buy
       cat: purchase
       finite_form: true
     - slot: item
       cat: purchase_item
+      generation_referential: true
+      generation_indefinite: true
       uncounted: true
       number: singular
     - lit: for

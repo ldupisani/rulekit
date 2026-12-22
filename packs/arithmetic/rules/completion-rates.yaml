@@ -131,6 +131,8 @@ rules:
       slot: value
       cat: dimension_noun
 - id: arithmetic/indexed-completion-amount-ordinal
+  generation_profiles:
+  - slots: {who: person, on: temporal_interval_preposition, period: time_unit}
   match:
     sentence:
     - slot: on
@@ -138,6 +140,7 @@ rules:
       at_start: true
     - slot: period
       cat: duration_measure
+      referential: true
       uncounted: true
       number: singular
       qualified: true

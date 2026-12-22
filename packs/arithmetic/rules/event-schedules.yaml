@@ -25,17 +25,31 @@ rules:
   - {fact: batch_evidence, kind: scheduled-participants, entity: '{participants.owner}', container: '{participants}',
     value: participants, measure: '{activity}', verb: '{perform}', marker: '{groups}', position: '{participants.span_start}'}
 - id: arithmetic/distributive-scheduled-event-count
+  generation: contextual
+  generation_context:
+    before:
+    - sentence:
+      - {slot: players, cat: group_participant, counted: true, value_min: 2, value_max: 8}
+      - {slot: play, cat: play_action, generation_forms: [play]}
+      - {slot: sport, cat: timed_activity_object, generation_forms: [basketball, baseball]}
+      - {slot: link, cat: group_affiliation_preposition, generation_forms: [on]}
+      - {slot: teams, cat: competitive_group, qualified: true, qualifier_cat: schedule_separation_descriptor, number: plural}
+      - {lit: ., consume_skipped: true}
+    required_fact_counts: {batch_evidence: 2}
+  generation_profiles:
+  - slots: {period: reporting_period_unit, events: competitive_fixture, have: present_possession_state}
+    quantities: [{slot: events, min: 2, max: 12}]
   description: An explicit each-count refers to the unique preceding participant schedule, optionally within a
     stated calendar period; the consumer validates its plural reference.
   match:
     sentence:
     - {slot: group, cat: discourse_subject_group_pronoun, at_start: true}
     - {slot: each, cat: postpositive_distributive_quantifier}
-    - {slot: have, cat: possession_state, finite_form: true}
+    - {slot: have, cat: plain_have_state, finite_form: true}
     - {slot: events, cat: scheduled_event, counted: true, bare: true}
     - opt:
       - {lit: this, consume_skipped: true}
-      - {slot: period, cat: timeperiod, uncounted: true, bare: true}
+      - {slot: period, cat: timeperiod, number: singular, uncounted: true, bare: true}
     - {lit: ., consume_skipped: true}
   consumes: [have, events]
   satisfies: {group: [refers], each: [collection], have: [subject]}

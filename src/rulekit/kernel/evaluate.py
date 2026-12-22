@@ -71,6 +71,13 @@ class ArithmeticLog:
     purchase_scope: PurchaseScope | None = None
     event_links: dict[int, set[int]] = field(default_factory=dict)
     reference_time: str | None = None
+    # The projection consumes these observations. Never add a zero to the store.
+    opening_events: list = field(default_factory=list)
+    balance_comparisons: list = field(default_factory=list)
+    account_sites: dict[int, tuple] = field(default_factory=dict)
+    # Dated predicates keep their own occurrence identity across filtered stores.
+    event_times: dict[tuple, tuple] = field(default_factory=dict)
+    reading_context: tuple = ()
 
     # mining candidate distributive-holder-enum: (entity, measure) keys of
     # Quantity facts a bridging synth (saturate.py's synth/container-

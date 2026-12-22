@@ -256,8 +256,7 @@ categories:
   package_group_total_quantifier:
     parent: quantifier
     notes: >
-      Quantifiers explicitly selecting every one of two previously
-      coordinated package classes. This never supplies a package count.
+      Select both members of the pair denoted by the quantified noun.
   container_contents_noun:
     parent: noun
     notes: >
@@ -1453,6 +1452,35 @@ categories:
       packs may add awards or prizes without widening every acquired
       object into this role.
   lose: {parent: quantity_event_verb, antonym: acquire, polarity: -1}
+  skill_development_verb: {parent: verb}
+  singular_causation_verb: {parent: verb, surface_only: true}
+  progressive_contents_verb: {parent: verb}
+  removal_particle: {parent: verb_particle}
+  small_change_coin: {parent: noun}
+  competitive_group: {parent: noun}
+  domestic_animal: {parent: noun}
+  animal_housing: {parent: noun}
+  serving_time: {parent: noun}
+  completed_stock_reduction: {parent: verb, surface_only: true}
+  pourable_ingredient: {parent: noun}
+  digital_document: {parent: noun}
+  divisible_stock: {parent: noun}
+  packaged_produce: {parent: noun}
+  competitive_fixture: {parent: noun}
+  soft_material: {parent: noun}
+  formed_strand: {parent: noun}
+  art_production_verb: {parent: verb}
+  visual_artwork: {parent: noun}
+  monetary_account:
+    parent: noun
+    includes: [resource_store, bank_site]
+  balance_change_context:
+    parent: noun
+    includes: [monetary_account, service_task_noun]
+  account_preposition: {parent: preposition}
+  balance_change_predicate:
+    parent: verb
+    notes: Holding states and additions that can describe a change to the same account.
   directional_change_verb:
     parent: verb
     notes: >
@@ -3259,6 +3287,27 @@ members:
   group_total_scope: [area, beach, cupboard, farm, garden, lake, pantry, storeroom, university]
   group_total_scope_preposition: [in, on]
   holder_list_conjunction: [and]
+  skill_development_verb: [practicing, studying]
+  singular_causation_verb: [causes, caused]
+  progressive_contents_verb: [holding]
+  removal_particle: [out]
+  small_change_coin: [penny]
+  competitive_group: [team]
+  domestic_animal: [rabbit, goat, chicken, duck]
+  animal_housing: [cage, house]
+  serving_time: [morning, afternoon, evening]
+  completed_stock_reduction: [discarded, lost, sold, used]
+  pourable_ingredient: [milk, juice, water, sugar, flour, rice]
+  digital_document: [file, song]
+  divisible_stock: [rice, sugar, flour]
+  packaged_produce: [apple, orange, berry]
+  competitive_fixture: [game, match]
+  soft_material: [clay, dough]
+  formed_strand: [yarn, string]
+  art_production_verb: [paint, paints, painted]
+  visual_artwork: [painting, picture]
+  account_preposition: [in, inside, into, to]
+  balance_change_predicate: [put, puts, had, has, have, own, owns, owned, add, adds, added, get, gets, got]
   increase_verb: [increase, increased, increases, rise, rose]
   indefinite_a_exception: [university]
   indefinite_an_exception: [hour]

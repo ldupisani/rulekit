@@ -33,7 +33,8 @@ def _attribution(ctx, spent, sentences):
     description = (f"The full cash decrease after other payments ({amount}) went toward {scope.item}."
                    if any(e.deduction is not None for e in scope.expenses) else
                    f"The entire cash decrease ({amount}) went toward {scope.item} on this outing.")
-    assumption = AnswerAssumption(ATTRIBUTION, description, tuple(sorted(sentences)), scope)
+    assumption = AnswerAssumption(ATTRIBUTION, description, tuple(sorted(sentences)), scope,
+                                  policy="purchase_reading")
     if ctx.reg.purchase_reading == "word-problem" and ctx.interpretation is None:
         return (assumption,), None
     prompt = f"Was the full remaining amount of {amount} spent on {scope.item} during this outing?"

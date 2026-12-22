@@ -234,6 +234,7 @@ class Registry:
 
     bare_plural_reading: str = "ordinary"
     retention_reading: str = "ordinary"
+    assumption_reading: str = "ordinary"
     purchase_reading: str = "ordinary"
 
     @cached_property

@@ -121,6 +121,10 @@ rules:
     remove:
     - subject
 - id: arithmetic/measured-removal-2d-shared-unit
+  generation_profiles:
+  - slots: {material: sheet_material}
+  where:
+  - bound_requires_category: {bound: particle, slot: remove, cat: region_cutting_verb}
   match:
     sentence:
     - {slot: region, cat: rectangular_shape, uncounted: true, number: singular, referential: true}
@@ -135,7 +139,7 @@ rules:
     - {slot: be, cat: singular_copula}
     - {slot: remove, cat: region_removal_verb, past_participle: true}
     - opt:
-      - {lit: out}
+      - {slot: particle, cat: removal_particle}
     - {lit: ., consume_skipped: true}
   emits:
   - {fact: region_evidence, stage: removal, material: '{material.optional}', entity: '', shape: rectangle,

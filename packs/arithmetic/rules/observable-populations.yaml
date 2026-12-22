@@ -43,7 +43,7 @@ rules:
   disambiguates: [observe, amount, position, place]
   emits:
   - {fact: batch_evidence, kind: census-count, entity: '{who}', measure: '{amount}', value: amount, position: '{amount.span_start}',
-    container: '{place.optional}', attribute: '{position.optional}'}
+    verb: '{observe}', container: '{place.optional}', attribute: '{position.optional}'}
 - id: arithmetic/visible-share
   description: An exact share stated to be visible identifies the complementary nonvisible share.
   match:
@@ -76,6 +76,28 @@ rules:
   - {fact: batch_evidence, kind: census-count, entity: '{who}', measure: '{amount}', value: amount,
      position: '{amount.span_start}', sign: 1}
 asks:
+- id: ask/counted-observation-at-boundary
+  match:
+    question:
+    - {lit: how, consume_skipped: true, at_start: true}
+    - {lit: many, consume_skipped: true}
+    - {slot: item, cat: observable_population_member, uncounted: true, bare: true, number: plural}
+    - {slot: aux, cat: do_support_auxiliary}
+    - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
+    - {slot: observe, cat: enumeration_action, bare_form: true}
+    - *position
+    - *landmark
+    - {lit: '?', consume_skipped: true}
+  where:
+  - number_compatible: [who, aux]
+  - *height_position
+  - *region_position
+  - *distance_position
+  satisfies: {observe: [subject, dobj], position: [object]}
+  disambiguates: [item, observe, position, place]
+  resolves: {consumer: single-entity, entity: '{who}', measure: '{item}', verb: '{observe}',
+             position: '{position}', place: '{place}'}
+
 - id: ask/population-relative-to-boundary
   match:
     question:

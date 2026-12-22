@@ -76,13 +76,17 @@ def change(ctx: ConsumerContext):
             f"{entity!r} has a discount/tip predicate — the raw "
             "purchase total is not necessarily the final amount owed",
         )
-    spend = _purchase_total(ctx.store, ctx.reg, entity, ctx.log)
+    spend = _purchase_total(ctx.store, ctx.reg, entity, ctx.log, currency=tender.measure)
     if spend is None:
         return Answer(
             "decline", None,
             f"no resolvable priced-purchase total for {entity!r} — a "
             "change ask needs at least one priced purchase to subtract",
         )
+    from ..settlement import change_link
+    link = change_link(ctx, tender)
+    if isinstance(link, Answer):
+        return link
     change = evaluate(f"{tender.value} - {spend}", {}, ctx.log, source="change")
     if change < 0:
         return Answer(
@@ -93,4 +97,5 @@ def change(ctx: ConsumerContext):
     return Answer(
         "number", change,
         f"{tender.value} (tender) minus {spend} spent on priced purchases",
+        assumptions=link,
     )

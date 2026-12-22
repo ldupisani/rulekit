@@ -64,8 +64,8 @@ templates:
       consumes: [amount, share]
       emits:
       - {fact: proportional_base_evidence, kind: base-increase, entity: '{resource.owner_identity}', resource: '{resource}',
-        value: amount, measure: '{amount}'}
-      - {fact: proportional_base_evidence, kind: invariant-share, entity: '{later_resource.owner_identity}',
+        value: amount, measure: '{amount}', period: '{resource.qualifier}'}
+      - {fact: proportional_base_evidence, kind: later-share, entity: '{later_resource.owner_identity}',
           resource: '{later_resource}', value: share, period: '{later_resource.qualifier}', scope: '{costs.members}'}
 variants:
 - id: arithmetic/prior-habitual-income-share

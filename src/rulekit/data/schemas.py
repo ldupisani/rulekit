@@ -1205,6 +1205,7 @@ class VerbRolesCompatibilityPredicate(StrictModel):
     require_declared_frame: bool = Field(default=False, description="When true, require at least one matching category-owned frame to exist rather than leaving undeclared verbs open.")
     allow_proper_name: list[str] = Field(default_factory=list, description="Mapped slot names permitted to bind a proper name regardless of the role's common-noun category.")
     allow_plural_class: list[str] = Field(default_factory=list, description="Mapped slot names permitted to bind a plural comparison class.")
+    allow_ellipsis: list[str] = Field(default_factory=list, description="Mapped slots permitted to be absent. Any explicit filler must satisfy the same frame.")
     allow_plural_pronoun: list[str] = Field(default_factory=list, description="Mapped slot names permitted to bind a plural group pronoun.")
     allow_unbound_trigger: bool = Field(default=False, description="Skip this check cleanly when an optional verb trigger slot did not bind.")
 
@@ -1238,6 +1239,7 @@ class VerbRolesCompatibilityPredicate(StrictModel):
             ("proper-name", self.allow_proper_name),
             ("plural-class", self.allow_plural_class),
             ("plural-pronoun", self.allow_plural_pronoun),
+            ("ellipsis", self.allow_ellipsis),
         ):
             if len(declared) != len(set(declared)):
                 raise ValueError(
@@ -2702,7 +2704,33 @@ class PurchaseScope(StrictModel, frozen=True):
     allocation_sentence: int | None = None
 
 
-AssumptionScope = RecurrenceScope | PurchaseScope
+class AssumptionSource(StrictModel, frozen=True):
+    """One source occurrence in the local interpretation, with its own coordinates."""
+
+    sentence: int
+    source: str
+    kind: str
+    position: int | None = None
+    participant: str | None = None
+    recipient: str | None = None
+    action: str | None = None
+    details: tuple[str, ...] = ()
+    item: str | None = None
+    measure: str | None = None
+    amount: float | None = None
+    period: str | None = None
+    site: str | None = None
+    conditional: bool = False
+
+
+class InferenceScope(StrictModel, frozen=True):
+    ask: str
+    question: int
+    activity: str
+    sources: tuple[AssumptionSource, ...]
+
+
+AssumptionScope = RecurrenceScope | PurchaseScope | InferenceScope
 
 
 class DevGoldApproval(StrictModel):
@@ -2734,6 +2762,10 @@ class ProjectDoc(StrictModel):
     format: Literal["rulekit/project@1"]
     name: str
     packs: list[str]
+    assumption_reading: Literal["ordinary", "word-problem"] = Field(
+        default="ordinary",
+        description="Confirm defeasible projections or permit their disclosed use for word problems.",
+    )
     purchase_reading: Literal["ordinary", "word-problem"] = Field(
         default="ordinary",
         description="Allow a disclosed attribution of the remaining cash decrease to one measured purchase.",

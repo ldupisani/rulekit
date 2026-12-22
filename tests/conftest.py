@@ -146,9 +146,16 @@ project_module.load_project = _cached_load_project
 firewall_module.load_dataset = _cached_load_dataset
 
 
+def _arithmetic_word_problems(packs):
+    """Synthetic arithmetic fixtures exercise the conventional word-problem reading."""
+    doc = project_module.ProjectDoc(format="rulekit/project@1", name="arithmetic",
+                                    packs=[], assumption_reading="word-problem")
+    return project_module.compile_project_registry(doc, packs)
+
+
 @pytest.fixture(scope="session")
 def registry() -> Registry:
-    return _cached_compile_registry(
+    return _arithmetic_word_problems(
         packs_module.load_packs(
             [REPO / "packs/core-english", REPO / "packs/arithmetic"]
         )
@@ -161,7 +168,7 @@ def full_registry() -> Registry:
     mined = REPO / "packs/difg-mined"
     if not mined.exists():
         pytest.skip("difg-mined not generated")
-    return _cached_compile_registry(
+    return _arithmetic_word_problems(
         packs_module.load_packs(
             [REPO / "packs/core-english", REPO / "packs/arithmetic", mined]
         )

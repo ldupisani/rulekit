@@ -1,7 +1,6 @@
 """`money-left` — How much money is left after purchases.
 
-Moved out of `answer.py` UNCHANGED. The only edits are `query`/`reg`/`store`/
-`question`/`log`/`_match`/`ask` becoming `ctx.` lookups.
+Reconcile purchased lots and settlements before computing a balance.
 
 ⚠ TIME-SCOPED: this consumer lived BELOW the temporal origo, so it has
 always received the time-FILTERED store. It registers `time_scoped=True`
@@ -22,21 +21,8 @@ def money_left(ctx: ConsumerContext):
     from ..measures import _check_req_unit, _resolve_measure
     from ..totals import _entity_total, _purchase_total
 
-    # "how much money does WHO have left" — the entity's general money
-    # total (_entity_total: the SAME state-anchor + signed-event fold
-    # the bare 'how much money does WHO have' ask already uses, so
-    # "spends $14 on oranges" / "receives $50" / "saves $27 in March"
-    # events it already signs by category polarity fold in exactly as
-    # they would for that ask) minus its priced purchases
-    # (_purchase_total, UNCHANGED — the increment-10 invariant travels
-    # with it: any unpriced purchase or a 'splits/shares the cost'
-    # predicate on this entity declines the WHOLE total rather than
-    # risk a silently dropped term). The subtraction is safe from
-    # double-counting: a priced purchase ("buys a toy for $8") never
-    # emits a currency-measured Quantity at all (learn.py emits an
-    # ITEM-measured Quantity plus a separate Price fact), so it is
-    # invisible to _entity_total's currency fold and only ever
-    # appears once, here.
+    # A priced line and a payment can describe the same transaction.
+    # Keep their evidence but count settlement only once.
     entity = ctx.query["entity"]
     from ..account_totals import AccountTotal, has_resource_account, resolve_account
     if has_resource_account(ctx.store):
@@ -61,7 +47,12 @@ def money_left(ctx: ConsumerContext):
             "decline", None,
             f"asked unit {req_unit!r} does not match resolved measure {singular!r}",
         )
-    base = _entity_total(ctx.store, ctx.reg, entity, singular, ctx.log)
+    from ..settlement import funded_purchases, settlement_view, settlement_proof
+    view = settlement_view(ctx)
+    if isinstance(view, Answer):
+        return view
+    store, settled = view
+    base = _entity_total(store, ctx.reg, entity, singular, ctx.log)
     if base is None:
         return Answer(
             "decline", None, f"no resolvable {singular!r} total for {entity!r}"
@@ -82,6 +73,8 @@ def money_left(ctx: ConsumerContext):
                 "total (unpriced item or a cost-split predicate)",
             )
         spend = 0.0
+    if buys_exist and not funded_purchases(ctx, store, singular):
+        return Answer("decline", None, "available funds do not establish the balance at purchase time")
     remaining = evaluate(f"{base} - {spend}", {}, ctx.log, source="money-left")
     if remaining < 0:
         return Answer(
@@ -89,7 +82,6 @@ def money_left(ctx: ConsumerContext):
             f"{entity!r}'s purchases ({spend}) exceed the money total "
             f"({base}) — remaining money is negative",
         )
-    return Answer(
-        "number", remaining,
-        f"{base} (money fold) minus {spend} spent on priced purchases",
-    )
+    reason = f"{base} (money fold) minus {spend} spent on priced purchases"
+    proof = settlement_proof(ctx, remaining, settled, reason) if settled else None
+    return Answer("number", remaining, reason, proof=proof)

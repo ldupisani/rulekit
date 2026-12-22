@@ -19,15 +19,16 @@ def consume(ctx):
         return Answer("decline", None, reason)
     rows = list(ctx.store.by_kind(ProportionalBaseEvidence))
     by_kind = {k: [r for r in rows if r.kind == k]
-               for k in ("prior-share", "base-increase", "invariant-share")}
+               for k in ("prior-share", "base-increase", "later-share")}
     if len(rows) != 3 or any(len(rs) != 1 for rs in by_kind.values()):
-        return decline("a changing base needs two shares of one invariant expense and one additive change")
+        return decline("a changing base needs two shares of one expense bundle and one additive change")
     prior, change, later = (by_kind[k][0] for k in by_kind)
     if (not ctx.query["entity"] or any(r.entity != ctx.query["entity"] for r in rows)
             or prior.owner != prior.entity
             or prior.resource != later.resource or ctx.query["resource"] != prior.resource
             or Counter(prior.scope) != Counter(later.scope) or not prior.scope
             or len(set(prior.scope)) != len(prior.scope) or prior.period != later.period
+            or change.period and change.period != prior.period
             or not prior.provenance.sentence < change.provenance.sentence <= later.provenance.sentence):
         return decline("the fractions and change need the same owner, periodic income and unchanged expense bundle")
     if (any(r.provenance.assumption for r in rows) or ctx.store.collisions or ctx.store.quarantined
@@ -35,7 +36,7 @@ def consume(ctx):
             or not ctx.reg.word_in_category(change.measure, "currency_measure")
             or not all(isfinite(r.value) for r in rows)
             or not 0 < later.value < prior.value <= 1 or change.value <= 0):
-        return decline("the increase must be positive and the invariant expense's fractional share must decrease")
+        return decline("the increase must be positive and the later fractional share must decrease")
     expected = defaultdict(Counter)
     for row in rows:
         expected[row.provenance.sentence][row.value] += 1
@@ -48,7 +49,18 @@ def consume(ctx):
     ctx.log.consumed_proportional_base_keys.update(r.key() for r in rows)
     node = SemanticNode("proportional-base", (("entity", prior.entity), ("resource", prior.resource)))
     detail = f"{prior.value:g} × prior = {later.value:g} × (prior + {change.value:g}); prior = {value:g}"
-    return Answer("number", value, detail, proof=AnswerProof(node, (ProofStep("invariant-expense-equation", node, tuple(rows), detail),)))
+    sources = tuple(sorted({r.provenance.sentence for r in rows}))
+    assumptions = (AnswerAssumption(
+        "unchanged-expense-amount", "The same expenses cost the same amount in both periods.", sources,
+    ),)
+    if change.resource != prior.resource or change.period != prior.period:
+        assumptions += (AnswerAssumption(
+            "income-increase-applies-to-base",
+            f"The increase in {change.resource} is the entire increase in the stated {prior.period} {prior.resource}.",
+            sources,
+        ),)
+    return Answer("number", value, detail, assumptions=assumptions,
+                  proof=AnswerProof(node, (ProofStep("invariant-expense-equation", node, tuple(rows), detail),)))
 
 
 def has_nested_subset(store):

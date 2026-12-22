@@ -98,7 +98,11 @@ def test_component_populations_identified_by_activity(reg, activity, shape, punc
 @pytest.mark.parametrize('activity,bare', [('painted', 'paint')])
 def test_direct_depiction_question_reports_component_scope(reg, activity, bare):
     result = number(reg, population(activity, f'How many legs did she {bare}?'), 30)
-    assert assumption_records(result.answer) == [{
+    records = assumption_records(result.answer)
+    scope = records[0]['scope']
+    assert {s['sentence'] for s in scope['sources']} == {0}
+    assert records == [{
+        'origin': 'assumed', 'scope': scope,
         'id': 'explicitly-depicted-components',
         'description': 'Count the explicitly described parts as included in the depictions of the whole objects.',
         'sentences': [0],

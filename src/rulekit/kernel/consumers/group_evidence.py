@@ -16,6 +16,28 @@ def collection_event(ctx):
     return group_amount(ctx, combined="holders" in ctx.query) or decline("no matching group event")
 
 
+def resolve_holders(ctx):
+    """A sum and its denominator must use the very same selected roster."""
+    from dataclasses import replace
+    from ..assumptions import alternatives
+    if not ctx.question or ctx.query.get("a") or ctx.query.get("holders"):
+        return ctx, None
+    for unit in ctx.question.units:
+        candidates = unit.features.get("referent_group_candidates")
+        if candidates:
+            request = alternatives(ctx, "Which holders does the pronoun include?", [
+                ("personal-group", "People only", ", ".join(candidates[0])),
+                ("whole-group", "All holders", ", ".join(candidates[1])),
+            ])
+            if not request.selected:
+                return Answer("decline", None, request.prompt, clarification=request), None
+            index = next(i for i, option in enumerate(request.options) if option.id == request.selected)
+            return replace(ctx, query={**ctx.query, "holders": list(candidates[index])}), request
+        if unit.features.get("referent_group"):
+            return replace(ctx, query={**ctx.query, "holders": list(unit.features["referent_group"])}), None
+    return ctx, None
+
+
 def group_amount(ctx, *, combined=False, series=False):
     """An exact roster is a total's subject. A member needs independent authority."""
     q = ctx.query

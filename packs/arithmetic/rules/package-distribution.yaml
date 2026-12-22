@@ -291,7 +291,11 @@ rules:
   references:
     owner: who
 - id: arithmetic/explicit-per-recipient-unit-count
+  generation_profiles:
+  - slots: {person: person, units: portable_quantity_container}
   phase: read
+  where:
+  - number_compatible: [person, need]
   match:
     sentence:
     - slot: each
@@ -299,10 +303,11 @@ rules:
       at_start: true
     - slot: person
       cat: allocation_recipient
+      number: singular
       uncounted: true
       bare: true
     - slot: need
-      cat: goal_predicate
+      cat: direct_quantity_goal_predicate
       finite_form: true
     - slot: units
       cat: package_distribution_unit
@@ -464,11 +469,15 @@ templates:
       references: {parameter: references}
   active-provision:
     parameters:
+      samples: []
       resource:
         slot: item
         cat: purchase_item
+        generation_referential: true
+        generation_indefinite: true
         uncounted: true
       decision: []
+      agreements: []
       item: '{item}'
       consumes:
       - be
@@ -483,6 +492,7 @@ templates:
       description: An ongoing provision or an explicitly selected supply identifies the material and recipient
         group.
       phase: read
+      generation_profiles: {parameter: samples}
       match:
         sentence:
         - slot: who
@@ -502,11 +512,13 @@ templates:
             cat: possessive_determiner
         - slot: team
           cat: social_group
+          generation_referential: true
           uncounted: true
         - opt:
           - lit: after
           - slot: event
             cat: scheduled_event
+            generation_referential: true
             uncounted: true
         - parameter: decision
         - {lit: '.', consume_skipped: true}
@@ -524,6 +536,7 @@ templates:
       satisfies:
         parameter: satisfies
       where:
+      - {parameter: agreements}
       - number_compatible:
         - who
         - be
@@ -615,9 +628,13 @@ variants:
 
 - id: arithmetic/active-provision-of-item
   template: active-provision
+  arguments:
+    samples: [{slots: {who: group_participant, item: packaged_produce, owner: group_possessive_determiner}}]
 - id: arithmetic/active-provision-with-supply-choice
   template: active-provision
   arguments:
+    agreements: [number_compatible: [subject, decide]]
+    samples: [{slots: {who: person, item: divisible_stock, owner: group_possessive_determiner}}]
     resource:
       slot: resource
       cat: provision_purpose_noun

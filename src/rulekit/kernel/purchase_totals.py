@@ -86,6 +86,21 @@ def residual_purchase_unit_price(ctx):
                                  source="purchase-residual")
     if residual < 0:
         return decline("known purchases exceed the stated total")
+    from .answer import AnswerAssumption, ClarificationRequest
+    continuation = [e for e in expenses if e.provenance.sentence > total.provenance.sentence]
+    assumptions = ()
+    if continuation:
+        if residual == 0:
+            prompt = "Which purchases did the total cover, and was the additional lot free?"
+            return Answer("decline", None, "the first purchase already accounts for the entire total",
+                          clarification=ClarificationRequest(prompt, ()))
+        if len({e.provenance.sentence for e in continuation}) != 1 or target not in continuation:
+            return decline("the total cannot be assigned across competing later purchases")
+        assumptions = (AnswerAssumption(
+            "purchase-total-includes-continuation",
+            "The stated total covers the original purchase and the additional equal-priced lot together.",
+            tuple(sorted({e.provenance.sentence for e in expenses})),
+        ),)
     unit_price = evaluate("remaining / count", {"remaining": residual, "count": target.lot_quantity},
                           ctx.log, source="purchase-unit-price")
     value = unit_price
@@ -96,9 +111,11 @@ def residual_purchase_unit_price(ctx):
     ctx.log.consumed_purchase_total_keys.add(total.key())
     node = SemanticNode("unit-price", (("entity", total.entity), ("item", item), ("value", value)))
     return Answer("number", value, f"{residual:g} {total.measure} remaining ÷ {target.lot_quantity:g} equal-priced items",
+                  assumptions=assumptions,
                   proof=AnswerProof(node, (
                       ProofStep("transaction-envelope", node, (total, *contexts),
-                                "The fronted total covers the complete single-buyer purchase sequence, including its continuation."
+                                ("Apply the stated total to both purchases under the selected interpretation."
+                                 if continuation else "Use the stated total for this purchase.")
                                 + (" The introductory collection describes these items, not an additional purchase." if contexts else "")),
                       ProofStep("known-purchase-costs", node, tuple(known),
                                 "Each counted purchase uses its own item and per-lot price; pairs are not individual pieces."),

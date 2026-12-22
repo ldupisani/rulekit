@@ -974,6 +974,7 @@
   "arithmetic/return-journey-schedule",
   "arithmetic/return-vehicle-journey-schedule",
   "arithmetic/returned-exchange-subset-valuation",
+  "arithmetic/reused-individual-supply",
   "arithmetic/role-and-service-commitment",
   "arithmetic/sale-with-supplemental-receipt",
   "arithmetic/savings-goal-priced-target",

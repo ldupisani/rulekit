@@ -23,6 +23,7 @@ templates:
         - {slot: into, cat: measurement_container_entry_preposition}
         - {slot: container, cat: measurement_container, referential: true}
     rule:
+      generation_profiles: [{slots: {content: pourable_ingredient, container: portable_liquid_container}}]
       phase: read
       match:
         sentence:

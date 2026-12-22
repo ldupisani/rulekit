@@ -36,7 +36,7 @@ class PurchaseLedger:
         ))
 
 
-def _payment(reading, expense, quantity, reg):
+def explicit_payment_event(reading, expense, quantity, reg):
     """Verify one complete payment and its co-emitted count at the same token."""
     if (expense.basis != "payment" or not expense.complete or expense.value is None
             or expense.qualifier or expense.supplier or expense.channel or expense.account
@@ -86,7 +86,7 @@ def purchase_ledger(ctx, buyer, opening, closing, price):
         elif len(facts) == 2 and any(isinstance(f, Expenditure) for f in facts):
             event = next(f for f in facts if isinstance(f, Expenditure))
             quantity = next((f for f in facts if isinstance(f, Quantity)), None)
-            if not quantity or not (payment := _payment(reading, event, quantity, ctx.reg)):
+            if not quantity or not (payment := explicit_payment_event(reading, event, quantity, ctx.reg)):
                 return None
             payer, verb = payment
             item = event.item

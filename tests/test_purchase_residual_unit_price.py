@@ -136,7 +136,7 @@ def test_background_after_the_transaction_is_not_implicitly_outside_its_scope(pr
         assert not result.answer.committed, result.answer
 
 
-@pytest.mark.parametrize("total,count,expected", [(90, 6, 6), (94, 8, 5), (64.5, 3, 3.5), (54, 6, 0)])
+@pytest.mark.parametrize("total,count,expected", [(90, 6, 6), (94, 8, 5), (64.5, 3, 3.5)])
 def test_residual_common_unit_price(project, total, count, expected):
     result = solve(basket(total=total, count=count) + ASK, project.registry)
     assert result.answer.value == expected, result.answer
@@ -144,6 +144,12 @@ def test_residual_common_unit_price(project, total, count, expected):
     assert {s.rule for s in result.answer.proof.steps} == {
         "transaction-envelope", "known-purchase-costs", "residual-equal-unit-price",
     }
+
+
+def test_exhausted_total_does_not_establish_free_continuation(project):
+    answer = solve(basket(total=54) + ASK, project.registry).answer
+    assert not answer.committed and answer.clarification
+    assert "free" in answer.clarification.prompt
 
 
 def test_pair_prices_preserve_item_scope_and_source_operands(project):

@@ -24,8 +24,11 @@ def average(ctx: ConsumerContext):
     # (mining candidate average-asks): the SAME holder enumeration the
     # 'combined' consumer uses (Σ over every holder of the resolved
     # measure, >=2-holders-or-decline, same state/event-verb fallback),
-    # divided by the holder count. No new fact kind, no new decline
-    # surface beyond what 'combined' already has.
+    # divided by the number of holders in the chosen group.
+    from .group_evidence import resolve_holders
+    ctx, selection = resolve_holders(ctx)
+    if isinstance(ctx, Answer):
+        return ctx
     holders = _combined_holder_totals(ctx.store, ctx.reg, ctx.query, ctx.log)
     if isinstance(holders, Answer):
         return holders
@@ -34,4 +37,4 @@ def average(ctx: ConsumerContext):
     average = evaluate(
         f"({combined}) / {len(entities)}", {}, ctx.log, source="average"
     )
-    return Answer("number", average, f"({combined}) ÷ {len(entities)} over {entities}")
+    return Answer("number", average, f"({combined}) ÷ {len(entities)} over {entities}", clarification=selection)

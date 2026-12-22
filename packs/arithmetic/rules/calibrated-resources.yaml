@@ -358,7 +358,13 @@ rules:
     act:
     - subject
 - id: arithmetic/dated-measured-input
+  generation_profiles:
+  - slots: {who: person, act: past_tense_clause_verb, amount: mass_unit, resource: divisible_stock}
+  - slots: {who: person, act: region_cutting_verb, amount: length_unit, resource: formed_strand}
   phase: read
+  where:
+  - number_compatible: [who, act]
+  - partitive_compatible: {measure: amount, substance: resource}
   match:
     sentence:
     - lit: on

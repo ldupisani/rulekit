@@ -26,7 +26,12 @@ def test_assumptions_are_exposed_without_becoming_premise_facts(project):
     assert result.value == 120
     assert not result.assumptions  # This is not an explicit hypothetical clause.
     records = assumption_records(result.answer)
+    assert records[0]["origin"] == "assumed"
+    scope = records[0]["scope"]
+    assert {s["sentence"] for s in scope["sources"]} == {1, 2}
+    assert scope["question"] == 3
     assert records == [{
+        "origin": "assumed", "scope": scope,
         "id": "one-client-per-service",
         "description": "One distinct client per completed service: 8 clients.",
         "sentences": [1, 2],
@@ -49,7 +54,30 @@ def test_designer_answer_contains_the_same_structured_metadata(project):
                  if r.path == "/api/trace" and "POST" in r.methods)
     trace = route(TraceBody(text=TIPS))
     assert trace["answer"]["value"] == 120
-    assert trace["answer"]["assumptions"] == assumption_records(solve(TIPS, project.registry).answer)
+    records = assumption_records(solve(TIPS, project.registry).answer)
+    assert trace["answer"]["assumptions"] == records
+    assert trace["answer"]["can_review_assumptions"]
+    assert trace["semantic"]["proof"]["assumptions"] == records
+    assert trace["deixis"]["field"]["discourse"]["assumptions"] == records
+    assert not trace["deixis"]["field"]["time"]["selections"]
+    pending = route(TraceBody(text=TIPS, interpretation="review-assumptions"))
+    option = pending["answer"]["clarification"]["options"][0]
+    confirmed = route(TraceBody(text=TIPS, interpretation=option["id"]))
+    assert confirmed["answer"]["value"] == 120
+    assert not confirmed["answer"]["can_review_assumptions"]
+    assert confirmed["answer"]["assumptions"] == [{**record, "origin": "confirmed"} for record in records]
+
+
+def test_cli_replays_a_question_local_confirmation(capsys):
+    import json
+    args = ["--project", "projects/curated", "solve", TIPS, "--json", "--interpretation"]
+    cli_main([*args, "review-assumptions"])
+    pending = json.loads(capsys.readouterr().out)
+    assert pending["answer"] is None
+    option = pending["clarification"]["options"][0]
+    assert cli_main([*args, option["id"]]) == 0
+    response = json.loads(capsys.readouterr().out)
+    assert response["answer"] == 120 and response["default_assumptions"][0]["origin"] == "confirmed"
 
 
 def test_generation_records_assumptions_and_preserves_historical_unknowns():

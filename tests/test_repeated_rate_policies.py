@@ -203,7 +203,7 @@ members:
   rate_basis_noun: [stipend]
 """)
     (tmp_path / "project.yaml").write_text(
-        "format: rulekit/project@1\nname: invented-rate-policy\npacks:\n"
+        "format: rulekit/project@1\nname: invented-rate-policy\nassumption_reading: word-problem\npacks:\n"
         f"  - {root / 'packs/core-english'}\n  - {root / 'packs/arithmetic'}\n"
         "  - ./extension\n"
     )

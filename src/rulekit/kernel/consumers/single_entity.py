@@ -31,6 +31,10 @@ def single_entity(ctx: ConsumerContext):
 
     entity, measure = ctx.query["entity"], ctx.query["measure"]
     from ..model import BatchEvidence, InventoryScope, InventoryWithdrawal
+    if (ctx.reg.word_in_category(ctx.query.get("verb", ""), "enumeration_action")
+            and (ctx.query.get("place") or any(r.kind == "census-count" for r in ctx.store.by_kind(BatchEvidence)))):
+        from .cohort_coverage import observed_count
+        return observed_count(ctx)
     if ctx.query.get("verb") and any(
         row.kind == "located-yield" and row.entity == entity and row.measure == measure
         and row.verb == ctx.query["verb"] for row in ctx.store.by_kind(BatchEvidence)

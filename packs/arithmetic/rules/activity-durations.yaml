@@ -78,6 +78,9 @@ rules:
     container: '{first}'
     attribute: '{second}'
 - id: arithmetic/activity-active-cadence
+  generation_profiles:
+  - slots: {who: person, active: shift_duration_unit, period: calendar_day_unit, verb: preparation_activity_verb}
+  - slots: {who: person, active: calendar_day_unit, period: wage_rate_period_unit, verb: preparation_activity_verb}
   phase: read
   question_assumption: true
   description: An explicit count of active subperiods per enclosing period, not
@@ -102,6 +105,7 @@ rules:
       - every
       consume_skipped: true
     - slot: period
+      number: singular
       cat: duration_measure
       uncounted: true
     - lit: .
@@ -116,6 +120,7 @@ rules:
     per: '{period}'
     verb: '{verb}'
   where:
+  - fits_period: [active, period]
   - number_compatible:
     - who
     - verb

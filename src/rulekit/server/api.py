@@ -737,6 +737,7 @@ def _semantic_json(
         proof = {
             **scope,
             "query": _semantic_node_json(answer_proof.query),
+            **({"assumptions": assumption_records(result.answer)} if result.answer.assumptions else {}),
             "steps": steps,
             "status": (
                 "proved" if result.answer.committed else "undetermined"
@@ -897,6 +898,8 @@ def _field_json(result, registry=None) -> dict[str, Any]:
         "selection": {"counts": evidence["counts"], "failure": evidence["failure"]},
         "discourse": {
             "groups": evidence["groups"],
+            "assumptions": [record for record in assumption_records(result.answer)
+                            if "sources" in record.get("scope", {}) and result.answer.committed],
             "measures": _bands("measure"),
             "entities": _bands("entity"),
         },
@@ -917,7 +920,7 @@ def _field_json(result, registry=None) -> dict[str, Any]:
             "selections": [
                 {**record, "sentence": result.question.sentence_index}
                 for record in assumption_records(result.answer)
-                if "scope" in record and result.question and result.answer.committed
+                if "scope" in record and "sources" not in record["scope"] and result.question and result.answer.committed
             ],
             "events": ordered_events,
             "before": [
@@ -1039,6 +1042,10 @@ def trace_project(project: Project, body: TraceBody) -> dict[str, Any]:
             "committed": result.answer.committed,
             "clarification": _clarification_json(result.answer.clarification),
             "assumptions": assumption_records(result.answer),
+            # Retention is selected against a premise in the sentence view.
+            **({"can_review_assumptions": any(a.origin == "assumed" and a.policy != "retention_reading"
+                                               for a in result.answer.assumptions)}
+               if result.answer.assumptions else {}),
         },
         "veto": (
             {"guard": result.veto.guard, "reason": result.veto.reason}

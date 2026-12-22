@@ -190,11 +190,15 @@ def test_a_percent_change_declines_rather_than_applying_forward(reg):
     assert not r.answer.committed  # was 132.0 = (100 + 10) * 1.2
 
 
-def test_a_percent_change_WITHOUT_the_marker_is_untouched(reg):
-    """The percent-change machinery is only opted out of UNDER inversion; the
-    ordinary reading must be byte-identical."""
-    r = solve(
+def test_forward_percentage_change_requires_a_matching_balance(reg):
+    """A forward placement needs the prior balance of that account."""
+    unspecified = solve(
         "Susie had 100 dollars. Susie puts 20% more dollars into her piggy bank. "
+        "How many dollars does Susie have?", reg, tracing=False,
+    )
+    assert not unspecified.answer.committed
+    r = solve(
+        "Susie had 100 dollars in her piggy bank. Susie puts 20% more dollars into her piggy bank. "
         "How many dollars does Susie have?",
         reg, tracing=False,
     )

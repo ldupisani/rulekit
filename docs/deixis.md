@@ -100,6 +100,21 @@ on **Place**, and the calculation in **Proof & Summary**. The proof distinguishe
 stated, confirmed and assumed attribution. No inferred payment enters the
 fact store. See the [purchase scope tests](../tests/test_measured_purchase_scope.py).
 
+### Conditional arithmetic answers
+
+An [answer assumption](assumptions.md) has the scope of one projection.
+Its sources retain sentence and occurrence coordinates, participant,
+action, quantity, period and site where the reader supplies them.
+Evidence about another actor or period cannot fill a missing coordinate.
+An inferred zero, equal price or complete population never enters the fact store.
+
+Curated and GSM8K use the word-problem reading. Other projects default to
+ordinary confirmation. When a roster or a replacement schedule has competing
+readings, the choice selects the evidence or the number of distinct units
+before the consumer reports a result. The same roster controls totals and
+averages. General evidence appears on the discourse axis. Dedicated purchase
+and recurrence selections keep their own time and place projections.
+
 ### Repeated expenditure
 
 A repeated activity supplies a participant, an item count per period and a
