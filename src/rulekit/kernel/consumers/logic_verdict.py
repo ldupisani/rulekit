@@ -15,6 +15,48 @@ from ..models.logic import predicate_fields, predicate_key, predicate_supports, 
 from . import ConsumerContext, consumer
 
 
+def _role_claim(ctx, atom, pred, requested):
+    """Check the complete role restriction, including the article on its site.
+
+    The role reader keeps the indefinite site marker in the class key.
+    A question span instead carries articles on its units. Compare the two
+    representations only at the boundary declared by the typed role.
+    """
+    from ..patterns import _canonical_phrase, definite_tails
+    from ..temporal import asserted_in_perspective
+
+    span = ctx.match.slots.get("pred")
+    if ("copula" not in ctx.match.slots or not isinstance(span, tuple)
+            or not isinstance(pred, str) or not atom.polarity or atom.provenance.modal
+            or not asserted_in_perspective(
+                atom, ctx.store, ctx.query.get("evidence_temporal_perspective"), ctx.reg)):
+        return False
+    if requested:
+        # A definite site does not make the bearer the unique holder of
+        # the office. Verify each definite description at its own attachment.
+        reading = next((r for r in ctx.premises
+                        if r.sentence_index == atom.provenance.sentence), None)
+        if not reading or not requested.issubset(definite_tails(tuple(reading.units), reading, ctx.reg)):
+            return False
+    if pred == atom.role:
+        return True
+    prefix = f"{atom.role} {atom.site_relation} "
+    if not pred.startswith(prefix) or not atom.pred.startswith(prefix):
+        return False
+    # A leading article on the profession cannot identify the institution.
+    articles = [u for i, u in enumerate(span) if u.sense() == "article"
+                and _canonical_phrase(span[:i]) == prefix.rstrip()]
+    if len(articles) != 1:
+        return False
+    if not atom.indef_obj:
+        # A definite witness also establishes existence at an indefinite site.
+        return atom.pred == pred
+    marker, _, restriction = atom.pred[len(prefix):].partition(" ")
+    return (ctx.reg.unit_in_category(articles[0], "indefinite_article")
+            and ctx.reg.word_in_category(marker, "indefinite_article")
+            and pred == prefix + restriction)
+
+
 @consumer("logic-verdict", time_scoped=True)
 def logic_verdict(ctx: ConsumerContext):
     from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
@@ -63,7 +105,25 @@ def logic_verdict(ctx: ConsumerContext):
         member = member_echo(ctx, entity, pred)
         if member is not None:
             return member
+    from ..membership import asserted_memberships
+    period = ctx.query.get("evidence_temporal_perspective")
+    if "copula" in ctx.match.slots and any(
+        f.entity == entity and f.role and (pred == f.role or _role_claim(ctx, f, pred, requested))
+        and any(not row.polarity for row in asserted_memberships(ctx.store, ctx.reg, entity, f.role, period))
+        for f in ctx.store.by_kind(Atom)
+    ):
+        return Answer("decline", None, "conflicting role claims at the requested time")
+    refused_role = False
     for f in ctx.store.by_kind(Atom):
+        if f.entity == entity and f.role and f.site and f.site_relation:
+            if _role_claim(ctx, f, pred, requested):
+                value = "yes" if pol else "no"
+                claim = SemanticNode("Atom", (("entity", entity), ("pred", pred), ("polarity", pol)))
+                conclusion = SemanticNode("Verdict", (("value", value),))
+                return Answer("verdict", value, "the stated role supports the claim at this time",
+                              AnswerProof(claim, (ProofStep("situated-role", conclusion, (f,)),)))
+            refused_role |= f.pred == pred
+            continue
         if q_defcom and f.indef_obj and not (requested and requested.issubset(f.definite_tails or ())):
             continue
         if f.entity == entity and predicate_supports(f.pred, pred, f.polarity):
@@ -103,7 +163,7 @@ def logic_verdict(ctx: ConsumerContext):
     # atoms and answer through the back door (caught by
     # test_article_compatibility, not by any corpus). No reductio for a
     # definite-description question.
-    if q_defcom:
+    if q_defcom or refused_role:
         return Answer("verdict", "undetermined", "no logic fact decides it")
     # Stage 9i: reductio ad absurdum, tried only when no stored fact
     # decides the atom. Assume the queried atom each way in a THROWAWAY

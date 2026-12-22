@@ -6132,6 +6132,10 @@ rules:
       deficit consumer against the entity's current holding. A final
       infinitive can explain the resource goal ("needs 3 apples to make
       2 pies"). Its count describes the intended outcome only.
+    # Sample everyday supplies while retaining other explicitly stated targets.
+    generation_profiles: &direct_goal_samples
+      - slots: {item: publication_product}
+      - slots: {item: small_container_item}
     # Standalone generation has no evidence linking a resource to a product.
     generation_where: [{unbound: [action]}]
     generation_where_examples: ["Nora needs 3 apples to make 2 pies."]
@@ -6152,6 +6156,7 @@ rules:
     consumes: [item, marker, action, output]
     emits:
       - fact: goal
+        temporal_perspective: "{need.surface}"
         attribution: {predicate: need, actor: who, subject: item}
         entity: "{who}"
         measure: "{item}"
@@ -6160,6 +6165,7 @@ rules:
 
   - id: arithmetic/goal-need-comparative-quantity
     phase: read
+    generation_profiles: *direct_goal_samples
     description: >
       "Fia needs 20 fewer pencils than Cato" / "Fia requires 20 fewer pencils
       than Cato" — a comparative goal target. This is not an ordinary
@@ -6190,6 +6196,7 @@ rules:
     consumes: [n]
     emits:
       - fact: relation
+        temporal_perspective: "{need.surface}"
         subject: "{who}"
         standard: "{std}"
         measure: "{item}"
@@ -8086,6 +8093,7 @@ asks:
         - {slot: b, type: name}
     resolves:
       consumer: difference
+      evidence_temporal_perspective: "{aux.surface}"
       direction: "{dir}"
       qualifier: "{item.qualifier}"
       a: "{a}"
@@ -10233,6 +10241,7 @@ asks:
       - slot_not_category: {slot: item, cat: many_incompatible_noun}
     resolves:
       consumer: deficit
+      evidence_temporal_perspective: "{aux.surface}"
       entity: "{who}"
       measure: "{item}"
 

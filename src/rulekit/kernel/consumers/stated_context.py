@@ -8,6 +8,7 @@ from ..dimensions import conversion_factor
 from ..model import (BatchEvidence, JourneyLeg, JourneySchedule, Predication,
                      Quantity, TextValue, VerbalRelation)
 from ..source_coverage import uncovered_document_units
+from ..temporal import supported_by_auxiliary
 from ..totals import _sign
 
 
@@ -23,7 +24,8 @@ def context(ctx):
     if q["role"] == "encounter":
         matches = [(r.dobj, (r,)) for r in ctx.store.by_kind(Predication)
                    if r.polarity and r.subject_ref == ref and r.verb == q["verb"]
-                   and (a := r.provenance.attribution) and a.event_kind == "encounter"]
+                   and (a := r.provenance.attribution) and a.event_kind == "encounter"
+                   and supported_by_auxiliary(r, q.get("evidence_temporal_perspective"), ctx.reg)]
     elif q["role"] == "location":
         matches = [(r.obj, (r,)) for r in ctx.store.by_kind(VerbalRelation)
                    if r.polarity and not r.indef_obj and (r.entity, r.verb) == (q["entity"], q["verb"])
@@ -133,14 +135,11 @@ def members(ctx):
 def _stated_cash(ctx, row):
     """Recall one stated amount without inferring a holding or a purchase."""
     from ..composition_evidence import closed_evidence
-    from ..temporal import PAST, PRESENT, logic_perspective
 
     q = ctx.query
     form = row.provenance.temporal_perspective
     aux = ctx.match.slots.get("aux")
-    tense = logic_perspective(form, ctx.reg)
-    support = {PAST: "past_factual_auxiliary", PRESENT: "present_do_support"}.get(tense)
-    if (not support or not aux or not ctx.reg.unit_in_category(aux, support)
+    if (not aux or not supported_by_auxiliary(row, aux.surface, ctx.reg)
             or ctx.reg.verb_lemmas.get(form, form) != q.get("verb")
             or not row.entity_ref or not row.entity_ref.resolved or row.entity_ref != ctx.query_reference()
             or q.get("other_entity") or len(ctx.premises) != 1

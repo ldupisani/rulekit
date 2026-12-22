@@ -20,6 +20,7 @@ def deficit(ctx: ConsumerContext):
     from ..evaluate import evaluate
     from ..model import Contribution, Goal, Quantity
     from ..measures import _resolve_measure
+    from ..temporal import PRESENT, logic_perspective
     from ..totals import _entity_total
 
     # "how many more X does WHO need" — goal minus the entity's single
@@ -40,6 +41,11 @@ def deficit(ctx: ConsumerContext):
         g for g in ctx.store.by_kind(Goal)
         if g.entity == entity
         and g.measure == singular
+        and (not g.provenance.temporal_perspective or (
+            logic_perspective(g.provenance.temporal_perspective, ctx.reg) == PRESENT
+            and not ctx.reg.word_in_category(
+                ctx.query.get("evidence_temporal_perspective", ""), "past_factual_auxiliary")
+        ))
         and (target is None or g.target == target)
     ]
     if len(goals) != 1:

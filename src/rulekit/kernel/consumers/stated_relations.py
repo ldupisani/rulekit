@@ -5,6 +5,7 @@ from ..model import (
     AllocationRatio, BatchEvidence, FractionQuantity, MixtureEvidence, Quantity,
     Rate, Relation,
 )
+from ..temporal import supported_by_auxiliary
 from ..totals import _sign
 from ..source_coverage import uncovered_units
 
@@ -37,11 +38,15 @@ def direct_difference(ctx):
     """A pure delta can stand on its own. Keep the two-total calculation
     when there are holdings or changes to reconcile.
     """
-    if not ctx.query.get("direction") or ctx.store.by_kind(Quantity):
+    goal = ctx.reg.word_in_category(ctx.query.get("verb", ""), "direct_quantity_goal_predicate")
+    if not ctx.query.get("direction") or (not goal and ctx.store.by_kind(Quantity)):
         return None
     rows = [r for r in ctx.store.by_kind(Relation)
             if _simple_relation(ctx, r) and r.factor == 1]
-    if not rows:
+    if goal:
+        rows = [r for r in rows if supported_by_auxiliary(
+            r, ctx.query.get("evidence_temporal_perspective"), ctx.reg)]
+    elif not rows:
         return None
     row = select(ctx, rows, "offset")
     sign = _sign(ctx.query["direction"], ctx.reg, strict=True)

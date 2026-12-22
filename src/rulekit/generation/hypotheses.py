@@ -52,17 +52,10 @@ def _attached_fact(
     if attachment.index >= len(candidate.facts):
         return None
     fact = candidate.facts[attachment.index]
-    current = {
-        key: fact[key]
-        for key in ("type", "fields", "source", "sentence")
-    }
-    # Source navigation and the declarative derivation are explanatory
-    # metadata. Fact identity remains the exact resolved type/fields/source/
-    # sentence tuple, so adding either explanation cannot orphan an otherwise
-    # immutable attachment.
-    snapshot = defect.fact.model_dump(
-        exclude={"source_ref", "derivation"}
-    )
+    # Select identity fields from the attachment schema itself. Navigation
+    # and derivation explain the fact, while scope must match the snapshot.
+    snapshot = defect.fact.model_dump(exclude={"source_ref", "derivation"})
+    current = {key: fact.get(key) for key in snapshot}
     return fact if current == snapshot else None
 
 

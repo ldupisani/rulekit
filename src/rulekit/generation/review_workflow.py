@@ -30,6 +30,8 @@ from .reviews import (
     _read_reviewed_ask,
     _reviewed_facts_match,
     append_review,
+    ask_changes,
+    premise_changes,
     read_review_history,
 )
 from .sample import (
@@ -128,6 +130,7 @@ def retest_saved_review(project: Project, review_id: str) -> dict:
         hypotheses=[],
     )
     blockers = []
+    changes = []
     if review.get("ask_scenario"):
         scenario = dict(review["ask_scenario"])
         result, matched = _read_reviewed_ask(project, review)
@@ -138,6 +141,7 @@ def retest_saved_review(project: Project, review_id: str) -> dict:
             blockers.append(
                 "The saved target ask no longer wins; inspect the reading before validating it."
             )
+        changes = ask_changes(query, result.answer, scenario)
         scenario.update(
             query=query,
             consumer=query.get("consumer"),
@@ -196,6 +200,8 @@ def retest_saved_review(project: Project, review_id: str) -> dict:
                 ),
             )
             current = candidate.to_json()
+            if review.get("premise_evidence"):
+                changes = premise_changes(current, review["premise_evidence"])
             draft["premise_evidence"] = {
                 key: current[key]
                 for key in (
@@ -234,6 +240,7 @@ def retest_saved_review(project: Project, review_id: str) -> dict:
         "draft": draft,
         "current": current,
         "validation_blockers": blockers,
+        "changes": changes,
     }
     payload["retest_token"] = hashlib.sha256(
         json.dumps(payload, sort_keys=True).encode()

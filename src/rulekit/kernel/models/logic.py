@@ -77,7 +77,11 @@ class Predication(Fact):
 
     def key(self) -> tuple:
         key = ("predication", self.subject, self.verb, self.dobj)
-        return key + ((self.subject_ref.key(),) if self.subject_ref.described else ())
+        if self.subject_ref.described:
+            key += (self.subject_ref.key(),)
+        # Only explicitly attributed occurrences have a dated event identity.
+        period = self.provenance.temporal_perspective
+        return key + ((period,) if self.provenance.attribution and period else ())
 
     def value_part(self) -> Any:
         return self.polarity
@@ -90,7 +94,9 @@ class Membership(Fact):
     polarity: bool = True
 
     def key(self) -> tuple:
-        return ("membership", self.member, self.collection)
+        key = ("membership", self.member, self.collection)
+        period = self.provenance.temporal_perspective
+        return key + ((period,) if period else ())
 
     def value_part(self) -> Any:
         return self.polarity

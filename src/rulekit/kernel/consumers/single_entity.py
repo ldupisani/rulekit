@@ -609,8 +609,9 @@ def single_entity(ctx: ConsumerContext):
                     f"{c_fact.measure!r} contents (group total {g:g})",
                 )
     answer = Answer("number", total, f"fold over {entity!r}/{singular!r}")
+    from ..membership import CLASS_OPENINGS
     if any(q.entity == entity and q.measure == singular
-           and q.provenance.source == "synth/quantified-quantity-instantiation"
+           and q.provenance.source in CLASS_OPENINGS
            for q in ctx.store.by_kind(Quantity)):
         from ..answer import AnswerProof
         from .class_measures import holding_evidence, Incomplete, step

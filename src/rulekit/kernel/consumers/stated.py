@@ -10,6 +10,7 @@ from ..model import (BatchEvidence, Goal, MeasuredComponent, MeasuredContentChan
                      Quantity, RegionEvidence, ResourceAllocation, ResourceBalance)
 from ..reference_identity import constrains, reference_from_unit, resolve_reference
 from ..source_coverage import uncovered_units
+from ..temporal import supported_by_auxiliary
 
 
 def decline(reason):
@@ -153,6 +154,8 @@ def goal(ctx):
     row = select(ctx, (
         g for g in ctx.store.by_kind(Goal)
         if (g.entity, g.measure, g.verb) == (q["entity"], q["measure"], q["verb"])
+        and (not g.provenance.temporal_perspective or supported_by_auxiliary(
+            g, q.get("evidence_temporal_perspective"), ctx.reg))
         and (a := g.provenance.attribution) and a.predicate == q.get("action", q["verb"])
         and a.actor == ctx.query_reference() and a.subject == ctx.query_reference("measure")
     ), "goal")

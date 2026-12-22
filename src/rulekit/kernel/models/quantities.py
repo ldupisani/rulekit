@@ -260,7 +260,9 @@ class Relation(Fact):
         ) + ((self.offset_unit,) if self.offset_unit else ()) + (
             (self.standard_span,) if self.standard_span else ()
         ) + ((self.provenance.scope.key(), self.provenance.standard_scope.key())
-             if self.provenance.scope else ())
+             if self.provenance.scope else ()) + (
+            (self.provenance.temporal_perspective,) if self.provenance.temporal_perspective else ()
+        )
 
     def value_part(self) -> Any:
         return (self.factor, self.offset)
@@ -779,7 +781,9 @@ class Goal(Fact):
     target: str | None = None
 
     def key(self) -> tuple:
-        return ("goal", self.entity, self.measure, self.target)
+        key = ("goal", self.entity, self.measure, self.target)
+        period = self.provenance.temporal_perspective
+        return key + ((period,) if period else ())
 
     def value_part(self) -> Any:
         return self.value

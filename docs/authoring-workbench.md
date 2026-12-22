@@ -155,6 +155,15 @@ The **Needs attention** view explains recorded deficiencies, collisions,
 defects, judgments, and current replay regressions separately from the human
 verdict. A `VALID` verdict can therefore still have an outstanding issue.
 
+**Changes since review** separates changes to the matched rules, bindings,
+admitted facts and reader diagnostics. A rule can match while a more
+specific reading supplies all the surviving facts. The retest reports
+that distinction and still requires review. New fact snapshots record
+temporal perspective, modality and assumption status. Older snapshots
+can check only the fields they captured. Ask retests compare the saved
+query, answer or decline, and any recorded assumptions independently.
+Premise replay alone makes no claim about how a question will be answered.
+
 Use **Retest saved example** to replay its exact text and context. Compare the
 recorded and current evidence, then choose fresh verdict, interpretation, and
 result judgments before **Record updated evidence**. This appends a linked

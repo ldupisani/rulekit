@@ -273,12 +273,20 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         "arithmetic/office-role-at-indefinite-location": ["logic/ground-copular-was"],
         "arithmetic/office-role-at-indefinite-location-in-area": ["logic/ground-copular-was"],
     }
-    pending = {
+    revalidated = {
         "rev-3e2112d812f8413d",
         "rev-b2649715e9ac416b", "rev-c5a06208a36340ce", "rev-be87a73c21844531",
         "rev-767541c3fcae4eab", "rev-d45d24383fda4175", "rev-81e291e490b54807", "rev-28ed9d30ccca4bdc",
     }
-    changed_evidence.update(pending)
+    changed_evidence.update(revalidated)
+    for source in revalidated:
+        original, = [r for r in history.values() if r.get("resolves") == source]
+        assert original["review_status"] == "resolved"
+        fresh, = [r for r in history.values() if r.get("updates_review_id") == source]
+        assert fresh["sentence"] == original["sentence"]
+        assert fresh["verdict"] == "valid"
+        assert all("scope" in row for row in fresh["premise_evidence"]["facts"])
+        assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
     checked_evidence = set()
     for history_id, review in history.items():
         review_id = review.get("resolves") or history_id
@@ -354,7 +362,7 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
                     role=bindings["role"], site=bindings["place"],
                     area=bindings.get("area", ""), site_relation=bindings["prep"],
                 )
-        if review_id in pending | situated_roles:
+        if review_id in revalidated | situated_roles:
             extra = additional_readers[review["target_rule"]]
             assert candidate["actual_rule_ids"] == [*expected["actual_rule_ids"], *extra]
             expected["actual_rule_ids"].extend(extra)
@@ -474,11 +482,12 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
     assert premise_regressions == []
     changed = {group["canonical_review_id"] for group in premise_evidence["groups"]
                if group["replay_status"] == "regressed"}
-    assert changed <= pending & checked_evidence
-    assert premise_evidence["summary"]["regressed_group_count"] == len(changed)
+    assert not changed
+    assert premise_evidence["summary"]["regressed_group_count"] == 0
     # Contribution comparisons no longer scale holdings. The earlier
     # overlapping exhibit total also needs clarification.
-    assert premise_evidence["summary"]["retired_group_count"] == 7
+    # Three earlier signatures lacked the newly admitted logic fact types.
+    assert premise_evidence["summary"]["retired_group_count"] == 10
     assert evidence["summary"]["retired_group_count"] == 2
     assert "arithmetic/comparison-repeated-predicate-multiple-auxiliary" not in premise_evidence["targets"]
 
@@ -1235,3 +1244,22 @@ def test_confirmed_readings_replay_independently(tmp_path, suffix, restrictions)
             with pytest.raises(ValueError, match="confirmed answer"):
                 AskScenarioReviewEvidence.model_validate(changed["ask_scenario"])
     assert ask_review_evidence(project)["summary"]["validated_group_count"] == 4 * len(choices)
+
+
+def test_review_reports_match_and_fact_changes_independently(curated, tmp_path):
+    project, candidate, record = _validated_premise_project(curated, tmp_path)
+    original = deepcopy(record)
+    evidence = original["premise_evidence"]
+    evidence["actual_rule_ids"] = []
+    replay = review_replay(project, original)
+    assert replay["status"] == "regressed"
+    assert "Additional matches" in replay["detail"] and "Recorded facts preserved" in replay["detail"]
+    prior = evidence["facts"][0]
+    prior["scope"]["perspective"] = "future"
+    changed = review_replay(project, original)
+    assert "New evidence" in changed["detail"] and "Missing evidence" in changed["detail"]
+    assert "Additional matches" in changed["detail"] and "preserved" not in changed["detail"]
+    assert not _reviewed_facts_match(candidate["facts"], evidence["facts"])
+    del prior["scope"]
+    assert _reviewed_facts_match(candidate["facts"], evidence["facts"])
+    assert not _reviewed_facts_match(candidate["facts"], evidence["facts"] * 2)

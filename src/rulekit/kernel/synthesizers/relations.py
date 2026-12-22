@@ -11,6 +11,7 @@ from ..comparison_scope import compatible_evidence, derived_fields
 from ..evaluate import ArithmeticLog, EvaluationError, evaluate
 from ..facts import FactStore
 from ..measures import _resolve_measure, _resolve_measure_against
+from ..temporal import PRESENT, logic_perspective
 from ..model import (
     Alias,
     AnchorQuantity,
@@ -102,10 +103,14 @@ def _goal_relation_synth(
             or not reg.word_in_category(relation.verb, "goal_predicate")
         ):
             continue
+        period = logic_perspective(relation.provenance.temporal_perspective, reg)
+        if relation.provenance.modal or (relation.provenance.temporal_perspective and not period):
+            continue
         goals = [
             goal
             for goal in store.by_kind(Goal)
-            if goal.entity == relation.standard
+            if goal.entity == relation.standard and not goal.provenance.modal
+            and (not period or logic_perspective(goal.provenance.temporal_perspective, reg) == period)
             and _resolve_measure_against(
                 relation.measure,
                 {goal.measure},
@@ -129,6 +134,8 @@ def _goal_relation_synth(
             provenance=Provenance(
                 source="synth/goal-relation",
                 sentence=relation.provenance.sentence,
+                temporal_perspective=period,
+                assumption=relation.provenance.assumption or standard.provenance.assumption,
             ),
             entity=relation.subject,
             measure=standard.measure,
@@ -154,6 +161,8 @@ def _goal_progress_synth(
             goal
             for goal in store.by_kind(Goal)
             if goal.entity == relation.subject
+            and (not goal.provenance.temporal_perspective
+                 or logic_perspective(goal.provenance.temporal_perspective, reg) == PRESENT)
             and _resolve_measure_against(
                 relation.measure,
                 {goal.measure},

@@ -1055,6 +1055,11 @@ def _fact_json(
         },
         "source": fact.provenance.source,
         "sentence": fact.provenance.sentence,
+        "scope": {
+            "perspective": fact.provenance.temporal_perspective,
+            "modal": fact.provenance.modal,
+            "assumption": fact.provenance.assumption,
+        },
     }
     attribution = fact.provenance.attribution
     payload.update(fact.comparison_evidence())

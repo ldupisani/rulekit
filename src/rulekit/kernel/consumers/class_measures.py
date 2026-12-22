@@ -14,9 +14,10 @@ from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
 from ..composition_evidence import finish_batch_answer
 from ..dimensions import bind_count_to_dimension, canonical_units
 from ..evaluate import evaluate, EvaluationError
-from ..model import Atom, BatchEvidence, Quantified, QuantifiedQuantity, Quantity, VerbalRelation
+from ..membership import CLASS_OPENINGS, class_claims, current_memberships, current_source, role_evidence
+from ..model import BatchEvidence, Quantified, QuantifiedQuantity, Quantity, VerbalRelation
 from ..properties import Measurement, evaluate_property, PropertyError
-from ..temporal import PRESENT, TIMELESS, logic_perspective
+from ..temporal import PAST, PRESENT, logic_perspective
 from ..totals import _entity_total
 
 
@@ -42,12 +43,10 @@ def step(kind, evidence, **fields):
 def membership(store, reg, entity, cls, visited=()):
     """Trace an admitted present class assertion back to its actual sources."""
     require(cls not in visited, "circular membership")
-    fact = unique((f for f in store.by_kind(Atom)
-                   if f.entity == entity and f.pred == cls and f.polarity
-                   and f.provenance.temporal_perspective in (None, PRESENT, TIMELESS)
-                   and not f.provenance.modal), "current membership")
+    fact = current_memberships(store, reg).get((entity, cls))
+    require(fact is not None, "no current membership")
     if fact.provenance.sentence >= 0:
-        return [fact]
+        return role_evidence(store, reg, fact, entity, cls)
     if fact.provenance.source == "synth/subject-role-derivation":
         source = unique((v for v in store.by_kind(VerbalRelation)
                          if v.entity == entity and v.polarity and v.prep and not v.provenance.modal
@@ -57,8 +56,7 @@ def membership(store, reg, entity, cls, visited=()):
         return [source, fact]
     paths = []
     for law in store.by_kind(Quantified):
-        if (law.pred != cls or not law.polarity or law.provenance.modal
-                or law.provenance.temporal_perspective not in (None, PRESENT, TIMELESS)):
+        if (law.pred != cls or not law.polarity or not current_source(law, reg)):
             continue
         try:
             prior = membership(store, reg, entity, law.cls, (*visited, cls))
@@ -72,10 +70,10 @@ def holding_evidence(store, reg, entity, item):
     rows = [q for q in store.by_kind(Quantity) if q.entity == entity and q.measure == item]
     evidence = []
     for q in rows:
-        if q.provenance.source == "synth/quantified-quantity-instantiation":
+        if q.provenance.source in CLASS_OPENINGS:
             paths = []
             for base in store.by_kind(QuantifiedQuantity):
-                if (base.measure, base.verb, base.value) != (item, q.verb, q.value):
+                if not current_source(base, reg) or (base.measure, base.verb, base.value) != (item, q.verb, q.value):
                     continue
                 try:
                     path = membership(store, reg, entity, base.cls)
@@ -143,7 +141,17 @@ def holding_verdict(ctx):
     entity, item = q["entity"], q["measure"]
     try:
         value, opening = current(ctx, entity, item, allow_default=True)
-        complete(ctx, [opening])
+        steps = [opening]
+        # A historical assertion about this same class cannot change a
+        # current count. Cite the exclusion separately from the witnesses.
+        claims = list(class_claims(ctx.store))
+        selected = {key for key, f in claims if f in opening.evidence}
+        past = [f for key, f in claims if key in selected and not (
+            f.provenance.modal or f.provenance.assumption
+        ) and logic_perspective(f.provenance.temporal_perspective, ctx.reg) == PAST]
+        if past:
+            steps.append(step("exclude-historical-membership", past, entity=entity))
+        complete(ctx, steps)
         target = ctx.query_number("threshold")
         require(isfinite(target) and target >= 0 and float(target).is_integer(),
                 "the threshold must be a whole count")
@@ -155,7 +163,7 @@ def holding_verdict(ctx):
         node = SemanticNode("holding-verdict", (("entity", entity), ("unit", item),
                             ("value", value), ("comparison", comparison), ("threshold", target)))
         return Answer("verdict", verdict, f"holding of {entity} ({item}) = {value:g}",
-                      AnswerProof(node, (opening, ProofStep("comparison", node))))
+                      AnswerProof(node, (*steps, ProofStep("comparison", node))))
     except Incomplete as exc:
         return Answer("verdict", "undetermined", str(exc))
 
@@ -206,8 +214,7 @@ def geometry(ctx, pair, steps):
     require(" ".join([*attributes, q.measure]) == pair.entity and not item.features.get("owner"),
             "the legs belong to another class")
     law = unique((f for f in ctx.store.by_kind(Quantified) if f.cls == pair.entity and f.polarity
-                  and not f.provenance.modal
-                  and f.provenance.temporal_perspective in (None, PRESENT, TIMELESS)),
+                  and current_source(f, ctx.reg)),
                  "shape law for that exact class")
     prop = ctx.query["property"]
     require(isinstance(law.pred, str), "a shape name is required")

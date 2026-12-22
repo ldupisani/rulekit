@@ -2020,6 +2020,11 @@ def test_fact_defect_keeps_the_exact_snapshot_and_forms_a_rule_hypothesis(
         "index": 0,
     }
     assert durable["defects"][0]["fact"] == fact.model_dump()
+    assert fact.scope is not None
+    changed = fact.model_copy(update={"scope": {**fact.scope, "assumption": True}})
+    assert not derive_hypotheses(
+        candidate, verdict="invalid", defects=[defect.model_copy(update={"fact": changed})]
+    )
 
 
 def test_fact_defects_require_an_exact_fact_attachment() -> None:

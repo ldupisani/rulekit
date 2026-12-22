@@ -667,6 +667,8 @@ rules:
       cat: mixture_additivity
     - lit: .
       consume_skipped: true
+  where:
+  - number_compatible: [volumes, copula]
   emits:
   - fact: mixture_evidence
     kind: additive

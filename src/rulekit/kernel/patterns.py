@@ -3271,7 +3271,7 @@ def _build_fact(
         perspective = _resolve_field(
             temporal_perspective, slots, reg, False, log, rule_id
         )
-        if cls in (Atom, Disjunction, Alias, VerbalRelation, Existential, Generic) and perspective != TIMELESS:
+        if cls in (Atom, Disjunction, Alias, VerbalRelation, Existential, Generic, Goal) and perspective != TIMELESS:
             # Named event readers require singular finite agreement. A
             # plural existential cannot inherit that disambiguation.
             perspective = logic_perspective(perspective, reg, singular=cls in (Atom, VerbalRelation))

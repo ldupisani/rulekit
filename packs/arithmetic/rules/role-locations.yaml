@@ -18,8 +18,10 @@ templates:
         consume_skipped: true
       role_category: situated_role
       constraints: []
+      samples: []
     rule:
       phase: read
+      generation_profiles: {parameter: samples}
       description: A stated personal role at a place, optionally geographically
         restricted.
       match:
@@ -65,6 +67,7 @@ variants:
   arguments:
     determiner: [{lit: the, consume_skipped: true}]
     area: '{area}'
+    samples: &region_samples [{slots: {area: settlement_or_region}}]
     location:
     - {lit: in}
     - {slot: area, cat: geographic_area, uncounted: true, bare: true, referential: true,
@@ -75,6 +78,7 @@ variants:
   template: personal-role-at-location
   arguments:
     determiner: [{lit: [a, an], consume_skipped: true}]
+    samples: *region_samples
     area: '{area}'
     location:
     - {lit: in}
@@ -90,6 +94,7 @@ variants:
     predicate: '{role.qualified} {prep} {place.qualified}'
     role_article: []
     role_category: office_role
+    samples: &office_samples [{slots: {place: educational_institution}}]
 - id: arithmetic/office-role-at-indefinite-location
   template: personal-role-at-location
   arguments:
@@ -100,6 +105,7 @@ variants:
     indefinite: true
     role_article: []
     role_category: office_role
+    samples: *office_samples
 - id: arithmetic/office-role-at-definite-location-in-area
   template: personal-role-at-location
   arguments:
@@ -113,6 +119,7 @@ variants:
     predicate: '{role.qualified} {prep} {place.qualified} in {area.qualified}'
     role_article: []
     role_category: office_role
+    samples: *office_samples
 - id: arithmetic/office-role-at-indefinite-location-in-area
   template: personal-role-at-location
   arguments:
@@ -127,3 +134,4 @@ variants:
     indefinite: true
     role_article: []
     role_category: office_role
+    samples: *office_samples

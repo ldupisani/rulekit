@@ -58,6 +58,12 @@ def registries():
 
 # (registry, question, expected consumer, kind, value, reason prefix)
 GOLDEN = [
+    ("curated", "Mary was president at a studio in Chicago. Mary was not president. "
+     "Is it true that Mary was president?",
+     "logic-verdict", "decline", None, "conflicting role claims at the requested time"),
+    ("curated", "Mary was president at a studio in Chicago. Mary was not president. "
+     "Was Mary president?",
+     "membership-verdict", "decline", None, "conflicting membership claims"),
     ("curated", "All teachers are readers. All artists are readers. Mira is a teacher. "
      "Mira is an artist. All readers have 4 books. How many books does Mira have?",
      "single-entity", "decline", None, "no unique membership path to the opening amount"),
@@ -666,7 +672,7 @@ def test_the_guards_are_the_bulk_of_the_coverage():
 
 # --- the coverage of this file, measured and enforced ----------------------
 
-_GUARD_FLOOR = 160  # guards WITH a probe: raise as probes are added, never lower
+_GUARD_FLOOR = 162  # guards WITH a probe: raise as probes are added, never lower
 _GAP_CEILING = 0    # guards WITHOUT one: lower as probes are added, never raise
 
 # The denominator is 91, and it was 92 until the boundary bug above was fixed:

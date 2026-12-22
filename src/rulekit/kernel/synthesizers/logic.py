@@ -9,6 +9,7 @@ from ...data.registry import Registry
 from .. import deixis
 from ..evaluate import ArithmeticLog, EvaluationError, evaluate
 from ..facts import FactStore
+from ..membership import current_memberships, current_source
 from ..measures import _resolve_measure, _resolve_measure_against
 from ..model import (
     Alias,
@@ -210,7 +211,7 @@ def _subject_role_derivation_synth(
 
     out: list[Fact] = []
     for relation in store.by_kind(VerbalRelation):
-        if not relation.polarity or not relation.prep or not relation.obj:
+        if relation.provenance.modal or not relation.polarity or not relation.prep or not relation.obj:
             continue
         role = reg.subject_role_derivations.get(
             (relation.verb, relation.prep)
@@ -283,6 +284,7 @@ def _class_refinement_synth(
             source="synth/declared-class-refinement",
             sentence=fact.provenance.sentence,
             assumption=fact.provenance.assumption,
+            modal=fact.provenance.modal,
             temporal_perspective=fact.provenance.temporal_perspective,
         )
         out.append(ClassRefinement(
@@ -347,22 +349,9 @@ def _quantified_quantity_materialization_synth(
     derivation guard before any numeric answer can commit.
     """
 
-    # One exact positive class-membership witness per (entity, class). Prefer
-    # Atom when both representations exist so the old PP-instantiation
-    # provenance remains stable; simple copular membership takes the sibling
-    # source below.
-    from ..temporal import PRESENT, TIMELESS
-    memberships: dict[tuple[str, str], Fact] = {}
-    for fact in store.by_kind(Atom):
-        if (fact.polarity and not fact.provenance.modal
-                and fact.provenance.temporal_perspective in (None, PRESENT, TIMELESS)):
-            memberships.setdefault((fact.entity, fact.pred), fact)
-    for fact in store.by_kind(Membership):
-        if fact.polarity:
-            memberships.setdefault((fact.member, fact.collection), fact)
-
-    bases = list(store.by_kind(QuantifiedQuantity))
-    adjustments = list(store.by_kind(QuantifiedAdjustment))
+    memberships = current_memberships(store, reg)
+    bases = [f for f in store.by_kind(QuantifiedQuantity) if current_source(f, reg)]
+    adjustments = [f for f in store.by_kind(QuantifiedAdjustment) if current_source(f, reg)]
     refinements: dict[str, list[ClassRefinement]] = {}
     for refinement in store.by_kind(ClassRefinement):
         refinements.setdefault(refinement.subclass, []).append(refinement)

@@ -934,10 +934,8 @@ def _check_number(
         # around it is how "ate half the sandwiches" silently vanishes
         from .model import (
             AnchorQuantity,
-            Atom,
             CollectionContext,
             FractionQuantity,
-            Membership,
             PartitionAggregateShare,
             PartitionQuantity,
             Quantity,
@@ -989,15 +987,8 @@ def _check_number(
         # the one adjusted state Quantity; otherwise a missing/ambiguous
         # baseline must not be hidden by an unrelated quantity that happened
         # to answer the same ask.
-        exact_memberships = {
-            (fact.member, fact.collection)
-            for fact in store.by_kind(Membership)
-            if fact.polarity
-        } | {
-            (fact.entity, fact.pred)
-            for fact in store.by_kind(Atom)
-            if fact.polarity
-        }
+        from .membership import current_memberships
+        exact_memberships = current_memberships(store, reg)
         adjusted = {
             (fact.entity, fact.measure, fact.verb)
             for fact in store.by_kind(Quantity)

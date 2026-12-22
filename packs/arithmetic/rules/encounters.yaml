@@ -6,6 +6,7 @@ templates:
       head:
       - {slot: actor, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
       - {slot: meet, cat: interpersonal_encounter, finite_form: true}
+      samples: [{slots: {actor: person}}]
       relationship: []
       references: {}
       agreement: [{number_compatible: [actor, meet]}]
@@ -14,6 +15,7 @@ templates:
     rule:
       phase: read
       generation: {parameter: generation}
+      generation_profiles: {parameter: samples}
       match:
         sentence:
         - {parameter: head}
@@ -28,7 +30,7 @@ templates:
       references: {parameter: references}
       bindings: {parameter: links}
       emits:
-      - {fact: predication, subject: '{actor}', verb: '{meet}', dobj: '{other}',
+      - {fact: predication, temporal_perspective: '{meet.surface}', subject: '{actor}', verb: '{meet}', dobj: '{other}',
          attribution: {predicate: meet, actor: actor, event_kind: encounter}}
       - {parameter: order}
 variants:
@@ -36,6 +38,7 @@ variants:
 - id: arithmetic/named-encounter-with-role
   template: named-encounter
   arguments:
+    samples: [{slots: {actor: person, role: kinship_description}}]
     relationship: &relationship
     - {slot: owner, cat: possessive_determiner}
     - {slot: role, cat: personal_relation_role, uncounted: true}

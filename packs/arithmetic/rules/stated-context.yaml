@@ -49,7 +49,7 @@ asks:
         - &end {lit: '?', consume_skipped: true}
     where: &agreement [{number_compatible: [actor, aux]}]
     satisfies: {action: [subject, dobj]}
-    resolves: {consumer: stated-context, role: encounter, field: actor, entity: '{actor}', verb: '{action}'}
+    resolves: {consumer: stated-context, role: encounter, field: actor, entity: '{actor}', verb: '{action}', evidence_temporal_perspective: '{aux.surface}'}
 
   - id: ask/shipment-arrival-time
     match:

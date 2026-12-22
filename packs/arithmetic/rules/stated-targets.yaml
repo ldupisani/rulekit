@@ -37,6 +37,7 @@ asks:
     where: [{number_compatible: [actor, aux]}]
     resolves:
       consumer: stated-goal
+      evidence_temporal_perspective: '{aux.surface}'
       entity: '{actor}'
       measure: '{item}'
       verb: '{goal}'

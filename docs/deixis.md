@@ -454,6 +454,23 @@ alone establishes neither current membership nor the person's whereabouts.
 A schedule can identify a destination, and an arrangement can locate furniture. Each
 assertion stays attached to its own subject.
 
+For a class-wide holding, the [membership check](../src/rulekit/kernel/membership.py)
+selects the same exact class and perspective for the calculation and its
+proof. A situated appointment can supply two descriptions of one witness.
+The bare role can support a rule about all teachers. A rule about teachers
+at a particular university requires that complete restriction. The article
+on the site belongs to the site, independently of any article on the role.
+An explicit hypothesis remains local to its question.
+
+For a comparative need or a named encounter, the finite verb dates the
+assertion. The auxiliary of a recall question selects the perspective
+before the reader tests uniqueness. In “Aven met Fia. Aven meets Nora.”
+the past question identifies Fia and the present question identifies Nora.
+Two different eligible people at one time leave the question unresolved.
+A comparison between targets can use a stated target at the same time.
+Its difference alone supplies neither participant's inventory.
+See the [cross-pack contrasts](../tests/test_cross_pack_premise_scope.py).
+
 In embedded logic questions the finite verb inside the claim sets the requested
 perspective. The introductory question wrapper supplies no date. A past
 appointment supports a past role. Continuing in that role requires further

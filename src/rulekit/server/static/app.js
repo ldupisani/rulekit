@@ -2546,6 +2546,11 @@ function reviewRetestPanel(r, retest) {
   panel.append(el("strong", "", "Retest of saved example"),
     el("div", "mono dim", `Recorded ${r.registry_fingerprint.slice(0, 12)} → current ${retest.registry_fingerprint.slice(0, 12)}`),
     el("div", "rv-retest-text", retest.current.text || r.sentence));
+  if (retest.changes?.length) {
+    const differences = el("ul", "rv-attention-reasons");
+    for (const change of retest.changes) differences.append(el("li", "", change));
+    panel.append(el("strong", "", "Changes since review"), differences);
+  }
   appendReaderDiagnostics(panel, retest.current);
   const blockers = el("ul", "rv-attention-reasons");
   for (const reason of retest.validation_blockers) {
@@ -4087,7 +4092,9 @@ function describePremises(candidate) {
 
 function describeFacts(candidate) {
   return candidate.facts.map((fact) => {
-    const evidence = fact.attribution ? {...fact.fields, attribution: fact.attribution} : fact.fields;
+    const evidence = {...fact.fields};
+    if (fact.attribution) evidence.attribution = fact.attribution;
+    if (fact.scope) evidence.scope = fact.scope;
     return `${fact.type} ${JSON.stringify(canonicalValue(evidence))} @ ${fact.source}`;
   }).join(" · ") || "none";
 }

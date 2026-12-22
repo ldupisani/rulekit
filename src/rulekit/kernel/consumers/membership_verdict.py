@@ -14,9 +14,8 @@ from . import ConsumerContext, consumer
 @consumer("membership-verdict", time_scoped=True)
 def membership_verdict(ctx: ConsumerContext):
     from ..answer import Answer
-    from ..model import Membership
+    from ..membership import asserted_memberships, class_claims
     from ..source_coverage import uncovered_units
-    from ..temporal import asserted_in_perspective
 
     member, collection = ctx.query["member"], ctx.query["collection"]
     singular = ctx.reg.plural_to_singular.get(collection, collection)
@@ -52,24 +51,16 @@ def membership_verdict(ctx: ConsumerContext):
     if role and uncovered_units(ctx.question, ctx.match.consumed):
         return Answer("decline", None, "the role question contains an unread restriction")
 
-    def supported(fact):
-        return not role or asserted_in_perspective(
-            fact, ctx.store, ctx.query.get("evidence_temporal_perspective"), ctx.reg
-        )
-
-    for f in ctx.store.by_kind(Membership):
-        if f.member == member and f.collection == singular and supported(f):
-            return Answer("verdict", "yes" if f.polarity else "no", "membership fact")
-    # packs/logic's ground rules CONSUME a copular premise, which
-    # suppresses the fold's Membership fact for that sentence — the same
-    # statement now lives as a phrase-keyed Atom instead. A single-noun
-    # collection is a one-token phrase, so reading it here keeps the
-    # exact-phrase discipline (a qualified atom like 'rovers player' can
-    # never satisfy a bare 'player' query). Registries without
-    # packs/logic have no Atom facts and skip this loop entirely.
-    from ..model import Atom
-
-    for f in ctx.store.by_kind(Atom):
-        if f.entity == member and f.pred == singular and supported(f):
-            return Answer("verdict", "yes" if f.polarity else "no", "logic atom")
+    # Require the exact class key across both encodings. A qualified
+    # predicate is never evidence for a shorter one by prefix alone.
+    if role:
+        claims = asserted_memberships(ctx.store, ctx.reg, member, singular,
+                                      ctx.query.get("evidence_temporal_perspective"))
+    else:
+        claims = [f for key, f in class_claims(ctx.store)
+                  if key == (member, singular) and not f.provenance.modal]
+    if len({f.polarity for f in claims}) > 1:
+        return Answer("decline", None, "conflicting membership claims")
+    if claims:
+        return Answer("verdict", "yes" if claims[0].polarity else "no", "membership fact")
     return Answer("verdict", "undetermined", "no membership fact either way")

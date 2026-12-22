@@ -94,3 +94,11 @@ def logic_perspective(raw: object, reg: Registry, *, singular: bool = False) -> 
     # Irregular finite inflections map to a different base and have
     # neither present agreement nor participial syntax in this position.
     return PAST
+
+
+def supported_by_auxiliary(fact: Fact, auxiliary: object, reg: Registry) -> bool:
+    """A finite event needs matching factual do-support, never a modal."""
+    tense = logic_perspective(fact.provenance.temporal_perspective, reg)
+    support = {PAST: "past_factual_auxiliary", PRESENT: "present_do_support"}.get(tense)
+    return bool(support and auxiliary and not fact.provenance.modal
+                and reg.word_in_category(str(auxiliary).casefold(), support))

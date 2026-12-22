@@ -107,6 +107,7 @@ class FactEvidence(BaseModel):
     sentence: int = Field(ge=-1)
     source_ref: SourceLocation | None = None
     derivation: FactDerivationEvidence | None = None
+    scope: dict[str, str | bool | None] | None = None
 
 
 class PremiseAttachment(BaseModel):
@@ -697,6 +698,7 @@ def _fact_contract(facts: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "source": fact.get("source"),
             "sentence": fact.get("sentence"),
             "attribution": fact.get("attribution"),
+            **({"scope": fact["scope"]} if "scope" in fact else {}),
         }
         for fact in facts
     ]
@@ -707,6 +709,11 @@ def _fact_contract(facts: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def _reviewed_facts_match(current: list[dict], expected: list[dict]) -> bool:
+    added, lost = _fact_changes(current, expected)
+    return not added and not lost
+
+
+def _fact_changes(current: list[dict], expected: list[dict]) -> tuple[list[dict], list[dict]]:
     """Replay the captured contract, allowing typed references and empty defaults.
 
     This is not human approval of newly exposed identity data. Every recorded
@@ -737,6 +744,10 @@ def _reviewed_facts_match(current: list[dict], expected: list[dict]) -> bool:
 
     def compatible(actual: dict, recorded: dict) -> bool:
         if any(actual[key] != recorded[key] for key in ("type", "source", "sentence", "attribution")):
+            return False
+        # Historical snapshots never recorded these distinctions. Once
+        # captured, even a missing or undated perspective must replay exactly.
+        if "scope" in recorded and recorded["scope"] != actual.get("scope"):
             return False
         now, before = actual["fields"], recorded["fields"]
         if any(key not in now or now[key] != value for key, value in before.items()):
@@ -788,8 +799,6 @@ def _reviewed_facts_match(current: list[dict], expected: list[dict]) -> bool:
         return True
 
     actual, recorded = _fact_contract(current), _fact_contract(expected)
-    if len(actual) != len(recorded):
-        return False
     # Augmenting-path matching handles older rows with fewer identity fields
     # beside newer rows, without a greedy order-dependent assignment.
     edges = [[i for i, candidate in enumerate(actual) if compatible(candidate, row)]
@@ -806,7 +815,43 @@ def _reviewed_facts_match(current: list[dict], expected: list[dict]) -> bool:
                 return True
         return False
 
-    return all(assign(row, set()) for row in range(len(recorded)))
+    for row in range(len(recorded)):
+        assign(row, set())
+    matched = set(assigned.values())
+    return ([fact for i, fact in enumerate(actual) if i not in assigned],
+            [fact for i, fact in enumerate(recorded) if i not in matched])
+
+
+def premise_changes(actual: dict, evidence: dict) -> list[str]:
+    """Report independent differences, even when a reader and its facts change together."""
+    changes = []
+    if actual["target_status"] != evidence.get("target_status"):
+        changes.append(f"Target changed from {evidence.get('target_status')} to {actual['target_status']}")
+    if actual["target_bindings"] != evidence.get("target_bindings"):
+        changes.append("Target bindings changed")
+    now, before = actual["actual_rule_ids"], evidence.get("actual_rule_ids") or []
+    if now != before:
+        added = [r for r in now if r not in before]
+        lost = [r for r in before if r not in now]
+        if added:
+            changes.append("Additional matches · " + ", ".join(added))
+        if lost:
+            changes.append("Lost matches · " + ", ".join(lost))
+        if not added and not lost:
+            changes.append("Match order or multiplicity changed")
+    gained, missing = _fact_changes(actual["facts"], evidence.get("facts") or [])
+    for label, facts in (("New evidence", gained), ("Missing evidence", missing)):
+        for fact in facts:
+            changes.append(f"{label} · {fact['type']} from {fact['source']} (sentence {fact['sentence'] + 1})"
+                           if isinstance(fact.get("sentence"), int) and fact["sentence"] >= 0
+                           else f"{label} · {fact['type']} from {fact['source']}")
+    if now != before and not gained and not missing:
+        changes.append("Recorded facts preserved")
+    if list(actual["collisions"]) != (evidence.get("collisions") or []):
+        changes.append("Collisions changed")
+    if set(actual["deficiencies"]) - set(evidence.get("deficiencies") or []):
+        changes.append("Additional reader deficiencies")
+    return changes
 
 
 def replay_premise_review(
@@ -845,44 +890,14 @@ def replay_premise_review(
             "status": "regressed",
             "detail": f"replay failed: {type(exc).__name__}: {exc}",
         }
-    if candidate.target_status not in {"matched", "shadowed"}:
-        return {
-            "status": "regressed",
-            "detail": f"the reviewed target is now {candidate.target_status}",
-        }
-    if candidate.collisions:
-        return {
-            "status": "regressed",
-            "detail": "the reviewed premise now produces a collision",
-        }
-
     evidence = review.get("premise_evidence")
-    if isinstance(evidence, dict):
-        actual = candidate.to_json()
-        comparisons = [
-            ("target status", actual["target_status"], evidence.get("target_status")),
-            ("target bindings", actual["target_bindings"], evidence.get("target_bindings")),
-            ("co-firing rules", actual["actual_rule_ids"], evidence.get("actual_rule_ids")),
-            ("facts", _reviewed_facts_match(actual["facts"], evidence.get("facts") or []), True),
-            ("collisions", list(actual["collisions"]), evidence.get("collisions") or []),
-        ]
-        for label, current, expected in comparisons:
-            if current != expected:
-                return {
-                    "status": "regressed",
-                    "detail": f"the premise {label} changed",
-                }
-        # A positive exemplar regresses when replay GAINS a grammatical gap.
-        # Removing an old deficiency is a monotone improvement: the reviewed
-        # target, bindings, co-firing rules, and fact contract remain exact,
-        # while a newly anchored construction no longer reports a false gap.
-        current_deficiencies = set(actual["deficiencies"])
-        expected_deficiencies = set(evidence.get("deficiencies") or [])
-        if not current_deficiencies <= expected_deficiencies:
-            return {
-                "status": "regressed",
-                "detail": "the premise gained deficiencies",
-            }
+    changes = premise_changes(candidate.to_json(), evidence) if isinstance(evidence, dict) else []
+    if candidate.target_status not in {"matched", "shadowed"}:
+        changes.append(f"Reviewed target is now {candidate.target_status}")
+    if candidate.collisions:
+        changes.append("Current reading contains a collision")
+    if changes:
+        return {"status": "regressed", "detail": ". ".join(changes), "changes": changes}
     status = (
         "current"
         if review.get("registry_fingerprint") == project.registry.fingerprint
@@ -1273,7 +1288,18 @@ def _read_reviewed_ask(project: Project, review: dict):
     return result, matched
 
 
-def replay_ask_review(project: Project, review: dict) -> dict[str, str]:
+def ask_changes(query, answer, scenario: dict) -> list[str]:
+    changes = []
+    if not _reviewed_query_matches(query, scenario.get("query")):
+        changes.append("the normalized query changed")
+    if _answer_contract(answer) != _expected_answer_contract(scenario):
+        changes.append("the answer or decline contract changed")
+    if not _reviewed_assumptions_match(answer, scenario):
+        changes.append("the answer's default assumptions changed")
+    return changes
+
+
+def replay_ask_review(project: Project, review: dict) -> dict[str, Any]:
     """Replay one pinned positive ask without making reviews runtime inputs."""
 
     scenario = review.get("ask_scenario")
@@ -1298,21 +1324,9 @@ def replay_ask_review(project: Project, review: dict) -> dict[str, str]:
                 "detail": f"{ask.id} now wins instead of {expected_ask}",
             }
         actual_query = _jsonable(query)
-        if not _reviewed_query_matches(actual_query, scenario.get("query")):
-            return {
-                "status": "regressed",
-                "detail": "the normalized query changed",
-            }
-        if _answer_contract(result.answer) != _expected_answer_contract(scenario):
-            return {
-                "status": "regressed",
-                "detail": "the answer or decline contract changed",
-            }
-        if not _reviewed_assumptions_match(result.answer, scenario):
-            return {
-                "status": "regressed",
-                "detail": "the answer's default assumptions changed",
-            }
+        changes = ask_changes(actual_query, result.answer, scenario)
+        if changes:
+            return {"status": "regressed", "detail": ". ".join(changes), "changes": changes}
     except Exception as exc:  # evidence reporting must not break the Designer
         return {
             "status": "regressed",
