@@ -203,16 +203,17 @@ def test_a_non_angle_unit_pair_is_unaffected(reg):
     assert solve("Convert 7 kilometers to meters.", reg).answer.value == pytest.approx(7000.0)
 
 
-# --- 'seconds': the literal-variant ask -------------------------------------
+# --- 'seconds' and 'millimeters': resolved through measure_unit -------------
 
 
 def test_seconds_convert_via_the_literal_variant(reg):
-    # 'second' is an ADJECTIVE in the lexicon (the ordinal), so it cannot join
-    # the noun-rooted `measure_unit` category. Without a literal variant the
-    # question lost to ask/how-many-in-place, which reads '5 minutes' as a
-    # PLACE -- while minute -> second sat in the table the whole time.
+    # 'second' now declares `plural: seconds` and sits in `time_unit` ->
+    # `measure_unit`, so the generic measure_unit conversion asks handle
+    # seconds and millimeters directly without literal-variant workarounds.
     assert solve("How many seconds are in 4 minutes?", reg).answer.value == 240.0
     assert solve("How many seconds is 2 minutes?", reg).answer.value == 120.0
+    assert solve("Convert 5 minutes to seconds.", reg).answer.value == 300.0
+    assert solve("How many millimeters are in 2 meters?", reg).answer.value == 2000.0
 
 
 def test_the_seconds_variant_still_needs_a_real_conversion(reg):

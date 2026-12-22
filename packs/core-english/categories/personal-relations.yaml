@@ -11,8 +11,6 @@ categories:
       animal noun.
   kinship_description:
     parent: personal_relation_role
-  third_person_possessive_determiner:
-    parent: possessive_determiner
 members:
   interpersonal_encounter: [meet, meeting, met]
   age_state_descriptor: [old]
@@ -20,6 +18,5 @@ members:
   kinship_description: [aunt, brother, child, cousin, grandmother, grandparent, mom, parent, sister, son, uncle, wife]
   personal_relation_role: [classmate, friend, guardian, partner, teacher, student, gardener, librarian, shopper,
       violinist]
-  third_person_possessive_determiner: [her, his, its, their]
 attribute_compatibility:
   age_state_descriptor: [age_measure]

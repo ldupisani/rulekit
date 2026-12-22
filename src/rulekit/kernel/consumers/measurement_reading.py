@@ -44,8 +44,8 @@ def _dimension_families(word: str | None, ctx: ConsumerContext) -> set[str]:
     singular = ctx.reg.plural_to_singular.get(word, word)
     families = {
         category
-        for category in ctx.reg.word_categories.get(singular, ())
-        if category in ctx.reg.dimension_categories
+        for category in ctx.reg.dimension_categories
+        if ctx.reg.word_in_category(singular, category)
     }
     if singular in ctx.reg.dimension_categories:
         families.add(singular)

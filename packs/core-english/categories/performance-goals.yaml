@@ -37,7 +37,9 @@ members:
   weekday_temporal_preposition: [on]
   month_temporal_preposition: [in, during]
   performance_goal_noun: [goal, quota, target]
-  performance_unit: [page, task, exercise]
+  performance_unit:
+  - page
+  - exercise
   daily_goal_descriptor: [daily]
   weekly_goal_descriptor: [weekly]
   hourly_goal_descriptor: [hourly]

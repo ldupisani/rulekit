@@ -75,7 +75,7 @@ def test_crew_delay_converts_units_without_a_comma(project):
     trace = trace_project(project, TraceBody(text=CREW.format(delay="180 seconds later")))
     assert trace["answer"]["value"] == 6
     delay = timed_facts(trace)[0]["attribution"]["elapsed_time"]
-    assert (delay["unit"], delay["amount"]) == ("seconds", 180)
+    assert (delay["unit"], delay["amount"]) == ("second", 180)
 
 
 def test_multiple_prior_deliveries_leave_reference_open_and_quantity_answerable(project):

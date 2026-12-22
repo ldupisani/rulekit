@@ -125,7 +125,7 @@ def test_fronted_duration_query_does_not_invent_exact_elapsed_time(registry, bef
 @pytest.mark.parametrize("opening", ["was divided into", "had", "has"])
 @pytest.mark.parametrize("part", ["third", "3rd"])
 @pytest.mark.parametrize("unit,expected,measure", [("", 100, "minute"),
-    (" in seconds", 6000, "seconds"), (", in hours,", 5 / 3, "hour")])
+    (" in seconds", 6000, "second"), (", in hours,", 5 / 3, "hour")])
 def test_elapsed_time_question_with_optional_output_unit(registry, opening, part, unit, expected, measure):
     text = process().replace("was divided into", opening).replace("was able to finish", "finished").replace(
         "how many minutes did Fia finish the third", f"how long{unit} did Fia take to finish the {part}")

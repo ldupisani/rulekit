@@ -7485,8 +7485,8 @@ entries:
     senses:
     - adjective
     - noun
+    plural: seconds
   secondary: {senses: [adjective]}
-  seconds: {senses: [noun], number: plural}
   section:
     senses:
     - noun

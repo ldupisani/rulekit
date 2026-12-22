@@ -67,14 +67,8 @@ conversions:
   to: kilogram
   factor: 0.028349523125
 
-- from: second
-  to: seconds
-  factor: 1
 - from: minute
   to: second
-  factor: 60
-- from: minute
-  to: seconds
   factor: 60
 
 - from: centimeter

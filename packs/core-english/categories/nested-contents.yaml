@@ -28,9 +28,6 @@ members:
   nested_content_container:
   - pile
   - hand
-  - box
-  - bag
-  - pack
   collection_group_noun:
   - group
   content_holding_verb:

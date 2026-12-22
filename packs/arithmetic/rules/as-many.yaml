@@ -49,7 +49,7 @@ templates:
           - same_category_membership: {slots: [verb, standard_tail_verb], cat: past_tense_clause_verb}
           - number_compatible: [std, standard_tail_verb]
           - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
-          - bound_requires_category: {bound: appos_det, bound_cat: third_person_possessive_determiner, slot: who, cat: quantity_event_participant, allow_proper_name: true}
+          - bound_requires_category: {bound: appos_det, bound_cat: clause_subject_possessive_determiner, slot: who, cat: quantity_event_participant, allow_proper_name: true}
           - modifier_host_compatible: {modifier: pp_prep, host: verb, object: pp_obj, host_type: verb, nominal_host: item}
           - modifier_host_compatible: {modifier: pp_prep, host: item, object: pp_obj}
           - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}

@@ -24,8 +24,6 @@ categories:
     parent: conjunction
   payment_realization_verb:
     parent: verb
-  supplemental_payment_descriptor:
-    parent: adjective
   balance_quantity_noun:
     parent: currency_measure
   initial_payment_supplement_verb:
@@ -86,14 +84,9 @@ members:
   - makes
   initial_payment_supplement_verb: [pay, pays, paid, add, adds, added]
   initial_payment_descriptor: [upfront, up-front]
-  supplemental_payment_descriptor:
-  - additional
-  - extra
   balance_quantity_noun:
   - balance
 attribute_compatibility:
   initial_payment_descriptor: [settlement_payment_noun]
   retail_product:
   - retail_organization
-  supplemental_payment_descriptor:
-  - currency_unit

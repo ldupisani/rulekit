@@ -269,7 +269,7 @@ def test_curated_compatibility_domain_is_the_current_complete_domain() -> None:
     # small/large whole domain.
     # The reusable science packs contribute meter, object, speed, height,
     # joule, moles, and the compound velocity unit as pluralizable nouns;
-    # seconds and moles are deliberately plural-only identities.
+    # moles is deliberately plural-only while second now declares plural: seconds.
     # Rate policies add shift/wage and license hourly for hour/wage.
     # Savings adds six pluralizable nouns; month reuses duration descriptors.
     # Batch acquisition adds eight plural nouns and relevance descriptors.

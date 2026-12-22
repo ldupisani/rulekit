@@ -16,10 +16,12 @@ categories:
   length_measurable_material:
     parent: material_resource
     includes: [linear_material, rectangular_stock_material]
-    notes: Linear, sheet, or rigid stock materials (fabric, rope, wire, wood, clay) that can be measured by length; excludes liquids, cosmetics, and produce.
+    notes: Linear, sheet, or rigid stock materials (fabric, rope, wire, wood, clay) that can be measured by 
+      length; excludes liquids, cosmetics, and produce.
   wound_linear_material:
     parent: linear_material
-    notes: Cordage and ribbon materials wound on spools or rolls rather than shipped as bulk weighable packages.
+    notes: Cordage and ribbon materials wound on spools or rolls rather than shipped as bulk weighable 
+      packages.
   sheet_material: {parent: material_resource}
   sliceable_material: {parent: material_resource}
   material_stock_unit: {parent: quantity_container}
@@ -38,12 +40,14 @@ categories:
   bulk_goods_container:
     parent: noun
     includes: [sized_quantity_container]
-    notes: Countable units of bulk goods. This role can describe a measured drum without making it a holder of people.
+    notes: Countable units of bulk goods. This role can describe a measured drum without making it a holder of
+      people.
   weighable_material: {parent: noun, includes: [weighable_partitive_substance, material_resource]}
   bulk_weighable_material:
     parent: weighable_material
     includes: [bulk_weighable_substance, bulk_material_resource]
-    notes: Bulk materials and substances shipped in weighed containers (excludes cordage/ribbons wound on spools).
+    notes: Bulk materials and substances shipped in weighed containers (excludes cordage/ribbons wound on 
+      spools).
   material_resource:
     parent: ownable_quantity_object
     includes:
@@ -55,17 +59,21 @@ categories:
     notes: Bulk materials, sheets, solids, liquids, and foods (excludes wound cordage/ribbon).
   inanimate_bulk_material:
     parent: bulk_material_resource
-    includes: [measured_content_substance, mixture_component, sheet_material, solid_material_resource, precipitation_resource, precipitation_output, cosmetic_material, beverage, inanimate_edible_object, food_material]
+    includes: [measured_content_substance, mixture_component, sheet_material, solid_material_resource, 
+        precipitation_resource, precipitation_output, cosmetic_material, beverage, inanimate_edible_object, 
+        food_material]
     notes: Inanimate bulk materials and substances (excludes wound cordage/ribbon and animal-named foods).
   material_stock_state:
     parent: verb
   material_dimension_state:
     parent: material_stock_state
-    notes: Copula and dimension verbs stating linear extent ("is 4 by 5 cm", "measures 4 by 5 cm"), excluding capacity verbs such as hold/have.
+    notes: Copula and dimension verbs stating linear extent ("is 4 by 5 cm", "measures 4 by 5 cm"), excluding 
+      capacity verbs such as hold/have.
   solid_material_resource:
     parent: material_resource
     includes: [formable_resource]
-    notes: Rigid or solid bulk materials that can form a 3D block or cuboid, excluding liquids and discrete snacks.
+    notes: Rigid or solid bulk materials that can form a 3D block or cuboid, excluding liquids and discrete 
+      snacks.
   rectangular_stock_material:
     parent: material_resource
     includes: [sheet_material, solid_material_resource]
@@ -75,13 +83,16 @@ categories:
   flat_stock_unit:
     parent: material_stock_unit
     includes: [solid_stock_unit]
-    notes: Sheet, panel, roll, bolt, or solid stock units that admit 2D or 3D rectangular dimensions (excludes purely linear spools).
+    notes: Sheet, panel, roll, bolt, or solid stock units that admit 2D or 3D rectangular dimensions (excludes
+      purely linear spools).
   linear_stock_unit:
     parent: material_stock_unit
   axis_measurable_holder:
     parent: noun
-    includes: [quantity_container, volumetric_container, building, area_comparison_holder, vehicle, rectangular_shape]
-    notes: Physical objects, containers, structures, and spaces with measurable linear axes (length, width, height, depth).
+    includes: [quantity_container, volumetric_container, building, area_comparison_holder, vehicle, 
+        rectangular_shape]
+    notes: Physical objects, containers, structures, and spaces with measurable linear axes (length, width, 
+      height, depth).
   region_removal_verb:
     parent: quantity_comparison_verb
   resource_remnant_verb:
@@ -130,8 +141,8 @@ categories:
   production_variety_noun: {parent: noun}
   measured_resource_removal_verb:
     parent: verb
-    notes: Licenses a same-sentence elliptical measured removal; this does not give a verb a general
-      loss polarity.
+    notes: Licenses a same-sentence elliptical measured removal; this does not give a verb a general loss 
+      polarity.
   spatial_unit_modifier:
     parent: adjective
   precipitation_resource:
@@ -149,12 +160,12 @@ categories:
   container_loss_cause:
     parent: noun
     includes: [cause_noun]
-    notes: Physical causes of measured container content loss, combining general hazard causes with mechanical fittings.
+    notes: Physical causes of measured container content loss, combining general hazard causes with mechanical
+      fittings.
 members:
   resource_capture_verb: [catch, catches, caught]
-  stock_sourcing_verb: [bought, bring, brings, brought, buy, buys,
-      collect, collected, collects, get, gets, got, order, ordered, orders,
-      purchase, purchased, purchases, receive, received, receives]
+  stock_sourcing_verb: [bought, bring, brings, brought, buy, buys, collect, collected, collects, get, gets, 
+      got, order, ordered, orders, purchase, purchased, purchases, receive, received, receives]
   catchable_resource: [rainfall, snow]
   fishing_catch: [fish, crab, conch, oyster, salmon#food]
   volumetric_material: [foam]
@@ -185,20 +196,8 @@ members:
   mass_amount_interrogative: [much]
   mass_amount_quantifier: [much]
   inanimate_bulk_material:
-  - bamboo
-  - beeswax
-  - charcoal
-  - clay
-  - foam
   - fuel
   - fur
-  - glass
-  - ice
-  - material
-  - metal
-  - rubber
-  - tile
-  - wood
   production_variety_noun: [kind, type, version]
   solid_stock_unit:
   - block
@@ -221,7 +220,6 @@ members:
   - charcoal
   - cheese
   - chocolate
-  - clay
   - copper
   - foam
   - glass
@@ -280,7 +278,8 @@ members:
   - holds
   - held
   - having
-  measured_resource_removal_verb: [cut, cuts, cutting, remove, removed, removes, use, used, uses, discard, discarded, discards]
+  measured_resource_removal_verb: [cut, cuts, cutting, remove, removed, removes, use, used, uses, discard, 
+      discarded, discards]
   precipitation_resource:
   - rain
   - rainwater

@@ -161,7 +161,7 @@ asks:
   match:
     question:
     - {lit: how, at_start: true}
-    - {slot: dimension, cat: projected_dimension_adjective}
+    - {slot: dimension, cat: linear_axis_adjective}
     - {slot: will, cat: future_modal}
     - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true}
     - {slot: be, cat: copular_infinitive, bare_form: true}

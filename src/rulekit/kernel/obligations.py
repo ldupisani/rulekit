@@ -685,7 +685,7 @@ def _nominal_role_licenses_noun(reading: Reading, unit: Unit, reg: Registry) -> 
         if (cursor > 0 and reg.word_in_category(
                 reading.units[cursor].features.get("fold", ""), "possessive_determiner")
                 and reg.word_in_category(reading.units[cursor - 1].features.get("fold", ""),
-                                         "nominal_activity_auxiliary")):
+                                         "do_support_auxiliary")):
             return True
     if i >= 2 and reg.word_in_category(prev_word, "possessive_determiner"):
         verb = previous[-2]

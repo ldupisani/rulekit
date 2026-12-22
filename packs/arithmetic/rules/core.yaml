@@ -1609,7 +1609,7 @@ rules:
         - {slot: std, cat: personal_relation_role}
         - {lit: ".", consume_skipped: true}
     where:
-      - bound_requires_category: {bound: std_det, bound_cat: third_person_possessive_determiner, slot: who, cat: quantity_event_participant, allow_proper_name: true}
+      - bound_requires_category: {bound: std_det, bound_cat: clause_subject_possessive_determiner, slot: who, cat: quantity_event_participant, allow_proper_name: true}
       - modifier_host_compatible: {modifier: pp_prep, host: verb, object: pp_obj, host_type: verb, nominal_host: item}
       - modifier_host_compatible: {modifier: pp_prep, host: item, object: pp_obj}
       - number_compatible: [who, verb]
@@ -6917,7 +6917,7 @@ rules:
       A named comparison standard remains unsupported and blocks this reader.
     match:
       sentence:
-        - {slot: prior_period, cat: duration_measure, qualified: true, qualifier_cat: prior_period_attribute, number: singular, referential: true, bare_reference_category: past_deictic_period_attribute, determinerless_category: past_deictic_period_attribute}
+        - {slot: prior_period, cat: duration_measure, qualified: true, qualifier_cat: past_relative_period_attribute, number: singular, referential: true, bare_reference_category: past_deictic_period_attribute, determinerless_category: past_deictic_period_attribute}
         - {slot: who_a, type: entity, common_noun_cat: quantity_event_participant, referential: true, bare_reference_category: bare_entity_reference}
         - {slot: aux, cat: past_copula}
         - {slot: success, cat: realized_ability_adjective}

@@ -540,11 +540,16 @@ _CLOSED_CLASS_SENSES = frozenset({
     "preposition", "particle", "pronoun", "conjunction",
     "article", "adverb", "comparative",
 })
+_FUNCTION_CLOSED_CLASS_SENSES = frozenset({
+    "auxiliary", "conjunction", "determiner", "preposition",
+    "pronoun", "quantifier",
+})
 
 
 def _ontology_checks(reg: Registry) -> list[Finding]:
     """Static taxonomy hygiene: disjoint overlaps, redundant includes, alias twins,
-    closed-class single-word alias clusters, and verb inflection drift."""
+    closed-class wrappers, verb inflection drift, unit/measure symmetry, and
+    conversion-table completeness."""
     findings: list[Finding] = []
     members_by_cat: dict[str, list[str]] = defaultdict(list)
     for word in sorted(reg._surface_categories):
@@ -673,6 +678,115 @@ def _ontology_checks(reg: Registry) -> list[Finding]:
                     "verb-inflection-asymmetry",
                     f"verb category {cat!r} has partial finite/bare membership for {len(partial)} "
                     f"lemma(s): {partial[:5]}",
+                )
+            )
+
+    # 6. Conversion units must belong to `measure_unit` (excluding currency units).
+    if "measure_unit" in reg.category_parents and reg.conversions:
+        currency_cats = tuple(
+            cat for cat in ("currency", "currency_unit") if cat in reg.category_parents
+        )
+        conv_units = sorted({unit for pair in reg.conversions for unit in pair})
+        for unit in conv_units:
+            if any(reg.word_in_category(unit, cat) for cat in currency_cats):
+                continue
+            if not reg.word_in_category(unit, "measure_unit"):
+                findings.append(
+                    Finding(
+                        "error",
+                        "conversion-unit-missing-from-measure-unit",
+                        f"conversion unit {unit!r} is not in 'measure_unit'",
+                    )
+                )
+
+    # 7. Concrete `X_unit` paired with a `dimension: true` `X_measure` must descend from it.
+    for meas in sorted(reg.dimension_categories):
+        if not meas.endswith("_measure"):
+            continue
+        unit_cat = f"{meas[:-8]}_unit"
+        if unit_cat in reg.category_parents and meas not in reg.cat_ancestors(unit_cat):
+            findings.append(
+                Finding(
+                    "warning",
+                    "detached-unit-measure-pair",
+                    f"unit category {unit_cat!r} is detached from dimension family "
+                    f"{meas!r} (parent={reg.category_parents[unit_cat]!r})",
+                )
+            )
+
+    # 8. Explicit members already covered by a category's own `includes:` (sub-sense aware).
+    explicit_by_cat = getattr(reg, "explicit_category_members", {})
+    for cat, sources in sorted(reg.category_includes.items()):
+        if cat in surface_only:
+            continue
+        explicit = explicit_by_cat.get(cat, ())
+        if not explicit:
+            continue
+        redundant: list[str] = []
+        for raw_member in explicit:
+            if "#" in raw_member:
+                base, sub = raw_member.split("#", 1)
+                if any(reg.word_in_category(base, src, sub_sense=sub) for src in sources):
+                    redundant.append(raw_member)
+            else:
+                subs = reg.word_sub_senses.get(raw_member, ())
+                if subs:
+                    if all(
+                        any(reg.word_in_category(raw_member, src, sub_sense=sub) for src in sources)
+                        for sub in subs
+                    ):
+                        redundant.append(raw_member)
+                elif any(reg.word_in_category(raw_member, src) for src in sources):
+                    redundant.append(raw_member)
+        if redundant:
+            findings.append(
+                Finding(
+                    "warning",
+                    "redundant-included-category-member",
+                    f"category {cat!r} explicitly lists member(s) already inherited via "
+                    f"includes {list(sources)}: {redundant[:8]}",
+                )
+            )
+
+    # 9. Detached duplicate closed-class function-word categories with identical signatures.
+    adp_by_cat: dict[str, set[tuple]] = defaultdict(set)
+    for frames in reg.adposition_roles.values():
+        for prep, obj, verb, flag in frames:
+            adp_by_cat[prep].add((obj, verb, flag))
+    nom_adp_by_cat: dict[str, set[tuple]] = defaultdict(set)
+    for frames in reg.nominal_adposition_roles.values():
+        for prep, obj, host in frames:
+            nom_adp_by_cat[prep].add((obj, host))
+    fn_by_sig: dict[tuple, list[str]] = defaultdict(list)
+    for cat in sorted(reg.category_parents):
+        root = reg.root_sense(cat)
+        if root not in _FUNCTION_CLOSED_CLASS_SENSES:
+            continue
+        mems = tuple(members_by_cat.get(cat, ()))
+        if len(mems) < 2:
+            continue
+        compat_sig = (
+            tuple(sorted(reg.attribute_compatibility.get(cat, ()))),
+            tuple(sorted(adp_by_cat.get(cat, ()))),
+            tuple(sorted(nom_adp_by_cat.get(cat, ()))),
+        )
+        fn_by_sig[(root, mems, cat in surface_only, reg.category_polarity.get(cat), compat_sig)].append(cat)
+    for (root, mems, _, _, _), cats in sorted(fn_by_sig.items()):
+        if len(cats) < 2:
+            continue
+        detached = [
+            c for c in cats
+            if not any(
+                other != c and (other in reg.cat_ancestors(c) or c in reg.cat_ancestors(other))
+                for other in cats
+            )
+        ]
+        if len(detached) >= 2:
+            findings.append(
+                Finding(
+                    "warning",
+                    "duplicate-closed-class-category",
+                    f"detached {root} categories {detached} share identical extension {list(mems)}",
                 )
             )
 

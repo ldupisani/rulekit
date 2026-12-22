@@ -23,8 +23,6 @@ categories:
     parent: time
   transaction_sequence_adverb:
     parent: adverb
-  prior_period_attribute:
-    parent: adjective
   calendar_day_unit:
     parent: duration_measure
     attrs:
@@ -139,9 +137,6 @@ members:
   transaction_sequence_adverb:
   - later
   - then
-  prior_period_attribute:
-  - last
-  - previous
   calendar_year_unit:
   - year
   calendar_month_unit:

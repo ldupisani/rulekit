@@ -134,16 +134,14 @@ def test_qualifier_binds_when_the_noun_itself_is_not_a_unit(reg):
 
 
 def test_scale_to_canonical_reaches_the_dimension_through_declared_pairs(reg):
-    # Preserve the historical plural canonical time identity. The singular
-    # duration noun reaches it through an explicit conversion below.
-    assert bind_count_to_dimension(
-        reg, value=2.0, lemma="seconds", qualifier=None, label=None, read_names=READ,
-    ) == ("time", 2.0)
-    # The singular duration noun now has an explicit conversion to the
-    # historical plural canonical identity; no inflection is guessed.
+    # `second` now declares `plural: seconds`, so singular `second` is the
+    # canonical time unit and plural `seconds` normalizes cleanly to it.
     assert bind_count_to_dimension(
         reg, value=2.0, lemma="second", qualifier=None, label=None, read_names=READ,
     ) == ("time", 2.0)
+    assert bind_count_to_dimension(
+        reg, value=2.0, lemma="minute", qualifier=None, label=None, read_names=READ,
+    ) == ("time", 120.0)
 
 
 

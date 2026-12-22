@@ -3980,7 +3980,7 @@ def test_animate_appositive_requires_a_compatible_possessor() -> None:
         and predicate.bound_requires_category.slot == "who"
     )
     assert requirement.cat == "quantity_event_participant"
-    assert requirement.bound_cat == "third_person_possessive_determiner"
+    assert requirement.bound_cat == "clause_subject_possessive_determiner"
     assert requirement.allow_proper_name is True
 
     with pytest.raises(GenerationError, match="no filler for who"):

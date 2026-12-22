@@ -19,7 +19,8 @@ categories:
     parent: verb
   measured_amount_change_verb:
     parent: measurement_change_verb
-    notes: Verbs taking a direct measured amount object ("gain 2 kg", "lose 3 lb"); excludes intransitive-by verbs such as "increase".
+    notes: Verbs taking a direct measured amount object ("gain 2 kg", "lose 3 lb"); excludes intransitive-by 
+      verbs such as "increase".
   measured_increase_verb:
     parent: measurement_change_verb
     polarity: 1
@@ -34,7 +35,8 @@ categories:
     - living_agent
     - mass_dimension_holder
     - potential_person_role
-    notes: A holder of an explicitly stated physical measurement, without asserting a biological classification.
+    notes: A holder of an explicitly stated physical measurement, without asserting a biological 
+      classification.
   valuation_descriptor:
     parent: adjective
   measurement_origin_participle:
@@ -43,12 +45,7 @@ members:
   ingredient_label: [ingredient]
   component_companion: [ingredient]
   component_measure:
-  - cup
   - teaspoon
-  - liter
-  - milliliter
-  - gram
-  - kilogram
   component_production_verb:
   - make
   - makes

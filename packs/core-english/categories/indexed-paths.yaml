@@ -30,7 +30,7 @@ categories:
   path_requirement_verb:
     parent: verb
   path_distance_measure:
-    parent: noun
+    parent: length_measure
 members:
   path_requirement_modal: [must]
   path_vehicle:

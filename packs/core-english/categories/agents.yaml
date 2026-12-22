@@ -25,11 +25,13 @@ categories:
   variable_size_collective:
     parent: noun
     includes: [organization, recipient_cohort, variable_size_social_group]
-    notes: Membership collectives with variable headcount (excludes fixed-size social groups like couple/duo/trio).
+    notes: Membership collectives with variable headcount (excludes fixed-size social groups like 
+      couple/duo/trio).
   payer_collective:
     parent: noun
     includes: [recipient_cohort, social_group]
-    notes: Human groups (teams, families, clubs, classes) that can jointly place an itemized order; excludes commercial venues such as shops.
+    notes: Human groups (teams, families, clubs, classes) that can jointly place an itemized order; excludes 
+      commercial venues such as shops.
   cohort_member: {parent: noun, includes: [person]}
   social_group:
     parent: quantity_holder
@@ -53,7 +55,7 @@ categories:
     includes:
     - organization
     - activity_site
-    notes: A location associated with a stated personal role; no employment or organizational membership is
+    notes: A location associated with a stated personal role; no employment or organizational membership is 
       implied.
   role_location_preposition:
     parent: preposition
@@ -74,7 +76,8 @@ categories:
   settlement_or_region:
     parent: geographic_area
     includes: [named_city]
-    notes: Populated settlements and geographic regions (city, town, neighborhood, country, area), excluding linear roadways.
+    notes: Populated settlements and geographic regions (city, town, neighborhood, country, area), excluding 
+      linear roadways.
   named_city:
     parent: geographic_area
   situated_role:
@@ -88,8 +91,8 @@ categories:
     notes: A collection of people; membership does not supply a group size.
   potential_person_role:
     parent: noun
-    notes: A surface with a possible personal role alongside other nominal senses. Membership does not assert
-      a person, animate reference eligibility, or biological disjointness; a complete contextual construction
+    notes: A surface with a possible personal role alongside other nominal senses. Membership does not assert 
+      a person, animate reference eligibility, or biological disjointness; a complete contextual construction 
       must select the role.
   activity_workplace:
     parent: activity_site
@@ -102,13 +105,16 @@ categories:
     parent: activity_location
     includes:
     - enclosed_place_location
-    notes: Activity destinations and venues that admit attendance or travel (excludes bare surface locations like benches, roads, or shelves).
+    notes: Activity destinations and venues that admit attendance or travel (excludes bare surface locations 
+      like benches, roads, or shelves).
 members:
-  enclosed_activity_location: [amusement park, cafe, chain, festival, pond, post office, sea, seashore, shop, work, workplace]
+  enclosed_activity_location: [amusement park, cafe, chain, festival, pond, post office, sea, seashore, shop, 
+      work, workplace]
   fixed_size_social_group: [couple, duo, trio]
   group_headcount_unit: [person]
   assembled_group: [group, party]
-  cohort_member: [member, player]
+  cohort_member:
+  - player
   role_location_preposition:
   - at
   variable_size_social_group:
@@ -145,101 +151,24 @@ members:
   - scanner
   person:
   - adult
-  - artist
-  - athlete
   - attendee
-  - aunt
-  - baby
-  - babysitter
-  - baker
-  - bodyguard
   - boss
-  - boy
-  - boyfriend
-  - brunette
-  - buyer
   - camper
-  - cannoneer
-  - captain
-  - carpenter
-  - chef
-  - child
-  - citizen
-  - classmate
-  - clerk
   - clown
-  - contestant
-  - cousin
-  - cowgirl
-  - customer
-  - dad
-  - dancer
-  - daughter
   - delegate
-  - doctor
-  - dog-walker
-  - driver
-  - employee
-  - farmer
-  - father
-  - fisherman
-  - friend
-  - girl
-  - goalkeeper
   - grandchild
-  - granddaughter
-  - grandfather
-  - grandkid
-  - grandmother
-  - grandpa
-  - guest
-  - gymnast
-  - housewife
-  - hunter
   - husband
   - inspector
-  - kid
-  - kindergartner
-  - lady
-  - magician
-  - man
-  - manager
-  - mason
   - member
-  - merchandiser
-  - mother
-  - mum
-  - neighbor
   - nephew
   - nerd
-  - nurse
-  - painter
-  - pal
-  - partner
   - passenger
-  - person
   - principal
-  - roommate
-  - salesman
-  - scientist
-  - senior
   - sibling
-  - soldier
-  - son
-  - spectator
-  - student
-  - tailor
   - teammate
   - technician
   - traveler
-  - uncle
-  - vet
   - visitor
-  - waitress
-  - wife
-  - woman
-  - worker
-  - writer
   - coach
   - helper
   named_city:

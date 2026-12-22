@@ -82,8 +82,6 @@ categories:
     - computing_device
     - inventory_production_site
     - animal
-  nonpersonal_actor_anaphor:
-    parent: pronoun
   opening_state_adverb:
     parent: adverb
   material_allocation_verb:
@@ -190,9 +188,6 @@ members:
   - across
   container_allocation_preposition:
   - into
-  nonpersonal_actor_anaphor:
-  - it
-  - its
   opening_state_adverb:
   - originally
   material_allocation_verb:

@@ -22,7 +22,6 @@ members:
   stock_package: [jar, box, bag, bottle, packet, can]
   companion_activity: [play, playing, walk, walking]
   companion_marker: [with]
-  activity_operator: [machine]
   swimming_movement: [swim, swam, swims]
   singular_specification_application: [used, followed, uses, follows]
   bare_means_marker: [by, via]

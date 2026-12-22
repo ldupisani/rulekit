@@ -22,7 +22,8 @@ categories:
     parent: purchasable_activity
   bare_meal_occasion:
     parent: dining_account_activity
-    notes: Named daily meal occasions ('breakfast', 'lunch', 'dinner') idiomatic without an article after 'have'/'eat'.
+    notes: Named daily meal occasions ('breakfast', 'lunch', 'dinner') idiomatic without an article after 
+      'have'/'eat'.
   dining_account_participation_action:
     parent: activity_account_participation
     selectional_roles: {activity: dining_account_activity, actor: personal_account_payer}
@@ -63,11 +64,9 @@ members:
   - lunch
   - dinner
   food:
-  - food
   - bacon
   - beef
   - butter
-  - chicken#food
   - flour
   - milk
   - pork

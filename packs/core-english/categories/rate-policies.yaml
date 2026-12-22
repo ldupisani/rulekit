@@ -23,7 +23,6 @@ categories:
     parent: duration_measure
     includes: [rate_hour_unit]
     notes: Standard wage and bonus reporting periods (hour, day, week, month), excluding seconds or semesters.
-  positive_duration_comparative: {parent: comparative}
   duration_extent_comparative:
     parent: comparative
     notes: Temporal extent comparative ('longer') modifying a workday duration rather than generic 'more'.
@@ -34,7 +33,6 @@ categories:
     parent: pronoun
     notes: Generic second-person ownership inside a rate definition, not a discourse referent.
 members:
-  positive_duration_comparative: [more, longer]
   activity_recurrence_unit: [day, shift]
   activity_session_unit: [shift]
   hourly_rate_descriptor: [hourly]

@@ -329,7 +329,7 @@ def consume(ctx):
             or periods[0].head != edge.marker
             or len(periods[0].qualifiers) != 1
             or not ctx.reg.word_in_category(
-                periods[0].qualifiers[0], "prior_period_attribute"
+                periods[0].qualifiers[0], "past_relative_period_attribute"
             )
         ):
             return decline(

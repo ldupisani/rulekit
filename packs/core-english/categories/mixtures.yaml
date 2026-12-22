@@ -36,7 +36,7 @@ categories:
   evaporation_perfect_auxiliary: {parent: verb, surface_only: true}
   component_recovery_verb: {parent: verb}
   mixture_composition_verb: {parent: verb}
-  mixture_volume_basis: {parent: noun}
+  mixture_volume_basis: {parent: noun, includes: [volume_quantity_attribute]}
   evaporation_completion_adverb: {parent: adverb}
   mixture_material:
     parent: noun
@@ -58,7 +58,7 @@ categories:
   continuous_mixture_measure:
     parent: noun
     includes:
-    - volume_measure
+    - volume_unit
     - mass_unit
     - mixture_mole_measure
     notes: Continuous physical measures (volume, mass, mole) applicable to aqueous/liquid mixtures, excluding discrete item counts like beads.
@@ -77,6 +77,7 @@ categories:
     - mixture_mole_basis
   mixture_mass_basis:
     parent: noun
+    includes: [mass_quantity_attribute]
   mixture_mole_basis:
     parent: noun
   mixture_blending_verb:
@@ -142,7 +143,6 @@ members:
   mixture_count_basis: [count]
   mixture_count_measure: [bead]
   mixture_loss_verb: [losing]
-  mixture_mass_basis: [mass, weight]
   mixture_material: [alloy, bead mixture, bronze, cereal, gas mixture, mixture, oil blend, resin solution,
       solution]
   continuous_mixture_material: [alloy, bronze, gas mixture, oil blend, resin solution, solution]
@@ -156,7 +156,6 @@ members:
       obtains]
   mixture_substance: [water]
   mixture_uniformity: [homogeneous, uniform]
-  mixture_volume_basis: [volume]
   mixture_weight_verb: [weigh, weighed, weighs]
   mixture_sample_removal_verb: [remove, removed, removes, withdraw, withdraws, withdrew]
   solvent_removal_verb: [evaporate, evaporated, evaporates]

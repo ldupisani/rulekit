@@ -253,8 +253,8 @@ def _resolve_dimension_measure(
     else:
         singular = reg.plural_to_singular.get(measure, measure)
         families = [
-            c for c in reg.word_categories.get(singular, ())
-            if c in reg.dimension_categories
+            c for c in sorted(reg.dimension_categories)
+            if reg.word_in_category(singular, c)
         ]
     if not families:
         return None

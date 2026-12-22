@@ -12,7 +12,8 @@ categories:
   observable_object:
     parent: observable_population_member
     includes: [inanimate_transferable_object, physical_information_object]
-    notes: An inanimate subject of “too small to see” is the object of perception. A person could be the observer.
+    notes: An inanimate subject of “too small to see” is the object of perception. A person could be the 
+      observer.
   visibility_state: {parent: adjective}
   visible_state: {parent: visibility_state, attrs: {visibility: 1}}
   concealed_state: {parent: visibility_state, attrs: {visibility: -1}}
@@ -70,7 +71,8 @@ categories:
     - material_resource
     - edible_quantity_object
     - quantity_container
-    notes: Physical countable members of an indexed population (excludes abstract information units and vehicles).
+    notes: Physical countable members of an indexed population (excludes abstract information units and 
+      vehicles).
   stock_class_attribute:
     parent: adjective
     notes: Descriptive stock classes. Sequence and the unallocated remainder need a separate anchor.
@@ -84,7 +86,11 @@ members:
   membership_predicate: [own]
   playable_class_name: [sport, instrument]
   ownable_class_name: [instrument, vehicle, pet]
-  observable_object: [boat, kite, light, object, star]
+  observable_object:
+  - boat
+  - light
+  - object
+  - star
   visible_state: [visible]
   concealed_state: [hidden, invisible]
   limiting_visual_property: [deep, dim, distant, faint, small]

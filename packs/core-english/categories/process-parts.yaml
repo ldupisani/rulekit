@@ -38,7 +38,7 @@ members:
   written_work_section: [chapter, section]
   viewed_work_section: [clip, episode, section]
   audio_work_section: [chapter, episode, section, track]
-  playback_duration_unit: [hour, minute, second, seconds]
+  playback_duration_unit: [hour, minute, second]
   preparation_participle: [studying, preparing]
   study_activity: [study, studying, studied]
   continuation_motion_verb: [proceeded, continued]

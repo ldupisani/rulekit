@@ -3,7 +3,7 @@ format: rulekit/formulas@1
 # One canonical unit per dimension keeps scaling explicit and deterministic.
 dimensions:
   distance: [meter]
-  time: [seconds]
+  time: [second]
   mass: [kilogram]
   energy: [joule]
   # Compound symbol `m/s` is a number-form of this canonical velocity unit.

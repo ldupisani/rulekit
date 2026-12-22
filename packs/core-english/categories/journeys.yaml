@@ -37,10 +37,10 @@ categories:
   locative_goal_preposition: {parent: preposition}
   journey_mode_list_preposition: {parent: preposition}
   return_direction_adverb: {parent: adverb}
-  working_day_unit: {parent: noun}
+  working_day_unit: {parent: duration_measure}
   weekly_leisure_period: {parent: adjective}
   cycling_journey_noun: {parent: travel_event}
-  journey_distance_measure: {parent: noun}
+  journey_distance_measure: {parent: length_measure}
   distance_separation_adverb: {parent: adverb}
   miles_per_hour_unit: {parent: noun}
   journey_start_verb: {parent: spatial_motion_verb}

@@ -956,3 +956,77 @@ members:
     assert ("literal-category-mismatch" in _codes(reg)) is not valid
     assert "alternation-should-be-category" not in _codes(reg)
     assert "ask/probe" in blast_radius(reg, "closed").gating_rules
+
+
+def test_taxonomy_symmetry_lint_checks_catch_synthetic_drift_and_stay_clean_on_packs(tmp_path):
+    from rulekit.data.packs import load_packs
+    from rulekit.data.registry import compile_registry
+    from rulekit.lint.checks import lint_checks
+
+    lex = """format: rulekit/lexicon@1
+entries:
+  meter: {senses: [noun], plural: meters}
+  millimeter: {senses: [noun], plural: millimeters}
+  height: {senses: [noun]}
+  did: {senses: [auxiliary]}
+  does: {senses: [auxiliary]}
+"""
+    cats = """format: rulekit/categories@1
+categories:
+  measure_unit: {parent: noun}
+  length_measure: {parent: noun, dimension: true}
+  length_unit: {parent: noun}
+  union_unit: {parent: noun, includes: [length_unit]}
+  aux_a: {parent: auxiliary}
+  aux_b: {parent: auxiliary}
+members:
+  measure_unit: [meter]
+  length_measure: [meter, height]
+  length_unit: [meter, millimeter]
+  union_unit: [meter]
+  aux_a: [did, does]
+  aux_b: [did, does]
+"""
+    conv = """format: rulekit/conversions@1
+conversions:
+  - {from: millimeter, to: meter, factor: 0.001}
+"""
+    reg = _mk(tmp_path, lex, cats, conv)
+    by_code: dict[str, list] = {}
+    for f in lint_checks(reg):
+        by_code.setdefault(f.code, []).append(f)
+
+    assert any(
+        f.level == "error" and "millimeter" in f.message
+        for f in by_code.get("conversion-unit-missing-from-measure-unit", ())
+    )
+    assert any(
+        f.level == "warning" and "length_unit" in f.message and "length_measure" in f.message
+        for f in by_code.get("detached-unit-measure-pair", ())
+    )
+    assert any(
+        f.level == "warning" and "union_unit" in f.message and "meter" in f.message
+        for f in by_code.get("redundant-included-category-member", ())
+    )
+    assert any(
+        f.level == "warning" and "aux_a" in f.message and "aux_b" in f.message
+        for f in by_code.get("duplicate-closed-class-category", ())
+    )
+
+    # All four taxonomy symmetry checks must report zero findings across the real packs.
+    real_reg = compile_registry(load_packs([
+        REPO / "packs" / "core-english",
+        REPO / "packs" / "difg-mined",
+        REPO / "packs" / "arithmetic",
+        REPO / "packs" / "logic",
+        REPO / "packs" / "physics",
+        REPO / "packs" / "chemistry",
+    ]))
+    guarded = {
+        "conversion-unit-missing-from-measure-unit",
+        "detached-unit-measure-pair",
+        "redundant-included-category-member",
+        "duplicate-closed-class-category",
+    }
+    real_hits = [f for f in lint_checks(real_reg) if f.code in guarded]
+    assert real_hits == [], real_hits

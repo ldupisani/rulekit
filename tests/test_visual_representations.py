@@ -262,7 +262,7 @@ def test_compatibility_matrices_and_sense_prism(client: _AsgiClient) -> None:
         )
 
     # Taxonomy-aware expansion on dimension_adjective: includes real descendant
-    # size_attribute, excludes unrelated substring projected_dimension_adjective.
+    # size_attribute, excludes unrelated linear_axis_adjective (under measured_property_descriptor).
     dim_sub = client.get("/api/explore/matrix", params={
         "table": "attribute_compatibility",
         "q": "dimension_adjective",
@@ -273,7 +273,7 @@ def test_compatibility_matrices_and_sense_prism(client: _AsgiClient) -> None:
     assert "size_attribute" in dim_rows
     assert "linear_unit_dimension_adjective" in dim_rows
     assert "mass_unit_dimension_adjective" in dim_rows
-    assert "projected_dimension_adjective" not in dim_rows
+    assert "linear_axis_adjective" not in dim_rows
 
     # 1-hop family includes direct child size_attribute without deeper grandchildren
     dim_fam = client.get("/api/explore/matrix", params={

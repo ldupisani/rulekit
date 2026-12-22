@@ -111,7 +111,7 @@ categories:
   quantity_extent_modifier: {parent: noun}
   quantity_extent_adjective: {parent: adjective}
   linear_axis_adjective:
-    parent: adjective
+    parent: measured_property_descriptor
   length_dimension_adjective:
     parent: linear_axis_adjective
   width_dimension_adjective:
@@ -152,6 +152,7 @@ property_aliases:
   base area: base_area
   cross-sectional area: cross_section_area
 attribute_compatibility:
+  linear_axis_adjective: [length_unit]
   quantity_extent_adjective: [geometry_quantity]
   geometry_dimension:
   - length_unit
@@ -159,3 +160,6 @@ attribute_compatibility:
   - geometry_quantity
 formula_constants:
   pi: 3.141592653589793
+attrs:
+  long: {projection_axis: 2}
+  wide: {projection_axis: 3}

@@ -14,8 +14,7 @@ categories:
     notes: A modifier placed before the cardinal count in a counted noun phrase.
   universal_item_reference:
     parent: pronoun
-    notes: All items in an independently established domain; the consuming rule must establish
-      completeness.
+    notes: All items in an independently established domain; the consuming rule must establish completeness.
   initial_sequence_ordinal:
     parent: adjective
   universal_person_reference:
@@ -121,12 +120,9 @@ members:
   - its
   plural_reflexive_reference:
   - themselves
-  collective_reference_holder:
-  - store
-  - shop
 attribute_compatibility:
   initial_sequence_ordinal: [progress_measure]
-  holder_ordinal: [counted_work_section, ordinal_quantity_holder, path_checkpoint, local_yield_site, process_part,
-      component_quantity_measure, duration_measure, indexed_activity_period]
+  holder_ordinal: [counted_work_section, ordinal_quantity_holder, path_checkpoint, local_yield_site, 
+      process_part, component_quantity_measure, duration_measure, indexed_activity_period]
   holder_prefix_order: [ordinal_quantity_holder]
   holder_terminal_order: [ordinal_quantity_holder, indexed_activity_period]

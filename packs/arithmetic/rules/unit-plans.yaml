@@ -816,7 +816,7 @@ rules:
   - number_compatible: [who, found]
   - number_compatible: [who, think]
   - number_compatible: [it, need]
-  - bound_requires_category: {bound: it, slot: it, cat: nonpersonal_actor_anaphor}
+  - bound_requires_category: {bound: it, slot: it, cat: measured_object_reference_form}
   references:
     it: object
   description: Preserve a declared object, resource, application or unit ratio in one quantity plan; the

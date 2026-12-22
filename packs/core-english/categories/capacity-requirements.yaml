@@ -31,8 +31,10 @@ categories:
   one_per_recipient_product: {parent: noun, includes: [inventory_item]}
   inanimate_provision_product:
     parent: one_per_recipient_product
-    includes: [tangible_ownable_object, inanimate_bulk_material, inanimate_edible_object, plantable_quantity_object]
-    notes: Inanimate goods, foods, or supplies that can be made or prepared for recipients (excludes live animals and abstract information units).
+    includes: [tangible_ownable_object, inanimate_bulk_material, inanimate_edible_object, 
+        plantable_quantity_object]
+    notes: Inanimate goods, foods, or supplies that can be made or prepared for recipients (excludes live 
+      animals and abstract information units).
   provision_preparation_verb: {parent: verb}
   occupancy_fitting: {parent: noun, includes: [reservable_capacity_unit]}
   occupancy_capacity_verb: {parent: verb}
@@ -80,7 +82,8 @@ members:
   temporary_occupancy_verb: [stay, stays, stayed, sleep, sleeps, slept]
   recipient_cohort: [class, group, team, club, crew]
   dotted_initialism: [p.e.]
-  provision_preparation_verb: [make, makes, making, prepare, prepared, prepares, preparing, bake, bakes, baking]
+  provision_preparation_verb: [make, makes, making, prepare, prepared, prepares, preparing, bake, bakes, 
+      baking]
   occupancy_fitting: [chair, bench]
   sleeping_furniture: [bed, couch, sofa]
   occupancy_capacity_verb: [fit, fits, hold, holds]
@@ -90,7 +93,6 @@ members:
   occupancy_attribute: [vacant]
   occupiable_space: [apartment, office, desk]
   event_arrangement_purpose: [preparation]
-  attendance_event: [meeting, trip]
   bedding_size: [queen size]
   convertible_furniture_form: [pull-out, pull out]
   visit_duration_attribute: [overnight]

@@ -230,6 +230,7 @@ class Registry:
     sense_word_categories: Mapping[tuple[str, str], tuple[str, ...]] = field(default_factory=lambda: MappingProxyType({}))
     unqualified_word_categories: Mapping[str, tuple[str, ...]] = field(default_factory=lambda: MappingProxyType({}))
     qualified_category_members: Mapping[str, tuple[str, ...]] = field(default_factory=lambda: MappingProxyType({}))
+    explicit_category_members: Mapping[str, tuple[str, ...]] = field(default_factory=lambda: MappingProxyType({}))
 
     bare_plural_reading: str = "ordinary"
     retention_reading: str = "ordinary"
@@ -3498,5 +3499,8 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
         ),
         qualified_category_members=_freeze(
             {k: tuple(sorted(set(v))) for k, v in qualified_category_members.items()}
+        ),
+        explicit_category_members=_freeze(
+            {k: tuple(sorted(set(v))) for k, v in explicit_members.items() if v}
         ),
     )

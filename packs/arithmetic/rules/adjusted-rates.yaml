@@ -288,7 +288,7 @@ rules:
       counted: true
       bare: true
     - slot: longer
-      cat: positive_duration_comparative
+      cat: activity_continuation_marker
     - opt:
       - lit: for
         consume_skipped: true

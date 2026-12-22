@@ -41,7 +41,7 @@ categories:
         notes: Qualitative frequency of an asserted activity. No numeric threshold is implied.
     practice_period:
         parent: noun
-        includes: [named_weekday]
+        includes: [calendar_span_unit, named_weekday]
     repeated_weekday:
         parent: noun
         surface_only: true
@@ -140,13 +140,14 @@ categories:
     # any non-scratch registry. Each new member requires its own buyer.
     logic_bare_event_verb:
         parent: verb
+        surface_only: true
     # Phase B reader 59: overt third-person-singular event forms licensed for
     # the singular-agreeing restricted `No` construction. Every member needs
     # a measured buyer; morphology alone is not guessed by the kernel.
     logic_singular_event_verb:
         parent: verb
 members:
-    collective_identity: [team, committee, majority, couple, crew, band, group]
+    collective_identity: [band, committee, group, majority]
     individual_property: [friendly, happy, smart, famous, married, tall, short, old]
     group_coverage: [both]
     cooperative_activity: [lift, carry]
@@ -159,11 +160,10 @@ members:
     individual_event_verb: [attend, inspect, visit]
     characteristic_adverb: [typically, generally]
     characteristic_modifier: [typical]
-    tendency_verb: [tend, tends, tended]
+    tendency_verb: [tend]
     ambiguous_frequency: [usually, normally]
     former_habit_auxiliary: [used]
     individual_frequency: [always, frequently, habitually, often, rarely, regularly]
-    practice_period: [day, week, month, year]
     repeated_weekday: [mondays, tuesdays, wednesdays, thursdays, fridays, saturdays, sundays]
     invariant_past_verb: [beat, cut, hit, put, read, split, spread]
     singular_clause_subject_pronoun: [he, it, she]

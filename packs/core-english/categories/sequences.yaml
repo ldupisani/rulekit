@@ -33,7 +33,9 @@ categories:
     parent: pronoun
     notes: An unresolved neutral subject may refer to the unique compatible cadence actor.
   sequence_current_descriptor: {parent: adjective}
-  sequence_previous_descriptor: {parent: adjective}
+  sequence_previous_descriptor:
+    parent: adjective
+    notes: Sequence-carrier backward modifier ('last', 'previous'); kept separate from `past_relative_period_attribute` because it carries `attribute_compatibility` for non-calendar sequence carriers.
   sequence_index_descriptor: {parent: adjective}
   carrier_event_object_preposition: {parent: preposition}
   sequence_motion_verb: {parent: verb}

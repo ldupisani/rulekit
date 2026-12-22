@@ -385,7 +385,7 @@ templates:
           cat: currency_unit
           counted: true
           qualified: true
-          qualifier_cat: supplemental_payment_descriptor
+          qualifier_cat: supplemental_amount_attribute
           article_on_qualifier: true
           all_qualifiers: true
         - slot: purpose
@@ -423,7 +423,7 @@ templates:
     parameters:
       light_action:
       - slot: pay
-        cat: nominal_activity_auxiliary
+        cat: do_support_auxiliary
     rule:
       match:
         sentence:
@@ -440,7 +440,7 @@ templates:
           counted: true
           value_positive: true
           qualified: true
-          qualifier_cat: supplemental_payment_descriptor
+          qualifier_cat: supplemental_amount_attribute
           article_on_qualifier: true
           all_qualifiers: true
         - slot: deposit

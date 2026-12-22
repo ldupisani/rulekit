@@ -83,7 +83,8 @@ categories:
     includes:
     - organization
     - dining_venue
-    notes: Commercial, institutional, and dining venues where goods can be sold at a quoted unit price; excludes domestic rooms and storage containers.
+    notes: Commercial, institutional, and dining venues where goods can be sold at a quoted unit price; 
+      excludes domestic rooms and storage containers.
   exchange_verb:
     parent: verb
   currency_material_attribute:
@@ -133,7 +134,11 @@ members:
   standard_price_adverb: [normally, usually]
   regular_price_descriptor: [regular, usual, normal]
   complimentary_descriptor: [free]
-  promotion_good: [cone, ticket, coupon, book, drink]
+  promotion_good:
+  - cone
+  - ticket
+  - coupon
+  - drink
   revenue_purpose_verb: [fund]
   revenue_purpose_support_verb: [help]
   tangible_commercial_product: [bar, notebook, pen, pencil]
@@ -181,8 +186,6 @@ members:
   - bookstore
   - mall
   - market
-  - shop
-  - store
   - supermarket
   - warehouse
   exchange_verb:

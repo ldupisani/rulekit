@@ -13,8 +13,7 @@ categories:
   specification_unit:
     parent: noun
     includes:
-    - mass_unit
-    - volume_measure
+    - material_amount_measure
   specification_requirement_verb:
     parent: verb
   specification_application_verb:
@@ -66,10 +65,10 @@ categories:
   bulk_package: {parent: noun}
   sample_package: {parent: noun}
   prepared_material_package: {parent: noun}
-  serving_mass_unit: {parent: noun}
-  ingredient_mass_unit: {parent: noun}
-  bulk_mass_unit: {parent: noun}
-  process_volume_unit: {parent: noun}
+  serving_mass_unit: {parent: mass_unit}
+  ingredient_mass_unit: {parent: mass_unit}
+  bulk_mass_unit: {parent: mass_unit}
+  process_volume_unit: {parent: volume_unit}
   culinary_specification: {parent: specification_noun}
   plan_group: {parent: noun}
   plan_participant: {parent: noun}
@@ -116,11 +115,12 @@ members:
   culinary_specification: [recipe, formula]
   plan_group: [team, group, class, crew]
   plan_participant: [worker, person, student, member]
-  sized_resource_holder: [bag, barrel, bin, bowl, box, bucket, can, canister, carton,
-    case, container, cup, jar, mug, pack, packet, pail, portion, pot, pouch,
-    scoop, serving, tray, tub, tube, vessel]
+  sized_resource_holder: [bag, barrel, bin, bowl, box, bucket, can, canister, carton, case, container, cup, 
+      jar, mug, pack, packet, pail, portion, pot, pouch, scoop, serving, tray, tub, tube, vessel]
   open_goods_carrier: [basket, plate, platter]
-  open_carrier_contents: [sand, salt, sugar, flour]
+  open_carrier_contents:
+  - sand
+  - salt
   sized_pouring_vessel: [aquarium, beaker, bottle, flask, jug, tank, thermos, vase, vial]
   sized_solid_portion: [block, bolt, pane, panel, piece, roll, sheet, slice, spool]
   specification_adoption_predicate: [be, is, are, was, were, go, goes, went]

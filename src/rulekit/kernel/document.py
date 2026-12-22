@@ -675,7 +675,7 @@ def _prior_nonpersonal_actor_candidates(readings, reading, unit, reg):
     Definite repeats retain one identity; competing identities and repeated
     indefinite introductions remain ambiguous rather than winning by recency.
     """
-    if (not reg.word_in_category(unit.features.get("lemma", ""), "nonpersonal_actor_anaphor")
+    if (not reg.word_in_category(unit.features.get("lemma", ""), "measured_object_reference_form")
             or not (any(
                 predicate.sense() == "verb"
                 and any(reg.word_in_category(predicate.features.get("lemma", ""), category)
