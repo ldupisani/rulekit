@@ -22,7 +22,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from ..data.registry import Registry
-from ..data.schemas import DevGoldApproval, ProjectDoc, RecurrenceScope
+from ..data.schemas import AssumptionScope, DevGoldApproval, ProjectDoc
 from ..kernel.engine import solve
 from .firewall import TypedGold
 
@@ -58,7 +58,7 @@ class ItemResult:
     collisions: int = 0
     unknown_words: list[str] = field(default_factory=list)
     assumption_ids: tuple[str, ...] = ()
-    assumption_scopes: dict[str, RecurrenceScope] = field(default_factory=dict)
+    assumption_scopes: dict[str, AssumptionScope] = field(default_factory=dict)
 
     @property
     def fully_read(self) -> bool:

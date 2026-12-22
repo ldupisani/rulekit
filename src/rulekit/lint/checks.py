@@ -354,6 +354,13 @@ def _excluded_preferences(rule: PatternRule, reg: Registry, text: str) -> set[in
             elif agreement is not None:
                 if not all(name in slots for name in agreement.slots):
                     continue
+            elif predicate.less_than:
+                # Only two stated quantities can demonstrate a sampling
+                # preference for their order. A missing operand cannot.
+                if not all(isinstance(unit := slots.get(name), Unit)
+                           and unit.features.get("value") is not None
+                           for name in predicate.less_than):
+                    continue
             elif predicate.whole_product:
                 if not all(name in slots for name in predicate.whole_product):
                     continue

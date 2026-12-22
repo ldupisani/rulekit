@@ -115,6 +115,12 @@ categories:
     parent: verb
   cash_departure_verb:
     parent: verb
+  outing_noun:
+    parent: noun
+    notes: A bounded visit or trip that can restrict an event in a purchase narrative.
+  difference_noun:
+    parent: noun
+    notes: Names the difference between two quantities without identifying its operands.
   quantity_combination_verb:
     parent: verb
   packaged_offer_supplier: {parent: noun, includes: [transaction_supplier]}
@@ -205,6 +211,8 @@ members:
   - leave
   - leaves
   - left
+  outing_noun: [visit, trip]
+  difference_noun: [difference]
   quantity_combination_verb:
   - combine
   - combines

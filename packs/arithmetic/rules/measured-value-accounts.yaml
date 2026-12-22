@@ -7,18 +7,21 @@ rules:
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
     - {slot: bring, cat: cash_carriage_verb, finite_form: true}
     - {slot: start, cat: currency_unit, counted: true, bare: true}
-    # In an isolated clause a holding alone does not establish a purchase balance.
-    - {lit: with}
-    - {slot: self, cat: singular_animate_object_pronoun}
+    - opt:
+      - {lit: with}
+      - {slot: self, cat: singular_animate_object_pronoun}
     - {lit: '.', consume_skipped: true}
-  where: [{number_compatible: [who, bring]}]
+  where:
+  - number_compatible: [who, bring]
+  # Carrying supplies the boundary by itself. An isolated holding does not.
+  - unbound_requires_category: {unbound: self, slot: bring, cat: carrying_goods}
   references: {self: who}
   consumes: [bring, start]
   satisfies: {bring: [subject]}
   disambiguates: [bring, start]
   emits:
   - {fact: batch_evidence, kind: purchase-cash-opening, entity: '{who}', measure: '{start}',
-     value: start, position: '{start.span_start}'}
+     value: start, position: '{start.span_start}', temporal_perspective: '{bring.surface}'}
 - id: arithmetic/departing-cash
   independent_clause: true
   match:
@@ -34,7 +37,74 @@ rules:
   disambiguates: [leave, end]
   emits:
   - {fact: batch_evidence, kind: purchase-cash-closing, entity: '{who}', measure: '{end}',
-     value: end, position: '{end.span_start}'}
+     value: end, position: '{end.span_start}', temporal_perspective: '{leave.surface}'}
+- id: arithmetic/spent-whole-difference
+  generation_profiles:
+  - slots: {item: food}
+  - slots: {item: tangible_commercial_product}
+  match:
+    sentence:
+    - &spender {slot: who, type: entity, common_noun_cat: person, referential: true, at_start: true}
+    - &spend {slot: spend, cat: budget_spend_verb, finite_form: true}
+    - {lit: all}
+    - {lit: the, consume_skipped: true}
+    - {slot: basis, cat: difference_noun, uncounted: true, bare: true, number: singular}
+    - {slot: on, cat: spend_on_prep}
+    - &target {slot: item, cat: purchase_item, bare: true, uncounted: true, referential: true,
+               bare_reference_category: mass_quantity_noun}
+    - {lit: '.', consume_skipped: true}
+  where: &agrees [{number_compatible: [who, spend]}]
+  consumes: [spend, basis, on, item]
+  bindings: {spend: {subject: who, dobj: basis}, on: {anchor: basis, object: item}}
+  disambiguates: [spend, basis, item]
+  emits:
+  - {fact: batch_evidence, kind: difference-allocation, entity: '{who}', measure: '{item}',
+     temporal_perspective: '{spend.surface}', value: 0, position: '{spend.span_start}'}
+- id: arithmetic/spending-during-outing
+  generation_profiles:
+  - slots: {spend: budget_spend_verb, on: spend_on_prep, amount: canonical_currency_unit, item: food}
+  - slots: {spend: payment_verb, on: purpose_preposition, amount: canonical_currency_unit, item: tangible_commercial_product}
+  generation_quantities:
+  - {slot: amount, min: 1, max: 10}
+  match:
+    sentence:
+    - *spender
+    - opt: [{lit: also, consume_skipped: true}]
+    - {slot: spend, cat: spend_verb, finite_form: true}
+    - &cost {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 0}
+    - {slot: on, cat: spend_target_prep}
+    - *target
+    - {lit: during, consume_skipped: true}
+    - {lit: the, consume_skipped: true}
+    - {slot: outing, cat: outing_noun, number: singular, uncounted: true, bare: true}
+    - {lit: '.', consume_skipped: true}
+  where: *agrees
+  consumes: [spend, amount, on, item, outing]
+  bindings: {spend: {subject: who, dobj: amount}, on: {anchor: amount, object: item}}
+  disambiguates: [spend, amount, item, outing]
+  emits:
+  - {fact: batch_evidence, kind: outing-expense, entity: '{who}', measure: '{amount}', container: '{item}',
+     marker: '{outing}', temporal_perspective: '{spend.surface}', value: amount, position: '{amount.span_start}'}
+- id: arithmetic/spending-own-funds
+  match:
+    sentence:
+    - opt: [{slot: related, cat: anaphoric_person_possessive, at_start: true}]
+    - {slot: who, type: entity, common_noun_cat: person, referential: true}
+    - *spend
+    - *cost
+    - {lit: of}
+    - {slot: owner, cat: third_person_animate_possessive_determiner}
+    - {lit: own}
+    - {slot: funds, cat: uncountable_currency_noun, uncounted: true}
+    - {lit: '.', consume_skipped: true}
+  where: *agrees
+  consumes: [spend, amount, funds]
+  bindings: {spend: {subject: who, dobj: amount}}
+  references: {owner: who}
+  disambiguates: [spend, amount, funds]
+  emits:
+  - {fact: batch_evidence, kind: personal-expense, entity: '{who}', measure: '{amount}',
+     temporal_perspective: '{spend.surface}', value: amount, position: '{amount.span_start}'}
 - id: arithmetic/collection-shopping-purpose
   phase: read
   match:
@@ -261,8 +331,19 @@ templates:
     parameters:
       accompaniment: [{lit: with}, {slot: self, cat: singular_animate_object_pronoun}]
       references: {self: who}
+      examples:
+      - "Nora brought 5 dollars with her and leaves with 2 dollars."
+      - "Nora brought 5 dollars with her and left with 2 cents."
+      - "Nora brought 5 dollars with her and left with 8 dollars."
     rule:
       phase: read
+      # Sample a decrease in one denomination with parallel forms. The activity
+      # determines whether the reader can compare the two observations.
+      generation_where:
+      - same_category_membership: {slots: [bring, leave], cat: past_tense_clause_verb}
+      - same_lemma: [start, end]
+      - less_than: [end, start]
+      generation_where_examples: {parameter: examples}
       match:
         sentence:
         - slot: who
@@ -294,8 +375,6 @@ templates:
       where:
       - number_compatible: [who, bring]
       - number_compatible: [who, leave]
-      - same_category_membership: {slots: [bring, leave], cat: past_tense_clause_verb}
-      - same_lemma: [start, end]
       emits:
       - fact: batch_evidence
         kind: purchase-cash-opening
@@ -303,12 +382,14 @@ templates:
         measure: '{start}'
         value: start
         position: '{who.span_start}'
+        temporal_perspective: '{bring.surface}'
       - fact: batch_evidence
         kind: purchase-cash-closing
         entity: '{who}'
         measure: '{end}'
         value: end
         position: '{end.span_start}'
+        temporal_perspective: '{leave.surface}'
       consumes:
       - bring
       - start
@@ -329,4 +410,10 @@ variants:
 - {id: arithmetic/cash-carried-and-returned, template: carried-and-returned-cash}
 - id: arithmetic/cash-carried-and-returned-without-pronoun
   template: carried-and-returned-cash
-  arguments: {accompaniment: [], references: {}}
+  arguments:
+    accompaniment: []
+    references: {}
+    examples:
+    - "Nora brought 5 dollars and leaves with 2 dollars."
+    - "Nora brought 5 dollars and left with 2 cents."
+    - "Nora brought 5 dollars and left with 8 dollars."

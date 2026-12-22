@@ -121,7 +121,9 @@ def test_recursive_optional_class_inventory() -> None:
     # partitive can omit its preposition.
     # Collection and retention frames add 52 flat site and time options.
     # The pre-standard comparison adds three alternatives.
-    assert _optional_profile(project) == (654, 1169, 103, 3)
+    # Cash carriage allows an accompaniment. Outing and personal expenses
+    # add an additive marker and a possessor respectively.
+    assert _optional_profile(project) == (657, 1172, 103, 3)
 
 
 def test_optional_branches_rule_availability(curated_availability) -> None:

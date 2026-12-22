@@ -942,6 +942,28 @@ def _infinitive_licenses_count_homograph(reading: Reading, unit: Unit, reg: Regi
             and is_bare_verb_form(unit.features.get("fold", ""), lemma))
 
 
+def _universal_subject_licenses_verb(reading: Reading, index: int, reg: Registry) -> bool:
+    """A quantified open class can supply a subject before a determined object.
+
+    The ordinary obligation scorer cannot attach a verb to an unknown
+    class head. Require independent quantifier agreement and a separate
+    object noun phrase before preferring the verbal homograph.
+    """
+    if index != 2 or len(reading.units) < 5:
+        return False
+    quantifier, head, verb, article, obj = reading.units[:5]
+    if (head.senses() or article.sense() != "article" or "noun" not in obj.senses()
+            or not reg.word_in_category(verb.features.get("lemma", ""), "determiner_required_noun")):
+        return False
+    entry = reg.lexicon.get(verb.surface.casefold())
+    if not entry:
+        return False
+    number = entry.number_for_sense("verb")
+    marker = quantifier.features.get("lemma", "")
+    return (number == "plural" and reg.word_in_category(marker, "universal_plural_quantifier")
+            or number == "singular" and reg.word_in_category(marker, "universal_member_quantifier"))
+
+
 def _temporal_participle_with_object(reading: Reading, index: int, reg: Registry) -> bool:
     """A temporal marker and a named object license an intervening verbal participle."""
     if not 0 < index < len(reading.units) - 1:
@@ -1175,7 +1197,10 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
         if "noun" in senses and "verb" in senses and _priced_subject_licenses_verb(reading, u, reg):
             options.append(["verb"])
             continue
-        if "noun" in senses and "verb" in senses and _infinitive_licenses_count_homograph(reading, u, reg):
+        if "noun" in senses and "verb" in senses and (
+            _infinitive_licenses_count_homograph(reading, u, reg)
+            or _universal_subject_licenses_verb(reading, index, reg)
+        ):
             options.append(["verb"])
             continue
         if "verb" in senses and _governed_participle_licenses_verb(

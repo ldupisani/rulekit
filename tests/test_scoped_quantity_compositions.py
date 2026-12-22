@@ -701,7 +701,7 @@ def test_inverse_measured_purchase(reg, old, new):
         ("ounces of soda", "feet of soda"),
         ("$1.", "£1."),
         ("left with", "gave Iris"),
-        ("left with", "leaves with"),
+        ("brought", "brings"),
     ],
 )
 def test_measured_purchase_boundaries(reg, old, new):

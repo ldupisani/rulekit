@@ -275,4 +275,8 @@ def purchase_purpose_roles(reading, reg):
     actor_ref, buyer_ref, item_ref = map(reference_from_unit, (actor, buyer, item))
     if not actor_ref.resolved or actor_ref != buyer_ref or not item_ref.resolved:
         return None
-    return actor_ref, item_ref
+    sites = [u for u in reading.units if u is not item and u is not actor
+             and u.sense() == 'noun' and reg.word_in_category(u.features.get('lemma', ''), 'shopping_venue')]
+    if len(sites) > 1:
+        return None
+    return actor_ref, item_ref, movement[0], reference_from_unit(sites[0]) if sites else None

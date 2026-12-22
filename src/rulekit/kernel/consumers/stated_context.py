@@ -130,6 +130,32 @@ def members(ctx):
     return stated(ctx, row, row.value, "membership", unit=row.entity)
 
 
+def _stated_cash(ctx, row):
+    """Recall one stated amount without inferring a holding or a purchase."""
+    from ..composition_evidence import closed_evidence
+    from ..temporal import PAST, PRESENT, logic_perspective
+
+    q = ctx.query
+    form = row.provenance.temporal_perspective
+    aux = ctx.match.slots.get("aux")
+    tense = logic_perspective(form, ctx.reg)
+    support = {PAST: "past_factual_auxiliary", PRESENT: "present_do_support"}.get(tense)
+    if (not support or not aux or not ctx.reg.unit_in_category(aux, support)
+            or ctx.reg.verb_lemmas.get(form, form) != q.get("verb")
+            or not row.entity_ref or not row.entity_ref.resolved or row.entity_ref != ctx.query_reference()
+            or q.get("other_entity") or len(ctx.premises) != 1
+            or not closed_evidence(ctx, [row], [(row, [row.value])])):
+        return decline("the requested participant, action and time must match one stated cash event")
+    unit = q["measure"]
+    if unit == "currency" or ctx.reg.word_in_category(unit, "uncountable_currency_noun"):
+        unit = q.get("req_unit") or row.measure
+    factor = conversion_factor(ctx.reg, row.measure, unit, category="currency_unit")
+    if factor is None:
+        return decline("the cash event does not establish the requested denomination")
+    ctx.log.consumed_batch_keys.add(row.key())
+    return stated(ctx, row, row.value, row.kind, unit=unit, factor=factor)
+
+
 def explicit_batch_amount(ctx):
     """Narrow projections of an event count or a process's stated capacity."""
     q = ctx.query
@@ -137,6 +163,8 @@ def explicit_batch_amount(ctx):
             or q.get("recipient") or q.get("start_state")):
         return None
     rows = list(ctx.store.by_kind(BatchEvidence))
+    if len(rows) == 1 and rows[0].kind in {"purchase-cash-opening", "personal-expense", "outing-expense"}:
+        return _stated_cash(ctx, rows[0])
     if all(r.kind in {"cash-sale", "cash-receipt"} for r in rows):
         candidates = [r for r in rows if r.kind == "cash-sale" and r.verb == q.get("verb")]
     elif (all(r.kind == "bounded-process" for r in rows)

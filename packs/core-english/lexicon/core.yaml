@@ -9304,6 +9304,8 @@ entries:
   visit:
     senses:
     - verb
+    - noun
+    plural: visits
     verb:
       lemma: visit
       number: plural

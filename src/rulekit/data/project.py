@@ -130,10 +130,13 @@ class ValidationSession:
         return load_project(root, session=self)
 
 
+_READING_POLICIES = ("bare_plural_reading", "retention_reading", "purchase_reading")
+
+
 def compile_project_registry(doc: ProjectDoc, packs: list[LoadedPack]) -> Registry:
     """Keep the pack compilation immutable and include project policy in review identity."""
     registry = compile_registry(packs)
-    for field in ("bare_plural_reading", "retention_reading"):
+    for field in _READING_POLICIES:
         policy = getattr(doc, field)
         if policy != getattr(registry, field):
             key_text = f"{registry.fingerprint}|{field}={policy}"
@@ -147,7 +150,7 @@ def load_project(root: Path | str, *, session: ValidationSession | None = None) 
     doc = load_project_doc(root)
     pack_paths = [_resolve_pack_path(name, root) for name in doc.packs]
     packs = load_packs(pack_paths, loader=session._load if session else None)
-    key = (tuple(pack.root for pack in packs), doc.bare_plural_reading, doc.retention_reading)
+    key = (tuple(pack.root for pack in packs), *(getattr(doc, field) for field in _READING_POLICIES))
     if session and key in session.registries:
         registry = session.registries[key]
     else:

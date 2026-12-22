@@ -57,6 +57,49 @@ no exchange rate.
 
 See the [monetary scope tests](../tests/test_monetary_disambiguation.py).
 
+### Purchases inferred from cash balances
+
+An outing can identify a buyer, a product and an optional shopping site.
+The purpose of the outing supplies intent. An opening and a departure
+amount establish a **net cash decrease** when they belong to that participant
+on the same visit. Neither amount establishes what the money paid for.
+
+The [cash readers](../packs/arithmetic/rules/measured-value-accounts.yaml)
+preserve each finite form in its own temporal provenance. Joined and separate
+clauses use the same [purchase consumer](../src/rulekit/kernel/consumers/measured_value_account.py).
+A past preparation can precede a present departure when the outing is
+narrated in the present and the question selects a completed purchase.
+The reverse shift, repeated visits, conflicting pronouns, hypothetical
+events and unresolved time restrictions cannot establish that interval.
+The generator prefers parallel tenses and a decrease in a single denomination.
+Those preferences do not restrict the reader. A direct question about a
+single amount brought or spent can recall it without a purchase assumption.
+The action, participant and tense must match. Carrying cash does not establish
+a later balance.
+
+For example, suppose a shopper brings 12 dollars, pays 2 dollars for
+another item and leaves with 4 dollars. The net decrease is 8 dollars.
+The [payment ledger](../src/rulekit/kernel/purchase_expenses.py) accounts
+for the other item once, even if the reader also emitted its monetary
+quantity. A separate participant's own payment stays outside the balance.
+An unpriced purchase or an intervening receipt calls for clarification.
+The remaining 6 dollars would buy 3 pounds at 2 dollars per pound.
+
+* An explicit allocation of the entire difference to the product supplies
+  attribution directly. A competing deduction conflicts with that claim.
+* With the default `purchase_reading: ordinary`, the reader asks whether
+  the full remainder paid for the product. Confirming
+  `single-purchase-cash-difference` selects that interpretation for this
+  question only. It cannot override an unresolved event or a failed check.
+* Curated and GSM8K opt into `purchase_reading: word-problem`. The same
+  interpretation appears as an answer assumption with the supporting
+  sentences, buyer, site, temporal reading, quote and cash interval.
+
+The Designer shows the original observations on **Time**, the outing site
+on **Place**, and the calculation in **Proof & Summary**. The proof distinguishes
+stated, confirmed and assumed attribution. No inferred payment enters the
+fact store. See the [purchase scope tests](../tests/test_measured_purchase_scope.py).
+
 ### Repeated expenditure
 
 A repeated activity supplies a participant, an item count per period and a

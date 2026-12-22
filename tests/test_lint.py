@@ -828,6 +828,20 @@ def test_preference_evidence_requires_context_and_its_declared_facts():
     assert not _excluded_preferences(rule, reg, "Nora has 7 books in the park. " + target)
 
 
+def test_generation_prefers_a_decrease_only_when_both_amounts_are_present():
+    from rulekit.data.project import load_project
+    from rulekit.data.schemas import WherePredicate
+    from rulekit.lint.checks import _excluded_preferences
+
+    reg = load_project(REPO / "projects" / "curated").registry
+    rule = next(r for r in reg.rules if r.id == "arithmetic/cash-carried-and-returned")
+    gain = "Mira brought 3 dollars with her and left with 5 dollars."
+    assert _excluded_preferences(rule, reg, gain) == {3}
+    assert not _excluded_preferences(rule, reg, "Mira brought 8 dollars with her and left with 5 dollars.")
+    invalid = rule.model_copy(update={"generation_where": [WherePredicate(less_than=["who", "end"])]})
+    assert not _excluded_preferences(invalid, reg, gain)
+
+
 def test_preference_evidence_requires_an_admitted_fact(monkeypatch):
     from rulekit.data.project import load_project
     from rulekit.lint import checks

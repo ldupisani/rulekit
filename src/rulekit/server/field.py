@@ -5,7 +5,7 @@ from ..kernel.event_evidence import ONE_ITEM_PER_RECIPIENT, inferred_from_recipi
 from ..kernel.models.logic import Generic, UnresolvedClassClaim, VerbalPredicate
 from ..kernel.model import (
     Atom, BatchEvidence, IndexedPathEvidence, JourneyLeg, JourneySchedule,
-    LocationEvent, Relation, SpatialPlacement, VerbalRelation,
+    LocationEvent, Price, Relation, SpatialPlacement, VerbalRelation,
 )
 
 
@@ -30,6 +30,14 @@ def field_evidence(result, registry=None):
             row["temporal"] = temporal.to_dict()
 
     predicates = predicate_ids(result.premises)
+    purchase = result.log.purchase_scope
+    if purchase:
+        intent = dict(sentence=purchase.purpose_sentence, subject=purchase.actor, assumed=False,
+                      role="purchase-purpose", relation=purchase.movement, object=purchase.item,
+                      event=None, source="measured-purchase-purpose", basis=purchase.basis)
+        periods.append(intent)
+        if purchase.site:
+            loci.append(dict(intent, role="purchase-site", object=purchase.site))
     seen_groups = set()
     for f in result.store.facts:
         reading = f.provenance.class_reading
@@ -143,8 +151,17 @@ def field_evidence(result, registry=None):
                 add(loci, f, "route", f.entity, f.kind, f.site or f.route)
             if f.index:
                 add(periods, f, "checkpoint", f.entity, f.kind, f"{f.index} {f.checkpoint}")
+        elif isinstance(f, Price) and purchase and f.provenance.sentence == purchase.quote_sentence:
+            add(periods, f, "purchase-quote", purchase.item, "unit price",
+                f"{f.value:g} {count_surface(f.measure, f.value)} per {f.per}")
         elif isinstance(f, BatchEvidence):
-            if f.kind == "partition-pool" and f.marker and f.attribute:
+            if f.kind in {"purchase-cash-opening", "purchase-cash-closing"}:
+                add(periods, f, f.kind, f.entity, f.provenance.temporal_perspective,
+                    f"{f.value:g} {count_surface(f.measure, f.value)}")
+                periods[-1].update(position=f.position, value=f.value, currency=f.measure)
+            elif f.kind == "difference-allocation":
+                add(periods, f, f.kind, f.entity, "allocated the entire difference to", f.measure)
+            elif f.kind == "partition-pool" and f.marker and f.attribute:
                 # The activity supplies a frequency and a duration, never
                 # an occurrence on a particular date. Keep both on declines.
                 add(periods, f, "recurrence", f.entity, f.verb, f.measure)
@@ -216,5 +233,14 @@ def field_evidence(result, registry=None):
         })
         if inferred_from_recipients(q):
             counts[-1]["assumption"] = ONE_ITEM_PER_RECIPIENT
+    if purchase:
+        for expense in purchase.expenses:
+            excluded = expense.deduction is None
+            periods.append(dict(sentence=expense.sentence, role="purchase-expense", subject=expense.actor,
+                                relation="separate payment" if excluded else "other payment",
+                                object=f"{expense.value:g} {count_surface(expense.currency, expense.value)}",
+                                event=None, source="purchase-ledger", assumed=False, item=expense.item,
+                                deduction=expense.deduction))
+        periods.sort(key=lambda row: row["sentence"])
     return {"loci": loci, "groups": groups, "periods": periods, "counts": counts,
             "failure": scope.failure if scope else ""}

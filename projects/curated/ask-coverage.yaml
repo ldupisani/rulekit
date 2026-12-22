@@ -2199,8 +2199,29 @@ targets:
         expect: 13.75
         verification: projection
         assumptions: ["uniform-remaining-contents"]
+    arithmetic/spending-during-outing:
+      - ask: ask/measured-purchase-from-cash-change
+        premise: "Nora goes to the store to buy flour. The flour costs $2 per pound. She brought $12 with her. She also spent $1 on a snack during the visit. Nora leaves with $3."
+        question: "How many pounds of flour did Nora buy?"
+        expect: 4
+        assumptions: [single-purchase-cash-difference]
+        verification: projection
+    arithmetic/spending-own-funds:
+      - ask: ask/measured-purchase-from-cash-change
+        premise: "Nora goes to the store to buy flour. The flour costs $2 per pound. She brought $12 with her. Her brother spent $1 of his own money. Nora leaves with $3."
+        question: "How many pounds of flour did Nora buy?"
+        expect: 4.5
+        assumptions: [single-purchase-cash-difference]
+        verification: projection
+    arithmetic/spent-whole-difference:
+      - ask: ask/measured-purchase-from-cash-change
+        premise: "Nora goes to buy a ribbon. The ribbon costs $2 per yard. She brought $12 with her and left with $4. She spent all the difference on the ribbon."
+        question: "How many yards of ribbon did Nora buy?"
+        expect: 4
+        verification: projection
     arithmetic/carried-cash: &arithmetic-carried-cash
       - ask: ask/measured-purchase-from-cash-change
+        assumptions: [single-purchase-cash-difference]
         premise: "Nora goes to the store to buy a soda. The soda costs $.50 an ounce. She brought $5 with her. She left with $1."
         question: "How many ounces of soda did she buy?"
         expect: 8
@@ -2208,12 +2229,14 @@ targets:
     arithmetic/departing-cash: *arithmetic-carried-cash
     arithmetic/cash-carried-and-returned:
       - ask: ask/measured-purchase-from-cash-change
+        assumptions: [single-purchase-cash-difference]
         premise: "Nora goes to buy a soda. The soda costs $.50 an ounce. She brought $5 with her and left with $1."
         question: "How many ounces of soda did she buy?"
         expect: 8
         verification: projection
     arithmetic/cash-carried-and-returned-without-pronoun:
       - ask: ask/measured-purchase-from-cash-change
+        assumptions: [single-purchase-cash-difference]
         premise: "Nora goes to the store to buy a soda. The soda costs $.50 an ounce. She brought $5 and left with $1."
         question: "How many ounces of soda did she buy?"
         expect: 8

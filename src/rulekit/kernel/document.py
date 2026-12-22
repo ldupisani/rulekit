@@ -1141,6 +1141,7 @@ def _bind_discourse(
     registry; the zero-name fallback simply does not run without one."""
     changed: set[int] = set()
     for reading in readings:
+        owner_bound = False
         for unit in reading.units:
             pair = (unit.sense() == "noun" and document is not None and reg is not None
                     and reg.word_in_category(unit.features.get("lemma", ""), "discourse_pair_noun"))
@@ -1155,6 +1156,14 @@ def _bind_discourse(
             # Premise pronouns retain the established definitive-or-decline
             # behavior.
             lemma = unit.features.get("lemma", unit.features["fold"])
+            # An owned subject may only just have become referential.
+            # Give construction-local links to that subject a turn before
+            # a later free possessive can bind to a prior discourse entity.
+            # Governed owners can still resolve together in this pass.
+            if (owner_bound and document is not None and reg is not None
+                    and reg.word_in_category(lemma, "possessive_determiner")
+                    and not any(u.features.get("owner_ref_uid") == unit.uid for u in reading.units)):
+                continue
             # First-/second-person possessive determiners are anchored by the
             # speech situation, not by an earlier noun phrase.  Their governed
             # noun deliberately retains the surface owner (``my task``), while
@@ -1430,6 +1439,7 @@ def _bind_discourse(
                             f"owner of {owned.surface!r} resolves through "
                             f"{unit.surface!r} to {lemma!r}",
                         )
+                        owner_bound = True
                     changed.add(reading.sentence_index)
     return changed
 

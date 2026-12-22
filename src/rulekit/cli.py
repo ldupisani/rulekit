@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from .data.project import load_project, load_project_doc
+from .data.schemas import PurchaseScope
 from .harness.bench import run_suite, write_snapshot
 from .harness.snapshot import diff as snapshot_diff, load_snapshot
 from .kernel.engine import diagnose as run_diagnose, solve
@@ -30,7 +31,11 @@ def cmd_solve(args) -> int:
         print(f"  reason: {a.reason}")
         for assumption in a.assumptions:
             print(f"  assumption: {assumption.description}")
-            if scope := assumption.scope:
+            scope = assumption.scope
+            if isinstance(scope, PurchaseScope):
+                print(f"  {scope.actor} · {scope.item} · {scope.basis} · "
+                      f"{scope.opening:g} → {scope.closing:g} {scope.currency}")
+            elif scope:
                 print(f"  {scope.actor} · {scope.item} · {scope.items_per_period} per {scope.period} · "
                       f"duration {scope.duration:g} × {scope.duration_unit}")
                 print(f"  {scope.basis} · {scope.selected_periods} of {scope.activity_periods} periods · "

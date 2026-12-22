@@ -2671,6 +2671,40 @@ class RecurrenceScope(StrictModel, frozen=True):
         return self
 
 
+class PurchaseExpense(StrictModel, frozen=True):
+    sentence: int
+    actor: str
+    item: str
+    value: float
+    currency: str
+    # None denotes another participant's separate expense.
+    deduction: float | None
+
+
+class PurchaseScope(StrictModel, frozen=True):
+    """One question's cash interval and measured quote, in the quote currency."""
+
+    actor: str
+    item: str
+    site: str | None = None
+    movement: str
+    basis: Literal["past", "narrative-present", "prior-preparation"]
+    purpose_sentence: int
+    quote_sentence: int
+    opening_sentence: int
+    closing_sentence: int
+    opening: float
+    closing: float
+    currency: str
+    price: float
+    unit: str
+    expenses: tuple[PurchaseExpense, ...] = ()
+    allocation_sentence: int | None = None
+
+
+AssumptionScope = RecurrenceScope | PurchaseScope
+
+
 class DevGoldApproval(StrictModel):
     """A reviewed numeric disagreement, scoped to one project's training slice."""
 
@@ -2680,7 +2714,7 @@ class DevGoldApproval(StrictModel):
     published: float = Field(strict=True, allow_inf_nan=False)
     accepted: float = Field(strict=True, allow_inf_nan=False)
     assumptions: list[str] = Field(default_factory=list)
-    assumption_scopes: dict[str, RecurrenceScope] = Field(default_factory=dict)
+    assumption_scopes: dict[str, AssumptionScope] = Field(default_factory=dict)
     justification: str = Field(pattern=r"\S")
     approved_by: str = Field(pattern=r"\S")
     approved_on: date
@@ -2700,6 +2734,10 @@ class ProjectDoc(StrictModel):
     format: Literal["rulekit/project@1"]
     name: str
     packs: list[str]
+    purchase_reading: Literal["ordinary", "word-problem"] = Field(
+        default="ordinary",
+        description="Allow a disclosed attribution of the remaining cash decrease to one measured purchase.",
+    )
     retention_reading: Literal["ordinary", "word-problem"] = Field(
         default="ordinary",
         description="Opt in to a reported full-retention assumption for unqualified joint collection problems.",

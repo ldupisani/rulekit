@@ -331,7 +331,7 @@ def _matched_rules(sentence: str, reg) -> set[str]:
             "The member has 30 dollars and leaves with 7 dollars.",
             [
                 "The member have 30 pounds sterling and leaves with 7 dollars.",
-                "The member has 30 pounds sterling and leaves with 7 dollars.",
+                "The member has 30 dollars and leave with 7 dollars.",
             ],
         ),
         (
@@ -2984,7 +2984,7 @@ def test_batch15_fixed_rules_boundaries_and_generation(reg) -> None:
         (
             "arithmetic/cash-carried-and-returned",
             "The friend brought 8 cents with him and left with 9 cents.",
-            ["The friend brought 8 cents with him and leaves with 9 cents."],
+            ["The friend brought 8 cents with him and leave with 9 cents."],
         ),
         (
             "arithmetic/bounded-completed-service",

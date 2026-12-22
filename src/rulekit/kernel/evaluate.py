@@ -11,9 +11,12 @@ import ast
 import math
 import operator
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, TYPE_CHECKING
 
 from ..numeric import ExactNumber, rational
+
+if TYPE_CHECKING:
+    from ..data.schemas import PurchaseScope
 
 _BIN_OPS = {
     ast.Add: operator.add,
@@ -65,6 +68,7 @@ class ArithmeticLog:
     journal: Any = None
     # Shared by answer selection, accounting and the field projection.
     event_scope: Any = None
+    purchase_scope: PurchaseScope | None = None
     event_links: dict[int, set[int]] = field(default_factory=dict)
     reference_time: str | None = None
 

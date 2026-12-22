@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 from ..numeric import exact_value
 from ..data.registry import Registry
-from ..data.schemas import RecurrenceScope
+from ..data.schemas import AssumptionScope
 from . import deixis
 from .evaluate import ArithmeticLog
 from .facts import FactStore
@@ -100,7 +100,7 @@ class AnswerAssumption:
     id: str
     description: str
     sentences: tuple[int, ...] = ()
-    scope: RecurrenceScope | None = None
+    scope: AssumptionScope | None = None
 
 
 @dataclass

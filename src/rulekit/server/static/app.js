@@ -673,6 +673,10 @@ function renderAnswer(t) {
 }
 
 function selectionLabel(scope) {
+  if (scope.purpose_sentence !== undefined) {
+    return [titleAnswerEntity(scope.actor), scope.item, scope.site,
+      purchaseTiming(scope.basis), `${scope.opening} → ${scope.closing} ${scope.currency}`].filter(Boolean).join(" · ");
+  }
   const basis = {
     "activity-total": "Entire activity",
     "explicit-span": "Matching duration",
@@ -680,6 +684,11 @@ function selectionLabel(scope) {
   }[scope.basis];
   const target = scope.target === "whole" ? "all items" : scope.target + " items";
   return `${basis} · ${scope.selected_periods} of ${scope.activity_periods} periods · ${target}`;
+}
+
+function purchaseTiming(basis) {
+  return {"prior-preparation": "Prior preparation, present departure",
+    "narrative-present": "Narrative present", past: "Past visit"}[basis];
 }
 
 function showAssumptions(box, answer) {
@@ -1743,6 +1752,16 @@ function renderField(t) {
       trow.append(evidence(period, "d-time",
         [period.subject, period.relation, period.object].filter(Boolean).join(" · "),
         [relative, weekday, part, origin, antecedent && "from " + antecedent, link].filter(Boolean).join(" · ")));
+    } else if (period.role === "purchase-purpose") {
+      trow.append(evidence(period, "d-time", `${titleAnswerEntity(period.subject)} · intends to buy ${period.object}`,
+        purchaseTiming(period.basis)));
+    } else if (period.role === "purchase-expense") {
+      const label = [titleAnswerEntity(period.subject), period.object, period.item].filter(Boolean).join(" · ");
+      trow.append(evidence(period, "d-time", label,
+        period.deduction == null ? "Separate payment" : "Deducted from the cash decrease"));
+    } else if (period.role === "purchase-cash-opening" || period.role === "purchase-cash-closing") {
+      trow.append(evidence(period, "d-time", `${period.relation} · ${period.object}`,
+        (period.role === "purchase-cash-opening" ? "Opening cash" : "Closing cash") + " · " + titleAnswerEntity(period.subject)));
     } else if (period.role === "recurrence") {
       trow.append(evidence(period, "d-time", `${period.value} ${period.surface} per ${period.period}`,
         `Recurrence · ${titleAnswerEntity(period.subject)}`));
