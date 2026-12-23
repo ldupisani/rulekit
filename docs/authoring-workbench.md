@@ -200,6 +200,47 @@ Coverage prefers examples that still replay correctly before using naturalness
 and recency to choose an exemplar. The inbox checks each positive independently,
 so a healthy example cannot conceal another regressed review in the same group.
 
+### Reading validated coverage
+
+Open **Reviews → Validated coverage** and choose **Premises** or **Asks**.
+Each compiled rule has one row, including rules with no saved reviews. Search
+by rule or review ID. A complete rule ID selects that rule alone. Combine a
+status with **Generation supported** to find rules you can sample now.
+**Rules outside this registry** preserves history for removed targets separately.
+
+| Rule status | What it means |
+| --- | --- |
+| Validated | Every active variation has a clean judgment that still replays, with no outstanding issues. |
+| Partially validated | Some evidence passes but another variation or example still needs review. |
+| Unvalidated | No active variation has a passing judgment. This includes rules with only archived issues. |
+| Regressed | An unresolved positive review changed on replay. This takes precedence even when another example passes. |
+| Reader-only | The rule is designated for reading only. |
+| Intentional diagnostic | The rule is a safety check or the project explicitly identifies its diagnostic purpose. |
+
+Expand a row to compare the reviewed variations. Premises show generation mode,
+binding fields, surrounding sentences and emitted fact types. Asks distinguish
+scenario mode, interpretation, consumer, answer shape, query fields and premise
+rules. **Recorded bindings and evidence** shows the saved values. Optional slots
+describe the current grammar. Each replay uses its own recorded context.
+For example, a standalone question provides no validation for answering it
+with a preceding premise, a different referent or a different reference year.
+Generation availability and reviewed coverage are counted independently.
+
+**Archived examples** holds resolved negative or defective judgments and
+retired positive examples that no longer replay. When closing an issue, you
+can enter a **Replacement review ID**. The replacement must be a different
+clean example of the same rule that passes replay. Follow the links in either
+direction, even when the bindings or context changed. A reference in an
+older resolution note appears as a citation. Neither a link nor a citation
+transfers validation to the original example.
+
+Projects can identify additional diagnostic readers with `review_diagnostics`
+in `generation.yaml`. Map each rule ID to a reason. A rule that emits no facts
+may provide framing, so silence alone does not qualify it as a diagnostic.
+
+See the [coverage report](../src/rulekit/generation/review_coverage.py) and
+[coverage tests](../tests/test_rule_review_coverage.py).
+
 Implementation: [reviews](../src/rulekit/generation/reviews.py).
 Workflow: [saved review actions](../src/rulekit/generation/review_workflow.py).
 Tests: [review boundaries](../tests/test_review_semantic_boundaries.py),
@@ -223,6 +264,8 @@ uv run rulekit --project projects/curated mcp
 | `explore_rule` | Inspect one pattern or ask rule's match positions, authored literals, referenced categories, and `where` conditions with YAML source links. |
 | `explore_graph` | Return a bounded, deterministic node-link subgraph (`nodes`, `edges`, ternary `frame` nodes, and expandable `overflows`) rooted on a `word`, `category`, or `rule`, with edge-family filters and overflow paging (`expand_bucket` / `offset`). |
 | `explore_verify_use` | Verify a candidate position with user-supplied text or generate an example where supported. |
+| `generation_review_evidence` | Inspect `premise_coverage` and `ask_coverage` alongside the underlying variation groups and replay summaries. |
+| `generation_resolve_review` | Close an issue with a note and an optional `replacement_review_id`. |
 
 For verification, pass the result fingerprint, rule ID, and position's
 `scope`, `path`, and `route`. Copy `spelling` to `word` and

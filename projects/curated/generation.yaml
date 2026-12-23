@@ -1,4 +1,9 @@
 format: rulekit/generation@1
+review_diagnostics:
+  arithmetic/dangling-comparative-relation: >-
+    A missing comparison standard must remain unresolved. The difference cannot
+    establish an absolute measurement.
+
 # Open proper names for designer-only sentence generation. These are authoring
 # fixtures, not runtime lexicon entries; parsing remains entirely unchanged.
 names: &people

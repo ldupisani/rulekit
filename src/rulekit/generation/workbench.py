@@ -33,6 +33,7 @@ from .exploration import (
     exploration_status,
 )
 from .hypotheses import derive_hypotheses
+from .review_coverage import review_evidence
 from .review_workflow import (
     ReviewWorkflowConflict,
     UpdatedEvidenceBody,
@@ -52,6 +53,7 @@ from .reviews import (
     append_review,
     ask_review_evidence,
     delete_review,
+    grouped_replay_issues,
     premise_review_evidence,
     read_review_history,
     resolve_review,
@@ -681,18 +683,16 @@ class GenerationWorkbench:
         bounded = max(1, min(limit, 500))
         start = max(0, offset)
         history = read_review_history(project, 100_000)
-        regressions: dict[str, str] = {}
+        regressions = {}
         if replay_current:
-            evidence = ask_review_evidence(project)
-            premise_evidence = premise_review_evidence(project)
-            regressions.update({
-                group["canonical_review_id"]: group["replay_detail"]
-                for group in evidence["groups"] + premise_evidence["groups"]
-                if group["replay_status"] == "regressed"
-            })
+            regressions = grouped_replay_issues(
+                ask_review_evidence(project), premise_review_evidence(project),
+            )
+            # Only ungrouped reviews still need an independent replay here.
             for review in history:
                 if (
-                    review.get("review_status") != "resolved"
+                    review["id"] not in regressions
+                    and review.get("review_status") != "resolved"
                     and not review.get("resolves")
                     and review.get("verdict") == "valid"
                     and not review_needs_attention(review)
@@ -702,7 +702,7 @@ class GenerationWorkbench:
                         regressions[review["id"]] = replay["detail"]
         for review in history:
             review["attention_reasons"] = review_attention_reasons(review)
-            if review["id"] in regressions:
+            if regressions.get(review["id"]):
                 review["attention_reasons"].append({
                     "code": "regressed",
                     "source": "current_replay",
@@ -731,16 +731,7 @@ class GenerationWorkbench:
         }
 
     def review_evidence(self) -> dict[str, Any]:
-        project = self.project
-        ask_evidence = ask_review_evidence(project)
-        premise_evidence = premise_review_evidence(project)
-        return {
-            **ask_evidence,
-            "ask_summary": ask_evidence["summary"],
-            "premise_summary": premise_evidence["summary"],
-            "premise_targets": premise_evidence["targets"],
-            "premise_groups": premise_evidence["groups"],
-        }
+        return review_evidence(self.project)
 
     def edit_review(
         self,
@@ -783,14 +774,18 @@ class GenerationWorkbench:
             record = record_updated_evidence(self.project, review_id, body)
         return {"ok": True, "review": record}
 
-    def resolve_review(self, *, review_id: str, note: str) -> dict[str, Any]:
+    def resolve_review(
+        self, *, review_id: str, note: str, replacement_review_id: str | None = None,
+    ) -> dict[str, Any]:
         with self.lock:
             review = saved_review(self.project, review_id)
             if review["review_status"] == "resolved":
                 raise ReviewWorkflowConflict("This review is already resolved.")
             if not note.strip():
                 raise ValueError("Describe why this issue can be closed.")
-            record = resolve_review(self.project, review_id, note.strip())
+            record = resolve_review(
+                self.project, review_id, note.strip(), replacement_review_id=replacement_review_id,
+            )
         return {"ok": True, "review": record}
 
     def delete_review(self, *, review_id: str) -> dict[str, Any]:

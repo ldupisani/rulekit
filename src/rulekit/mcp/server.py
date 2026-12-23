@@ -441,6 +441,7 @@ class _ResolveReviewInput(BaseModel):
 
     review_id: str = Field(min_length=1, max_length=128)
     note: str = Field(min_length=1, max_length=4000)
+    replacement_review_id: str | None = Field(default=None, min_length=1, max_length=128)
 
 
 @dataclass(frozen=True)
@@ -1009,7 +1010,7 @@ TOOLS: tuple[_ToolSpec, ...] = (
     ),
     _ToolSpec(
         name="generation_review_evidence",
-        description="Return aggregated ask and premise review evidence and current replay summaries.",
+        description="Return compiled premise and ask coverage by rule, with variations, exact review examples, history and current replay summaries.",
         input_model=_EmptyInput,
         handler=lambda wb, _: wb.review_evidence(),
         read_only=True,
@@ -1040,9 +1041,9 @@ TOOLS: tuple[_ToolSpec, ...] = (
     ),
     _ToolSpec(
         name="generation_resolve_review",
-        description="Mark a saved review issue as resolved with a closing note (append-only).",
+        description="Append a resolution with a note and optional passing replacement review ID for the same rule.",
         input_model=_ResolveReviewInput,
-        handler=lambda wb, b: wb.resolve_review(review_id=b.review_id, note=b.note),
+        handler=lambda wb, b: wb.resolve_review(**b.model_dump()),
     ),
     _ToolSpec(
         name="generation_delete_review",

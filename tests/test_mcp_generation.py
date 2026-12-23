@@ -173,6 +173,18 @@ def test_mcp_protocol_handshake_and_error_handling(tmp_path):
     assert err_resp["error"]["code"] == -32700
 
 
+def test_mcp_and_designer_report_the_same_coverage(tmp_path):
+    pytest.importorskip("fastapi")
+    pytest.importorskip("markdown_it")
+    from rulekit.server.api import ServerState, build_router
+
+    project_root = _write_mini_project(tmp_path)
+    server = GenerationMCPServer(project_root)
+    api = next(route.endpoint for route in build_router(ServerState(project_root)).routes
+               if route.path == "/api/generation/review-evidence")
+    assert api() == _call_tool(server, "generation_review_evidence")["structuredContent"]
+
+
 def test_mcp_full_generation_and_initial_review_lifecycle(tmp_path):
     project_root = _write_mini_project(tmp_path)
     server = GenerationMCPServer(project_root)
@@ -316,6 +328,8 @@ def test_mcp_full_generation_and_initial_review_lifecycle(tmp_path):
     assert ev["isError"] is False
     assert "premise_summary" in ev["structuredContent"]
     assert "ask_summary" in ev["structuredContent"]
+    assert ev["structuredContent"]["premise_coverage"]["rules"][0]["status"] == "unvalidated"
+    assert ev["structuredContent"]["ask_coverage"]["summary"]["never_reviewed"] == 1
 
     retest_saved = _call_tool(server, "generation_retest_review", {"review_id": edited_id})
     assert retest_saved["isError"] is False
@@ -341,10 +355,12 @@ def test_mcp_full_generation_and_initial_review_lifecycle(tmp_path):
     resolved = _call_tool(
         server,
         "generation_resolve_review",
-        {"review_id": edited_id, "note": "Superseded by verified retest."},
+        {"review_id": edited_id, "note": "Superseded by verified retest.",
+         "replacement_review_id": updated_id},
     )
     assert resolved["isError"] is False, resolved
     assert resolved["structuredContent"]["review"]["resolves"] == edited_id
+    assert resolved["structuredContent"]["review"]["replacement_review_id"] == updated_id
 
     deleted = _call_tool(server, "generation_delete_review", {"review_id": updated_id})
     assert deleted["isError"] is False, deleted

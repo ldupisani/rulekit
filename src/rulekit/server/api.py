@@ -66,8 +66,9 @@ from ..generation.rule_explorer import (
 )
 from ..harness.bench import run_suite
 from ..generation.reviews import (
-    review_attention_reasons, review_needs_attention, review_replay,
+    grouped_replay_issues, review_attention_reasons, review_needs_attention, review_replay,
 )
+from ..generation.review_coverage import review_evidence
 from ..generation.review_workflow import (
     ReviewWorkflowConflict, UpdatedEvidenceBody, record_updated_evidence,
     retest_saved_review, saved_review,
@@ -227,6 +228,7 @@ class ReviewResolutionBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     note: str = Field(min_length=1, max_length=4000)
+    replacement_review_id: str | None = Field(default=None, min_length=1, max_length=128)
 
 
 class BlueprintMapBody(BaseModel):
@@ -1897,18 +1899,14 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
         history = read_review_history(project, 100_000)
         regressions = {}
         if replay_current:
-            evidence = ask_review_evidence(project)
-            premise_evidence = premise_review_evidence(project)
-            regressions.update({
-                group["canonical_review_id"]: group["replay_detail"]
-                for group in evidence["groups"] + premise_evidence["groups"]
-                if group["replay_status"] == "regressed"
-            })
-            # Coverage can choose another healthy exemplar. Check each clean
-            # unresolved positive independently for the attention inbox.
+            regressions = grouped_replay_issues(
+                ask_review_evidence(project), premise_review_evidence(project),
+            )
+            # Only ungrouped reviews still need an independent replay here.
             for review in history:
                 if (
-                    review.get("review_status") != "resolved"
+                    review["id"] not in regressions
+                    and review.get("review_status") != "resolved"
                     and not review.get("resolves")
                     and review.get("verdict") == "valid"
                     and not review_needs_attention(review)
@@ -1918,7 +1916,7 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
                         regressions[review["id"]] = replay["detail"]
         for review in history:
             review["attention_reasons"] = review_attention_reasons(review)
-            if review["id"] in regressions:
+            if regressions.get(review["id"]):
                 review["attention_reasons"].append({
                     "code": "regressed", "source": "current_replay",
                     "detail": regressions[review["id"]],
@@ -1964,16 +1962,7 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
 
     @read_route("/generation/review-evidence", review_reads)
     def generation_review_evidence():
-        project = state.project
-        ask_evidence = ask_review_evidence(project)
-        premise_evidence = premise_review_evidence(project)
-        return {
-            **ask_evidence,
-            "ask_summary": ask_evidence["summary"],
-            "premise_summary": premise_evidence["summary"],
-            "premise_targets": premise_evidence["targets"],
-            "premise_groups": premise_evidence["groups"],
-        }
+        return review_evidence(state.project)
 
     @router.patch("/generation/review/{review_id}")
     def generation_review_edit(review_id: str, body: ReviewEditBody):
@@ -2025,7 +2014,9 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
                 raise ReviewWorkflowConflict("This review is already resolved.")
             if not body.note.strip():
                 raise ValueError("Describe why this issue can be closed.")
-            return resolve_review(state.project, review_id, body.note.strip())
+            return resolve_review(
+                state.project, review_id, body.note.strip(), replacement_review_id=body.replacement_review_id,
+            )
         return {"ok": True, "review": _review_action(close_review)}
 
     @router.delete("/generation/review/{review_id}")

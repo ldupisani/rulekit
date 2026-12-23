@@ -52,6 +52,7 @@ const state = {
   reviews: [],
   reviewEvidence: { summary: {}, targets: {}, groups: [] },
   reviewView: "attention",
+  coverageKind: "premise",
   reviewOffset: 0,
   reviewLimit: 100,
   reviewTotal: 0,
@@ -2095,6 +2096,7 @@ function setReviewView(view) {
   state.reviewView = view;
   state.reviewOffset = 0;
   state.editingReview = null;
+  state.resolvingReview = null;
   loadReviews();
 }
 
@@ -2127,21 +2129,8 @@ function sortHeader(label, key) {
 function renderReviews() {
   const box = $("reviews");
   box.replaceChildren();
-  const summary = state.reviewEvidence.summary || {};
-  const premiseSummary = state.reviewEvidence.premise_summary || {};
-
   const head = el("div", "rv-head");
   head.append(el("div", "pane-title", "Human review evidence"));
-  if (state.reviewView === "validated" && !state.reviewLoading && !state.reviewError) {
-    const regressed = (summary.regressed_group_count || 0) + (premiseSummary.regressed_group_count || 0);
-    const retired = (summary.retired_group_count || 0) + (premiseSummary.retired_group_count || 0);
-    head.append(el("span", "dim",
-      `${premiseSummary.validated_group_count || 0}/${premiseSummary.group_count || 0} premise shapes · ` +
-      `${summary.validated_group_count || 0}/${summary.group_count || 0} ask shapes validated · ` +
-      `${regressed} regressed` +
-      (retired ? ` · ${retired} retired` : "") +
-      " · append-only"));
-  }
   box.append(head);
 
   const views = el("div", "rv-views");
@@ -2155,7 +2144,9 @@ function renderReviews() {
     views.append(button);
   }
   box.append(views);
-  box.append(el("p", "dim", "VALID is your verdict. Attention reasons track issues separately. Retest the saved example to record fresh evidence, or mark an issue resolved to close it."));
+  box.append(el("p", "dim", state.reviewView === "validated"
+    ? "Validation covers the reviewed variations shown. Expand a rule to inspect its examples, scope and archived issues."
+    : "VALID is your verdict. Attention reasons track issues separately. Retest a saved example or mark an issue resolved."));
   if (state.reviewLoading || state.reviewChecking || state.reviewError) {
     const message = el("div", "rv-empty", state.reviewError ||
       (state.reviewLoading ? "Loading reviews…" : "Showing recorded reviews while checking current rules…"));
@@ -2203,99 +2194,242 @@ function renderReviews() {
 }
 
 function renderValidatedCoverage(box) {
-  const summary = state.reviewEvidence.ask_summary || state.reviewEvidence.summary || {};
-  const premiseSummary = state.reviewEvidence.premise_summary || {};
+  const data = state.reviewEvidence;
+  if (!data.premise_coverage || !data.ask_coverage) {
+    box.append(el("p", "rv-empty", "This Designer server predates rule-level coverage. Restart Designer to load the updated report."));
+    return;
+  }
+  const tabs = el("div", "rv-views");
+  const content = el("div");
+  box.append(tabs, content);
+  for (const [kind, label, coverage, groups] of [
+    ["premise", "Premises", data.premise_coverage, data.premise_groups],
+    ["ask", "Asks", data.ask_coverage, data.groups],
+  ]) {
+    const button = el("button", "", `${label} (${coverage.summary.total})`);
+    button.onclick = () => {
+      state.coverageKind = kind;
+      for (const child of tabs.children) {
+        child.className = child === button ? "on" : "";
+        child.setAttribute("aria-pressed", String(child === button));
+      }
+      content.replaceChildren();
+      renderRuleCoverage(content, coverage, groups, kind);
+    };
+    tabs.append(button);
+  }
+  tabs.children[state.coverageKind === "ask" ? 1 : 0].click();
+}
+
+function renderRuleCoverage(box, coverage, groups, kind) {
+  const {summary, rules, former_rules: former, examples} = coverage;
+  const bySignature = new Map(groups.map(group => [group.signature, group]));
+  const identifiers = new Set([...rules, ...former].map(rule => rule.id.toLowerCase()));
   const metrics = el("div", "rv-coverage-summary");
   for (const [label, value] of [
-    ["valid ask judgments", summary.valid_count || 0],
-    ["validated ask groups", summary.validated_group_count || 0],
-    ["valid premise judgments", premiseSummary.valid_count || 0],
-    ["validated premise groups", premiseSummary.validated_group_count || 0],
+    [`compiled ${kind} rules`, summary.total],
+    ["rules with passing evidence", summary.with_evidence],
+    ["rules never reviewed", summary.never_reviewed],
+    ["active variations validated", `${summary.validated_variations} / ${summary.active_variations}`],
+    ["archived reviews", summary.archived_reviews],
   ]) {
     const card = el("div", "rv-metric");
     card.append(el("strong", "", String(value)), el("span", "dim", label));
     metrics.append(card);
   }
   box.append(metrics);
-
-  const askGroups = state.reviewEvidence.groups || [];
-  const premiseGroups = state.reviewEvidence.premise_groups || [];
-  if (!askGroups.length && !premiseGroups.length) {
-    box.append(el("div", "rv-empty", "No validated evidence has been recorded yet."));
-    return;
+  const controls = el("div", "rv-filters");
+  const search = el("input");
+  search.type = "search";
+  search.placeholder = "Find a rule or review ID";
+  search.setAttribute("aria-label", search.placeholder);
+  const status = el("select");
+  status.setAttribute("aria-label", "Rule status");
+  status.add(new Option("All statuses", ""));
+  for (const [key, label] of [
+    ["unvalidated", "Unvalidated"], ["partially_validated", "Partially validated"],
+    ["validated", "Validated"], ["regressed", "Regressed"],
+    ["reader_only", "Reader-only"], ["intentional_diagnostic", "Intentional diagnostic"],
+  ]) {
+    status.add(new Option(`${label} (${summary.statuses[key] || 0})`, key));
   }
-  const activePremise = premiseGroups.filter((group) => group.replay_status !== "retired");
-  const retiredPremise = premiseGroups.filter((group) => group.replay_status === "retired");
-  const activeAsk = askGroups.filter((group) => group.replay_status !== "retired");
-  const retiredAsk = askGroups.filter((group) => group.replay_status === "retired");
-  const retiredCount = retiredPremise.length + retiredAsk.length;
-
-  if (!activePremise.length && !activeAsk.length && retiredCount) {
-    box.append(el("div", "rv-empty", "No active coverage shapes yet; retired historical shapes are below."));
-  }
-  if (activePremise.length) {
-    box.append(el("div", "pane-title rv-coverage-title", "Validated premise coverage"));
-    renderCoverageGroups(box, activePremise, "premise");
-  }
-  if (activeAsk.length) {
-    box.append(el("div", "pane-title rv-coverage-title", "Validated ask coverage"));
-    renderCoverageGroups(box, activeAsk, "ask");
-  }
-  if (retiredCount) {
-    const section = el("details", "rv-retired-section");
-    section.append(el("summary", "", `Retired / superseded coverage shapes (${retiredCount})`));
-    section.append(el("p", "dim rv-retired-note",
-      "Historical signatures whose valid reviews were resolved after rule or contract updates. Preserved here and in Evidence archive for auditability."));
-    if (retiredPremise.length) {
-      section.append(el("div", "rv-retired-subhead", `Retired premise shapes (${retiredPremise.length})`));
-      renderCoverageGroups(section, retiredPremise, "premise");
+  const evidence = el("select");
+  evidence.setAttribute("aria-label", "Review history or generation");
+  for (const [value, label] of [
+    ["", "All rules"], ["new", "Never reviewed"], ["history", "Has archived reviews"],
+    ["supported", "Generation supported"], ["blocked", "Generation unavailable"],
+  ]) evidence.add(new Option(label, value));
+  const previous = el("button", "", "Previous");
+  const next = el("button", "", "Next");
+  const count = el("span", "dim");
+  count.setAttribute("aria-live", "polite");
+  const list = el("div", "rv-coverage-groups");
+  const past = el("details", "rv-retired-section");
+  const pageSize = 50;
+  let start = 0;
+  function draw(offset) {
+    const query = search.value.trim().toLowerCase();
+    const matches = rule => identifiers.has(query) ? rule.id.toLowerCase() === query :
+      !query || rule.id.toLowerCase().includes(query) ||
+      rule.signatures.some(sig => Object.keys(bySignature.get(sig).review_statuses)
+        .some(id => id.includes(query) || examples[id].resolves?.includes(query) ||
+          examples[id].earlier_review_ids?.some(earlier => earlier.includes(query))));
+    const filtered = rules.filter(rule =>
+      matches(rule) && (!status.value || rule.status === status.value) &&
+      (!evidence.value || (evidence.value === "new" && !rule.signatures.length)
+        || (evidence.value === "history" && rule.archived_count > 0)
+        || (evidence.value === "supported" && rule.supported)
+        || (evidence.value === "blocked" && !rule.supported)));
+    start = offset;
+    previous.disabled = start === 0;
+    next.disabled = start + pageSize >= filtered.length;
+    count.textContent = filtered.length
+      ? `${start + 1}–${Math.min(start + pageSize, filtered.length)} of ${filtered.length}`
+      : "No matching compiled rules";
+    list.replaceChildren();
+    for (const rule of filtered.slice(start, start + pageSize)) {
+      list.append(coverageRuleCard(rule, bySignature, examples));
     }
-    if (retiredAsk.length) {
-      section.append(el("div", "rv-retired-subhead", `Retired ask shapes (${retiredAsk.length})`));
-      renderCoverageGroups(section, retiredAsk, "ask");
-    }
-    box.append(section);
+    const old = former.filter(matches);
+    past.hidden = !old.length || !!status.value || !!evidence.value;
+    past.replaceChildren(el("summary", "", `Rules outside this registry (${old.length})`));
+    for (const rule of old) past.append(coverageRuleCard(rule, bySignature, examples));
   }
+  search.oninput = status.onchange = evidence.onchange = () => draw(0);
+  previous.onclick = () => draw(Math.max(0, start - pageSize));
+  next.onclick = () => draw(start + pageSize);
+  controls.append(search, status, evidence, count, previous, next);
+  box.append(controls, list, past);
+  draw(0);
 }
 
-function renderCoverageGroups(box, groups, kind) {
-  const list = el("div", "rv-coverage-groups");
-  for (const group of groups) {
-    const card = el("details", `rv-coverage-group ${group.replay_status}`);
-    const title = el("summary");
-    title.append(
-      el("span", "mono", kind === "ask" ? group.target_ask : group.target_rule),
-      el("span", `rv-evidence-status ${group.replay_status}`,
-        group.replay_status.replaceAll("_", " ")),
-      el("span", "dim", `${group.verdict_counts.valid} valid · ${group.review_count} total`),
-    );
-    card.append(title);
-    const detail = el("div", "rv-coverage-detail");
-    if (kind === "ask") {
-      detail.append(
-        el("div", "", [group.scenario_mode.replaceAll("_", " "), group.interpretation, group.answer_shape].filter(Boolean).join(" · ")),
-        el("div", "mono dim", `query fields: ${group.query_fields.join(", ") || "none"}`),
-      );
-    } else {
-      detail.append(el("div", "", group.generation_mode.replaceAll("_", " ")));
+function coverageRuleCard(rule, bySignature, examples) {
+  const card = el("details", `rv-coverage-group ${rule.status}`);
+  const title = el("summary");
+  const labels = [];
+  if (rule.generation) labels.push(rule.supported ? rule.generation : `${rule.generation} · generation unavailable`);
+  if (rule.active_count) labels.push(`${rule.validated_count}/${rule.active_count} variations validated`);
+  if (rule.issue_count) labels.push(`${rule.issue_count} unresolved review${rule.issue_count === 1 ? "" : "s"}`);
+  if (!rule.signatures.length) labels.push("Never reviewed");
+  if (rule.archived_count) labels.push(`${rule.archived_count} archived`);
+  title.append(el("span", "mono", rule.id), coverageStatus(rule.status),
+    el("span", "dim", labels.join(" · ")));
+  card.append(title);
+  card.ontoggle = () => {
+    if (!card.open) return;
+    card.ontoggle = null;
+    const variants = rule.signatures.map(id => bySignature.get(id));
+    if (rule.diagnostic) card.append(el("p", "rv-coverage-detail", rule.diagnostic));
+    if (rule.supported_modes) {
+      const modes = items => items.map(item => item.replaceAll("_", " ")).join(", ") || "none";
+      card.append(el("p", "rv-coverage-detail dim", `Available scenario modes · ${modes(rule.supported_modes)}`));
+      for (const choice of rule.interpretations) {
+        card.append(el("p", "rv-coverage-detail dim", `${choice.id} · ${choice.description} · ${modes(choice.supported_modes)}`));
+      }
     }
-    detail.append(
-      el("div", "mono dim", `binding fields: ${group.binding_fields.join(", ") || "none"}`),
-      el("div", "dim", group.replay_detail),
-    );
-    if (group.resolution_note) {
-      detail.append(el("div", "rv-resolution-note", `Resolution: ${group.resolution_note}`));
+    for (const blocker of rule.blockers) {
+      card.append(el("p", "rv-coverage-detail dim", (rule.supported_modes ? "Standalone · " : "") + blocker));
     }
-    if (Object.values(group.naturalness_counts || {}).some(Boolean)) {
-      detail.append(el("div", "dim",
-        `naturalness: ${Object.entries(group.naturalness_counts)
-          .filter(([, count]) => count)
-          .map(([name, count]) => `${name} ${count}`).join(" · ")}`));
-    }
-    card.append(detail);
-    list.append(card);
+    renderVariations(card, variants, rule, examples);
+  };
+  return card;
+}
+
+function coverageStatus(status) {
+  return el("span", `rv-evidence-status ${status}`, status.replaceAll("_", " "));
+}
+
+function renderCoverageExample(box, example, status, rule, group) {
+  const section = el("article", "rv-example");
+  section.id = `example-${example.id}`;
+  section.tabIndex = -1;
+  const header = el("div", "rv-example-head");
+  header.append(coverageStatus(status), el("span", "dim", [
+    example.verdict, example.review_status, example.naturalness,
+    example.id === group.canonical_review_id ? "representative example" : "",
+  ].filter(Boolean).join(" · ")), el("code", "", example.id));
+  section.append(header);
+  const scenario = example.scenario;
+  for (const before of scenario?.premises || example.context_before || []) section.append(el("p", "dim", before));
+  section.append(el("p", "rv-example-text", scenario?.question || example.sentence));
+  for (const after of example.context_after || []) section.append(el("p", "dim", after));
+  if (scenario) {
+    section.append(el("p", "dim", [
+      scenario.reference_year && `Reference year ${scenario.reference_year}`,
+      scenario.premises?.length > 0 && (scenario.minimal ? "Removal-minimal" : "Minimality unverified"),
+      scenario.answer?.kind, scenario.answer?.value,
+    ].filter(value => value != null && value !== false && value !== "").join(" · ")));
   }
-  box.append(list);
+  const bindings = example.target_bindings || example.requested_bindings || {};
+  const optional = rule.optional_slots.filter(name => Object.hasOwn(bindings, name));
+  if (optional.length) section.append(el("p", "dim", `Optional bindings present · ${optional.join(", ")}`));
+  if (example.issues.length) section.append(el("p", "rv-issues", example.issues.join(" · ")));
+  const change = group.review_changes[example.id];
+  if (change) section.append(el("p", "rv-issues", change));
+  if (example.note) section.append(el("p", "", example.note));
+  if (example.resolution_note) section.append(el("p", "rv-resolution-note", `Resolution · ${example.resolution_note}`));
+  for (const link of example.links || []) {
+    const jump = el("button", "rv-example-link", `${link.relation} · ${link.id}`);
+    jump.onclick = () => {
+      const target = $(`example-${link.id}`);
+      if (!target) return;
+      const history = target.closest(".rv-retired-section");
+      if (history) history.open = true;
+      target.focus({preventScroll: true});
+      target.scrollIntoView({block: "center"});
+    };
+    section.append(jump);
+  }
+  const snapshot = el("details", "rv-snapshot");
+  snapshot.append(el("summary", "", "Recorded bindings and evidence"));
+  snapshot.ontoggle = () => {
+    if (!snapshot.open) return;
+    snapshot.ontoggle = null;
+    const {requested_bindings, target_bindings, facts} = example;
+    snapshot.append(el("pre", "", JSON.stringify({requested_bindings, target_bindings, facts, scenario}, null, 2)));
+  };
+  section.append(snapshot);
+  box.append(section);
+}
+
+function renderVariations(card, variants, rule, examples) {
+  const history = el("details", "rv-retired-section");
+  history.append(el("summary", "", `Archived examples (${rule.archived_count})`),
+    el("div", "dim", "Retired / superseded coverage shapes and resolved issues are preserved here."));
+  const active = variants.filter(group => group.replay_status !== "retired" && group.replay_status !== "archived");
+  if (!active.length) card.append(el("p", "rv-coverage-detail dim", "No active review evidence."));
+  if (rule.optional_slots.length) card.append(el("p", "rv-coverage-detail dim",
+    `Optional slots in the current grammar · ${rule.optional_slots.join(", ")}`));
+  for (const group of variants) {
+    const entries = Object.entries(group.review_statuses);
+    const historical = status => status === "archived" || status === "retired";
+    for (const archived of [false, true]) {
+      const rows = entries.filter(([, status]) => historical(status) === archived);
+      if (!rows.length) continue;
+      const block = el("section", "rv-variation");
+      const fields = group.binding_fields.join(", ") || "none";
+      const title = el("div", "rv-example-head");
+      if (!archived) title.append(coverageStatus(group.replay_status));
+      const dimensions = group.target_ask
+        ? [group.scenario_mode.replaceAll("_", " "), group.interpretation, group.consumer, group.answer_shape].filter(Boolean)
+        : [group.generation_mode, `${group.context_before} before · ${group.context_after} after`,
+          group.fact_types.join(" + ") || "No recorded facts"];
+      title.append(el("strong", "", dimensions.join(" · ")));
+      block.append(title, el("div", "mono dim", `Binding fields · ${fields}`));
+      if (group.target_ask) {
+        block.append(el("div", "mono dim", `Query fields · ${group.query_fields.join(", ") || "none"}`),
+          el("div", "mono dim", `Premise rules · ${group.premise_rules.join(", ") || "none"}`));
+      }
+      if ((!archived || historical(group.replay_status)) && !group.review_changes[group.canonical_review_id]) {
+        block.append(el("div", "dim", group.replay_detail));
+      }
+      for (const [id, status] of rows) {
+        renderCoverageExample(block, examples[id], status, rule, group);
+      }
+      (archived ? history : card).append(block);
+    }
+  }
+  if (rule.archived_count) card.append(history);
 }
 
 function renderReviewPager(box) {
@@ -2351,6 +2485,7 @@ function reviewRow(r) {
       r.target_rule || r.ask_scenario?.target_ask || "No target rule",
     ),
     el("span", "rv-origin", r.origin || "generated"),
+    el("span", "rv-origin", r.id),
     el(
       "span",
       "rv-origin",
@@ -2366,6 +2501,7 @@ function reviewRow(r) {
   const note = el("td", "rv-note");
   note.append(document.createTextNode(r.note || "—"));
   if (r.updates_review_id) note.append(el("div", "rv-structured mono", `Updated evidence for ${r.updates_review_id}`));
+  if (r.replacement_review_id) note.append(el("div", "rv-structured mono", `Replaced by ${r.replacement_review_id}`));
   if (r.resolution_note) note.append(el("div", "rv-structured", `Resolution: ${r.resolution_note}`));
   if (r.attention_reasons?.length) {
     const reasons = el("ul", "rv-attention-reasons");
@@ -2485,13 +2621,26 @@ function reviewResolutionForm(r) {
   note.maxLength = 4000;
   note.placeholder = "Why can this issue be closed?";
   note.setAttribute("aria-label", "Resolution note");
+  const replacement = el("input", "mono");
+  replacement.placeholder = "Replacement review ID (optional)";
+  replacement.setAttribute("aria-label", replacement.placeholder);
+  replacement.maxLength = 128;
+  replacement.hidden = !r.target_rule && !r.ask_scenario;
+  if (state.reviewRetests[r.id]?.recordedReviewId) {
+    const id = state.reviewRetests[r.id].recordedReviewId;
+    const useUpdate = el("button", "", `Link update ${id}`);
+    useUpdate.onclick = () => { replacement.value = id; };
+    if (!replacement.hidden) form.append(useUpdate);
+  }
   const save = el("button", "", "Mark resolved");
   save.disabled = true;
   note.oninput = () => { save.disabled = !note.value.trim(); };
   save.onclick = async () => {
     save.disabled = true;
     try {
-      const result = await api("POST", `/api/generation/review/${encodeURIComponent(r.id)}/resolve`, { note: note.value });
+      const result = await api("POST", `/api/generation/review/${encodeURIComponent(r.id)}/resolve`, {
+        note: note.value, replacement_review_id: replacement.value.trim() || undefined,
+      });
       if (!result.ok) throw new Error(result.detail || "Resolution rejected");
       state.resolvingReview = null;
       await loadReviews();
@@ -2503,7 +2652,7 @@ function reviewResolutionForm(r) {
   };
   const cancel = el("button", "", "Cancel");
   cancel.onclick = () => { state.resolvingReview = null; renderReviews(); };
-  form.append(note, save, cancel);
+  form.append(note, replacement, save, cancel);
   return form;
 }
 

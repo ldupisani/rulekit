@@ -521,6 +521,10 @@ follow this five-step loop:
      *Smallest answerable* and *Deliberately missing evidence* modes) to verify
      that it answers when evidence is present and declines when evidence is
      absent.
+   - In **Reviews → Validated coverage**, choose **Premises** or **Asks** and
+     enter your rule ID. Expand its row to see which examples passed, what
+     context they used and which issues were archived. A validated standalone
+     ask still needs a separate review for an answerable scenario.
 
 ## 6. Golden rules and common pitfalls
 

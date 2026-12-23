@@ -284,6 +284,8 @@ class _Fixtures:
     sources: dict[str, SourceRef]
     structural_values: _StructuralValues = ()
     name_groups: _StructuralValues = ()
+    # Review policy does not affect sampling or the domain cache key.
+    review_diagnostics: tuple[tuple[str, str], ...] = ()
 
     def names_for(self, group: str | None) -> tuple[str, ...]:
         return self.names if group is None else dict(self.name_groups).get(group, ())
@@ -386,6 +388,12 @@ def _load_fixtures_revision(
                 or any(not isinstance(w, str) or not w or any(c.isspace() for c in w) for w in members)
                 or len({w.casefold() for w in members}) != len(members)):
             raise GenerationError(f"{path}: invalid name group {group!r}")
+    diagnostics = raw.get("review_diagnostics", {})
+    if not isinstance(diagnostics, dict) or any(
+        not isinstance(key, str) or not key.strip() or not isinstance(value, str) or not value.strip()
+        for key, value in diagnostics.items()
+    ):
+        raise GenerationError(f"{path}: review_diagnostics must map rule IDs to reasons")
     sources: dict[str, SourceRef] = {}
     for members in [names, *groups.values()]:
         for index, name in enumerate(members):
@@ -405,6 +413,7 @@ def _load_fixtures_revision(
         sources=sources,
         structural_values=tuple(structural_values),
         name_groups=tuple((key, tuple(values)) for key, values in sorted(groups.items())),
+        review_diagnostics=tuple(diagnostics.items()),
     )
 
 

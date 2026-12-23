@@ -441,8 +441,15 @@ def delete_review(project: Project, review_id: str) -> dict:
     )
 
 
+def review_target(row: dict) -> tuple[str, str | None]:
+    scenario = row.get("ask_scenario")
+    if scenario:
+        return "ask", scenario.get("target_ask")
+    return row.get("review_kind") or "premise", row.get("target_rule")
+
+
 def resolve_review(
-    project: Project, review_id: str, note: str = ""
+    project: Project, review_id: str, note: str = "", *, replacement_review_id: str | None = None,
 ) -> dict:
     """Append a visible resolution without changing the human judgment.
 
@@ -467,6 +474,15 @@ def resolve_review(
     )
     if previous is None:
         raise KeyError(review_id)
+    if replacement_review_id is not None:
+        replacement = next((r for r in read_review_history(project, 100_000)
+                            if r["id"] == replacement_review_id), None)
+        if (not replacement or replacement_review_id == review_id
+                or not review_target(previous)[1]
+                or review_target(replacement) != review_target(previous)
+                or not _is_clean_valid_review(replacement)
+                or review_replay(project, replacement)["status"] not in PASSING_REPLAYS):
+            raise ValueError("Choose a different, passing review of this same rule as its replacement.")
     resolved_at = datetime.now(timezone.utc).isoformat()
     return _append(
         project,
@@ -474,6 +490,7 @@ def resolve_review(
             **{key: value for key, value in previous.items() if key != "id"},
             "id": "rev-" + uuid.uuid4().hex[:16],
             "resolves": review_id,
+            **({"replacement_review_id": replacement_review_id} if replacement_review_id else {}),
             "resolved_at": resolved_at,
             "resolution_note": note,
         },
@@ -509,6 +526,9 @@ def read_review_history(project: Project, limit: int = 100) -> list[dict]:
         for row in rows
         if row.get("resolves") and row["id"] not in tombstoned
     }
+    # Edited judgments get a new ID. Preserve the exact lineage so links made
+    # before an edit or resolution still find their surviving endpoint.
+    corrections = {row["id"]: row["supersedes"] for row in rows if row.get("supersedes")}
     history: list[dict] = []
     for row in rows:
         if row.get("tombstones") or row.get("resolves"):
@@ -524,7 +544,32 @@ def read_review_history(project: Project, limit: int = 100) -> list[dict]:
             continue
         elif row["id"] not in tombstoned:
             history.append({**row, "review_status": "open"})
+        else:
+            continue
+        cursor = row["id"]
+        earlier = []
+        while cursor in corrections and cursor not in earlier:
+            cursor = corrections[cursor]
+            earlier.append(cursor)
+        if earlier:
+            history[-1]["earlier_review_ids"] = earlier
     return history[-limit:][::-1]
+
+
+def _ask_shape(review: dict) -> dict:
+    scenario = review["ask_scenario"]
+    payload = {
+        "target_ask": scenario.get("target_ask"),
+        "scenario_mode": scenario.get("scenario_mode"),
+        "consumer": scenario.get("consumer"),
+        "answer_shape": scenario.get("answer_shape"),
+        "query_fields": sorted((scenario.get("query") or {}).keys()),
+        "binding_fields": sorted((review.get("requested_bindings") or {}).keys()),
+        "premise_rules": scenario.get("premise_rules") or [],
+    }
+    if scenario.get("interpretation"):
+        payload["interpretation"] = scenario["interpretation"]
+    return payload
 
 
 def ask_review_signature(review: dict) -> str | None:
@@ -538,23 +583,13 @@ def ask_review_signature(review: dict) -> str | None:
     scenario = review.get("ask_scenario")
     if not isinstance(scenario, dict):
         return None
-    payload = {
-        "target_ask": scenario.get("target_ask"),
-        "scenario_mode": scenario.get("scenario_mode"),
-        "consumer": scenario.get("consumer"),
-        "answer_shape": scenario.get("answer_shape"),
-        "query_fields": sorted((scenario.get("query") or {}).keys()),
-        "binding_fields": sorted((review.get("requested_bindings") or {}).keys()),
-        "premise_rules": scenario.get("premise_rules") or [],
-    }
-    if scenario.get("interpretation"):
-        payload["interpretation"] = scenario["interpretation"]
+    payload = _ask_shape(review)
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     return "askcov-" + hashlib.sha256(encoded.encode("utf-8")).hexdigest()[:16]
 
 
 def _review_evidence_rows(
-    project: Project,
+    project: Project, *, key: tuple[str, int, int] | None = None,
 ) -> tuple[tuple[dict, ...], tuple[dict, ...]]:
     """Reuse non-deleted evidence until its append-only file changes.
 
@@ -563,11 +598,10 @@ def _review_evidence_rows(
     from this evidence fold.
     """
 
-    path = review_path(project)
-    if not path.exists():
+    if key is None:
+        key = _evidence_cache_key(project)[:3]
+    if key[2] == 0:
         return (), ()
-    stat = path.stat()
-    key = (str(path.resolve()), stat.st_mtime_ns, stat.st_size)
     cached = _REVIEW_EVIDENCE_ROWS_CACHE.get(key)
     if cached is not None:
         return cached
@@ -660,13 +694,10 @@ def _is_resolved_review(review: dict) -> bool:
     return review.get("review_status") == "resolved" or bool(review.get("resolves"))
 
 
-def premise_review_signature(review: dict) -> str | None:
-    target = review.get("target_rule")
-    if not isinstance(target, str):
-        return None
+def _premise_shape(review: dict) -> dict:
     evidence = review.get("premise_evidence") or {}
-    payload = {
-        "target_rule": target,
+    return {
+        "target_rule": review["target_rule"],
         "generation_mode": review.get("generation_mode") or "strict",
         "binding_fields": sorted((review.get("requested_bindings") or {}).keys()),
         "context_before": len(review.get("context_before") or []),
@@ -675,6 +706,13 @@ def premise_review_signature(review: dict) -> str | None:
             str(fact.get("type")) for fact in evidence.get("facts", [])
         ),
     }
+
+
+def premise_review_signature(review: dict) -> str | None:
+    target = review.get("target_rule")
+    if not isinstance(target, str):
+        return None
+    payload = _premise_shape(review)
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     return "premcov-" + hashlib.sha256(encoded.encode("utf-8")).hexdigest()[:16]
 
@@ -923,7 +961,9 @@ def review_replay(project: Project, review: dict) -> dict:
         return cached
     replay = replay_ask_review if review.get("ask_scenario") else replay_premise_review
     result = replay(project, review)
-    if len(_REVIEW_REPLAY_CACHE) >= 512:
+    # Keep a full curated replay warm across a single appended judgment.
+    # Keys include the complete review, project and registry, never just a signature.
+    if len(_REVIEW_REPLAY_CACHE) >= 4096:
         _REVIEW_REPLAY_CACHE.clear()
     _REVIEW_REPLAY_CACHE[key] = result
     return result
@@ -955,91 +995,127 @@ def _canonical_review(
     return fallback
 
 
-def premise_review_evidence(project: Project) -> dict[str, Any]:
-    cache_key = _evidence_cache_key(project)
-    cached = _PREMISE_EVIDENCE_CACHE.get(cache_key)
-    if cached is not None:
-        return cached
-    reviews = list(_live_premise_reviews(project))
-    grouped: dict[str, list[dict]] = {}
-    for review in reviews:
-        signature = premise_review_signature(review)
-        if signature is not None:
-            grouped.setdefault(signature, []).append(review)
+PASSING_REPLAYS = {"current", "machine_reconfirmed"}
+HISTORICAL_REPLAYS = {"retired", "archived"}
 
-    groups: list[dict[str, Any]] = []
-    for signature, rows in grouped.items():
-        valid = [row for row in rows if _is_clean_valid_review(row)]
-        canonical, replay = _canonical_review(project, valid)
-        groups.append(
-            {
-                "signature": signature,
-                "target_rule": rows[-1].get("target_rule"),
-                "generation_mode": rows[-1].get("generation_mode") or "strict",
-                "binding_fields": sorted(
-                    (rows[-1].get("requested_bindings") or {}).keys()
-                ),
-                "review_count": len(rows),
-                "verdict_counts": {
-                    verdict: sum(row.get("verdict") == verdict for row in rows)
-                    for verdict in ("valid", "invalid", "unclear")
-                },
-                "naturalness_counts": {
-                    value: sum(row.get("naturalness") == value for row in valid)
-                    for value in ("preferred", "acceptable", "marginal")
-                },
-                "canonical_review_id": canonical.get("id") if canonical else None,
-                "resolution_note": canonical.get("resolution_note") if canonical else None,
-                "last_reviewed_at": max(
-                    str(row.get("timestamp") or "") for row in rows
-                ),
-                "replay_status": replay["status"],
-                "replay_detail": replay["detail"],
-            }
-        )
-    groups.sort(key=lambda group: (str(group["target_rule"]), group["signature"]))
-    targets: dict[str, dict[str, int]] = {}
-    for group in groups:
-        if group["replay_status"] == "retired":
-            continue
-        target = str(group["target_rule"])
+
+def _group_evidence(project, rows):
+    """Keep the passing exemplar distinct from the health of individual reviews."""
+    valid = [row for row in rows if _is_clean_valid_review(row)]
+    canonical, replay = _canonical_review(project, valid)
+    if not valid and all(_is_resolved_review(row) for row in rows):
+        replay = {"status": "archived", "detail": "Only resolved issues remain in this variation."}
+    statuses, changes = {}, {}
+    for row in rows:
+        if not _is_clean_valid_review(row):
+            status = "archived" if _is_resolved_review(row) else "unvalidated"
+        else:
+            result = replay if row is canonical else review_replay(project, row)
+            status = result["status"]
+            if status == "regressed" and _is_resolved_review(row):
+                status = "retired"
+            if status in {"regressed", "retired"}:
+                changes[row["id"]] = result["detail"]
+        statuses[row["id"]] = status
+    if replay["status"] == "retired" and "unvalidated" in statuses.values():
+        canonical = None
+        replay = {"status": "unvalidated", "detail": "An open review has no passing example."}
+    return {
+        "review_count": len(rows),
+        "review_statuses": statuses,
+        "review_changes": changes,
+        "verdict_counts": {
+            verdict: sum(row.get("verdict") == verdict for row in rows)
+            for verdict in ("valid", "invalid", "unclear")
+        },
+        "naturalness_counts": {
+            value: sum(row.get("naturalness") == value for row in valid)
+            for value in ("preferred", "acceptable", "marginal")
+        },
+        "canonical_review_id": canonical.get("id") if canonical else None,
+        "resolution_note": canonical.get("resolution_note") if canonical else None,
+        "last_reviewed_at": max(str(row.get("timestamp") or "") for row in rows),
+        "replay_status": replay["status"],
+        "replay_detail": replay["detail"],
+    }
+
+
+def _summarize_evidence(reviews, groups, target_field):
+    groups.sort(key=lambda group: (str(group[target_field]), group["signature"]))
+    targets = {}
+    active = [g for g in groups if g["replay_status"] not in HISTORICAL_REPLAYS]
+    for group in active:
         counts = targets.setdefault(
-            target,
-            {"groups": 0, "validated_groups": 0, "valid_reviews": 0},
+            str(group[target_field]), {"groups": 0, "validated_groups": 0, "valid_reviews": 0},
         )
         counts["groups"] += 1
         counts["valid_reviews"] += group["verdict_counts"]["valid"]
-        if group["replay_status"] in {"current", "machine_reconfirmed"}:
+        if group["replay_status"] in PASSING_REPLAYS:
             counts["validated_groups"] += 1
-    retired_group_count = sum(
-        group["replay_status"] == "retired" for group in groups
-    )
-    result = {
+    return {
         "summary": {
             "review_count": len(reviews),
             "valid_count": sum(row.get("verdict") == "valid" for row in reviews),
             "clean_valid_count": sum(_is_clean_valid_review(row) for row in reviews),
             "action_count": sum(
-                row.get("review_status") != "resolved"
-                and review_needs_attention(row)
-                for row in reviews
-            )
-            + sum(group["replay_status"] == "regressed" for group in groups),
-            "group_count": len(groups) - retired_group_count,
-            "validated_group_count": sum(
-                group["replay_status"] in {"current", "machine_reconfirmed"}
-                for group in groups
+                status in {"unvalidated", "regressed"}
+                for group in active for status in group["review_statuses"].values()
             ),
+            "group_count": len(active),
+            "validated_group_count": sum(g["replay_status"] in PASSING_REPLAYS for g in active),
             "regressed_group_count": sum(
-                group["replay_status"] == "regressed" for group in groups
+                "regressed" in g["review_statuses"].values() for g in active
             ),
-            "retired_group_count": retired_group_count,
+            "retired_group_count": sum(g["replay_status"] == "retired" for g in groups),
             "target_count": len(targets),
         },
         "targets": targets,
         "groups": groups,
     }
-    return _bounded_cache_store(_PREMISE_EVIDENCE_CACHE, cache_key, result)
+
+
+def _evidence_for_rows(project, cache_key, reviews, *, ask):
+    cache = _ASK_EVIDENCE_CACHE if ask else _PREMISE_EVIDENCE_CACHE
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+    signature_for = ask_review_signature if ask else premise_review_signature
+    grouped: dict[str, list[dict]] = {}
+    for review in reviews:
+        signature = signature_for(review)
+        if signature is not None:
+            grouped.setdefault(signature, []).append(review)
+
+    groups = []
+    for signature, rows in grouped.items():
+        shape = {"interpretation": None, **_ask_shape(rows[0])} if ask else _premise_shape(rows[0])
+        groups.append({"signature": signature, **shape, **_group_evidence(project, rows)})
+    result = _summarize_evidence(reviews, groups, "target_ask" if ask else "target_rule")
+    return _bounded_cache_store(cache, cache_key, result)
+
+
+def premise_review_evidence(project: Project) -> dict[str, Any]:
+    key = _evidence_cache_key(project)
+    return _evidence_for_rows(project, key, _review_evidence_rows(project, key=key[:3])[1], ask=False)
+
+
+def review_evidence_snapshot(project: Project):
+    """Pin both lists before replay so an edit cannot detach a group from its examples."""
+    key = _evidence_cache_key(project)
+    asks, premises = _review_evidence_rows(project, key=key[:3])
+    return (
+        _evidence_for_rows(project, key, asks, ask=True), asks,
+        _evidence_for_rows(project, key, premises, ask=False), premises,
+    )
+
+
+def grouped_replay_issues(*reports) -> dict[str, str | None]:
+    """Reuse every exact replay for the inbox, including non-representative examples."""
+    return {
+        rid: group["review_changes"][rid] if status == "regressed" else None
+        for report in reports for group in report["groups"]
+        for rid, status in group["review_statuses"].items()
+    }
 
 
 def validated_premise_candidates(
@@ -1342,96 +1418,5 @@ def replay_ask_review(project: Project, review: dict) -> dict[str, Any]:
 
 def ask_review_evidence(project: Project) -> dict[str, Any]:
     """Fold live ask judgments into compact coverage and replay evidence."""
-
-    cache_key = _evidence_cache_key(project)
-    cached = _ASK_EVIDENCE_CACHE.get(cache_key)
-    if cached is not None:
-        return cached
-    reviews = list(_live_ask_reviews(project))
-    grouped: dict[str, list[dict]] = {}
-    for review in reviews:
-        signature = ask_review_signature(review)
-        if signature is not None:
-            grouped.setdefault(signature, []).append(review)
-
-    groups: list[dict[str, Any]] = []
-    for signature, rows in grouped.items():
-        scenario = rows[-1]["ask_scenario"]
-        valid = [row for row in rows if _is_clean_valid_review(row)]
-        canonical, replay = _canonical_review(project, valid)
-        groups.append(
-            {
-                "signature": signature,
-                "target_ask": scenario.get("target_ask"),
-                "scenario_mode": scenario.get("scenario_mode"),
-                "interpretation": scenario.get("interpretation"),
-                "consumer": scenario.get("consumer"),
-                "answer_shape": scenario.get("answer_shape"),
-                "query_fields": sorted((scenario.get("query") or {}).keys()),
-                "binding_fields": sorted(
-                    (rows[-1].get("requested_bindings") or {}).keys()
-                ),
-                "premise_rules": scenario.get("premise_rules") or [],
-                "review_count": len(rows),
-                "verdict_counts": {
-                    verdict: sum(row.get("verdict") == verdict for row in rows)
-                    for verdict in ("valid", "invalid", "unclear")
-                },
-                "naturalness_counts": {
-                    value: sum(row.get("naturalness") == value for row in valid)
-                    for value in ("preferred", "acceptable", "marginal")
-                },
-                "canonical_review_id": canonical.get("id") if canonical else None,
-                "resolution_note": canonical.get("resolution_note") if canonical else None,
-                "last_reviewed_at": max(
-                    str(row.get("timestamp") or "") for row in rows
-                ),
-                "replay_status": replay["status"],
-                "replay_detail": replay["detail"],
-            }
-        )
-    groups.sort(key=lambda group: (str(group["target_ask"]), group["signature"]))
-
-    target_counts: dict[str, dict[str, int]] = {}
-    for group in groups:
-        if group["replay_status"] == "retired":
-            continue
-        target = str(group["target_ask"])
-        counts = target_counts.setdefault(
-            target,
-            {"groups": 0, "validated_groups": 0, "valid_reviews": 0},
-        )
-        counts["groups"] += 1
-        counts["valid_reviews"] += group["verdict_counts"]["valid"]
-        if group["replay_status"] in {"current", "machine_reconfirmed"}:
-            counts["validated_groups"] += 1
-
-    retired_group_count = sum(
-        group["replay_status"] == "retired" for group in groups
-    )
-    result = {
-        "summary": {
-            "review_count": len(reviews),
-            "valid_count": sum(row.get("verdict") == "valid" for row in reviews),
-            "clean_valid_count": sum(_is_clean_valid_review(row) for row in reviews),
-            "action_count": sum(
-                row.get("review_status") != "resolved"
-                and review_needs_attention(row)
-                for row in reviews
-            )
-            + sum(group["replay_status"] == "regressed" for group in groups),
-            "group_count": len(groups) - retired_group_count,
-            "validated_group_count": sum(
-                group["replay_status"] in {"current", "machine_reconfirmed"}
-                for group in groups
-            ),
-            "regressed_group_count": sum(
-                group["replay_status"] == "regressed" for group in groups
-            ),
-            "retired_group_count": retired_group_count,
-            "target_count": len(target_counts),
-        },
-        "targets": target_counts,
-        "groups": groups,
-    }
-    return _bounded_cache_store(_ASK_EVIDENCE_CACHE, cache_key, result)
+    key = _evidence_cache_key(project)
+    return _evidence_for_rows(project, key, _review_evidence_rows(project, key=key[:3])[0], ask=True)
