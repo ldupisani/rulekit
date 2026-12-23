@@ -1,0 +1,11 @@
+format: rulekit/categories@1
+categories:
+  funding_award:
+    parent: noun
+    notes: An award or donation can be contrasted with proceeds from a sale.
+  subsequent_process_ordinal:
+    parent: adjective
+    notes: The next indexed part of a process with an established first part.
+members:
+  funding_award: [donation, grant]
+  subsequent_process_ordinal: [second]

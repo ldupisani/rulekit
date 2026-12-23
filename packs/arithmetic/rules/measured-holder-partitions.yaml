@@ -1,11 +1,16 @@
 format: rulekit/rules@1
 rules:
 - id: arithmetic/measured-holder-whole
+  generation_profiles:
+    - {slots: {item: beverage, population: portable_liquid_container}}
+  generation_quantities:
+    - {slot: amount, min: 3, max: 6}
+    - {slot: population, min: 2, max: 3}
   description: A measured resource total and its explicitly counted containers remain separate operands.
   match:
     sentence:
     - {lit: there, at_start: true}
-    - {slot: be, cat: copula}
+    - {slot: be, cat: copula, generation_forms: [were, are]}
     - {slot: amount, cat: resource_measure_unit, counted: true, bare: true}
     - {lit: of}
     - {slot: item, cat: material_resource, uncounted: true}

@@ -1,6 +1,10 @@
 format: rulekit/rules@1
 rules:
   - id: arithmetic/distributive-package-price-quote
+    generation_profiles:
+      - {slots: {unit: volume_unit, item: beverage}}
+    generation_quantities:
+      - {slot: price, min: 1, max: 5}
     description: A price for each named package keeps its contents, package unit and currency separate.
     match:
       sentence:
@@ -9,7 +13,7 @@ rules:
         - {slot: unit, cat: purchase_lot_measure, uncounted: true, number: singular}
         - {lit: of}
         - {slot: item, cat: purchase_item, uncounted: true, bare: true}
-        - {slot: cost, cat: price_verb, finite_form: true}
+        - {slot: cost, cat: price_verb, finite_form: true, generation_forms: [costs]}
         - {slot: price, cat: currency_unit, counted: true}
     where: [{number_compatible: [unit, cost]}, {absent: {cat: negation}}]
     satisfies: {cost: [subject], each: [collection]}

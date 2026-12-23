@@ -2,29 +2,35 @@ format: rulekit/rules@1
 templates:
   per-item-exception:
     parameters:
+      need_forms: null
+      needs_forms: null
+      extra_generation_profiles: []
+      extra_generation_quantities: []
       scope:
       - {slot: quantifier, cat: universal_item_reference, at_start: true}
       scope_ref: ''
       scope_agreement: [quantifier, need]
-      exception: {slot: exception, cat: per_item_plan_member, uncounted: true, referential: true, number: singular}
+      exception: {slot: exception, cat: per_item_plan_member, uncounted: true, referential: true, number: singular, generation_forms: [dog]}
       exception_ref: '{exception}'
       exception_count: 0
       quantifier_satisfaction: [collection, refers]
       extra_guards: []
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
+      generation_quantities: {parameter: extra_generation_quantities}
       description: State an itemwise resource requirement and an override for one item.
       question_assumption: true
       match:
         sentence:
         - {parameter: scope}
-        - {slot: need, cat: direct_quantity_goal_predicate, finite_form: true}
+        - {slot: need, cat: direct_quantity_goal_predicate, finite_form: true, generation_forms: {parameter: need_forms}}
         - {slot: base, cat: per_item_plan_resource, counted: true, bare: true, value_min: 0}
         - {lit: except}
         - opt: [{lit: for}]
         - {parameter: exception}
         - opt: [{lit: ',', consume_skipped: true}]
         - {lit: which}
-        - {slot: needs, cat: direct_quantity_goal_predicate, finite_form: true}
+        - {slot: needs, cat: direct_quantity_goal_predicate, finite_form: true, generation_forms: {parameter: needs_forms}}
         - {slot: override, type: number, integer: true, value_min: 0}
         - {lit: '.', consume_skipped: true}
       where:
@@ -51,9 +57,16 @@ variants:
 - id: arithmetic/per-item-class-requirement-with-named-exception
   template: per-item-exception
   arguments:
+    need_forms: [needs]
+    needs_forms: [needs]
+    extra_generation_profiles:
+      - {slots: {base: sports_ball}}
+    extra_generation_quantities:
+      - {slot: base, values: [2, 3]}
+      - {slot: override, values: [4, 5]}
     scope:
     - {slot: quantifier, cat: distributive_quantifier, at_start: true}
-    - {slot: item, cat: per_item_plan_member, uncounted: true, bare: true, number: singular}
+    - {slot: item, cat: per_item_plan_member, uncounted: true, bare: true, number: singular, generation_forms: [animal]}
     scope_ref: '{item}'
     scope_agreement: [item, need]
     quantifier_satisfaction: [collection]
@@ -150,11 +163,13 @@ rules:
   - {fact: batch_evidence, kind: unit-plan-dispatch-recipients, entity: '{who}', measure: '{documents}',
      members: '{recipients.members}', value: 0, position: '{documents.span_start}'}
 - id: arithmetic/separately-required-documents
+  generation_profiles:
+    - {slots: {who: group_participant, first: payment_object, second: payment_object}, qualifiers: {first: initial_sequence_ordinal, second: subsequent_process_ordinal}}
   match:
     sentence:
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
     - opt: [{slot: also, cat: additive_discourse_adverb}]
-    - {slot: have, cat: plain_have_state, finite_form: true}
+    - {slot: have, cat: plain_have_state, finite_form: true, generation_forms: [has]}
     - {lit: to}
     - {slot: pay, cat: payment_verb, bare_form: true}
     - {slot: first, cat: dispatchable_document, uncounted: true, qualified: true, number: singular, referential: true, class_only: true}
@@ -174,29 +189,33 @@ rules:
   - {fact: batch_evidence, kind: unit-plan-dispatch-document, entity: '{who}', measure: '{second}',
      container: '{second}', value: 1, position: '{second.span_start}'}
 - id: arithmetic/relative-dispatch-counts
+  generation_profiles:
+    - {slots: {who: group_participant}}
+  generation_quantities:
+    - {slot: delta, min: 2, max: 6}
   match:
     sentence:
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
-    - {slot: want, cat: finite_infinitival_goal_predicate, finite_form: true}
+    - {slot: want, cat: finite_infinitival_goal_predicate, finite_form: true, generation_forms: [intended, wanted]}
     - {lit: to}
     - {slot: send, cat: document_dispatch_verb, bare_form: true}
     - {slot: delta, type: number, standalone: true, integer: true, value_min: 0}
     - {slot: direction, cat: count_quantity_delta}
-    - {slot: item, cat: dispatchable_document, uncounted: true, class_only: true}
+    - {slot: item, cat: dispatchable_document, uncounted: true, class_only: true, generation_number: plural}
     - {lit: than}
     - {slot: subject, cat: clause_subject_personal_pronoun}
-    - {slot: auxiliary, cat: do_support_auxiliary}
-    - {slot: standard, cat: dispatchable_document, uncounted: true, bare: true}
+    - {slot: auxiliary, cat: do_support_auxiliary, generation_forms: [did]}
+    - {slot: standard, cat: dispatchable_document, uncounted: true, bare: true, generation_number: plural}
     - opt: [{lit: ',', consume_skipped: true}]
     - {lit: and}
     - {slot: other, cat: clause_subject_personal_pronoun}
-    - {slot: have, cat: possession_state, finite_form: true}
-    - {slot: factor, type: multiplier}
+    - {slot: have, cat: possession_state, finite_form: true, generation_forms: [had]}
+    - {slot: factor, type: multiplier, generation_forms: [twice, thrice]}
     - {lit: as}
     - {lit: many}
-    - {slot: new, cat: dispatchable_document, uncounted: true, class_only: true}
+    - {slot: new, cat: dispatchable_document, uncounted: true, class_only: true, generation_number: plural}
     - {lit: as}
-    - {slot: old, cat: dispatchable_document, uncounted: true, class_only: true}
+    - {slot: old, cat: dispatchable_document, uncounted: true, class_only: true, generation_number: plural}
     - {slot: dispatch_link, cat: infinitival_marker}
     - {slot: mail, cat: document_dispatch_verb, bare_form: true}
     - {lit: '.', consume_skipped: true}
@@ -431,6 +450,11 @@ rules:
   description: Preserve a declared object, resource, application or unit ratio in one quantity plan; the
     consumer checks identity and actual use versus capacity.
 - id: arithmetic/nested-supply-exact-service-plan
+  generation_profiles:
+    - {slots: {who: group_participant, amount: outer_package, inner: beverage_container_measure}}
+  generation_quantities:
+    - {slot: amount, min: 2, max: 6}
+    - {slot: inner, min: 2, max: 5}
   match:
     sentence:
     - slot: who
@@ -439,11 +463,13 @@ rules:
       referential: true
       at_start: true
     - slot: decide
+      generation_forms: [agrees, decides]
       cat: quantity_plan_commitment
       finite_form: true
     - lit: to
       consume_skipped: true
     - slot: bring
+      generation_forms: [bring]
       cat: quantity_supply_action
       bare_form: true
     - slot: amount
@@ -453,6 +479,7 @@ rules:
     - lit: of
       consume_skipped: true
     - slot: resource
+      generation_forms: [water, juice, milk]
       cat: material_resource
       uncounted: true
       bare: true
@@ -465,6 +492,7 @@ rules:
     - lit: which
       consume_skipped: true
     - slot: hold
+      generation_forms: [holds]
       cat: content_holding_verb
       finite_form: true
     - slot: inner
@@ -474,6 +502,7 @@ rules:
     - lit: of
       consume_skipped: true
     - slot: content
+      generation_forms: [water, juice, milk]
       cat: material_resource
       uncounted: true
       bare: true
@@ -507,6 +536,7 @@ rules:
     - slot: poss
       cat: possessive_clitic
     - slot: service
+      generation_forms: [meal]
       cat: resource_application
       uncounted: true
       bare: true
@@ -578,6 +608,8 @@ rules:
   description: Preserve a declared object, resource, application or unit ratio in one quantity plan; the
     consumer checks identity and actual use versus capacity.
 - id: arithmetic/role-and-service-commitment
+  generation_profiles:
+    - {slots: {who: group_participant, role: paid_occupation}}
   match:
     sentence:
     - slot: who
@@ -586,31 +618,38 @@ rules:
       referential: true
       at_start: true
     - slot: be
+      generation_forms: [is]
       cat: copula
     - slot: role
+      generation_indefinite: true
       type: entity
       common_noun_cat: person
       referential: true
     - lit: and
       consume_skipped: true
     - slot: agree
+      generation_forms: [agrees]
       cat: quantity_plan_commitment
       finite_form: true
     - lit: to
       consume_skipped: true
     - slot: do
+      generation_forms: [do]
       cat: auxiliary
     - lit: some
       consume_skipped: true
     - slot: service
+      generation_forms: [makeup]
       cat: resource_application
       uncounted: true
       bare: true
     - lit: for
       consume_skipped: true
     - slot: owner
+      generation_forms: [her, his, their]
       cat: possessive_determiner
     - slot: event
+      generation_forms: [show, trip, meeting]
       type: entity
       common_noun_cat: duration_holder
       referential: true
@@ -641,6 +680,8 @@ rules:
   description: Preserve a declared object, resource, application or unit ratio in one quantity plan; the
     consumer checks identity and actual use versus capacity.
 - id: arithmetic/limited-resource-counting-context
+  generation_profiles:
+    - {slots: {who: group_participant}}
   match:
     sentence:
     - lit: the
@@ -648,6 +689,7 @@ rules:
     - lit: only
       consume_skipped: true
     - slot: service
+      generation_forms: [makeup]
       cat: resource_application
       uncounted: true
       bare: true
@@ -656,6 +698,7 @@ rules:
       common_noun_cat: person
       referential: true
     - slot: have
+      generation_forms: [had]
       cat: plain_have_state
       finite_form: true
     - slot: stock
@@ -667,8 +710,10 @@ rules:
     - lit: of
       consume_skipped: true
     - slot: be
+      generation_forms: [was]
       cat: copula
     - slot: resource
+      generation_forms: [lip gloss]
       cat: material_resource
       uncounted: true
       bare: true
@@ -677,6 +722,7 @@ rules:
     - slot: counting_subject
       cat: clause_subject_personal_pronoun
     - slot: count
+      generation_forms: [counted]
       cat: quantity_counting_action
       finite_form: true
     - lit: how
@@ -684,6 +730,7 @@ rules:
     - lit: many
       consume_skipped: true
     - slot: package
+      generation_forms: [tubes, bottles]
       cat: portable_quantity_container
       uncounted: true
       bare: true
@@ -691,6 +738,7 @@ rules:
     - slot: requirement_subject
       cat: clause_subject_personal_pronoun
     - slot: need
+      generation_forms: [needed]
       cat: direct_quantity_goal_predicate
       finite_form: true
     - lit: .
@@ -943,6 +991,10 @@ rules:
     consumer checks identity and actual use versus capacity.
   disambiguates: [work, work2]
 - id: arithmetic/planned-material-supply
+  generation_profiles:
+    - {slots: {who: group_participant, amount: portable_liquid_container}}
+  generation_quantities:
+    - {slot: amount, min: 2, max: 6}
   match:
     sentence:
     - slot: who
@@ -951,11 +1003,13 @@ rules:
       referential: true
       at_start: true
     - slot: decide
+      generation_forms: [agrees, decides]
       cat: quantity_plan_commitment
       finite_form: true
     - lit: to
       consume_skipped: true
     - slot: bring
+      generation_forms: [bring]
       cat: quantity_supply_action
       bare_form: true
     - slot: amount
@@ -965,6 +1019,7 @@ rules:
     - lit: of
       consume_skipped: true
     - slot: resource
+      generation_forms: [water, milk, juice]
       cat: material_resource
       uncounted: true
       bare: true
@@ -987,7 +1042,7 @@ rules:
     - subject
     bring:
     - subject
-  where: []
+  where: [{number_compatible: [who, decide]}]
   description: Preserve a declared object, resource, application or unit ratio in one quantity plan; the
     consumer checks identity and actual use versus capacity.
 - id: arithmetic/nested-material-container-content
@@ -1303,10 +1358,14 @@ rules:
   description: Preserve a declared object, resource, application or unit ratio in one quantity plan; the
     consumer checks identity and actual use versus capacity.
 - id: arithmetic/indexed-schedule-cancellation
+  generation_profiles:
+    - {slots: {period: calendar_day_unit, amount: transport_operation}}
+  generation_quantities:
+    - {slot: amount, min: 1, max: 4}
   match:
     sentence:
-    - {slot: cause, cat: cause_noun, uncounted: true, at_start: true}
-    - {slot: cancel, cat: scheduled_cancellation_verb, finite_form: true}
+    - {slot: cause, cat: cause_noun, uncounted: true, at_start: true, generation_forms: [rain]}
+    - {slot: cancel, cat: scheduled_cancellation_verb, finite_form: true, generation_forms: [cancelled, canceled]}
     - {slot: amount, cat: scheduled_event, counted: true, bare: true}
     - {lit: on}
     - {slot: period, cat: duration_measure, uncounted: true, number: singular, referential: true, qualified: true, qualifier_cat: holder_ordinal}

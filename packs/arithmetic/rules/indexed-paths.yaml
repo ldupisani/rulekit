@@ -34,16 +34,18 @@ templates:
         checkpoint: '{points}'
   path-checkpoint-count:
     parameters:
+      extra_generation_quantities: []
       preferences: []
       examples: []
       predicate:
         tokens:
-        - {slot: travel, cat: finite_path_travel_verb, finite_form: true}
+        - {slot: travel, cat: finite_path_travel_verb, finite_form: true, generation_forms: [travels, drives]}
         agreement:
         - number_compatible: [who, travel]
       points:
       - {slot: points, cat: path_checkpoint, counted: true, bare: true}
     rule:
+      generation_quantities: {parameter: extra_generation_quantities}
       phase: read
       generation_where: {parameter: preferences}
       generation_where_examples: {parameter: examples}
@@ -58,9 +60,9 @@ templates:
         - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
         - {parameter: predicate.tokens}
         - {lit: through}
-        - {slot: route, cat: path_route, bare: true, uncounted: true, referential: true}
+        - {slot: route, cat: path_route, bare: true, uncounted: true, referential: true, generation_forms: [road]}
         - {lit: that}
-        - {slot: require, cat: path_requirement_verb, finite_form: true}
+        - {slot: require, cat: path_requirement_verb, finite_form: true, generation_forms: [requires]}
         - opt:
           - {lit: a, consume_skipped: true}
           - {lit: total}
@@ -530,12 +532,16 @@ variants:
 - id: arithmetic/path-checkpoint-count-qualified
   template: path-checkpoint-count
   arguments:
+    extra_generation_quantities:
+      - {slot: points, min: 2, max: 8}
     points: &qualified_checkpoints
     - {slot: points, cat: path_checkpoint, counted: true, qualified: true, qualifier_cat: path_turn_descriptor}
 # A required journey takes the bare verb regardless of the vehicle's number.
 - id: arithmetic/path-checkpoint-count-required
   template: path-checkpoint-count
   arguments:
+    extra_generation_quantities:
+      - {slot: points, min: 2, max: 8}
     predicate: &required_travel
       tokens:
       - {slot: modal, cat: path_requirement_modal}

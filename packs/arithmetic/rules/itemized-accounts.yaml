@@ -278,6 +278,7 @@ templates:
       satisfies: {parameter: obligations}
   itemized-payer-list:
     parameters:
+      extra_generation_quantities: []
       group_category: account_payer
       context: []
       roster: []
@@ -304,7 +305,7 @@ templates:
       - {parameter: constraints}
       disambiguates: {parameter: select}
       generation_profiles: {parameter: profiles}
-      generation_quantities: [{slot: group, min: 2, max: 20}]
+      generation_quantities: [{slot: group, min: 2, max: 20}, {parameter: extra_generation_quantities}]
       generation_where: {parameter: preferences}
       generation_where_examples: {parameter: examples}
       bindings: {parameter: bindings}
@@ -408,6 +409,11 @@ variants:
 - id: arithmetic/itemized-payer-groups-with-members
   template: itemized-payer-list
   arguments:
+    profiles:
+      - {slots: {group: plan_group, members: group_participant}}
+    extra_generation_quantities:
+      - {slot: group, min: 2, max: 4}
+      - {slot: members, min: 4, max: 10}
     context:
     - {slot: content_prep, cat: counted_content_preposition}
     - {slot: members, cat: cohort_member, counted: true, bare: true, class_only: true}

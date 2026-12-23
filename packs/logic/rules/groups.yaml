@@ -11,7 +11,7 @@ rules:
         - &item {slot: object, cat: movable_object, uncounted: true, number: singular, bare: true}
         - opt: [&joint {slot: marker, cat: collective_marker}]
         - opt:
-            - &prep {slot: prep, cat: spatial_location_preposition}
+            - &prep {slot: prep, cat: spatial_location_preposition, generation_forms: [in, near]}
             - &site {slot: place, type: proper_name, generation_names: city}
         - opt: [&day {slot: day, cat: deictic_temporal_marker, generation_forms: [yesterday]}]
         - &end {lit: '.', consume_skipped: true}

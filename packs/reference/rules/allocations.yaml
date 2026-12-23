@@ -1,6 +1,9 @@
 format: rulekit/rules@1
 rules:
   - id: reference/dated-population-allocation
+    generation_quantities:
+      - {slot: basis, min: 2, max: 10}
+      - {slot: items, min: 1, max: 8}
     match:
       sentence:
         - {slot: distribution, cat: distributive_quantifier, at_start: true}
@@ -13,7 +16,7 @@ rules:
         - {lit: it, slot: local, capture_role: pronoun, consume_skipped: true}
         - {lit: had}
         - {lit: in}
-        - {slot: year, type: number, standalone: true}
+        - {slot: year, type: number, standalone: true, integer: true, value_min: 1000, value_max: 9999, generation_forms: ["2015", "2020", "2024"]}
         - {lit: '.', consume_skipped: true}
     where:
       - number_compatible: [scope, event]

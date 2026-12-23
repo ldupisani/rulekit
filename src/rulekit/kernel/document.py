@@ -31,6 +31,7 @@ from .model import (
     VerbalRelation,
     BatchEvidence,
     Before,
+    CommercialTerm,
     EventTime,
     Fact,
     GroupTotal,
@@ -244,6 +245,11 @@ def _satisfy_pattern_obligations(
     for slot_name, needs in getattr(result.match.rule, "bindings", {}).items():
         unit = result.match.slots.get(slot_name)
         if not isinstance(unit, Unit):
+            continue
+        # An omitted optional antecedent supplies no role. Leave the
+        # original obligation intact for ordinary resolution or diagnosis.
+        needs = {role: slot for role, slot in needs.items() if slot in result.match.slots}
+        if not needs:
             continue
         updated = [Obligation(ob.role, ob.need,
                    target=result.match.slots[needs[ob.need]], optional=ob.optional)
@@ -1121,6 +1127,41 @@ def _partitive_candidates(readings, reading, unit, reg, document):
     return {identity: (prior, mentions[0])} if identity.resolved else {}
 
 
+def _relative_sale_candidates(readings, reading, unit, reg, document):
+    """The object of a relative sale quote continues an adjacent unit cost.
+
+    Keep an empty field on a missing or contested cost. Falling back to
+    a person's name here would turn the seller into the product.
+    """
+    if (reg is None or document is None
+            or not reg.word_in_category(unit.features.get("lemma", ""), "third_person_object_pronoun")):
+        return None
+    index = reading.sentence_index
+    # Restrict the continuation to a pronoun bound by the quote itself.
+    # An unrelated pronoun in a neighbouring clause retains its own field.
+    if not any(
+        isinstance(fact, CommercialTerm) and fact.basis == "sale-factor"
+        for result in document.rule_results.get(index, ())
+        if any(slot is unit for slot in result.match.slots.values())
+        for fact in result.facts
+    ):
+        return None
+    terms = document.store.by_kind(CommercialTerm)
+    costs = [t for t in terms if t.basis == "unit-cost" and t.provenance.sentence < index]
+    if (len(costs) != 1 or costs[0].provenance.sentence != index - 1
+            or costs[0].provenance.assumption or document.store.collisions
+            or reading.assumption):
+        return {}
+    mentions = [
+        u for r in readings if r.sentence_index == index - 1 for u in r.units
+        if u.sense() == "noun" and u.features.get("lemma") == costs[0].item
+    ]
+    if len(mentions) != 1:
+        return {}
+    identity = reference_from_unit(mentions[0])
+    return {identity: (index - 1, mentions[0])} if identity.resolved else {}
+
+
 def _bind_discourse(
     readings: list[Reading],
     journal: deixis.Journal | None = None,
@@ -1304,9 +1345,13 @@ def _bind_discourse(
                 actor_candidates = _prior_nonpersonal_actor_candidates(readings, reading, unit, reg)
                 continuation_candidates = _indexed_continuation_candidates(readings, reading, unit, reg)
                 measured_object_candidates = _measured_object_candidates(readings, reading, reg, unit)
+                sale_candidates = _relative_sale_candidates(readings, reading, unit, reg, document)
                 dimension = deixis.PERSON
                 if partitive is not None:
                     candidates = partitive
+                    dimension = deixis.DISCOURSE
+                elif sale_candidates is not None:
+                    candidates = sale_candidates
                     dimension = deixis.DISCOURSE
                 elif measured_object_candidates is not None:
                     candidates = measured_object_candidates

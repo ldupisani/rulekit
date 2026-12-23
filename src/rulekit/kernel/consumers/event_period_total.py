@@ -11,6 +11,8 @@ def event_total_answer(value, reason, quantities):
     from ..answer import Answer, AnswerAssumption, AnswerProof, ProofStep, SemanticNode
 
     quantities = tuple(quantities)
+    if any(q.provenance.outside_event_frames for q in quantities):
+        reason += " (reported count only, outside the applicable event frame)"
     inferred = [q for q in quantities if inferred_from_recipients(q)]
     if not inferred:
         proof = None

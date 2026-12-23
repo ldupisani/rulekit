@@ -106,6 +106,10 @@ rules:
   - {fact: batch_evidence, kind: personal-expense, entity: '{who}', measure: '{amount}',
      temporal_perspective: '{spend.surface}', value: amount, position: '{amount.span_start}'}
 - id: arithmetic/collection-shopping-purpose
+  where:
+    - {number_compatible: [who, go]}
+  generation_profiles:
+    - {slots: {who: group_participant, site: retail_organization}}
   phase: read
   match:
     sentence:
@@ -121,6 +125,7 @@ rules:
       - lit: to
         consume_skipped: true
       - slot: site
+        generation_referential: true
         cat: purchase_context_site
         uncounted: true
         bare: true
@@ -132,7 +137,8 @@ rules:
     - opt:
       - {slot: some, cat: indefinite_subset_quantifier}
     - slot: item
-      cat: purchase_collection_noun
+      generation_number: plural
+      cat: purchase_collection_label
       uncounted: true
       bare: true
     - lit: .
@@ -206,6 +212,10 @@ rules:
   - buy
   - item
 - id: arithmetic/currency-per-measured-unit-quote
+  generation_profiles:
+    - {slots: {unit: volume_unit, item: beverage}}
+  generation_quantities:
+    - {slot: amount, min: 1, max: 5}
   phase: read
   match:
     sentence:
@@ -215,6 +225,7 @@ rules:
       bare: true
       at_start: true
     - slot: cost
+      generation_forms: [costs]
       cat: price_verb
       finite_form: true
     - slot: amount

@@ -70,6 +70,10 @@ rules:
   - price
   - per
 - id: arithmetic/relative-measured-item-quote
+  generation_profiles:
+    - {slots: {who: group_participant, item: beverage, per: liquid_volume_liter}}
+  generation_quantities:
+    - {slot: price, min: 1, max: 5}
   phase: read
   match:
     sentence:
@@ -85,6 +89,7 @@ rules:
       cat: itemized_acquisition_verb
       finite_form: true
     - slot: factor
+      generation_forms: [twice, thrice, half]
       type: ratio
       generation_explicit_unit_fraction: true
     - lit: that

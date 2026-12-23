@@ -107,6 +107,8 @@ def _distributive_rate_source(q: Quantity) -> bool:
     single-entity distributive-container branch) so the class has ONE
     definition, never a drifting mirror."""
     p = q.provenance
+    if p.outside_event_frames:
+        return False
     if p.source == "arithmetic/existential-premise-distributive":
         return True
     return p.distributive
@@ -114,7 +116,8 @@ def _distributive_rate_source(q: Quantity) -> bool:
 
 def _container_count_source(q: Quantity) -> bool:
     """Only directly stated counts can underlie a per-container product."""
-    return q.provenance.source == "fold" or q.provenance.container_count
+    p = q.provenance
+    return not p.outside_event_frames and (p.source == "fold" or p.container_count)
 
 
 def _container_contents_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> list[Fact]:
@@ -182,7 +185,13 @@ def _container_contents_synth(store: FactStore, reg: Registry, log: ArithmeticLo
         q for q in store.by_kind(Quantity)
         if not q.provenance.source.startswith("synth/")
     ]
-    holder_quantities = [q for q in direct_quantities if _container_count_source(q)]
+    # An unlicensed change also prevents using a stale count for this holder.
+    uncertain = {(q.entity, q.measure, q.time) for q in direct_quantities
+                 if q.provenance.outside_event_frames}
+    holder_quantities = [
+        q for q in direct_quantities if _container_count_source(q)
+        and (q.entity, q.measure, q.time) not in uncertain
+    ]
     known_measures_by_entity: dict[str, set[str]] = {}
     for q in store.by_kind(Quantity):
         known_measures_by_entity.setdefault(q.entity, set()).add(q.measure)
@@ -594,7 +603,12 @@ def _distributive_container_total_synth(store: FactStore, reg: Registry, log: Ar
     # once this plugin's own 'never overwrite an existing GroupTotal'
     # guard treats that wrong first answer as already resolved.
     counts_by_container: dict[str, list[float]] = {}
+    uncertain = set()
     for q in store.by_kind(Quantity):
+        if q.provenance.outside_event_frames:
+            # The unscoped group total cannot establish which holder to omit.
+            uncertain.add(q.measure)
+            continue
         if id(q) in rate_facts:
             continue
         counts_by_container.setdefault(q.measure, []).append(q.value)
@@ -610,7 +624,7 @@ def _distributive_container_total_synth(store: FactStore, reg: Registry, log: Ar
         if content in known_group_totals:
             continue  # a real (or earlier-round) total already wins
         counts = counts_by_container.get(container, [])
-        if len(counts) != 1:
+        if container in uncertain or len(counts) != 1:
             continue  # zero or ambiguous container counts — decline
         (count,) = counts
         value = evaluate(

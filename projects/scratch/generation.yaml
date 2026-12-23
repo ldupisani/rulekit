@@ -12,6 +12,7 @@ name_groups:
   population: [Novans, Rilans, Torvans]
   landmark: [Meridian, Orion, Lyra]
   city: [Lima]
+  peruvian_city: [Lima]
   country: [Peru]
   associate: [Mira, Nora, Jori, Elin]
   supervisor: [Ivo, Neris, Rowan, Iris]

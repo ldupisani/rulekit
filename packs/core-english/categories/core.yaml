@@ -3696,7 +3696,7 @@ members:
   - litter
   plain_have_state: [had, has, have]
   planned_progress_modal: [should]
-  plantable_quantity_object: [flower, plant, tree]
+  plantable_quantity_object: [flower, nut, plant, tree]
   plural_auxiliary: [did, do]
   plural_copula: [are, were]
   plural_object_pronoun: [them, those]

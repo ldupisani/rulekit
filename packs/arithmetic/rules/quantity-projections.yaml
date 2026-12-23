@@ -90,9 +90,13 @@ rules:
   - {fact: batch_evidence, kind: projected-savings-outlay, entity: '{who}', measure: '{price}', value: price,
      container: '{item}', verb: '{buy}', position: '{price.span_start}'}
 - id: arithmetic/periodic-measured-increase
+  generation_profiles:
+    - {slots: {who: domestic_animal, amount: stature_unit, period: calendar_month_unit}}
+  generation_quantities:
+    - {slot: amount, min: 1, max: 2}
   match:
     sentence:
-    - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, at_start: true}
+    - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, at_start: true, generation_forms: [rabbit, goat]}
     - {slot: verb, cat: measured_change_verb, finite_form: true}
     - opt:
       - {lit: at}

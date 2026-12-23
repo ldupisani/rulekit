@@ -410,7 +410,10 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         "rev-ae233ee6b80c4150": ("remaining plastic beads", "red plastic beads"),
         "rev-778de0cb18a4463a": ("his jay", "their jays"),
         "rev-976b36cedf064db2": ("canteens", "buses"),
-        "rev-b5147c5358f348b5": ("triple as many", "twice as many"),
+        # The original also uses manufactured goods with a cultivation verb.
+        # Exercise the multiplier contrast with a legitimate grower and crops.
+        "rev-b5147c5358f348b5": ("The house grows triple as many jeans as burgers",
+                                 "The farmer grows twice as many apples as pears"),
         "rev-20b0be2ca797492e": ("quadruple as many", "twice as many"),
         "rev-36f270c0d08f410a": ("quadruple as many", "twice as many"),
         "rev-1359ef7e29534dc0": ("less fights than Bira does", "fewer fights than Bira did"),

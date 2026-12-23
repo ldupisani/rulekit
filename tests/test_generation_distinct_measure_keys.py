@@ -93,6 +93,7 @@ EXPECTED_GROUPS = {
     "arithmetic/collection-two-nominal-attributes": (("attribute", "attribute2"),),
     "arithmetic/collection-three-nominal-attributes": (("attribute", "attribute2", "attribute3"),),
     "arithmetic/scoped-relative-activity-rate": (("scope", "standard"),),
+    "arithmetic/scoped-member-measured-sizes": (("scope", "scope2"),),
     "arithmetic/contextual-relative-activity-rate": (("scope", "standard"),),
 }
 
@@ -201,7 +202,7 @@ def test_distinct_measure_class_inventory() -> None:
     }
 
     assert set(rules) == set(EXPECTED_GROUPS)
-    assert sum(len(groups) for groups in EXPECTED_GROUPS.values()) == 61
+    assert sum(len(groups) for groups in EXPECTED_GROUPS.values()) == 62
     assert {
         rule_id: _distinct_measure_groups(rule)
         for rule_id, rule in rules.items()

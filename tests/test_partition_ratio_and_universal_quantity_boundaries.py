@@ -78,7 +78,7 @@ def test_live_reviewed_surfaces_no_longer_match_target(
             "arithmetic/affine-fraction-as-many",
             (
                 "The teacher left 8 less than three thirds as many birds in "
-                "the garden as the pantry."
+                "the garden as the student."
             ),
         ),
         (
@@ -106,6 +106,13 @@ def test_review_boundaries_keep_ordinary_neighbours(
     rule_id: str, sentence: str, registry
 ) -> None:
     assert rule_id in _matched_rules(sentence, registry)
+
+
+def test_departure_standard_needs_an_actor_not_a_second_location(registry) -> None:
+    # The past form now resolves to its event lemma. The place of the first
+    # action cannot turn a second place into the actor of another action.
+    sentence = "The teacher left 8 less than three thirds as many birds in the garden as the pantry."
+    assert "arithmetic/affine-fraction-as-many" not in _matched_rules(sentence, registry)
 
 
 def test_rejected_universal_quantity_is_consumed_without_a_fallback_fact(

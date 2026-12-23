@@ -3066,6 +3066,12 @@ targets:
         expect: 108
         verification: projection
     arithmetic/partial-ordinal-section: *arithmetic-whole-sections-completed-unmarked
+    arithmetic/partial-terminal-section:
+      - ask: ask/completed-extent-question
+        premise: "The series has 3 episodes. Nora watched 2 episodes of the series. Nora watched 5 minutes of the last episode of the series. Each episode lasts 10 minutes."
+        question: "How many minutes did Nora watch in total?"
+        expect: 25
+        verification: projection
     arithmetic/partial-indexed-section:
       - ask: ask/completed-extent-question
         premise: "Iris read 3 chapters of a book. When it struck 9, Iris read 8 pages of the 4th chapter of the book she was studying from. Iris did not read the remaining pages of chapter four. Iris read 2 more chapters of the book. Each chapter in the book had 20 pages."

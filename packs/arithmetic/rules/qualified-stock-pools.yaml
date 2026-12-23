@@ -57,6 +57,7 @@ templates:
       generation: {parameter: generation}
   stock-comparison:
     parameters:
+      extra_generation_profiles: []
       item: {slot: item, cat: relocatable_population_member, qualified: true, uncounted: true, class_only: true, number: plural}
       standard: []
       holder: ''
@@ -70,6 +71,7 @@ templates:
       generation: premise
       context: null
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
       phase: read
       independent_clause: true
       generation: {parameter: generation}
@@ -79,7 +81,7 @@ templates:
         - {parameter: opening}
         - {slot: who, type: name}
         - {slot: have, cat: plain_have_state, finite_form: true}
-        - {slot: factor, type: ratio, value_positive: true}
+        - {slot: factor, type: ratio, value_positive: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true}
         - {lit: as, consume_skipped: true}
         - {lit: many, consume_skipped: true}
         - {parameter: item}
@@ -226,13 +228,16 @@ variants:
 - id: arithmetic/qualified-stock-comparison-implicit
   template: stock-comparison
   arguments:
+    extra_generation_profiles:
+      - {slots: {item: writing_implement}, qualifiers: {item: color_attribute}}
     generation: contextual
     context:
+      target_integral_share_links: {std_item: factor}
       before:
       - sentence:
         - {slot: std_owner, type: name, at_start: true}
         - {slot: std_have, cat: plain_have_state, finite_form: true}
-        - {slot: std_item, cat: relocatable_population_member, counted: true, qualified: true, class_only: true}
+        - {slot: std_item, cat: relocatable_population_member, counted: true, qualified: true, class_only: true, generation_qualifier_cat: color_attribute}
         - {lit: '.', consume_skipped: true}
         where:
         - {number_compatible: [std_owner, std_have]}
@@ -281,6 +286,10 @@ variants:
     base_attribute: '{base.qualifier}'
 rules:
 - id: arithmetic/stock-with-absent-subtype
+  generation_profiles:
+    - {slots: {amount: writing_implement, absent: writing_implement}, qualifiers: {amount: color_attribute}}
+  generation_quantities:
+    - {slot: amount, min: 2, max: 10}
   phase: read
   match:
     sentence:
@@ -289,7 +298,7 @@ rules:
     - {slot: amount, cat: relocatable_population_member, counted: true, qualified: true, class_only: true}
     - {lit: and, consume_skipped: true}
     - {lit: no, consume_skipped: true}
-    - {slot: absent, cat: relocatable_population_member, uncounted: true, qualified: true, class_only: true, number: plural}
+    - {slot: absent, cat: relocatable_population_member, uncounted: true, qualified: true, class_only: true, number: plural, generation_qualifier_cat: color_attribute}
     - {lit: ., consume_skipped: true}
   where:
   - number_compatible: [who, have]

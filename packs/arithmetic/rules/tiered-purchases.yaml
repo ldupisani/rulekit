@@ -1,6 +1,11 @@
 format: rulekit/rules@1
 rules:
 - id: arithmetic/purchase-with-excess-discount
+  generation_profiles:
+    - {slots: {items: paper_supply, item: paper_supply}}
+  generation_quantities:
+    - {slot: items, min: 8, max: 15}
+    - {slot: threshold, min: 2, max: 6}
   phase: read
   match:
     sentence:
@@ -8,6 +13,7 @@ rules:
       type: name
       at_start: true
     - slot: buy
+      generation_forms: [buys, orders, purchases]
       cat: purchase
       finite_form: true
     - slot: items
@@ -16,9 +22,15 @@ rules:
       bare: true
     - lit: and
     - slot: get
+      generation_forms: [gets, receives]
       cat: benefit_receipt_verb
       finite_form: true
+    - opt: [{lit: [a, an], consume_skipped: true}]
+      generation_include: true
     - slot: fraction
+      generation_explicit_unit_fraction: true
+      generation_proper_fraction: true
+      generation_forms: ["10%", "20%", "25%", "50%"]
       type: fraction
       fraction_within_whole: true
     - slot: discount
@@ -26,11 +38,13 @@ rules:
     - lit: for
     - lit: every
     - slot: item
+      number: singular
       cat: purchase_item
       uncounted: true
       bare: true
     - opt:
       - slot: bought
+        generation_forms: [bought, purchased]
         cat: purchase
         past_participle: true
     - lit: that
@@ -62,23 +76,34 @@ rules:
     exceed:
     - subject
   where:
+  - {number_compatible: [who, buy, get]}
+  - {number_compatible: [item, exceed]}
   - same_lemma:
     - items
     - item
   description: A percentage reduction applies only to purchased units above an
     explicit threshold.
 - id: arithmetic/purchase-discount-above-threshold
+  generation_profiles:
+    - {slots: {items: paper_supply, item: paper_supply}}
+  generation_quantities:
+    - {slot: items, min: 10, max: 20}
+    - {slot: threshold, min: 3, max: 8}
   phase: read
   match:
     sentence:
     - {slot: who, type: name, at_start: true}
-    - {slot: buy, cat: purchase, finite_form: true}
+    - {slot: buy, cat: purchase, finite_form: true, generation_forms: [buys, purchases]}
     - {slot: items, cat: purchase_item, counted: true, bare: true}
     - lit: and
     - slot: get
+      generation_forms: [gets, receives]
       cat: benefit_receipt_verb
       finite_form: true
+    - opt: [{lit: [a, an], consume_skipped: true}]
+      generation_include: true
     - slot: fraction
+      generation_forms: ["10%", "20%", "25%", "50%"]
       type: fraction
       fraction_within_whole: true
     - slot: discount
@@ -126,27 +151,32 @@ rules:
   emits:
   - {fact: price, item: '{item}', qualifier: '{item.qualifier}', measure: '{amount}', value: amount, verb: '{cost}'}
 - id: arithmetic/conditional-marginal-discount-policy
+  generation_profiles:
+    - {slots: {item: paper_supply}}
+  generation_quantities:
+    - {slot: threshold, min: 3, max: 20}
   phase: read
   description: A general discount policy applies only to additional units beyond
     a purchase threshold.
   match:
     sentence:
     - {lit: there, at_start: true}
-    - {slot: copula, cat: singular_copula}
-    - {slot: discount, cat: price_discount_noun, uncounted: true, bare: true, referential: true}
+    - {slot: copula, cat: singular_copula, generation_forms: [is]}
+    - {slot: discount, cat: price_discount_noun, uncounted: true, bare: true, referential: true, generation_referential: true, generation_indefinite: true}
     - {lit: of}
-    - {slot: fraction, type: fraction, fraction_positive: true, fraction_within_whole: true, generation_explicit_unit_fraction: true}
+    - {slot: fraction, type: fraction, fraction_positive: true, fraction_within_whole: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true}
     - {lit: on}
     - {slot: item, cat: purchase_item, uncounted: true, number: plural, qualified: true,
         qualifier_cat: marginal_unit_attribute}
     - {lit: if}
     - {slot: generic, cat: addressee_pronoun}
-    - {slot: buy, cat: purchase, finite_form: true}
+    - {slot: buy, cat: purchase, finite_form: true, generation_forms: [buy, purchase, order]}
     - {lit: more}
     - {lit: than}
     - {slot: threshold, type: number, standalone: true, value_positive: true}
     - {lit: ., consume_skipped: true}
   where:
+  - {number_compatible: [generic, buy]}
   - same_category_membership:
       slots: [copula, buy]
       cat: past_tense_clause_verb
@@ -166,13 +196,17 @@ rules:
     generic: [refers]
     threshold: [quantifies]
 - id: arithmetic/conditional-percent-marginal-discount-policy
+  generation_profiles:
+    - {slots: {item: paper_supply}}
+  generation_quantities:
+    - {slot: threshold, min: 3, max: 20}
   phase: read
   description: A general discount policy applies only to additional units beyond
     a purchase threshold.
   match:
     sentence:
     - {lit: there, at_start: true}
-    - {slot: copula, cat: singular_copula}
+    - {slot: copula, cat: singular_copula, generation_forms: [is]}
     - {lit: a, consume_skipped: true}
     - {slot: fraction, type: fraction, fraction_within_whole: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}
     - {slot: discount, cat: price_discount_noun, uncounted: true, bare: true}
@@ -181,12 +215,13 @@ rules:
         qualifier_cat: marginal_unit_attribute}
     - {lit: if}
     - {slot: generic, cat: addressee_pronoun}
-    - {slot: buy, cat: purchase, finite_form: true}
+    - {slot: buy, cat: purchase, finite_form: true, generation_forms: [buy, purchase, order]}
     - {lit: more}
     - {lit: than}
     - {slot: threshold, type: number, standalone: true, value_positive: true}
     - {lit: ., consume_skipped: true}
   where:
+  - {number_compatible: [generic, buy]}
   - same_category_membership:
       slots: [copula, buy]
       cat: past_tense_clause_verb
@@ -206,22 +241,28 @@ rules:
     generic: [refers]
     threshold: [quantifies]
 - id: arithmetic/conditional-all-units-discount-policy
+  where:
+    - {number_compatible: [generic, buy]}
+  generation_profiles:
+    - {slots: {item: paper_supply}}
+  generation_quantities:
+    - {slot: threshold, min: 3, max: 20}
   phase: read
   description: A threshold-triggered discount applies to every purchased unit,
     not just the excess.
   match:
     sentence:
     - {lit: there, at_start: true}
-    - {slot: copula, cat: singular_copula}
-    - {slot: discount, cat: price_discount_noun, uncounted: true, bare: true}
+    - {slot: copula, cat: singular_copula, generation_forms: [is]}
+    - {slot: discount, cat: price_discount_noun, uncounted: true, bare: true, generation_referential: true, generation_indefinite: true}
     - {lit: of}
-    - {slot: fraction, type: fraction, fraction_within_whole: true}
+    - {slot: fraction, type: fraction, fraction_within_whole: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true}
     - {lit: on}
     - {slot: totality, cat: group_total_quantifier}
-    - {slot: item, cat: purchase_item, uncounted: true, bare: true}
+    - {slot: item, cat: purchase_item, uncounted: true, bare: true, generation_number: plural}
     - {lit: if}
     - {slot: generic, cat: addressee_pronoun}
-    - {slot: buy, cat: purchase, finite_form: true}
+    - {slot: buy, cat: purchase, finite_form: true, generation_forms: [buy, purchase, order]}
     - {lit: more}
     - {lit: than}
     - {slot: threshold, type: number, standalone: true, value_positive: true}
@@ -243,13 +284,21 @@ rules:
     generic: [refers]
     threshold: [quantifies]
 - id: arithmetic/conditional-percent-all-units-discount-policy
+  where:
+    - {number_compatible: [generic, buy]}
+  generation_profiles:
+    - {slots: {item: paper_supply}}
+  generation_quantities:
+    - {slot: threshold, min: 3, max: 20}
   phase: read
   description: A threshold-triggered discount applies to every purchased unit,
     not just the excess.
   match:
     sentence:
     - {lit: there, at_start: true}
-    - {slot: copula, cat: singular_copula}
+    - {slot: copula, cat: singular_copula, generation_forms: [is]}
+    - opt: [{lit: [a, an], consume_skipped: true}]
+      generation_include: true
     - {slot: fraction, type: percent}
     - {slot: discount, cat: price_discount_noun, uncounted: true, bare: true}
     - {lit: on}
@@ -257,7 +306,7 @@ rules:
     - {slot: item, cat: purchase_item, uncounted: true, bare: true, number: plural}
     - {lit: if}
     - {slot: generic, cat: addressee_pronoun}
-    - {slot: buy, cat: purchase, finite_form: true}
+    - {slot: buy, cat: purchase, finite_form: true, generation_forms: [buy, purchase, order]}
     - {lit: more}
     - {lit: than}
     - {slot: threshold, type: number, standalone: true, value_positive: true}

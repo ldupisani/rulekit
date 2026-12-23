@@ -221,6 +221,11 @@ templates:
         retained: '{retained}'
 rules:
 - id: arithmetic/measured-mixture-relative-composition
+  generation_profiles:
+    - {slots: {source: brine_mixture_material, solvent: aqueous_solvent, amount: volume_unit, who: group_participant, container: portable_liquid_container, component: salt_mixture_component}}
+    - {slots: {source: sugar_mixture_material, solvent: aqueous_solvent, amount: volume_unit, who: group_participant, container: portable_liquid_container, component: sugar_mixture_component}}
+  generation_quantities:
+    - {slot: amount, min: 2, max: 6}
   phase: read
   satisfies: {copula: [subject]}
   description: An acquired sample whose relative clause states its composition retains both the measured
@@ -228,11 +233,12 @@ rules:
   match:
     sentence:
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
-    - {slot: verb, cat: mixture_sampling_verb, finite_form: true}
+    - {slot: verb, cat: mixture_sampling_verb, finite_form: true, generation_forms: [has]}
     - {slot: amount, cat: mixture_measure, counted: true, value_positive: true}
     - {lit: of}
     - {slot: source, cat: mixture_material, uncounted: true}
-    - opt:
+    - generation_omit: true
+      opt:
       - lit: in
       - slot: solvent
         cat: mixture_solvent
@@ -241,8 +247,8 @@ rules:
       - {lit: in}
       - {slot: container, cat: measurement_container, referential: true}
     - {lit: [that, which]}
-    - {slot: copula, cat: singular_copula, finite_form: true}
-    - {slot: share, type: percent}
+    - {slot: copula, cat: singular_copula, finite_form: true, generation_forms: [is]}
+    - {slot: share, type: percent, generation_forms: ["2%", "5%", "10%"]}
     - {slot: component, cat: mixture_component, uncounted: true}
     - opt:
       - {lit: by}
@@ -278,6 +284,10 @@ rules:
   - {fact: mixture_evidence, kind: share, source: '{source}', component: '{component}', value: share, basis: '{basis.optional}',
     entity: '{who}', container: '{container.optional}'}
 - id: arithmetic/mixture-weighed-sample
+  generation_profiles:
+    - {slots: {source: brine_mixture_material}}
+  generation_quantities:
+    - {slot: amount, min: 2, max: 10}
   phase: read
   match:
     sentence:
@@ -466,6 +476,9 @@ rules:
     - who
     - verb
 - id: arithmetic/mixture-complete-separation
+  generation_profiles:
+    - {slots: {who: group_participant, source: brine_mixture_material, component: aqueous_solvent, retained: salt_mixture_component}}
+    - {slots: {who: group_participant, source: sugar_mixture_material, component: aqueous_solvent, retained: sugar_mixture_component}}
   phase: read
   match:
     sentence:
@@ -485,7 +498,8 @@ rules:
     - slot: source
       cat: mixture_substance
       uncounted: true
-    - opt:
+    - generation_omit: true
+      opt:
       - lit: in
       - slot: holder
         cat: measurement_container
@@ -538,6 +552,11 @@ rules:
   consumes: [remove, retain]
   satisfies: {remove: [subject, dobj], retain: [subject, dobj]}
 - id: arithmetic/mixture-selective-removal
+  generation_profiles:
+    - {slots: {who: group_participant, source: brine_mixture_material, component: aqueous_solvent, retained: salt_mixture_component, amount: volume_unit}}
+    - {slots: {who: group_participant, source: sugar_mixture_material, component: aqueous_solvent, retained: sugar_mixture_component, amount: volume_unit}}
+  generation_quantities:
+    - {slot: amount, min: 1, max: 4}
   phase: read
   match:
     sentence:
@@ -563,7 +582,8 @@ rules:
     - slot: source
       cat: mixture_substance
       uncounted: true
-    - opt:
+    - generation_omit: true
+      opt:
       - lit: in
       - slot: holder
         cat: measurement_container
@@ -599,6 +619,11 @@ rules:
     - who
     - verb
 - id: arithmetic/contained-mixture-relative-composition
+  generation_profiles:
+    - {slots: {source: brine_mixture_material, solvent: aqueous_solvent, amount: volume_unit, component: salt_mixture_component}}
+    - {slots: {source: sugar_mixture_material, solvent: aqueous_solvent, amount: volume_unit, component: sugar_mixture_component}}
+  generation_quantities:
+    - {slot: amount, min: 2, max: 6}
   phase: read
   satisfies: {copula: [subject]}
   description: An acquired sample whose relative clause states its composition retains both the measured
@@ -606,6 +631,7 @@ rules:
   match:
     sentence:
     - slot: who
+      generation_forms: [barrel, tank]
       cat: measurement_container
       referential: true
       at_start: true
@@ -615,14 +641,15 @@ rules:
     - {slot: amount, cat: mixture_measure, counted: true}
     - {lit: of}
     - {slot: source, cat: mixture_material, uncounted: true}
-    - opt:
+    - generation_omit: true
+      opt:
       - lit: in
       - slot: solvent
         cat: mixture_solvent
         uncounted: true
     - {lit: [that, which]}
     - {slot: copula, cat: singular_copula}
-    - {slot: share, type: percent}
+    - {slot: share, type: percent, generation_forms: ["2%", "5%", "10%"]}
     - {slot: component, referential: true, bare_reference_category: mass_quantity_noun, blocks_skipped: article, cat: mixture_component, uncounted: true}
     - opt:
       - {lit: by}
@@ -712,10 +739,15 @@ rules:
     other_source: '{other}'
     other_entity: '{other_holder.optional}'
 - id: arithmetic/mixture-counted-sample
+  generation_profiles:
+    - {slots: {source: bead_mixture_material}}
+  generation_quantities:
+    - {slot: amount, min: 10, max: 30}
   phase: read
   match:
     sentence:
     - slot: source
+      generation_referential: true
       cat: mixture_material
       uncounted: true
       referential: true
@@ -808,9 +840,13 @@ variants:
 - id: arithmetic/mixture-component-content-of-share
   template: mixture-share
   arguments:
+    profiles:
+      - {slots: {source: brine_mixture_material}, qualifiers: {composition: salt_mixture_component}}
+      - {slots: {source: sugar_mixture_material}, qualifiers: {composition: sugar_mixture_component}}
     body:
     - {slot: source, cat: mixture_substance, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun, at_start: true}
-    - opt:
+    - generation_omit: true
+      opt:
       - lit: in
       - slot: holder
         cat: measurement_container
@@ -818,9 +854,9 @@ variants:
     - {slot: verb, cat: plain_have_state, finite_form: true}
     - {lit: [a, an], consume_skipped: true}
     - {slot: composition, cat: container_contents_noun, uncounted: true, qualified: true, qualifier_cat:
-        mixture_component}
+        mixture_component, generation_number: singular}
     - {lit: of}
-    - {slot: share, type: percent}
+    - {slot: share, type: percent, generation_forms: ["2%", "5%", "10%"]}
     guards:
     - number_compatible:
       - source
@@ -829,18 +865,22 @@ variants:
 - id: arithmetic/mixture-component-content-copular-share
   template: mixture-share
   arguments:
+    profiles:
+      - {slots: {source: brine_mixture_material}, qualifiers: {composition: salt_mixture_component}}
+      - {slots: {source: sugar_mixture_material}, qualifiers: {composition: sugar_mixture_component}}
     body:
     - {slot: composition, cat: container_contents_noun, uncounted: true, number: singular, referential: true, qualified: true, qualifier_cat:
         mixture_component, at_start: true}
     - {lit: of}
     - {slot: source, cat: mixture_substance, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun}
-    - opt:
+    - generation_omit: true
+      opt:
       - lit: in
       - slot: holder
         cat: measurement_container
         referential: true
     - {slot: copula, cat: singular_copula}
-    - {slot: share, type: percent}
+    - {slot: share, type: percent, generation_forms: ["2%", "5%", "10%"]}
     guards:
     - number_compatible: [composition, copula]
     - bound_requires_category: {bound: basis, bound_cat: mixture_count_basis, slot: source, cat: discrete_mixture_material}
@@ -848,11 +888,15 @@ variants:
 - id: arithmetic/mixture-component-partitive-share
   template: mixture-share
   arguments:
+    profiles:
+      - {slots: {source: brine_mixture_material, component: salt_mixture_component}}
+      - {slots: {source: sugar_mixture_material, component: sugar_mixture_component}}
     body:
-    - {slot: share, type: percent, at_start: true}
+    - {slot: share, type: percent, at_start: true, generation_forms: ["2%", "5%", "10%"]}
     - {lit: of}
     - {slot: source, cat: mixture_substance, uncounted: true}
-    - opt:
+    - generation_omit: true
+      opt:
       - lit: in
       - slot: holder
         cat: measurement_container

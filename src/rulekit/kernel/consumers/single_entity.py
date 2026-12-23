@@ -606,11 +606,13 @@ def single_entity(ctx: ConsumerContext):
     if len(group_totals) == 1 and abs(group_totals[0].value - total) > 1e-9:
         g = group_totals[0].value
         for c_fact in ctx.store.by_kind(Quantity):
-            if c_fact.entity != entity or c_fact.measure == singular:
+            if (c_fact.entity != entity or c_fact.measure == singular
+                    or c_fact.provenance.outside_event_frames):
                 continue
             rates = [
                 q for q in ctx.store.by_kind(Quantity)
                 if q.entity == c_fact.measure and q.measure == singular
+                and not q.provenance.outside_event_frames
             ]
             if len(rates) == 1 and abs(c_fact.value * rates[0].value - g) < 1e-9:
                 composed = evaluate(

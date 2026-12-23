@@ -1380,18 +1380,25 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
         q: str = Query(default="", max_length=256),
         scope: MatrixScope = "subtree",
         include_shared_cols: bool = False,
+        pin_row: str | None = Query(default=None, min_length=1, max_length=256),
+        pin_col: str | None = Query(default=None, min_length=1, max_length=256),
         limit: int = Query(default=24, ge=4, le=60),
     ):
-        return build_compatibility_matrix(
-            state.project,
-            state.explore_index(),
-            table=table,
-            role=role,
-            query=q,
-            scope=scope,
-            include_shared_cols=include_shared_cols,
-            limit=limit,
-        )
+        try:
+            return build_compatibility_matrix(
+                state.project,
+                state.explore_index(),
+                table=table,
+                role=role,
+                query=q,
+                scope=scope,
+                include_shared_cols=include_shared_cols,
+                pin_row=pin_row,
+                pin_col=pin_col,
+                limit=limit,
+            )
+        except UnknownExplorationTarget as exc:
+            raise HTTPException(404, str(exc)) from exc
 
     @read_route("/explore/prism", explore_reads)
     def explore_prism(

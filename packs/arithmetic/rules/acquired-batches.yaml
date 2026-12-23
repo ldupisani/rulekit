@@ -5,7 +5,7 @@ templates:
       ending: []
       extra_guards: []
       # A reason classifies the discarded subset. Keep that subset nontrivial.
-      share: {slot: share, type: fraction, fraction_proper: true, generation_explicit_unit_fraction: true}
+      share: {slot: share, type: fraction, fraction_proper: true, generation_forms: &divisible_shares [one-third, half, two-thirds], generation_explicit_unit_fraction: true}
       attribution: {predicate: verb, actor: who, subject: item}
       attribute: ''
       sign: '0'
@@ -13,6 +13,12 @@ templates:
         them:
         - refers
     rule:
+      # Sample divisible counts and shares together without constraining
+      # the reader's ability to report a stated fraction.
+      generation_profiles: &review_samples
+      - {slots: {who: person, item: reviewable_quantity_object}}
+      generation_quantities: &count_samples
+      - {slot: item, values: &divisible_counts [6, 12, 24, 30, 60]}
       phase: read
       match:
         sentence:
@@ -56,18 +62,16 @@ templates:
           slots: [acquire, verb]
           cat: past_tense_clause_verb
       - parameter: extra_guards
-      - verb_roles_compatible:
+      - verb_roles_compatible: &acquisition_frame
           verb: acquire
-          roles:
-            theme:
-            - item
+          frame_categories: [batch_acquisition_verb]
+          roles: {actor: [who], theme: [item]}
+          allow_proper_name: [who]
           require_declared_frame: true
-      - verb_roles_compatible:
+      - verb_roles_compatible: &disposal_frame
           verb: verb
-          roles:
-            actor: [who]
-            theme:
-            - item
+          frame_categories: [batch_disposal_verb]
+          roles: {actor: [who], theme: [item]}
           allow_proper_name: [who]
           require_declared_frame: true
       satisfies:
@@ -92,12 +96,17 @@ templates:
           parameter: sign
   acquired-batch-counted-classify:
     parameters:
+      extra_where: []
+      extra_generation_profiles: *review_samples
       predicate:
       - slot: realize
+        generation_forms: [noticed, discovered]
         cat: factive_observation_verb
         finite_form: true
       - lit: that
       - slot: share
+        generation_forms: *divisible_shares
+        generation_proper_fraction: true
         type: fraction
         fraction_within_whole: true
         generation_explicit_unit_fraction: true
@@ -105,6 +114,7 @@ templates:
       - slot: them
         cat: plural_object_pronoun
       - slot: copula
+        generation_forms: [were]
         cat: plural_copula
       ending: []
       tense_slots: [acquire, realize, copula]
@@ -114,6 +124,8 @@ templates:
         them:
         - refers
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
+      generation_quantities: *count_samples
       phase: read
       match:
         sentence:
@@ -124,6 +136,7 @@ templates:
           at_start: true
           bare: true
         - slot: acquire
+          generation_forms: [received, collected]
           cat: batch_acquisition_verb
           finite_form: true
         - {slot: item, cat: ownable_quantity_object, counted: true, value_min: 1,
@@ -138,6 +151,7 @@ templates:
         - lit: .
           consume_skipped: true
       where:
+      - {parameter: extra_where}
       - number_compatible:
         - who
         - acquire
@@ -147,12 +161,7 @@ templates:
       - same_category_membership:
           slots: {parameter: tense_slots}
           cat: past_tense_clause_verb
-      - verb_roles_compatible:
-          verb: acquire
-          roles:
-            theme:
-            - item
-          require_declared_frame: true
+      - verb_roles_compatible: *acquisition_frame
       satisfies:
         parameter: satisfaction
       consumes:
@@ -174,6 +183,8 @@ templates:
           parameter: sign
   acquired-batch-more-discard:
     parameters:
+      extra_where: []
+      extra_generation_profiles: *review_samples
       ending: []
       attribution: {predicate: verb, actor: who, subject: item}
       attribute: ''
@@ -186,6 +197,9 @@ templates:
         more:
         - standard
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
+      generation_quantities: &additional_samples
+      - {slot: n, values: *divisible_counts}
       phase: read
       match:
         sentence:
@@ -196,6 +210,7 @@ templates:
           at_start: true
           bare: true
         - slot: acquire
+          generation_forms: [received, collected]
           cat: batch_acquisition_verb
           finite_form: true
         - slot: n
@@ -214,9 +229,12 @@ templates:
           - slot: again
             cat: batch_repetition_adverb
         - slot: verb
+          generation_forms: [discarded, rejected]
           cat: batch_disposal_verb
           finite_form: true
         - slot: share
+          generation_forms: *divisible_shares
+          generation_proper_fraction: true
           type: fraction
           fraction_positive: true
           fraction_proper: true
@@ -228,6 +246,7 @@ templates:
         - lit: .
           consume_skipped: true
       where:
+      - {parameter: extra_where}
       - number_compatible:
         - who
         - acquire
@@ -237,18 +256,8 @@ templates:
       - same_category_membership:
           slots: [acquire, verb]
           cat: past_tense_clause_verb
-      - verb_roles_compatible:
-          verb: acquire
-          roles:
-            theme:
-            - item
-          require_declared_frame: true
-      - verb_roles_compatible:
-          verb: verb
-          roles:
-            theme:
-            - item
-          require_declared_frame: true
+      - verb_roles_compatible: *acquisition_frame
+      - verb_roles_compatible: *disposal_frame
       satisfies:
         parameter: satisfaction
       consumes:
@@ -277,6 +286,7 @@ templates:
         finite_form: true
       - lit: that
       - slot: share
+        generation_forms: *divisible_shares
         type: fraction
         fraction_within_whole: true
         generation_explicit_unit_fraction: true
@@ -297,6 +307,8 @@ templates:
         more:
         - standard
     rule:
+      generation_profiles: *review_samples
+      generation_quantities: *additional_samples
       phase: read
       match:
         sentence:
@@ -332,12 +344,7 @@ templates:
       - same_category_membership:
           slots: {parameter: tense_slots}
           cat: past_tense_clause_verb
-      - verb_roles_compatible:
-          verb: acquire
-          roles:
-            theme:
-            - item
-          require_declared_frame: true
+      - verb_roles_compatible: *acquisition_frame
       satisfies:
         parameter: satisfaction
       consumes:
@@ -408,18 +415,8 @@ templates:
       - number_compatible:
         - who
         - verb
-      - verb_roles_compatible:
-          verb: acquire
-          roles:
-            theme:
-            - item
-          require_declared_frame: true
-      - verb_roles_compatible:
-          verb: verb
-          roles:
-            theme:
-            - item
-          require_declared_frame: true
+      - verb_roles_compatible: *acquisition_frame
+      - verb_roles_compatible: *disposal_frame
       satisfies:
         parameter: satisfaction
       consumes:
@@ -520,7 +517,7 @@ variants:
 - id: arithmetic/acquired-batch-counted-discard
   template: acquired-batch-counted-discard
   arguments:
-    share: {slot: share, type: fraction, fraction_within_whole: true,
+    share: {slot: share, type: fraction, fraction_within_whole: true, generation_forms: *divisible_shares,
             generation_proper_fraction: true, generation_explicit_unit_fraction: true}
 - id: arithmetic/acquired-batch-counted-discard-reason
   template: acquired-batch-counted-discard
@@ -535,6 +532,7 @@ variants:
     - slot: copula
       cat: plural_copula
     - slot: quality
+      generation_forms: &discard_reasons [unhelpful, useless, irrelevant]
       cat: batch_quality
     attribute: '{quality}'
     sign: sign(quality)
@@ -569,15 +567,21 @@ variants:
   arguments:
     ending:
     - slot: quality
+      generation_forms: &review_qualities [useful, helpful, relevant, unhelpful, useless, irrelevant]
       cat: batch_quality
     attribute: '{quality}'
     sign: sign(quality)
 - id: arithmetic/acquired-batch-counted-classify-negative
   template: acquired-batch-counted-classify
   arguments:
+    extra_where:
+      - {whole_product: [item, share]}
+    extra_generation_profiles:
+      - {slots: {who: group_participant, item: paper_supply}}
     ending:
     - lit: not
     - slot: quality
+      generation_forms: [useful, helpful, relevant]
       cat: batch_quality
     attribute: '{quality}'
     sign: -sign(quality)
@@ -589,6 +593,7 @@ variants:
       cat: batch_classification_verb
       finite_form: true
     - slot: share
+      generation_forms: *divisible_shares
       type: fraction
       fraction_within_whole: true
       generation_proper_fraction: true
@@ -599,6 +604,7 @@ variants:
     - lit: as
     ending:
     - slot: quality
+      generation_forms: *review_qualities
       cat: batch_quality
     tense_slots: [acquire, realize]
     attribute: '{quality}'
@@ -608,14 +614,20 @@ variants:
 - id: arithmetic/acquired-batch-more-discard-reason
   template: acquired-batch-more-discard
   arguments:
+    extra_where:
+      - {whole_product: [n, share]}
+    extra_generation_profiles:
+      - {slots: {who: group_participant, item: paper_supply}}
     attribution: {predicate: verb, actor: who, subject: item, reason: [they, quality]}
     ending:
     - lit: because
     - slot: they
       cat: discourse_subject_group_pronoun
     - slot: copula
+      generation_forms: [were]
       cat: plural_copula
     - slot: quality
+      generation_forms: *discard_reasons
       cat: batch_quality
     attribute: '{quality}'
     sign: sign(quality)
@@ -628,15 +640,21 @@ variants:
 - id: arithmetic/acquired-batch-more-discard-negative-reason
   template: acquired-batch-more-discard
   arguments:
+    extra_where:
+      - {whole_product: [n, share]}
+    extra_generation_profiles:
+      - {slots: {who: group_participant, item: paper_supply}}
     attribution: {predicate: verb, actor: who, subject: item, reason: [they, quality]}
     ending:
     - lit: because
     - slot: they
       cat: discourse_subject_group_pronoun
     - slot: copula
+      generation_forms: [were]
       cat: plural_copula
     - lit: not
     - slot: quality
+      generation_forms: [useful, helpful, relevant]
       cat: batch_quality
     attribute: '{quality}'
     sign: -sign(quality)
@@ -651,6 +669,7 @@ variants:
   arguments:
     ending:
     - slot: quality
+      generation_forms: *review_qualities
       cat: batch_quality
     attribute: '{quality}'
     sign: sign(quality)
@@ -660,6 +679,7 @@ variants:
     ending:
     - lit: not
     - slot: quality
+      generation_forms: [useful, helpful, relevant]
       cat: batch_quality
     attribute: '{quality}'
     sign: -sign(quality)
@@ -671,6 +691,7 @@ variants:
       cat: batch_classification_verb
       finite_form: true
     - slot: share
+      generation_forms: *divisible_shares
       type: fraction
       fraction_within_whole: true
       generation_explicit_unit_fraction: true
@@ -680,6 +701,7 @@ variants:
     - lit: as
     ending:
     - slot: quality
+      generation_forms: *review_qualities
       cat: batch_quality
     tense_slots: [acquire, realize]
     attribute: '{quality}'
@@ -730,6 +752,7 @@ variants:
       - refers
 rules:
 - id: arithmetic/acquired-batch-counted
+  generation_profiles: *review_samples
   question_assumption: true
   phase: read
   match:
@@ -754,18 +777,12 @@ rules:
   - number_compatible:
     - who
     - acquire
+  - verb_roles_compatible: *acquisition_frame
   - verb_roles_compatible:
       verb: acquire
-      roles: {actor: [who]}
+      roles: {actor: [who], theme: [item]}
       frame_categories: [intentional_batch_acquisition_verb]
       allow_proper_name: [who]
-      require_declared_frame: false
-  - verb_roles_compatible:
-      verb: acquire
-      roles:
-        theme:
-        - item
-      require_declared_frame: true
   satisfies: {}
   consumes:
   - item
@@ -776,6 +793,8 @@ rules:
     value: item
     verb: '{acquire}'
 - id: arithmetic/acquired-batch-more
+  generation_profiles: *review_samples
+  generation_quantities: [{slot: n, min: 2}]
   phase: read
   match:
     sentence:
@@ -804,12 +823,7 @@ rules:
   - number_compatible:
     - who
     - acquire
-  - verb_roles_compatible:
-      verb: acquire
-      roles:
-        theme:
-        - item
-      require_declared_frame: true
+  - verb_roles_compatible: *acquisition_frame
   satisfies:
     n:
     - quantifies

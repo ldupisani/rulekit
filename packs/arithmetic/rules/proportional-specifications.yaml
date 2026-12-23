@@ -2,6 +2,8 @@ format: rulekit/rules@1
 templates:
   input-output-ratio:
     parameters:
+      extra_generation_profiles: []
+      extra_generation_quantities: []
       input:
         tokens:
         - slot: input
@@ -26,10 +28,13 @@ templates:
         item_slot: output
         constraints: []
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
+      generation_quantities: {parameter: extra_generation_quantities}
       phase: read
       match:
         sentence:
         - slot: spec
+          generation_referential: true
           cat: specification_noun
           uncounted: true
           bare: true
@@ -73,6 +78,8 @@ templates:
         output resources independently from units.
   specification-application:
     parameters:
+      extra_generation_profiles: []
+      extra_generation_quantities: []
       output:
         tokens:
         - slot: output
@@ -83,6 +90,8 @@ templates:
         item: '{output}'
         constraints: []
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
+      generation_quantities: {parameter: extra_generation_quantities}
       phase: read
       match:
         sentence:
@@ -105,6 +114,7 @@ templates:
           bare: true
         - lit: to
         - slot: make
+          generation_forms: [make]
           cat: component_production_verb
           bare_form: true
         - parameter: output.tokens
@@ -352,6 +362,11 @@ variants:
 - id: arithmetic/specification-ratio-counted-per-measured-output
   template: input-output-ratio
   arguments:
+    extra_generation_profiles:
+      - {slots: {spec: culinary_specification, input: culinary_citrus, output: liquid_volume_liter, product: whole_citrus_drink}}
+    extra_generation_quantities:
+      - {slot: input, min: 3, max: 5}
+      - {slot: output, values: [1]}
     basis:
     - lit: per
     output: *measured_output
@@ -372,6 +387,10 @@ variants:
 - id: arithmetic/specification-application-measured-output
   template: specification-application
   arguments:
+    extra_generation_profiles:
+      - {slots: {who: group_participant, spec: culinary_specification, output: mass_unit, product: cake_product}}
+    extra_generation_quantities:
+      - {slot: output, min: 1, max: 3}
     output: *measured_output
 - id: arithmetic/specification-output-context
   template: specification-output-context

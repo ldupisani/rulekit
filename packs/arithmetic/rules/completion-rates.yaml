@@ -1,9 +1,15 @@
 format: rulekit/rules@1
 rules:
 - id: arithmetic/prefix-average-counted
+  generation_profiles:
+    - {slots: {who: group_participant, value: content_progress_measure, span: calendar_day_unit, per: calendar_day_unit}}
+  generation_quantities:
+    - {slot: value, min: 5, max: 30}
+    - {slot: span, min: 2, max: 6}
   match:
     sentence:
     - slot: on
+      generation_forms: [during, in]
       cat: progress_temporal_preposition
       at_start: true
     - lit: the
@@ -497,6 +503,8 @@ templates:
         - have
   average-over-initial-periods:
     parameters:
+      extra_generation_profiles: []
+      extra_generation_quantities: []
       cadence:
       - lit: a
         consume_skipped: true
@@ -505,6 +513,8 @@ templates:
         - subject
       cadence_bindings: {}
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
+      generation_quantities: {parameter: extra_generation_quantities}
       match:
         sentence:
         - slot: who
@@ -590,6 +600,7 @@ variants:
     duration_value: '1'
     duration_basis: implicit-unit
 - id: arithmetic/average-over-initial-periods
+  arguments: {extra_generation_profiles: [{slots: {who: group_participant, value: content_progress_measure, span: calendar_day_unit, per: calendar_day_unit}}], extra_generation_quantities: [{slot: value, min: 5, max: 30}, {slot: span, min: 2, max: 6}]}
   template: average-over-initial-periods
 - id: arithmetic/average-each-initial-period
   template: average-over-initial-periods

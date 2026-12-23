@@ -1,15 +1,17 @@
 format: rulekit/rules@1
 rules:
 - id: arithmetic/equal-contained-population-types
+  generation_profiles:
+    - {slots: {first: aquarium_fish, second: aquarium_fish, source: aquatic_enclosure}}
   match:
     sentence:
     - {slot: source, cat: population_enclosure, uncounted: true, referential: true, at_start: true}
     - {slot: hold, cat: container_content_state_verb, finite_form: true}
-    - {slot: equal, cat: nominal_count_comparison_head, uncounted: true, qualified: true, qualifier_cat: equal_amount_attribute, all_qualifiers: true}
+    - {slot: equal, cat: nominal_count_comparison_head, uncounted: true, qualified: true, qualifier_cat: equal_amount_attribute, all_qualifiers: true, generation_referential: true, generation_number: singular}
     - {lit: of}
-    - {slot: first, cat: relocatable_population_member, uncounted: true, bare: true}
+    - {slot: first, cat: relocatable_population_member, uncounted: true, bare: true, generation_number: plural}
     - {lit: and}
-    - {slot: second, cat: relocatable_population_member, uncounted: true, bare: true}
+    - {slot: second, cat: relocatable_population_member, uncounted: true, bare: true, generation_number: plural}
     - {lit: '.', consume_skipped: true}
   where: [{distinct: [first, second]}, {number_compatible: [source, hold]}]
   consumes: [hold]
@@ -116,6 +118,10 @@ rules:
   - {fact: batch_evidence, kind: contained-population-total, entity: '{source}', measure: '{item}',
      value: item, position: '{item.span_start}'}
 - id: arithmetic/uniform-container-stock
+  generation_profiles:
+    - {slots: {who: group_participant, units: stock_package, item: writing_implement, repeated: writing_implement, unit: stock_package}}
+  generation_quantities:
+    - {slot: units, min: 2, max: 5}
   description: A counted collection of containers explicitly has equal, unstated contents.
   match:
     sentence:
@@ -126,7 +132,7 @@ rules:
     - {slot: item, cat: ownable_quantity_object, uncounted: true, bare: true, number: plural}
     - {lit: with}
     - {slot: count, cat: count_aggregate_noun, qualified: true, qualifier_cat: uniform_quantity_attribute,
-        uncounted: true, number: singular, referential: true}
+        uncounted: true, number: singular, referential: true, generation_qualifier_cat: identity_quantity_attribute}
     - {lit: of}
     - {slot: repeated, cat: ownable_quantity_object, uncounted: true, bare: true, number: plural}
     - {lit: in}

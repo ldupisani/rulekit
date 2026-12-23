@@ -9,7 +9,7 @@ templates:
       located_examples: ["Nora had $40 in her wallet. Nora puts 25% more money into her wallet."]
       quantity:
         - {slot: dir, cat: mass_quantity_delta}
-        - {slot: item, cat: mass_currency_noun, number: singular}
+        - {slot: item, cat: mass_currency_noun, number: singular, generation_forms: [money, cash]}
     rule:
       phase: read
       generation_where: [unbound: [pp_prep]]
@@ -31,7 +31,7 @@ templates:
         sentence:
           - {slot: who, type: entity, common_noun_cat: quantity_holder, generation_referential: true}
           - {slot: verb, cat: balance_change_predicate, finite_form: true}
-          - {slot: f, type: fraction, fraction_positive: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true}
+          - {slot: f, type: fraction, fraction_positive: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true, generation_forms: ["10%", "20%", "25%", "50%"]}
           - {parameter: quantity}
           - opt:
               - {slot: pp_prep, cat: preposition}

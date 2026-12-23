@@ -1,6 +1,8 @@
 format: rulekit/rules@1
 rules:
 - id: arithmetic/unknown-purchased-contents
+  generation_profiles:
+    - {slots: {who: group_participant, holder: beverage_container_measure, item: beverage}}
   phase: read
   match:
     sentence:
@@ -13,6 +15,8 @@ rules:
       cat: purchase
       finite_form: true
     - slot: holder
+      generation_referential: true
+      generation_indefinite: true
       cat: quantity_container
       uncounted: true
       bare: true

@@ -427,6 +427,9 @@ class Provenance:
     # A modal scopes the predicate even when the amount itself is concrete.
     # It cannot certify an actual payment against an unmodalized balance.
     modal: bool = field(default=False, repr=False)
+    # A direct count can be reported even when no applicable narrowed
+    # frame supports treating its arguments as an actual change of state.
+    outside_event_frames: tuple[str, ...] = field(default=(), repr=False)
     comparison_event: ComparisonEvent | None = field(default=None, repr=False, compare=False)
     # An incomplete comparative still names a possible object for an elided ask.
     unresolved_measure: str | None = field(default=None, repr=False, compare=False)

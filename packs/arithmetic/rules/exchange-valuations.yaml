@@ -142,6 +142,10 @@ rules:
   - old
   - new
 - id: arithmetic/returned-exchange-subset-valuation
+  generation_profiles:
+    - {slots: {who: group_participant, price: canonical_currency_unit}}
+  generation_quantities:
+    - {slot: price, values: [1, 2]}
   phase: read
   match:
     sentence:
@@ -166,21 +170,26 @@ rules:
       common_noun_cat: intentional_agent
       referential: true
     - slot: discover
+      generation_forms: [discovered, found]
       cat: discovery_action
       finite_form: true
     - lit: that
       consume_skipped: true
     - slot: fraction
+      generation_explicit_unit_fraction: true
+      generation_proper_fraction: true
       type: fraction
       fraction_within_whole: true
     - lit: of
       consume_skipped: true
     - slot: coin
+      generation_referential: true
       cat: coin
       number: plural
       uncounted: true
       bare: true
     - slot: be
+      generation_forms: [were]
       cat: copula
     - slot: special
       cat: coin

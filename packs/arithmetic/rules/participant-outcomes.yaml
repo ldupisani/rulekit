@@ -91,10 +91,18 @@ rules:
       subject: who
   description: Close a measured participant partition using ordinal member identities and an explicitly equal remainder.
 - id: arithmetic/measured-participant-comparison
+  where:
+    - {number_compatible: [who, act]}
+  generation_profiles:
+    - {slots: {who: group_participant, other: group_participant, amount: package_mass_unit}}
+  generation_quantities:
+    - {slot: amount, min: 1, max: 4}
   phase: read
   match:
     sentence:
     - slot: who
+      generation_referential: true
+      generation_number: singular
       cat: person
       uncounted: true
       qualified: true
@@ -102,6 +110,7 @@ rules:
       all_qualifiers: true
       at_start: true
     - slot: act
+      generation_forms: [lost, gained]
       cat: measured_outcome_predicate
       finite_form: true
     - slot: amount
@@ -113,6 +122,8 @@ rules:
       cat: mass_quantity_delta
     - lit: than
     - slot: other
+      generation_referential: true
+      generation_number: singular
       cat: person
       uncounted: true
       qualified: true
@@ -187,10 +198,15 @@ rules:
       subject: who
   description: Close a measured participant partition using ordinal member identities and an explicitly equal remainder.
 - id: arithmetic/equal-remaining-participant-outcomes
+  generation_profiles:
+    - {slots: {group: group_participant}}
+  generation_quantities:
+    - {slot: group, min: 2, max: 6}
   phase: read
   match:
     sentence:
     - slot: group
+      generation_referential: true
       cat: person
       counted: true
       qualified: true
@@ -198,6 +214,7 @@ rules:
       all_qualifiers: true
       at_start: true
     - slot: act
+      generation_forms: [lost, gained]
       cat: measured_outcome_predicate
       finite_form: true
     - slot: amount
@@ -211,7 +228,7 @@ rules:
       number: singular
     - opt:
       - {lit: of}
-      - {slot: property, cat: mass_dimension_noun, uncounted: true, bare: true}
+      - {slot: property, cat: mass_dimension_noun, uncounted: true, bare: true, generation_forms: [weight]}
     - lit: .
       consume_skipped: true
   where:

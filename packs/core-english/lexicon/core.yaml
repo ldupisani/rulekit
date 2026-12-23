@@ -4710,6 +4710,7 @@ entries:
   leaving: {senses: [verb], verb: {lemma: leave}}
   left:
     senses: [adjective, verb]
+    verb: {lemma: leave}
     notes: >
       Past departure verb or remainder adjective. Governed rules and
       argument structure choose the reading; the surface alone does not.

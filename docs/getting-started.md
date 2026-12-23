@@ -85,6 +85,31 @@ while keeping the **YAML Editor** drawer open on the left.
 | **Generate** | Ask RuleKit to invent brand-new random English sentences from any premise rule (**Premise Specimens**) or full question scenarios (**Ask Scenarios**). This is the fastest way to spot whether a rule is too loose or produces unnatural English. |
 | **Reviews & Impact** | Inspect saved human review notes and compare regression results before and after your edits. |
 
+### Inspecting category relationships
+
+In **Explore → Categories → Matrix**, choose a table and, for verbs, a role.
+Search for either endpoint. **Pin row** and **Pin target** bring a particular
+pair to the first cell even when it would fall beyond the visible rows or
+columns. The selectors distinguish matching categories from comparisons
+outside the filter. Choose **Automatic** to release a pin. Changing the
+search, table or role resets both pins.
+
+For example, select **theme** and compare `cultivation_quantity_verb` with
+`plantable_quantity_object` and then `output_quantity_product`. The first
+target is declared. The second sits outside the narrowed verb frame.
+Select the cell to inspect the effective definition and the broader parent
+it replaced. **Shared members** means some words can satisfy both categories.
+Only an explicit disjointness declaration or its inheritance establishes
+that the categories exclude each other. An asterisk marks a frame that
+requires explicit selection by the rule.
+
+The same inspection is available through `explore_matrix`. Pass category
+names from `row_options` and `col_options` as `pin_row` and `pin_col`.
+`total_rows` and `total_cols` include pinned comparisons before display
+limits. `outside_rows` and `outside_cols` identify choices outside the
+filter. Searching from the target preserves the original direction of
+the relationship.
+
 ### Using the Pack YAML Editor
 
 Click **YAML Editor** in the top-right bar — or press **`⌘B`** (`Ctrl+B` on

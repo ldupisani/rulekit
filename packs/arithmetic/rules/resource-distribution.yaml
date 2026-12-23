@@ -26,15 +26,20 @@ templates:
         recipient: '{group}'
 rules:
 - id: arithmetic/equal-resource-transfer-volume
+  generation_profiles:
+    - {slots: {item: beverage, group: group_participant, who: paid_occupation}}
+  generation_quantities:
+    - {slot: amount, min: 6, max: 12}
+    - {slot: group, min: 2, max: 5}
   match:
     sentence:
     - {slot: who, type: entity, common_noun_cat: resource_user, referential: true, at_start: true}
-    - {slot: transfer, cat: allocation_transfer_verb, finite_form: true}
+    - {slot: transfer, cat: allocation_transfer_verb, finite_form: true, generation_forms: [distributed, divided, shared]}
     - {slot: amount, cat: volume_measure, counted: true}
     - {lit: of}
     - {slot: item, cat: mass_quantity_noun, uncounted: true, bare: true}
     - {slot: equal, cat: equal_division_adverb}
-    - {slot: prep, cat: allocation_target_preposition}
+    - {slot: prep, cat: allocation_target_preposition, generation_forms: [among, amongst]}
     - {slot: group, cat: allocation_recipient, counted: true, number: plural}
     - {lit: ., consume_skipped: true}
   emits:
@@ -187,16 +192,21 @@ rules:
       slot: group
       cat: allocation_storage
 - id: arithmetic/allocation-retained-remainder
+  generation_profiles:
+    - {slots: {who: group_participant, group: group_participant}}
+  generation_quantities:
+    - {slot: group, min: 2, max: 6}
+    - {slot: amount, min: 5, max: 25}
   match:
     sentence:
     - {slot: who, type: entity, common_noun_cat: resource_user, referential: true, at_start: true}
-    - {slot: keep, cat: retention_verb, finite_form: true}
+    - {slot: keep, cat: retention_verb, finite_form: true, generation_forms: [kept, retained]}
     - {slot: amount, cat: currency_unit, counted: true}
     - {lit: and}
-    - {slot: divide, cat: allocation_transfer_verb, finite_form: true}
-    - {slot: rest, cat: remnant}
+    - {slot: divide, cat: allocation_transfer_verb, finite_form: true, generation_forms: [shared, divided]}
+    - {slot: rest, cat: remnant, generation_referential: true}
     - {slot: equal, cat: equal_division_adverb}
-    - {slot: prep, cat: allocation_target_preposition}
+    - {slot: prep, cat: allocation_target_preposition, generation_forms: [among, amongst]}
     - {slot: group, cat: allocation_recipient, counted: true, number: plural}
     - {lit: ., consume_skipped: true}
   emits:
@@ -222,15 +232,20 @@ rules:
       slot: group
       cat: allocation_storage
 - id: arithmetic/equal-resource-transfer-volume-passive
+  generation_profiles:
+    - {slots: {item: beverage, group: group_participant}}
+  generation_quantities:
+    - {slot: amount, min: 6, max: 12}
+    - {slot: group, min: 2, max: 5}
   match:
     sentence:
     - {slot: amount, cat: volume_measure, counted: true}
     - {lit: of}
     - {slot: item, cat: volumetric_material, uncounted: true, bare: true}
     - {slot: be, cat: copula}
-    - {slot: transfer, cat: allocation_transfer_verb, past_participle: true}
+    - {slot: transfer, cat: allocation_transfer_verb, past_participle: true, generation_forms: [distributed, divided, shared]}
     - {slot: equal, cat: equal_division_adverb}
-    - {slot: prep, cat: allocation_target_preposition}
+    - {slot: prep, cat: allocation_target_preposition, generation_forms: [among, amongst]}
     - {slot: group, cat: allocation_recipient, counted: true, number: plural}
     - {lit: ., consume_skipped: true}
   emits:
@@ -360,13 +375,18 @@ rules:
     transfer:
     - subject
 - id: arithmetic/equal-resource-transfer-count-passive
+  generation_profiles:
+    - {slots: {amount: writing_implement, group: group_participant}}
+  generation_quantities:
+    - {slot: amount, values: [12, 24, 36]}
+    - {slot: group, values: [2, 3, 4, 6]}
   match:
     sentence:
     - {slot: amount, cat: ownable_quantity_object, counted: true, number: plural}
     - {slot: be, cat: copula}
-    - {slot: transfer, cat: allocation_transfer_verb, past_participle: true}
+    - {slot: transfer, cat: allocation_transfer_verb, past_participle: true, generation_forms: [distributed, divided, shared]}
     - {slot: equal, cat: equal_division_adverb}
-    - {slot: prep, cat: allocation_target_preposition}
+    - {slot: prep, cat: allocation_target_preposition, generation_forms: [among, amongst]}
     - {slot: group, cat: allocation_recipient, counted: true, number: plural}
     - {lit: ., consume_skipped: true}
   emits:

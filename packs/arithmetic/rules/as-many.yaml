@@ -132,21 +132,25 @@ templates:
 
 rules:
   - id: arithmetic/affine-count-before-multiplicative-standard
+    generation_profiles:
+      - {slots: {who: group_participant, std: group_participant, item: writing_implement}}
+    generation_quantities:
+      - {slot: n, min: 2, max: 6}
     description: An offset states the item before its multiplied comparison standard.
     match:
       sentence:
       - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, at_start: true}
-      - {slot: verb, cat: possession_state, finite_form: true}
+      - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [had]}
       - {slot: n, type: number, standalone: true, integer: true, value_min: 0}
       - {slot: dir, cat: count_quantity_delta}
       - {slot: item, type: plural, uncounted: true, bare: true}
       - {lit: than}
-      - {slot: k, type: nonunit_multiplier}
+      - {slot: k, type: nonunit_multiplier, generation_forms: [twice, thrice]}
       - {lit: as}
       - {lit: many}
       - {lit: as}
       - {slot: std, type: entity, common_noun_cat: quantity_holder, referential: true}
-      - opt: [{slot: echo, cat: possession_state, finite_form: true}]
+      - opt: [{slot: echo, cat: possession_state, finite_form: true, generation_forms: [had]}]
       - {lit: '.', consume_skipped: true}
     where:
     - number_compatible: [who, verb]

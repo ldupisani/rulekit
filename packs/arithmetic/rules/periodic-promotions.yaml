@@ -46,14 +46,17 @@ rules:
     marker: '{recipient.qualifier}', attribute: '{good.qualifier}', verb: '{gets}', acquisition: '{every}'}
   disambiguates: [own, goods, site, every, recipient, gets, good]
 - id: arithmetic/promotion-business-ownership
+  generation_profiles:
+    - {slots: {who: group_participant}}
   independent_clause: true
   match:
     sentence:
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
     - {slot: own, cat: possession_state, finite_form: true}
-    - opt:
+    - generation_omit: true
+      opt:
       - {slot: goods, cat: material_resource, uncounted: true}
-    - {slot: site, cat: transaction_supplier, uncounted: true}
+    - {slot: site, cat: transaction_supplier, uncounted: true, generation_referential: true, generation_indefinite: true}
     - {lit: ., consume_skipped: true}
   satisfies: {own: [subject]}
   consumes: [who, own, goods, site]
@@ -96,14 +99,16 @@ rules:
   - {fact: batch_evidence, kind: promotion-paid-ending, entity: '{who}', measure: '', value: 0, position: '{stop.span_start}'}
   disambiguates: [stop, last_sale]
 - id: arithmetic/promotion-ended-after-paying-customer
+  generation_profiles:
+    - {slots: {who: retail_organization, last: promotion_recipient}}
   independent_clause: true
   match:
     sentence:
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
-    - {slot: stop, cat: business_closing_action, finite_form: true}
+    - {slot: stop, cat: business_closing_action, finite_form: true, generation_forms: [closed]}
     - {lit: after, consume_skipped: true}
-    - {slot: last, cat: promotion_recipient, uncounted: true, qualified: true, qualifier_cat: holder_terminal_order}
-    - {slot: pay, cat: payment_verb, finite_form: true}
+    - {slot: last, cat: promotion_recipient, uncounted: true, qualified: true, qualifier_cat: holder_terminal_order, generation_number: singular, generation_referential: true}
+    - {slot: pay, cat: payment_verb, finite_form: true, generation_forms: [paid]}
     - {lit: ., consume_skipped: true}
   satisfies: {stop: [subject], pay: [subject]}
   consumes: [who, stop, last, pay]

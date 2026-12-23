@@ -620,14 +620,10 @@ def _lexical_fillers(
         if sense is not None and (
             surface in reg.numbers
             or surface in reg.fractions
-            or surface in reg.multipliers
+            or (surface in reg.multipliers and not (sense == "verb" and bare_form))
         ):
-            # The ordinary analyzer commits declared numeric surfaces before
-            # lexical sense selection.  A homograph such as an authored
-            # multiplier/verb can therefore never round-trip through a
-            # sense-specific lexical slot as that verb.  Keep it available to
-            # broad `word` exploration, but do not advertise an unreachable
-            # lexical reading that every generated candidate must reject.
+            # Numeric readings normally win. A selected bare predicate
+            # after an infinitive marker can instead denote a scaling act.
             continue
         if sense == "noun" and surface in reg.plural_to_singular:
             continue
@@ -1183,7 +1179,8 @@ def _raw_domain(
                 if index.value is not None and index.value > 0
             ]
         if root == "noun" and (
-            token.number == "plural" or token.generation_all_numbers
+            token.number == "plural" or token.generation_number == "plural"
+            or token.generation_all_numbers
         ):
             plural_fillers = [
                 _Filler(
@@ -1256,7 +1253,7 @@ def _raw_domain(
         return (
             _attributive_counted_fillers(reg)
             if token.attributive_counted
-            else _qualified_fillers(reg)
+            else _qualified_fillers(reg, modifier_category=token.generation_qualifier_cat)
         )
     if slot_type == "auxiliary":
         return _lexical_fillers(reg, sense="auxiliary")
@@ -1300,6 +1297,9 @@ def _raw_domain(
     if slot_type == "word":
         return _lexical_fillers(reg)
     if slot_type == "number":
+        if token.generation_currency_symbol:
+            # A condensed monetary amount retains value_kind=count.
+            return _counted_fillers(reg, category="currency_unit")
         if token.word_form:
             return [
                 _Filler(
@@ -1415,8 +1415,13 @@ def _expected_indefinite_article(
         (char.casefold() for char in following.surface if char.isalpha()),
         None,
     )
-    if (initial is None or following.surface[:1].isdigit()) and isinstance(following.value, (int, float)):
-        val = abs(int(following.value)) if float(following.value).is_integer() else None
+    # The spoken numeral controls an article before a percentage. Its
+    # semantic value may be a ratio or absent from a lexical filler.
+    numeric = following.value
+    if following.surface.endswith("%") and following.surface[:-1].isdecimal():
+        numeric = int(following.surface[:-1])
+    if (initial is None or following.surface[:1].isdigit()) and isinstance(numeric, (int, float)):
+        val = abs(int(numeric)) if float(numeric).is_integer() else None
         if val is not None:
             word = next(
                 (
@@ -1684,15 +1689,52 @@ def _domain(
             _DOMAIN_CACHE.move_to_end(key)
             return cached
     fillers = _raw_domain(token, reg, fixtures)
+    if token.generation_forms and token.type in {"number", "fraction", "percent", "ratio"}:
+        # Realize only declared numeric forms, without enlarging the
+        # default domain. Percentages carry their arithmetic proportion.
+        fillers = list(fillers)
+        known = {f.surface for f in fillers}
+        for form in token.generation_forms:
+            if form in known:
+                continue
+            if token.type == "number" and not token.word_form and form.isdecimal():
+                fillers.append(_Filler(form, form, number="singular" if int(form) == 1 else "plural",
+                                       value=float(form)))
+            elif token.type in {"fraction", "ratio", "percent"} and form.endswith("%") and form[:-1].isdecimal():
+                fillers.append(_Filler(form, form, value=int(form[:-1]) / 100))
     if include_entity_plurals:
         fillers = [*fillers, *(replace(filler, kind="noun") for filler in _plural_noun_fillers(reg))]
+    if token.generation_word_count:
+        words = {}
+        for surface, value in sorted(reg.numbers.items()):
+            if surface.isalpha():
+                words.setdefault(value, surface)
+        fillers = [
+            replace(filler, surface=f"{words[filler.value]} {noun}")
+            for filler in fillers
+            for count, _, noun in [filler.surface.partition(" ")]
+            if count.isdecimal() and noun and filler.value in words
+        ]
     domain = _qualify_domain(token, fillers, reg)
+    if token.generation_currency_symbol:
+        domain = [
+            item for item in domain
+            if any(symbol and item.surface.startswith(symbol) and item.identity == unit
+                   for symbol, unit in reg.currencies.items())
+        ]
     if token.simple_tense:
         domain = [item for item in domain if matches_simple_tense(token, item.surface, reg)]
     if token.singular_finite:
         domain = [item for item in domain if is_singular_finite_form(item.surface, item.identity, reg)]
     if token.generation_forms:
-        domain = [item for item in domain if item.surface in token.generation_forms]
+        # A preferred lexical form can acquire an article during realization.
+        # Match the exact inflected head, never the lemma of a different form.
+        domain = [
+            item for item in domain
+            if item.surface in token.generation_forms
+            or (item.reference_form == "definite"
+                and item.surface.partition(" ")[2] in token.generation_forms)
+        ]
     with _CACHE_LOCK:
         _DOMAIN_CACHE[key] = domain
         _DOMAIN_CACHE.move_to_end(key)

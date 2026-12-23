@@ -5,6 +5,10 @@ rules:
   # opaque predicate phrase. The bare-plural slot supplies the grammatical
   # evidence for singularizing the class key.
   - id: logic-arithmetic/universal-all-have-quantity
+    generation_profiles:
+      - {slots: {cls: group_participant, item: writing_implement}}
+    generation_quantities:
+      - {slot: item, min: 2, max: 8}
     phase: read
     match:
       sentence:

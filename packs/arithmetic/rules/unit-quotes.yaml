@@ -15,19 +15,25 @@ rules:
     emits:
       - {fact: price, item: '{item}', value: price, measure: '{price}', verb: '{be}'}
   - id: arithmetic/count-packaged-offer
+    generation_profiles:
+      - {slots: {count: beverage_container_measure, goods: beverage}}
+    generation_quantities:
+      - {slot: count, min: 2, max: 6}
+      - {slot: price, min: 3, max: 10}
     description: A supplier quotes a complete lot price for a stated count of the same packaged goods.
     match:
       sentence:
       - opt: [{slot: scale, cat: seller_scale_attribute, at_start: true}]
-      - {slot: seller, cat: packaged_offer_supplier, uncounted: true}
-      - {slot: offer, cat: offer_action, finite_form: true}
+      - {slot: seller, cat: packaged_offer_supplier, uncounted: true, generation_referential: true, generation_number: singular}
+      - {slot: offer, cat: offer_action, finite_form: true, generation_forms: [offers, offered]}
       - {slot: count, cat: quantity_container, counted: true, bare: true, value_positive: true}
       - {lit: of}
       - {slot: goods, cat: purchase_item, uncounted: true, class_only: true}
       - {lit: for}
       - {slot: price, cat: currency_unit, counted: true, bare: true, value_min: 0}
       - opt:
-        - opt: [{lit: per}]
+        - generation_include: true
+          opt: [{lit: per}]
         - {slot: lot, cat: offer_purchase_lot, uncounted: true, bare: true, number: singular}
       - {lit: '.', consume_skipped: true}
     where:
@@ -40,12 +46,17 @@ rules:
     - {fact: batch_evidence, kind: packaged-offer, entity: '{seller}', measure: '{price}',
        acquisition: '{goods}', container: '{count}', value: price, per_member: count, position: '{price.span_start}'}
   - id: arithmetic/count-packaged-offer-progressive
+    generation_profiles:
+      - {slots: {count: beverage_container_measure, goods: beverage}}
+    generation_quantities:
+      - {slot: count, min: 2, max: 6}
+      - {slot: price, min: 3, max: 10}
     description: A supplier quotes a complete lot price using progressive aspect ("is offering").
     match:
       sentence:
       - opt: [{slot: scale, cat: seller_scale_attribute, at_start: true}]
-      - {slot: seller, cat: packaged_offer_supplier, uncounted: true}
-      - {slot: be, cat: copula}
+      - {slot: seller, cat: packaged_offer_supplier, uncounted: true, generation_referential: true, generation_number: singular}
+      - {slot: be, cat: copula, generation_forms: [is]}
       - {slot: offer, cat: offer_action, present_participle: true}
       - {slot: count, cat: quantity_container, counted: true, bare: true, value_positive: true}
       - {lit: of}
@@ -53,7 +64,8 @@ rules:
       - {lit: for}
       - {slot: price, cat: currency_unit, counted: true, bare: true, value_min: 0}
       - opt:
-        - opt: [{lit: per}]
+        - generation_include: true
+          opt: [{lit: per}]
         - {slot: lot, cat: offer_purchase_lot, uncounted: true, bare: true, number: singular}
       - {lit: '.', consume_skipped: true}
     where:
@@ -85,6 +97,8 @@ rules:
 templates:
   packaged-offer-count:
     parameters:
+      extra_generation_profiles: []
+      extra_generation_quantities: []
       predicate: [{slot: offer, cat: offer_action, finite_form: true}]
       finite: offer
       consumed: [offer, price, has, count]
@@ -93,6 +107,8 @@ templates:
               class_only: true, referential: true, qualified: true, qualifier_cat: identity_quantity_attribute}
       referent: goods
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
+      generation_quantities: {parameter: extra_generation_quantities}
       description: >
         A quoted price and its lot count in coordinated clauses. A singular
         item can supply the count directly. With plural goods, the
@@ -141,6 +157,11 @@ variants:
   - id: arithmetic/packaged-offer-with-seller-count-progressive
     template: packaged-offer-count
     arguments:
+      extra_generation_profiles:
+        - {slots: {goods: writing_implement, count: stock_package}}
+      extra_generation_quantities:
+        - {slot: price, min: 2, max: 8}
+        - {slot: count, min: 2, max: 6}
       <<: [*progressive, *seller_count]
 asks:
   - id: ask/relative-packaged-unit-price

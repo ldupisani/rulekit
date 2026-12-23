@@ -364,8 +364,8 @@ def _excluded_preferences(rule: PatternRule, reg: Registry, text: str) -> set[in
             elif predicate.whole_product:
                 if not all(name in slots for name in predicate.whole_product):
                     continue
-            elif predicate.same_lemma:
-                if not all(name in slots for name in predicate.same_lemma):
+            elif predicate.same_lemma or predicate.distinct:
+                if not all(name in slots for name in (predicate.same_lemma or predicate.distinct)):
                     continue
             elif not predicate.unbound or not any(name in slots for name in predicate.unbound):
                 continue

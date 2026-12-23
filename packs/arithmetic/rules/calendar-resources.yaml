@@ -15,6 +15,8 @@ rules:
     - {fact: predication, subject: '{origin}', verb: '{verb}', dobj: '{point}'}
 
 - id: arithmetic/work-location-context
+  generation_profiles:
+    - {slots: {who: group_participant, site: retail_organization}}
   phase: read
   match:
     sentence:
@@ -106,6 +108,8 @@ rules:
   - amount
   - period
 - id: arithmetic/weekday-relative-to-daily-average
+  generation_profiles:
+    - {slots: {item: paper_supply}}
   phase: read
   match:
     sentence:
@@ -121,6 +125,7 @@ rules:
     - slot: owner
       cat: possessive_determiner
     - slot: number
+      generation_forms: [number]
       cat: count_aggregate_noun
       uncounted: true
     - lit: of
@@ -129,20 +134,26 @@ rules:
       cat: recurring_quantity_verb
       past_participle: true
     - slot: item
+      generation_number: plural
       cat: inventory_item
       uncounted: true
       bare: true
     - slot: be
+      generation_forms: [is]
       cat: copula
     - opt:
       - slot: approx
         cat: approximation_marker
     - slot: fraction
+      generation_forms: ["10%", "20%", "25%", "50%"]
       type: fraction
     - slot: direction
+      generation_forms: [higher]
       cat: higher
     - lit: than
       consume_skipped: true
+    - opt: [{lit: the, consume_skipped: true}]
+      generation_include: true
     - slot: daily
       cat: daily_frequency_attribute
     - slot: average
@@ -327,6 +338,8 @@ rules:
   - end
   - period
 - id: arithmetic/joint-saving-policy
+  generation_profiles:
+    - {slots: {role: paid_occupation}}
   phase: read
   match:
     sentence:
@@ -337,6 +350,7 @@ rules:
       - lit: both
         consume_skipped: true
     - slot: decide
+      generation_forms: [decide]
       cat: decision_action
       finite_form: true
     - lit: to
@@ -357,6 +371,8 @@ rules:
       cat: saving_action
       bare_form: true
     - slot: fraction
+      generation_explicit_unit_fraction: true
+      generation_proper_fraction: true
       type: fraction
       fraction_within_whole: true
     - lit: of
@@ -366,6 +382,7 @@ rules:
     - slot: group2
       cat: discourse_subject_group_pronoun
     - slot: earn
+      generation_forms: [earn, make]
       cat: income_action
       finite_form: true
     - opt:
@@ -705,6 +722,7 @@ templates:
       disambiguates: [like, act, recipient, material, {parameter: extra_selections}]
   daily-portions:
     parameters:
+      extra_where: []
       independent: true
       continuation: []
       extra_portions: []
@@ -765,7 +783,7 @@ templates:
           bare: true
         - {parameter: continuation}
         - {lit: '.', consume_skipped: true}
-      where: [{parameter: portion_checks}, {partitive_compatible: {measure: unit, substance: material}}, *provision_with_license, *provision_with_required, {number_compatible: [who, act]}]
+      where: [{parameter: portion_checks}, {partitive_compatible: {measure: unit, substance: material}}, *provision_with_license, *provision_with_required, {number_compatible: [who, act]}, {parameter: extra_where}]
       emits:
       - fact: batch_evidence
         kind: daily-portion
@@ -875,6 +893,8 @@ variants:
 - id: arithmetic/daily-two-part-quantities
   template: daily-portions
   arguments:
+    extra_where:
+      - {distinct: [part1, part2]}
     independent: false
     profiles:
     - slots: {who: plan_participant, act: recipient_giving_action, recipient: plural_object_pronoun, material: process_water, unit: process_volume_unit, part1: serving_time,

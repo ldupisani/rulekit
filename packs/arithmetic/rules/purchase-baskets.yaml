@@ -294,21 +294,32 @@ rules:
     value: 0
     position: '{occasion.span_start}'
 - id: arithmetic/purchased-container-and-contents
+  where:
+    - {number_compatible: [buyer, buy, fill]}
+  generation_profiles:
+    - {slots: {buyer: group_participant, item: beverage_container_measure, contents: beverage}}
+  generation_quantities:
+    - {slot: price, min: 3, max: 20}
   phase: read
   description: An explicitly priced container with unquantified packing context;
     the contents are priced independently.
   match:
     sentence:
-    - opt:
+    - generation_omit: true
+      opt:
       - slot: poss
         cat: possessive_determiner
     - slot: buyer
+      generation_referential: true
       type: entity
       common_noun_cat: intentional_agent
     - slot: buy
+      generation_forms: [buys, purchases]
       cat: purchase
       finite_form: true
     - slot: item
+      generation_referential: true
+      generation_indefinite: true
       cat: quantity_container
       uncounted: true
       number: singular
@@ -318,6 +329,7 @@ rules:
       counted: true
     - lit: and
     - slot: fill
+      generation_forms: [fills]
       cat: container_fill_participle
       finite_form: true
     - slot: target
@@ -326,8 +338,10 @@ rules:
     - lit: all
     - lit: of
     - slot: contents_owner
+      generation_forms: [her, his, their]
       cat: possessive_determiner
     - slot: contents
+      generation_number: singular
       cat: purchase_collection_noun
       uncounted: true
       qualified: true

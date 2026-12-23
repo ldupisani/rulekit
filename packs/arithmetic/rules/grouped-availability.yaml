@@ -1,6 +1,10 @@
 format: rulekit/rules@1
 rules:
 - id: arithmetic/reservation-capacity-context
+  where:
+    - {number_compatible: [who, book]}
+  generation_profiles:
+    - {slots: {who: group_participant, unit: occupiable_space}}
   phase: read
   match:
     sentence:
@@ -13,6 +17,8 @@ rules:
       cat: reservation_verb
       finite_form: true
     - slot: unit
+      generation_referential: true
+      generation_indefinite: true
       cat: reservable_capacity_unit
       uncounted: true
       class_only: true
@@ -20,6 +26,7 @@ rules:
       - lit: in
         consume_skipped: true
       - slot: site
+        generation_referential: true
         cat: capacity_site
         uncounted: true
         bare: true
@@ -43,10 +50,17 @@ rules:
   - unit
   - site
 - id: arithmetic/uniform-grouped-capacity
+  generation_profiles:
+    - {slots: {groups: seating_layout, units: individual_seating, group: seating_layout}}
+  generation_quantities:
+    - {slot: groups, min: 4, max: 15}
+    - {slot: units, min: 8, max: 20}
   phase: read
   match:
     sentence:
     - slot: site
+      generation_referential: true
+      generation_forms: [theater]
       cat: capacity_site
       uncounted: true
       bare: true

@@ -38,6 +38,8 @@ rules:
       - {fact: text_prefix_split, whole: '{attribute}', part: last name, prefix: '{attribute.owner}', owner: '{attribute.owner}', measure: letter, layout: capitalized-tail}
 
   - id: arithmetic/owned-text-count
+    generation_quantities:
+      - {slot: item, min: 3, max: 9}
     description: An explicit letter count belongs to one owned textual attribute.
     match:
       sentence:
@@ -135,6 +137,8 @@ variants:
       The explicit-attribute sibling retains the standard's own identity.
       Hypothetical editing relates original extents without asserting an edit.
     arguments: &explicit_removal
+      extra_generation_quantities:
+        - {slot: item, min: 1, max: 2}
       standard:
         - {slot: standard, cat: textual_attribute, possessed: true, number: singular}
       standard_entity: '{standard}'
@@ -148,7 +152,7 @@ variants:
     arguments:
       <<: *elided_removal
       operation: &remove_from
-        - {slot: removal, cat: inventory_withdrawal_verb, finite_form: true}
+        - {slot: removal, cat: inventory_withdrawal_verb, finite_form: true, generation_forms: [removed]}
         - {slot: item, cat: text_letter_measure, counted: true, value_min: 0}
         - {lit: from}
 
@@ -163,9 +167,11 @@ variants:
     template: hypothetical-text-removal-ratio
     description: A hypothetical result with K times as many letters constrains the original count.
     arguments: &as_many_removal
+      extra_generation_quantities:
+        - {slot: item, min: 1, max: 2}
       <<: *explicit_removal
       result_phrase: &as_many_letters
-        - {slot: k, type: nonunit_multiplier}
+        - {slot: k, type: nonunit_multiplier, generation_forms: [twice, thrice]}
         - {lit: as}
         - {lit: many}
         - {slot: result_item, cat: text_letter_measure, number: plural, uncounted: true}
@@ -176,6 +182,8 @@ variants:
     template: hypothetical-text-removal-ratio
     description: The remove-from wording composes with the same as-many result.
     arguments:
+      extra_generation_quantities:
+        - {slot: item, min: 1, max: 2}
       <<: *as_many_removal
       operation: *remove_from
 
@@ -183,6 +191,8 @@ variants:
     template: hypothetical-text-removal-ratio
     description: An explicitly repeated participant replaces the consequent pronoun, with exact identity agreement.
     arguments:
+      extra_generation_quantities:
+        - {slot: item, min: 1, max: 2}
       <<: *elided_removal
       outcome: [{slot: outcome, type: proper_name}]
       satisfies: {k: [scales], possessive: [owner, owned], verb: [subject]}
@@ -220,25 +230,27 @@ templates:
 
   hypothetical-text-removal-ratio:
     parameters:
+      extra_generation_quantities: []
       standard: []
       standard_entity: ''
       standard_owner: ''
       satisfies: {}
       operation:
-        - {slot: removal, cat: inventory_withdrawal_particle_head, finite_form: true}
+        - {slot: removal, cat: inventory_withdrawal_particle_head, finite_form: true, generation_forms: [took]}
         - {slot: item, cat: text_letter_measure, counted: true, value_min: 0}
         - {lit: off}
       outcome: [{slot: outcome, cat: anaphoric_person_subject}]
       result_phrase:
         - {lit: a, consume_skipped: true}
         - {slot: result, cat: textual_attribute, class_only: true, number: singular}
-        - {slot: k, type: nonunit_multiplier}
+        - {slot: k, type: nonunit_multiplier, generation_forms: [twice, thrice]}
         - {lit: the, consume_skipped: true}
         - {slot: extent, cat: text_extent_noun}
         - {lit: of}
       identity_guards: [{same_lemma: [attribute, result]}]
       owner_distinct_guard: []
     rule:
+      generation_quantities: {parameter: extra_generation_quantities}
       match:
         sentence:
           - {lit: if, at_start: true}

@@ -1726,6 +1726,43 @@ def _circumstantial_verbal_relations(
     return relations
 
 
+def _count_provenance(
+    prov: Provenance, verb: Unit, subject: Unit, item: Unit, reg: Registry
+) -> Provenance:
+    """Keep the assertion, but do not infer a transition outside a narrowed frame.
+
+    An absent frame is open. A frame about some other role (e.g. the
+    source of a material) cannot license the counted direct object.
+    """
+    from .patterns import _role_is_proper_name, _unit_in_category, verb_frames
+
+    frames = verb_frames(verb, reg)
+    if not any(
+        role in frame and frame[role] != inherited
+        for category, frame in frames
+        for parent in reg.cat_ancestors(category)[1:]
+        for role, inherited in reg.selectional_roles.get(parent, {}).items()
+        if role in {"actor", "theme"}
+    ):
+        return prov
+
+    def accepts(category, frame, role, unit):
+        number = reg.selectional_role_number(category, role)
+        if number and unit.features.get("number") != number:
+            return False
+        if role == "actor" and _role_is_proper_name(unit, reg):
+            return True
+        return _unit_in_category(unit, frame[role], reg)
+
+    for category, frame in frames:
+        if "actor" in frame and not accepts(category, frame, "actor", subject):
+            continue
+        if any(role in frame and accepts(category, frame, role, item)
+               for role in ("theme", "amount")):
+            return prov
+    return replace(prov, outside_event_frames=tuple(category for category, _ in frames))
+
+
 def learn(reading: Reading, reg: Registry) -> list[Fact]:
     from .expense_learning import learn_expenditures, learn_purchase_totals
 
@@ -2276,9 +2313,10 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
             # does NOT have 5 apples") declines this contribution entirely
             # rather than fold the stated count as a real holding.
             if not negated_clause:
+                count_prov = prov if is_state else _count_provenance(prov, verb, subject, dobj, reg)
                 facts.append(
                     Quantity(
-                        provenance=replace(prov, temporal=observation) if observation else prov,
+                        provenance=replace(count_prov, temporal=observation) if observation else count_prov,
                         entity=_lemma(subject),
                         entity_ref=reference_from_unit(subject),
                         owner=_owner(subject),
@@ -2357,7 +2395,7 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                         conjunct_segment += 1
                         facts.append(
                             Quantity(
-                                provenance=prov,
+                                provenance=prov if is_state else _count_provenance(prov, verb, subject, item, reg),
                                 entity=_lemma(subject),
                                 entity_ref=reference_from_unit(subject),
                                 owner=_owner(subject),
@@ -2409,7 +2447,7 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                             conjunct_segment += 1
                             facts.append(
                                 Quantity(
-                                    provenance=prov,
+                                    provenance=count_prov,
                                     entity=_lemma(subject),
                                     entity_ref=reference_from_unit(subject),
                                     owner=_owner(subject),

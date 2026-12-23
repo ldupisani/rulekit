@@ -250,6 +250,51 @@ def section_extent_in(value, unit, target, ctx):
     return converted
 
 
+def _terminal_section_index(a, ctx, full, partial):
+    """Only an asserted cardinality can locate the endpoint within this work."""
+    from .. import deixis
+    from ..source_coverage import quantity_source_units
+
+    def describes_work(candidate, _origo):
+        count = candidate.payload
+        return (
+            count.is_state and ctx.reg.word_in_category(count.verb, "possession_state")
+            and count.entity_ref == full.container_ref == partial.container_ref
+            and count.entity_ref.resolved
+            and count.measure == full.measure == partial.acquisition
+            and not count.measure_qualifier and not count.time
+            and not count.provenance.modal and not count.provenance.assumption
+            and not count.provenance.distributive and not count.provenance.temporal
+        )
+
+    chosen = deixis.resolve(
+        [deixis.Referent(deixis.DISCOURSE, q.key(), payload=q, sentence=q.provenance.sentence)
+         for q in ctx.store.by_kind(Quantity)],
+        deixis.Origo(sentence=partial.provenance.sentence),
+        filters=(describes_work,), dimension=deixis.DISCOURSE, journal=ctx.log.journal,
+        source="terminal-section-position",
+    )
+    require(chosen, "A terminal section needs a unique section count for the same work.")
+    count = chosen.payload
+    source = next((r for r in ctx.premises if r.sentence_index == chosen.sentence), None)
+    footprint = quantity_source_units(source, count, ctx.reg) if source else ()
+    require(footprint, "The section count must describe the whole work without restrictions.")
+    # A fresh indefinite reintroduces a work, even if the noun is identical.
+    first = min(chosen.sentence, full.provenance.sentence)
+    for reading in ctx.premises:
+        for previous, unit in zip(reading.units, reading.units[1:]):
+            head = unit.features.get("lemma")
+            if head in {full.container, full.measure}:
+                require(not ctx.reg.unit_in_category(previous, "additive_indefinite_determiner"),
+                        "An additional work or section cannot identify the same endpoint.")
+            if head == full.container and reading.sentence_index > first:
+                require(not ctx.reg.unit_in_category(previous, "indefinite_article"),
+                        "A second work cannot supply the endpoint of the first.")
+    a.include(count, count.value)
+    a.covered[chosen.sentence] = footprint
+    return whole_count(count.value, "A section count must be whole.")
+
+
 @quantity_account("completed-section-extent", "completed-sections")
 def completed_section_extent(a, ctx):
     full = a.one("completed-sections", "value")
@@ -298,7 +343,11 @@ def completed_section_extent(a, ctx):
     require(amount > 0, "Each section must have a positive extent.")
     progress = 0
     if partial:
-        index = ordinal_index(partial.marker, ctx.reg)
+        if ctx.reg.word_in_category(partial.marker, "terminal_section_position"):
+            require(not further, "Additional sections cannot follow the end of the work.")
+            index = _terminal_section_index(a, ctx, full, partial)
+        else:
+            index = ordinal_index(partial.marker, ctx.reg)
         progress = section_extent_in(partial.value, partial.measure, target, ctx)
         if not timed:
             whole_count(progress, "A partial extent in countable units must be whole.")

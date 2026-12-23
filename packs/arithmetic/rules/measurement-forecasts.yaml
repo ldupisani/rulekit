@@ -1,6 +1,11 @@
 format: rulekit/rules@1
 rules:
 - id: arithmetic/measured-state-before-event
+  generation_profiles:
+    - {slots: {who: group_participant, amount: package_mass_unit, span: calendar_week_unit}}
+  generation_quantities:
+    - {slot: amount, min: 60, max: 90}
+    - {slot: span, min: 2, max: 6}
   phase: read
   match:
     sentence:
@@ -27,6 +32,8 @@ rules:
       bare: true
     - {slot: horizon_link, cat: event_horizon_preposition}
     - slot: event
+      generation_forms: [race, contest, match]
+      generation_referential: true
       cat: scheduled_event
       uncounted: true
       bare: true
@@ -108,10 +115,12 @@ asks:
 templates:
   measured-rate-to-event:
     parameters:
+      extra_generation_profiles: []
+      extra_generation_quantities: []
       opening: []
       subject: {slot: who, type: entity, common_noun_cat: measurement_subject, referential: true, bare: true, at_start: true}
       frame: []
-      form: {slot: change, cat: measured_amount_change_verb, finite_form: true}
+      form: {slot: change, cat: measured_amount_change_verb, finite_form: true, generation_forms: [loses, gains]}
       cause: ""
       action: ""
       consumes: [change, amount]
@@ -122,6 +131,8 @@ templates:
       disambiguates: [change]
       conditional: false
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
+      generation_quantities: {parameter: extra_generation_quantities}
       phase: read
       description: Preserve the subject, rate, deadline and any explicitly stated means of change.
       question_assumption: {parameter: conditional}
@@ -140,7 +151,7 @@ templates:
           - {slot: day, cat: event_date_anchor, uncounted: true, bare: true}
           - {lit: of}
           - {lit: the, consume_skipped: true}
-        - {slot: event, cat: scheduled_event, uncounted: true, bare: true}
+        - {slot: event, cat: scheduled_event, uncounted: true, bare: true, generation_forms: [race, match, contest]}
         - {lit: '.', consume_skipped: true}
       emits:
       - {fact: batch_evidence, kind: forecast-rate, entity: '{who}', measure: '{amount}', value: amount,
@@ -159,15 +170,19 @@ variants:
 - id: arithmetic/planned-measured-rate-until-event
   template: measured-rate-to-event
   arguments:
+    extra_generation_profiles:
+      - {slots: {who: group_participant, period: calendar_week_unit, amount: package_mass_unit}}
+    extra_generation_quantities:
+      - {slot: amount, values: [1, 2]}
     frame:
-    - {slot: be, cat: specification_adoption_predicate, finite_form: true}
-    - {slot: link, cat: specification_adoption_preposition}
-    - {slot: plan, cat: specification_noun, uncounted: true, bare: true}
+    - {slot: be, cat: specification_adoption_predicate, finite_form: true, generation_forms: [goes]}
+    - {slot: link, cat: specification_adoption_preposition, generation_forms: ["on"]}
+    - {slot: plan, cat: specification_noun, uncounted: true, bare: true, generation_forms: [diet], generation_referential: true, generation_indefinite: true}
     - {lit: that}
-    - {slot: cause, cat: specification_infinitive_cause, finite_form: true}
+    - {slot: cause, cat: specification_infinitive_cause, finite_form: true, generation_forms: [allows]}
     - {slot: recipient, cat: singular_animate_object_pronoun}
     - {lit: to}
-    form: {slot: change, cat: measured_amount_change_verb, bare_form: true}
+    form: {slot: change, cat: measured_amount_change_verb, bare_form: true, generation_forms: [lose, gain]}
     cause: '{plan}'
     action: '{cause}'
     consumes: [be, cause, change, amount]
@@ -179,14 +194,18 @@ variants:
 - id: arithmetic/caused-bare-measured-rate-until-event
   template: measured-rate-to-event
   arguments:
+    extra_generation_profiles:
+      - {slots: {who: group_participant, period: calendar_week_unit, amount: package_mass_unit}}
+    extra_generation_quantities:
+      - {slot: amount, values: [1, 2]}
     frame:
-    - {slot: be, cat: specification_adoption_predicate, finite_form: true}
-    - {slot: link, cat: specification_adoption_preposition}
-    - {slot: plan, cat: specification_noun, uncounted: true, bare: true}
+    - {slot: be, cat: specification_adoption_predicate, finite_form: true, generation_forms: [goes]}
+    - {slot: link, cat: specification_adoption_preposition, generation_forms: ["on"]}
+    - {slot: plan, cat: specification_noun, uncounted: true, bare: true, generation_forms: [diet], generation_referential: true, generation_indefinite: true}
     - {lit: that}
-    - {slot: cause, cat: specification_bare_cause, finite_form: true}
+    - {slot: cause, cat: specification_bare_cause, finite_form: true, generation_forms: [makes]}
     - {slot: recipient, cat: singular_animate_object_pronoun}
-    form: {slot: change, cat: measured_amount_change_verb, bare_form: true}
+    form: {slot: change, cat: measured_amount_change_verb, bare_form: true, generation_forms: [lose, gain]}
     cause: '{plan}'
     action: '{cause}'
     consumes: [be, cause, change, amount]
@@ -198,15 +217,19 @@ variants:
 - id: arithmetic/resulting-measured-rate-until-event
   template: measured-rate-to-event
   arguments:
+    extra_generation_profiles:
+      - {slots: {who: group_participant, period: calendar_week_unit, amount: package_mass_unit}}
+    extra_generation_quantities:
+      - {slot: amount, values: [1, 2]}
     frame:
-    - {slot: be, cat: specification_adoption_predicate, finite_form: true}
-    - {slot: link, cat: specification_adoption_preposition}
-    - {slot: plan, cat: specification_noun, uncounted: true, referential: true}
+    - {slot: be, cat: specification_adoption_predicate, finite_form: true, generation_forms: [goes]}
+    - {slot: link, cat: specification_adoption_preposition, generation_forms: ["on"]}
+    - {slot: plan, cat: specification_noun, uncounted: true, referential: true, generation_forms: [diet], generation_indefinite: true}
     - {lit: that}
-    - {slot: cause, cat: consequence_verb, finite_form: true}
+    - {slot: cause, cat: consequence_verb, finite_form: true, generation_forms: [results]}
     - {lit: in}
     - {slot: recipient, cat: singular_animate_object_pronoun}
-    form: {slot: change, cat: measured_amount_change_verb, present_participle: true}
+    form: {slot: change, cat: measured_amount_change_verb, present_participle: true, generation_forms: [losing, gaining]}
     cause: '{plan}'
     action: '{cause}'
     consumes: [be, cause, change, amount]
@@ -220,10 +243,14 @@ variants:
 - id: arithmetic/adopted-specification-and-measured-rate
   template: measured-rate-to-event
   arguments:
+    extra_generation_profiles:
+      - {slots: {who: group_participant, period: calendar_week_unit, amount: package_mass_unit}}
+    extra_generation_quantities:
+      - {slot: amount, values: [1, 2]}
     frame:
-    - {slot: be, cat: specification_adoption_predicate, finite_form: true}
-    - {slot: link, cat: specification_adoption_preposition}
-    - {slot: plan, cat: specification_noun, uncounted: true, bare: true}
+    - {slot: be, cat: specification_adoption_predicate, finite_form: true, generation_forms: [goes]}
+    - {slot: link, cat: specification_adoption_preposition, generation_forms: ["on"]}
+    - {slot: plan, cat: specification_noun, uncounted: true, bare: true, generation_forms: [diet], generation_referential: true, generation_indefinite: true}
     - {lit: and}
     cause: '{plan}'
     consumes: [be, change, amount]

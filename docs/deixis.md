@@ -22,6 +22,43 @@ This primitive is shared machinery, not a universal nearest-mention rule.
 A changed distance function changes interpretation and requires its own
 regression evidence. See [resolver tests](../tests/test_deictic_candidate_resolution.py).
 
+## Reported events and changes of state
+
+An explicit count can support literal recall even when its verb narrows
+the actor or object to a different category. For example, “Mira downloaded
+four kittens” reports four. It supplies no basis for increasing an inventory
+of kittens. The fold keeps the rejected frame names in
+`provenance.outside_event_frames`. An event total retains the source and
+reports this limitation. A holding calculation that would need the event
+declines, including when there is an earlier balance. Silently discarding
+the event would leave the balance unverified. The same restriction applies
+to per-item products. Adding “Each kitten has four legs” cannot establish
+that Mira acquired sixteen legs. In “Mira downloaded four files and three
+kittens”, the file count remains independently usable.
+
+One applicable frame must support the arguments together. A sibling
+sense cannot contribute just the missing actor or object. A statement
+outside a narrowed frame still needs the requested participant, action,
+item, period and place for recall. Missing vocabulary alone supplies no
+disjointness evidence.
+
+## Position within a work
+
+“The final chapter of the book” supplies a position relative to one work.
+“Last” can also refer to recency. The partial-section reader retains the
+marker and the work reference. A completed-extent question can resolve
+that marker only with a unique, unrestricted count of the same kind of
+section in the same work. The journal records this choice under
+`terminal-section-position`. The computed index must immediately follow
+the completed sections, and further sections cannot follow the endpoint.
+An ordinal can supply its own index. “Previous” and “remaining” cannot.
+For a four-chapter book with twenty pages per chapter, three complete
+chapters and eight pages of the last chapter give 68 pages. Changing
+“of the book” to “of another book” breaks the link to that count.
+
+See the [event and section boundaries](../tests/test_event_frame_boundaries.py)
+and [category matrix checks](../tests/test_category_matrix_symmetry.py).
+
 ## Implicit comparison amounts
 
 For “John paid twice as much”, the comparison has no named standard or

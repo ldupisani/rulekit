@@ -552,6 +552,10 @@ rules:
       - component_account_activity
       require_declared_frame: true
 - id: arithmetic/supplement-per-completed-service
+  generation_profiles:
+    - {slots: {who: group_participant}}
+  generation_quantities:
+    - {slot: amount, min: 2, max: 6}
   description: A receipt for each completed service reuses the explicit compatible work population,
     without inventing additional work.
   match:
@@ -570,11 +574,13 @@ rules:
       common_noun_cat: collection_agent
       referential: true
     - slot: receipt
+      generation_forms: [earned, received]
       cat: completed_income_receipt
       finite_form: true
     - lit: [a, an]
       consume_skipped: true
     - slot: amount
+      generation_currency_symbol: true
       cat: currency_unit
       counted: true
       bare: true
@@ -657,6 +663,10 @@ rules:
     acquisition: '{item}'
     attribute: implicit-per-service
 - id: arithmetic/supplement-from-all-service-clients
+  generation_profiles:
+    - {slots: {recipient: paid_occupation}}
+  generation_quantities:
+    - {slot: amount, min: 2, max: 6}
   description: All clients supply a per-client supplement; one client per completed service remains
     a reported default, not a textual population count.
   match:
@@ -666,6 +676,7 @@ rules:
       at_start: true
     - lit: of
     - slot: owner
+      generation_forms: [their]
       cat: possessive_determiner
     - slot: clients
       cat: service_client
@@ -681,11 +692,15 @@ rules:
       type: entity
       common_noun_cat: collection_agent
       referential: true
+    - opt: [{lit: [a, an], consume_skipped: true}]
+      generation_include: true
     - slot: amount
+      generation_currency_symbol: true
       cat: currency_unit
       counted: true
       bare: true
     - slot: adjustment
+      generation_forms: [tip, bonus]
       cat: supplemental_receipt_noun
       uncounted: true
       bare: true
@@ -1091,9 +1106,17 @@ templates:
         - give
       role_bindings: {}
     rule:
+      references: {recipient: who}
+      generation_profiles:
+        - {slots: {who: paid_occupation, givers: group_participant, amount: canonical_currency_unit}}
+      generation_quantities:
+        - {slot: item, min: 3, max: 6}
+        - {slot: givers, min: 2, max: 3}
+        - {slot: amount, min: 2, max: 10}
       match:
         sentence:
-        - opt:
+        - generation_omit: true
+          opt:
           - slot: period
             cat: duration_measure
             uncounted: true
@@ -1115,15 +1138,20 @@ templates:
         - lit: and
         - parameter: giver_phrase
         - slot: give
+          generation_forms: [paid, gave]
           cat: completed_receipt_transfer
           finite_form: true
         - slot: recipient
           cat: singular_animate_object_pronoun
+        - opt: [{lit: [a, an], consume_skipped: true}]
+          generation_include: true
         - slot: amount
+          generation_currency_symbol: true
           cat: currency_unit
           counted: true
           bare: true
         - slot: adjustment
+          generation_forms: [tip, bonus]
           cat: supplemental_receipt_noun
           uncounted: true
           bare: true

@@ -26,6 +26,11 @@ categories:
     parent: content_consumption_action
     selectional_roles: {work: audio_work, section: audio_work_section, extent: playback_duration_unit}
   counted_work_section: {parent: noun}
+  terminal_section_position:
+    parent: adjective
+    notes: >
+      An endpoint reading within a specified work. This supplies no index
+      without a section count. A remainder or previous event is distinct.
   partitioned_process: {parent: duration_holder}
   process_part: {parent: duration_holder}
   process_partition_verb: {parent: whole_partition_verb}
@@ -38,6 +43,7 @@ members:
   written_work_section: [chapter, section]
   viewed_work_section: [clip, episode, section]
   audio_work_section: [chapter, episode, section, track]
+  terminal_section_position: [final, last]
   playback_duration_unit: [hour, minute, second]
   preparation_participle: [studying, preparing]
   study_activity: [study, studying, studied]
@@ -51,3 +57,5 @@ members:
   process_part: [part]
   process_partition_verb: [divide, divided]
   completion_ability_descriptor: [able]
+attribute_compatibility:
+  terminal_section_position: [counted_work_section]

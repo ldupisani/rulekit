@@ -9,11 +9,15 @@ templates:
 
   transfer:
     parameters:
+      extra_generation_profiles: []
+      extra_generation_quantities: []
       complements:
         - {slot: recipient, type: entity, common_noun_cat: allocation_recipient,
             referential: true}
         - {slot: item, type: counted}
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
+      generation_quantities: {parameter: extra_generation_quantities}
       phase: read
       independent_clause: true
       match:
@@ -59,6 +63,10 @@ variants:
     description: >-
       "Tom gave 3 apples to Mary" — same transfer, object first.
     arguments:
+      extra_generation_profiles:
+        - {slots: {item: writing_implement, recipient: group_participant}}
+      extra_generation_quantities:
+        - {slot: item, min: 2, max: 6}
       complements:
         - {slot: item, type: counted}
         - {lit: to}

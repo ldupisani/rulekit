@@ -1,6 +1,11 @@
 format: rulekit/rules@1
 rules:
   - id: arithmetic/repeated-scoped-activity-duration
+    generation_profiles:
+      - {slots: {who: group_participant, period: calendar_day_unit, repeats: calendar_day_unit, duration: clock_hour_unit}}
+    generation_quantities:
+      - {slot: duration, min: 1, max: 5}
+      - {slot: repeats, min: 2, max: 8}
     phase: read
     description: >
       "Mira does 3 hours of tutoring every day for 4 days" records the

@@ -24,6 +24,9 @@
     role: "theme",
     scope: "subtree",
     includeSharedCols: false,
+    pinRow: "",
+    pinCol: "",
+    context: "",
     selKey: "0:0",
     seq: 0,
   };
@@ -46,6 +49,12 @@
   async function mountMatrix(container, opts = {}) {
     const seq = ++mxState.seq;
     const query = (opts.query || "").trim();
+    const context = JSON.stringify([query, mxState.table, mxState.role]);
+    if (mxState.context !== context) {
+      mxState.context = context;
+      mxState.pinRow = mxState.pinCol = "";
+      mxState.selKey = "0:0";
+    }
 
     container.replaceChildren();
     const loading = document.createElement("div");
@@ -63,6 +72,8 @@
     if (mxState.table === "selectional_roles" && mxState.role) {
       params.set("role", mxState.role);
     }
+    if (mxState.pinRow) params.set("pin_row", mxState.pinRow);
+    if (mxState.pinCol) params.set("pin_col", mxState.pinCol);
 
     let payload;
     try {
@@ -113,7 +124,7 @@
       <span><i class="vis-dot dot-green"></i> ✓ Declared</span>
       <span><i class="vis-dot dot-accent"></i> ↑ Inherited</span>
       <span><i class="vis-dot dot-red"></i> ⊥ Disjoint</span>
-      <span>· Blocked</span>
+      ${payload.active_role ? '<span>∩ Shared members</span><span>× Outside frame</span>' : '<span>· No licence</span>'}
     `;
     topBar.append(legend);
     panel.append(topBar);
@@ -181,13 +192,45 @@
     scopeBar.append(shareBtn);
     panel.append(scopeBar);
 
+    const pins = document.createElement("div");
+    pins.className = "vis-pill-row mx-pins";
+    for (const [label, key, choices, outside] of [
+      ["Pin row", "pinRow", payload.row_options, payload.outside_rows],
+      ["Pin target", "pinCol", payload.col_options, payload.outside_cols],
+    ]) {
+      const field = document.createElement("label");
+      const select = document.createElement("select");
+      field.append(label, select);
+      select.add(new Option("Automatic", ""));
+      const filtered = new Set(outside);
+      for (const off of [false, true]) {
+        const group = document.createElement("optgroup");
+        group.label = off ? "Outside filter" : "Matching filter";
+        for (const name of choices) {
+          if (filtered.has(name) === off) group.append(new Option(name, name));
+        }
+        if (group.childElementCount) select.append(group);
+      }
+      select.value = mxState[key];
+      select.onchange = () => {
+        mxState[key] = select.value;
+        mxState.selKey = "0:0";
+        mountMatrix(container, opts);
+      };
+      pins.append(field);
+    }
+    panel.append(pins);
+
     const meta = document.createElement("div");
     meta.className = "dim";
     meta.style.fontSize = "0.72rem";
     const modeDesc = payload.match_mode === "taxonomy"
       ? `taxonomy ${payload.scope} for “${payload.query}”`
       : (payload.match_mode === "substring" ? `substring match “${payload.query}”` : "all rows (type in Category search above to focus)");
-    meta.textContent = `${payload.title} · showing ${payload.rows.length} of ${payload.total_rows} row categories × ${payload.cols.length} target categories · ${modeDesc}`;
+    const outsidePins = [payload.outside_rows.includes(payload.pin_row) && payload.pin_row,
+      payload.outside_cols.includes(payload.pin_col) && payload.pin_col].filter(Boolean);
+    meta.textContent = `${payload.title} · showing ${payload.rows.length} of ${payload.total_rows} rows × ${payload.cols.length} of ${payload.total_cols} targets · ${modeDesc}`
+      + (outsidePins.length ? ` · pinned outside filter: ${outsidePins.join(", ")}` : "");
     panel.append(meta);
 
     if (!payload.rows.length || !payload.cols.length) {
@@ -257,10 +300,10 @@
         const cb = document.createElement("button");
         cb.type = "button";
         cb.className = `mx-cell st-${cell.status}${mxState.selKey === key ? " sel" : ""}`;
-        cb.textContent = cell.status === "declared"
-          ? (cell.explicit_only ? "✓*" : "✓")
-          : (cell.status === "inherited" ? "↑" : (cell.status === "disjoint" ? "⊥" : "·"));
+        cb.textContent = ({declared: "✓", inherited: "↑", disjoint: "⊥", overlap: "∩", outside: "×"})[cell.status] || "·";
+        if (cell.explicit_only) cb.textContent += "*";
         cb.title = `${row.category} × ${cell.col}: ${cell.note}`;
+        cb.setAttribute("aria-label", cb.title);
         cb.onclick = () => {
           mxState.selKey = key;
           renderMatrix(container, payload, opts);
@@ -303,6 +346,13 @@
       yb.textContent = "Open YAML";
       yb.onclick = () => opts.onOpenSource(cell.source);
       dActs.append(yb);
+    }
+    if (cell.superseded?.source && opts.onOpenSource) {
+      const parent = document.createElement("button");
+      parent.type = "button";
+      parent.textContent = "Open parent YAML";
+      parent.onclick = () => opts.onOpenSource(cell.superseded.source);
+      dActs.append(parent);
     }
     dHead.append(dActs);
     detail.append(dHead);

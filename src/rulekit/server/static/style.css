@@ -1836,6 +1836,9 @@ dialog.designer-dialog::backdrop {
 .mx-cell.st-declared { background: var(--green-soft); border-color: var(--green-border); color: var(--green); }
 .mx-cell.st-inherited { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
 .mx-cell.st-disjoint { background: var(--red-soft); border-color: var(--red-border); color: var(--red); }
+.mx-cell.st-overlap { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); }
+.mx-pins label { display: grid; gap: 4px; flex: 1 1 15rem; min-width: 0; color: var(--dim); font-size: 0.75rem; }
+.mx-pins select { width: 100%; min-width: 0; font-family: var(--mono); }
 .mx-cell.sel { box-shadow: 0 0 0 2px var(--accent); }
 
 /* Lexical Sense Prism (View 5) */

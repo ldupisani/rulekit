@@ -42,19 +42,24 @@ rules:
   - {fact: batch_evidence, kind: route-extent, entity: '{site.owner}', measure: '{length}', value: length, position: '{length.span_start}',
     container: '{path}', attribute: '{level.qualifier}', marker: '{site}', verb: '{act}', acquisition: '{subject.surface}'}
 - id: arithmetic/periodic-directed-traversals
+  generation_profiles:
+    - {slots: {who: group_participant, period: calendar_day_unit}}
+  generation_quantities:
+    - {slot: extent, min: 2, max: 6}
+    - {slot: back, min: 2, max: 6}
   phase: read
   match:
     sentence:
     - {lit: in, consume_skipped: true, at_start: true}
-    - {slot: period, cat: reporting_period_unit, uncounted: true}
+    - {slot: period, cat: reporting_period_unit, uncounted: true, generation_referential: true, generation_indefinite: true}
     - {lit: ',', consume_skipped: true}
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
     - {slot: go, cat: journey_start_verb, finite_form: true}
     - {slot: upward, cat: ascent_particle}
     - {slot: extent, cat: route_segment_unit, counted: true, bare: true}
     - {lit: of, consume_skipped: true}
-    - {slot: path, cat: pedestrian_route, uncounted: true, bare: true}
-    - {slot: n, type: multiplier}
+    - {slot: path, cat: pedestrian_route, uncounted: true, bare: true, generation_forms: [stairs]}
+    - {slot: n, type: multiplier, generation_forms: [twice]}
     - opt:
       - {lit: ',', consume_skipped: true}
     - opt:
@@ -62,8 +67,8 @@ rules:
     - {slot: downward, cat: descent_particle}
     - {slot: back, cat: route_segment_unit, counted: true, bare: true}
     - {lit: of, consume_skipped: true}
-    - {slot: other, cat: pedestrian_route, uncounted: true, bare: true}
-    - {slot: m, type: multiplier}
+    - {slot: other, cat: pedestrian_route, uncounted: true, bare: true, generation_forms: [stairs]}
+    - {slot: m, type: multiplier, generation_forms: [twice]}
     - opt:
       - {lit: ',', consume_skipped: true}
       - {lit: and, consume_skipped: true}

@@ -31,6 +31,10 @@ rules:
         unit: '{interval}'
 
   - id: arithmetic/purpose-carrier-event-cadence
+    generation_profiles:
+      - {slots: {who: group_participant, interval: clock_hour_unit}}
+    generation_quantities:
+      - {slot: interval, min: 2, max: 6}
     phase: read
     description: >
       A recurring departure or return may name the carrier event as its purpose. This preserves cadence and the named event
@@ -38,21 +42,23 @@ rules:
       reported assumption of the sequence consumer, not a general fact about motion or consumption.
     match:
       sentence:
-        - {slot: who, type: entity, common_noun_cat: quantity_event_participant, at_start: true}
-        - {slot: motion, cat: sequence_motion_verb, finite_form: true}
-        - opt:
+        - {slot: who, type: entity, common_noun_cat: quantity_event_participant, at_start: true, generation_referential: true}
+        - {slot: motion, cat: sequence_motion_verb, finite_form: true, generation_forms: [returns]}
+        - generation_omit: true
+          opt:
             - {slot: from, cat: locative_source_preposition}
-            - {slot: origin, cat: quantity_location, uncounted: true}
-        - {slot: frequency, type: multiplier}
+            - {slot: origin, cat: quantity_location, uncounted: true, generation_referential: true}
+        - {slot: frequency, type: multiplier, generation_forms: [once]}
         - {lit: every}
         - {slot: interval, cat: duration_measure, counted: true, value_min: 1}
         - {lit: to}
-        - {slot: verb, cat: sequence_event_verb, bare_form: true}
+        - {slot: verb, cat: sequence_event_verb, bare_form: true, generation_forms: [deliver]}
         - opt:
             - {slot: on, cat: carrier_event_object_preposition}
         - {lit: a, consume_skipped: true}
-        - {slot: series, cat: sequence_carrier, number: singular, uncounted: true, bare: true}
-        - opt:
+        - {slot: series, cat: sequence_carrier, number: singular, uncounted: true, bare: true, generation_forms: [box, bag, basket]}
+        - generation_omit: true
+          opt:
             - {lit: and}
             - {slot: motive_verb, cat: sequence_motive_verb, bare_form: true}
             - {slot: poss, cat: possessive_determiner}
@@ -76,6 +82,11 @@ rules:
         unit: '{interval}'
 
   - id: arithmetic/bounded-sequence-event-total
+    generation_profiles:
+      - {slots: {who: group_participant, amount: paper_supply, span: clock_hour_unit}}
+    generation_quantities:
+      - {slot: amount, min: 5, max: 20}
+      - {slot: span, min: 2, max: 6}
     phase: read
     description: >
       "Over six days, Mira has delivered seventy toys" preserves a total and its duration. It does not assert seventy toys
@@ -88,7 +99,7 @@ rules:
         - {lit: ',', consume_skipped: true}
         - {slot: who, type: entity, common_noun_cat: quantity_event_participant, referential: true,
             bare_reference_category: bare_entity_reference}
-        - {slot: verb, cat: carrier_transitive_event_verb, past_participle: true}
+        - {slot: verb, cat: carrier_transitive_event_verb, past_participle: true, generation_forms: [delivered, received, sent]}
         - {slot: amount, type: counted}
         - {lit: ., consume_skipped: true}
     where:
@@ -106,18 +117,23 @@ rules:
         unit: '{span}'
 
   - id: arithmetic/bounded-sequence-anaphoric-total
+    generation_profiles:
+      - {slots: {span: clock_hour_unit, amount: paper_supply}}
+    generation_quantities:
+      - {slot: span, values: [4, 6, 8]}
+      - {slot: amount, min: 10, max: 20}
     phase: read
     generation: contextual
     generation_context:
       before:
         - sentence:
-            - {slot: context_actor, type: name}
-            - {slot: context_event, cat: carrier_transitive_event_verb, finite_form: true}
+            - {slot: context_actor, cat: working_animal, generation_referential: true, number: singular}
+            - {slot: context_event, cat: carrier_transitive_event_verb, finite_form: true, generation_forms: [delivered]}
             - {lit: a, consume_skipped: true}
-            - {slot: context_carrier, cat: sequence_carrier, number: singular, bare: true}
-            - {slot: context_frequency, type: multiplier}
+            - {slot: context_carrier, cat: sequence_carrier, number: singular, bare: true, generation_forms: [box, basket]}
+            - {slot: context_frequency, type: multiplier, generation_forms: [once]}
             - {lit: every}
-            - {slot: context_interval, cat: duration_measure, counted: true, value_min: 1}
+            - {slot: context_interval, cat: clock_hour_unit, counted: true, value_min: 2, value_max: 2}
       target_identity_links: {context_event: verb}
       required_fact_counts: {event_cadence: 1}
     description: >
@@ -130,7 +146,7 @@ rules:
         - {slot: span, cat: duration_measure, counted: true, value_min: 1}
         - {lit: ',', consume_skipped: true}
         - {slot: who, cat: sequence_singular_anaphor}
-        - {slot: verb, cat: carrier_transitive_event_verb, past_participle: true}
+        - {slot: verb, cat: carrier_transitive_event_verb, past_participle: true, generation_forms: [delivered]}
         - {slot: amount, type: counted}
         - {lit: ., consume_skipped: true}
     consumes: [span, amount]

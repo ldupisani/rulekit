@@ -98,14 +98,18 @@ rules:
   - {fact: batch_evidence, kind: relative-balance-receipt, entity: '{owner}', measure: '', value: factor,
      position: '{factor.span_start}', container: '{giver}', marker: '{loss}', verb: '{give}'}
 - id: arithmetic/partitive-stock-loss
+  generation: contextual
+  generation_context: {before: [{sentence: [{slot: holder, type: entity, common_noun_cat: group_participant, referential: true}, {slot: state, cat: plain_have_state, generation_forms: [had]}, {slot: stock, cat: writing_implement, counted: true, value_min: 12, value_max: 12}, {lit: ".", consume_skipped: true}]}], target_identity_links: {holder: who}, required_fact_counts: {quantity: 1, batch_evidence: 1}}
+  generation_profiles:
+    - {slots: {who: group_participant, period: calendar_day_unit}}
   match:
     sentence:
     - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, at_start: true}
-    - {slot: lose, cat: lose, finite_form: true}
-    - {slot: share, type: fraction, fraction_within_whole: true}
+    - {slot: lose, cat: lose, finite_form: true, generation_forms: [lost, dropped]}
+    - {slot: share, type: fraction, fraction_within_whole: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true, generation_forms: [one-third, half, one-quarter]}
     - {lit: of}
     - {slot: items, cat: plural_object_pronoun}
-    - {slot: period, cat: stock_loss_time_unit, counted: true, value_min: 1, value_max: 1, bare: true}
+    - {slot: period, cat: stock_loss_time_unit, counted: true, value_min: 1, value_max: 1, bare: true, generation_word_count: true}
     - {lit: '.', consume_skipped: true}
   where: [{number_compatible: [who, lose]}]
   consumes: [lose, share, period]
@@ -143,22 +147,34 @@ rules:
   - {fact: batch_evidence, kind: item-relation, entity: '{who}', measure: '{third}', value: 0,
      position: '{factor.span_start}', members: '{standards.members}', fraction: factor, verb: '{act}'}
 - id: arithmetic/relative-item-difference
+  where:
+    - {distinct: [first, second]}
+    - {number_compatible: [who, act]}
+    - {number_compatible: [delta, second]}
+  generation_profiles:
+    - {slots: {who: group_participant, first: writing_implement, second: writing_implement}}
+  generation_quantities:
+    - {slot: first, min: 10, max: 20}
+    - {slot: delta, min: 1, max: 5}
   phase: read
   match:
     sentence:
     - slot: who
+      generation_referential: true
       cat: quantity_source
       uncounted: true
       bare: true
       at_start: true
     - slot: act
+      generation_forms: [sold, had]
       cat: inventory_account_verb
       finite_form: true
     - slot: first
       cat: inventory_item
       counted: true
       bare: true
-    - lit:
+    - generation_literal: and
+      lit:
       - ','
       - and
       consume_skipped: true
@@ -168,6 +184,7 @@ rules:
     - slot: direction
       cat: count_quantity_delta
     - slot: second
+      generation_number: plural
       cat: inventory_item
       uncounted: true
       bare: true
@@ -203,6 +220,11 @@ rules:
   description: A complete source clause preserves absolute and cross-item relative counts; no detached comparison
     edge changes another comparison family.
 - id: arithmetic/relative-item-difference-and-multiple
+  generation_profiles:
+    - {slots: {who: retail_organization, first: writing_implement, second: writing_implement, standard: writing_implement, third: writing_implement}}
+  generation_quantities:
+    - {slot: first, min: 10, max: 20}
+    - {slot: delta, min: 1, max: 5}
   phase: read
   match:
     sentence:
@@ -213,13 +235,15 @@ rules:
       generation_referential: true
       at_start: true
     - slot: act
+      generation_forms: [sold]
       cat: inventory_account_verb
       finite_form: true
     - slot: first
       cat: inventory_item
       counted: true
       bare: true
-    - lit:
+    - generation_literal: ","
+      lit:
       - ','
       - and
       consume_skipped: true
@@ -233,11 +257,13 @@ rules:
       uncounted: true
       bare: true
       generation_all_numbers: true
-    - lit:
+    - generation_literal: and
+      lit:
       - ','
       - and
       consume_skipped: true
     - slot: factor
+      generation_forms: [twice, thrice]
       type: multiplier
       multiplier_cat: comparison_multiplier
     - lit: as
@@ -315,27 +341,35 @@ rules:
   description: In a single inventory with a stated count and a difference, retain the multiplier's
     explicit standard and its linking particle. Generate the ordinary equative construction.
 - id: arithmetic/relative-item-multiple
+  generation_profiles:
+    - {slots: {who: group_participant, first: writing_implement, second: writing_implement, standard: writing_implement}}
+  generation_quantities:
+    - {slot: first, min: 10, max: 20}
   phase: read
   match:
     sentence:
     - slot: who
+      generation_referential: true
       cat: quantity_source
       uncounted: true
       bare: true
       referential: true
       at_start: true
     - slot: act
+      generation_forms: [sold, had]
       cat: inventory_account_verb
       finite_form: true
     - slot: first
       cat: inventory_item
       counted: true
       bare: true
-    - lit:
+    - generation_literal: and
+      lit:
       - ','
       - and
       consume_skipped: true
     - slot: factor
+      generation_forms: [twice, thrice]
       type: nonunit_multiplier
       multiplier_cat: comparison_multiplier
     - lit: as
@@ -354,6 +388,7 @@ rules:
     - lit: .
       consume_skipped: true
   where:
+  - {distinct: [first, second, standard]}
   - number_compatible: [who, act]
   - slot_not_category: {slot: second, cat: mass_quantity_noun}
   - slot_not_category: {slot: standard, cat: mass_quantity_noun}
@@ -395,12 +430,20 @@ variants:
   description: An omitted count standard can refer to one prior absolute count from the same source and activity.
   template: continued-item-comparison
   arguments:
+    extra_generation_profiles:
+      - {slots: {who: group_participant, second: packaged_produce}}
+    extra_generation_quantities:
+      - {slot: delta, min: 2, max: 8}
     difference:
     - {slot: delta, type: number, value_min: 0}
     - {slot: direction, cat: count_quantity_delta}
-    - {slot: second, cat: inventory_item, uncounted: true, bare: true}
+    - {slot: second, cat: inventory_item, uncounted: true, bare: true, generation_number: plural}
     suffix: []
     extra_guards:
+    - verb_roles_compatible:
+        verb: act
+        frame_categories: [inventory_production_action]
+        roles: {theme: [second]}
     - {number_compatible: [delta, second]}
     consumes: [act, delta]
     satisfies: {act: [subject], delta: [quantifies]}
@@ -411,6 +454,8 @@ variants:
   description: A separate clause compares two explicitly named item classes of the same source.
   template: continued-item-comparison
   arguments:
+    extra_generation_profiles:
+      - {slots: {who: group_participant, third: packaged_produce, standard: packaged_produce}}
     difference: []
     suffix:
     - {slot: factor, type: multiplier, multiplier_cat: comparison_multiplier}
@@ -420,6 +465,10 @@ variants:
     - {lit: as}
     - {slot: standard, cat: inventory_item, uncounted: true, bare: true, number: plural}
     extra_guards:
+    - verb_roles_compatible:
+        verb: act
+        frame_categories: [inventory_production_action]
+        roles: {theme: [third, standard]}
     - {distinct: [third, standard]}
     consumes: [act, factor]
     satisfies: {act: [subject]}
@@ -430,10 +479,17 @@ variants:
   description: A continued list can give an implicit difference standard and an explicit multiplier standard.
   template: continued-item-comparison
   arguments:
+    generation_where: [{same_lemma: [second, standard]}]
+    generation_where_examples:
+      - The farmer grew 3 fewer apples and twice as many pears as oranges.
+    extra_generation_profiles:
+      - {slots: {who: group_participant, second: packaged_produce, third: packaged_produce, standard: packaged_produce}}
+    extra_generation_quantities:
+      - {slot: delta, min: 2, max: 8}
     difference:
     - {slot: delta, type: number, value_min: 0}
     - {slot: direction, cat: count_quantity_delta}
-    - {slot: second, cat: inventory_item, uncounted: true, bare: true}
+    - {slot: second, cat: inventory_item, uncounted: true, bare: true, generation_number: plural}
     suffix:
     - opt: [{lit: ',', consume_skipped: true}]
     - {lit: and, consume_skipped: true}
@@ -444,6 +500,10 @@ variants:
     - {lit: as}
     - {slot: standard, cat: inventory_item, uncounted: true, bare: true, number: plural}
     extra_guards:
+    - verb_roles_compatible:
+        verb: act
+        frame_categories: [inventory_production_action]
+        roles: {theme: [second, third, standard]}
     - {number_compatible: [delta, second]}
     - {distinct: [third, standard]}
     consumes: [act, delta, factor]
@@ -455,13 +515,27 @@ variants:
        position: '{factor.span_start}', container: '{standard}', fraction: factor, verb: '{act}'}
 templates:
   continued-item-comparison:
-    parameters: {difference: [], suffix: [], extra_guards: [], consumes: [], satisfies: {}, emits: []}
+    parameters:
+      difference: []
+      suffix: []
+      extra_guards: []
+      consumes: []
+      satisfies: {}
+      emits: []
+      extra_generation_profiles: []
+      extra_generation_quantities: []
+      generation_where: []
+      generation_where_examples: []
     rule:
+      generation_where: {parameter: generation_where}
+      generation_where_examples: {parameter: generation_where_examples}
+      generation_profiles: {parameter: extra_generation_profiles}
+      generation_quantities: {parameter: extra_generation_quantities}
       phase: read
       match:
         sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_source, referential: true, bare: true, at_start: true}
-        - {slot: act, cat: inventory_production_action, finite_form: true}
+        - {slot: act, cat: inventory_production_action, finite_form: true, generation_forms: [grew, grows]}
         - {parameter: difference}
         - {parameter: suffix}
         - {lit: '.', consume_skipped: true}

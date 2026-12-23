@@ -34,6 +34,9 @@ rules:
 templates:
   periodic-resource-gain:
     parameters:
+      collect_forms: null
+      source_omit: false
+      extra_generation_quantities: []
       generation: premise
       context: null
       period: [{slot: period, cat: duration_measure, uncounted: true, number: singular, referential: true, class_only: true, qualified: true, qualifier_cat: holder_ordinal, all_qualifiers: true}]
@@ -51,6 +54,7 @@ templates:
       profiles: []
       extra_constraints: []
     rule:
+      generation_quantities: {parameter: extra_generation_quantities}
       independent_clause: {parameter: independent}
       generation: {parameter: generation}
       generation_profiles: {parameter: profiles}
@@ -62,10 +66,11 @@ templates:
           - {parameter: period}
           - {lit: ',', consume_skipped: true}
           - {slot: who, type: entity, common_noun_cat: collection_agent, referential: true, bare: true}
-          - {slot: collect, cat: batch_acquisition_verb, finite_form: true}
+          - {slot: collect, cat: batch_acquisition_verb, finite_form: true, generation_forms: {parameter: collect_forms}}
           - {slot: amount, cat: ownable_quantity_object, counted: true, bare: true}
           - {parameter: rate}
-          - opt:
+          - generation_omit: {parameter: source_omit}
+            opt:
               - {slot: from, cat: spatial_source_preposition}
               - {slot: source, cat: collection_source, uncounted: true, referential: true, bare_reference_category: bare_pp_object, determinerless_category: named_calendar_period}
           - {parameter: tail}
@@ -168,8 +173,14 @@ variants:
   - id: arithmetic/periodic-resource-indexed-transfer-purpose
     template: periodic-resource-gain
     arguments:
+      collect_forms: [collected]
+      source_omit: true
+      extra_generation_quantities:
+        - {slot: amount, min: 8, max: 20}
+        - {slot: removed, min: 2, max: 5}
       independent: true
       profiles:
+      - {slots: {who: group_participant, giver: group_participant, period: calendar_month_unit, product: paper_supply, recipient: group_participant}}
       - slots: {collect: past_tense_clause_verb, give: past_tense_clause_verb, recipient: personal_relation_role, amount: cashtoken,
                 period: calendar_month_unit, owner: group_possessive_determiner, source: stock_package, from: from_source_preposition,
                 product: publication_product}
@@ -177,7 +188,7 @@ variants:
       tail:
         - {slot: continuation, cat: batch_continuation_conjunction}
         - {slot: giver, type: entity, common_noun_cat: collection_agent, referential: true, bare: true}
-        - {slot: give, cat: contribution_transfer_verb, finite_form: true}
+        - {slot: give, cat: contribution_transfer_verb, finite_form: true, generation_forms: [gave]}
         - {slot: removed, type: number, standalone: true, integer: true, value_min: 0}
         - {lit: of}
         - {slot: items, cat: plural_object_pronoun}
@@ -186,8 +197,8 @@ variants:
         - {slot: recipient, cat: allocation_recipient, uncounted: true}
         - {lit: so}
         - {slot: beneficiary, cat: animate_pronoun}
-        - {slot: modal, cat: capacity_modal}
-        - {slot: buy, cat: purchase, bare_form: true}
+        - {slot: modal, cat: capacity_modal, generation_forms: [could]}
+        - {slot: buy, cat: purchase, bare_form: true, generation_forms: [buy, purchase]}
         - {slot: product, cat: purchase_item, uncounted: true, bare: true, referential: true}
         - {lit: '.', consume_skipped: true}
       references: {giver: who, items: amount, owner: who}

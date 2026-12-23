@@ -1,6 +1,8 @@
 format: rulekit/rules@1
 rules:
   - id: arithmetic/owned-workday-return-schedule
+    generation_profiles:
+      - {slots: {who: group_participant, vehicle: two_wheeled_vehicle}}
     phase: read
     description: >
       A named participant's explicit working-day set supplies the number of
@@ -11,15 +13,15 @@ rules:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true, at_start: true}
         - {slot: action, cat: journey_vehicle_verb, finite_form: true}
-        - {slot: owner, cat: third_person_animate_possessive_determiner}
+        - {slot: owner, cat: third_person_animate_possessive_determiner, generation_forms: [his, her]}
         - {slot: vehicle, cat: journey_vehicle, uncounted: true, number: singular}
         - {slot: directions, cat: return_direction_adverb}
         - {lit: to}
-        - {slot: destination, cat: journey_destination, uncounted: true, bare: true, referential: true, bare_reference_category: bare_journey_destination}
+        - {slot: destination, cat: journey_destination, uncounted: true, bare: true, referential: true, bare_reference_category: bare_journey_destination, generation_forms: [school]}
         - {lit: for}
         - {lit: each}
         - {lit: of}
-        - {slot: day_owner, cat: third_person_animate_possessive_determiner}
+        - {slot: day_owner, cat: third_person_animate_possessive_determiner, generation_forms: [his, her]}
         - {slot: days, cat: working_day_unit, counted: true, value_min: 2, value_max: 7}
         - {lit: '.', consume_skipped: true}
     where:

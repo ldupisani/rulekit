@@ -128,7 +128,7 @@ def test_recursive_optional_class_inventory() -> None:
     # alongside the standard, removing the former third nesting level.
     # Conjoined counts can repeat a predicate with an optional item or
     # an auxiliary. The second elided-standard item may have its own PP.
-    assert _optional_profile(project) == (672, 1198, 103, 2)
+    assert _optional_profile(project) == (680, 1210, 103, 2)
 
 
 def test_optional_branches_rule_availability(curated_availability) -> None:

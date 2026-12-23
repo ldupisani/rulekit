@@ -22,3 +22,4 @@ structural_values:
 
 name_groups:
   city: [Lima, Oslo, Rome]
+  object: [Nova, Vega, Altair]

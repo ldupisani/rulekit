@@ -2,14 +2,16 @@ format: rulekit/rules@1
 templates:
   process-partition-opening:
     parameters:
+      extra_generation_quantities: []
       partition:
         - {slot: be, cat: copula}
-        - {slot: divide, cat: process_partition_verb, finite_form: true}
+        - {slot: divide, cat: process_partition_verb, finite_form: false, past_participle: true}
         - {lit: into}
       consumes: [be, divide, parts]
       agreement: [{number_compatible: [whole, be]}]
       satisfaction: {be: [subject], divide: [subject]}
     rule:
+      generation_quantities: {parameter: extra_generation_quantities}
       description: An owned process has an explicit finite number of successive parts.
       match:
         sentence:
@@ -53,18 +55,18 @@ templates:
             acquisition: '{who.surface}', position: '{part.span_start}', verb: '{finish}'}
   process-relative-part-duration:
     parameters:
-      part: [{slot: part, cat: process_part, uncounted: true, number: singular, referential: true, class_only: true, qualified: true, qualifier_cat: holder_ordinal, all_qualifiers: true}]
+      part: [{slot: part, cat: process_part, uncounted: true, number: singular, referential: true, class_only: true, qualified: true, qualifier_cat: holder_ordinal, all_qualifiers: true, generation_qualifier_cat: subsequent_process_ordinal}]
       index: '{part.qualifier}'
     rule:
       generation: contextual
       generation_context:
         before:
           - sentence:
-              - {slot: context_actor, cat: person, uncounted: true, number: singular, referential: true}
-              - {slot: context_finish, cat: task_completion_verb, finite_form: true}
+              - {slot: context_actor, cat: group_participant, uncounted: true, number: singular, referential: true}
+              - {slot: context_finish, cat: task_completion_verb, finite_form: true, generation_forms: [finished]}
               - {slot: context_part, cat: process_part, uncounted: true, number: singular, referential: true, class_only: true, qualified: true, qualifier_cat: initial_sequence_ordinal, all_qualifiers: true}
               - {lit: in}
-              - {slot: context_duration, cat: travel_duration_measure, counted: true, bare: true}
+              - {slot: context_duration, cat: clock_hour_unit, counted: true, bare: true, value_min: 1, value_max: 3}
               - {lit: '.', consume_skipped: true}
             where: [{number_compatible: [context_actor, context_finish]}]
         target_category_membership_links:
@@ -74,7 +76,7 @@ templates:
       match:
         sentence:
           - {slot: it, cat: expletive_pronoun, at_start: true}
-          - {slot: take, cat: elapsed_duration_verb, finite_form: true}
+          - {slot: take, cat: elapsed_duration_verb, finite_form: true, generation_forms: [took]}
           - {slot: who, cat: singular_animate_object_pronoun}
           - {slot: factor, type: nonunit_multiplier}
           - {lit: as}
@@ -151,7 +153,7 @@ templates:
         index: {parameter: index}
         measure: {parameter: measure}
 variants:
-  - {id: arithmetic/process-partition-opening, template: process-partition-opening}
+  - {id: arithmetic/process-partition-opening, template: process-partition-opening, arguments: {extra_generation_quantities: [{slot: parts, min: 2, max: 10}]}}
   - id: arithmetic/process-parts-possession
     template: process-partition-opening
     arguments:

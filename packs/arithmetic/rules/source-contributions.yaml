@@ -64,6 +64,7 @@ templates:
         marker: {parameter: period}, position: '{second.span_start}'}
   source-fraction:
     parameters:
+      extra_generation_profiles: []
       target_reference: []
       tail: []
       extra: []
@@ -72,16 +73,17 @@ templates:
       satisfaction: {change: [subject]}
       constraints: []
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
       description: A source contributes an explicit fraction of the whole target; a coordinated amount reference
         retains that exact source as standard.
       match:
         sentence:
         - {slot: who, type: entity, common_noun_cat: contribution_recipient, referential: true, at_start: true}
-        - {slot: change, cat: contribution_change_verb, finite_form: true}
-        - {slot: fraction, type: fraction, fraction_within_whole: true}
+        - {slot: change, cat: contribution_change_verb, finite_form: true, generation_forms: [received]}
+        - {slot: fraction, type: fraction, fraction_within_whole: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true}
         - {lit: of}
         - {lit: the, consume_skipped: true}
-        - {slot: attribute, cat: quantity_attribute, uncounted: true, bare: true, number: singular}
+        - {slot: attribute, cat: quantity_attribute, uncounted: true, bare: true, number: singular, generation_forms: [money]}
         - {parameter: target_reference}
         - {lit: from}
         - {slot: source, cat: contribution_source, uncounted: true, referential: true, bare_reference_category:
@@ -195,15 +197,17 @@ templates:
           verb: '{change}'}
 rules:
 - id: arithmetic/source-relative-amount
+  generation_profiles:
+    - {slots: {who: group_participant, source: funding_award}}
   generation: contextual
   generation_context:
     before:
       - sentence:
           - {slot: context_who, type: entity, common_noun_cat: person, referential: true, at_start: true}
-          - {slot: context_change, cat: financial_source_activity, finite_form: true}
+          - {slot: context_change, cat: financial_source_activity, finite_form: true, generation_forms: [received]}
           - {slot: context_amount, cat: currency_unit, counted: true, bare: true, value_min: 2}
           - {lit: from}
-          - {slot: context_source, cat: funding_source, uncounted: true, referential: true}
+          - {slot: context_source, cat: completed_sale, uncounted: true, referential: true}
           - {lit: '.', consume_skipped: true}
         where:
           - number_compatible: [context_who, context_change]
@@ -217,8 +221,8 @@ rules:
   match:
     sentence:
     - {slot: who, type: entity, common_noun_cat: contribution_recipient, referential: true, at_start: true}
-    - {slot: change, cat: contribution_change_verb, finite_form: true}
-    - {slot: factor, type: nonunit_multiplier}
+    - {slot: change, cat: contribution_change_verb, finite_form: true, generation_forms: [received]}
+    - {slot: factor, type: nonunit_multiplier, generation_forms: [twice, thrice]}
     - {lit: that}
     - {slot: amount, cat: allocation_amount_noun, uncounted: true, bare: true}
     - {lit: from}
@@ -363,10 +367,12 @@ variants:
 - id: arithmetic/coordinated-source-relative-contribution
   template: source-fraction
   arguments:
+    extra_generation_profiles:
+      - {slots: {who: group_participant, source: funding_award, other_source: completed_sale}}
     target_reference:
     - opt:
       - {slot: reference, cat: clause_subject_personal_pronoun}
-      - {slot: need, cat: direct_quantity_goal_predicate, finite_form: true}
+      - {slot: need, cat: direct_quantity_goal_predicate, finite_form: true, generation_forms: [needed, required]}
     tail:
     - {lit: ',', consume_skipped: true}
     - {lit: and}
@@ -375,8 +381,8 @@ variants:
       - {slot: later_period, cat: named_season}
       - {lit: ',', consume_skipped: true}
     - {slot: other, cat: clause_subject_personal_pronoun}
-    - {slot: other_change, cat: contribution_change_verb, finite_form: true}
-    - {slot: factor, type: multiplier}
+    - {slot: other_change, cat: contribution_change_verb, finite_form: true, generation_forms: [received]}
+    - {slot: factor, type: multiplier, generation_forms: [twice, thrice]}
     - {lit: that}
     - {slot: amount, cat: allocation_amount_noun, uncounted: true, bare: true}
     - {lit: from}

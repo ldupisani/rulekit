@@ -2,6 +2,8 @@ format: rulekit/rules@1
 templates:
   stored-resource-loss:
     parameters:
+      extra_generation_profiles: []
+      extra_generation_quantities: []
       generation: premise
       context: null
       prefix: []
@@ -13,15 +15,17 @@ templates:
       agreement: []
       satisfaction: {}
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
+      generation_quantities: {parameter: extra_generation_quantities}
       generation: {parameter: generation}
       generation_context: {parameter: context}
       description: An explicitly scoped store loses its monetary contents except a stated surviving amount; the actor may destroy, consume, or take them.
       match:
         sentence:
           - {parameter: prefix}
-          - {slot: loss, cat: resource_loss_verb, finite_form: true}
+          - {slot: loss, cat: resource_loss_verb, finite_form: true, generation_forms: [lost, stole]}
           - {lit: all}
-          - {slot: resource, cat: mass_currency_noun, uncounted: true, bare: true, referential: true, bare_reference_category: uncountable_currency_noun}
+          - {slot: resource, cat: mass_currency_noun, uncounted: true, bare: true, referential: true, bare_reference_category: uncountable_currency_noun, generation_referential: true, generation_number: singular, generation_forms: [money]}
           - {parameter: location}
           - {parameter: exception}
           - {slot: surviving, cat: currency_unit, counted: true}
@@ -38,14 +42,18 @@ templates:
             position: '{surviving.span_start}'}
 rules:
   - id: arithmetic/resource-receipt-with-work-context
+    generation_profiles:
+      - {slots: {who: paid_occupation, amount: canonical_currency_unit}}
+    generation_quantities:
+      - {slot: amount, min: 20, max: 90}
     description: A stated receipt with uncounted work context establishes one source amount; the context does not add a second income. Plain receipts reuse ordinary quantities.
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true, at_start: true}
-        - {slot: receipt, cat: resource_receipt_verb, finite_form: true}
+        - {slot: receipt, cat: resource_receipt_verb, finite_form: true, generation_forms: [earned]}
         - {slot: amount, cat: currency_unit, counted: true}
         - {slot: working, cat: scheduled_activity_verb, present_participle: true}
-        - {slot: tasks, cat: service_task_noun, uncounted: true, referential: true}
+        - {slot: tasks, cat: service_task_noun, uncounted: true, referential: true, generation_forms: [job]}
         - opt:
             - {lit: around}
             - {slot: place, cat: geographic_area, uncounted: true}
@@ -168,13 +176,18 @@ variants:
   - id: arithmetic/explicit-stored-resource-loss-except
     template: stored-resource-loss
     arguments:
+      extra_generation_profiles:
+        - {slots: {actor: group_participant, resource: uncountable_currency_noun}}
+      extra_generation_quantities:
+        - {slot: surviving, min: 1, max: 20}
       prefix:
-        - opt: [{slot: actor_owner, cat: possessive_determiner, at_start: true}]
+        - generation_omit: true
+          opt: [{slot: actor_owner, cat: possessive_determiner, at_start: true}]
         - {slot: actor, type: entity, common_noun_cat: collection_agent, referential: true}
       location:
-        - {slot: prep, cat: resource_store_location_preposition}
-        - {slot: owner, cat: possessive_determiner}
-        - {slot: store, cat: resource_store, uncounted: true}
+        - {slot: prep, cat: resource_store_location_preposition, generation_forms: [in]}
+        - {slot: owner, cat: possessive_determiner, generation_forms: [her, his]}
+        - {slot: store, cat: resource_store, uncounted: true, generation_forms: [wallet, purse, account]}
       entity: '{owner}'
       container: '{store}'
       agreement: [{number_compatible: [actor, loss]}]
@@ -210,12 +223,17 @@ variants:
   - id: arithmetic/referential-stored-resource-loss-except-for
     template: stored-resource-loss
     arguments:
+      extra_generation_profiles:
+        - {slots: {actor: group_participant, resource: uncountable_currency_noun}}
+      extra_generation_quantities:
+        - {slot: surviving, min: 1, max: 20}
       prefix:
-        - opt: [{slot: actor_owner, cat: possessive_determiner, at_start: true}]
+        - generation_omit: true
+          opt: [{slot: actor_owner, cat: possessive_determiner, at_start: true}]
         - {slot: actor, type: entity, common_noun_cat: collection_agent, referential: true}
       location:
-        - {slot: prep, cat: resource_store_location_preposition}
-        - {slot: store, cat: resource_store, uncounted: true, bare: true, referential: true, blocks_skipped: indefinite_article}
+        - {slot: prep, cat: resource_store_location_preposition, generation_forms: [in]}
+        - {slot: store, cat: resource_store, uncounted: true, bare: true, referential: true, blocks_skipped: indefinite_article, generation_forms: [wallet, purse, account]}
       marker: referential-store
       container: '{store}'
       satisfaction: {actor_owner: [refers]}

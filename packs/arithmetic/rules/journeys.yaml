@@ -40,6 +40,7 @@ templates:
         - {parameter: tail_emits}
   return-journey:
     parameters:
+      extra_generation_profiles: []
       mode_tokens: [{slot: action, cat: journey_activity_verb, finite_form: true}]
       mode: '{action}'
       tail: []
@@ -50,6 +51,7 @@ templates:
       preferences: []
       examples: []
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
       generation_where: {parameter: preferences}
       generation_where_examples: {parameter: examples}
       phase: read
@@ -64,8 +66,8 @@ templates:
           - {lit: to}
           - {lit: and}
           - {lit: from}
-          - {slot: destination, cat: journey_destination, uncounted: true, bare: true, referential: true, bare_reference_category: bare_journey_destination, determinerless_category: determinerless_journey_destination}
-          - {slot: count, type: multiplier}
+          - {slot: destination, cat: journey_destination, uncounted: true, bare: true, referential: true, bare_reference_category: bare_journey_destination, determinerless_category: determinerless_journey_destination, generation_forms: [school]}
+          - {slot: count, type: multiplier, generation_forms: [once, twice]}
           - {lit: a, consume_skipped: true}
           - {slot: period, cat: duration_measure, uncounted: true, bare: true}
           - {parameter: tail}
@@ -135,6 +137,8 @@ variants:
   - id: arithmetic/return-vehicle-journey-schedule
     template: return-journey
     arguments:
+      extra_generation_profiles:
+        - {slots: {who: group_participant, vehicle: two_wheeled_vehicle, period: calendar_day_unit}}
       mode_tokens: &vehicle_finite
         - {slot: action, cat: journey_vehicle_verb, finite_form: true}
         - {slot: owner, cat: third_person_animate_possessive_determiner}

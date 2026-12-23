@@ -3,6 +3,11 @@ templates:
   ordered-allocation:
     parameters: {source_prefix: [], source: ''}
     rule:
+      generation_profiles:
+        - {slots: {group: group_participant}}
+      generation_quantities:
+        - {slot: numerator, min: 1, max: 5}
+        - {slot: denominator, min: 2, max: 7}
       phase: read
       description: >
         A resource is divided among exactly two named participants in an
@@ -10,7 +15,7 @@ templates:
         The resource and source remain allocation scope, not personal wealth.
       match:
         sentence:
-          - {slot: resource, cat: allocatable_resource, uncounted: true, bare: true, at_start: true}
+          - {slot: resource, cat: allocatable_resource, uncounted: true, bare: true, at_start: true, generation_referential: true}
           - {parameter: source_prefix}
           - {slot: aux, cat: singular_copula}
           - {slot: division, cat: allocation_verb, past_participle: true}

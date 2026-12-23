@@ -52,6 +52,11 @@ rules:
   - offer
   - bonus
 - id: arithmetic/daily-output-work-duration
+  generation_profiles:
+    - {slots: {who: paid_occupation, period: calendar_day_unit, hours: calendar_day_unit}}
+  generation_quantities:
+    - {slot: pay, min: 30, max: 90}
+    - {slot: hours, min: 2, max: 8}
   phase: read
   match:
     sentence:
@@ -61,6 +66,7 @@ rules:
       referential: true
       at_start: true
     - slot: earn
+      generation_forms: [earned, made]
       cat: income_action
       finite_form: true
     - slot: pay
@@ -79,6 +85,7 @@ rules:
     - lit: and
       consume_skipped: true
     - slot: work
+      generation_forms: [worked]
       cat: scheduled_activity_verb
       finite_form: true
     - opt:

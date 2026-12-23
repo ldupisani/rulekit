@@ -2,15 +2,19 @@ format: rulekit/rules@1
 templates:
   resumed-account-context:
     parameters:
+      extra_generation_profiles: []
       period_link:
-      - opt:
+      - generation_include: true
+        opt:
         - slot: period_link
+          generation_forms: [during]
           cat: reporting_period_preposition
       period_tokens:
       - slot: period
         cat: reporting_time_marker
       prior_link:
-      - opt:
+      - generation_omit: true
+        opt:
         - slot: prior_link
           cat: reporting_period_preposition
       prior_tokens:
@@ -31,13 +35,15 @@ templates:
         - object
       extra_where: []
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
       description: An existing account and its reporting scope retain the optional initiating activity, prior
         period and site without requiring a text product.
       match:
         sentence:
         - parameter: period_link
         - parameter: period_tokens
-        - opt:
+        - generation_omit: true
+          opt:
           - lit: at
             consume_skipped: true
           - slot: site
@@ -52,6 +58,7 @@ templates:
           common_noun_cat: production_quantity_participant
           referential: true
         - slot: continued
+          generation_forms: [resumed, continued]
           cat: activity_continuation_action
           finite_form: true
         - slot: working
@@ -60,16 +67,19 @@ templates:
         - lit: on
           consume_skipped: true
         - slot: account
+          generation_forms: [report, book]
           cat: named_quantity_account
           uncounted: true
           referential: true
         - slot: subject
           cat: clause_subject_personal_pronoun
         - slot: started
+          generation_forms: [began, started]
           cat: past_stock_start_action
           finite_form: true
         - opt:
           - slot: initiating_activity
+            generation_forms: [writing]
             cat: quantity_account_activity
             present_participle: true
         - parameter: prior_link
@@ -123,11 +133,13 @@ templates:
       - parameter: extra_where
   resumed-account-activity:
     parameters:
+      extra_generation_profiles: []
       period_tokens:
       - slot: period
         cat: reporting_time_marker
       extra_where: []
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
       description: A continued activity belongs to one identified account and relative reporting period.
       match:
         sentence:
@@ -137,12 +149,15 @@ templates:
           referential: true
           at_start: true
         - slot: continued
+          generation_forms: [resumed, continued]
           cat: activity_continuation_action
           finite_form: true
         - slot: activity
+          generation_forms: [writing]
           cat: quantity_account_activity
           present_participle: true
         - slot: account
+          generation_forms: [report, book]
           type: entity
           common_noun_cat: named_quantity_account
           referential: true
@@ -198,6 +213,7 @@ templates:
           referential: true
           at_start: true
         - slot: continued
+          generation_forms: [resumed, continued]
           cat: activity_continuation_action
           finite_form: true
         - slot: working
@@ -206,6 +222,7 @@ templates:
         - lit: on
           consume_skipped: true
         - slot: account
+          generation_forms: [report, book]
           type: entity
           common_noun_cat: quantity_account
           referential: true
@@ -368,12 +385,16 @@ templates:
       - parameter: extra_where
   dated-account-activity:
     parameters:
+      extra_generation_profiles: []
+      extra_generation_quantities: []
       period_tokens:
       - slot: period
         cat: reporting_time_marker
       extra_where: []
     rule:
+      generation_quantities: {parameter: extra_generation_quantities}
       generation_profiles:
+      - {parameter: extra_generation_profiles}
       - slots: {who: person, span: shift_duration_unit, activity: past_tense_clause_verb}
         quantities: [{slot: span, min: 1, max: 8}]
       match:
@@ -384,6 +405,7 @@ templates:
           referential: true
           at_start: true
         - slot: activity
+          generation_forms: [worked, cleaned]
           cat: quantity_account_activity
           finite_form: true
         - lit: for
@@ -633,6 +655,11 @@ rules:
   description: Preserve the actor, activity, quantity and occurrence in one scoped account; a duration does
     not imply creation.
 - id: arithmetic/paused-account-activity-intervals
+  generation_profiles:
+    - {slots: {who: group_participant, first: clock_minute_unit, second: clock_minute_unit}}
+  generation_quantities:
+    - {slot: first, min: 20, max: 50}
+    - {slot: second, min: 10, max: 20}
   match:
     sentence:
     - slot: who
@@ -641,6 +668,7 @@ rules:
       referential: true
       at_start: true
     - slot: activity
+      generation_forms: [cleaned]
       cat: quantity_account_activity
       finite_form: true
     - lit: for
@@ -653,6 +681,7 @@ rules:
     - lit: ','
       consume_skipped: true
     - slot: took
+      generation_forms: [took]
       cat: activity_pause_action
     - lit: a
       consume_skipped: true
@@ -665,6 +694,7 @@ rules:
     - lit: and
       consume_skipped: true
     - slot: activity2
+      generation_forms: [cleaned]
       cat: quantity_account_activity
       finite_form: true
     - slot: second
@@ -839,6 +869,10 @@ rules:
   description: Preserve the actor, activity, quantity and occurrence in one scoped account; a duration does
     not imply creation.
 - id: arithmetic/required-account-correction
+  generation_profiles:
+    - {slots: {who: group_participant, amount: writing_implement}}
+  generation_quantities:
+    - {slot: amount, min: 2, max: 6}
   match:
     sentence:
     - slot: who
@@ -854,6 +888,7 @@ rules:
     - lit: to
       consume_skipped: true
     - slot: adjustment
+      generation_forms: [remove]
       cat: stock_correction_action
       bare_form: true
     - slot: amount
@@ -861,8 +896,10 @@ rules:
       counted: true
       bare: true
     - slot: subject
+      generation_forms: [he, she]
       cat: clause_subject_personal_pronoun
     - slot: prior_activity
+      generation_forms: [collected]
       cat: quantity_account_activity
       finite_form: true
     - slot: quality
@@ -1053,6 +1090,8 @@ variants:
 - id: arithmetic/resumed-account-context-current-from-relative
   template: resumed-account-context
   arguments:
+    extra_generation_profiles:
+      - {slots: {who: group_participant, period: calendar_week_unit, prior_period: calendar_week_unit}, qualifiers: {prior_period: past_deictic_period_attribute}}
     period_tokens:
     - lit: this
       consume_skipped: true
@@ -1075,6 +1114,8 @@ variants:
 - id: arithmetic/resumed-account-context-relative-from-deictic
   template: resumed-account-context
   arguments:
+    extra_generation_profiles:
+      - {slots: {who: group_participant, period: calendar_day_unit}, qualifiers: {period: current_relative_period_attribute}}
     period_tokens:
     - slot: period
       cat: reporting_period_unit
@@ -1088,10 +1129,13 @@ variants:
       determinerless_category: past_deictic_period_attribute
     prior_tokens:
     - slot: prior_period
+      generation_forms: [yesterday]
       cat: reporting_time_marker
 - id: arithmetic/resumed-account-context-relative-from-current
   template: resumed-account-context
   arguments:
+    extra_generation_profiles:
+      - {slots: {who: group_participant, period: calendar_day_unit, prior_period: calendar_month_unit}, qualifiers: {period: current_relative_period_attribute}}
     period_tokens:
     - slot: period
       cat: reporting_period_unit
@@ -1169,10 +1213,13 @@ variants:
 - id: arithmetic/resumed-account-activity-relative
   template: resumed-account-activity
   arguments:
+    extra_generation_profiles:
+      - {slots: {who: group_participant, period: calendar_week_unit}, qualifiers: {period: past_relative_period_attribute}}
     period_tokens:
     - lit: during
       consume_skipped: true
     - slot: period
+      generation_referential: true
       cat: reporting_period_unit
       qualified: true
       qualifier_cat: relative_period_attribute
@@ -1203,10 +1250,13 @@ variants:
 - id: arithmetic/resumed-account-work-relative
   template: resumed-account-work
   arguments:
+    profiles:
+      - {slots: {who: group_participant, period: calendar_week_unit}, qualifiers: {period: past_relative_period_attribute}}
     period_tokens:
     - lit: during
       consume_skipped: true
     - slot: period
+      generation_referential: true
       cat: reporting_period_unit
       referential: true
       determinerless_category: deictic_relative_period_attribute
@@ -1314,6 +1364,10 @@ variants:
 - id: arithmetic/dated-account-activity-relative
   template: dated-account-activity
   arguments:
+    extra_generation_profiles:
+      - {slots: {who: group_participant, span: clock_hour_unit, period: calendar_week_unit}}
+    extra_generation_quantities:
+      - {slot: span, min: 2, max: 8}
     period_tokens:
     - lit: during
       consume_skipped: true

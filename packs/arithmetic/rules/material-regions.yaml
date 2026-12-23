@@ -1,6 +1,8 @@
 format: rulekit/rules@1
 rules:
 - id: arithmetic/material-fabrication-context
+  generation_profiles:
+    - {slots: {who: group_participant, product: clothing, purpose: clothing}}
   description: An explicit participant and material govern subsequent cut regions; the intended product is not
     another measured removal.
   match:
@@ -8,14 +10,16 @@ rules:
     - {slot: who, type: entity, common_noun_cat: resource_user, referential: true, bare: true, at_start: true}
     - {slot: aux, cat: copula}
     - {slot: cut, cat: region_cutting_verb, present_participle: true}
-    - {slot: material, cat: rectangular_stock_material, uncounted: true, bare: true}
-    - opt:
+    - {slot: material, cat: rectangular_stock_material, uncounted: true, bare: true, generation_forms: [cloth, fabric]}
+    - generation_include: true
+      opt:
       - {lit: to}
       - {slot: make, cat: commercial_production_verb, bare_form: true}
-      - {slot: product, cat: fabrication_product, uncounted: true}
-    - opt:
+      - {slot: product, cat: fabrication_product, uncounted: true, generation_referential: true, generation_indefinite: true}
+    - generation_omit: true
+      opt:
       - {lit: for}
-      - {slot: purpose, cat: fabrication_product, uncounted: true}
+      - {slot: purpose, cat: fabrication_product, uncounted: true, generation_referential: true, generation_indefinite: true}
     - {lit: ., consume_skipped: true}
   where: [number_compatible: [who, aux], mutually_exclusive: [make, purpose]]
   consumes: [aux, cut, make]
@@ -23,19 +27,26 @@ rules:
   - {fact: region_evidence, stage: context, material: '{material}', entity: '{who}', shape: '', dimension: '',
       value: 0, unit: '', position: '{who.uid}', quantity: ''}
 - id: arithmetic/material-stock-dimensions
+  generation_profiles:
+    - {slots: {material: sheet_material}}
+  generation_quantities:
+    - {slot: first, min: 2, max: 6}
+    - {slot: second, min: 2, max: 8}
   description: A rectangular stock has two explicit linear measurements, including an unrolled sheet or roll.
   match:
     sentence:
-    - opt:
+    - generation_omit: true
+      opt:
       - {slot: stock, cat: flat_stock_unit, uncounted: true, number: singular, referential: true}
       - {lit: of}
-    - {slot: material, cat: rectangular_stock_material, uncounted: true, bare: true}
-    - {slot: be, cat: copula}
+    - {slot: material, cat: rectangular_stock_material, uncounted: true, bare: true, generation_referential: true}
+    - {slot: be, cat: copula, generation_forms: [is, was]}
     - {slot: first, cat: length_unit, counted: true}
     - {lit: by}
     - {slot: second, cat: length_unit, counted: true}
     - {lit: ., consume_skipped: true}
   where:
+  - {same_lemma: [first, second]}
   - number_compatible: [material, be]
   satisfies: {be: [subject]}
   consumes: [first, second, be]
@@ -390,15 +401,23 @@ rules:
     - who
     - have
 - id: arithmetic/measured-resource-removal-volume
+  where:
+    - {number_compatible: [who, use]}
+  generation_profiles:
+    - {slots: {who: group_participant, material: beverage}}
+  generation_quantities:
+    - {slot: first, min: 1, max: 5}
   match:
     sentence:
     - {slot: who, type: entity, common_noun_cat: resource_user, referential: true, at_start: true}
     - {slot: use, cat: resource_usage_verb, finite_form: true}
     - {slot: first, cat: volume_measure, counted: true}
-    - opt:
+    - generation_include: true
+      opt:
       - {lit: of}
       - {slot: material, cat: material_resource, uncounted: true, bare: true}
-    - opt:
+    - generation_omit: true
+      opt:
       - {slot: purpose_prep, cat: purpose_preposition}
       - {lit: another, consume_skipped: true}
   emits:
@@ -550,6 +569,10 @@ rules:
     - stock
     - have
 - id: arithmetic/linear-stock-cut
+  generation_profiles:
+    - {slots: {who: group_participant, material: linear_material}}
+  generation_quantities:
+    - {slot: first, min: 2, max: 8}
   match:
     sentence:
     - {slot: who, type: entity, common_noun_cat: resource_user, referential: true, at_start: true}

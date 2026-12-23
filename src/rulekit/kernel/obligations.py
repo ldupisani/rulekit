@@ -1272,7 +1272,10 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
     scored: list[tuple[tuple[int, int], tuple[str, ...]]] = []
     def selected_features(unit, sense):
         features = {"senses": [sense]}
-        if sense == "noun" and "verb" in unit.senses():
+        if sense == "adjective" and "verb" in unit.senses():
+            # The verb's inflection does not change the adjective's identity.
+            features["lemma"] = unit.features["fold"]
+        elif sense == "noun" and "verb" in unit.senses():
             # A verbal inflection is not the noun's lexical identity.
             # Recover the declared noun head after choosing that sense.
             fold = unit.features.get("fold", "")

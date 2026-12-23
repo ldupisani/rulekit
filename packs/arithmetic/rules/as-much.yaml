@@ -8,8 +8,10 @@ templates:
 
   explicit-mass-comparison:
     parameters:
+      extra_generation_profiles: []
+      extra_generation_quantities: []
       ratio:
-        token: {slot: k, type: nonunit_multiplier}
+        token: {slot: k, type: nonunit_multiplier, generation_forms: [twice, thrice]}
         value: k
         guards:
           - slot_not_category: {slot: k, cat: predeterminer_multiplier}
@@ -21,17 +23,20 @@ templates:
         - slot_not_category: {slot: verb, cat: frame_prepositional_verb}
       pp_guards: []
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
+      generation_quantities: {parameter: extra_generation_quantities}
       phase: read
       match:
         sentence:
           - {slot: who, type: name}
-          - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
+          - {slot: verb, cat: quantity_comparison_verb, finite_form: true, generation_forms: [earned, spent]}
           - {parameter: offset.tokens}
           - {parameter: ratio.token}
           - {lit: as}
           - {lit: much}
           - {slot: item, cat: mass_quantity_noun}
-          - opt:
+          - generation_omit: true
+            opt:
               - {slot: pp_prep, cat: preposition}
               - opt:
                   - slot: pp_det
@@ -39,7 +44,8 @@ templates:
               - {slot: pp_obj, type: noun, referential: true, bare_reference_category: bare_pp_object,
                   determinerless_category: named_calendar_period}
           - {lit: as}
-          - opt:
+          - generation_omit: true
+            opt:
               - slot: appos_det
                 cat: {parameter: possessive_category}
               - {slot: appos_role, cat: animate}
@@ -80,7 +86,7 @@ templates:
   elided-mass-measure:
     parameters:
       ratio:
-        token: {slot: k, type: nonunit_multiplier}
+        token: {slot: k, type: nonunit_multiplier, generation_forms: [twice, thrice]}
         value: k
         guards:
           - slot_not_category: {slot: k, cat: predeterminer_multiplier}
@@ -92,13 +98,14 @@ templates:
       match:
         sentence:
           - {slot: who, type: name}
-          - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
+          - {slot: verb, cat: quantity_comparison_verb, finite_form: true, generation_forms: [earned, spent]}
           - {parameter: offset.tokens}
           - {parameter: ratio.token}
           - {lit: as}
           - {lit: much}
           - {lit: as}
-          - opt:
+          - generation_omit: true
+            opt:
               - slot: appos_det
                 cat: {parameter: possessive_category}
               - {slot: appos_role, cat: animate}
@@ -131,6 +138,7 @@ templates:
 
   elided-mass-standard:
     parameters:
+      extra_generation_profiles: []
       ratio:
         token: {slot: k, type: nonunit_multiplier}
         value: k
@@ -144,17 +152,19 @@ templates:
       pp_guards:
         - slot_not_category: {slot: pp_prep, cat: quantity_surface_preposition}
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
       phase: read
       match:
         sentence:
           - {slot: who, type: name}
-          - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
+          - {slot: verb, cat: quantity_comparison_verb, finite_form: true, generation_forms: [drank, bought]}
           - {parameter: offset.tokens}
           - {parameter: ratio.token}
           - {lit: as}
           - {lit: much}
           - {slot: item, cat: mass_quantity_noun}
-          - opt:
+          - generation_omit: true
+            opt:
               - {slot: pp_prep, cat: preposition}
               - opt:
                   - slot: pp_det
@@ -163,7 +173,8 @@ templates:
                   determinerless_category: named_calendar_period}
           - opt:
               - {lit: as}
-              - opt:
+              - generation_omit: true
+                opt:
                   - slot: appos_det
                     cat: {parameter: possessive_category}
                   - {slot: appos_role, cat: animate}
@@ -232,6 +243,7 @@ templates:
 variants:
 
   - id: arithmetic/times-as-much
+    arguments: {extra_generation_profiles: [{slots: {item: uncountable_currency_noun}}]}
     template: explicit-mass-comparison
     description: >
       "Catherine has twice as much money as Cecil" — times-as-many's MASS-NOUN counterpart: 'much' in place of 'many', and
@@ -270,9 +282,13 @@ variants:
       reject remnant objects and optional PPs exclude remnant-only adjuncts. The direction is mass-specific, so `less`/`more`
       are licensed here and count-only `fewer` is not.
     arguments:
+      extra_generation_profiles:
+        - {slots: {item: uncountable_currency_noun}}
+      extra_generation_quantities:
+        - {slot: n, min: 2, max: 9}
       offset:
         tokens:
-          - {slot: n, type: number}
+          - {slot: n, type: number, generation_currency_symbol: true}
           - {slot: dir, cat: mass_quantity_delta}
           - {lit: than}
         value: n * sign(dir)
@@ -357,8 +373,10 @@ variants:
       block. `who, type: name`: unwidened, matching fraction-as-much's own (not-yet-widened) slot type. It inherits the full
       sibling's transfer- object and optional-PP boundaries.
     arguments:
+      extra_generation_profiles:
+        - {slots: {item: beverage}}
       ratio:
-        token: {slot: f, type: fraction, fraction_positive: true}
+        token: {slot: f, type: fraction, fraction_positive: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true}
         value: f
         guards: []
         consumes: [f]

@@ -1,0 +1,13 @@
+format: rulekit/categories@1
+categories:
+  working_animal: {parent: animal, notes: Animals capable of carrying a load.}
+  clock_minute_unit: {parent: duration_measure}
+  stature_comparative: {parent: comparative}
+  paid_occupation: {parent: person}
+  cake_product: {parent: baked_product}
+members:
+  working_animal: [dog, horse, donkey]
+  clock_minute_unit: [minute]
+  stature_comparative: [shorter, taller]
+  paid_occupation: [baker, babysitter, teacher, worker, clerk]
+  cake_product: [cake]

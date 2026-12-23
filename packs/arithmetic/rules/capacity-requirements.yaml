@@ -86,24 +86,28 @@ templates:
          verb: '{rate}', value: units, per_member: rate, position: '{units.span_start}'}
   provision-for-cohorts:
     parameters:
+      extra_generation_profiles: []
+      extra_generation_quantities: []
       distribution:
       - {lit: that}
       - {slot: each, cat: postpositive_distributive_quantifier}
-      - {slot: have, cat: plain_have_state, finite_form: true}
+      - {slot: have, cat: plain_have_state, finite_form: true, generation_forms: [have]}
       - {slot: shared, cat: person, counted: true, bare: true}
       guards: [{number_compatible: [groups, have]}]
       verbs: [have]
       obligations: {need: [subject], inf: [object], make: [subject, dobj],
                     each: [collection], have: [subject, dobj]}
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
+      generation_quantities: {parameter: extra_generation_quantities}
       description: Provision a resource for counted identical cohorts and one separately described cohort.
       match:
         sentence:
         - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
-        - {slot: need, cat: infinitival_requirement_predicate, finite_form: true}
+        - {slot: need, cat: infinitival_requirement_predicate, finite_form: true, generation_forms: [needs]}
         - {slot: inf, cat: infinitival_marker}
-        - {slot: make, cat: provision_preparation_verb, bare_form: true}
-        - {slot: resource, cat: inanimate_provision_product, uncounted: true, bare: true, number: plural}
+        - {slot: make, cat: provision_preparation_verb, bare_form: true, generation_forms: [bake]}
+        - {slot: resource, cat: inanimate_provision_product, uncounted: true, bare: true, number: plural, generation_forms: [cookies, cakes]}
         - {lit: for}
         - {slot: groups, cat: recipient_cohort, counted: true, class_only: true}
         - {parameter: distribution}
@@ -193,7 +197,7 @@ variants:
     capacity_standard: ''
     operands: [units, rate, be, arrange]
     obligations: {each: [collection], be: [subject], arrange: [subject]}
-- {id: arithmetic/recipient-plan-with-grouped-and-single-cohorts, template: provision-for-cohorts}
+- {id: arithmetic/recipient-plan-with-grouped-and-single-cohorts, template: provision-for-cohorts, arguments: {extra_generation_profiles: [{slots: {who: group_participant, resource: baked_product, shared: group_participant, extra: group_participant}}], extra_generation_quantities: [{slot: groups, min: 2, max: 5}, {slot: shared, min: 4, max: 8}, {slot: extra, min: 3, max: 6}]}}
 - id: arithmetic/recipient-plan-with-per-cohort-count
   template: provision-for-cohorts
   arguments:
@@ -214,18 +218,23 @@ variants:
     - {slot: units, cat: reservable_capacity_unit, uncounted: true, number: singular}
 rules:
 - id: arithmetic/cohort-reservation-demand
+  generation_profiles:
+    - {slots: {who: group_participant, people: group_participant}}
+  generation_quantities:
+    - {slot: people, min: 2, max: 8}
   description: A booking plan states the intended group and its full occupancy requirement.
   match:
     sentence:
-    - {slot: who, type: entity, common_noun_cat: intentional_agent, at_start: true}
+    - {slot: who, type: entity, common_noun_cat: intentional_agent, at_start: true, generation_referential: true}
     - {slot: be, cat: copula}
     - {slot: reserve, cat: reservation_verb, present_participle: true}
-    - {slot: units, cat: reservable_capacity_unit, uncounted: true, class_only: true, number: plural}
+    - {slot: units, cat: reservable_capacity_unit, uncounted: true, class_only: true, number: plural, generation_forms: [seats, rooms]}
     - {lit: for}
-    - {slot: cohort, cat: recipient_cohort, uncounted: true, bare: true, number: singular}
+    - {slot: cohort, cat: recipient_cohort, uncounted: true, bare: true, number: singular, generation_referential: true, generation_indefinite: true}
     - {lit: of}
-    - {slot: people, cat: allocation_recipient, counted: true, bare: true}
-    - opt:
+    - {slot: people, cat: person, counted: true, bare: true}
+    - generation_omit: true
+      opt:
       - {slot: inf, cat: infinitival_marker}
       - {slot: stay, cat: temporary_occupancy_verb, bare_form: true}
       - opt: [{slot: at, cat: preposition}]

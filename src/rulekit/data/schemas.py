@@ -602,6 +602,10 @@ class MatchToken(StrictModel):
     generation_indefinite: bool = Field(default=False, description="Generation-only: introduce a referential singular noun with an indefinite article ('a/an').")
     generation_qualifier_cat: str | None = Field(default=None, description="Generation-only: prefer modifiers from this category when realizing a qualified noun.")
     generation_include: bool = Field(default=False, description="Generation-only: include this reader-optional group when generating standalone examples.")
+    generation_omit: bool = Field(default=False, description="Generation-only: omit this reader-optional group unless the author requests it.")
+    generation_literal: str | None = Field(default=None, description="Default choice among reader literals. Structural probes can still select any alternative.")
+    generation_currency_symbol: bool = Field(default=False, description="Realize a counted currency with its symbol, including monetary offsets.")
+    generation_word_count: bool = Field(default=False, description="Spell out the count of a noun using a registered number word.")
     attributive_unit: bool = Field(default=False, description="Allow a counted singular unit in pre-head attributive position regardless of count (e.g., 'a 50-minute extension').")
     article_on_qualifier: bool = Field(default=False, description="Permit an article before a modifier preceding the count (e.g., 'an additional 6 cents').")
     generation_bare_reference: bool = Field(default=False, description="Generation-only: omit an extra determiner on a referential slot when a preceding rule literal already supplies one.")
@@ -639,7 +643,7 @@ class MatchToken(StrictModel):
     span_blocks_values: bool | Literal["operators"] = Field(
         default=False, description="Span-only: exclude all values or unembedded fractions and multipliers."
     )
-    span_blocks_counted: bool = Field(default=False, description="Span-only: forbid capturing merged counted nouns (e.g., '3 apples') inside a logic prose span.")
+    span_blocks_counted: bool = Field(default=False, description="Span-only: exclude merged counted or numerically indexed nouns from a logic prose span.")
     temporal_adjunct: bool = Field(default=False, description="Require a closed event-time phrase, including its own determiners.")
     calendar_role: Literal["origin", "coordinate"] | None = Field(default=None, description="Calendar assertion operand with a complete, typed reference.")
     elapsed_time: bool = Field(default=False, description="Require the captured span to match a pack-declared relative elapsed-time interval.")
@@ -740,10 +744,25 @@ class MatchToken(StrictModel):
         forms = [self.lit is not None, self.slot is not None, self.opt is not None]
         if sum(forms) != 1:
             raise ValueError("a match token is exactly one of lit/slot/opt")
-        if self.generation_qualifier_cat and not self.qualified:
+        if self.generation_qualifier_cat and not (self.qualified or self.type == "qualified"):
             raise ValueError("generation_qualifier_cat requires a qualified slot")
         if self.generation_include and not self.opt:
             raise ValueError("generation_include requires an optional group")
+        if self.generation_omit and (not self.opt or self.generation_include):
+            raise ValueError("generation_omit requires an optional group without generation_include")
+        if self.generation_word_count and (
+            not (self.counted or self.type == "counted") or self.generation_currency_symbol
+        ):
+            raise ValueError("generation_word_count requires a counted noun without a currency symbol")
+        if self.generation_currency_symbol and not (
+            self.counted or self.type == "counted"
+            or self.type == "number" and not self.word_form and not self.standalone
+        ):
+            raise ValueError("generation_currency_symbol requires a counted amount")
+        if self.generation_literal is not None and (
+            not isinstance(self.lit, list) or self.generation_literal not in self.lit
+        ):
+            raise ValueError("generation_literal requires a declared literal alternative")
         if self.context_role and (not self.slot or self.span):
             raise ValueError("context_role requires a scalar slot")
         if self.lookahead and self.lit is None:

@@ -54,9 +54,11 @@ templates:
     parameters:
       attribution: {predicate: factor, subject: dimension}
       effect:
-        - {slot: factor, cat: intrinsic_quantity_scaling_verb, bare_form: true}
+        - {slot: factor, cat: intrinsic_quantity_scaling_verb, bare_form: true, generation_forms: [double, triple]}
         - {slot: dimension, cat: mass_dimension_noun, referential: true}
     rule:
+      generation_profiles:
+        - {slots: {actor: group_participant, content: pourable_ingredient}}
       phase: read
       generation: contextual
       generation_context: &measured_stream
@@ -64,15 +66,15 @@ templates:
           - sentence:
               - {slot: support_actor, type: entity, common_noun_cat: intentional_agent, referential: true}
               - {slot: support_verb, cat: measured_content_transfer_verb, finite_form: true}
-              - {slot: support_content, cat: measured_content_substance, qualified: true, qualifier_cat:
-                  measurement_sufficiency_marker}
+              - {slot: support_content, cat: pourable_ingredient, qualified: true, qualifier_cat:
+                  measurement_sufficiency_marker, generation_number: singular}
               - {slot: support_into, cat: measurement_container_entry_preposition}
               - {slot: support_container, cat: measurement_container, referential: true}
               - {lit: to}
               - {slot: support_target, cat: measurement_target_verb, bare_form: true}
               - {slot: support_dimension, cat: mass_dimension_noun, referential: true}
               - {lit: to}
-              - {slot: support_amount, cat: mass_unit, counted: true}
+              - {slot: support_amount, cat: mass_unit, counted: true, value_min: 2, value_max: 8}
             where:
               - {number_compatible: [support_actor, support_verb]}
         target_identity_links:
@@ -87,10 +89,11 @@ templates:
               - {slot: sequence, cat: narration_sequence_adverb}
           - {slot: verb, cat: measured_content_adjustment_verb, finite_form: true}
           - {slot: content, cat: measured_content_substance, qualified: true, qualifier_cat:
-              measurement_sufficiency_marker}
+              measurement_sufficiency_marker, generation_number: singular}
           - {lit: to}
           - {parameter: effect}
-          - opt:
+          - generation_omit: true
+            opt:
               - {slot: repetition, cat: event_repetition_adverb}
       where:
         - {number_compatible: [actor, verb]}
@@ -159,7 +162,7 @@ variants:
         - {slot: cause, cat: causative_result_verb, bare_form: true}
         - {slot: dimension, cat: mass_dimension_noun, referential: true}
         - {lit: to}
-        - {slot: factor, cat: intrinsic_quantity_scaling_verb, bare_form: true}
+        - {slot: factor, cat: intrinsic_quantity_scaling_verb, bare_form: true, generation_forms: [double, triple]}
 
 rules:
 

@@ -1858,9 +1858,11 @@ rules:
     match:
       sentence:
         - {slot: cls, type: bare_plural, at_start: true, blocks_skipped: definite_article, generation_forms: [teachers, doctors]}
-        - {slot: rest, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], generation_phrase: {parts: [{forms: [in]}, {names: city}]}}
+        - {slot: rest, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], generation_phrase: {parts: [{forms: [in]}, {names: peruvian_city}]}}
         - {lit: ",", consume_skipped: true}
         - {slot: appositive, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], generation_phrase: {parts: [{names: country}]}}
+        - opt: [{lit: ",", consume_skipped: true}]
+          generation_include: true
         - {lit: have, slot: possession, capture_role: verb}
         - {lit: either, slot: operator, capture_role: pronoun}
         - {lit: [a, an], consume_skipped: true}

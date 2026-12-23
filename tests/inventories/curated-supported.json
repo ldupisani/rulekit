@@ -721,6 +721,7 @@
   "arithmetic/paired-removal-shares",
   "arithmetic/paired-treatment-supply",
   "arithmetic/partial-ordinal-section",
+  "arithmetic/partial-terminal-section",
   "arithmetic/participant-from-source-inventory",
   "arithmetic/participant-on-source-inventory",
   "arithmetic/participant-source-inventory",

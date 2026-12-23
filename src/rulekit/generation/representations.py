@@ -907,14 +907,16 @@ def build_compatibility_matrix(
     query: str | None = None,
     scope: MatrixScope = "subtree",
     include_shared_cols: bool = False,
+    pin_row: str | None = None,
+    pin_col: str | None = None,
     limit: int = 24,
 ) -> dict[str, Any]:
     """Project a compiled Registry compatibility or selectional-role table as a matrix.
 
     When ``query`` names an exact category in the project, filters by taxonomy
     ``scope`` (``exact`` / ``family`` / ``subtree``) instead of substring match,
-    and evaluates downward-inherited licensing (``inherited``) across both axes
-    for all 5 tables. Falls back to substring matching for partial queries.
+    and evaluates target membership against the effective role of a verb
+    or the additive declarations of a compatibility table.
     """
     reg = project.registry
     idx = project.source_index
@@ -983,7 +985,7 @@ def build_compatibility_matrix(
                     "source": _source(src_table.get((row_cat, col_cat)) or idx.categories.get(row_cat)),
                 }
 
-    # Resolve effective licensing between any (row_cat, col_cat) using downward inheritance on BOTH axes
+    # Inclusion extends membership, never the set of frames inherited by a verb.
     anc_cache: dict[str, set[str]] = {}
 
     def ancs(cat: str) -> set[str]:
@@ -991,18 +993,25 @@ def build_compatibility_matrix(
             anc_cache[cat] = _category_ancestors_with_unions(cat, reg, explore_index)
         return anc_cache[cat]
 
+    def row_chain(r: str) -> list[str]:
+        chain = reg.cat_ancestors(r)
+        if table == "selectional_roles":
+            # The compiler has already applied every narrowing and number
+            # restriction. An unframed descendant can use its nearest frame.
+            return [ra for ra in chain if ra in direct_pairs][:1]
+        return chain + sorted(ancs(r).difference(chain))
+
     def resolve_cell(r: str, c: str) -> dict[str, Any] | None:
         direct = direct_pairs.get(r, {}).get(c)
         if direct is not None:
             return direct
-        r_ancs = ancs(r)
-        c_ancs = ancs(c)
-        # Prefer closest ancestor pair (r first, then c)
-        for ra in reg.cat_ancestors(r) + [x for x in sorted(r_ancs) if x not in reg.cat_ancestors(r)]:
+        cols = reg.cat_ancestors(c)
+        cols.extend(sorted(ancs(c).difference(cols)))
+        for ra in row_chain(r):
             targets = direct_pairs.get(ra)
             if not targets:
                 continue
-            for ca in reg.cat_ancestors(c) + [x for x in sorted(c_ancs) if x not in reg.cat_ancestors(c)]:
+            for ca in cols:
                 hit = targets.get(ca)
                 if hit is not None:
                     via = (
@@ -1016,6 +1025,51 @@ def build_compatibility_matrix(
                         "inherited_from": via,
                     }
         return None
+
+    def role_boundary(r: str, c: str) -> dict[str, Any]:
+        """Explain an unlicensed role without treating a shared spelling as a shared sense."""
+        target, contract = next(iter(direct_pairs[row_chain(r)[0]].items()))
+        superseded = next((
+            {"category": parent, "target": broad, "source": info["source"]}
+            for parent in reg.cat_ancestors(r)[1:]
+            for broad, info in direct_pairs.get(parent, {}).items()
+            if broad != target and broad in ancs(c) and not info["inherited_from"]
+        ), None)
+        disjoint = c in reg.category_disjoint.get(target, ())
+        overlap = []
+        if not disjoint:
+            for word in explore_index.category_members_all.get(c, ()):
+                lemma = reg.plural_to_singular.get(word, word)
+                if lemma in overlap:
+                    continue
+                if any(
+                    reg.word_in_category(lemma, target, sub_sense=sense)
+                    and reg.word_in_category(lemma, c, sub_sense=sense)
+                    for sense in reg.word_sub_senses.get(lemma) or (None,)
+                ):
+                    overlap.append(lemma)
+                    if len(overlap) == 3:
+                        break
+        note = f"The effective {active_role} requires {target}."
+        if superseded:
+            note += f" This replaces {superseded['category']} × {superseded['target']}."
+        if disjoint:
+            note += f" {c} is explicitly disjoint from {target}."
+        elif overlap:
+            note += f" Shared members include {', '.join(overlap)}. The whole category is not licensed."
+        else:
+            note += " Outside this frame. No disjointness established."
+        return {
+            "status": "disjoint" if disjoint else "overlap" if overlap else "outside",
+            "effective_target": target,
+            "superseded": superseded,
+            "overlap_samples": overlap,
+            "disjoint": disjoint,
+            "explicit_only": contract["explicit_only"],
+            "role_number": contract["role_number"],
+            "source": contract["source"],
+            "note": note,
+        }
 
     all_table_rows = sorted(direct_pairs)
     all_table_cols = sorted({c for targets in direct_pairs.values() for c in targets})
@@ -1044,7 +1098,7 @@ def build_compatibility_matrix(
         # Also include the queried category itself if it inherits compatibility from an ancestor!
         if q not in matched_row_set:
             q_ancs = ancs(q)
-            if any(ra in direct_pairs for ra in q_ancs):
+            if any(ra in direct_pairs for ra in row_chain(q)):
                 matched_rows.insert(0, q)
                 matched_row_set.add(q)
                 row_origins[q] = "query"
@@ -1069,40 +1123,56 @@ def build_compatibility_matrix(
     else:
         filtered_rows = all_table_rows
 
-    selected_rows = list(filtered_rows[:bounded_limit])
-    # Collect columns licensed (directly or via inheritance) by selected_rows
+    # Rank over the full filtered set so display caps cannot erase the other
+    # endpoint. A pin can also bring a comparison from outside the filter.
+    row_options = sorted(set(all_table_rows).union(filtered_rows))
+    col_options = sorted(set(all_table_cols).union(forced_cols))
+    for pin, options, axis in ((pin_row, row_options, "row"), (pin_col, col_options, "column")):
+        if pin is not None and pin not in options:
+            raise UnknownExplorationTarget(f"Unknown {axis} for this matrix: {pin!r}")
+
+    def columns_for(r: str) -> list[str]:
+        if r in direct_pairs:
+            return list(direct_pairs[r])
+        return [c for c in all_table_cols if resolve_cell(r, c) is not None]
+
     col_counts: dict[str, int] = {}
-    for c in forced_cols:
-        col_counts[c] = col_counts.get(c, 0) + 100
-    for r in selected_rows:
-        for c in direct_pairs.get(r, ()):
+    for r in filtered_rows:
+        for c in columns_for(r):
             col_counts[c] = col_counts.get(c, 0) + 1
-        if r not in direct_pairs:
-            for c in all_table_cols:
-                if resolve_cell(r, c) is not None:
-                    col_counts[c] = col_counts.get(c, 0) + 1
-    if match_mode == "taxonomy":
-        for c in sorted(taxonomy_rels):
-            if c in set(all_table_cols):
-                col_counts[c] = col_counts.get(c, 0) + 10
+    for c in set(taxonomy_rels).intersection(col_options):
+        col_counts[c] = col_counts.get(c, 0) + 10
 
-    selected_cols = [
-        c for c, _ in sorted(col_counts.items(), key=lambda kv: (-kv[1], kv[0]))[: min(16, bounded_limit)]
-    ]
-
-    # Optional 1-step sibling comparison: include other rows that license any selected column
-    if include_shared_cols and selected_cols:
-        sel_col_set = set(selected_cols)
-        sel_row_set = set(selected_rows)
+    if include_shared_cols:
+        # One step only. A sibling's other targets must not pull in more rows.
+        shared = set(col_counts)
+        if pin_col:
+            shared.add(pin_col)
+        matched = set(filtered_rows)
         for r in all_table_rows:
-            if r in sel_row_set or len(selected_rows) >= bounded_limit:
-                continue
-            if any(c in sel_col_set for c in direct_pairs[r]):
-                selected_rows.append(r)
-                sel_row_set.add(r)
+            if r not in matched and shared.intersection(direct_pairs[r]):
+                filtered_rows.append(r)
                 row_origins[r] = "shared_col"
+                for c in direct_pairs[r]:
+                    col_counts[c] = col_counts.get(c, 0) + 1
 
-    total_rows = max(len(filtered_rows), len(selected_rows))
+    outside_rows = sorted(set(row_options).difference(filtered_rows))
+    outside_cols = sorted(set(col_options).difference(col_counts))
+    if pin_row:
+        if pin_row in filtered_rows:
+            filtered_rows.remove(pin_row)
+        filtered_rows.insert(0, pin_row)
+        for c in columns_for(pin_row):
+            col_counts.setdefault(c, 0)
+    if pin_col:
+        col_counts.setdefault(pin_col, 0)
+    selected_rows = filtered_rows[:bounded_limit]
+    # Prefer a pinned target, the query, then targets of the visible rows.
+    visible_cols = {c for r in selected_rows for c in columns_for(r)}
+    selected_cols = sorted(
+        col_counts,
+        key=lambda c: (c != pin_col, c != q, c not in visible_cols, -col_counts[c], c),
+    )[:min(16, bounded_limit)]
 
     rows_payload: list[dict[str, Any]] = []
     for r in selected_rows:
@@ -1131,6 +1201,14 @@ def build_compatibility_matrix(
                     "source": hit.get("source"),
                     "row_samples": row_members,
                     "col_samples": col_members,
+                })
+            elif table == "selectional_roles":
+                cells.append({
+                    "col": c,
+                    "row_samples": row_members,
+                    "col_samples": col_members,
+                    "inherited_from": None,
+                    **role_boundary(r, c),
                 })
             else:
                 cells.append({
@@ -1166,7 +1244,14 @@ def build_compatibility_matrix(
         "scope": scope,
         "match_mode": match_mode,
         "include_shared_cols": include_shared_cols,
-        "total_rows": total_rows,
+        "pin_row": pin_row,
+        "pin_col": pin_col,
+        "row_options": row_options,
+        "col_options": col_options,
+        "outside_rows": outside_rows,
+        "outside_cols": outside_cols,
+        "total_rows": len(filtered_rows),
+        "total_cols": len(col_counts),
         "cols": [
             {
                 "category": c,

@@ -164,7 +164,7 @@ EXPECTED_OCCURRENCES = {
     "arithmetic/named-group-collection-shopping-intention": ((1, 0), "both"),
     "arithmetic/named-group-new-collection-shopping-intention": ((1, 0), "both"),
     "arithmetic/conditional-all-units-discount-policy": ((6,), "totality"),
-    "arithmetic/conditional-percent-all-units-discount-policy": ((5,), "totality"),
+    "arithmetic/conditional-percent-all-units-discount-policy": ((6,), "totality"),
     "arithmetic/postpositive-unit-price": ((3,), "each"),
     "arithmetic/itemized-participial-price-serving-unit": ((7,), "each"),
     "arithmetic/itemized-participial-price-item-unit": ((5,), "each"),

@@ -2,19 +2,27 @@ format: rulekit/rules@1
 templates:
   named-group-rejections:
     parameters:
+      generation_where: []
+      generation_where_examples: []
+      extra_generation_profiles: []
+      extra_generation_quantities: []
       continuation: []
       extra_where: []
       extra_quantities: []
       extra_senses: []
       extra_evidence: []
     rule:
+      generation_where: {parameter: generation_where}
+      generation_where_examples: {parameter: generation_where_examples}
+      generation_profiles: {parameter: extra_generation_profiles}
+      generation_quantities: {parameter: extra_generation_quantities}
       phase: read
       independent_clause: true
       match:
         sentence:
         - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
         - {slot: denied, cat: entry_denial_action, finite_form: true}
-        - {slot: fraction1, type: fraction, fraction_positive: true, fraction_within_whole: true}
+        - {slot: fraction1, type: fraction, fraction_positive: true, fraction_within_whole: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true, generation_forms: [one-third, half, two-thirds]}
         - opt:
           - {slot: of1, cat: partitive}
         - {slot: group1, cat: cohort_member, counted: true, value_min: 1, bare: true}
@@ -46,9 +54,16 @@ variants:
 - id: arithmetic/group-entry-rejections-pair
   template: named-group-rejections
   arguments:
+    generation_where: [{distinct: [source1, source2]}]
+    generation_where_examples: ["The club denied half of 12 teachers from Mira and one-third of 9 students from Mira."]
+    extra_generation_profiles:
+      - {slots: {group1: group_participant, group2: group_participant}}
+    extra_generation_quantities:
+      - {slot: group1, values: [12, 24, 36]}
+      - {slot: group2, values: [12, 24, 36]}
     continuation:
     - {lit: and, consume_skipped: true}
-    - {slot: fraction2, type: fraction, fraction_positive: true, fraction_within_whole: true}
+    - {slot: fraction2, type: fraction, fraction_positive: true, fraction_within_whole: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true, generation_forms: [one-third, half, two-thirds]}
     - opt:
       - {slot: of2, cat: partitive}
     - {slot: group2, cat: cohort_member, counted: true, value_min: 1, bare: true}

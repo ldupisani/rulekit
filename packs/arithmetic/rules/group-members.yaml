@@ -2,6 +2,8 @@ format: rulekit/rules@1
 templates:
   group-members:
     parameters:
+      extra_generation_profiles: []
+      extra_generation_quantities: []
       leader:
         slot: {slot: first, cat: cohort_member, counted: true, bare: true, at_start: true}
         count: first
@@ -10,8 +12,9 @@ templates:
       travel:
         phrase:
         - opt:
-          - opt: [{lit: ',', consume_skipped: true}]
-          - {slot: motion, cat: spatial_motion_verb, finite_form: true}
+          - generation_omit: true
+            opt: [{lit: ',', consume_skipped: true}]
+          - {slot: motion, cat: spatial_motion_verb, finite_form: true, generation_forms: [walked, went]}
           - {lit: to, consume_skipped: true}
           - {slot: site, cat: enclosed_activity_location, uncounted: true, referential: true}
         uses: [motion, site]
@@ -19,6 +22,8 @@ templates:
         obligations: {motion: [subject]}
         decision: ''
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
+      generation_quantities: {parameter: extra_generation_quantities}
       independent_clause: true
       match:
         sentence:
@@ -61,9 +66,9 @@ variants:
   arguments:
     travel: &planned_journey
       phrase:
-      - {slot: decision, cat: decision_action, finite_form: true}
+      - {slot: decision, cat: decision_action, finite_form: true, generation_forms: [decided]}
       - {lit: to, consume_skipped: true}
-      - {slot: motion, cat: spatial_motion_verb, bare_form: true}
+      - {slot: motion, cat: spatial_motion_verb, bare_form: true, generation_forms: [walk, go, bike]}
       - {lit: to, consume_skipped: true}
       - {slot: site, cat: enclosed_activity_location, uncounted: true, referential: true}
       uses: [decision, motion, site]
@@ -89,6 +94,10 @@ variants:
 - id: arithmetic/individual-companions
   template: group-members
   arguments:
+    extra_generation_profiles:
+      - {slots: {first: group_participant, members: group_participant}}
+    extra_generation_quantities:
+      - {slot: members, min: 2, max: 5}
     leader: &single_person
       slot: {slot: first, cat: cohort_member, uncounted: true, number: singular, bare: true, referential: true, at_start: true}
       count: 1
@@ -114,7 +123,7 @@ variants:
   arguments: {leader: *fixed_size_collective, measurements: *associated_measurements}
 - id: arithmetic/collective-companions-planned
   template: group-members
-  arguments: {leader: *fixed_size_collective, travel: *planned_journey}
+  arguments: {leader: *fixed_size_collective, travel: *planned_journey, extra_generation_profiles: [{slots: {members: group_participant}}], extra_generation_quantities: [{slot: members, min: 2, max: 6}]}
 - id: arithmetic/collective-companions-measurements-planned
   template: group-members
   arguments: {leader: *fixed_size_collective, measurements: *associated_measurements, travel: *planned_journey_after_measurements}

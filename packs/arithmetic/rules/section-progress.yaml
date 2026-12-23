@@ -36,6 +36,7 @@ templates:
       disambiguates: [studying, owner, test, action, sections, work, {parameter: clock_senses}]
   partial-indexed-section:
     parameters:
+      section_samples: []
       indexed_section:
       - {slot: ordinal, type: ordinal}
       - {slot: section, cat: counted_work_section, uncounted: true, bare: true}
@@ -52,6 +53,7 @@ templates:
       clock_value: 0
       clock_evidence: ''
     rule:
+      generation_profiles: {parameter: section_samples}
       independent_clause: true
       match:
         sentence:
@@ -154,17 +156,19 @@ templates:
         container: '{work}', marker: '{more}', verb: '{continue_action}'}
       disambiguates: [action, remainder, section, proceed, continue_action, more, sections, work, {parameter: clock_senses}]
   uniform-section-extent:
-    parameters: {predicate: plain_have_state, unit: section_extent_unit}
+    parameters: {predicate: plain_have_state, unit: section_extent_unit, extra_generation_profiles: [], extra_generation_quantities: []}
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
+      generation_quantities: {parameter: extra_generation_quantities}
       independent_clause: true
       question_assumption: true
       match:
         sentence:
         - {slot: each, cat: distributive_quantifier, at_start: true}
-        - {slot: section, cat: counted_work_section, uncounted: true, bare: true, number: singular}
+        - {slot: section, cat: counted_work_section, uncounted: true, bare: true, number: singular, generation_forms: [chapter]}
         - opt:
           - {lit: in, consume_skipped: true}
-          - {slot: work, cat: sectioned_work, uncounted: true, bare: true, referential: true}
+          - {slot: work, cat: sectioned_work, uncounted: true, bare: true, referential: true, generation_forms: [book, novel]}
         - {slot: predicate, cat: {parameter: predicate}, finite_form: true}
         - {slot: extent, cat: {parameter: unit}, counted: true, bare: true, value_positive: true}
         - {lit: ., consume_skipped: true}
@@ -177,7 +181,7 @@ templates:
         container: '{section}', acquisition: '{work.optional}'}
       disambiguates: [each, section, work, predicate, extent]
 variants:
-- {id: arithmetic/uniform-section-extent, template: uniform-section-extent}
+- {id: arithmetic/uniform-section-extent, template: uniform-section-extent, arguments: {extra_generation_profiles: [{slots: {extent: content_progress_measure}}], extra_generation_quantities: [{slot: extent, min: 5, max: 20}]}}
 - id: arithmetic/uniform-section-duration
   template: uniform-section-extent
   arguments: {predicate: event_duration_verb, unit: playback_duration_unit}
@@ -200,6 +204,18 @@ variants:
   arguments:
     indexed_section:
     - {slot: section, cat: counted_work_section, uncounted: true, number: singular, referential: true, qualified: true, qualifier_cat: holder_ordinal}
+    section_number: '{section.qualifier}'
+    ordinal_slots: []
+- id: arithmetic/partial-terminal-section
+  template: partial-indexed-section
+  arguments:
+    section_samples:
+    - {slots: {extent: content_progress_measure}, quantities: [{slot: extent, min: 1, max: 10}]}
+    - {slots: {extent: clock_minute_unit}, quantities: [{slot: extent, min: 1, max: 10}]}
+    indexed_section:
+    - {slot: section, cat: counted_work_section, uncounted: true, number: singular,
+       referential: true, qualified: true, qualifier_cat: terminal_section_position,
+       blocks_skipped: indefinite_article}
     section_number: '{section.qualifier}'
     ordinal_slots: []
 - id: arithmetic/partial-indexed-section
@@ -276,6 +292,10 @@ variants:
     clock_evidence: clock
 rules:
 - id: arithmetic/additional-completed-sections
+  generation_profiles:
+    - {slots: {who: group_participant, work: content_progress_product}}
+  generation_quantities:
+    - {slot: n, min: 2, max: 9}
   independent_clause: true
   match:
     sentence:
@@ -283,11 +303,13 @@ rules:
     - {slot: continue_action, cat: content_consumption_action, finite_form: true}
     - {slot: n, type: number}
     - {slot: more, cat: count_intensifier}
-    - {slot: sections, cat: counted_work_section, uncounted: true, bare: true}
+    - {slot: sections, cat: counted_work_section, uncounted: true, bare: true, generation_number: plural}
     - {lit: of, consume_skipped: true}
-    - {slot: work, cat: sectioned_work, uncounted: true, bare: true}
+    - {slot: work, cat: sectioned_work, uncounted: true, bare: true, generation_referential: true}
     - {lit: ., consume_skipped: true}
   where:
+  - {number_compatible: [who, continue_action]}
+  - {number_compatible: [n, sections]}
   - {verb_roles_compatible: {verb: continue_action, frame_categories: [content_consumption_action], require_declared_frame: true, roles: {work: [work], section: [sections]}}}
   satisfies: {continue_action: [subject], n: [quantifies]}
   consumes: [who, continue_action, n, more, sections, work]

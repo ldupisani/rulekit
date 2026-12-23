@@ -1,0 +1,17 @@
+format: rulekit/categories@1
+categories:
+  package_mass_unit: {parent: mass_unit}
+  dry_staple: {parent: noun}
+  dry_goods_package: {parent: noun}
+  culinary_citrus: {parent: noun}
+  liquid_volume_liter: {parent: volume_unit}
+  whole_citrus_drink: {parent: prepared_beverage}
+  outer_package: {parent: noun}
+members:
+  package_mass_unit: [pound#mass, kilogram]
+  dry_staple: [rice, flour, sugar]
+  dry_goods_package: [bag, sack, box]
+  culinary_citrus: [lemon]
+  liquid_volume_liter: [liter]
+  whole_citrus_drink: [lemonade]
+  outer_package: [case, box, carton]

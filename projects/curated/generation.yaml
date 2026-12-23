@@ -18,6 +18,7 @@ structural_values:
 
 name_groups:
   city: [Lima, Oslo, Rome]
+  peruvian_city: [Lima]
   person: *people
   place: [Rome, Lima, Oslo]
   organization: [Acme, Novara, Elara]

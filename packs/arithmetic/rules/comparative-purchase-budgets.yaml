@@ -1,6 +1,10 @@
 format: rulekit/rules@1
 rules:
 - id: arithmetic/relative-priced-item
+  generation_profiles:
+    - {slots: {item: paper_supply}}
+  generation_quantities:
+    - {slot: amount, min: 2, max: 8}
   phase: read
   match:
     sentence:
@@ -8,6 +12,7 @@ rules:
       type: name
       at_start: true
     - slot: buy
+      generation_forms: [bought, purchased]
       cat: purchase
       finite_form: true
     - slot: item
@@ -20,6 +25,7 @@ rules:
       - which
       - that
     - slot: cost
+      generation_forms: [cost]
       cat: price_verb
       finite_form: true
     - slot: amount
@@ -210,6 +216,8 @@ rules:
     attend:
     - subject
 - id: arithmetic/group-shopping-intention
+  generation_profiles:
+    - {slots: {other: paper_supply}}
   phase: read
   match:
     sentence:
@@ -222,7 +230,10 @@ rules:
       cat: finite_infinitival_goal_predicate
     - lit: to
     - slot: buy
+      bare_form: true
       cat: purchase
+    - opt: [{lit: a, consume_skipped: true}]
+      generation_include: true
     - opt:
       - lit: new
     - slot: lot
@@ -230,17 +241,21 @@ rules:
       uncounted: true
     - lit: of
     - slot: item
+      generation_number: plural
       cat: pairable_partitive_substance
       uncounted: true
       bare: true
     - lit: and
     - slot: other
+      generation_referential: true
+      generation_indefinite: true
       cat: purchase_item
       uncounted: true
       bare: true
     - lit: .
       consume_skipped: true
   where:
+  - {number_compatible: [people, want]}
   - distinct: [item, other]
   emits:
   - fact: batch_evidence

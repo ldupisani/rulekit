@@ -950,6 +950,17 @@ def _lemma_of(unit: Unit) -> str:
     return unit.features.get("lemma", unit.features.get("fold", unit.surface.lower()))
 
 
+def verb_frames(verb: Unit, reg: Registry, frame_categories=()):
+    """Select the same lexical frames for reading, sense resolution and projection."""
+    # The surface can carry a role that the bare lemma does not. Only a
+    # condensed auxiliary and participle need a separate lemma lookup.
+    surface = verb.surface.casefold()
+    frames = reg.selectional_frames(surface, frame_categories)
+    if not frames and len(verb.words) > 1 and surface not in reg.lexicon:
+        frames = reg.selectional_frames(_lemma_of(verb), frame_categories)
+    return frames
+
+
 def _role_is_proper_name(unit: Unit, reg: Registry) -> bool:
     """Whether a semantic role denotes a proper name, directly or by reference."""
 
@@ -1346,11 +1357,14 @@ def _try_match_at(
                 elif token.span_blocks_values and any(u.features.get("value_kind") for u in captured):
                     continue
                 if token.span_blocks_counted and any(
-                    u.sense() == "noun" and "value" in u.features
+                    u.sense() == "noun" and (
+                        "value" in u.features or str(u.features.get("label", "")).isdecimal()
+                    )
                     for u in captured
                 ):
-                    # a merged counted noun may not ride inside this span
-                    # (schemas.MatchToken.span_blocks_counted)
+                    # An indexed head also carries a numeric operand. A
+                    # prose span would render its trailing index as the head
+                    # lemma and collapse two independently identified groups.
                     continue
                 blocked_cats = (
                     [token.span_blocks] if isinstance(token.span_blocks, str)
@@ -1755,15 +1769,7 @@ def _check_where(
                 continue
             if verb is None or isinstance(verb, tuple):
                 return False
-            # The registry already resolves both the surface form and its
-            # lemma. Passing only the lemma loses category membership for
-            # inflected forms when the bare lemma is intentionally absent
-            # (for example ``drops``/``dropped`` in ``drop_quantity_verb``).
-            surface = verb.surface.casefold()
-            frames = reg.selectional_frames(surface, compatibility.frame_categories)
-            if not frames and len(verb.words) > 1 and surface not in reg.lexicon:
-                # A condensed auxiliary and participle preserve the lexical verb's lemma.
-                frames = reg.selectional_frames(_lemma_of(verb), compatibility.frame_categories)
+            frames = verb_frames(verb, reg, compatibility.frame_categories)
             # Like the historical conditional predicate, verbs with no
             # declared lexical frame remain open. Once a verb category owns a
             # contract, one complete most-specific frame must accept every
@@ -2427,10 +2433,7 @@ def _consistent_sub_senses(
             compat = pred.verb_roles_compatible
             verb = slots.get(compat.verb)
             if isinstance(verb, Unit):
-                surface = verb.surface.casefold()
-                frames = reg.selectional_frames(surface, compat.frame_categories)
-                if not frames and len(verb.words) > 1 and surface not in reg.lexicon:
-                    frames = reg.selectional_frames(_lemma_of(verb), compat.frame_categories)
+                frames = verb_frames(verb, reg, compat.frame_categories)
                 if frames:
                     union_kept: dict[int, set[str]] = {}
                     touched_uids: set[int] = set()

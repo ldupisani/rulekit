@@ -107,15 +107,21 @@ rules:
   - {fact: batch_evidence, kind: ordinal-material-context, entity: '{who}', measure: '{material}',
      container: '{form}', value: 0, position: '{form.span_start}'}
 - id: arithmetic/ordinal-material-use
+  where:
+    - {number_compatible: [who, act]}
+  generation_profiles:
+    - {slots: {who: group_participant, material: linear_material}}
+  generation_quantities:
+    - {slot: amount, min: 2, max: 8}
   match:
     sentence:
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
-    - {slot: act, cat: measured_resource_removal_verb, finite_form: true}
+    - {slot: act, cat: measured_resource_removal_verb, finite_form: true, generation_forms: [uses, used]}
     - {slot: amount, cat: length_measure, counted: true, bare: true}
     - {lit: of}
     - {slot: material, cat: material_resource, uncounted: true, bare: true}
     - {lit: for}
-    - {slot: item, cat: indexed_material_form, uncounted: true, qualified: true, qualifier_cat: holder_ordinal, referential: true}
+    - {slot: item, cat: indexed_material_form, uncounted: true, qualified: true, qualifier_cat: holder_ordinal, referential: true, generation_number: singular}
     - {lit: '.', consume_skipped: true}
   consumes: [act, amount]
   satisfies: {act: [subject, dobj]}
@@ -123,15 +129,21 @@ rules:
   - {fact: batch_evidence, kind: ordinal-material-anchor, entity: '{item}', acquisition: '{who}',
      measure: '{material}', container: '{amount}', value: amount, verb: '{act}', position: '{amount.span_start}'}
 - id: arithmetic/recurring-event-group-context
+  generation_profiles:
+    - {slots: {group: feline_source, site: seating_furniture, focus: group_participant}}
+  generation_quantities:
+    - {slot: group, min: 2, max: 4}
   match:
     sentence:
     - {slot: group, cat: contribution_recipient, counted: true, bare: true, at_start: true}
-    - opt:
+    - generation_include: true
+      opt:
       - {slot: posture, cat: posture_activity, finite_form: true}
       - {lit: on}
       - {slot: site, type: noun, uncounted: true, referential: true}
       - {lit: ',', consume_skipped: true}
-    - opt: [{slot: be, cat: plural_copula}]
+    - generation_omit: true
+      opt: [{slot: be, cat: plural_copula}]
     - {slot: verb, cat: recurring_event_verb, present_participle: true}
     - opt:
       - {lit: at}
@@ -143,10 +155,12 @@ rules:
   - {fact: batch_evidence, kind: ordinal-event-context, entity: '{group}', value: group,
      measure: '{group}', verb: '{verb}', position: '{group.span_start}'}
 - id: arithmetic/ordinal-event-rate
+  generation_profiles:
+    - {slots: {item: feline_source, time: clock_hour_unit}}
   match:
     sentence:
     - {slot: item, cat: contribution_recipient, uncounted: true, qualified: true, qualifier_cat: holder_ordinal, number: singular, referential: true, at_start: true}
-    - {slot: verb, cat: recurring_event_verb, finite_form: true}
+    - {slot: verb, cat: recurring_event_verb, finite_form: true, generation_forms: [meows, meowed]}
     - {slot: amount, type: multiplier, multiplier_cat: frequency_multiplier}
     - {lit: per}
     - {slot: time, cat: duration_measure, uncounted: true, number: singular, bare: true}

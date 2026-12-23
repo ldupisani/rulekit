@@ -331,8 +331,10 @@ def test_explore_and_graph_separate_lexical_sub_senses(curated_project):
     }
     assert "cat:currency" in edges_by_target
     assert "#currency" in edges_by_target["cat:currency"]["label"]
-    assert "cat:mass_unit" in edges_by_target
-    assert "#mass" in edges_by_target["cat:mass_unit"]["label"]
+    # The focused graph shows the narrowest membership on each branch.
+    # The inherited mass unit and its sense are checked above.
+    assert "#mass" in edges_by_target["cat:package_mass_unit"]["label"]
+    assert by_cat["package_mass_unit"]["sub_senses"] == ["mass"]
 
     currency_graph = explorer.graph("category", "currency", depth=1)
     pound_edge = next(

@@ -412,7 +412,7 @@ def _purchase_total(
         and reg.word_in_category(q.verb, "purchase")
         and q.measure != exclude_item
     ]
-    if not buys:
+    if not buys or any(q.provenance.outside_event_frames for q in buys):
         return None
     if any(
         p.subject == entity and reg.word_in_category(p.verb, "divide")
@@ -582,7 +582,7 @@ def _revenue_total(
         q for q in store.by_kind(Quantity)
         if q.entity == entity and reg.word_in_category(q.verb, "sell")
     ]
-    if not sales:
+    if not sales or any(q.provenance.outside_event_frames for q in sales):
         return None
     if any(r.entity == entity for r in store.by_kind(Rate)):
         return None
@@ -731,6 +731,9 @@ def _entity_total(
         and str(q.measure) != measure
     )
     if not state and not events:
+        return None
+    if any(q.provenance.outside_event_frames for q in events):
+        # Dropping an unsupported event would silently return a stale anchor.
         return None
     if invert_events and not events and any(
         q.measure == measure and q.entity != entity and not q.is_state
@@ -1053,6 +1056,8 @@ def _superordinate_total(
             q for q in store.by_kind(Quantity)
             if q.entity == entity and q.verb == verb
         ]
+    if any(q.provenance.outside_event_frames for q in quantities):
+        return None
     held_measures = {q.measure for q in quantities}
     if not held_measures or not held_measures <= members:
         return None

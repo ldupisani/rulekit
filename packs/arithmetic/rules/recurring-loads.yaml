@@ -1,6 +1,12 @@
 format: rulekit/rules@1
 rules:
 - id: arithmetic/group-stay-duration
+  generation_profiles:
+    - {slots: {members: group_participant, duration: calendar_day_unit}}
+  generation_quantities:
+    - {slot: groups, min: 2, max: 3}
+    - {slot: members, min: 2, max: 5}
+    - {slot: duration, min: 2, max: 8}
   independent_clause: true
   match:
     sentence:
@@ -8,7 +14,7 @@ rules:
     - {lit: of, consume_skipped: true}
     - {slot: members, cat: person, counted: true, bare: true}
     - {slot: act, cat: divide, finite_form: true}
-    - {slot: site, cat: stay_accommodation, uncounted: true}
+    - {slot: site, cat: stay_accommodation, uncounted: true, generation_referential: true, generation_indefinite: true}
     - {lit: for, consume_skipped: true}
     - {slot: duration, cat: duration_measure, counted: true, bare: true}
     - {lit: ., consume_skipped: true}
@@ -21,6 +27,13 @@ rules:
     container: '{groups}'}
   disambiguates: [groups, members, act, site, duration]
 - id: arithmetic/counted-groups-of-members
+  where:
+    - {number_compatible: [be, groups]}
+  generation_profiles:
+    - {slots: {members: group_participant}}
+  generation_quantities:
+    - {slot: groups, min: 2, max: 6}
+    - {slot: members, min: 3, max: 12}
   independent_clause: true
   match:
     sentence:
@@ -55,6 +68,12 @@ rules:
     container: '{groups}'}
   disambiguates: [groups, act, site, duration]
 - id: arithmetic/recurring-individual-supply
+  where:
+    - {number_compatible: [person, act]}
+  generation_profiles:
+    - {slots: {period: calendar_week_unit}}
+  generation_quantities:
+    - {slot: amount, values: [1]}
   independent_clause: true
   match:
     sentence:
@@ -64,10 +83,10 @@ rules:
     - {lit: a, consume_skipped: true}
     - {slot: period, cat: duration_measure, uncounted: true, bare: true}
     - {lit: before, consume_skipped: true}
-    - {slot: get, cat: acquire, present_participle: true}
+    - {slot: get, cat: acquire, present_participle: true, generation_forms: [purchasing, buying, getting]}
     - {lit: a, consume_skipped: true}
     - {slot: fresh, cat: new_purchase_condition}
-    - {slot: one, type: number, value_min: 1, value_max: 1}
+    - {slot: one, type: number, value_min: 1, value_max: 1, word_form: true}
     - {lit: ., consume_skipped: true}
   satisfies: {person: [refers], act: [subject], get: [subject], one: [quantifies]}
   consumes: [person, act, amount, period, get, fresh, one]
@@ -130,12 +149,16 @@ rules:
     container: '{groups}'}
   disambiguates: [groups, act, site, duration]
 - id: arithmetic/uniform-group-member-count
+  generation_profiles:
+    - {slots: {group: plan_group, members: group_participant}}
+  generation_quantities:
+    - {slot: members, min: 3, max: 10}
   independent_clause: true
   match:
     sentence:
     - {slot: each, cat: distributive_quantifier, at_start: true}
     - {slot: group, cat: supply_group, uncounted: true, bare: true, number: singular}
-    - {slot: act, cat: possession_state, finite_form: true}
+    - {slot: act, cat: possession_state, finite_form: true, generation_forms: [has, had]}
     - {slot: members, cat: person, counted: true, bare: true}
     - {lit: ., consume_skipped: true}
   where:

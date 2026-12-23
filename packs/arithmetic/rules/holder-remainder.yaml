@@ -143,23 +143,29 @@ rules:
   - number_compatible: [population, cop]
   - number_compatible: [holders, verb]
 - id: arithmetic/holder-prefix-combined-1-located
+  generation_profiles:
+    - {slots: {holders: group_participant, contents: writing_implement, local: stock_package, population: group_participant}}
+  generation_quantities:
+    - {slot: holders, min: 2, max: 4}
+    - {slot: contents, min: 2, max: 8}
+    - {slot: population, min: 6, max: 10}
   phase: read
   description: An exhaustive holder population and an equal-content initial group.
   match:
     sentence:
     - {lit: there, at_start: true}
-    - {slot: cop, cat: plural_copula}
+    - {slot: cop, cat: plural_copula, generation_forms: [were]}
     - {slot: population, cat: ordinal_quantity_holder, counted: true, bare: true}
-    - {slot: place_prep, cat: spatial_location_preposition}
-    - {slot: place, cat: spatial_reference_noun, bare: true, referential: true, bare_reference_category: bare_pp_object}
+    - {slot: place_prep, cat: spatial_location_preposition, generation_forms: [in]}
+    - {slot: place, cat: spatial_reference_noun, bare: true, referential: true, bare_reference_category: bare_pp_object, generation_forms: [bus, train, airplane]}
     - {lit: and}
     - {lit: the, consume_skipped: true}
     - {slot: holders, cat: ordinal_quantity_holder, counted: true, qualified: true, qualifier_cat: holder_prefix_order, all_qualifiers: true}
     - {slot: each, cat: postpositive_distributive_quantifier}
-    - {slot: verb, cat: possession_state, finite_form: true}
+    - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [had]}
     - {slot: contents, cat: ownable_quantity_object, counted: true, bare: true}
     - opt:
-      - {slot: local_prep, cat: spatial_location_preposition}
+      - {slot: local_prep, cat: spatial_location_preposition, generation_forms: [in]}
       - {slot: local, cat: spatial_reference_noun, bare: true, referential: true, bare_reference_category: bare_pp_object}
     - {lit: ., consume_skipped: true}
   satisfies:
@@ -181,6 +187,11 @@ rules:
   - number_compatible: [population, cop]
   - number_compatible: [holders, verb]
 - id: arithmetic/holder-prefix-1
+  generation_profiles:
+    - {slots: {holders: group_participant, contents: writing_implement, local: stock_package}}
+  generation_quantities:
+    - {slot: holders, min: 2, max: 4}
+    - {slot: contents, min: 2, max: 8}
   phase: read
   description: A counted initial group of holders with equal contents.
   match:
@@ -188,10 +199,10 @@ rules:
     - {lit: the, at_start: true, consume_skipped: true}
     - {slot: holders, cat: ordinal_quantity_holder, counted: true, qualified: true, qualifier_cat: holder_prefix_order, all_qualifiers: true}
     - {slot: each, cat: postpositive_distributive_quantifier}
-    - {slot: verb, cat: possession_state, finite_form: true}
+    - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [had]}
     - {slot: contents, cat: ownable_quantity_object, counted: true, bare: true}
     - opt:
-      - {slot: local_prep, cat: spatial_location_preposition}
+      - {slot: local_prep, cat: spatial_location_preposition, generation_forms: [in]}
       - {slot: local, cat: spatial_reference_noun, bare: true, referential: true, bare_reference_category: bare_pp_object}
     - {lit: ., consume_skipped: true}
   bindings:

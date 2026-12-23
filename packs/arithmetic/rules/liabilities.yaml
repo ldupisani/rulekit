@@ -23,10 +23,10 @@ templates:
           - {lit: be}
           - {slot: verb, cat: passive_payment_form}
           - {lit: in}
-          - {slot: entirety, cat: complete_account_attribute}
+          - {slot: entirety, cat: complete_account_attribute, generation_forms: [full]}
           - {lit: before}
           - {slot: poss, cat: {parameter: poss_cat}}
-          - {slot: deadline, cat: settlement_event, qualified: true}
+          - {slot: deadline, cat: settlement_event, qualified: true, generation_number: singular, generation_qualifier_cat: holder_ordinal}
       emits:
         - fact: account_entry
           kind: settlement
@@ -36,6 +36,7 @@ templates:
           attachment: {parameter: attachment}
   account-repayment:
     parameters:
+      extra_generation_quantities: []
       prefix:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true}
         - {slot: verb, cat: repayment_verb, finite_form: true}
@@ -47,6 +48,7 @@ templates:
       guards:
         - number_compatible: [who, verb]
     rule:
+      generation_quantities: {parameter: extra_generation_quantities}
       phase: read
       generation: {parameter: generation}
       generation_context: {parameter: context}
@@ -124,21 +126,23 @@ variants:
   - id: arithmetic/account-referenced-payment
     template: account-repayment
     arguments:
+      extra_generation_quantities:
+        - {slot: amount, min: 1, max: 8}
       generation: contextual
       context:
         before:
           - sentence:
               - {slot: ctx_who, type: name, at_start: true}
-              - {slot: ctx_owe, cat: liability_state, finite_form: true}
-              - {slot: ctx_amount, cat: currency_unit, counted: true, value_min: 1}
+              - {slot: ctx_owe, cat: liability_state, finite_form: true, generation_forms: [owed]}
+              - {slot: ctx_amount, cat: currency_unit, counted: true, value_min: 10, value_max: 40}
               - {lit: '.', consume_skipped: true}
             where:
               - number_compatible: [ctx_who, ctx_owe]
-        target_identity_links: {ctx_who: who}
+        target_identity_links: {ctx_who: who, ctx_amount: amount}
         required_fact_counts: {account_entry: 2}
       prefix:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true}
-        - {slot: verb, cat: payment_verb, finite_form: true}
+        - {slot: verb, cat: payment_verb, finite_form: true, generation_forms: [paid]}
       link:
         - {lit: of}
         - {lit: it}

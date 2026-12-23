@@ -90,6 +90,10 @@ rules:
   - split
   - periods
 - id: arithmetic/indexed-additive-performance-comparison
+  generation_profiles:
+    - {slots: {who: group_participant, standard: group_participant}}
+  generation_quantities:
+    - {slot: amount, min: 2, max: 8}
   phase: read
   match:
     sentence:
@@ -99,6 +103,7 @@ rules:
       referential: true
       at_start: true
     - slot: act
+      generation_forms: [completed]
       cat: repetition_performance_verb
       finite_form: true
     - slot: amount
@@ -106,6 +111,8 @@ rules:
     - slot: direction
       cat: count_quantity_delta
     - slot: item
+      generation_forms: [laps, pushups, situps]
+      generation_number: plural
       cat: repetition_count_unit
       uncounted: true
       bare: true
@@ -115,8 +122,10 @@ rules:
       type: entity
       common_noun_cat: intentional_agent
       referential: true
-    - {slot: scope, cat: temporal_interval_preposition}
+    - {slot: scope, cat: temporal_interval_preposition, generation_forms: [during, in]}
     - slot: period
+      generation_referential: true
+      generation_number: singular
       cat: repeating_event
       uncounted: true
       qualified: true
@@ -202,6 +211,8 @@ rules:
   - scope
   - period
 - id: arithmetic/uniform-repetition-frequency
+  generation_profiles:
+    - {slots: {who: group_participant}}
   phase: read
   match:
     sentence:
@@ -214,11 +225,13 @@ rules:
       cat: self_named_count_action
       finite_form: true
     - slot: amount
+      generation_forms: [twice, thrice]
       type: multiplier
-    - {slot: scope, cat: temporal_interval_preposition}
+    - {slot: scope, cat: temporal_interval_preposition, generation_forms: [during, in]}
     - slot: each
       cat: distributive_quantifier
     - slot: period
+      generation_forms: [round, session]
       cat: repeating_event
       uncounted: true
       bare: true
@@ -306,7 +319,7 @@ asks:
     - {slot: average, cat: mean_aggregate}
     - {slot: number, cat: count_aggregate_noun, uncounted: true, bare: true}
     - {lit: of}
-    - &performance_item {slot: item, cat: repetition_count_unit, uncounted: true, bare: true, number: plural}
+    - &performance_item {slot: item, cat: repetition_count_unit, uncounted: true, bare: true, number: plural, generation_forms: [laps, pushups, situps]}
     - {lit: per}
     - &performance_period {slot: period, cat: repeating_event, uncounted: true, bare: true, number: singular}
     - &performer {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
@@ -348,20 +361,24 @@ asks:
 templates:
   indexed-activity-range:
     parameters:
+      extra_where: []
+      extra_generation_quantities: []
       clause:
-        - &event_subject {slot: event, cat: indexed_activity_context, uncounted: true, bare: true, number: singular, referential: true, at_start: true}
+        - &event_subject {slot: event, cat: indexed_activity_context, uncounted: true, bare: true, number: singular, referential: true, at_start: true, generation_referential: true}
         - {slot: verb, cat: whole_composition_verb, finite_form: true}
         - {lit: of, consume_skipped: true}
         - &event_periods {slot: periods, cat: indexed_activity_period, counted: true, bare: true}
       agreement: event
       restrictions: []
     rule:
+      generation_quantities: {parameter: extra_generation_quantities}
       phase: read
       match:
         sentence:
         - {parameter: clause}
         - {lit: '.', consume_skipped: true}
       where:
+      - {parameter: extra_where}
       - number_compatible: [{parameter: agreement}, verb]
       - {parameter: restrictions}
       emits: *indexed_range
@@ -382,6 +399,8 @@ templates:
         - "Nora completed half the quantity of laps as Iris during the last round."
         - "Nora jumped half the number of times as Iris during the last round."
     rule:
+      generation_profiles:
+        - {slots: {who: group_participant, standard: group_participant}}
       generation_where: {parameter: preferences}
       generation_where_examples: {parameter: examples}
       phase: read
@@ -389,18 +408,18 @@ templates:
         sentence:
         - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
         - opt:
-          - {slot: get, cat: condition_transition_verb, finite_form: true}
+          - {slot: get, cat: condition_transition_verb, finite_form: true, generation_forms: [felt]}
           - {slot: condition, cat: performance_condition_attribute}
           - {lit: and, consume_skipped: true}
         - opt: [{lit: only, consume_skipped: true}]
-        - {slot: act, cat: repetition_performance_verb, finite_form: true}
-        - {slot: fraction, type: fraction, generation_positive_fraction: true}
+        - {slot: act, cat: repetition_performance_verb, finite_form: true, generation_forms: [completed]}
+        - {slot: fraction, type: fraction, generation_positive_fraction: true, generation_forms: [half]}
         - {parameter: comparison}
         - *performance_item
         - {lit: as, consume_skipped: true}
         - {slot: standard, type: entity, common_noun_cat: intentional_agent, referential: true}
-        - {slot: scope, cat: temporal_interval_preposition}
-        - {slot: period, cat: repeating_event, uncounted: true, qualified: true, referential: true}
+        - {slot: scope, cat: temporal_interval_preposition, generation_forms: [during, in]}
+        - {slot: period, cat: repeating_event, uncounted: true, qualified: true, referential: true, generation_number: singular, generation_qualifier_cat: holder_ordinal}
         - {lit: '.', consume_skipped: true}
       where:
       - {number_compatible: [who, act, get]}
@@ -414,7 +433,7 @@ templates:
       disambiguates: [get, act, {parameter: selections}, item, scope, period]
 
 variants:
-- {id: arithmetic/indexed-activity-consists-of-periods, template: indexed-activity-range}
+- {id: arithmetic/indexed-activity-consists-of-periods, template: indexed-activity-range, arguments: {extra_where: [{distinct: [event, periods]}], extra_generation_quantities: [{slot: periods, min: 2, max: 6}]}}
 - id: arithmetic/indexed-activity-has-periods
   template: indexed-activity-range
   arguments:

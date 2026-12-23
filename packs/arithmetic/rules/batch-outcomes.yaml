@@ -2,6 +2,9 @@ format: rulekit/rules@1
 templates:
   ordered-batch-share:
     parameters:
+      verb_forms: null
+      extra_where: []
+      extra_generation_quantities: []
       profiles: []
       preferences: []
       examples: []
@@ -10,6 +13,7 @@ templates:
       bare: false
       agreement: verb
     rule:
+      generation_quantities: {parameter: extra_generation_quantities}
       phase: read
       generation_profiles: {parameter: profiles}
       generation_where: {parameter: preferences}
@@ -25,12 +29,13 @@ templates:
           - {slot: batch, cat: ownable_quantity_object, counted: true, qualified: true, qualifier_cat: batch_order, referential: true, blocks_skipped: indefinite_article, value_min: 1}
           - {slot: who, type: entity, common_noun_cat: quantity_event_participant, referential: true}
           - {parameter: accomplishment}
-          - {slot: verb, cat: quantity_ask_verb, finite_form: {parameter: finite}, bare_form: {parameter: bare}}
+          - {slot: verb, cat: quantity_ask_verb, finite_form: {parameter: finite}, bare_form: {parameter: bare}, generation_forms: {parameter: verb_forms}}
           - {slot: share, type: fraction, fraction_within_whole: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}
           - {lit: of}
-          - {slot: them, cat: plural_object_pronoun}
+          - {slot: them, cat: plural_object_pronoun, generation_forms: [them]}
           - {lit: '.', consume_skipped: true}
       where:
+        - {parameter: extra_where}
         - number_compatible: [who, {parameter: agreement}]
         - verb_roles_compatible:
             verb: verb
@@ -71,6 +76,7 @@ templates:
       resolves: {consumer: batch-outcomes, entity: '{who}', item: '{item.qualified}', verb: '{verb}', mode: {parameter: mode}}
 variants:
   - id: arithmetic/ordered-batch-event-share
+    arguments: {verb_forms: [ate, sold, bought], extra_where: [{whole_product: [batch, share]}, {bound_requires_category: {bound: verb, bound_cat: drinking_quantity_verb, slot: batch, cat: drinkable_object}}], profiles: [{slots: {who: group_participant, batch: packaged_produce}}], extra_generation_quantities: [{slot: batch, values: [6, 12, 18]}]}
     template: ordered-batch-share
   - id: arithmetic/ordered-batch-accomplished-share
     template: ordered-batch-share

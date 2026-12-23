@@ -1,6 +1,10 @@
 format: rulekit/rules@1
 rules:
   - id: arithmetic/qualified-item-conjunct-multiple
+    generation_profiles:
+      - {slots: {who: group_participant, item: writing_implement, standard: writing_implement, anchor: writing_implement}}
+    generation_quantities:
+      - {slot: anchor, min: 2, max: 8}
     phase: read
     description: >
       A counted item and a scaled class share a holder and predicate.
@@ -9,10 +13,10 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference, bare: true, at_start: true}
-        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true, generation_forms: [bought, sold]}
         - {slot: anchor, cat: inventory_item, qualified: true, number: plural, counted: true, class_only: true, generation_qualifier_cat: color_attribute}
         - {lit: and}
-        - {slot: factor, type: nonunit_multiplier}
+        - {slot: factor, type: nonunit_multiplier, generation_forms: [twice, thrice]}
         - {lit: as}
         - {lit: many}
         - {slot: item, cat: inventory_item, qualified: true, number: plural, uncounted: true, class_only: true, generation_qualifier_cat: color_attribute}
@@ -37,6 +41,10 @@ rules:
       - {fact: relation, subject: '{who}', standard: '{standard}', measure: '{item}', measure_qualifier: '{item.qualifier}', standard_qualifier: '{standard.qualifier}', verb: '{verb}', factor: factor, offset: 0.0}
 
   - id: arithmetic/qualified-item-comparison-clause
+    generation_profiles:
+      - {slots: {who: group_participant, item: writing_implement, standard: writing_implement}}
+    generation_quantities:
+      - {slot: n, min: 2, max: 6}
     phase: read
     description: >
       An item-class comparison repeats its participant and predicate in the
@@ -45,14 +53,14 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference, bare: true}
-        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true, generation_forms: [bought, sold]}
         - {slot: n, type: number, value_min: 0}
         - {slot: direction, cat: count_quantity_delta}
-        - {slot: item, type: qualified, number: plural, uncounted: true, class_only: true}
+        - {slot: item, type: qualified, number: plural, uncounted: true, class_only: true, generation_qualifier_cat: color_attribute}
         - {lit: than}
         - {slot: who, type: entity, referential: true, bare_reference_category: bare_entity_reference, bare: true}
-        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
-        - {slot: standard, type: qualified, number: plural, uncounted: true, class_only: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true, generation_forms: [bought, sold]}
+        - {slot: standard, type: qualified, number: plural, uncounted: true, class_only: true, generation_qualifier_cat: color_attribute}
         - {lit: '.', consume_skipped: true}
     where:
       - number_compatible: [who, verb]

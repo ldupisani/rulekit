@@ -606,7 +606,7 @@ arbitrary definite plural references. Live schemas lists all `SLOT_TYPES`.
 | `fraction_proper, allow_percent_endpoints` | Require a value strictly between zero and one. The optional second flag also admits explicit 0% and 100% shares. |
 | `bare_form, finite_form, present_participle, past_participle` | Verb morphology |
 | `span, span_blocks` | Bounded span capture and category barriers |
-| `span_blocks_counted` | Exclude counted nouns while allowing other values such as a year inside a verbal description |
+| `span_blocks_counted` | Exclude nouns merged with a count or numeric index. A standalone year can still appear inside a verbal description. |
 | `span_blocks_values` | `true` blocks any value. `operators` blocks fractions and multipliers unless the span begins with the complementizer of a factive report. It preserves bare years and comparison counts. |
 | `span_requires_noun` | With `span_head_number`, require a non-possessed common noun head with the specified number before any PP |
 | `span_blocks_progressive` | Refuse a leading verbal present participle in a copular complement while retaining article-led nominal descriptions |
@@ -674,6 +674,10 @@ ordinary checks on the resulting example.
 | `generation_number` | Prefer singular or plural on a number-neutral slot |
 | `generation_qualifier_cat` | Prefer a category of modifiers on a qualified noun |
 | `generation_include` | Include a reader-optional group in a generated example |
+| `generation_omit` | Omit a reader-optional group by default. An explicit binding or structural probe can still request it. Use only one of include and omit on each group. |
+| `generation_literal` | Prefer one of the listed literal alternatives, for example a conjunction at the end of a list |
+| `generation_currency_symbol` | Choose a registered currency symbol with its amount, including before a noun or in a monetary offset. The slot must accept counted amounts. |
+| `generation_word_count` | Spell out the count of a noun using a registered number word, for example “one day”. The reader still accepts numerals. |
 | `generation_proper_fraction` | Choose a share strictly between zero and one on a bounded or positive fraction slot, or a positive `ratio` slot |
 | `generation_positive_count` | Choose a positive value for a number or counted noun. The reader can still accept zero. |
 | `generation_positive_fraction` | Choose a positive fraction, including ratios above one when licensed |
@@ -1070,6 +1074,10 @@ their intersection, or a `names` group. The project fixture file
 `name_groups` in addition to its default `names`. Missing groups block
 sampling. On scalar slots, `generation_names` selects a group for a name
 or proper name and `generation_forms` filters the existing filler domain.
+An explicit digit string can also supply an example for a numeric slot,
+and a percentage spelling can supply a fraction, ratio or percent slot.
+Quote these spellings in YAML. Ordinary number bounds and agreement still
+apply. The defaults for other rules do not gain these examples.
 On a category slot, the complete category remains available to the reader.
 These sampling choices supply no facts about the referent.
 A noun part can declare `number: singular` or `number: plural` to select

@@ -20,14 +20,18 @@ rules:
   - {fact: batch_evidence, kind: periodic-skill-context, entity: '{who}', measure: '', verb: '{practice}',
      attribute: '{skill}', value: 0, position: '{practice.span_start}'}
 - id: arithmetic/periodic-capability-increment
+  generation_profiles:
+    - {slots: {who: group_participant, period: calendar_day_unit, previous: calendar_day_unit, item: content_progress_measure}}
+  generation_quantities:
+    - {slot: delta, min: 2, max: 5}
   match:
     sentence:
     - {slot: each, cat: postpositive_distributive_quantifier, at_start: true}
     - {slot: period, cat: duration_measure, uncounted: true, bare: true}
     - opt: [{lit: ',', consume_skipped: true}]
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
-    - {slot: can, cat: capacity_modal}
-    - {slot: act, cat: skill_performance_verb, bare_form: true}
+    - {slot: can, cat: capacity_modal, generation_forms: [can]}
+    - {slot: act, cat: skill_performance_verb, bare_form: true, generation_forms: [read]}
     - {slot: delta, type: number, standalone: true, integer: true, value_min: 0}
     - {slot: direction, cat: count_quantity_delta}
     - {slot: item, cat: skill_performance_unit, uncounted: true, bare: true, generation_all_numbers: true}

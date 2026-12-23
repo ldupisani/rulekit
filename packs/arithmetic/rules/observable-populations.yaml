@@ -204,6 +204,7 @@ templates:
   # in a guess, a conditional, or a negated report.
   visibility-partition:
     parameters:
+      extra_generation_profiles: []
       opening:
       - *share
       reporting_slots: []
@@ -225,6 +226,7 @@ templates:
         boundary: ''
         label: '{first}'
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
       generation: {parameter: generation}
       generation_context: {parameter: generation_context}
       generation_where: {parameter: preferences}
@@ -507,15 +509,21 @@ variants:
 - id: arithmetic/vertical-visibility-limit-active
   template: visibility-partition
   arguments: &active_height
+    extra_generation_profiles:
+      - {slots: {item: aquarium_fish}}
     <<: *vertical_limit
     split:
       <<: *limited_height
+      first:
+      - {<<: *position, slot: first, generation_forms: [at]}
+      - {<<: *landmark, generation_forms: [surface]}
       second:
       - *too
-      - *extent
-      - *second_position
+      - {<<: *extent, generation_forms: [deep]}
+      - {<<: *second_position, generation_forms: [below]}
       - *other_place
-      - opt:
+      - generation_omit: true
+        opt:
         - {slot: purpose, cat: infinitival_marker}
         - {lit: be, consume_skipped: true}
         - {slot: able, cat: realized_ability_adjective}

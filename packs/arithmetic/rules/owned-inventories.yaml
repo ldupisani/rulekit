@@ -1,6 +1,11 @@
 format: rulekit/rules@1
 rules:
 - id: arithmetic/owned-color-inventory
+  generation_profiles:
+    - {slots: {who: group_participant, first: writing_implement, second: writing_implement}}
+  generation_quantities:
+    - {slot: first, min: 2, max: 12}
+    - {slot: second, min: 2, max: 12}
   phase: read
   match:
     sentence:
@@ -13,9 +18,10 @@ rules:
         true}
     - {lit: of, consume_skipped: true}
     - {slot: shades, cat: color_variation_noun, uncounted: true, qualified: true, qualifier_cat:
-        attribute_class_diversity_adjective, all_qualifiers: true}
+        attribute_class_diversity_adjective, all_qualifiers: true, generation_number: plural}
     - {lit: ., consume_skipped: true}
   where:
+  - {number_compatible: [who, have]}
   - same_lemma: [first, second]
   - distinct_measure: [first, second]
   satisfies:

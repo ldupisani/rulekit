@@ -1,15 +1,20 @@
 format: rulekit/rules@1
 rules:
 - id: arithmetic/ordinary-and-reduced-price
+  generation_profiles:
+    - {slots: {unit: beverage_container_measure, goods: beverage, old: canonical_currency_unit, amount: canonical_currency_unit}}
+  generation_quantities:
+    - {slot: old, min: 5, max: 10}
+    - {slot: amount, min: 2, max: 4}
   independent_clause: true
   match:
     sentence:
-    - {slot: unit, cat: purchase_lot_measure, uncounted: true, bare: true, at_start: true}
+    - {slot: unit, cat: purchase_lot_measure, uncounted: true, bare: true, at_start: true, generation_referential: true, generation_indefinite: true}
     - {lit: of, consume_skipped: true}
     - {slot: goods, cat: purchase_item, uncounted: true}
     - {lit: that, consume_skipped: true}
     - {slot: normal, cat: standard_price_adverb}
-    - {slot: act, cat: price_verb, finite_form: true}
+    - {slot: act, cat: price_verb, finite_form: true, generation_forms: [costs]}
     - {slot: old, cat: currency_unit, counted: true}
     - {slot: be, cat: singular_copula, finite_form: true}
     - opt:
@@ -50,14 +55,18 @@ rules:
     marker: '{unit}'}
   disambiguates: [unit, goods, normal, act, amount]
 - id: arithmetic/reduced-purchase-lot-price
+  generation_profiles:
+    - {slots: {unit: volume_unit, goods: beverage}}
+  generation_quantities:
+    - {slot: amount, min: 1, max: 5}
   independent_clause: true
   match:
     sentence:
-    - {slot: unit, cat: purchase_lot_measure, uncounted: true, bare: true, at_start: true}
+    - {slot: unit, cat: purchase_lot_measure, uncounted: true, bare: true, at_start: true, generation_referential: true, generation_indefinite: true}
     - {lit: of, consume_skipped: true}
     - {slot: goods, cat: purchase_item, uncounted: true}
     - {lit: now, consume_skipped: true}
-    - {slot: act, cat: price_verb, finite_form: true}
+    - {slot: act, cat: price_verb, finite_form: true, generation_forms: [costs]}
     - {slot: amount, cat: currency_unit, counted: true, bare: true}
     - {lit: ., consume_skipped: true}
   satisfies: {act: [subject]}
@@ -90,6 +99,11 @@ rules:
     marker: '{unit}'}
   disambiguates: [unit, goods, be, sale, discount, amount]
 - id: arithmetic/addressee-purchase-lots
+  generation_profiles:
+    - {slots: {units: beverage_container_measure, goods: beverage, units2: stock_package, goods2: packaged_produce}}
+  generation_quantities:
+    - {slot: units, min: 2, max: 5}
+    - {slot: units2, min: 2, max: 5}
   independent_clause: true
   question_assumption: true
   match:
@@ -102,9 +116,10 @@ rules:
     - {lit: and, consume_skipped: true}
     - {slot: units2, cat: purchase_lot_measure, counted: true, bare: true}
     - {lit: of, consume_skipped: true}
-    - {slot: goods2, cat: tangible_purchase_item, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun}
+    - {slot: goods2, cat: tangible_purchase_item, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun, generation_number: plural, generation_bare_reference: true}
     - {lit: ., consume_skipped: true}
   where:
+  - {number_compatible: [who, buy]}
   - partitive_compatible: {measure: units, substance: goods}
   - partitive_compatible: {measure: units2, substance: goods2}
   satisfies: {buy: [subject], who: [refers]}
@@ -116,6 +131,10 @@ rules:
     container: '{goods2}'}
   disambiguates: [who, buy, units, goods, units2, goods2]
 - id: arithmetic/addressee-purchase-lot
+  generation_profiles:
+    - {slots: {units: beverage_container_measure, goods: beverage}}
+  generation_quantities:
+    - {slot: units, min: 2, max: 5}
   independent_clause: true
   question_assumption: true
   match:
@@ -127,6 +146,7 @@ rules:
     - {slot: goods, cat: tangible_purchase_item, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun}
     - {lit: ., consume_skipped: true}
   where:
+  - {number_compatible: [who, buy]}
   - partitive_compatible: {measure: units, substance: goods}
   satisfies: {buy: [subject], who: [refers]}
   consumes: [who, buy, units, goods]
@@ -135,15 +155,19 @@ rules:
     container: '{goods}'}
   disambiguates: [who, buy, units, goods]
 - id: arithmetic/per-lot-saving
+  generation_profiles:
+    - {slots: {unit: volume_unit, goods: beverage}}
+  generation_quantities:
+    - {slot: saving, min: 2, max: 6}
   independent_clause: true
   match:
     sentence:
-    - {slot: unit, cat: purchase_lot_measure, uncounted: true, bare: true, referential: true, at_start: true}
+    - {slot: unit, cat: purchase_lot_measure, uncounted: true, bare: true, referential: true, at_start: true, generation_referential: true}
     - {lit: of, consume_skipped: true}
     - {slot: goods, cat: purchase_item, uncounted: true}
-    - {slot: have, cat: plain_have_state, finite_form: true}
+    - {slot: have, cat: plain_have_state, finite_form: true, generation_forms: [has]}
     - {lit: [a, an], consume_skipped: true}
-    - {slot: saving, cat: currency_unit, counted: true}
+    - {slot: saving, cat: currency_unit, counted: true, generation_currency_symbol: true}
     - {slot: disc, cat: price_discount_noun}
     - {lit: ., consume_skipped: true}
   where:

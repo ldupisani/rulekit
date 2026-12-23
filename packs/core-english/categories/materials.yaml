@@ -153,6 +153,8 @@ categories:
     parent: verb
   storage_container:
     parent: quantity_container
+  water_storage:
+    parent: storage_container
   precipitation_output:
     parent: material_resource
   cosmetic_material:
@@ -298,6 +300,7 @@ members:
   - barrel
   - tank
   - cart
+  water_storage: [barrel, tank]
   resource_measure_unit:
   - cup
   precipitation_output:
@@ -307,6 +310,7 @@ members:
   - lip gloss
   - gloss
 attribute_compatibility:
+  precipitation_resource: [water_storage]
   formable_resource: [formed_depiction]
   original_stock_attribute: [material_resource]
   resource_remnant_attribute: [material_resource]

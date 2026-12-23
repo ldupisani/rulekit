@@ -1,13 +1,15 @@
 format: rulekit/rules@1
 rules:
   - id: arithmetic/commercial-organization-context
+    generation_profiles:
+      - {slots: {who: group_participant, organization: retail_organization}}
     phase: read
     description: Establishing an organization is context, not a priced product or cash holding.
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true, at_start: true}
-        - {slot: verb, cat: commercial_production_verb, finite_form: true}
-        - {slot: organization, cat: commercial_organization, referential: true, uncounted: true}
+        - {slot: verb, cat: commercial_production_verb, finite_form: true, generation_forms: [created, creates]}
+        - {slot: organization, cat: commercial_organization, referential: true, uncounted: true, generation_indefinite: true}
         - {lit: '.', consume_skipped: true}
     where:
       - number_compatible: [who, verb]
@@ -49,6 +51,10 @@ rules:
       - {fact: commercial_term, entity: '', item: '{item}', basis: unit-cost, measure: '{amount}', value: amount}
 
   - id: arithmetic/relative-unit-sale-price
+    generation: contextual
+    generation_context: {before: [{sentence: [{lit: each}, {slot: product, cat: paper_supply, number: singular}, {slot: cost, cat: price_verb, generation_forms: [costs]}, {slot: amount, cat: canonical_currency_unit, counted: true, value_min: 2, value_max: 6}, {lit: to}, {slot: make, cat: commercial_production_verb, generation_forms: [make]}, {lit: ".", consume_skipped: true}]}], required_fact_counts: {commercial_term: 2}}
+    generation_profiles:
+      - {slots: {who: group_participant}}
     phase: read
     description: >
       A sale quote relative to the preceding unit cost. Neither the product
@@ -56,10 +62,10 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true, at_start: true}
-        - {slot: verb, cat: sell, finite_form: true}
-        - {lit: it}
+        - {slot: verb, cat: sell, finite_form: true, generation_forms: [sold]}
+        - {lit: it, slot: product, capture_role: pronoun}
         - {lit: for}
-        - {slot: factor, type: multiplier}
+        - {slot: factor, type: multiplier, generation_forms: [twice, thrice]}
         - {lit: that}
         - {lit: much}
         - {lit: '.', consume_skipped: true}
@@ -88,6 +94,11 @@ rules:
       - {fact: commercial_term, entity: '{who}', item: '{item}', basis: sale-price, measure: '{amount}', value: amount}
 
   - id: arithmetic/nested-unit-sales-cadence
+    generation_profiles:
+      - {slots: {who: paid_occupation, item: paper_supply, active: calendar_month_unit, per: calendar_month_unit, period: calendar_year_unit}}
+    generation_quantities:
+      - {slot: item, min: 4, max: 20}
+      - {slot: active, min: 2, max: 11}
     phase: read
     description: >
       Units sold per active period and active periods per enclosing period

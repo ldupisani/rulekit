@@ -44,6 +44,8 @@ for word in ("longer", "shorter"):
 CORE_MEMBERSHIPS["longer"] = tuple(sorted(
     (*CORE_MEMBERSHIPS["longer"], "activity_continuation_marker", "duration_extent_comparative")
 ))
+for word in ("taller", "shorter"):
+    CORE_MEMBERSHIPS[word] = tuple(sorted((*CORE_MEMBERSHIPS[word], "stature_comparative")))
 for word in MOVED_WORDS - {"wider"}:
     CORE_MEMBERSHIPS[word] = tuple(sorted(
         (*CORE_MEMBERSHIPS[word], "higher" if word in MORE else "lower")

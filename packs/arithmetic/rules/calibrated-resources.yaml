@@ -1,6 +1,10 @@
 format: rulekit/rules@1
 rules:
 - id: arithmetic/collection-container-context
+  where:
+    - {number_compatible: [who, have]}
+  generation_profiles:
+    - {slots: {who: group_participant, have: plain_have_state}, qualifiers: {holder: size_attribute}}
   phase: read
   match:
     sentence:
@@ -12,6 +16,9 @@ rules:
     - slot: have
       cat: possession_state
     - slot: holder
+      generation_referential: true
+      generation_number: singular
+      qualifier_cat: adjective
       cat: storage_container
       uncounted: true
       qualified: true
@@ -34,6 +41,10 @@ rules:
   - have
   - holder
 - id: arithmetic/per-measured-input-calibration
+  generation_profiles:
+    - {slots: {who: group_participant, input: length_unit, output: liquid_volume_liter, resource: precipitation_resource}}
+  generation_quantities:
+    - {slot: output, min: 2, max: 6}
   phase: read
   match:
     sentence:
@@ -42,6 +53,7 @@ rules:
     - lit: each
       consume_skipped: true
     - slot: input
+      generation_forms: [inch]
       cat: resource_measure_unit
       uncounted: true
       bare: true
@@ -56,6 +68,7 @@ rules:
       common_noun_cat: intentional_agent
       referential: true
     - slot: act
+      generation_forms: [collects]
       cat: calibrated_collection_verb
       finite_form: true
     - slot: output
@@ -265,6 +278,10 @@ rules:
   - price
   - per
 - id: arithmetic/resource-collection-container-context
+  where:
+    - {number_compatible: [who, have]}
+  generation_profiles:
+    - {slots: {who: group_participant}}
   phase: read
   match:
     sentence:
@@ -274,13 +291,14 @@ rules:
       referential: true
       at_start: true
     - slot: have
+      generation_forms: [has, owns]
       cat: possession_state
-    - slot: resource
-      cat: precipitation_resource
-      uncounted: true
-      bare: true
     - slot: holder
-      cat: storage_container
+      qualifier_cat: precipitation_resource
+      generation_number: singular
+      generation_referential: true
+      generation_indefinite: true
+      cat: water_storage
       uncounted: true
       qualified: true
     - lit: .
@@ -293,7 +311,7 @@ rules:
     value: 0
     position: '{who.span_start}'
     container: '{holder}'
-    acquisition: '{resource}'
+    acquisition: '{holder.qualifier}'
   consumes:
   - have
   satisfies:
@@ -301,7 +319,6 @@ rules:
     - subject
   disambiguates:
   - have
-  - resource
   - holder
 - id: arithmetic/named-measured-output-calibration
   phase: read

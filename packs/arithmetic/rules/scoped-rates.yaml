@@ -2,6 +2,8 @@ format: rulekit/rules@1
 templates:
   scoped-activity-rate:
     parameters:
+      verb_forms: null
+      owner_omit: false
       profiles: []
       quote:
         amount:
@@ -20,7 +22,8 @@ templates:
       scope:
       - {lit: while}
       - {slot: working, cat: scoped_activity_participle, present_participle: true}
-      - opt: [{slot: prep, cat: activity_context_preposition}]
+      - generation_include: true
+        opt: [{slot: prep, cat: activity_context_preposition, generation_forms: [at]}]
       satisfaction: {verb: [subject], working: [subject]}
     rule:
       generation_profiles: {parameter: profiles}
@@ -29,10 +32,11 @@ templates:
       match:
         sentence:
         - {slot: who, type: entity, common_noun_cat: production_quantity_participant, referential: true, bare: true, at_start: true}
-        - {slot: verb, cat: quantity_ask_verb, finite_form: true}
+        - {slot: verb, cat: quantity_ask_verb, finite_form: true, generation_forms: {parameter: verb_forms}}
         - {parameter: quote.amount}
         - {parameter: scope}
-        - opt: [{slot: owner, cat: clause_subject_possessive_determiner}]
+        - generation_omit: {parameter: owner_omit}
+          opt: [{slot: owner, cat: clause_subject_possessive_determiner}]
         - {slot: scope, cat: activity_context, generation_number: singular, uncounted: true, qualified: true, qualifier_cat:
             activity_context_descriptor, all_qualifiers: true, referential: true}
         - {parameter: quote.reference}
@@ -49,6 +53,8 @@ templates:
             parameter: quote.sign}, acquisition: {parameter: quote.standard}, position: '{amount.span_start}'}
   scoped-activity-extent:
     parameters:
+      extra_generation_profiles: []
+      extra_generation_quantities: []
       tail: []
       coordination: []
       examples: ["Mira works 2 days at her main job."]
@@ -56,6 +62,8 @@ templates:
       consumed: []
       satisfaction: {work: [subject]}
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
+      generation_quantities: {parameter: extra_generation_quantities}
       description: A stated duration belongs to its own activity context; coordinated ratios refer to that exact
         duration.
       match:
@@ -63,14 +71,17 @@ templates:
         - {slot: who, type: entity, common_noun_cat: activity_operator, referential: true, bare: true, at_start: true}
         - {slot: work, cat: scheduled_activity_verb, finite_form: true}
         - {slot: amount, cat: duration_measure, counted: true, value_min: 0}
-        - opt:
+        - generation_omit: true
+          opt:
           - {lit: [per, each, every, a, an], consume_skipped: true}
           - {slot: window, cat: duration_measure, uncounted: true, bare: true, number: singular}
-        - {slot: prep, cat: activity_context_preposition}
-        - opt: [{slot: owner, cat: possessive_determiner}]
+        - {slot: prep, cat: activity_context_preposition, generation_forms: [at]}
+        - generation_omit: true
+          opt: [{slot: owner, cat: possessive_determiner}]
         - {slot: scope, cat: activity_context, uncounted: true, qualified: true, qualifier_cat:
-            activity_context_descriptor, all_qualifiers: true, referential: true}
-        - opt:
+            activity_context_descriptor, all_qualifiers: true, referential: true, generation_qualifier_cat: initial_sequence_ordinal, generation_number: singular}
+        - generation_omit: true
+          opt:
           - lit:
             - per
             - each
@@ -115,9 +126,13 @@ variants:
 - id: arithmetic/scoped-relative-activity-rate
   template: scoped-activity-rate
   arguments:
+    verb_forms: [earned]
+    owner_omit: true
+    profiles:
+      - {slots: {who: group_participant, scope: employment_context, standard: employment_context}, qualifiers: {scope: subsequent_process_ordinal, standard: initial_sequence_ordinal}}
     quote: &relative_activity_rate
       amount:
-      - {slot: amount, type: fraction, fraction_positive: true}
+      - {slot: amount, type: fraction, fraction_positive: true, generation_forms: [one-quarter, one-third, half]}
       - {slot: direction, cat: mass_quantity_delta}
       kind: scoped-relative-rate
       measure: ''
@@ -132,22 +147,28 @@ variants:
       - distinct_measure: [scope, standard]
       standard: '{standard.optional}'
       reference:
-      - opt:
+      - generation_include: true
+        opt:
         - {lit: than}
-        - {slot: standard_prep, cat: activity_context_preposition}
-        - opt: [{slot: standard_owner, cat: clause_subject_possessive_determiner}]
+        - {slot: standard_prep, cat: activity_context_preposition, generation_forms: [at]}
+        - generation_omit: true
+          opt: [{slot: standard_owner, cat: clause_subject_possessive_determiner}]
         - {slot: standard, cat: activity_context, uncounted: true, qualified: true, qualifier_cat:
-            activity_context_descriptor, all_qualifiers: true, referential: true}
+            activity_context_descriptor, all_qualifiers: true, referential: true, generation_number: singular}
 - id: arithmetic/contextual-relative-activity-rate
   template: scoped-activity-rate
   arguments:
     quote: *relative_activity_rate
     scope: *direct_activity_context
     satisfaction: {verb: [subject]}
-- {id: arithmetic/scoped-activity-extent, template: scoped-activity-extent}
+- {id: arithmetic/scoped-activity-extent, template: scoped-activity-extent, arguments: {extra_generation_profiles: [{slots: {who: group_participant, scope: employment_context, amount: clock_hour_unit}}], extra_generation_quantities: [{slot: amount, min: 2, max: 6}]}}
 - id: arithmetic/coordinated-relative-activity-extent
   template: scoped-activity-extent
   arguments:
+    extra_generation_profiles:
+      - {slots: {who: group_participant, amount: clock_hour_unit, scope: employment_context, other: employment_context, window: calendar_week_unit}}
+    extra_generation_quantities:
+      - {slot: amount, min: 2, max: 10}
     coordination: [{same_lemma: [window, other_window]}, {same_lemma: [later_window, other_window]}]
     examples: ["Mira works 2 days at her main job and half that much at her second job.",
       "Mira works 2 hours per day at her main job and half that much at her second job per week.",
@@ -157,15 +178,17 @@ variants:
       - lit: ','
         consume_skipped: true
     - {lit: and}
-    - {slot: factor, type: ratio, value_positive: true, generation_explicit_unit_fraction: true, multiplier_cat: comparison_multiplier}
+    - {slot: factor, type: ratio, value_positive: true, generation_explicit_unit_fraction: true, multiplier_cat: comparison_multiplier, generation_forms: [twice, thrice]}
     - lit: that
     - slot: much
       cat: mass_amount_quantifier
-    - {slot: other_prep, cat: activity_context_preposition}
-    - opt: [{slot: other_owner, cat: possessive_determiner}]
+    - {slot: other_prep, cat: activity_context_preposition, generation_forms: [at]}
+    - generation_omit: true
+      opt: [{slot: other_owner, cat: possessive_determiner}]
     - {slot: other, cat: activity_context, uncounted: true, qualified: true, qualifier_cat:
-        activity_context_descriptor, all_qualifiers: true, referential: true}
-    - opt:
+        activity_context_descriptor, all_qualifiers: true, referential: true, generation_qualifier_cat: subsequent_process_ordinal, generation_number: singular}
+    - generation_omit: true
+      opt:
       - lit:
         - per
         - each
@@ -187,6 +210,10 @@ variants:
 - id: arithmetic/coordinated-relative-activity-extent-as-much
   template: scoped-activity-extent
   arguments:
+    extra_generation_profiles:
+      - {slots: {who: group_participant, amount: clock_hour_unit, scope: employment_context, other: employment_context, window: calendar_week_unit}}
+    extra_generation_quantities:
+      - {slot: amount, min: 2, max: 10}
     coordination: [{same_lemma: [window, other_window]}, {same_lemma: [later_window, other_window]}]
     examples: ["Mira works 2 days at her main job and half as much at her second job.",
       "Mira works 2 hours per day at her main job and half as much at her second job per week.",
@@ -196,15 +223,17 @@ variants:
       - lit: ','
         consume_skipped: true
     - {lit: and}
-    - {slot: factor, type: ratio, value_positive: true, generation_explicit_unit_fraction: true, multiplier_cat: comparison_multiplier}
+    - {slot: factor, type: ratio, value_positive: true, generation_explicit_unit_fraction: true, multiplier_cat: comparison_multiplier, generation_forms: [twice, thrice]}
     - lit: as
     - slot: much
       cat: mass_amount_quantifier
-    - {slot: other_prep, cat: activity_context_preposition}
-    - opt: [{slot: other_owner, cat: possessive_determiner}]
+    - {slot: other_prep, cat: activity_context_preposition, generation_forms: [at]}
+    - generation_omit: true
+      opt: [{slot: other_owner, cat: possessive_determiner}]
     - {slot: other, cat: activity_context, uncounted: true, qualified: true, qualifier_cat:
-        activity_context_descriptor, all_qualifiers: true, referential: true}
-    - opt:
+        activity_context_descriptor, all_qualifiers: true, referential: true, generation_qualifier_cat: subsequent_process_ordinal, generation_number: singular}
+    - generation_omit: true
+      opt:
       - lit:
         - per
         - each
@@ -230,6 +259,10 @@ variants:
 - id: arithmetic/coordinated-relative-activity-extent-amount
   template: scoped-activity-extent
   arguments:
+    extra_generation_profiles:
+      - {slots: {who: group_participant, amount: clock_hour_unit, scope: employment_context, other: employment_context, window: calendar_week_unit}}
+    extra_generation_quantities:
+      - {slot: amount, min: 2, max: 10}
     coordination: [{same_lemma: [window, other_window]}, {same_lemma: [later_window, other_window]}]
     examples: ["Mira works 2 days at her main job and half that amount at her second job.",
       "Mira works 2 hours per day at her main job and half that amount at her second job per week.",
@@ -239,17 +272,19 @@ variants:
       - lit: ','
         consume_skipped: true
     - {lit: and}
-    - {slot: factor, type: ratio, value_positive: true, generation_explicit_unit_fraction: true, multiplier_cat: comparison_multiplier}
+    - {slot: factor, type: ratio, value_positive: true, generation_explicit_unit_fraction: true, multiplier_cat: comparison_multiplier, generation_forms: [twice, thrice]}
     - lit: that
     - slot: reference_amount
       cat: allocation_amount_noun
       uncounted: true
       bare: true
-    - {slot: other_prep, cat: activity_context_preposition}
-    - opt: [{slot: other_owner, cat: possessive_determiner}]
+    - {slot: other_prep, cat: activity_context_preposition, generation_forms: [at]}
+    - generation_omit: true
+      opt: [{slot: other_owner, cat: possessive_determiner}]
     - {slot: other, cat: activity_context, uncounted: true, qualified: true, qualifier_cat:
-        activity_context_descriptor, all_qualifiers: true, referential: true}
-    - opt:
+        activity_context_descriptor, all_qualifiers: true, referential: true, generation_qualifier_cat: subsequent_process_ordinal, generation_number: singular}
+    - generation_omit: true
+      opt:
       - lit:
         - per
         - each

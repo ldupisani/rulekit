@@ -133,15 +133,20 @@ rules:
       type: name
       at_start: true
     - slot: earn
+      generation_forms: [earns, earned]
       cat: wage_verb
       finite_form: true
     - slot: share
+      fraction_positive: true
+      generation_explicit_unit_fraction: true
+      generation_proper_fraction: true
       type: fraction
     - lit: of
     - lit: what
     - slot: other
       type: name
     - slot: other_earn
+      generation_forms: [earns, earned]
       cat: wage_verb
       finite_form: true
     - {lit: ., consume_skipped: true}
@@ -157,6 +162,8 @@ rules:
   consumes:
   - share
   where:
+  - {number_compatible: [who, earn]}
+  - {number_compatible: [other, other_earn]}
   - distinct:
     - who
     - other

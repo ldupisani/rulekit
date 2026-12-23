@@ -985,6 +985,10 @@ rules:
         standard_owner: "{std.owner}"
 
   - id: arithmetic/anchored-relation-postfix-dimension
+    generation_profiles:
+      - {slots: {who: group_participant, std: group_participant, item: stature_unit, dir: stature_comparative}}
+    generation_quantities:
+      - {slot: item, min: 1, max: 4}
     phase: read
     description: >
       mining candidate dimension-comparatives: "Jake's snake is 12 inches
@@ -1009,7 +1013,8 @@ rules:
         - {slot: item, type: counted}
         - {slot: dir, cat: dimension_comparative}
         - {lit: than}
-        - opt:
+        - generation_omit: true
+          opt:
             - {slot: appos_det, cat: possessive_determiner}
             - {slot: appos_role, cat: animate}
         - {slot: std, type: entity, referential: true, bare_reference_category: bare_entity_reference}
@@ -2390,6 +2395,8 @@ rules:
 
 
   - id: arithmetic/times-the-number-of
+    generation_profiles:
+      - {slots: {who: group_participant, std: group_participant, item: writing_implement}}
     phase: read
     description: >
       "has four times the number of sharks as Newport" — the times-as-many
@@ -2408,21 +2415,24 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
-        - opt:
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true, generation_forms: [sold]}
+        - generation_omit: true
+          opt:
             - {slot: verb_prep, cat: frame_head_preposition}
-        - {slot: k, type: nonunit_multiplier}
+        - {slot: k, type: nonunit_multiplier, generation_forms: [twice, thrice]}
         - {lit: the, consume_skipped: true}
-        - {slot: frame, cat: count_aggregate_noun}
+        - {slot: frame, cat: count_aggregate_noun, generation_forms: [number]}
         - {lit: of}
         - {slot: item, type: plural}
-        - opt:
+        - generation_omit: true
+          opt:
             - {slot: pp_prep, cat: preposition}
             - opt:
                 - {slot: pp_det, cat: possessive_determiner}
             - {slot: pp_obj, type: noun, referential: true, bare_reference_category: bare_pp_object, determinerless_category: named_calendar_period}
         - {lit: as}
-        - opt:
+        - generation_omit: true
+          opt:
             - {slot: appos_det, cat: animate_possessive_determiner}
             - {slot: appos_role, cat: animate}
         - {slot: std, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
@@ -2462,6 +2472,10 @@ rules:
         standard_label: "{std.label}"
 
   - id: arithmetic/times-frame-relation-clause
+    generation_profiles:
+      - {slots: {who: group_participant, std: group_participant, item: writing_implement, echo_span: clock_hour_unit}}
+    generation_quantities:
+      - {slot: echo_span, min: 2, max: 6}
     phase: read
     description: >
       mining candidate relation-count-frames: "Zack has traveled to twice
@@ -2505,20 +2519,23 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: verb, type: verb, finite_form: true}
-        - opt:
+        - {slot: verb, type: verb, finite_form: true, generation_forms: [sold]}
+        - generation_omit: true
+          opt:
             - {slot: verb_prep, cat: frame_head_preposition}
-        - {slot: k, type: nonunit_multiplier}
+        - {slot: k, type: nonunit_multiplier, generation_forms: [twice, thrice]}
         - {lit: the, consume_skipped: true}
-        - {slot: frame, cat: count_aggregate_noun}
+        - {slot: frame, cat: count_aggregate_noun, generation_forms: [number]}
         - {lit: of}
         - {slot: item, type: plural}
-        - opt:
+        - generation_omit: true
+          opt:
             - {slot: appos_det, cat: animate_possessive_determiner}
             - {slot: appos_role, cat: animate}
         - {slot: std, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: echo_verb, type: verb, finite_form: true}
-        - opt:
+        - {slot: echo_verb, type: verb, finite_form: true, generation_forms: [sold]}
+        - generation_omit: true
+          opt:
             - {slot: echo_prep, cat: frame_head_preposition}
         - opt:
             - {slot: echo_span_prep, cat: span_preposition}
@@ -2570,6 +2587,11 @@ rules:
         standard_label: "{std.label}"
 
   - id: arithmetic/affine-frame-relation
+    generation_profiles:
+      - {slots: {who: group_participant, std: group_participant, item: writing_implement, echo_span: clock_hour_unit, verb: sell, echo_verb: sell}}
+    generation_quantities:
+      - {slot: n, min: 2, max: 6}
+      - {slot: echo_span, min: 2, max: 6}
     phase: read
     description: >
       "Greg has read 9 more than twice the number of books that Kelcie has
@@ -2602,16 +2624,18 @@ rules:
         - {slot: verb, type: verb, finite_form: true}
         - {slot: n, type: number}
         - {slot: dir, cat: count_quantity_delta}
-        - opt:
+        - generation_omit: true
+          opt:
             - {slot: item_echo, type: noun}
         - {lit: than}
-        - {slot: k, type: multiplier}
+        - {slot: k, type: multiplier, generation_forms: [twice, thrice]}
         - {lit: the, consume_skipped: true}
-        - {slot: frame, cat: count_aggregate_noun}
+        - {slot: frame, cat: count_aggregate_noun, generation_forms: [number]}
         - {lit: of}
         - {slot: item, type: plural}
         - {slot: c, cat: complementizer}
-        - opt:
+        - generation_omit: true
+          opt:
             - {slot: appos_det, cat: animate_possessive_determiner}
             - {slot: appos_role, cat: animate}
         - {slot: std, type: entity, common_noun_cat: quantity_holder, generation_referential: true}
@@ -2722,6 +2746,11 @@ rules:
         standard_label: "{std.label}"
 
   - id: arithmetic/affine-frame-relation-clause
+    generation_profiles:
+      - {slots: {who: group_participant, std: group_participant, item: writing_implement, echo_span: clock_hour_unit, verb: sell, echo_verb: sell}}
+    generation_quantities:
+      - {slot: n, min: 2, max: 6}
+      - {slot: echo_span, min: 2, max: 6}
     phase: read
     description: >
       mining candidate affine-nominal-relations: "Ben has 3 more than
@@ -2753,15 +2782,17 @@ rules:
         - {slot: verb, type: verb, finite_form: true}
         - {slot: n, type: number}
         - {slot: dir, cat: count_quantity_delta}
-        - opt:
+        - generation_omit: true
+          opt:
             - {slot: item_echo, type: noun}
         - {lit: than}
-        - {slot: k, type: nonunit_multiplier}
+        - {slot: k, type: nonunit_multiplier, generation_forms: [twice, thrice]}
         - {lit: the, consume_skipped: true}
-        - {slot: frame, cat: countable_aggregate_noun}
+        - {slot: frame, cat: countable_aggregate_noun, generation_forms: [number]}
         - {lit: of}
         - {slot: item, type: plural}
-        - opt:
+        - generation_omit: true
+          opt:
             - {slot: appos_det, cat: animate_possessive_determiner}
             - {slot: appos_role, cat: animate}
         - {slot: std, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
@@ -2894,6 +2925,10 @@ rules:
         standard_label: "{std.label}"
 
   - id: arithmetic/fraction-frame-relation
+    generation_profiles:
+      - {slots: {who: group_participant, std: group_participant, item: writing_implement, echo_span: clock_hour_unit}}
+    generation_quantities:
+      - {slot: echo_span, min: 1, max: 4}
     phase: read
     description: >
       "Kelcie reads 1/4 the number of books that Megan reads" / "Joseph
@@ -2911,22 +2946,25 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: verb, type: verb, finite_form: true}
-        - opt:
+        - {slot: verb, type: verb, finite_form: true, generation_forms: [sold]}
+        - generation_omit: true
+          opt:
             - {slot: verb_prep, cat: locative_goal_preposition}
-        - {slot: f, type: fraction, fraction_positive: true}
+        - {slot: f, type: fraction, fraction_positive: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true}
         - {lit: the, consume_skipped: true}
-        - {slot: frame, cat: count_aggregate_noun}
+        - {slot: frame, cat: count_aggregate_noun, generation_forms: [number]}
         - {lit: of}
         - {slot: item, type: plural}
         - opt:
             - {slot: c, cat: complementizer}
-        - opt:
+        - generation_omit: true
+          opt:
             - {slot: appos_det, cat: possessive_determiner}
             - {slot: appos_role, cat: animate}
         - {slot: std, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: echo_verb, type: verb, finite_form: true}
-        - opt:
+        - {slot: echo_verb, type: verb, finite_form: true, generation_forms: [sold]}
+        - generation_omit: true
+          opt:
             - {slot: echo_prep, cat: locative_goal_preposition}
         - opt:
             - {slot: echo_span_prep, cat: span_preposition}
@@ -3063,6 +3101,8 @@ rules:
         standard_label: "{std.label}"
 
   - id: arithmetic/fraction-as-many-elided-standard
+    generation_profiles:
+      - {slots: {who: group_participant, item: writing_implement}}
     phase: read
     description: >
       mining candidate elided-comparative-standards: "12 yellow ones, half
@@ -3085,19 +3125,21 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, referential: true}
-        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
-        - {slot: f, type: fraction, fraction_positive: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true, generation_forms: [bought, sold, received]}
+        - {slot: f, type: fraction, fraction_positive: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true}
         - {lit: as}
         - {lit: many}
         - {slot: item, type: plural}
-        - opt:
+        - generation_omit: true
+          opt:
             - {slot: pp_prep, cat: preposition}
             - opt:
                 - {slot: pp_det, cat: possessive_determiner}
             - {slot: pp_obj, type: noun, referential: true, bare_reference_category: bare_pp_object, determinerless_category: named_calendar_period}
         - opt:
             - {lit: as}
-            - opt:
+            - generation_omit: true
+              opt:
                 - {slot: appos_det, cat: animate_possessive_determiner}
                 - {slot: appos_role, cat: animate}
             - {slot: std_seen, type: entity}
@@ -3454,6 +3496,13 @@ rules:
 
 
   - id: arithmetic/qualified-package-contents-inline-pair
+    generation_profiles:
+      - {slots: {who: group_participant, package_a: dry_goods_package, package_b: dry_goods_package, content_a: writing_implement, content_b: writing_implement}}
+    generation_quantities:
+      - {slot: package_a, min: 2, max: 5}
+      - {slot: package_b, min: 2, max: 5}
+      - {slot: content_a, min: 5, max: 10}
+      - {slot: content_b, min: 3, max: 6}
     phase: read
     description: >
       Two coordinated, size-qualified package purchases may state their
@@ -3465,7 +3514,7 @@ rules:
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_event_participant, referential: true, bare_reference_category: bare_entity_reference, at_start: true}
-        - {slot: verb, cat: acquire, finite_form: true}
+        - {slot: verb, cat: acquire, finite_form: true, generation_forms: [bought, purchased]}
         - {slot: package_a, cat: sized_content_bearing_whole, counted: true, qualified: true, qualifier_cat: size_attribute}
         - {slot: prep_a, cat: counted_content_preposition}
         - {slot: content_a, type: counted}
@@ -3636,6 +3685,8 @@ rules:
         container: "{destination}"
 
   - id: arithmetic/container-capacity-progressive-inquiry-frame
+    generation_profiles:
+      - {slots: {seeker: group_participant, item: writing_implement, destination: stock_package}}
     phase: read
     description: >
       A progressive cognition frame can introduce the same non-assertive
@@ -3651,11 +3702,11 @@ rules:
         - {lit: many}
         - {slot: item, type: plural}
         - {slot: who, cat: animate_pronoun}
-        - {slot: modal, cat: capacity_modal}
+        - {slot: modal, cat: capacity_modal, generation_forms: [can, could]}
         - {slot: placement, cat: container_capacity_transitive_placement_verb, bare_form: true}
         - {slot: prep, cat: quantity_location_preposition}
         - {lit: [a, the], consume_skipped: true}
-        - {slot: destination, cat: quantity_interior_location, number: singular}
+        - {slot: destination, cat: quantity_interior_location, number: singular, generation_forms: [bag, box, jar]}
         - {lit: ".", consume_skipped: true}
     where:
       - number_compatible: [seeker, aux]
@@ -3681,6 +3732,8 @@ rules:
         container: "{destination}"
 
   - id: arithmetic/container-capacity-checking-inquiry-frame
+    generation_profiles:
+      - {slots: {seeker: group_participant, item: writing_implement, destination: stock_package}}
     phase: read
     description: >
       A progressive checking frame may introduce an intransitive fit inquiry:
@@ -3697,11 +3750,11 @@ rules:
         - {lit: how}
         - {lit: many}
         - {slot: item, type: plural}
-        - {slot: modal, cat: capacity_modal}
+        - {slot: modal, cat: capacity_modal, generation_forms: [can, could]}
         - {slot: placement, cat: container_capacity_intransitive_placement_verb, bare_form: true}
         - {slot: prep, cat: quantity_location_preposition}
         - {lit: [a, the], consume_skipped: true}
-        - {slot: destination, cat: quantity_interior_location, number: singular}
+        - {slot: destination, cat: quantity_interior_location, number: singular, generation_forms: [bag, box, jar]}
         - {lit: ".", consume_skipped: true}
     where:
       - number_compatible: [seeker, aux]
@@ -3762,8 +3815,8 @@ rules:
       before:
         - sentence:
             - {slot: context_holder, type: name}
-            - {slot: context_verb, cat: possession_state, finite_form: true}
-            - {slot: context_item, cat: transferable_quantity_object, counted: true}
+            - {slot: context_verb, cat: possession_state, finite_form: true, generation_forms: [had]}
+            - {slot: context_item, cat: packaged_produce, counted: true, value_min: 2, value_max: 8}
           where:
             - number_compatible: [context_holder, context_verb]
       required_fact_counts: {quantity: 1}
@@ -3777,12 +3830,12 @@ rules:
     match:
       sentence:
         - {slot: who, cat: animate_pronoun, at_start: true}
-        - {slot: verb, cat: container_totality_transfer_verb, finite_form: true}
-        - {slot: collection, cat: plural_object_pronoun}
+        - {slot: verb, cat: container_totality_transfer_verb, finite_form: true, generation_forms: [put]}
+        - {slot: collection, cat: plural_object_pronoun, generation_forms: [them]}
         - {slot: totality, cat: group_total_quantifier}
         - {slot: prep, cat: quantity_location_preposition}
         - {lit: the, consume_skipped: true}
-        - {slot: destination, cat: quantity_interior_location, number: singular}
+        - {slot: destination, cat: quantity_interior_location, number: singular, generation_forms: [basket, box, bag]}
         - {lit: ".", consume_skipped: true}
     where:
       - number_compatible: [who, verb]
@@ -3805,12 +3858,12 @@ rules:
             - {slot: context_cognition, cat: progressive_inquiry_cognition_verb, present_participle: true}
             - {lit: how}
             - {lit: much}
-            - {slot: context_item, cat: decomposable_quantity_whole, number: singular}
+            - {slot: context_item, cat: decomposable_quantity_whole, number: singular, generation_forms: [cake, pizza, pie]}
             - {slot: context_who, cat: animate_pronoun}
-            - {slot: context_modal, cat: capacity_modal}
+            - {slot: context_modal, cat: capacity_modal, generation_forms: [could]}
             - {slot: context_activity, cat: quantity_event_verb, bare_form: true}
             - {slot: context_prep, cat: span_preposition}
-            - {slot: context_span, cat: duration_measure, counted: true}
+            - {slot: context_span, cat: clock_minute_unit, counted: true, value_min: 2, value_max: 12}
             - {lit: ".", consume_skipped: true}
           where:
             - number_compatible: [context_seeker, context_aux]
@@ -3835,8 +3888,8 @@ rules:
     match:
       sentence:
         - {slot: who, type: name, at_start: true}
-        - {slot: verb, cat: quantity_event_verb, finite_form: true}
-        - {slot: collection, cat: pool_pronoun}
+        - {slot: verb, cat: quantity_event_verb, finite_form: true, generation_forms: [ate]}
+        - {slot: collection, cat: pool_pronoun, generation_forms: [it]}
         - {slot: totality, cat: group_total_quantifier}
         - {lit: ".", consume_skipped: true}
     where:
@@ -4000,6 +4053,10 @@ rules:
         value: 0
 
   - id: arithmetic/container-remainder-after-fill-observation
+    generation_profiles:
+      - {slots: {remainder: writing_implement}}
+    generation_quantities:
+      - {slot: remainder, min: 2, max: 8}
     phase: read
     question_assumption: true
     description: >
@@ -4010,14 +4067,14 @@ rules:
     match:
       sentence:
         - {lit: there, consume_skipped: true}
-        - {slot: copula, cat: plural_copula}
+        - {slot: copula, cat: plural_copula, generation_forms: [were]}
         - {slot: continuation, cat: capacity_residual_adverb}
         - {slot: remainder, type: counted}
         - {slot: remnant, cat: remnant_adj}
         - {lit: after}
         - {lit: the, consume_skipped: true}
-        - {slot: container, cat: quantity_interior_location, number: singular}
-        - {slot: aux, cat: singular_copula}
+        - {slot: container, cat: quantity_interior_location, number: singular, generation_forms: [bag, box, basket]}
+        - {slot: aux, cat: singular_copula, generation_forms: [was]}
         - {slot: filled, cat: container_fill_participle, past_participle: true}
         - {lit: ".", consume_skipped: true}
     where:
@@ -4557,6 +4614,10 @@ rules:
         verb: "{verb}"
 
   - id: arithmetic/group-total-leading-marker
+    generation_profiles:
+      - {slots: {who: plan_group, item: paper_supply}}
+    generation_quantities:
+      - {slot: item, min: 3, max: 10}
     phase: read
     description: >
       "Together, they have 34 years." / "Combined, they weigh 98
@@ -4579,8 +4640,8 @@ rules:
     match:
       sentence:
         - {slot: agg, cat: group_total_marker, at_start: true}
-        - {slot: who, type: word}
-        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
+        - {slot: who, type: word, generation_referential: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true, generation_forms: [bought, sold]}
         - {slot: item, type: counted}
     where:
       - number_compatible: [who, verb]
@@ -4724,21 +4785,24 @@ rules:
         verb: have
 
   - id: arithmetic/group-total-of-age
+    generation_quantities:
+      - {slot: n, values: [28, 30, 36, 40, 50, 60, 70, 80]}
     phase: read
     generation: contextual
     generation_context:
+      positive_integral_quantities: true
       before:
         - sentence:
             - {slot: first_person, type: name}
             - {lit: is}
-            - {slot: diff_years, cat: age_year_unit, counted: true, bare: true}
+            - {slot: diff_years, cat: age_year_unit, counted: true, bare: true, value_min: 2, value_max: 12}
             - {slot: age_dir, cat: age_comparative}
             - {lit: than}
             - {slot: second_person, type: name}
             - {lit: '.', consume_skipped: true}
           where:
             - {distinct: [first_person, second_person]}
-      required_fact_counts: {relation: 1}
+      required_fact_counts: {relation: 1, quantity: 2}
     description: >
       "Amy, Jeremy, and Chris have a combined age of 132." / "their
       combined age is 132" (mining candidate sum-constraint-premise-
@@ -4761,7 +4825,7 @@ rules:
     match:
       sentence:
         - {slot: who, cat: anaphoric_person_subject, number: plural}
-        - {slot: verb, cat: plain_have_state, finite_form: true}
+        - {slot: verb, cat: plain_have_state, finite_form: true, generation_forms: [have]}
         - {lit: a, consume_skipped: true}
         - {slot: agg, cat: prenominal_group_total_marker}
         - {slot: noun, cat: age_noun}
@@ -4793,11 +4857,11 @@ rules:
     match:
       sentence:
         - {slot: who, type: name}
-        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
-        - {slot: f, type: fraction, fraction_within_whole: true, generation_explicit_unit_fraction: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true, generation_forms: [ate]}
+        - {slot: f, type: fraction, fraction_within_whole: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true}
         - {lit: of}
         - {lit: the, consume_skipped: true}
-        - {slot: item, type: noun, uncounted: true}
+        - {slot: item, type: noun, uncounted: true, generation_forms: [pizza, cake, pie]}
     where:
       # A remnant is a reference to a prior reduction, never a new pool.
       - slot_not_category: {slot: item, cat: remnant}
@@ -5220,6 +5284,8 @@ rules:
         verb: "{rest_verb}"
 
   - id: arithmetic/fraction-of-pronoun
+    generation: contextual
+    generation_context: {before: [{sentence: [{slot: holder, type: name}, {slot: state, cat: plain_have_state, generation_forms: [had]}, {slot: stock, cat: canonical_currency_unit, counted: true, value_min: 12, value_max: 12}, {lit: ".", consume_skipped: true}]}], required_fact_counts: {quantity: 1}, target_identity_links: {holder: who}}
     phase: read
     description: >
       "She spent one-half OF IT" — the pronoun DENOTES THE POOL itself; the
@@ -5240,10 +5306,10 @@ rules:
     match:
       sentence:
         - {slot: who, type: name}
-        - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
-        - {slot: f, type: fraction, fraction_within_whole: true}
+        - {slot: verb, cat: quantity_comparison_verb, finite_form: true, generation_forms: [spent]}
+        - {slot: f, type: fraction, fraction_within_whole: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true}
         - {lit: of}
-        - {slot: ref, cat: pool_pronoun}
+        - {slot: ref, cat: pool_pronoun, generation_forms: [it]}
     where:
       - number_compatible: [who, verb]
     consumes: [f]
@@ -5630,6 +5696,8 @@ rules:
         is_fraction: true
 
   - id: arithmetic/partition-membership-fraction
+    generation_profiles:
+      - {slots: {attr: domestic_animal}}
     phase: read
     generation: contextual
     generation_context: *membership_population
@@ -5646,10 +5714,10 @@ rules:
       directly — no bespoke consumer needed.
     match:
       sentence:
-        - {slot: f, type: fraction, fraction_within_whole: true, generation_explicit_unit_fraction: true}
+        - {slot: f, type: fraction, fraction_within_whole: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true, generation_forms: [half, one-third, one-fifth]}
         - {lit: of}
         - {slot: coll, cat: plural_object_pronoun}
-        - {slot: verb, cat: plural_copula}
+        - {slot: verb, cat: plural_copula, generation_forms: [were]}
         - {slot: attr, type: plural}
     where:
       - slot_not_category: {slot: attr, cat: many_incompatible_noun}
@@ -5704,6 +5772,8 @@ rules:
         verb: "{verb}"
 
   - id: arithmetic/partition-membership-of-noun
+    generation_quantities:
+      - {slot: n, min: 2, max: 10}
     phase: read
     description: >
       "8 of the animals are dogs" — the definite-NP counterpart of
@@ -5730,9 +5800,9 @@ rules:
         - {slot: n, type: number, standalone: true}
         - {lit: of}
         - {lit: the, consume_skipped: true}
-        - {slot: coll, type: plural}
+        - {slot: coll, type: plural, generation_forms: [animals]}
         - {slot: verb, cat: copula}
-        - {slot: attr, type: plural}
+        - {slot: attr, type: plural, generation_forms: [cats, dogs, rabbits]}
     where:
       - same_number: [n, verb, attr]
       - slot_not_category: {slot: coll, cat: mass_measure}
@@ -5980,6 +6050,10 @@ rules:
         verb: "{verb}"
 
   - id: arithmetic/stated-possessed-location-content
+    generation_profiles:
+      - {slots: {place: capacity_site, item: seating_furniture}}
+    generation_quantities:
+      - {slot: item, min: 3, max: 24}
     phase: read
     description: >
       A complete owned-location holding: "Dena's bowl has 7 marbles."
@@ -6070,6 +6144,11 @@ rules:
         verb: "{verb}"
 
   - id: arithmetic/temporal-offset-age-future
+    generation_profiles:
+      - {slots: {n: age_year_unit, m: age_year_unit}}
+    generation_quantities:
+      - {slot: n, min: 2, max: 6}
+      - {slot: m, min: 12, max: 30}
     phase: read
     description: >
       "In 3 years, Tessa will be 21 years old" (mining candidate
@@ -6321,6 +6400,8 @@ rules:
         verb: "{need}"
 
   - id: arithmetic/savings-goal-priced-target
+    generation_quantities:
+      - {slot: amount, min: 3, max: 12}
     phase: read
     description: >
       A resource-building activity with an explicit priced target, such as
@@ -6336,11 +6417,11 @@ rules:
         - {slot: who, type: name}
         - {slot: aux, cat: singular_copula}
         - {slot: save, cat: purpose_resource_goal_activity, present_participle: true}
-        - {slot: measure, cat: currency}
+        - {slot: measure, cat: currency, generation_forms: [money, cash]}
         - {lit: for}
-        - {slot: target, cat: ownable_quantity_object, generation_all_numbers: true}
+        - {slot: target, cat: ownable_quantity_object, generation_all_numbers: true, generation_forms: [book, notebook], generation_referential: true, generation_indefinite: true, generation_number: singular}
         - {lit: which}
-        - {slot: cost, cat: price_verb}
+        - {slot: cost, cat: price_verb, generation_forms: [costs]}
         - {slot: amount, cat: currency, counted: true}
     where:
       - number_compatible: [who, aux]
@@ -6393,6 +6474,8 @@ rules:
         verb: "{have}"
 
   - id: arithmetic/committed-transfer-conjoined-relative
+    generation: contextual
+    generation_context: {before: [{sentence: [{slot: holder, type: name}, {slot: state, cat: plain_have_state, generation_forms: [had]}, {slot: stock, cat: canonical_currency_unit, counted: true, value_min: 12, value_max: 12}, {lit: ".", consume_skipped: true}]}], required_fact_counts: {quantity: 1}}
     phase: read
     description: >
       A committed contribution followed by an elided comparative sibling:
@@ -6407,25 +6490,26 @@ rules:
     match:
       sentence:
         - {slot: poss1, cat: possessive_determiner}
-        - {slot: giver1, cat: animate}
-        - {slot: decision, cat: decision_action, finite_form: true}
+        - {slot: giver1, cat: animate, generation_forms: [aunt, mother]}
+        - {slot: decision, cat: decision_action, finite_form: true, generation_forms: [decided]}
         - {lit: to}
         - {slot: give, cat: contribution_transfer_verb, bare_form: true}
         - {slot: recipient, cat: animate_object_pronoun}
         - {slot: item, cat: currency, counted: true}
-        - opt:
+        - generation_omit: true
+          opt:
             - {slot: purpose_prep, cat: purpose_preposition}
             - {lit: that, consume_skipped: true}
             - {slot: contribution_purpose, cat: purpose_noun}
         - {lit: and}
         - {slot: poss2, cat: possessive_determiner}
-        - {slot: giver2, cat: animate}
-        - {slot: k, type: multiplier}
+        - {slot: giver2, cat: animate, generation_forms: [father, uncle]}
+        - {slot: k, type: multiplier, generation_forms: [twice, thrice]}
         - {lit: as}
         - {lit: much}
         - {lit: as}
         - {slot: poss3, cat: possessive_determiner}
-        - {slot: std, cat: animate}
+        - {slot: std, cat: animate, generation_forms: [aunt, mother]}
     where:
       - number_compatible: [giver1, decision]
       - same_surface: [poss1, recipient, poss2, poss3]
@@ -6519,6 +6603,12 @@ rules:
         time: "{period}"
 
   - id: arithmetic/extraposed-duration-rate
+    satisfies: {dummy: [refers]}
+    generation_profiles:
+      - {slots: {span: clock_minute_unit, item: washable_surface}}
+    generation_quantities:
+      - {slot: span, min: 40, max: 90}
+      - {slot: item, min: 2, max: 4}
     phase: read
     description: >
       "It takes her 5 minutes to paint a lily" (mining candidate
@@ -6563,12 +6653,12 @@ rules:
       conjoined-list consumer sum, named in this candidate's `unblocks`.
     match:
       sentence:
-        - {lit: it}
+        - {slot: dummy, cat: expletive_pronoun, at_start: true}
         - {slot: v, cat: duration_verb}
         - {slot: who, type: entity, referential: true, bare_reference_category: bare_entity_reference}
         - {slot: span, cat: duration_measure, counted: true}
         - {lit: to}
-        - {slot: verb, cat: quantity_comparison_verb, bare_form: true}
+        - {slot: verb, cat: quantity_comparison_verb, bare_form: true, generation_forms: [wash]}
         - {slot: item, type: counted}
     where:
       # The intervening entity controls the infinitive: in "It takes the
@@ -6893,6 +6983,8 @@ rules:
         verb: "{verb}"
 
   - id: arithmetic/content-progress-measured-product
+    generation_profiles:
+      - {slots: {who: group_participant}}
     phase: read
     description: >
       "Aven is reading a 60-page book" states two independent pieces of
@@ -6906,7 +6998,7 @@ rules:
         - {slot: aux, cat: copula}
         - {slot: verb, cat: content_progress_quantity_verb, present_participle: true}
         - {lit: [a, an], consume_skipped: true}
-        - {slot: product, cat: content_progress_product, qualified: true, attributive_counted: true, qualifier_cat: content_progress_measure}
+        - {slot: product, cat: content_progress_product, qualified: true, attributive_counted: true, qualifier_cat: content_progress_measure, number: singular}
     where:
       - number_compatible: [who, aux]
       - verb_roles_compatible:
@@ -7070,6 +7162,10 @@ rules:
         time: "{second_period}"
 
   - id: arithmetic/realized-progress-anaphoric-multiplier
+    generation_profiles:
+      - {slots: {who_a: group_participant, who_b: group_participant, prior_period: calendar_week_unit}}
+    generation_quantities:
+      - {slot: item_a, min: 3, max: 20}
     phase: read
     description: >
       A realized measured event in one relative period followed by a
@@ -7091,8 +7187,8 @@ rules:
         - {lit: and}
         - {slot: current_period, cat: current_day_marker}
         - {slot: who_b, type: entity, common_noun_cat: quantity_event_participant, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: verb_b, cat: content_progress_quantity_verb, finite_form: true}
-        - {slot: k, type: nonunit_multiplier}
+        - {slot: verb_b, cat: content_progress_quantity_verb, finite_form: true, generation_forms: [read]}
+        - {slot: k, type: nonunit_multiplier, generation_forms: [twice, thrice]}
         - {lit: as, consume_skipped: true}
         - {lit: many}
         - {slot: item_b, cat: content_progress_measure, number: plural}

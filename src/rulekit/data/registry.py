@@ -2245,6 +2245,12 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                 raise CompileError(f"{rule_id}: phrase number requires a noun category")
             forms.extend(part.forms or ())
         for form in forms:
+            # Numeric witnesses are structural spellings. They have no
+            # lexical entry, and still pass the token's numeric bounds.
+            if (token.type == "number" and not token.word_form and form.isdecimal()
+                    or token.type in {"fraction", "percent", "ratio"} and form.endswith("%")
+                    and form[:-1].isdecimal()):
+                continue
             if form not in lexicon and form not in plural_to_singular:
                 raise CompileError(f"{rule_id}: unknown generation form {form!r}")
 

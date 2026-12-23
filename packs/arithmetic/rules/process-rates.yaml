@@ -37,6 +37,13 @@ variants:
             all_qualifiers: true, generation_referential: true, generation_indefinite: true, generation_number: singular}
 rules:
 - id: arithmetic/bounded-process-rates
+  generation_profiles:
+    - {slots: {who: vehicle, time1: clock_minute_unit, time2: clock_minute_unit}}
+  generation_quantities:
+    - {slot: total, min: 5, max: 12}
+    - {slot: first, min: 2, max: 4}
+    - {slot: rate1, min: 20, max: 50}
+    - {slot: rate2, min: 60, max: 90}
   phase: read
   description: An extent, a rate for its initial segment, and a rate for the
     exhaustive remainder. Preserve all source operands.
@@ -54,10 +61,12 @@ rules:
       value_min: 2
     - lit: in
     - slot: extent
+      generation_forms: [length]
       cat: relative_extent_noun
     - lit: ','
       consume_skipped: true
     - slot: verb
+      generation_forms: [travels]
       cat: progressive_process_verb
       finite_form: true
     - lit: at
@@ -75,7 +84,8 @@ rules:
       cat: duration_measure
       uncounted: true
     - lit: for
-    - opt:
+    - generation_omit: true
+      opt:
       - slot: poss
         cat: possessive_determiner
     - slot: first

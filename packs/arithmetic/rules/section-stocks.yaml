@@ -171,6 +171,10 @@ rules:
   - put
   - place
 - id: arithmetic/stock-processing-context
+  where:
+    - {number_compatible: [who, act]}
+  generation_profiles:
+    - {slots: {who: group_participant, item: paper_supply}}
   phase: read
   match:
     sentence:
@@ -183,6 +187,7 @@ rules:
       cat: stock_placement_verb
       finite_form: true
     - slot: item
+      generation_number: plural
       cat: inventory_item
       uncounted: true
       bare: true
@@ -190,6 +195,7 @@ rules:
       - lit: from
         consume_skipped: true
       - slot: holder
+        generation_referential: true
         cat: stock_source_container
         uncounted: true
         bare: true
@@ -213,16 +219,20 @@ rules:
   - item
   - holder
 - id: arithmetic/complementary-section-classification
+  generation_profiles:
+    - {slots: {item: writing_implement, kind: writing_implement}, qualifiers: {kind: color_attribute}}
   phase: read
   match:
     sentence:
     - slot: fraction
+      generation_proper_fraction: true
       type: fraction
       fraction_positive: true
       fraction_within_whole: true
       generation_explicit_unit_fraction: true
       at_start: true
-    - opt:
+    - generation_include: true
+      opt:
       - lit: of
         consume_skipped: true
     - lit: the
@@ -235,6 +245,7 @@ rules:
     - lit: on
       consume_skipped: true
     - slot: section
+      generation_number: singular
       cat: stock_section
       uncounted: true
       qualified: true

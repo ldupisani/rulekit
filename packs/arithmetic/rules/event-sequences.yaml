@@ -47,11 +47,15 @@ rules:
   match:
     sentence:
     - slot: event
+      generation_referential: true
+      generation_indefinite: true
+      generation_forms: [storm, tornado, earthquake]
       cat: repeating_event
       uncounted: true
       bare: true
       at_start: true
     - slot: cause
+      generation_forms: [caused]
       cat: causation_verb
     - slot: effect
       cat: event_effect_noun
@@ -85,7 +89,8 @@ rules:
   - unbound_requires_category: {unbound: modal, slot: cause, cat: singular_causation_verb}
   match:
     sentence:
-    - opt:
+    - generation_include: true
+      opt:
       - slot: expert
         cat: forecast_agent
         generation_referential: true
@@ -103,10 +108,13 @@ rules:
       generation_forms: [storm, tornado, earthquake]
       uncounted: true
       bare: true
-    - opt:
+    - generation_include: true
+      opt:
       - slot: modal
+        generation_forms: [would]
         type: future_modal
     - slot: cause
+      generation_forms: [cause]
       cat: causation_verb
       finite_form: true
     - slot: share
@@ -339,13 +347,15 @@ templates:
       - bound_requires_category: {bound: aggregate, slot: aggregate, cat: countable_aggregate_noun}
       match:
         sentence:
-        - opt:
+        - generation_include: true
+          opt:
           - slot: expert
             cat: forecast_agent
             uncounted: true
             bare: true
             referential: true
           - slot: predict
+            generation_forms: [predicted]
             cat: forecast_verb
             finite_form: true
           - opt:
@@ -353,17 +363,22 @@ templates:
         - lit: each
         - lit: following
         - slot: event
+          generation_forms: [storm, tornado, earthquake]
           cat: repeating_event
           uncounted: true
           number: singular
           bare: true
-        - opt:
+        - generation_include: true
+          opt:
           - slot: modal
+            generation_forms: [would]
             cat: future_modal
         - slot: have
+          generation_forms: [have]
           cat: projected_result_verb
           finite_form: true
         - slot: factor
+          generation_forms: [twice, thrice]
           type: nonunit_multiplier
         - lit: the
           consume_skipped: true
@@ -390,6 +405,7 @@ templates:
           standalone: true
           word_form: true
         - slot: future
+          generation_forms: [would]
           cat: future_modal
         - slot: make
           cat: component_production_verb

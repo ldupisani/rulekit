@@ -29,8 +29,10 @@ templates:
         attribution: {predicate: act, actor: who, event_kind: stock-movement, elapsed_time: delay, elapsed_anchors: [stock-movement]}
   located-inventory:
     parameters: {middle_tokens: [], middle_emits: [], counted_slots: [first,
-          last], item_slots: [first, last], item_cat: ownable_quantity_object, subtype_family: color_attribute, extra_where: []}
+          last], item_slots: [first, last], item_cat: ownable_quantity_object, subtype_family: color_attribute, extra_where: [], extra_generation_profiles: [], extra_generation_quantities: []}
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
+      generation_quantities: {parameter: extra_generation_quantities}
       phase: read
       description: >
         A complete list of qualified item counts in one location. The ordinary
@@ -67,6 +69,7 @@ templates:
         value: last, verb: have}
   inventory-withdrawal:
     parameters:
+      extra_generation_profiles: []
       relative_tokens: []
       relative_emits: []
       satisfaction: {}
@@ -77,6 +80,7 @@ templates:
       verb_tokens: [{slot: verb, cat: inventory_withdrawal_verb, finite_form:
             true}]
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
       phase: read
       description: >
         A participant removes a counted subtype from the current inventory.
@@ -117,9 +121,17 @@ variants:
 - id: arithmetic/located-inventory-three-subtypes
   template: located-inventory
   arguments:
+    extra_generation_profiles:
+      - {slots: {first: writing_implement, middle: writing_implement, last: writing_implement, place: dry_goods_package}}
+    extra_generation_quantities:
+      - {slot: first, min: 2, max: 5}
+      - {slot: middle, min: 2, max: 5}
+      - {slot: last, min: 2, max: 5}
     counted_slots: [first, middle, last]
     item_slots: [first, middle, last]
     middle_tokens:
+    - opt: [{lit: ',', consume_skipped: true}]
+      generation_include: true
     - {slot: middle, cat: ownable_quantity_object, counted: true, qualified:
         true, qualifier_cat: color_attribute}
     middle_emits:
@@ -142,20 +154,20 @@ variants:
     satisfaction: {removed: [subject, object]}
     relative_tokens:
     - {lit: and}
-    - {slot: factor, type: nonunit_multiplier}
+    - {slot: factor, type: nonunit_multiplier, generation_forms: [twice, thrice]}
     - {lit: as}
     - {lit: many}
     - {slot: other, cat: ownable_quantity_object, qualified: true, uncounted:
         true, number: plural, qualifier_cat: intrinsic_attribute}
     - {lit: as}
     - {lit: the, consume_skipped: true}
-    - {slot: frame, cat: count_aggregate_noun}
+    - {slot: frame, cat: count_aggregate_noun, generation_forms: [number]}
     - {lit: of}
     - {slot: standard, cat: ownable_quantity_object, qualified: true, uncounted:
         true, number: plural, qualifier_cat: intrinsic_attribute}
     - {lit: that}
     - {slot: ref, cat: animate_pronoun}
-    - {slot: removed, cat: inventory_withdrawal_verb, finite_form: true}
+    - {slot: removed, cat: inventory_withdrawal_verb, finite_form: true, generation_forms: [removed]}
     relative_emits:
     - {fact: inventory_withdrawal, actor: '{who}', item: '{other}', qualifier: '{other.qualifier}',
       factor: factor, standard_actor: '{who}', standard_item: '{standard}',
@@ -164,11 +176,13 @@ variants:
   template: inventory-withdrawal
   arguments:
     verb_tokens: &particle_verb
-    - {slot: verb, cat: inventory_withdrawal_particle_head, finite_form: true}
+    - {slot: verb, cat: inventory_withdrawal_particle_head, finite_form: true, generation_forms: [took]}
     - {slot: particle, cat: inventory_withdrawal_particle}
 - id: arithmetic/inventory-subtype-particle-withdrawal-and-proportion
   template: inventory-withdrawal
   arguments:
+    extra_generation_profiles:
+      - {slots: {who: group_participant, item: writing_implement, other: writing_implement, standard: writing_implement}, qualifiers: {item: color_attribute, other: color_attribute, standard: color_attribute}}
     <<: *proportional
     verb_tokens: *particle_verb
 - id: arithmetic/located-inventory-two-subtypes-size

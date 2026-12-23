@@ -65,6 +65,9 @@ members:
   nonpersonal_subject_pronoun: [it]
   third_person_object_pronoun: [it]
   nonpersonal_actor_predicate:
+  - deliver
+  - delivers
+  - delivered
   - gain
   - gained
   - gains

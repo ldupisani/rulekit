@@ -555,6 +555,8 @@ class _ExploreMatrixInput(BaseModel):
         default=False,
         description="Also include rival row categories sharing any of the matrix's selected target columns.",
     )
+    pin_row: str | None = Field(default=None, min_length=1, max_length=256)
+    pin_col: str | None = Field(default=None, min_length=1, max_length=256)
     limit: int = Field(default=24, ge=4, le=60)
 
 
@@ -618,6 +620,8 @@ def _explore_matrix_handler(wb: GenerationWorkbench, body: _ExploreMatrixInput) 
         query=body.query,
         scope=body.scope,
         include_shared_cols=body.include_shared_cols,
+        pin_row=body.pin_row,
+        pin_col=body.pin_col,
         limit=body.limit,
     )
 
@@ -847,7 +851,8 @@ TOOLS: tuple[_ToolSpec, ...] = (
         description=(
             "Inspect a compiled selectional-role or compatibility matrix (selectional_roles, "
             "measure_holder_compatibility, partitive_measure_compatibility, attribute_compatibility, "
-            "or adverb_verb_compatibility) with declared vs. inherited provenance and YAML source links."
+            "or adverb_verb_compatibility) with role boundaries and YAML source links. "
+            "Use pin_row and pin_col from row_options and col_options to inspect a pair beyond the display limit."
         ),
         input_model=_ExploreMatrixInput,
         handler=_explore_matrix_handler,

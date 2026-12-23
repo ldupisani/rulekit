@@ -445,7 +445,7 @@ def _reference_form_allowed(
             or token.blocks_skipped == "definite_article"
             and filler.value is not None
             and filler.surface[:1].isdigit()
-            or token.bare_reference_category and any(
+            or not token.generation_referential and token.bare_reference_category and any(
                 reg.word_in_category(form, token.bare_reference_category)
                 for form in (filler.identity, filler.qualifier) if form
             )

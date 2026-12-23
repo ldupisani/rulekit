@@ -2,6 +2,7 @@ format: rulekit/rules@1
 templates:
   cohort-discount:
     parameters:
+      extra_generation_quantities: []
       prefix:
         phrase: []
         facts: []
@@ -16,6 +17,7 @@ templates:
       agreement: []
       profiles: []
     rule:
+      generation_quantities: {parameter: extra_generation_quantities}
       independent_clause: true
       generation_profiles: {parameter: profiles}
       match:
@@ -23,9 +25,9 @@ templates:
         - {parameter: prefix.phrase}
         - {slot: eligible_group, cat: cohort_member, uncounted: true, number: plural, bare: true, at_start: {parameter: prefix.at_start}}
         - {parameter: criterion.phrase}
-        - {slot: offer, cat: receive, finite_form: true}
+        - {slot: offer, cat: receive, finite_form: true, generation_forms: [get, receive]}
         - {lit: [a, an], consume_skipped: true}
-        - {slot: saving, cat: currency_unit, counted: true, value_positive: true, bare: true}
+        - {slot: saving, cat: currency_unit, counted: true, value_positive: true, bare: true, generation_currency_symbol: true}
         - {slot: discount, cat: price_discount_noun, bare: true}
         - opt:
           - {lit: on, consume_skipped: true}
@@ -47,6 +49,11 @@ variants:
 - id: arithmetic/measured-cohort-discount
   template: cohort-discount
   arguments:
+    profiles:
+      - {slots: {eligible_group: promotion_recipient, boundary: age_year_unit, saving: canonical_currency_unit, item: paper_supply}}
+    extra_generation_quantities:
+      - {slot: boundary, values: [12, 18, 60]}
+      - {slot: saving, min: 1, max: 3}
     criterion: &measurement_criterion
       phrase:
       - opt:
@@ -54,7 +61,7 @@ variants:
         - {slot: inclusive, cat: inclusive_boundary_marker}
       - {slot: comparison, cat: threshold_operator}
       - {slot: boundary, cat: member_measurement_unit, counted: true, value_positive: true, bare: true}
-      - {slot: property, cat: person_measurement_property}
+      - {slot: property, cat: person_measurement_property, generation_forms: [old]}
       uses: [inclusive, comparison, boundary, property]
       offer: {fact: cohort_discount, kind: cohort-discount, entity: '{item.optional}', container: '{eligible_group}',
               measure: '{saving}', value: saving, position: '{saving.span_start}', attribute: '{property}',
@@ -64,12 +71,17 @@ variants:
 - id: arithmetic/unit-price-with-cohort-discount
   template: cohort-discount
   arguments:
+    profiles:
+      - {slots: {offering: paper_supply, eligible_group: promotion_recipient, price: canonical_currency_unit, saving: canonical_currency_unit, item: paper_supply}}
+    extra_generation_quantities:
+      - {slot: price, min: 4, max: 10}
+      - {slot: saving, min: 1, max: 3}
     prefix: &regular_quote
       phrase:
       - &priced_item {slot: offering, cat: priced_offering, uncounted: true, number: singular, referential: true,
                       bare_reference_category: purchasable_activity, qualified: true,
                       qualifier_cat: regular_price_descriptor, all_qualifiers: true, at_start: true}
-      - &cost {slot: cost, cat: price_verb, finite_form: true}
+      - &cost {slot: cost, cat: price_verb, finite_form: true, generation_forms: [costs]}
       - &price {slot: price, cat: currency_unit, counted: true, bare: true}
       - opt: [{lit: ',', consume_skipped: true}]
       - {lit: but, consume_skipped: true}
@@ -84,7 +96,12 @@ variants:
 - id: arithmetic/unit-price-with-measured-cohort-discount
   template: cohort-discount
   arguments:
+    extra_generation_quantities:
+      - {slot: price, min: 4, max: 10}
+      - {slot: saving, min: 1, max: 3}
+      - {slot: boundary, values: [12, 18, 60]}
     profiles:
+    - {slots: {offering: paper_supply, eligible_group: promotion_recipient, price: canonical_currency_unit, saving: canonical_currency_unit, item: paper_supply, boundary: age_year_unit}}
     - slots: {price: canonical_currency_unit, saving: canonical_currency_unit, boundary: stature_unit, offer: access_transition_verb, offering: promotional_unit, eligible_group: promotion_recipient}
       quantities: [{slot: price, min: 12, max: 40}, {slot: saving, values: [1]}, {slot: boundary, min: 40, max: 70}]
     prefix: *regular_quote

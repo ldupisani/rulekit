@@ -95,6 +95,10 @@ rules:
   description: Preserve stocks, units per package or whole, counted recipient groups and explicit serving
     participants.
 - id: arithmetic/packaged-unit-capacity
+  generation_profiles:
+    - {slots: {item: beverage, units: beverage_container_measure}}
+  generation_quantities:
+    - {slot: units, values: [6, 12, 24]}
   phase: read
   match:
     sentence:
@@ -104,10 +108,12 @@ rules:
       bare: true
       at_start: true
     - slot: come
+      generation_forms: [comes, came]
       cat: packaging_availability_verb
       finite_form: true
     - lit: in
     - slot: package
+      generation_forms: [boxes, cases, cartons]
       cat: quantity_container
       uncounted: true
       number: plural
@@ -196,6 +202,11 @@ rules:
   description: Preserve stocks, units per package or whole, counted recipient groups and explicit serving
     participants.
 - id: arithmetic/partitioned-stock-served-to-mixed-roster
+  generation_profiles:
+    - {slots: {who: group_participant, peers: group_participant}}
+  generation_quantities:
+    - {slot: pieces, values: [6, 8, 10]}
+    - {slot: serving, values: [1, 2]}
   phase: read
   match:
     sentence:
@@ -206,11 +217,14 @@ rules:
     - lit: the
       consume_skipped: true
     - slot: whole
+      generation_bare_reference: true
+      generation_forms: [pies, cakes, pizzas]
       cat: decomposable_quantity_whole
       uncounted: true
       number: plural
       referential: true
     - slot: be
+      generation_forms: [was, is]
       cat: copula
     - slot: cut
       cat: portion_division_verb
@@ -229,6 +243,7 @@ rules:
     - lit: ','
       consume_skipped: true
     - slot: owner
+      generation_forms: [her, his, their]
       cat: possessive_determiner
     - slot: peers
       cat: person
@@ -242,6 +257,7 @@ rules:
     - slot: all
       cat: group_serving_distributor
     - slot: have
+      generation_forms: [had]
       cat: possession_state
       finite_form: true
     - slot: serving
@@ -428,6 +444,11 @@ asks:
 templates:
   mixed-recipient-roster:
     parameters:
+      generation: premise
+      generation_context: null
+      extra_where: []
+      extra_generation_profiles: []
+      extra_generation_quantities: []
       opening: []
       peers: []
       count: peers
@@ -441,6 +462,10 @@ templates:
       owner_agreement:
       - same_surface: [owner, other_owner]
     rule:
+      generation: {parameter: generation}
+      generation_context: {parameter: generation_context}
+      generation_profiles: {parameter: extra_generation_profiles}
+      generation_quantities: {parameter: extra_generation_quantities}
       phase: read
       description: Keep a counted group and one named recipient attached to the stock holder.
       match:
@@ -451,11 +476,12 @@ templates:
         - {parameter: peers}
         - {lit: and}
         - {slot: other_owner, cat: third_person_animate_possessive_determiner}
-        - {slot: role, cat: personal_relation_role, uncounted: true, number: singular}
+        - {slot: role, cat: personal_relation_role, uncounted: true, number: singular, generation_forms: [classmate, cousin, guardian]}
         - {lit: ',', consume_skipped: true}
         - {slot: named, type: name}
         - {lit: '.', consume_skipped: true}
       where:
+      - {parameter: extra_where}
       - {parameter: agreement}
       - {parameter: owner_agreement}
       emits:
@@ -616,6 +642,14 @@ variants:
 - id: arithmetic/shared-stock-mixed-roster
   template: mixed-recipient-roster
   arguments:
+    generation: contextual
+    generation_context: {before: [{sentence: [{slot: holder, type: entity, common_noun_cat: group_participant, referential: true}, {slot: state, cat: plain_have_state, generation_forms: [had]}, {slot: stock, cat: writing_implement, counted: true, value_min: 12, value_max: 12}, {lit: ".", consume_skipped: true}]}], target_identity_links: {holder: who}, required_fact_counts: {quantity: 1, batch_evidence: 2}}
+    extra_where:
+      - {distinct: [who, named]}
+    extra_generation_profiles:
+      - {slots: {who: group_participant, peers: group_participant}}
+    extra_generation_quantities:
+      - {slot: peers, min: 2, max: 5}
     opening:
     - {slot: share, cat: allocation_verb, finite_form: true}
     - {slot: items, cat: plural_object_pronoun}

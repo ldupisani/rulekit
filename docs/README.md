@@ -17,6 +17,7 @@ Development history and abandoned plans are available through Git history.
 | [Testing methodology](methodology.md) | Synthetic evidence, regression gates, corpus selection, and the DEV/TEST firewall |
 | [Validation workflow](validation.md) | Focused feedback, revision-bound gates, timing reports, caches and scheduled checks |
 | [Generation example audit](generation-example-audit.md) | Evidence for generation preferences, reader boundaries and examples needing context |
+| [Curated premise review](curated-premise-review.md) | Batch decisions, evidence for closing generation defects, and the missing-standard diagnostic |
 | [Corpus reference](corpora.md) | Corpus purpose, typed gold, split policies, and the distinction between coverage and independent evidence |
 
 The canonical project instructions and constitution live in

@@ -44,19 +44,21 @@ templates:
          value: nested, container: '{subset}', marker: '{detail}', position: '{nested.span_start}'}
   qualified-subset-share:
     parameters:
+      extra_generation_profiles: []
       item_category: inventory_item
       attribute_category: intrinsic_attribute
       inner_predicate: [{slot: detail, cat: intrinsic_attribute}]
       guards: [{attribute_compatible: {attribute: detail, noun: subset}}]
       kind: subset-nested-attribute-share
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
       independent_clause: true
       match:
         sentence:
-        - {slot: nested, type: fraction, fraction_positive: true, fraction_within_whole: true, at_start: true}
+        - {slot: nested, type: fraction, fraction_positive: true, fraction_within_whole: true, at_start: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true}
         - {lit: of}
         - {slot: subset, cat: {parameter: item_category}, uncounted: true, qualified: true,
-           qualifier_cat: {parameter: attribute_category}, all_qualifiers: true, number: plural}
+           qualifier_cat: {parameter: attribute_category}, all_qualifiers: true, number: plural, generation_referential: true}
         - {slot: be, cat: plural_copula}
         - {parameter: inner_predicate}
         - {lit: '.', consume_skipped: true}
@@ -66,6 +68,9 @@ templates:
       emits: [*child_attribute_share]
   nested-subset-observed-count:
     parameters:
+      extra_where: []
+      extra_generation_profiles: []
+      extra_generation_quantities: []
       count: {slot: item, cat: inventory_item, counted: true, bare: true, at_start: true}
       predicate:
       - opt: [{slot: both, cat: joint_pair_quantifier}]
@@ -83,6 +88,8 @@ templates:
       - attribute_compatible: {attribute: first, noun: item}
       - attribute_compatible: {attribute: second, noun: item}
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
+      generation_quantities: {parameter: extra_generation_quantities}
       description: Supply an observed count with both attributes explicitly identified.
       match:
         sentence:
@@ -92,6 +99,7 @@ templates:
         - {lit: '.', consume_skipped: true}
       question_assumption: true
       where:
+      - {parameter: extra_where}
       - number_compatible: [item, be]
       - {parameter: guards}
       consumes: [item, be]
@@ -101,7 +109,7 @@ templates:
          measure: {parameter: measure}, value: item, container: {parameter: subject_reference},
          attribute: {parameter: parent}, marker: {parameter: detail}, position: '{item.span_start}'}
 variants:
-- {id: arithmetic/qualified-subset-attribute-share, template: qualified-subset-share}
+- {id: arithmetic/qualified-subset-attribute-share, template: qualified-subset-share, arguments: {extra_generation_profiles: [{slots: {subset: writing_implement, detail: size_attribute}, qualifiers: {subset: color_attribute}}]}}
 - id: arithmetic/qualified-subset-flavor-share
   template: qualified-subset-share
   arguments:
@@ -150,6 +158,12 @@ variants:
 - id: arithmetic/nested-subset-observed-elided-count
   template: nested-subset-observed-count
   arguments:
+    extra_where:
+      - {distinct_attribute: {slots: [first, second], attr: attribute_dimension}}
+    extra_generation_profiles:
+      - {slots: {first: color_attribute, second: size_attribute}}
+    extra_generation_quantities:
+      - {slot: item, min: 2, max: 10}
     count: {slot: item, type: number, standalone: true, integer: true, at_start: true}
     measure: ''
     guards:
@@ -336,6 +350,8 @@ rules:
   description: Preserve the holder, item, partition label and basis before scaling or valuing an exhaustive 
     account.
 - id: arithmetic/collective-transaction-output-count
+  generation_quantities:
+    - {slot: amount, min: 2, max: 20}
   match:
     sentence:
     - slot: who
@@ -368,10 +384,14 @@ rules:
     - refers
     act:
     - subject
-  where: []
+  where: [{number_compatible: [who, act]}]
   description: Preserve the holder, item, partition label and basis before scaling or valuing an exhaustive 
     account.
 - id: arithmetic/packaged-classified-content
+  generation_profiles:
+    - {slots: {amount: writing_implement, item: writing_implement, package: stock_package}}
+  generation_quantities:
+    - {slot: amount, values: [12, 24, 36]}
   match:
     sentence:
     - slot: each
@@ -382,6 +402,7 @@ rules:
       uncounted: true
       bare: true
     - slot: have
+      generation_forms: [has]
       cat: plain_have_state
       finite_form: true
     - slot: amount
@@ -391,6 +412,8 @@ rules:
     - lit: and
       consume_skipped: true
     - slot: share
+      generation_proper_fraction: true
+      generation_forms: [one-third, half, two-thirds, one-quarter]
       type: fraction
       fraction_positive: true
       fraction_within_whole: true
@@ -405,6 +428,7 @@ rules:
       bare: true
       number: plural
     - slot: be
+      generation_forms: [are]
       cat: plural_copula
     - slot: label
       cat: inventory_classification_attribute

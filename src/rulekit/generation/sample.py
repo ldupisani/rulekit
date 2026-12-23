@@ -179,6 +179,19 @@ def _author_preferences(rule: PatternRule, locks: dict[str, str]) -> PatternRule
     def surface(token):
         if token.opt:
             return token.model_copy(update={"opt": [surface(t) for t in token.opt]})
+        if token.slot in locks and token.generation_forms:
+            token = token.model_copy(update={"generation_forms": None})
+        if token.slot in locks and token.generation_currency_symbol:
+            token = token.model_copy(update={"generation_currency_symbol": False})
+        if token.slot in locks and token.generation_word_count:
+            token = token.model_copy(update={"generation_word_count": False})
+        if (token.slot in locks and token.generation_referential and not token.referential
+                and " " not in locks[token.slot]):
+            # An exact bare head overrides a sampled article only where
+            # the reader already admits an undetermined head.
+            token = token.model_copy(update={
+                "generation_referential": False, "generation_indefinite": False,
+            })
         if token.slot in locks and (token.generation_number or token.generation_positive_count):
             token = token.model_copy(update={"generation_number": None, "generation_positive_count": False})
         if token.slot not in locks or not (token.fraction_positive or token.type == "ratio") or not token.generation_proper_fraction:
@@ -430,7 +443,18 @@ def _realize(
         available = [path for path in alternatives if path not in forced_omitted_paths]
         if not available:
             continue
-        selected_path = next(iter(required)) if required else rng.choice([None, *available])
+        # Author bindings and structural probes take precedence. Among
+        # unforced alternatives honour the same defaults as a single group.
+        def branch(path):
+            children = seq
+            for index in path:
+                node = children[index]
+                children = node.opt
+            return node
+
+        choices = [p for p in available if not branch(p).generation_omit]
+        preferred = [p for p in choices if branch(p).generation_include]
+        selected_path = next(iter(required)) if required else rng.choice(preferred or [None, *choices])
         forced_omitted_paths.update(path for path in available if path != selected_path)
         if selected_path is not None:
             forced_optional_paths.add(selected_path)
@@ -466,6 +490,8 @@ def _realize(
                 include = True
             elif group_no is not None and group_no in presence_choices:
                 include = presence_choices[group_no]
+            elif token.generation_omit:
+                include = False
             else:
                 include = token.generation_include or bool(rng.randrange(2))
             if group_no is not None:
@@ -722,6 +748,9 @@ def _realize(
             ):
                 # Prefer a complete statement over an optional continuation.
                 domain = [f for f in domain if f.surface == "."]
+            if (token.generation_literal and path != structural_literal_path
+                    and token.slot not in locked_bindings):
+                domain = [f for f in domain if f.surface == token.generation_literal]
             if path == structural_literal_path:
                 domain = [
                     filler
@@ -1672,7 +1701,7 @@ def generate_candidate(
                 f"{rule.id} is blocked: {'; '.join(blockers)}"
             )
 
-    if locked_bindings and (rule.generation_where or rule.generation_quantities or rule.generation_profiles):
+    if locked_bindings:
         rule = _author_preferences(rule, locked_bindings)
     last_sentence = ""
     pending_diagnostic = False

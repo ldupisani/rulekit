@@ -41,6 +41,10 @@ variants:
       collection_number: singular
 rules:
   - id: arithmetic/uniform-price-purchase-lot
+    generation_profiles:
+      - {slots: {who: group_participant, item: paper_supply}}
+    generation_quantities:
+      - {slot: item, min: 2, max: 10}
     description: >
       An actual counted purchase whose individual prices are explicitly equal.
       The price remains unknown; the count is not itself a payment or a rate.
@@ -54,7 +58,7 @@ rules:
         - {slot: item, cat: transferable_quantity_object, counted: true, value_min: 1, bare: true}
         - {lit: all}
         - {lit: at}
-        - {slot: price, cat: price_anaphor, qualified: true, qualifier_cat: uniform_price_attribute, uncounted: true}
+        - {slot: price, cat: price_anaphor, qualified: true, qualifier_cat: uniform_price_attribute, uncounted: true, generation_referential: true, generation_number: singular}
         - {lit: '.', consume_skipped: true}
     where:
       - number_compatible: [who, verb]
@@ -117,6 +121,10 @@ rules:
     emits: *budget_allocation
 
   - id: arithmetic/resource-budget-amount-first
+    where:
+      - {number_compatible: [holder, have]}
+    generation_quantities:
+      - {slot: amount, min: 2, max: 6}
     phase: read
     description: >
       An amount before its account head, as in "a $150 budget", names the
@@ -124,8 +132,12 @@ rules:
       attached separately; this phrase does not imply a purchase or payment.
     match:
       sentence:
-        - {lit: [a, the], consume_skipped: true}
-        - {slot: amount, cat: currency_unit, counted: true}
+        - opt:
+            - {slot: holder, type: name, at_start: true}
+            - {slot: have, cat: plain_have_state, finite_form: true, generation_forms: [has, had]}
+          generation_include: true
+        - {lit: [a, the], consume_skipped: true, generation_literal: a}
+        - {slot: amount, cat: currency_unit, counted: true, generation_currency_symbol: true}
         - {slot: account, cat: resource_budget_noun, uncounted: true}
     consumes: [amount]
     emits:

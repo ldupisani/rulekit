@@ -3180,8 +3180,11 @@ def test_batch16_fixed_rules_boundaries_and_generation(reg):
         ),
         (
             "arithmetic/acquired-batch-counted-classify",
-            "The lion downloaded 20 files and again realized that two-fifths of those were irrelevant.",
+            "The teacher downloaded 20 files and again realized that two-fifths of those were irrelevant.",
             [
+                "The lion downloaded 20 files and again realized that two-fifths of those were irrelevant.",
+                "The teacher downloaded 20 files and again realize that six sixths of those were irrelevant.",
+                "The teacher downloaded 20 files and again realizes that two-fifths of those were irrelevant.",
                 "The lion downloaded 20 files and again realize that six sixths of those were irrelevant.",
                 "The lion downloaded 20 files and again realizes that two-fifths of those were irrelevant.",
             ],

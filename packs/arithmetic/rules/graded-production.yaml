@@ -18,12 +18,14 @@ rules:
     marker: '{material.optional}'}
   disambiguates: [goods, act, units, material]
 - id: arithmetic/graded-production-count-comparison
+  generation_profiles:
+    - {slots: {who: group_participant, goods: baked_product, base: baked_product}, qualifiers: {goods: enabling_visual_property, base: limiting_visual_property}}
   independent_clause: true
   match:
     sentence:
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
-    - {slot: act, cat: production_quantity_verb, finite_form: true}
-    - {slot: factor, type: multiplier}
+    - {slot: act, cat: production_quantity_verb, finite_form: true, generation_forms: [made]}
+    - {slot: factor, type: multiplier, generation_forms: [twice, thrice]}
     - {lit: as, consume_skipped: true}
     - {lit: many, consume_skipped: true}
     - {slot: goods, cat: graded_product, uncounted: true, number: plural, qualified: true, qualifier_cat: size_attribute}
@@ -68,14 +70,16 @@ rules:
     container: '{goods}', marker: '{material}'}
   disambiguates: [act, units, material, goods]
 - id: arithmetic/qualified-material-model-context
+  generation_profiles:
+    - {slots: {who: group_participant, product: vehicle}}
   independent_clause: true
   match:
     sentence:
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
-    - {slot: act, cat: production_quantity_verb, finite_form: true}
-    - {slot: form, cat: formed_depiction, uncounted: true, qualified: true, qualifier_cat: formable_resource}
+    - {slot: act, cat: production_quantity_verb, finite_form: true, generation_forms: [made, makes]}
+    - {slot: form, cat: formed_depiction, uncounted: true, qualified: true, qualifier_cat: formable_resource, generation_number: plural}
     - {lit: of, consume_skipped: true}
-    - {slot: product, cat: depictable_noun, uncounted: true}
+    - {slot: product, cat: depictable_noun, uncounted: true, generation_referential: true, generation_indefinite: true}
     - {lit: ., consume_skipped: true}
   satisfies: {act: [subject]}
   consumes: [who, act, form, product]

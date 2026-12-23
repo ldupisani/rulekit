@@ -240,12 +240,14 @@ asks: []
 templates:
   installment-policy:
     parameters:
+      extra_generation_profiles: []
       condition_prefix:
       - slot: provided
         cat: policy_condition_link
       - lit: that
       condition_suffix:
       - slot: be
+        generation_forms: [is]
         cat: copula
       - slot: made
         cat: payment_realization_verb
@@ -267,6 +269,7 @@ templates:
         - be
     rule:
       generation_profiles:
+      - {parameter: extra_generation_profiles}
       - slots: {period: calendar_month_unit, installment: installment_noun}
         quantities: [{slot: amount, min: 1}]
       match:
@@ -276,6 +279,7 @@ templates:
           uncounted: true
           referential: true
         - slot: accept
+          generation_forms: [accepts]
           cat: payment_acceptance_verb
           finite_form: true
         - slot: payment
@@ -305,6 +309,7 @@ templates:
         - opt: [{lit: [a, an], consume_skipped: true}]
           generation_include: true
         - slot: fraction
+          generation_forms: [one-quarter, one-third]
           generation_proper_fraction: true
           generation_explicit_unit_fraction: true
           type: fraction
@@ -522,6 +527,7 @@ templates:
       where: []
 variants:
 - id: arithmetic/installment-payment-policy
+  arguments: {extra_generation_profiles: [{slots: {period: calendar_month_unit}}]}
   template: installment-policy
 - id: arithmetic/installment-payment-policy-if
   template: installment-policy

@@ -1,16 +1,21 @@
 format: rulekit/rules@1
 rules:
 - id: arithmetic/measured-packaged-purchase
+  generation_profiles:
+    - {slots: {who: group_participant, packages: dry_goods_package, goods: dry_staple, size: package_mass_unit}}
+  generation_quantities:
+    - {slot: packages, min: 2, max: 5}
+    - {slot: size, min: 1, max: 4}
   independent_clause: true
   match:
     sentence:
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
-    - {slot: act, cat: purchase_transaction_verb, finite_form: true}
+    - {slot: act, cat: purchase_transaction_verb, finite_form: true, generation_forms: [bought, purchased]}
     - {slot: packages, cat: retail_package_measure, counted: true, bare: true, number: plural}
     - {lit: of, consume_skipped: true}
     - {slot: goods, cat: mass_quantity_noun, uncounted: true, bare: true}
     - {lit: that, consume_skipped: true}
-    - {slot: be, cat: copula, finite_form: true}
+    - {slot: be, cat: copula, finite_form: true, generation_forms: [were]}
     - {slot: size, cat: resource_measure_unit, counted: true, bare: true}
     - {slot: each, cat: postpositive_distributive_quantifier}
     - {lit: ., consume_skipped: true}

@@ -2,18 +2,22 @@ format: rulekit/rules@1
 templates:
   order-in-measured-units:
     parameters:
+      extra_generation_profiles: []
+      extra_generation_quantities: []
       purchaser: {slot: who, cat: anaphoric_person_subject, at_start: true}
       obligations:
         who: [refers]
         order: [subject]
       subject_slots: [who]
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
+      generation_quantities: {parameter: extra_generation_quantities}
       phase: read
       match:
         sentence:
         - {parameter: purchaser}
         - {slot: order, cat: ordering_action, finite_form: true}
-        - {slot: item, cat: bulk_weighable_material, uncounted: true}
+        - {slot: item, cat: bulk_weighable_material, uncounted: true, generation_forms: [flour, sugar]}
         - opt:
           - {lit: ',', consume_skipped: true}
         - {lit: in, consume_skipped: true}
@@ -46,6 +50,10 @@ variants:
 - id: arithmetic/named-measured-package-order
   template: order-in-measured-units
   arguments:
+    extra_generation_profiles:
+      - {slots: {item: bulk_baking_ingredient, unit: dry_goods_package}}
+    extra_generation_quantities:
+      - {slot: suppliers, min: 2, max: 4}
     purchaser: {slot: who, type: name, at_start: true}
     obligations:
       order: [subject]
@@ -57,14 +65,14 @@ rules:
     sentence:
     - {slot: role, cat: purchasing_role, uncounted: true, referential: true, at_start: true}
     - {lit: of, consume_skipped: true}
-    - {slot: site, cat: activity_site, uncounted: true, referential: true}
+    - {slot: site, cat: activity_site, uncounted: true, referential: true, generation_forms: [restaurant, shop]}
     - {slot: intention, cat: finite_infinitival_goal_predicate, finite_form: true}
     - {lit: to, consume_skipped: true}
     - {slot: prepare, cat: preparation_intention_verb, bare_form: true}
-    - {slot: product, cat: preparation_product, uncounted: true}
+    - {slot: product, cat: preparation_product, uncounted: true, generation_referential: true, generation_indefinite: true, generation_forms: [meal, dish]}
     - opt:
       - {lit: for, consume_skipped: true}
-      - {slot: purpose, cat: preparation_purpose, uncounted: true}
+      - {slot: purpose, cat: preparation_purpose, uncounted: true, generation_referential: true, generation_indefinite: true, generation_forms: [celebration, contest]}
     - {lit: ., consume_skipped: true}
   where: [{number_compatible: [role, intention]}]
   satisfies:
@@ -76,20 +84,24 @@ rules:
   - {fact: batch_evidence, kind: purchaser-context, entity: '{role}', measure: '{product}', value: 0, position: '{role.span_start}',
     container: '{site}', marker: '{purpose.optional}', verb: '{prepare}', attribute: '{intention}'}
 - id: arithmetic/indexed-supplier-shipment
+  generation_quantities:
+    - {slot: unit, min: 2, max: 6}
   phase: read
   independent_clause: true
   match:
     sentence:
-    - opt:
+    - generation_omit: true
+      opt:
       - {slot: delay, span: true, elapsed_time: true, at_start: true}
       - opt: [{lit: ',', consume_skipped: true}]
-    - opt:
+    - generation_omit: true
+      opt:
       - {lit: following, consume_skipped: true}
       - {slot: time, cat: part_of_day}
       - {lit: ',', consume_skipped: true}
     - {slot: supplier, cat: delivery_supplier, uncounted: true, qualified: true, qualifier_cat: holder_ordinal, all_qualifiers:
-        true}
-    - {slot: act, cat: delivery_verb, finite_form: true}
+        true, generation_referential: true, generation_number: singular}
+    - {slot: act, cat: delivery_verb, finite_form: true, generation_forms: [delivered]}
     - {slot: unit, cat: bulk_goods_container, counted: true, bare: true}
     - {lit: ., consume_skipped: true}
   where: [{mutually_exclusive: [time, delay]}]

@@ -3,12 +3,14 @@ format: rulekit/rules@1
 # asserted by the reader. A question must supply or derive its exact lot.
 rules:
   - id: logic-arithmetic/uniform-object-mass
+    generation_quantities:
+      - {slot: amount, min: 2, max: 50}
     match:
       sentence:
         - &each {slot: distribution, cat: distributive_quantifier, at_start: true}
         - &lot {slot: lot, cat: carried_container, number: singular, uncounted: true, bare: true}
         - {lit: has}
-        - {slot: property, cat: individual_mass_property, uncounted: true, bare: true}
+        - {slot: property, cat: individual_mass_property, uncounted: true, bare: true, generation_referential: true, generation_indefinite: true}
         - {lit: of}
         - {slot: amount, cat: mass_unit, counted: true, bare: true}
         - &end {lit: '.', consume_skipped: true}

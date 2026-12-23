@@ -23,6 +23,10 @@ rules:
       - {fact: purchase_endpoint, entity: '{who}', item: '{item}', qualifier: '{item.qualifier}', owner: '{item.owner}', stage: quoted, measure: '{amount}', value: amount}
 
   - id: arithmetic/purchase-intent-priced-pair
+    generation_profiles:
+      - {slots: {who: group_participant}}
+    generation_quantities:
+      - {slot: amount, min: 5, max: 35}
     phase: read
     description: >
       A quoted pair price belongs to that whole pair, not each member.
@@ -47,6 +51,10 @@ rules:
       - {fact: purchase_endpoint, entity: '{who}', item: '{item}', qualifier: '{item.qualifier}', owner: '{item.owner}', unit: '{pair}', unit_qualifier: '{pair.qualifier}', stage: quoted, measure: '{amount}', value: amount}
 
   - id: arithmetic/resource-accumulation-window
+    generation_profiles:
+      - {slots: {who: group_participant, cadence: calendar_week_unit, span: calendar_month_unit}}
+    generation_quantities:
+      - {slot: span, min: 2, max: 8}
     phase: read
     description: >
       Saving a participant's own money at a stated cadence over a bounded
@@ -57,8 +65,9 @@ rules:
         - {slot: aux, cat: sequence_passive_auxiliary}
         - {slot: verb, cat: resource_accumulation_verb, present_participle: true}
         - opt: [{slot: particle, cat: accumulation_particle}]
-        - opt: [{slot: possessive, cat: possessive_determiner}]
-        - {slot: resource, cat: currency, uncounted: true}
+        - generation_omit: true
+          opt: [{slot: possessive, cat: possessive_determiner}]
+        - {slot: resource, cat: currency, uncounted: true, generation_forms: [money, cash]}
         - {lit: each}
         - {slot: cadence, cat: duration_measure, uncounted: true}
         - {lit: for}
@@ -194,6 +203,11 @@ rules:
       - {fact: earning_rate, entity: '{who}', measure: '{other_amount}', per: '{other.optional}', value: other_amount, verb: '{second}', basis: service, position: 1}
 
   - id: arithmetic/purchase-cash-remainder
+    bindings: {purchase: {subject: who}}
+    generation_profiles:
+      - {slots: {who: group_participant, item: paper_supply}}
+    generation_quantities:
+      - {slot: amount, min: 1, max: 10}
     phase: read
     description: >
       Cash remaining after buying a named target establishes its completion.

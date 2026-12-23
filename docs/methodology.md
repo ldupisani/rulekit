@@ -428,6 +428,14 @@ not only that hand-written test sentences parse:
   When a prior answer relied on an unsupported inference, keep a regression
   for the new clarification or decline and retire the original coverage
   through `resolve_review`. A regenerated example needs its own review.
+- **Check shared templates and evidence separately.** A slot in a template or
+  YAML anchor can serve several readers. Compare the expanded rules and
+  exercise the affected variants, including any with different inflections or
+  context requirements. For a reviewed relation, inspect both reference
+  identities, their modifiers and their source sentences. Two identical head
+  nouns can name different subsets. An unresolved comparative can be a
+  successful safety check without being a positive fact. Verify the missing
+  standard and the absence of a fallback quantity before closing that report.
 - **Keep reader-only fragments explicit**: embedded sub-clause or phrase rules
   that cannot stand alone as complete sentences should declare
   `generation: reader-only` (and guard against matching standalone verbless

@@ -1,6 +1,11 @@
 format: rulekit/rules@1
 rules:
 - id: arithmetic/named-holder-ratio
+  generation_profiles:
+    - {slots: {first: group_participant, second: group_participant, item: writing_implement}}
+  generation_quantities:
+    - {slot: m, min: 2, max: 9}
+    - {slot: n, min: 2, max: 9}
   match:
     sentence:
     - lit: the
@@ -23,6 +28,7 @@ rules:
       common_noun_cat: quantity_holder
       referential: true
     - slot: have1
+      generation_forms: [has]
       cat: plain_have_state
       finite_form: true
     - slot: link
@@ -34,9 +40,11 @@ rules:
       common_noun_cat: quantity_holder
       referential: true
     - slot: have2
+      generation_forms: [has]
       cat: plain_have_state
       finite_form: true
     - slot: be
+      generation_forms: [is]
       cat: copula
     - slot: m
       type: number
@@ -384,6 +392,11 @@ rules:
     n:
     - quantifies
 - id: arithmetic/named-holder-ratio-comparison
+  generation_profiles:
+    - {slots: {first: group_participant, second: group_participant, item: writing_implement}}
+  generation_quantities:
+    - {slot: m, min: 2, max: 9}
+    - {slot: n, min: 2, max: 9}
   match:
     sentence:
     - lit: the
@@ -406,6 +419,7 @@ rules:
       common_noun_cat: quantity_holder
       referential: true
     - slot: have1
+      generation_forms: [has]
       cat: plain_have_state
       finite_form: true
     - slot: link
@@ -415,6 +429,7 @@ rules:
       common_noun_cat: quantity_holder
       referential: true
     - slot: be
+      generation_forms: [is]
       cat: copula
     - slot: m
       type: number
@@ -574,6 +589,8 @@ rules:
     - group
     - have
 - id: arithmetic/fraction-of-owned-holding-spent
+  generation_profiles:
+    - {slots: {who: group_participant, item: canonical_currency_unit}}
   independent_clause: true
   match:
     sentence:
@@ -583,9 +600,12 @@ rules:
       referential: true
       at_start: true
     - slot: spend
+      generation_forms: [spent]
       cat: liability_use_verb
       finite_form: true
     - slot: fraction
+      generation_explicit_unit_fraction: true
+      generation_proper_fraction: true
       type: fraction
       fraction_within_whole: true
     - lit: of
@@ -597,7 +617,8 @@ rules:
       uncounted: true
       possessed: true
       number: plural
-    - opt:
+    - generation_omit: true
+      opt:
       - slot: prep
         cat: spend_target_prep
       - slot: purpose

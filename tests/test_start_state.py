@@ -143,7 +143,8 @@ def test_superordinate_rollup_declines_rather_than_un_inverting(reg):
     assert not r.answer.committed
 
 
-def test_container_plus_loose_STILL_composes_under_inversion(reg):
+@pytest.mark.parametrize("item,action", [("crayons", "lost"), ("cookies", "ate")])
+def test_container_plus_loose_STILL_composes_under_inversion(reg, item, action):
     """REGRESSION, and it pins a fix I got BACKWARDS. I gated this path on
     `invert` too — and that was a confident-wrong: a GroupTotal is a STATE (an
     anchor), and the inversion only ever negates EVENTS, so the composition was
@@ -151,13 +152,23 @@ def test_container_plus_loose_STILL_composes_under_inversion(reg):
     12 and silently dropped the packs. Not every path needs the opt-out — only
     those that fold EVENTS without knowing about it."""
     r = solve(
+        f"Beth has 4 packs of {item}. Each pack has 10 {item}. "
+        f"Beth {action} 6 {item} and had 6 {item} left. "
+        f"How many {item} did Beth have in the beginning?",
+        reg, tracing=False,
+    )
+    assert r.answer.committed, (r.answer.reason or "")
+    assert r.answer.value == pytest.approx(52.0)
+
+
+def test_inversion_cannot_infer_a_loss_from_a_report_outside_the_frame(reg):
+    r = solve(
         "Beth has 4 packs of crayons. Each pack has 10 crayons. "
         "Beth ate 6 crayons and had 6 crayons left. "
         "How many crayons did Beth have in the beginning?",
         reg, tracing=False,
     )
-    assert r.answer.committed, (r.answer.reason or "")
-    assert r.answer.value == pytest.approx(52.0)
+    assert not r.answer.committed
 
 
 def test_a_percent_change_declines_rather_than_applying_forward(reg):

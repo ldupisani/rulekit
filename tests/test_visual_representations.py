@@ -437,3 +437,20 @@ def test_structured_runtime_condition_cards_wired_across_explore_and_blueprint(
         assert "arguments" in arc
         assert "categories" in arc
         assert isinstance(arc["categories"], list)
+
+
+def test_matrix_pin_and_limit_parity(client, mcp_server):
+    args = dict(role="actor", limit=4, pin_row="spend_verb", pin_col="animate")
+    view = client.get("/api/explore/matrix", params={"q": "animate", **args}).json()
+    assert view == _mcp_call(mcp_server, "explore_matrix", query="animate", **args)
+    assert view["total_rows"] > len(view["rows"]) == 4
+    assert view["rows"][0]["category"] == "spend_verb"
+    assert view["rows"][0]["cells"][0]["status"] == "declared"
+    assert view["cols"][0]["category"] == "animate"
+    all_view = _mcp_call(mcp_server, "explore_matrix", role="theme", limit=4)
+    assert all_view["total_cols"] == len(all_view["col_options"]) > len(all_view["cols"])
+    other = _mcp_call(mcp_server, "explore_matrix", query="cultivation_quantity_verb",
+                      scope="exact", pin_col="output_quantity_product")
+    assert other["pin_col"] in other["outside_cols"]
+    assert other["rows"][0]["cells"][0]["status"] == "outside"
+    assert client.get("/api/explore/matrix", params={"pin_row": "not_a_row"}).status_code == 404

@@ -133,6 +133,8 @@ rules:
     position: '{rest.span_start}'
     attribute: '{purpose.qualifier}'
 - id: arithmetic/budget-purpose-fraction-owned-money
+  generation_profiles:
+    - {slots: {money: uncountable_currency_noun}}
   phase: read
   match:
     sentence:
@@ -140,6 +142,7 @@ rules:
       type: name
       at_start: true
     - slot: spend
+      generation_forms: [spent, spends]
       cat: spend_verb
       finite_form: true
     - slot: fraction
@@ -156,8 +159,10 @@ rules:
       uncounted: true
       possessed: true
     - slot: on
+      generation_forms: ["on"]
       cat: spend_target_prep
     - slot: purpose
+      generation_forms: [food, rent, tuition, clothing]
       cat: budget_purpose
       uncounted: true
   emits:
@@ -179,6 +184,8 @@ rules:
       owner: who
       possessed: money
 - id: arithmetic/budget-purpose-fraction-money
+  generation_profiles:
+    - {slots: {money: uncountable_currency_noun}}
   phase: read
   match:
     sentence:
@@ -186,6 +193,7 @@ rules:
       type: name
       at_start: true
     - slot: spend
+      generation_forms: [spent, spends]
       cat: spend_verb
       finite_form: true
     - slot: fraction
@@ -200,8 +208,10 @@ rules:
       bare: true
       referential: true
     - slot: on
+      generation_forms: ["on"]
       cat: spend_target_prep
     - slot: purpose
+      generation_forms: [food, rent, tuition, clothing]
       cat: budget_purpose
       uncounted: true
   where:

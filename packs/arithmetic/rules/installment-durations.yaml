@@ -1,6 +1,10 @@
 format: rulekit/rules@1
 rules:
 - id: arithmetic/named-installment-count
+  generation_profiles:
+    - {slots: {who: group_participant}}
+  generation_quantities:
+    - {slot: n1, min: 2, max: 8}
   phase: read
   independent_clause: true
   match:
@@ -9,9 +13,10 @@ rules:
     - {slot: act, cat: content_consumption_action, finite_form: true}
     - {slot: n1, cat: counted_work_section, counted: true, bare: true}
     - {lit: of, consume_skipped: true}
-    - {slot: title1, type: name}
+    - {slot: title1, type: name, generation_names: object}
     - {lit: ., consume_skipped: true}
   where:
+  - {number_compatible: [who, act]}
   - verb_roles_compatible:
       verb: act
       frame_categories: [content_consumption_action]
@@ -57,16 +62,24 @@ rules:
   - {fact: batch_evidence, kind: installment-count, entity: '{who}', measure: '{n2}', value: n2, position: '{n2.span_start}',
       container: '{title2}', verb: '{act}'}
 - id: arithmetic/named-duration-and-relative
+  where:
+    - {distinct: [title, other]}
+  generation_profiles:
+    - {slots: {time: clock_minute_unit}}
+  generation_quantities:
+    - {slot: time, min: 2, max: 6}
   phase: read
   match:
     sentence:
-    - {slot: title, type: name, at_start: true}
-    - {slot: be, cat: singular_copula}
+    - {slot: title, type: name, at_start: true, generation_names: object}
+    - {slot: be, cat: singular_copula, generation_forms: [is]}
     - {slot: time, cat: duration_measure, counted: true, bare: true}
+    - opt: [{slot: duration_extent, cat: elapsed_extent_adjective}]
+      generation_include: true
     - {lit: and, consume_skipped: true}
-    - {slot: other, type: name}
-    - {slot: cop, cat: singular_copula}
-    - {slot: scale, type: multiplier}
+    - {slot: other, type: name, generation_names: object}
+    - {slot: cop, cat: singular_copula, generation_forms: [is]}
+    - {slot: scale, type: multiplier, generation_forms: [twice, thrice]}
     - {lit: as, consume_skipped: true}
     - {slot: long, cat: elapsed_extent_adjective}
     - {lit: ., consume_skipped: true}

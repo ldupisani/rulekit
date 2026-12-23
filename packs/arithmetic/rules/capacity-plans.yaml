@@ -49,11 +49,16 @@ rules:
   description: Preserve the holder population, ordinal scope and measured resource constraint before comparing
     whole-member capacities.
 - id: arithmetic/measured-resource-in-scoped-holder
+  generation_profiles:
+    - {slots: {scope: dry_goods_package, resource: dry_staple, amount: mass_unit}}
+  generation_quantities:
+    - {slot: amount, min: 2, max: 5}
   match:
     sentence:
     - lit: there
       consume_skipped: true
     - slot: be
+      generation_forms: [are, were]
       cat: copula
     - slot: amount
       cat: measure_unit
@@ -68,6 +73,8 @@ rules:
     - lit: in
       consume_skipped: true
     - slot: scope
+      generation_referential: true
+      generation_number: singular
       qualified: true
       qualifier_cat: holder_ordinal
       cat: capacity_holder
@@ -159,6 +166,11 @@ rules:
   description: Preserve the holder population, ordinal scope and measured resource constraint before comparing
     whole-member capacities.
 - id: arithmetic/scoped-member-measured-sizes
+  generation_profiles:
+    - {slots: {item: aquarium_fish, item2: aquarium_fish, scope: aquatic_enclosure, scope2: aquatic_enclosure, who: group_participant}, qualifiers: {item: stature_unit, item2: stature_unit}}
+  generation_quantities:
+    - {slot: item, values: [1, 2, 3]}
+    - {slot: item2, values: [2, 3, 4]}
   match:
     sentence:
     - slot: who
@@ -170,6 +182,7 @@ rules:
       cat: retention_verb
       finite_form: true
     - slot: item
+      generation_number: plural
       cat: capacity_subject
       qualified: true
       attributive_counted: true
@@ -183,6 +196,7 @@ rules:
     - lit: and
       consume_skipped: true
     - slot: item2
+      generation_number: plural
       cat: capacity_subject
       qualified: true
       attributive_counted: true
@@ -222,6 +236,8 @@ rules:
     keep:
     - subject
   where:
+  - {distinct_measure: [scope, scope2]}
+  - {number_compatible: [who, keep]}
   - same_lemma:
     - item
     - item2

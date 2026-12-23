@@ -210,6 +210,10 @@ rules:
   description: Keep quoted sale prices, actual proceeds, supplemental receipts and owned-account deposits
     distinct.
 - id: arithmetic/quoted-sale-price-each
+  generation_profiles:
+    - {slots: {who: group_participant, item: writing_implement}}
+  generation_quantities:
+    - {slot: price, min: 1, max: 4}
   phase: read
   match:
     sentence:
@@ -230,6 +234,7 @@ rules:
       cat: sell
       finite_form: true
     - slot: item
+      generation_number: plural
       cat: purchase_item
       uncounted: true
     - lit: for

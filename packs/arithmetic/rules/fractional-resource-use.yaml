@@ -50,6 +50,7 @@ templates:
             value: 0, container: '{product}', position: '{amount.span_start}'}
   fractional-resource-use:
     parameters:
+      extra_generation_profiles: []
       generation: reader-only
       context: null
       prefix: []
@@ -63,13 +64,14 @@ templates:
       guards:
         - preceding_verb_category: {slot: fraction, cat: resource_usage_verb}
     rule:
+      generation_profiles: {parameter: extra_generation_profiles}
       generation: {parameter: generation}
       generation_context: {parameter: context}
       description: Fractional use of an established stock; continuation clauses belong to a larger sentence.
       match:
         sentence:
           - {parameter: prefix}
-          - {slot: fraction, type: fraction, fraction_within_whole: true, explicit_unit_fraction: true, generation_explicit_unit_fraction: true}
+          - {slot: fraction, type: fraction, fraction_within_whole: true, explicit_unit_fraction: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true}
           - {parameter: reference}
           - {slot: for, cat: purpose_preposition}
           - {slot: product, cat: fabrication_product, uncounted: true, referential: true,
@@ -195,6 +197,8 @@ variants:
   - id: arithmetic/fractional-resource-named-use
     template: fractional-resource-use
     arguments:
+      extra_generation_profiles:
+        - {slots: {who: group_participant, source: bulk_baking_ingredient, product: cake_product}}
       generation: contextual
       context:
         before: *measured_stock_supporting_sentences
@@ -263,9 +267,31 @@ variants:
   - id: arithmetic/fractional-resource-residual-use
     template: fractional-resource-use
     arguments:
+      extra_generation_profiles:
+        - {slots: {who: group_participant, source: bulk_baking_ingredient, product: cake_product}}
       generation: contextual
-      context: *fractional_opening_stock_context
-      prefix: *fractional_use_actor_prefix
+      context:
+        before:
+          - sentence:
+              - {slot: context_actor, type: entity, common_noun_cat: intentional_agent, referential: true}
+              - {slot: context_acquire, cat: itemized_acquisition_verb, generation_forms: [bought]}
+              - {slot: context_amount, cat: mass_unit, counted: true, value_min: 2, value_max: 8}
+              - {lit: of}
+              - {slot: context_material, cat: bulk_baking_ingredient, uncounted: true}
+          - sentence:
+              - {slot: prior_actor, type: entity, common_noun_cat: intentional_agent, referential: true}
+              - {slot: prior_use, cat: resource_usage_verb, generation_forms: [used]}
+              - {slot: prior_share, type: fraction, generation_forms: [half]}
+              - {lit: of}
+              - {lit: the}
+              - {slot: prior_material, cat: bulk_baking_ingredient, uncounted: true}
+              - {lit: for}
+              - {slot: prior_product, cat: baked_product, generation_forms: [bread]}
+        target_identity_links: {context_actor: who, prior_actor: who, context_material: source, prior_material: source}
+        required_fact_counts: {region_evidence: 1, batch_evidence: 2}
+      prefix:
+        - {slot: who, type: entity, common_noun_cat: resource_user, referential: true, bare: true, at_start: true}
+        - {slot: use, cat: resource_usage_verb, finite_form: true, generation_forms: [used]}
       actor: '{who}'
       actor_number: '{who.number}'
       guards: *fractional_use_actor_guards
@@ -275,7 +301,8 @@ variants:
         - {lit: of}
         - {lit: the, consume_skipped: true}
         - {slot: residue, cat: remnant, uncounted: true, bare: true}
-        - opt:
+        - generation_include: true
+          opt:
             - {lit: of}
             - {slot: source, cat: material_resource, uncounted: true, bare: true, referential: true}
       material: '{source.optional}'
