@@ -1261,11 +1261,17 @@ class MeasureHolderCompatibilityPredicate(StrictModel):
     """Require every holder to bear the dimension named by a measure."""
 
     measure: str = Field(description="Slot name of the measured unit or dimension noun.")
+    fallback_measure: str | None = Field(default=None, description="Measure slot inherited only if the primary slot is elided.")
     attribute: str | None = Field(default=None, description="Optional descriptor slot selecting the active route for polysemous measures (e.g., older vs. longer for year).")
     holders: list[str] = Field(min_length=1, description="Holder slot names that must be licensed to bear measure.")
     allow_proper_name: bool = Field(default=False, description="Permit proper names in holder slots.")
     proper_name_measure_categories: list[str] = Field(default_factory=list, description="Restrict allow_proper_name to measures in these categories.")
     when_declared: bool = Field(default=False, description="Enforce only when measure has a declared holder boundary; undeclared measures stay open.")
+
+    def measure_slot(self, bound) -> str:
+        if self.fallback_measure and self.measure not in bound:
+            return self.fallback_measure
+        return self.measure
 
     @model_validator(mode="after")
     def _unique_holders(self) -> "MeasureHolderCompatibilityPredicate":
@@ -1525,6 +1531,7 @@ class AttributionSlots(StrictModel):
     actor: str | None = Field(default=None, description="Slot name of the event actor/agent.")
     recipient: str | None = Field(default=None, description="Slot name of the event recipient or target participant.")
     site: tuple[str, str] | None = Field(default=None, description="Pair of [preposition_slot, location_slot] naming where the event occurred.")
+    observation: tuple[str, str] | None = Field(default=None, description="Local [preposition, object] restricting only this quantity in time or place.")
     recipient_count: str | None = Field(default=None, description="Slot name supplying an explicit count for the recipient.")
     period: str | None = Field(default=None, description="Slot name of the recurring or bounding time period.")
     subject: str | None = Field(default=None, description="Slot name of the grammatical subject when distinct from actor.")
@@ -1784,6 +1791,7 @@ class PatternRule(StrictModel):
     references: dict[str, str] = Field(default_factory=dict, description="Explicit anaphoric reference links binding a referring slot to its antecedent slot ({source: target}).")
     disambiguates: list[str] = Field(default_factory=list, description="Category-gated single-unit slots whose sense (and sub-sense) this construction explicitly commits when matched.")
     independent_clause: bool = Field(default=False, description="Marks a complete fact-emitting sentence rule usable by clause-boundary validation.")
+    comparison_where: list[WherePredicate] = Field(default_factory=list, description="Additional predicates required only for the relation following an independently stated quantity.")
     complete_comparison: bool = Field(default=False, description="Require the comparison clause to cover its predicate and any restrictions on its operands.")
     emits: list[FactEmit] = Field(default_factory=list, description="Typed facts emitted into the FactStore when this rule matches.")
     overrides: dict[str, str] | None = Field(default=None, description="Explicit overlap override declaring why this rule intentionally supersedes another ({rule: id, reason: ...}).")
@@ -1805,6 +1813,9 @@ class PatternRule(StrictModel):
                 raise ValueError("clause context and boundaries require a single sentence")
         if self.independent_clause and (self.phase != 'read' or 'sentence' not in self.match or not self.emits):
             raise ValueError('independent_clause requires a fact-emitting read-phase sentence rule')
+        if self.comparison_where and (not self.complete_comparison
+                                      or [e.fact for e in self.emits] != ["quantity", "relation"]):
+            raise ValueError("comparison_where requires a complete comparison after a stated quantity")
         if self.complete_comparison and (
             self.phase != "read" or "sentence" not in self.match
             or not any(e.fact == "relation" for e in self.emits)
@@ -1824,7 +1835,9 @@ class PatternRule(StrictModel):
                 raise ValueError("attribution requires a sentence event emission")
             slots = (roles.predicate, roles.actor, roles.recipient, roles.subject, roles.reason_tail, roles.reason_actor,
                      roles.reason_predicate, *(roles.reason or ()), *roles.reason_entities,
-                     roles.period, roles.recipient_count, *(roles.site or ()))
+                     roles.period, roles.recipient_count, *(roles.site or ()), *(roles.observation or ()))
+            if roles.observation and (roles.site or emission.fact != "quantity" or emission.each):
+                raise ValueError("a local observation requires a single quantity without a separate site")
             if roles.recipient_count and not roles.recipient:
                 raise ValueError("a counted recipient needs a recipient role")
             if any(name is not None and (name not in declared or declared[name].span) for name in slots):

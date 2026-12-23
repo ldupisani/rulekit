@@ -13,7 +13,7 @@ from ..source_coverage import uncovered_units
 def _simple_relation(ctx, row):
     q = ctx.query
     return (row.measure == q["measure"] and row.verb == q["verb"]
-            and not row.provenance.scope
+            and not row.provenance.scope and not row.standard_measure
             and not row.measure_qualifier and not row.standard_qualifier
             and not row.subject_offset and not row.standard_offset
             and not row.subject_ref.described and not row.standard_ref.described

@@ -480,6 +480,8 @@ def _generation_predicates(rule: PatternRule | AskRule) -> tuple[WherePredicate,
     """Reader predicates plus generator-only surface-quality constraints."""
 
     extra = rule.generation.where if isinstance(rule, AskRule) else rule.generation_where
+    if isinstance(rule, PatternRule) and rule.comparison_where:
+        extra = [*rule.comparison_where, *extra]
     if isinstance(rule, PatternRule) and (link := rule.object_from_rate):
         # In isolation there is no prior rate to supply a missing object.
         standalone = WherePredicate(bound_requires_category={

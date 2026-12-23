@@ -421,7 +421,12 @@ def answer(
         store = scoped
 
     store = _temporal_evidence_store(query, store, reg)
+    from .comparison_scope import select_stated_scope
     from .event_scope import select_events, unsupported_adjunct
+    stated = select_stated_scope(query, question, premises or (), store, reg, log)
+    if stated is not None:
+        log.event_scope = stated
+        store = stated.project(store)
     unsupported_scope = unsupported_adjunct(query, question, _match, premises or (), store, reg, log)
 
     def finish(result: Answer) -> Answer:

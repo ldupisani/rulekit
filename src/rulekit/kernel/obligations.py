@@ -1239,6 +1239,11 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
         ):
             options.append(["adjective"])
             continue
+        # An exclusively attributive sense cannot compete for a terminal
+        # or verbal position. Keep every other candidate for arbitration.
+        if ("adjective" in senses and len(senses) > 1
+                and reg.unit_in_category(u, "attributive_only_adjective")):
+            senses = [sense for sense in senses if sense != "adjective"]
         if "adverb" in senses and _compatible_predicate_licenses_adverb(reading, u, reg):
             options.append(["adverb"])
             continue

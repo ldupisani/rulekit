@@ -39,11 +39,17 @@ def single_entity_elided_measure(ctx: ConsumerContext):
     # The question omits its measure, so ambiguity is determined by every
     # measure the discourse puts in play for this entity—not only by already
     # resolved Quantity facts.  An unresolved Relation still names a distinct
-    # measure ("Eron sold 3 eggs and twice as many teachers as ..."). Ignoring
+    # measure, even when the standard was incomplete. Ignoring
     # it lets the one direct Quantity masquerade as the only possible object
     # and produces a confident partial answer.
     candidates = sorted(
-        {q.measure for q in ctx.store.by_kind(Quantity) if q.entity == entity}
+        {item for q in ctx.store.by_kind(Quantity) if q.entity == entity
+         for item in (q.measure, q.provenance.unresolved_measure) if item}
+        | {
+            relation.standard_measure
+            for relation in ctx.store.by_kind(Relation)
+            if relation.standard == entity and relation.standard_measure
+        }
         | {
             relation.measure
             for relation in ctx.store.by_kind(Relation)

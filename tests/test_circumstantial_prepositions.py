@@ -28,6 +28,7 @@ def test_adposition_role_table_is_declarative_and_source_indexed() -> None:
 
     assert set(project.registry.adposition_roles) == {
         "accompaniment",
+        "accompanying-remainder",
         "allocation-context",
         "cause",
         "delivery-goal",

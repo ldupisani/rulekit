@@ -2477,7 +2477,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                     raise CompileError(f"rule {rule.id!r} quantity preference needs an earlier slot {name!r}")
                 if category not in valid_gates:
                     raise CompileError(f"rule {rule.id!r} unknown quantity condition {category!r}")
-        for predicate in (*rule.where, *rule.generation_where):
+        for predicate in (*rule.where, *rule.comparison_where, *rule.generation_where):
             _validate_text_prefix_split(predicate, slots, rule.id)
             _validate_event_gates(predicate, slots, rule.id)
             membership = predicate.same_category_membership
@@ -2889,6 +2889,9 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                             f"rule {rule.id!r} measure-holder compatibility "
                             f"names unknown slot {slot_name!r}"
                         )
+                fallback = measure_compatibility.fallback_measure
+                if fallback and (fallback not in slots or _slot_root(slots[fallback]) != "noun"):
+                    raise CompileError(f"rule {rule.id!r} fallback measure must name a noun slot")
                 if _slot_root(slots[measure_compatibility.measure]) != "noun":
                     raise CompileError(
                         f"rule {rule.id!r} measure-holder compatibility measure "
@@ -3304,6 +3307,8 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                             f"ask {ask.id!r} measure-holder compatibility "
                             f"names unknown slot {slot_name!r}"
                         )
+                if measure_compatibility.fallback_measure:
+                    raise CompileError(f"ask {ask.id!r} fallback measures require a premise rule")
                 if _slot_root(
                     ask_slots[measure_compatibility.measure]
                 ) != "noun":

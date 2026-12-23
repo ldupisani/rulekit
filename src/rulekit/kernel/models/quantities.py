@@ -240,6 +240,14 @@ class Relation(Fact):
     standard_span: tuple[str, float] | None = None
     # A counted offset can be more specific than the comparison's mass noun.
     offset_unit: str | None = None
+    # An explicit object after a repeated predicate belongs to the standard.
+    # With no such object, both participants compare the subject's item.
+    standard_measure: str | None = None
+
+    def operand_measure(self, reference):
+        if self.standard_measure and reference == self.standard_ref:
+            return self.standard_measure
+        return self.measure
 
     def __post_init__(self):
         if self.subject_ref is None:
@@ -257,7 +265,9 @@ class Relation(Fact):
             self.subject_offset, self.standard_offset,
             self.anaphor_measure_category, self.anaphor_verb_category, self.anaphor_same_action,
             self.subject_ref.key(), self.standard_ref.key(),
-        ) + ((self.offset_unit,) if self.offset_unit else ()) + (
+        ) + (("standard_measure", self.standard_measure) if self.standard_measure else ()) + (
+            (self.offset_unit,) if self.offset_unit else ()
+        ) + (
             (self.standard_span,) if self.standard_span else ()
         ) + ((self.provenance.scope.key(), self.provenance.standard_scope.key())
              if self.provenance.scope else ()) + (

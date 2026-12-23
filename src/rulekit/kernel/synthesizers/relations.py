@@ -228,7 +228,15 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
             rel.provenance.temporal_perspective, reg
         )
         if required is None:
-            return True
+            # A finite predicate on a count comparison must agree with
+            # independently dated evidence, including repeated predicates.
+            stated = logic_perspective(rel.provenance.temporal_perspective, reg)
+            if not stated:
+                return True
+            head = known.provenance.temporal_perspective or store.comparison_heads.get(
+                (known.provenance, known.verb))
+            observed = logic_perspective(head, reg)
+            return not observed or observed == stated
         return perspectives_match(
             required, known.provenance.temporal_perspective, reg
         )
@@ -343,7 +351,8 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
         if projection is None:
             return None
         scoped, candidates, resolved_measure = projection
-        if not compatible_evidence(rel, reference, candidates, log):
+        if (any(q.provenance.modal or not compatible_anchor(rel, q) for q in candidates)
+                or not compatible_evidence(rel, reference, candidates, log)):
             return None
         if len({q.time for q in candidates}) != 1:
             return None
@@ -394,7 +403,7 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
         discriminator above). Descriptors come from typed references: the
         legacy flat projections may omit a correctly preserved owner/label."""
         return (
-            reg.word_in_category(rel.standard, "noun")
+            not rel.standard_measure and reg.word_in_category(rel.standard, "noun")
             # A common noun with its own matching count is already a
             # participant. Inverting the equation must not count that noun.
             and not any(q.measure.partition("[")[0] == rel.measure
@@ -421,13 +430,16 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
         # "$goal:subject$" from the derived current quantity.
         if rel.standard == _GOAL_STANDARD:
             continue
+        member_evidence = ()
         if rel.standard_members and any(
-            q.entity in rel.standard_members and q.measure == rel.measure
+            q.entity in rel.standard_members and q.measure.partition("[")[0] == rel.measure
             for q in store.by_kind(Quantity)
         ):
-            # Individual amounts need independent reconciliation with the
-            # group. Counting the members and a derived group would overlap.
-            continue
+            from ..totals import _combined_standard
+            combined = _combined_standard(store, reg, rel, log)
+            if not combined or already_known(rel.subject, rel.measure, rel.verb):
+                continue
+            member_total, member_evidence = combined
         if rel.provenance.scope and (
             rel.provenance.scope.unresolved or rel.provenance.standard_scope.unresolved
         ):
@@ -684,9 +696,9 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
         # THE RELATION'S OWN VERB — "Zig wrote 4× as many" plus "Zig wrote
         # 60" describe the SAME writing (re-deriving doubles it); a lose
         # event on top of a have-relation is a CHANGE and stays allowed
-        resolved = anchor_measure(
+        resolved = (rel.measure, member_evidence[0]) if member_evidence else anchor_measure(
             rel.standard,
-            rel.measure,
+            rel.standard_measure or rel.measure,
             rel.standard_label,
             rel.standard_owner,
             reference=rel.standard_ref,
@@ -724,10 +736,12 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
                 value=apply_rate(rate, amount, log, source="comparison/standard-span"),
                 content_ref=rate.content_ref,
             )
-        if resolved is not None and not compatible_anchor(rel, resolved[1]):
+        if resolved is not None and not all(compatible_anchor(rel, q) for q in (member_evidence or (resolved[1],))):
             resolved = None
         if resolved is not None:
             measure, known = resolved
+            if rel.standard_measure:
+                measure = rel.measure
             already = already_known(
                 rel.subject,
                 measure,
@@ -744,8 +758,9 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
                 # arithmetic (adding/subtracting a literal 0.0 changes no
                 # float result) — byte-identical output for every relation
                 # that predates this mechanism.
+                amount = member_total if member_evidence else known.value
                 value = evaluate(
-                    f"{rel.factor} * ({known.value} + {rel.standard_offset}) "
+                    f"{rel.factor} * ({amount} + {rel.standard_offset}) "
                     f"+ {rel.offset} - {rel.subject_offset}", {}, log,
                     source=f"relation:{rel.provenance.source}",
                 )
@@ -762,10 +777,10 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
                     owner=rel.subject_owner or None,
                     measure_qualifier=rel.measure_qualifier or None,
                 )
-                log.record_derivation(derived, (rel, known), "synth/relation")
+                log.record_derivation(derived, (rel, *(member_evidence or (known,))), "synth/relation")
                 out.append(derived)
                 continue
-        if rel.standard_span:
+        if rel.standard_span or member_evidence:
             # The inverse would turn an interval amount into a flat fact.
             continue
         # SAME-HOLDER SUBTYPE anchor (mining candidate subtype-total-asks):
@@ -802,7 +817,7 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
         # exact original `by_verb` check, byte-identical.
         subtype_known = (
             None
-            if rel.subject_ref.owner or rel.standard_ref.owner
+            if rel.standard_measure or rel.subject_ref.owner or rel.standard_ref.owner
             else qualified_lookup(
                 rel.subject,
                 rel.standard,
@@ -978,6 +993,7 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
             and (rel.provenance.scope or not is_subtype_standard(rel))
         ):
             measure, known = resolved
+            measure = rel.standard_measure or measure
             already = already_known(
                 rel.standard,
                 measure,
@@ -1004,7 +1020,7 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
                     **derived_fields(rel, reg, inverse=True),
                     label=rel.standard_label or None,
                     owner=rel.standard_owner or None,
-                    measure_qualifier=rel.measure_qualifier or None,
+                    measure_qualifier=(rel.standard_qualifier if rel.standard_measure else rel.measure_qualifier) or None,
                 )
                 log.record_derivation(derived, (rel, known), "synth/relation")
                 out.append(derived)
@@ -1207,6 +1223,8 @@ def _sum_constraint_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -
     relations_by_measure: dict[str, list[Relation]] = {}
     all_relations = list(store.by_kind(Relation))
     for rel in all_relations:
+        if rel.standard_measure:
+            continue
         relations_by_measure.setdefault(rel.measure, []).append(rel)
 
     for measure, totals in totals_by_measure.items():

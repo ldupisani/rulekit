@@ -802,6 +802,21 @@ def _check_number(
         from .temporal import normalize_perspective
         from .totals import _entity_total, _relation_item_evidence, _resolve_relation, _verb_total
         for rel in store.by_kind(_Rel):
+            if rel.standard_members:
+                from .totals import _combined_standard
+                private_log = replace(log, entries=[], journal=None)
+                combined = _combined_standard(store, reg, rel, private_log)
+                subject = _relation_item_evidence(
+                    store, rel, rel.subject_ref, rel.measure, reg, private_log)
+                if combined and subject:
+                    scoped, rows, measure = subject
+                    state = any(reg.word_in_category(rel.verb, c) for c in ("state", "non_event_verb"))
+                    value = (_entity_total(scoped, reg, rel.subject, measure, private_log) if state
+                             else _verb_total(scoped, rel.subject, measure, rel.verb, private_log))
+                    if (value is None or any(q.time or q.provenance.scope for q in rows)
+                            or abs(value - (rel.factor * combined[0] + rel.offset)) > 1e-6):
+                        return GuardVeto("contradicted-relation", "incompatible combined comparison amounts")
+                continue
             if (rel.measure == rel.standard and rel.measure_qualifier
                     and rel.standard_qualifier):
                 from .totals import _subtype_quantity
@@ -837,8 +852,9 @@ def _check_number(
                             "the activity comparison has no unique compatible standard measure",
                         )
                     rel = recovered
-                sides = [(scoped, [q for q in quantities if q.measure.split("[", 1)[0] == rel.measure])
-                         for scoped, quantities in sides]
+                sides = [(scoped, [q for q in quantities
+                                   if q.measure.split("[", 1)[0] == rel.operand_measure(ref)])
+                         for ref, (scoped, quantities) in zip((rel.subject_ref, rel.standard_ref), sides)]
                 if not all(quantities for _, quantities in sides):
                     continue
                 totals = []
@@ -902,7 +918,8 @@ def _check_number(
                 return GuardVeto("contradicted-relation", "the state comparison has no unique standard measure")
             rel = recovered
             measure = rel.measure
-            if not all(any(q.measure.split("[", 1)[0] == measure for q in side) for side in sides):
+            if not all(any(q.measure.split("[", 1)[0] == rel.operand_measure(ref) for q in side)
+                       for ref, side in zip((rel.subject_ref, rel.standard_ref), sides)):
                 continue
             totals = []
             for reference in (rel.subject_ref, rel.standard_ref):

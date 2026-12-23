@@ -1421,11 +1421,11 @@ def test_same_presence_is_an_explicit_discontinuous_structure_predicate() -> Non
     "text",
     [
         (
-            "Dena receives 30 years in the garden and twice as many "
+            "Dena has 30 apples in the garden and twice as many "
             "on the tree."
         ),
         (
-            "Dena receives 30 years with the rest and twice as many "
+            "Dena receives 30 coins with the rest and twice as many "
             "with the remainder."
         ),
     ],
@@ -3060,7 +3060,7 @@ def test_elided_item_conjunct_requires_paired_compatible_contexts(
     )
     assert rule_id in _matched_rules(
         (
-            "Cato has 90 cards in her garden and thrice as many "
+            "Cato has 90 apples in her garden and thrice as many "
             "on the tree."
         ),
         registry,

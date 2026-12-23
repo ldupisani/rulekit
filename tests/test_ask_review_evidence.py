@@ -487,7 +487,19 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
     # Contribution comparisons no longer scale holdings. The earlier
     # overlapping exhibit total also needs clarification.
     # Three earlier signatures lacked the newly admitted logic fact types.
-    assert premise_evidence["summary"]["retired_group_count"] == 10
+    # The unsupported possessed-period/apposition combination is archived.
+    # The ordinary conjunct still has independently verified examples.
+    conjunct = "arithmetic/times-as-many-conjunct"
+    archived = {r["resolves"]: r for r in history.values()
+                if r.get("target_rule") == conjunct and r["review_status"] == "resolved"}
+    for old in ("rev-43ea81f5d55a41ac", "rev-3995803be2444dc3"):
+        result = solve(archived[old]["sentence"], curated.registry)
+        assert all(m.match.rule.id != conjunct for m in result.document.rule_results[0])
+    retired, = (g for g in premise_evidence["groups"]
+                if g["canonical_review_id"] == archived["rev-3995803be2444dc3"]["id"])
+    assert retired["replay_status"] == "retired"
+    assert premise_evidence["targets"][conjunct]["validated_groups"] >= 1
+    assert premise_evidence["summary"]["retired_group_count"] == 11
     assert evidence["summary"]["retired_group_count"] == 2
     assert "arithmetic/comparison-repeated-predicate-multiple-auxiliary" not in premise_evidence["targets"]
 

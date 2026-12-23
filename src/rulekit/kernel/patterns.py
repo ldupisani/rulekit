@@ -1544,8 +1544,9 @@ def _check_where(
     slots: dict[str, Unit],
     reading: Reading,
     reg: Registry,
+    *, predicates=None,
 ) -> bool:
-    for pred in rule.where:
+    for pred in rule.where if predicates is None else predicates:
         if pred.same_lemma is not None:
             # span slots (tuple-valued) have no single lemma; they cannot
             # participate in where-predicates and are simply skipped
@@ -1825,7 +1826,7 @@ def _check_where(
                     return False
         if pred.measure_holder_compatible is not None:
             compatibility = pred.measure_holder_compatible
-            measure = slots.get(compatibility.measure)
+            measure = slots.get(compatibility.measure_slot(slots))
             if measure is None or isinstance(measure, tuple):
                 return False
             measure_lemma = _lemma_of(measure)
@@ -3410,7 +3411,8 @@ def _event_attribution(roles, slots, reading, reg) -> EventAttribution | None:
     recipient = slots.get(roles.recipient)
     count = slots.get(roles.recipient_count)
     period = slots.get(roles.period)
-    prep, site = (slots.get(name) for name in roles.site) if roles.site else (None, None)
+    pair = roles.site or roles.observation
+    prep, site = (slots.get(name) for name in pair) if pair else (None, None)
     if site and (not prep or "spatial-location" not in reg.matching_adposition_roles(
             _lemma_of(prep), _lemma_of(site), _lemma_of(predicate), name_object=site.sense() == "name")):
         site = None
@@ -3610,6 +3612,7 @@ def run_rules(
                     continue
             log_start = len(log.entries) if log is not None else 0
             facts = []
+            local_modifiers = set()
             for e in rule.emits:
                 if e.when_bound is not None and e.when_bound not in effective_slots:
                     continue
@@ -3698,6 +3701,12 @@ def run_rules(
                 )
                 if fact is None:
                     break
+                if e.attribution and e.attribution.observation:
+                    from .comparison_scope import scope_quantity
+                    prep, obj = (effective_slots.get(name) for name in e.attribution.observation)
+                    if prep and obj:
+                        local_modifiers.add(prep.uid)
+                    fact = scope_quantity(fact, prep, obj, reading, m.consumed, reg)
                 if isinstance(fact, (GroupClaim, Relation, Discount)):
                     fact = replace(fact, provenance=replace(fact.provenance, footprint=tuple(m.consumed)))
                 if e.total_item:
@@ -3725,11 +3734,26 @@ def run_rules(
                         break
                 if isinstance(fact, Relation):
                     from .comparison_scope import scope_relation
-                    fact = scope_relation(
-                        fact, reading, effective_slots, e.fields, reg,
-                        consumed=m.consumed if rule.complete_comparison else None,
-                    )
+                    relation = fact
+                    if rule.comparison_where and not _check_where(
+                        rule, effective_slots, reading, reg, predicates=rule.comparison_where,
+                    ):
+                        fact = None
+                    else:
+                        fact = scope_relation(
+                            relation, reading, effective_slots, e.fields, reg,
+                            consumed=m.consumed if rule.complete_comparison else None,
+                            local_modifiers=local_modifiers,
+                        )
                     if fact is None:
+                        # A rejected standard cannot erase an independently
+                        # asserted count in the preceding conjunct.
+                        if rule.complete_comparison and facts and isinstance(facts[-1], Quantity):
+                            count = facts[-1]
+                            if count.entity_ref == relation.subject_ref:
+                                facts[-1] = replace(count, provenance=replace(
+                                    count.provenance, unresolved_measure=relation.measure))
+                                continue
                         break
                 facts.append(fact)
                 # intersective decomposition (atom_variants): a no-op unless

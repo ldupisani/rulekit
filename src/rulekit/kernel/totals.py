@@ -93,9 +93,44 @@ def _resolve_relation(store: FactStore, relation: Relation, log: ArithmeticLog) 
 
 def _relation_item_evidence(store, relation, reference, measure, reg, log):
     """The comparison supplies its item constraint and both observed roles."""
+    if relation.standard_measure:
+        standard = reference == relation.standard_ref
+        return _item_evidence(store, reference, relation.operand_measure(reference), relation.verb,
+                              relation.standard_qualifier if standard else relation.measure_qualifier,
+                              (reference,), reg, log)
     return _item_evidence(store, reference, measure, relation.verb,
                           relation.measure_qualifier,
                           (relation.subject_ref, relation.standard_ref), reg, log)
+
+
+def _combined_standard(store, reg, relation, log):
+    """A named sum requires every member's independently supported amount.
+
+    Never store the sum alongside its components or infer a missing share.
+    """
+    from .comparison_scope import compatible_evidence
+
+    parts, evidence = [], []
+    if not relation.standard_members or relation.provenance.scope:
+        return None
+    state = any(reg.word_in_category(relation.verb, c) for c in ("state", "non_event_verb"))
+    for member in relation.standard_members:
+        ref = ReferenceIdentity(member)
+        projection = _relation_item_evidence(store, relation, ref, relation.measure, reg, log)
+        if projection is None:
+            return None
+        scoped, rows, measure = projection
+        if (measure != relation.measure or not compatible_evidence(relation, ref, rows, log)
+                or any(q.provenance.modal or q.provenance.assumption or q.entity_ref.described
+                       or q.provenance.scope or q.provenance.temporal for q in rows)):
+            return None
+        value = (_entity_total(scoped, reg, member, measure, log) if state
+                 else _verb_total(scoped, member, measure, relation.verb, log))
+        if value is None:
+            return None
+        parts.append(str(value))
+        evidence.extend(rows)
+    return evaluate(" + ".join(parts), {}, log, source="combined-standard"), tuple(evidence)
 
 
 def _subtype_quantity(store, reg, relation, measure, qualifier, log):

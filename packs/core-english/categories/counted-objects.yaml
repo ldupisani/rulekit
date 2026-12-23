@@ -1,0 +1,81 @@
+format: rulekit/categories@1
+# These frames describe a counted direct object. Amounts in other
+# constructions (such as a payment recipient or a measured ingredient)
+# keep their own contracts. Membership adds no event or polarity.
+categories:
+  comparison_event_participant:
+    parent: noun
+    includes: [quantity_event_participant, organization]
+    notes: Organizations may participate in transfers. The predicate still selects its actors.
+  counted_object_predicate:
+    parent: verb
+    explicit_frame_only: true
+    notes: Counted objects require the complete actor and theme frame of a declared subtype.
+  donation_predicate:
+    parent: counted_object_predicate
+    selectional_roles: {actor: intentional_agent, theme: donated_resource}
+  donated_resource:
+    parent: noun
+    includes: [transferable_quantity_object, clothing, monetary_amount_measure, duration_measure]
+  contribution_predicate:
+    parent: counted_object_predicate
+    selectional_roles: {actor: intentional_agent, theme: contributed_resource}
+  contributed_resource:
+    parent: noun
+    includes: [donated_resource, written_work]
+  expenditure_predicate:
+    parent: counted_object_predicate
+    selectional_roles: {actor: intentional_agent, theme: expenditure_amount_measure}
+  textile_production_predicate:
+    parent: counted_object_predicate
+    selectional_roles: {actor: fabrication_agent, theme: needlework_product}
+  fabrication_agent:
+    parent: noun
+    includes: [intentional_agent]
+  knitting_predicate:
+    parent: counted_object_predicate
+    selectional_roles: {actor: fabrication_agent, theme: knitted_product}
+  needlework_product:
+    parent: noun
+    includes: [textile_product, knitted_product]
+  knitted_product: {parent: noun, includes: [winter_accessory, knitted_garment]}
+  brewing_predicate:
+    parent: counted_object_predicate
+    selectional_roles: {actor: fabrication_agent, theme: brewed_quantity}
+  brewed_quantity:
+    parent: noun
+    includes: [drink_serving]
+  craft_predicate:
+    parent: counted_object_predicate
+    selectional_roles: {actor: fabrication_agent, theme: crafted_product}
+  crafted_product:
+    parent: noun
+    includes: [fabrication_product, needlework_product]
+  # Parallel objects and customary participants for standalone examples.
+  writing_implement: {parent: noun}
+  paper_supply: {parent: noun}
+  teaching_professional: {parent: noun}
+  taught_course: {parent: noun}
+  baked_snack: {parent: noun}
+  winter_accessory: {parent: noun}
+  knitted_garment: {parent: noun}
+members:
+  writing_implement: [crayon, pen, pencil]
+  paper_supply: [book, notebook]
+  teaching_professional: [librarian, teacher]
+  taught_course: [course]
+  baked_snack: [cookie, donut, muffin]
+  winter_accessory: [beanie, hat, mitten, scarf]
+  knitted_garment: [sock, sweater]
+  donation_predicate: [donate]
+  contribution_predicate: [contribute]
+  expenditure_predicate: [spend]
+  textile_production_predicate: [sew]
+  knitting_predicate: [knit]
+  fabrication_agent: [machine, robot]
+  needlework_product: [bag, blouse, coat, costume, garment, jacket, pants, quilt, shirt, shorts, skirt, tie]
+  knitted_product: [blanket, cap]
+  brewing_predicate: [brew]
+  brewed_quantity: [batch, pot]
+  craft_predicate: [craft]
+  crafted_product: [basket, bracelet, card, doll, necklace, sculpture, toy, vase]

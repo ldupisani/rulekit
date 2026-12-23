@@ -107,7 +107,31 @@ def _complete_standard(tail, standard, predicated, reg):
             and any(u.sense() == "verb" for u in tail[3:]))
 
 
-def scope_relation(fact, reading, slots, fields, reg, *, consumed=None):
+def scope_quantity(fact, prep, obj, reading, consumed, reg):
+    """An explicitly attached adjunct belongs to this observation alone."""
+    if prep and obj:
+        scope = _adjunct(prep, obj, fact.verb, reg) or ComparisonScope(unresolved=True)
+    elif fact.segment:
+        # The optional adjunct may have failed to bind its complement.
+        # An unmatched restriction cannot become an unrestricted amount.
+        last = max((i for i, u in enumerate(reading.units) if u.uid in consumed), default=-1)
+        if last < 0 or last + 1 >= len(reading.units) or reading.units[last + 1].sense() != "preposition":
+            return fact
+        scope = ComparisonScope(unresolved=True)
+    else:
+        return fact
+    if (prep and obj and scope.unresolved and not fact.is_state and not obj.features.get("qualifier")
+            and "temporal-duration" in reg.matching_adposition_roles(_lemma(prep), _lemma(obj), fact.verb)):
+        # A bounded period is an event label, never a calendar date
+        # shared with the other conjunct or a point on a state timeline.
+        scope = ComparisonScope(time=_lemma(obj), role="temporal-duration", marker=_lemma(prep))
+    if scope.role == "inventory" and scope.site.owner != fact.entity_ref:
+        scope = ComparisonScope(unresolved=True)
+    source = replace(fact.provenance, scope=scope, temporal=scope.temporal)
+    return replace(fact, time=scope.time, provenance=source)
+
+
+def scope_relation(fact, reading, slots, fields, reg, *, consumed=None, local_modifiers=()):
     """A modifier of the compared amount scopes both sides unless both are explicit."""
     def operand(name):
         raw = fields.get(name)
@@ -116,6 +140,12 @@ def scope_relation(fact, reading, slots, fields, reg, *, consumed=None):
         return None
 
     verb, item, standard = map(operand, ("verb", "measure", "standard"))
+    if standard_item := slots.get("standard_item"):
+        if ("standard_tail_verb" not in slots or standard_item.features.get("owner")
+                or standard_item.features.get("label")):
+            return None
+        fact = replace(fact, standard_measure=_lemma(standard_item),
+                       standard_qualifier=standard_item.features.get("qualifier"))
     if verb and hasattr(verb, "uid"):
         fact = replace(fact, provenance=replace(fact.provenance, predicate_uid=verb.uid))
     if span := slots.get("echo_span"):
@@ -167,8 +197,10 @@ def scope_relation(fact, reading, slots, fields, reg, *, consumed=None):
         heads.add(standard.uid)
     if tail := slots.get("standard_tail_verb"):
         heads.add(tail.uid)
+    if standard_item:
+        heads.add(standard_item.uid)
     for i, prep in enumerate(reading.units):
-        if prep.sense() != "preposition":
+        if prep.sense() != "preposition" or prep.uid in local_modifiers:
             continue
         if prep is slots.get("event_site") or prep in slots.get("source_day", ()):
             continue  # already bound by the pre-standard event construction
@@ -229,6 +261,24 @@ def scope_relation(fact, reading, slots, fields, reg, *, consumed=None):
     source = replace(fact.provenance, scope=left, standard_scope=right,
                      attribution=EventAttribution(fact.verb, verb.span[0]))
     return replace(fact, provenance=source)
+
+
+def bind_comparison_heads(store, premises):
+    """Index a counted predicate by attribution, or by a unique matching verb.
+
+    Keep surface inflections local to comparison resolution. A raw verb
+    spelling is not an explicit timeline declaration on a standalone fact.
+    """
+    by_sentence = {reading.sentence_index: [u for u in reading.units if u.sense() == "verb"]
+                   for reading in premises}
+    for q in store.by_kind(Quantity):
+        source = q.provenance
+        if source.temporal_perspective or not q.verb:
+            continue
+        heads = [u for u in by_sentence.get(source.sentence, ()) if _lemma(u) == q.verb
+                 and (not source.attribution or u.span[0] == source.attribution.position)]
+        if len(heads) == 1:
+            store.comparison_heads[source, q.verb] = heads[0].surface
 
 
 def scope_observations(facts, reading, reg):
@@ -313,14 +363,7 @@ def derived_fields(rel, reg, *, inverse=False):
     return {"time": scope.time, "occurrence": None if state else rel.provenance.sentence}
 
 
-def requested_scope(query, question, store, reg):
-    """A restricted difference cannot answer an unrestricted total or another period."""
-    rows = [q for q in store.by_kind(Quantity)
-            if q.provenance.source == "synth/relation"
-            and (not query.get("entity") or query["entity"] == q.entity)
-            and (not query.get("measure") or query["measure"] == q.measure)]
-    if not rows:
-        return None
+def _question_scope(query, question, verb, reg):
     scope = None
     for i, unit in enumerate(question.units):
         if unit.sense() == "preposition" and (obj := _object(question, i)):
@@ -328,9 +371,64 @@ def requested_scope(query, question, store, reg):
             if "value" in obj.features or (_lemma(obj) == query.get("measure")
                     and reg.word_in_category(_lemma(obj), "duration_measure")):
                 continue
-            scope = _merge(scope, _adjunct(unit, obj, rows[0].verb, reg))
+            scope = _merge(scope, _adjunct(unit, obj, verb, reg))
         elif reg.word_in_category(unit.features.get("qualifier") or "", "relative_period_attribute"):
             scope = _merge(scope, ComparisonScope(time=period_annotation(reference_from_unit(unit))))
+    return scope
+
+
+def select_stated_scope(query, question, premises, store, reg, log):
+    """Select one explicitly located or dated segment of a stated holding.
+
+    Only a single coordinated assertion is eligible. Other holdings or
+    changes need reconciliation before projecting an individual segment.
+    """
+    if query.get("consumer") != "single-entity":
+        return None
+    rows = [q for q in store.by_kind(Quantity)
+            if (q.entity, q.measure.partition("[")[0]) == (query.get("entity"), query.get("measure"))]
+    if (len(rows) < 2 or not any(q.segment for q in rows)
+            or any(not q.is_state or not q.provenance.scope or q.provenance.scope.unresolved
+                   or not q.provenance.attribution for q in rows)
+            or len({(q.entity_ref, q.measure, q.event_position) for q in rows}) != 1):
+        return None
+    scope = _question_scope(query, question, rows[0].verb, reg)
+    if not scope or scope.unresolved:
+        return None
+    dimension = deixis.PLACE if scope.site else deixis.TIME
+    picked = deixis.resolve(
+        [deixis.Referent(dimension, q.provenance.scope.key(), payload=q,
+                         sentence=q.provenance.sentence) for q in rows],
+        deixis.Origo(sentence=question.sentence_index), deixis.constant,
+        filters=[lambda ref, _: ref.payload.provenance.scope == scope],
+        dimension=dimension, journal=log.journal, source="comparison/stated-segment",
+    )
+    if not picked:
+        return None
+    from .event_evidence import quantity_events
+    from .event_scope import Decision, EventScope
+    return EventScope(tuple(
+        Decision(row, "included" if row.quantity is picked.payload else "excluded", "stated observation")
+        for row in quantity_events(premises, store) if row.quantity in rows
+    ))
+
+
+def requested_scope(query, question, store, reg):
+    """A restricted difference cannot answer an unrestricted total or another period."""
+    rows = [q for q in store.by_kind(Quantity)
+            if (q.provenance.source == "synth/relation"
+                or (q.provenance.scope and q.provenance.attribution and q.provenance.source != "fold"))
+            and (not query.get("entity") or query["entity"] == q.entity)
+            and (not query.get("measure") or query["measure"] == q.measure)]
+    if not rows:
+        return None
+    scope = _question_scope(query, question, rows[0].verb, reg)
+    if (len(rows) > 1 and any(q.segment for q in rows)
+            and len({(q.entity_ref, q.measure, q.event_position) for q in rows}) == 1):
+        # An explicitly split list can supply its joint total. For a
+        # restricted event ask select_events evaluates EACH segment.
+        if not scope or all(not q.is_state and q.verb == query.get("verb") for q in rows):
+            return None
     if not any(q.provenance.scope for q in rows):
         # Location inherited through an infinitival purpose must still
         # pass the separate single-root shared-place proof.

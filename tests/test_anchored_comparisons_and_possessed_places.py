@@ -90,7 +90,7 @@ def test_strict_generation_cannot_reproduce_nonfinite_review(project) -> None:
 
 def test_elided_measure_sees_unresolved_relation_measure(project) -> None:
     result = solve(
-        "Eron sold 3 eggs and twice as many teachers as the hamster. "
+        "Eron sold 3 eggs and twice as many apples as the teacher. "
         "How many will Eron sell?",
         project.registry,
         tracing=False,

@@ -76,6 +76,9 @@ class FactStore:
     # Recomputed from actual reader bindings before item-class resolution.
     # A recorded link alone cannot certify that its clauses were eligible.
     item_reference_clauses: frozenset[Provenance] = frozenset()
+    # Finite heads of prospective comparison operands. These observations
+    # do not change the declared perspective or identity of a source fact.
+    comparison_heads: dict[tuple[Provenance, str], str] = field(default_factory=dict, repr=False)
     # Links from this admission pass only. The original objects, including
     # the logic assertions, remain independently available to their consumers.
     batch_descriptions: list[tuple[BatchEvidence, Atom | VerbalRelation]] = field(

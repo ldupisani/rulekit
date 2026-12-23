@@ -1,5 +1,9 @@
 format: rulekit/categories@1
 categories:
+  attributive_only_adjective:
+    parent: adjective
+    notes: A homograph's adjective reading requires a compatible nominal head.
+  component_position: {parent: attributive_only_adjective}
   component_attachment_preposition: {parent: preposition}
   countable_component:
     parent: noun
@@ -58,6 +62,7 @@ categories:
       actor: intentional_agent
       theme: component_bearing_object
 members:
+  component_position: [back]
   component_attachment_preposition: [with]
   collectible_component_bearer:
   - conch
@@ -97,3 +102,5 @@ members:
   component_observation_activity: [observe, observes, observed]
 measure_holder_compatibility:
   mechanical_component: [assembled_component_bearer]
+attribute_compatibility:
+  component_position: [mechanical_component]

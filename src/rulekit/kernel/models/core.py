@@ -428,6 +428,8 @@ class Provenance:
     # It cannot certify an actual payment against an unmodalized balance.
     modal: bool = field(default=False, repr=False)
     comparison_event: ComparisonEvent | None = field(default=None, repr=False, compare=False)
+    # An incomplete comparative still names a possible object for an elided ask.
+    unresolved_measure: str | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True)

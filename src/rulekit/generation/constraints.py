@@ -9,7 +9,7 @@ import random
 import re
 import secrets
 from collections import Counter, OrderedDict
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from functools import lru_cache, wraps
 from itertools import product
@@ -28,6 +28,7 @@ from ..data.schemas import (
     AttributeCompatibilityPredicate,
     MatchToken,
     PatternRule,
+    MeasureHolderCompatibilityPredicate,
     VerbRolesCompatibilityPredicate,
     WherePredicate,
 )
@@ -1048,7 +1049,7 @@ def _rule_blockers(
             if pred.measure_holder_compatible is None:
                 continue
             compatibility = pred.measure_holder_compatible
-            measure_token = tokens_by_slot.get(compatibility.measure)
+            measure_token = tokens_by_slot.get(compatibility.measure_slot(tokens_by_slot))
             attribute_token = (
                 tokens_by_slot.get(compatibility.attribute)
                 if compatibility.attribute is not None
@@ -1229,7 +1230,7 @@ def _constraint_groups(
         ]
     ],
     list[VerbRolesCompatibilityPredicate],
-    list[tuple[str, tuple[str, ...], bool, tuple[str, ...], bool]],
+    list[MeasureHolderCompatibilityPredicate],
     list[tuple[str, str]],
     tuple[str, ...],
 ]:
@@ -1265,16 +1266,7 @@ def _constraint_groups(
     verb_selectional_requirements: list[
         VerbRolesCompatibilityPredicate
     ] = []
-    measure_holder_requirements: list[
-        tuple[
-            str | None,
-            str,
-            tuple[str, ...],
-            bool,
-            tuple[str, ...],
-            bool,
-        ]
-    ] = []
+    measure_holder_requirements: list[MeasureHolderCompatibilityPredicate] = []
     slot_category_exclusions = list(_slot_category_exclusions(rule))
     for pred in _generation_predicates(rule):
         if pred.same_lemma is not None:
@@ -1402,18 +1394,7 @@ def _constraint_groups(
                 pred.verb_roles_compatible
             )
         if pred.measure_holder_compatible is not None:
-            measure_holder_requirements.append(
-                (
-                    pred.measure_holder_compatible.attribute,
-                    pred.measure_holder_compatible.measure,
-                    tuple(pred.measure_holder_compatible.holders),
-                    pred.measure_holder_compatible.allow_proper_name,
-                    tuple(
-                        pred.measure_holder_compatible.proper_name_measure_categories
-                    ),
-                    pred.measure_holder_compatible.when_declared,
-                )
-            )
+            measure_holder_requirements.append(pred.measure_holder_compatible)
     return (
         same,
         same_surface,
@@ -1520,29 +1501,7 @@ def _allowed_fillers(
         list[VerbRolesCompatibilityPredicate]
         | tuple[VerbRolesCompatibilityPredicate, ...]
     ) = (),
-    measure_holder_requirements: (
-        list[
-            tuple[
-                str | None,
-                str,
-                tuple[str, ...],
-                bool,
-                tuple[str, ...],
-                bool,
-            ]
-        ]
-        | tuple[
-            tuple[
-                str | None,
-                str,
-                tuple[str, ...],
-                bool,
-                tuple[str, ...],
-                bool,
-            ],
-            ...,
-        ]
-    ) = (),
+    measure_holder_requirements: Sequence[MeasureHolderCompatibilityPredicate] = (),
     category_membership_requirements: (
         tuple[tuple[tuple[str, ...], str], ...]
         | list[tuple[tuple[str, ...], str]]
@@ -2520,14 +2479,14 @@ def _allowed_fillers(
                 )
             ):
                 return False
-        for (
-            attribute_name,
-            measure_name,
-            holder_names,
-            allow_proper_name,
-            proper_name_measure_categories,
-            when_declared,
-        ) in measure_holder_requirements:
+        for compatibility in measure_holder_requirements:
+            measure_name = compatibility.measure_slot(active_slots)
+            attribute_name = compatibility.attribute
+            holder_names = compatibility.holders
+            allow_proper_name = compatibility.allow_proper_name
+            proper_name_measure_categories = tuple(compatibility.proper_name_measure_categories)
+            when_declared = compatibility.when_declared
+
             def holder_ok(
                 measure: _Filler,
                 holder: _Filler,

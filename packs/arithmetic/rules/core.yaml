@@ -1655,13 +1655,30 @@ rules:
   # nouns with "much".
   - id: arithmetic/times-as-many-conjunct
     phase: read
+    complete_comparison: true
     description: >
-      "Sam has 21 pens and twice as many pencils as Jamie has erasers" — the
-      full "as many ITEM as STD" continuation is present, so this emits an
-      ordinary Relation for the second conjunct (the SAME shape and
-      saturate.py resolution as arithmetic/times-as-many, just read from a
-      conjunct position). See the family header comment above for the
-      shared consumption/re-emission mechanism.
+      A stated count followed by a comparison against a separate participant.
+      The standard can inherit the predicate and item, repeat the predicate
+      or supply its own item. Only the first count inherits its local adjunct.
+    generation_where:
+      - unbound: [pp_prep, appos_det, standard_tail_verb, past_support, present_support]
+    generation_where_examples:
+      - "Bira sold 3 pens on Monday and twice as many books as Cato."
+      - "Bira has 3 pens and twice as many books as her friend Cato."
+      - "Bira has 3 pens and twice as many books as Cato has pencils."
+      - "Bira sold 3 pens and twice as many books as Cato did."
+      - "Bira sells 3 pens and twice as many books as Cato does."
+    generation_quantities: &conjunct_counts
+      - {slot: item1, min: 2, max: 12}
+    generation_profiles:
+      - slots: {who: group_participant, std: group_participant, verb: plain_have_state, item1: writing_implement, item2: paper_supply}
+      - slots: {who: group_participant, std: group_participant, verb: sell, item1: paper_supply, item2: writing_implement}
+      - slots: {who: group_participant, std: group_participant, verb: knitting_predicate, item1: winter_accessory, item2: knitted_garment}
+      - slots: {who: group_participant, std: group_participant, verb: donation_predicate, item1: winter_accessory, item2: paper_supply}
+      - slots: {who: teaching_professional, std: teaching_professional, verb: teaching_quantity_verb, item1: taught_course, item2: student_quantity_measure}
+        quantities: [{slot: item1, min: 2, max: 4}]
+      - slots: {who: group_participant, std: group_participant, verb: eating_quantity_verb, item1: baked_snack, item2: packaged_produce}
+        quantities: [{slot: item1, min: 2, max: 3}]
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true}
@@ -1679,48 +1696,77 @@ rules:
         - {slot: item2, type: plural}
         - {lit: as}
         - opt:
-            - {slot: appos_det, cat: possessive_determiner}
-            - {slot: appos_role, cat: animate}
+            - {slot: appos_det, cat: animate_possessive_determiner}
+            - {slot: appos_role, cat: personal_relation_role}
         - {slot: std, type: entity, common_noun_cat: quantity_holder, referential: true}
+        - opt:
+            - {slot: standard_tail_verb, cat: quantity_comparison_verb, finite_form: true}
+            - opt: [{slot: standard_item, type: plural, uncounted: true}]
+        - opt: [{slot: past_support, cat: past_factual_auxiliary}]
+        - opt: [{slot: present_support, cat: present_do_support}]
+    comparison_where:
+      - mutually_exclusive: [standard_tail_verb, past_support, present_support]
+      - number_compatible: [std, present_support, standard_tail_verb]
+      - bound_requires_category: {bound: past_support, slot: past_support, cat: do_support_auxiliary}
+      - bound_requires_category: {bound: past_support, slot: verb, cat: past_tense_clause_verb}
+      - bound_rejects_category: {bound: present_support, slot: verb, cat: past_tense_clause_verb}
+      - same_category_membership: {slots: [verb, standard_tail_verb], cat: present_possession_state, same_lemma_outside: true}
+      - same_category_membership: {slots: [verb, standard_tail_verb], cat: past_tense_clause_verb}
     where:
       - bound_requires_type: {bound: appos_role, slot: std, type: proper_name}
-      - bound_requires_category: {bound: appos_role, slot: who, cat: quantity_event_participant, allow_proper_name: true}
+      - bound_requires_category: {bound: appos_det, bound_cat: clause_subject_possessive_determiner, slot: who, cat: quantity_event_participant, allow_proper_name: true}
       - number_compatible: [who, verb]
       - slot_not_category: {slot: k, cat: predeterminer_multiplier}
-      - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
-      - verb_role_compatible: {verb: verb, roles: [std], verb_cat: quantity_event_verb, role_cat: quantity_event_participant, allow_plural_class: true}
+      - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: comparison_event_participant}
+      - verb_role_compatible: {verb: verb, roles: [std], verb_cat: quantity_event_verb, role_cat: comparison_event_participant, allow_plural_class: true}
       - verb_roles_compatible:
           verb: verb
-          roles:
+          roles: &comparison_roles
             actor: [who, std]
+            theme: [item1, item2, standard_item]
           allow_proper_name: [who, std]
+          allow_ellipsis: [standard_item]
       - verb_roles_compatible:
           verb: verb
-          frame_categories: [consumption_quantity_verb]
-          roles:
-            theme: [item1, item2]
+          frame_categories: [counted_object_predicate]
+          roles: *comparison_roles
+          allow_proper_name: [who, std]
+          allow_ellipsis: [standard_item]
       - slot_not_category: {slot: verb, cat: non_quantity_object_verb}
       - slot_not_category: {slot: who, cat: non_quantity_holder}
       - slot_not_category: {slot: std, cat: non_quantity_holder}
       - slot_not_category: {slot: item1, cat: many_incompatible_noun}
       - slot_not_category: {slot: item2, cat: many_incompatible_noun}
       - measure_holder_compatible: {measure: item1, holders: [who], allow_proper_name: true, when_declared: true}
-      - measure_holder_compatible: {measure: item2, holders: [who, std], allow_proper_name: true, when_declared: true}
+      - slot_not_category: {slot: standard_item, cat: many_incompatible_noun}
+      - measure_holder_compatible: {measure: item2, holders: [who], allow_proper_name: true, when_declared: true}
+      - measure_holder_compatible: {measure: standard_item, fallback_measure: item2, holders: [std], allow_proper_name: true, when_declared: true}
       - same_category_membership: {slots: [item1, item2], cat: timeperiod}
-      - attribute_compatible: {attribute: pp_prep, noun: pp_obj}
+      - &count_modifier {attribute_compatible: {attribute: pp_prep, noun: pp_obj}}
+      - &count_predicate_host
+        modifier_host_compatible: {modifier: pp_prep, host: verb, object: pp_obj, host_type: verb, nominal_host: item1}
+      - &count_item_host {modifier_host_compatible: {modifier: pp_prep, host: item1, object: pp_obj}}
+      - &unpossessed_period {bound_rejects_category: {bound: pp_det, slot: pp_obj, cat: timeperiod}}
+      - &count_site_owner
+        verb_role_compatible: {verb: pp_det, roles: [who], verb_cat: third_person_animate_possessive_determiner, role_cat: animate, allow_unbound_trigger: true}
       - distinct: [who, std]
       - category_nonoverlap: [who, std]
+    consumes: [k]
     emits:
       - fact: quantity
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who, observation: [pp_prep, pp_obj]}
         entity: "{who}"
         measure: "{item1}"
         measure_qualifier: "{item1.qualifier}"
         value: "item1"
         verb: "{verb}"
       - fact: relation
+        temporal_perspective: "{verb.surface}"
         subject: "{who}"
         standard: "{std}"
         measure: "{item2}"
+        measure_qualifier: "{item2.qualifier}"
         factor: "k"
         offset: 0.0
         verb: "{verb}"
@@ -1729,6 +1775,20 @@ rules:
 
   - id: arithmetic/times-as-many-conjunct-elided-standard
     phase: read
+    generation_quantities: *conjunct_counts
+    generation_where:
+      - unbound: [pp_prep, pp2_prep]
+    generation_where_examples:
+      - "Bira sold 3 pens on Monday and twice as many books on Tuesday."
+    generation_profiles:
+      - slots: {who: group_participant, verb: plain_have_state, item1: writing_implement, item2: paper_supply}
+      - slots: {who: group_participant, verb: sell, item1: paper_supply, item2: writing_implement}
+      - slots: {who: group_participant, verb: knitting_predicate, item1: winter_accessory, item2: knitted_garment}
+      - slots: {who: group_participant, verb: donation_predicate, item1: winter_accessory, item2: paper_supply}
+      - slots: {who: teaching_professional, verb: teaching_quantity_verb, item1: taught_course, item2: student_quantity_measure}
+        quantities: [{slot: item1, min: 2, max: 4}]
+      - slots: {who: group_participant, verb: eating_quantity_verb, item1: baked_snack, item2: packaged_produce}
+        quantities: [{slot: item1, min: 2, max: 3}]
     description: >
       "A truck holds 20 large boxes and twice as many small boxes" — the
       second conjunct names its own ITEM but no "as STD" continuation
@@ -1761,31 +1821,55 @@ rules:
         # cannot be read as an entity (for example a class of objects).
         - opt:
             - {slot: std_seen, cat: particle}
+        - opt:
+            - {slot: pp2_prep, cat: preposition}
+            - opt:
+                - {slot: pp2_det, cat: possessive_determiner}
+            - {slot: pp2_obj, type: noun, referential: true, bare_reference_category: bare_pp_object, determinerless_category: named_calendar_period}
     where:
       - number_compatible: [who, verb]
       - slot_not_category: {slot: k, cat: predeterminer_multiplier}
-      - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
+      - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: comparison_event_participant}
       - verb_roles_compatible:
           verb: verb
-          roles:
-            actor: [who]
+          roles: &elided_standard_roles {actor: [who], theme: [item1, item2]}
           allow_proper_name: [who]
+      - verb_roles_compatible:
+          verb: verb
+          frame_categories: [counted_object_predicate]
+          roles: *elided_standard_roles
+          allow_proper_name: [who]
+      - &first_holder {measure_holder_compatible: {measure: item1, holders: [who], allow_proper_name: true, when_declared: true}}
+      - measure_holder_compatible: {measure: item2, holders: [who], allow_proper_name: true, when_declared: true}
       - slot_not_category: {slot: verb, cat: non_quantity_object_verb}
       - slot_not_category: {slot: who, cat: non_quantity_holder}
       - slot_not_category: {slot: item1, cat: many_incompatible_noun}
       - slot_not_category: {slot: item2, cat: many_incompatible_noun}
       - slot_not_category: {slot: item2, cat: conjunct_comparison_incompatible_noun}
       - same_category_membership: {slots: [item1, item2], cat: timeperiod}
-      - attribute_compatible: {attribute: pp_prep, noun: pp_obj}
+      - *count_modifier
+      - *count_predicate_host
+      - *count_item_host
+      - *unpossessed_period
+      - *count_site_owner
+      - attribute_compatible: {attribute: pp2_prep, noun: pp2_obj}
+      - modifier_host_compatible: {modifier: pp2_prep, host: verb, object: pp2_obj, host_type: verb, nominal_host: item2}
+      - modifier_host_compatible: {modifier: pp2_prep, host: item2, object: pp2_obj}
+      - bound_rejects_category: {bound: pp2_det, slot: pp2_obj, cat: timeperiod}
+      - verb_role_compatible: {verb: pp2_det, roles: [who], verb_cat: third_person_animate_possessive_determiner, role_cat: animate, allow_unbound_trigger: true}
       - unbound: [std_seen]
     emits:
       - fact: quantity
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who, observation: [pp_prep, pp_obj]}
         entity: "{who}"
         measure: "{item1}"
         measure_qualifier: "{item1.qualifier}"
         value: "item1"
         verb: "{verb}"
       - fact: quantity
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who, observation: [pp2_prep, pp2_obj]}
         entity: "{who}"
         measure: "{item2}"
         measure_qualifier: "{item2.qualifier}"
@@ -1799,6 +1883,12 @@ rules:
 
   - id: arithmetic/times-as-many-conjunct-elided-item
     phase: read
+    generation_quantities: *conjunct_counts
+    generation_profiles:
+      - slots: {who: group_participant, verb: sell, item1: paper_supply, pp_prep: weekday_temporal_preposition,
+                pp_obj: named_weekday, pp2_prep: weekday_temporal_preposition, pp2_obj: named_weekday}
+      - slots: {who: group_participant, verb: donation_predicate, item1: writing_implement, pp_prep: weekday_temporal_preposition,
+                pp_obj: named_weekday, pp2_prep: weekday_temporal_preposition, pp2_obj: named_weekday}
     description: >
       "A vehicle holds 20 parts on one side and twice as many on the other"
       — the second conjunct names NEITHER its own item noun NOR a standard:
@@ -1825,6 +1915,7 @@ rules:
             - opt:
                 - {slot: pp_det, cat: possessive_determiner}
             - {slot: pp_obj, type: noun, referential: true, bare_reference_category: bare_pp_object, determinerless_category: named_calendar_period}
+          generation_include: true
         - {lit: and}
         - {slot: k, type: nonunit_multiplier}
         - {lit: as}
@@ -1842,20 +1933,33 @@ rules:
             - opt:
                 - {slot: pp2_det, cat: possessive_determiner}
             - {slot: pp2_obj, type: noun, referential: true, bare_reference_category: bare_pp_object, determinerless_category: named_calendar_period}
+          generation_include: true
     where:
       - bound_requires_type: {bound: appos_role, slot: std_seen, type: proper_name}
-      - attribute_compatible: {attribute: pp_prep, noun: pp_obj}
+      - *count_modifier
+      - *count_predicate_host
+      - *count_item_host
+      - *unpossessed_period
+      - *count_site_owner
       - attribute_compatible: {attribute: pp2_prep, noun: pp2_obj}
+      - modifier_host_compatible: {modifier: pp2_prep, host: verb, object: pp2_obj, host_type: verb, nominal_host: item1}
+      - modifier_host_compatible: {modifier: pp2_prep, host: item1, object: pp2_obj}
+      - bound_rejects_category: {bound: pp2_det, slot: pp2_obj, cat: timeperiod}
+      - verb_role_compatible: {verb: pp2_det, roles: [who], verb_cat: third_person_animate_possessive_determiner, role_cat: animate, allow_unbound_trigger: true}
       - same_presence: [pp_prep, pp2_prep]
+      - distinct_measure: [pp_obj, pp2_obj]
       - number_compatible: [who, verb]
       - slot_not_category: {slot: k, cat: predeterminer_multiplier}
-      - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
-      - verb_roles_compatible:
+      - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: comparison_event_participant}
+      - &elided_item_frame
+        verb_roles_compatible: {verb: verb, roles: {actor: [who], theme: [item1]}, allow_proper_name: [who]}
+      - &elided_item_counted_frame
+        verb_roles_compatible:
           verb: verb
-          roles:
-            actor: [who]
-            theme: [item1]
+          frame_categories: [counted_object_predicate]
+          roles: {actor: [who], theme: [item1]}
           allow_proper_name: [who]
+      - *first_holder
       - slot_not_category: {slot: verb, cat: non_quantity_object_verb}
       - slot_not_category: {slot: verb, cat: frame_prepositional_verb}
       - slot_not_category: {slot: who, cat: non_quantity_holder}
@@ -1864,14 +1968,16 @@ rules:
       - unbound: [item2_seen, std_seen]
     emits:
       - fact: quantity
-        attribution: {predicate: verb, actor: who, site: [pp_prep, pp_obj]}
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who, observation: [pp_prep, pp_obj]}
         entity: "{who}"
         measure: "{item1}"
         measure_qualifier: "{item1.qualifier}"
         value: "item1"
         verb: "{verb}"
       - fact: quantity
-        attribution: {predicate: verb, actor: who, site: [pp2_prep, pp2_obj]}
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who, observation: [pp2_prep, pp2_obj]}
         entity: "{who}"
         measure: "{item1}"
         measure_qualifier: "{item1.qualifier}"
@@ -1883,6 +1989,12 @@ rules:
 
   - id: arithmetic/anaphoric-multiplier-conjunct-many
     phase: read
+    generation_quantities: *conjunct_counts
+    generation_profiles:
+      - slots: {who: group_participant, verb: sell, item1: writing_implement, pp_prep: weekday_temporal_preposition,
+                pp_obj: named_weekday, contrast_prep: weekday_temporal_preposition, contrast: named_weekday}
+      - slots: {who: group_participant, verb: donation_predicate, item1: paper_supply, pp_prep: weekday_temporal_preposition,
+                pp_obj: named_weekday, contrast_prep: weekday_temporal_preposition, contrast: named_weekday}
     description: >
       "The bird caught 8 fish by day and twice this many by night" — the
       DEMONSTRATIVE-anaphor sibling (arithmetic/anaphoric-multiplier-
@@ -1919,6 +2031,7 @@ rules:
             - opt:
                 - {slot: pp_det, cat: possessive_determiner}
             - {slot: pp_obj, type: noun, referential: true, bare_reference_category: bare_pp_object, determinerless_category: named_calendar_period}
+          generation_include: true
         - {lit: and}
         - {slot: k, type: nonunit_multiplier}
         - {lit: [that, this], consume_skipped: true}
@@ -1937,28 +2050,29 @@ rules:
     where:
       - number_compatible: [who, verb]
       - slot_not_category: {slot: k, cat: predeterminer_multiplier}
-      - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: quantity_event_participant}
+      - verb_role_compatible: {verb: verb, roles: [who], verb_cat: quantity_event_verb, role_cat: comparison_event_participant}
       - verb_role_compatible: {verb: verb, roles: [who], verb_cat: animate_subject_verb, role_cat: quantity_event_participant}
       - verb_role_compatible: {verb: verb, roles: [item1], verb_cat: animate_object_verb, role_cat: teaching_quantity_object}
-      - verb_roles_compatible:
-          verb: verb
-          roles:
-            actor: [who]
-            theme: [item1]
-          allow_proper_name: [who]
+      - *elided_item_frame
+      - *elided_item_counted_frame
+      - *first_holder
       - slot_not_category: {slot: verb, cat: non_quantity_object_verb}
       - slot_not_category: {slot: who, cat: non_quantity_holder}
       - slot_not_category: {slot: item1, cat: many_incompatible_noun}
-      - attribute_compatible: {attribute: pp_prep, noun: pp_obj}
-      - modifier_host_compatible: {modifier: pp_prep, host: item1, object: pp_obj}
-      - bound_rejects_category: {bound: pp_det, slot: pp_obj, cat: timeperiod}
+      - *count_modifier
+      - *count_predicate_host
+      - *count_item_host
+      - *unpossessed_period
+      - *count_site_owner
       - attribute_compatible: {attribute: contrast_prep, noun: contrast}
+      - modifier_host_compatible: {modifier: contrast_prep, host: verb, object: contrast, host_type: verb, nominal_host: item1}
       - distinct: [pp_obj, contrast]
-      - verb_role_compatible: {verb: pp_det, roles: [who], verb_cat: third_person_animate_possessive_determiner, role_cat: animate, allow_unbound_trigger: true}
       - distinct: [who, pp_obj]
       - unbound: [item2_seen]
     emits:
       - fact: quantity
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who, observation: [pp_prep, pp_obj]}
         when_bound: contrast
         entity: "{who}"
         measure: "{item1}"
@@ -1966,6 +2080,8 @@ rules:
         value: "item1"
         verb: "{verb}"
       - fact: quantity
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who, observation: [contrast_prep, contrast]}
         when_bound: contrast
         entity: "{who}"
         measure: "{item1}"

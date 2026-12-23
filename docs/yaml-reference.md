@@ -443,7 +443,9 @@ families without changing the rule. With an `attribute` slot, the licence
 is restricted by that adjective's compatibility route. This prevents a unit
 shared by age and duration from borrowing an age-only holder licence in a
 duration comparison. `when_declared` and proper-name permissions are explicit
-options; inspect their exact defaults in Live schemas.
+options. In a premise with an optional repeated object, use
+`fallback_measure` to name the inherited item slot. The explicit item
+takes precedence, even when it fails a holder constraint.
 
 ### Behavioral flags
 
@@ -534,6 +536,7 @@ verbs belong in their category-owned frames.
 | `question_assumption` | Explicitly allow the supported detached conditional promotion |
 | `independent_clause` | Opt a fact-emitting sentence reader into complete-clause coordination and comma-boundary recovery; both sides still require full grammar coverage |
 | `complete_comparison` | Require a sentence reader emitting a relation to account for the comparison and its restrictions before publishing the relation. Attached time and place evidence may extend the match. A separate coordinated predicate has its own scope. |
+| `comparison_where` | Additional predicates for a complete comparison that emits a quantity followed by a relation. A failed predicate leaves the independent quantity and records the unresolved measure for questions that omit the object. An unsupported standard cannot supply a factor or result. |
 | `generation, generation_context, generation_where, generation_where_examples, generation_quantities, generation_profiles, generation_minimum_counts` | Authoring controls, described below |
 
 `satisfies` records structural satisfaction, not a referent. `references`
@@ -814,7 +817,14 @@ requires a `recipient`. Use `site: [preposition, place]` for an occurrence's
 location. The adposition must license a spatial location for the predicate
 and place. Use `period` for the reference that qualifies a reporting period.
 When a comparison elides a verb, bind each count's own site or period
-explicitly even if both counts share the predicate.
+explicitly even if both counts share the predicate. For a single quantity
+with an optional time or place phrase, declare
+`attribution: {predicate: verb, actor: who, observation: [prep, object]}`.
+This binds the observation to that quantity alone. It cannot also declare
+a separate `site`. Other comparison operands require their own evidence.
+A repeated standard predicate can bind a `standard_item` slot. Its
+measure and qualifier govern the standard in both forward and inverse
+calculations. An omitted item inherits the compared measure.
 Two `reason` slots delimit an explicit explanation. A bound `reason_tail`
 can extend the span. `reason_actor`, `reason_predicate`, and `reason_entities` identify
 roles inside that span. These roles leave the arithmetic fact's identity intact.

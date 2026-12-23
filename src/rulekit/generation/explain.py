@@ -786,7 +786,7 @@ def _where_expression(rule: PatternRule, index: int) -> tuple[str, tuple[str, ..
             f"allow_plural_class={value.allow_plural_class!r}"
         )
     elif kind == "measure_holder_compatible":
-        names = (value.measure, *value.holders)
+        names = (value.measure, *((value.fallback_measure,) if value.fallback_measure else ()), *value.holders)
         rendered = (
             f"measure={value.measure!r}, holders={value.holders!r}, "
             f"allow_proper_name={value.allow_proper_name!r}, "
@@ -1097,7 +1097,7 @@ def _where_reason(
         )
     if pred.measure_holder_compatible is not None:
         compatibility = pred.measure_holder_compatible
-        measure_units = _slot_units(slots.get(compatibility.measure))
+        measure_units = _slot_units(slots.get(compatibility.measure_slot(slots)))
         if not measure_units:
             return "the target match did not expose the governing measure"
         measure = _unit_lemma(measure_units[0], reg)
@@ -1724,7 +1724,7 @@ def _explain_candidate(
                 _measure_holder_compatibility_evidence(
                     project,
                     predicate.measure_holder_compatible.attribute,
-                    predicate.measure_holder_compatible.measure,
+                    predicate.measure_holder_compatible.measure_slot(slots),
                     tuple(predicate.measure_holder_compatible.holders),
                     slots,
                 )

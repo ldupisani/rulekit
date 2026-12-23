@@ -507,6 +507,7 @@ entries:
   back:
     senses:
     - adverb
+    - adjective
   back and forth: {senses: [adverb], lexical_phrase: true}
   backpack:
     senses:
