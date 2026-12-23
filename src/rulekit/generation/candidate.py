@@ -186,6 +186,7 @@ class GenerationCandidate:
     context_before: tuple[str, ...] = ()
     context_after: tuple[str, ...] = ()
     target_sentence_index: int = 0
+    target_units: tuple[int, ...] = ()
     context_requirements: tuple[ContextRequirement, ...] = ()
     grammar_deficiencies: tuple[str, ...] = ()
 

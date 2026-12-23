@@ -565,30 +565,15 @@ def test_gsm8k_generation_fixtures_make_every_premise_rule_available() -> None:
         rule.id: rule for rule in availability if not rule.supported
     }
     assert set(blocked) == {
+        "arithmetic/with-inventory-bare",
+        "arithmetic/with-inventory-located",
         "arithmetic/before-named-encounter",
         "arithmetic/before-named-encounter-with-role",
-        "arithmetic/budget-purpose-fraction-continuation",
         "arithmetic/budget-purpose-remainder",
         "arithmetic/fronted-resource-budget",
         "arithmetic/resource-budget-opening",
         "arithmetic/purchase-site",
         "arithmetic/relative-purchase-target",
-        "arithmetic/collective-companions-measurements",
-        "arithmetic/collective-companions-measurements-planned",
-        "arithmetic/counted-companions-measurements",
-        "arithmetic/counted-companions-measurements-planned",
-        "arithmetic/group-member-measurements",
-        "arithmetic/individual-companions-measurements",
-        "arithmetic/individual-companions-measurements-planned",
-        "arithmetic/owned-scaled-area-difference",
-        "arithmetic/partial-indexed-section",
-        "arithmetic/partial-indexed-section-at-clock-reading",
-        "arithmetic/partial-indexed-section-unmarked",
-        "arithmetic/partial-indexed-section-with-source",
-        "arithmetic/skipped-indexed-section-remainder",
-        "arithmetic/skipped-indexed-section-remainder-unmarked",
-        "arithmetic/skipped-remainder-and-further-sections",
-        "arithmetic/skipped-remainder-and-further-sections-unmarked",
         "arithmetic/coordinated-relative-price-item",
         "arithmetic/coordinated-relative-price-item-total",
         "arithmetic/itemized-participial-price-serving-single",
@@ -611,114 +596,25 @@ def test_gsm8k_generation_fixtures_make_every_premise_rule_available() -> None:
         "arithmetic/itemized-relative-price-serving-total",
         "arithmetic/itemized-relative-price-item-unit",
         "arithmetic/itemized-relative-price-item-total",
-        "arithmetic/member-rated-capacity-work",
-        "arithmetic/distributed-relative-use",
-        "arithmetic/named-sales-purpose-context",
-        "arithmetic/one-document-per-listed-recipient",
-        "arithmetic/owned-output-scope-fraction-continuation",
-        "arithmetic/package-purchase-line-continuation",
-        "arithmetic/relative-item-multiple-of-combined-counts",
         "arithmetic/relative-priced-item-continuation",
         "arithmetic/relative-priced-pair-continuation",
         "arithmetic/material-container-service-capacity",
-        "arithmetic/qualitative-location-flow-context",
-        "arithmetic/scheduled-unit-count",
-        "arithmetic/scoped-output-explicit-remainder",
         "arithmetic/single-work-activity",
-        "arithmetic/affine-recipient-transfer",
-        "arithmetic/employment-bonus-context",
-        "arithmetic/exhaustive-section-remaining-list",
-        "arithmetic/named-month-activity-schedule",
-        "arithmetic/relative-recipient-transfer",
-        "arithmetic/stock-section-counted-list",
-        "arithmetic/fronted-stock-section-counted-list",
-        "arithmetic/counted-stock-movement",
-        "arithmetic/fronted-counted-stock-movement",
-        "arithmetic/sequenced-section-remaining-list",
-        "arithmetic/year-qualified-month-schedule",
-        "arithmetic/named-month-material-to-recipient",
-        "arithmetic/year-qualified-material-to-recipient",
-        "arithmetic/absence-of-other-occupants",
-        "arithmetic/affiliated-recipient-groups",
-        "arithmetic/named-activity-account",
-        "arithmetic/collected-qualified-nested-population",
-            'arithmetic/cut-measured-region-continuation',
-            'arithmetic/measured-resource-removal-length-continuation',
-            'arithmetic/measured-resource-removal-length-continuation-counted-purpose',
-            'arithmetic/measured-resource-removal-mass-continuation',
-            'arithmetic/measured-resource-removal-mass-continuation-counted-purpose',
-            'arithmetic/measured-resource-removal-volume-continuation',
-            'arithmetic/measured-resource-removal-volume-continuation-counted-purpose',
-        "arithmetic/existential-inventory-bare",
-        "arithmetic/existential-inventory-leading-location",
-        "arithmetic/existential-inventory-trailing-location",
-            "arithmetic/with-inventory-bare",
-            "arithmetic/with-inventory-located",
-            "arithmetic/fractional-resource-remainder-use-continuation",
-            "arithmetic/fractional-resource-use-continuation",
-            "arithmetic/fractional-resource-elided-use-continuation",
-            "arithmetic/fractional-resource-named-use-continuation",
-            "arithmetic/fractional-resource-residual-use-continuation",
-            "arithmetic/population-average-rate-rest",
-            "arithmetic/population-rate-attribution",
-            "arithmetic/population-rate-inquiry-qualified-attribute",
-            "arithmetic/population-rate-assessment-finite-qualified-attribute",
-            "arithmetic/population-rate-assessment-progressive-qualified-attribute",
-            "arithmetic/process-part-duration-numeric-index",
-            "arithmetic/process-relative-part-duration-numeric-index",
-        "arithmetic/group-attendance-intention",
+        "arithmetic/fractional-resource-remainder-use-continuation",
+        "arithmetic/fractional-resource-use-continuation",
+        "arithmetic/fractional-resource-elided-use-continuation",
+        "arithmetic/fractional-resource-named-use-continuation",
+        "arithmetic/fractional-resource-residual-use-continuation",
+        "arithmetic/population-average-rate-rest",
+        "arithmetic/population-rate-attribution",
         "arithmetic/group-total-trailing",
         "arithmetic/nested-content-generic-remainder",
-            "arithmetic/named-group-shopping-intention",
-            "arithmetic/named-group-item-shopping-intention",
-            "arithmetic/named-group-new-item-shopping-intention",
-            "arithmetic/named-group-collection-shopping-intention",
-            "arithmetic/named-group-new-collection-shopping-intention",
-        'arithmetic/named-joint-earnings',
-        'arithmetic/threshold-share',
-            'arithmetic/threshold-share-unindexed',
-        'arithmetic/threshold-share-reported',
-
-        'arithmetic/explicit-allocation-recipients',
-        'arithmetic/named-allocation-group',
-        'arithmetic/named-unspecified-allocation-group',
-        'arithmetic/path-gap-and-exit-numeric-numeric',
-        'arithmetic/path-gap-and-exit-numeric-numeric-reference01',
-        'arithmetic/path-gap-and-exit-numeric-numeric-reference10',
-        'arithmetic/path-gap-and-exit-numeric-numeric-reference11',
-        'arithmetic/path-gap-and-exit-numeric-word',
-        'arithmetic/path-gap-and-exit-numeric-word-reference01',
-        'arithmetic/path-gap-and-exit-numeric-word-reference10',
-        'arithmetic/path-gap-and-exit-numeric-word-reference11',
-        'arithmetic/path-gap-and-exit-word-numeric',
-        'arithmetic/path-gap-and-exit-word-numeric-reference01',
-        'arithmetic/path-gap-and-exit-word-numeric-reference10',
-        'arithmetic/path-gap-and-exit-word-numeric-reference11',
-        'arithmetic/path-immediate-exit-numeric',
-        'arithmetic/path-immediate-exit-numeric-reference',
-        'arithmetic/path-leg-distance-numeric',
-        'arithmetic/path-leg-distance-numeric-reference',
-        'arithmetic/path-unknown-leg-numeric',
-        'arithmetic/path-unknown-leg-numeric-reference',
-
-        "arithmetic/named-individual-portions",
-        "arithmetic/named-portion-consumption",
-        "arithmetic/prior-habitual-income-share",
-        "arithmetic/prior-income-spending-share",
-        "arithmetic/income-increase-with-expense-share",
-        "arithmetic/income-increase-with-expense-copula",
-
         "arithmetic/account-coordinated-payment",
         "arithmetic/account-coordinated-payment-amount",
         "arithmetic/account-coordinated-repayment",
         "arithmetic/account-coordinated-repayment-amount",
         "arithmetic/account-relative-full-settlement",
-            "arithmetic/indexed-completion-amount-label",
-            "arithmetic/named-individual-completion-deadline",
-            "arithmetic/named-shared-completion-context",
-            "arithmetic/named-shared-completion-participation",
-            "arithmetic/measured-outcome-with-source-inventory",
-
+        "arithmetic/indexed-completion-amount-label",
         "arithmetic/two-part-personal-name",
         "arithmetic/capacity-progress-anaphoric-multiplier-safety",
         "arithmetic/dangling-comparative-safety",
@@ -826,7 +722,7 @@ def test_declared_plural_slots_are_reproducible_and_source_linked(
     )
 
     assert first.to_json() == second.to_json()
-    assert first.generator_version == "g6-strict-boundary-modes"
+    assert first.generator_version == "g7-structural-context"
     assert first.target_status == "matched"
     assert first.requested_bindings["group"] in {"mivs", "zors"}
     premise = first.premises[0]
@@ -1104,7 +1000,7 @@ def test_possessed_slots_compose_declared_owner_and_noun_sources(
     )
 
     assert singular.to_json() == replay.to_json()
-    assert singular.generator_version == "g6-strict-boundary-modes"
+    assert singular.generator_version == "g7-structural-context"
     assert singular.target_status == "matched"
     assert plural.target_status == "matched"
     singular_premise = next(
@@ -1237,7 +1133,7 @@ def test_pronoun_slots_use_the_complete_declared_domain_and_sources(
     )
 
     assert candidate.to_json() == replay.to_json()
-    assert candidate.generator_version == "g6-strict-boundary-modes"
+    assert candidate.generator_version == "g7-structural-context"
     assert candidate.target_status in {"matched", "shadowed"}
     assert candidate.requested_bindings == {"ref": "vem"}
     premise = candidate.premises[0]
@@ -1301,7 +1197,7 @@ def test_pronoun_category_slots_use_membership_and_ancestry_sources(
     )
 
     assert candidate.to_json() == replay.to_json()
-    assert candidate.generator_version == "g6-strict-boundary-modes"
+    assert candidate.generator_version == "g7-structural-context"
     assert candidate.target_status == "matched"
     premise = candidate.premises[0]
     assert premise.slot_type == "invented_pool"
@@ -1355,7 +1251,7 @@ def test_aggregate_root_slots_use_the_complete_declared_domain_and_sources(
         )
 
         assert candidate.to_json() == replay.to_json()
-        assert candidate.generator_version == "g6-strict-boundary-modes"
+        assert candidate.generator_version == "g7-structural-context"
         assert candidate.target_status == "matched"
         assert candidate.requested_bindings == {"marker": surface}
         premise = candidate.premises[0]

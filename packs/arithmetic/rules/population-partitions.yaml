@@ -8,36 +8,46 @@ rules:
       type: name
       at_start: true
     - slot: discover
+      generation_forms: [confirmed, determined]
       cat: factive_observation_verb
       finite_form: true
-    - opt:
+    - generation_omit: true
+      opt:
       - slot: particle
         cat: discovery_particle
     - lit: that
     - slot: share
+      generation_forms: ['25%', '50%', '75%']
       type: fraction
       fraction_within_whole: true
       generation_explicit_unit_fraction: true
     - lit: of
-    - opt:
+    - generation_omit: true
+      opt:
       - slot: owner
         cat: third_person_animate_possessive_determiner
     - slot: cohort
+      generation_forms: [grade 3, grade 4, grade 5]
       cat: population_cohort
       uncounted: true
     - slot: members
+      generation_forms: [students]
       cat: population_member
       number: plural
       uncounted: true
       bare: true
     - slot: get
+      generation_forms: [received, got]
       cat: allocation_receipt_verb
       finite_form: true
     - slot: assessment
+      generation_forms: [grade]
       cat: ordered_assessment
+      generation_indefinite: true
       referential: true
       uncounted: true
     - slot: bound
+      generation_forms: [above, below]
       cat: threshold_operator
     - slot: label
       type: scale_label
@@ -170,17 +180,25 @@ asks:
     - lit: how
       at_start: true
     - lit: many
-    - opt:
+    - generation_omit: true
+      opt:
       - lit: of
-    - opt:
+    - generation_omit: true
+      opt:
       - slot: owner
         cat: possessive_determiner
     - slot: members
+      generation_forms: [students]
+      generation_number: plural
       cat: population_member
       uncounted: true
     - slot: get
+      generation_forms: [received, got]
       cat: allocation_receipt_verb
     - slot: assessment
+      generation_forms: [grade]
+      generation_referential: true
+      generation_indefinite: true
       cat: ordered_assessment
       uncounted: true
     - lit: of
@@ -188,6 +206,7 @@ asks:
       type: scale_label
     - lit: and
     - slot: bound
+      generation_forms: [above, below]
       cat: threshold_operator
     - lit: '?'
       consume_skipped: true
@@ -210,20 +229,29 @@ asks:
     - lit: how
       at_start: true
     - lit: many
-    - opt:
+    - generation_omit: true
+      opt:
       - lit: of
-    - opt:
+    - generation_omit: true
+      opt:
       - slot: owner
         cat: possessive_determiner
     - slot: members
+      generation_forms: [students]
+      generation_number: plural
       cat: population_member
       uncounted: true
     - slot: get
+      generation_forms: [received, got]
       cat: allocation_receipt_verb
     - slot: assessment
+      generation_forms: [grade]
+      generation_referential: true
+      generation_indefinite: true
       cat: ordered_assessment
       uncounted: true
     - slot: bound
+      generation_forms: [above, below]
       cat: threshold_operator
     - slot: label
       type: scale_label
@@ -330,9 +358,11 @@ templates:
     parameters:
       collection:
       - slot: cohort
+        generation_forms: [grade 3, grade 4, grade 5]
         cat: population_cohort
         uncounted: true
       - slot: members
+        generation_forms: [students]
         cat: population_member
         uncounted: true
         number: plural
@@ -344,18 +374,25 @@ templates:
       match:
         sentence:
         - slot: share
+          generation_forms: ['25%', '50%', '75%']
           type: fraction
         - lit: of
-        - opt:
+        - generation_omit: true
+          opt:
           - slot: owner
             cat: possessive_determiner
         - parameter: collection
         - slot: get
+          generation_forms: [received, got]
           cat: allocation_receipt_verb
         - slot: assessment
+          generation_forms: [grade]
           cat: ordered_assessment
+          generation_indefinite: true
+          generation_referential: true
           uncounted: true
         - slot: bound
+          generation_forms: [above, below]
           cat: threshold_operator
         - slot: label
           type: scale_label
@@ -449,7 +486,9 @@ variants:
   arguments:
     collection:
     - slot: members
+      generation_forms: [students]
       cat: population_member
+      generation_referential: true
       uncounted: true
       number: plural
     entity: '{members.owner_identity}'

@@ -80,28 +80,13 @@ def test_curated_premise_generation_inventory(curated_availability) -> None:
     blocked = {item.id for item in rows if not item.supported}
     assert all(not item.blockers or item.id in blocked for item in rows)
     assert blocked == SAFETY_RULES | {
+        "arithmetic/with-inventory-bare",
+        "arithmetic/with-inventory-located",
         "arithmetic/before-named-encounter",
         "arithmetic/before-named-encounter-with-role",
-        "arithmetic/budget-purpose-fraction-continuation",
         "arithmetic/budget-purpose-remainder",
         "arithmetic/purchase-site",
         "arithmetic/relative-purchase-target",
-        "arithmetic/collective-companions-measurements",
-        "arithmetic/collective-companions-measurements-planned",
-        "arithmetic/counted-companions-measurements",
-        "arithmetic/counted-companions-measurements-planned",
-        "arithmetic/group-member-measurements",
-        "arithmetic/individual-companions-measurements",
-        "arithmetic/individual-companions-measurements-planned",
-        "arithmetic/owned-scaled-area-difference",
-        "arithmetic/partial-indexed-section",
-        "arithmetic/partial-indexed-section-at-clock-reading",
-        "arithmetic/partial-indexed-section-unmarked",
-        "arithmetic/partial-indexed-section-with-source",
-        "arithmetic/skipped-indexed-section-remainder",
-        "arithmetic/skipped-indexed-section-remainder-unmarked",
-        "arithmetic/skipped-remainder-and-further-sections",
-        "arithmetic/skipped-remainder-and-further-sections-unmarked",
         "arithmetic/coordinated-relative-price-item",
         "arithmetic/coordinated-relative-price-item-total",
         "arithmetic/itemized-participial-price-serving-single",
@@ -124,114 +109,29 @@ def test_curated_premise_generation_inventory(curated_availability) -> None:
         "arithmetic/itemized-relative-price-serving-total",
         "arithmetic/itemized-relative-price-item-unit",
         "arithmetic/itemized-relative-price-item-total",
-        "arithmetic/absence-of-other-occupants",
         "arithmetic/account-coordinated-payment",
         "arithmetic/account-coordinated-payment-amount",
         "arithmetic/account-coordinated-repayment",
         "arithmetic/account-coordinated-repayment-amount",
         "arithmetic/account-relative-full-settlement",
-        "arithmetic/affiliated-recipient-groups",
-        "arithmetic/affine-recipient-transfer",
-        "arithmetic/collected-qualified-nested-population",
-        "arithmetic/cut-measured-region-continuation",
-        "arithmetic/distributed-relative-use",
-        "arithmetic/employment-bonus-context",
-        "arithmetic/exhaustive-section-remaining-list",
-        "arithmetic/existential-inventory-bare",
-        "arithmetic/existential-inventory-leading-location",
-        "arithmetic/existential-inventory-trailing-location",
-        "arithmetic/explicit-allocation-recipients",
         "arithmetic/fractional-resource-elided-use-continuation",
         "arithmetic/fractional-resource-named-use-continuation",
         "arithmetic/fractional-resource-remainder-use-continuation",
         "arithmetic/fractional-resource-residual-use-continuation",
         "arithmetic/fractional-resource-use-continuation",
-        "arithmetic/group-attendance-intention",
         "arithmetic/group-total-trailing",
         "arithmetic/nested-content-generic-remainder",
-        "arithmetic/income-increase-with-expense-copula",
-        "arithmetic/income-increase-with-expense-share",
         "arithmetic/indexed-completion-amount-label",
         "arithmetic/material-container-service-capacity",
         "arithmetic/measured-content-resulting-total-gapped",
-        "arithmetic/measured-outcome-with-source-inventory",
-        "arithmetic/measured-resource-removal-length-continuation",
-        "arithmetic/measured-resource-removal-length-continuation-counted-purpose",
-        "arithmetic/measured-resource-removal-mass-continuation",
-        "arithmetic/measured-resource-removal-mass-continuation-counted-purpose",
-        "arithmetic/measured-resource-removal-volume-continuation",
-        "arithmetic/measured-resource-removal-volume-continuation-counted-purpose",
-        "arithmetic/member-rated-capacity-work",
-        "arithmetic/named-activity-account",
-        "arithmetic/named-allocation-group",
-        "arithmetic/named-group-collection-shopping-intention",
-        "arithmetic/named-group-item-shopping-intention",
-        "arithmetic/named-group-new-collection-shopping-intention",
-        "arithmetic/named-group-new-item-shopping-intention",
-        "arithmetic/named-group-shopping-intention",
-        "arithmetic/named-individual-completion-deadline",
-        "arithmetic/named-individual-portions",
-        "arithmetic/named-joint-earnings",
-        "arithmetic/named-month-activity-schedule",
-        "arithmetic/named-portion-consumption",
-        "arithmetic/named-sales-purpose-context",
-        "arithmetic/named-shared-completion-context",
-        "arithmetic/named-shared-completion-participation",
-        "arithmetic/named-unspecified-allocation-group",
-        "arithmetic/one-document-per-listed-recipient",
-        "arithmetic/owned-output-scope-fraction-continuation",
-        "arithmetic/package-purchase-line-continuation",
-        "arithmetic/path-gap-and-exit-numeric-numeric",
-        "arithmetic/path-gap-and-exit-numeric-numeric-reference01",
-        "arithmetic/path-gap-and-exit-numeric-numeric-reference10",
-        "arithmetic/path-gap-and-exit-numeric-numeric-reference11",
-        "arithmetic/path-gap-and-exit-numeric-word",
-        "arithmetic/path-gap-and-exit-numeric-word-reference01",
-        "arithmetic/path-gap-and-exit-numeric-word-reference10",
-        "arithmetic/path-gap-and-exit-numeric-word-reference11",
-        "arithmetic/path-gap-and-exit-word-numeric",
-        "arithmetic/path-gap-and-exit-word-numeric-reference01",
-        "arithmetic/path-gap-and-exit-word-numeric-reference10",
-        "arithmetic/path-gap-and-exit-word-numeric-reference11",
-        "arithmetic/path-immediate-exit-numeric",
-        "arithmetic/path-immediate-exit-numeric-reference",
-        "arithmetic/path-leg-distance-numeric",
-        "arithmetic/path-leg-distance-numeric-reference",
-        "arithmetic/path-unknown-leg-numeric",
-        "arithmetic/path-unknown-leg-numeric-reference",
         "arithmetic/population-average-rate-rest",
-        "arithmetic/population-rate-assessment-finite-qualified-attribute",
-        "arithmetic/population-rate-assessment-progressive-qualified-attribute",
         "arithmetic/population-rate-attribution",
-        "arithmetic/population-rate-inquiry-qualified-attribute",
-        "arithmetic/prior-habitual-income-share",
-        "arithmetic/prior-income-spending-share",
-        "arithmetic/process-part-duration-numeric-index",
-        "arithmetic/process-relative-part-duration-numeric-index",
-        "arithmetic/qualitative-location-flow-context",
-        "arithmetic/relative-item-multiple-of-combined-counts",
         "arithmetic/relative-priced-item-continuation",
         "arithmetic/relative-priced-pair-continuation",
-        "arithmetic/relative-recipient-transfer",
         "arithmetic/fronted-resource-budget",
         "arithmetic/resource-budget-opening",
-        "arithmetic/scheduled-unit-count",
-        "arithmetic/scoped-output-explicit-remainder",
         "arithmetic/single-work-activity",
-        "arithmetic/stock-section-counted-list",
-        "arithmetic/fronted-stock-section-counted-list",
-        "arithmetic/counted-stock-movement",
-        "arithmetic/fronted-counted-stock-movement",
-        "arithmetic/sequenced-section-remaining-list",
-        "arithmetic/threshold-share",
-        "arithmetic/threshold-share-reported",
-        "arithmetic/threshold-share-unindexed",
         "arithmetic/two-part-personal-name",
-        "arithmetic/with-inventory-bare",
-        "arithmetic/with-inventory-located",
-        "arithmetic/year-qualified-month-schedule",
-        "arithmetic/named-month-material-to-recipient",
-        "arithmetic/year-qualified-material-to-recipient",
     }
 
 
@@ -391,3 +291,120 @@ def test_generated_capacity_interjections_are_paired(project, suffix):
     assert "each, and" in candidate.sentence
     capacities, = [f["fields"] for f in candidate.facts if f["type"] == "BatchEvidence"]
     assert capacities["value"] > 0 and capacities["subtotal"] > 0
+
+
+def test_repeated_review_targets_pin_only_the_surviving_occurrence(project):
+    rule = "arithmetic/budget-purpose-fraction-continuation"
+
+    def review(text, units=()):
+        return retest_candidate(
+            project, rule_id=rule, sentence=text, seed=1, origin="reading",
+            target_units=units, context_before=("Iris has a budget of $600.",),
+        )
+
+    single = review("Iris spends 20% on food, 10% on rent, and the rest on books.")
+    assert single.target_status == "matched"
+    assert single.target_bindings["purpose"] == "rent"
+    multiple = "Iris spends 20% on food, 10% on rent, 5% on books."
+    ambiguous = review(multiple)
+    assert ambiguous.target_status == "ambiguous"
+    assert not ambiguous.target_bindings
+    pinned = review(multiple, single.target_units)
+    assert pinned.target_status == "matched"
+    assert pinned.target_bindings == single.target_bindings
+    assert review(multiple, (999,)).target_status == "absent"
+
+    from rulekit.generation.workbench import build_review_record_from_candidate
+    from rulekit.generation.reviews import replay_premise_review
+
+    with pytest.raises(ValueError, match="specific premise occurrence"):
+        build_review_record_from_candidate(ambiguous.to_json(), verdict="valid")
+    record = build_review_record_from_candidate(pinned.to_json(), verdict="valid")
+    assert record.premise_evidence.target_units == list(single.target_units)
+    assert replay_premise_review(project, record.model_dump())["status"] != "regressed"
+
+
+@pytest.mark.parametrize("seed", [0, 1, 7])
+def test_generated_indices_are_separate_from_the_stated_quantity(project, seed):
+    partial = generate_candidate(project, rule_id="arithmetic/partial-indexed-section-unmarked", seed=seed)
+    fields = partial.facts[0]["fields"]
+    assert float(fields["marker"]) == int(partial.target_bindings["ordinal"][:-2])
+    assert fields["value"] == int(partial.target_bindings["extent"].split()[0])
+    assert fields["measure"] == "page"
+
+    graded = generate_candidate(project, rule_id="arithmetic/threshold-share", seed=seed)
+    fields = graded.facts[0]["fields"]
+    assert fields["boundary_label"] == graded.target_bindings["label"]
+    assert fields["operator"] == graded.target_bindings["bound"]
+    assert fields["scope"] == graded.target_bindings["cohort"].replace(" ", ":")
+    assert fields["value"] == int(graded.target_bindings["share"][:-1]) / 100
+    missing = graded.sentence.replace("a grade ", "")
+    assert retest_candidate(project, rule_id=graded.target_rule, sentence=missing,
+                            seed=seed).target_status == "absent"
+
+
+def test_generation_reuses_the_same_ordered_participants(project):
+    for seed in (0, 1, 7):
+        result = generate_candidate(project, rule_id="arithmetic/named-portion-consumption", seed=seed)
+        people = result.target_bindings["people"]
+        assert result.context_before[0].startswith(people + " ")
+        source, share = [fact["fields"] for fact in result.facts if fact["fields"].get("members")]
+        assert source["members"] == share["members"]
+        assert len(set(source["members"])) == 2
+
+
+def test_generated_shared_measures_keep_equal_values_at_distinct_positions(project):
+    from rulekit.generation import GenerationError
+
+    rule = "arithmetic/counted-companions-measurements"
+    result = generate_candidate(project, rule_id=rule, seed=0,
+                                locked_bindings={"observations": "7, 7 and 11 years"})
+    ages = [f["fields"] for f in result.facts if f["fields"].get("kind") == "group-member-measurement"]
+    assert [a["value"] for a in ages] == [7, 7, 11]
+    assert len({a["position"] for a in ages}) == 3
+    assert all((a["entity"], a["measure"]) == ("child", "year") for a in ages)
+    assert result.target_bindings["members"] == "three children"
+    with pytest.raises(GenerationError):
+        generate_candidate(project, rule_id=rule, seed=0, max_attempts=2,
+                           locked_bindings={"members": "two children"})
+
+
+def test_continuation_requires_its_own_governing_event(project):
+    rule = "arithmetic/budget-purpose-fraction-continuation"
+    result = generate_candidate(project, rule_id=rule, seed=0)
+    facts = [f for f in result.facts if f["source"] == rule]
+    assert len(facts) == 1 and facts[0]["sentence"] == result.target_sentence_index
+    assert facts[0]["fields"]["measure"] == result.target_bindings["purpose"]
+    for altered in (result.sentence.split(", ")[1], "Mira reads 7 pages, " + result.sentence.split(", ")[1]):
+        assert retest_candidate(
+            project, rule_id=rule, sentence=altered, seed=0, requested_bindings=result.requested_bindings,
+            context_before=result.context_before,
+        ).target_status == "absent"
+
+
+@pytest.mark.parametrize("kind,bad", [("ordinal", "2th"), ("ordinal", "0th"), ("scale_label", "bb")])
+def test_invalid_index_fixtures_are_rejected(tmp_path, kind, bad):
+    from rulekit.generation import GenerationError
+    from rulekit.generation.fillers import _load_fixtures
+
+    (tmp_path / "generation.yaml").write_text(
+        f"format: rulekit/generation@1\nnames: [Mira]\nstructural_values:\n  {kind}: [{bad}]\n"
+    )
+    with pytest.raises(GenerationError, match="ordinals|assessment labels"):
+        _load_fixtures(tmp_path)
+
+
+@pytest.mark.parametrize("suffix", ["", "-in-squared-units"])
+def test_scaled_area_generates_and_locks_both_structural_forms(project, suffix):
+    from rulekit.lint.checks import _generation_drift
+
+    target = "arithmetic/owned-scaled-area-difference" + suffix
+    rule = next(r for r in project.registry.rules if r.id == target)
+    assert not _generation_drift(rule, project.registry)
+    for seed in (0, 2, 7):
+        candidate = generate_candidate(project, rule_id=target, seed=seed)
+        selected = candidate.requested_bindings
+        assert selected["site"].split()[0] != selected["other"].split()[0]
+        assert candidate.target_status == "matched" and candidate.clean_reading
+        locked = generate_candidate(project, rule_id=target, seed=29, locked_bindings=selected)
+        assert locked.target_bindings == candidate.target_bindings

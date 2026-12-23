@@ -158,7 +158,6 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
                            'arithmetic/population-rate-assessment-finite': ((4, 0), 'frequency', ((4,),)),
                            'arithmetic/population-rate-assessment-progressive': ((5, 0), 'frequency', ((5,),)),
                            'arithmetic/population-rate-inquiry': ((7, 0), 'frequency', ((7,),)),
-                           'arithmetic/population-rate-inquiry-qualified-attribute': ((4, 0), 'particle', ((4,),)),
                            'arithmetic/acquired-batch-counted-classify': ((4, 0), 'again', ((4,),)),
                            'arithmetic/acquired-batch-counted-classify-negative': ((4, 0), 'again', ((4,),)),
                            'arithmetic/acquired-batch-counted-categorize': ((4, 0), 'again', ((4,),)),
@@ -346,7 +345,7 @@ def test_currently_generates_a_matcher_confirmed_anchor() -> None:
         row for row in candidate.premises if row.slot == "trailing_adv"
     )
 
-    assert candidate.generator_version == "g6-strict-boundary-modes"
+    assert candidate.generator_version == "g7-structural-context"
     assert candidate.target_status == "matched"
     assert premise.binding == MOVED_WORD
     assert premise.status == "passed"

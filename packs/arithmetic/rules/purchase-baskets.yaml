@@ -154,18 +154,35 @@ rules:
   phase: read
   description: Explicit per-package prices keep the package count separate from
     its contents.
+  generation: contextual
+  generation_context:
+    host:
+      rule_id: arithmetic/package-purchase-line-named
+      sentence:
+      - {slot: actor, type: name}
+      - {slot: buy, cat: purchase, generation_forms: [bought]}
+      - {slot: packages, cat: quantity_container, counted: true, generation_forms: [2 bags, 4 bags]}
+      - {lit: of}
+      - {slot: contents, cat: purchase_item, generation_forms: [candy]}
+      - {lit: for}
+      - {slot: charge, cat: currency_unit, counted: true, generation_forms: [2 dollars, 3 dollars]}
+      - {lit: per}
+      - {slot: package, cat: quantity_container, generation_forms: [bag]}
   match:
     sentence:
     - lit: ','
       consume_skipped: true
-    - opt:
+    - generation_include: true
+      opt:
       - lit: and
-    - slot: count
+    - generation_forms: ["3 bags", "4 bags"]
+      slot: count
       cat: quantity_container
       counted: true
       value_min: 1
     - lit: of
-    - slot: item
+    - generation_forms: ["books", "apples"]
+      slot: item
       cat: purchase_item
       uncounted: true
       referential: true
@@ -173,12 +190,14 @@ rules:
       bare_reference_category: mass_quantity_noun
       blocks_skipped: article
     - lit: for
-    - slot: price
+    - generation_forms: ["5 dollars", "6 dollars"]
+      slot: price
       cat: currency_unit
       counted: true
       value_positive: true
     - lit: per
-    - slot: unit
+    - generation_forms: ["bag"]
+      slot: unit
       cat: quantity_container
       uncounted: true
       number: singular

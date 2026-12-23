@@ -81,14 +81,20 @@ def test_contrasted_removals_keep_the_original_population(registry, agent, amoun
     assert result.answer.proof.steps[0].evidence[0].provenance.source == "arithmetic/" + source
 
 
-def test_scaled_area_keeps_both_owners_and_the_scale(registry):
+@pytest.mark.parametrize("factor,source", [
+    ("twice", "owned-scaled-area-difference-in-squared-units"),
+    ("3 times", "owned-scaled-area-difference"),
+])
+def test_scaled_area_keeps_both_owners_and_the_scale(registry, factor, source):
     premise = "Nora's garden is 30 square meters bigger than twice Iris's garden. "
     question = "How many square meters larger is Nora's garden than twice Iris's garden?"
+    premise = premise.replace("twice", factor)
+    question = question.replace("twice", factor)
     result = solve(premise + question, registry)
     assert result.value == 30
     assert (result.answer.proof.steps[0].evidence[0].provenance.source
-            == "arithmetic/owned-scaled-area-difference-in-squared-units")
-    for old, new in [("Nora", "Iris"), ("Iris", "Mira"), ("twice", "thrice"), ("meters", "feet")]:
+            == "arithmetic/" + source)
+    for old, new in [("Nora", "Iris"), ("Iris", "Mira"), (factor, "4 times"), ("meters", "feet")]:
         assert not solve(premise + question.replace(old, new), registry).answer.committed
 
 
@@ -154,3 +160,31 @@ def test_people_are_explicit_and_item_counts_are_assumptions(registry, group):
     invalid = premise.replace("32", "4.5").replace("one fourth", "two thirds")
     assert not solve(invalid + people, registry).answer.committed
     assert not solve(invalid + "How many stickers did Mira sell in April?", registry).answer.committed
+
+
+def test_scheduled_routes_remain_local_to_the_stated_interval(registry):
+    from rulekit.server.field import field_evidence
+
+    city = "During 3 days, there were 6 bike trips through the city. "
+    park = "During 3 days, there were 10 bike trips through the park. "
+    question = "How many bike trips were there through the city during 3 days?"
+    selected = solve(city + park + question, registry)
+    assert selected.answer.value == 6
+    routes = [r for r in field_evidence(selected, registry)["loci"] if r["role"] == "scheduled-route"]
+    assert [(r["relation"], r["object"]) for r in routes] == [("through", "city"), ("through", "park")]
+    assert solve(city + park + question.replace("city", "park"), registry).answer.value == 10
+    assert solve(city + park + question.replace(" through the city", ""), registry).answer.kind == "decline"
+    assert solve(park + question, registry).answer.kind == "decline"
+    assert solve(city + question.replace("3 days", "1 day"), registry).answer.kind == "decline"
+    assert solve(city + city.replace("6", "7") + question, registry).answer.kind == "decline"
+
+
+@pytest.mark.parametrize("activity,source", [
+    ("wants to determine", "population-rate-inquiry"),
+    ("is calculating", "population-rate-assessment-progressive"),
+    ("calculates", "population-rate-assessment-finite"),
+])
+@pytest.mark.parametrize("amount", ["allowance", "daily salary"])
+def test_population_statistic_uses_explicit_aggregate(registry, activity, source, amount):
+    result = solve(f"A teacher {activity} the average {amount} of farm workers.", registry)
+    assert [r.provenance.source for r in result.store.facts] == ["arithmetic/" + source]

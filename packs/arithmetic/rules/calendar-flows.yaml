@@ -5,18 +5,22 @@ rules:
     sentence:
     - lit: there
       consume_skipped: true
-    - slot: be
+    - generation_forms: ["is", "was"]
+      slot: be
       cat: copula
-    - slot: degree
+    - generation_forms: ["very"]
+      slot: degree
       cat: flow_intensity_adverb
-    - slot: flow
+    - generation_forms: ["little traffic", "heavy traffic"]
+      slot: flow
       cat: quantity_flow_noun
       uncounted: true
       qualified: true
       qualifier_cat: qualitative_flow_attribute
     - lit: on
       consume_skipped: true
-    - slot: who
+    - generation_forms: ["road", "street"]
+      slot: who
       type: entity
       common_noun_cat: spatial_venue_location
       referential: true

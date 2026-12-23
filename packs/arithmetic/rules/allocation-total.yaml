@@ -9,15 +9,16 @@ templates:
       match:
         sentence:
         - {slot: source, type: entity, common_noun_cat: allocation_initiator, referential: true, bare: true,
-            at_start: true}
-        - {slot: sharing, cat: allocation_verb}
+            at_start: true, generation_forms: [parent]}
+        - {slot: sharing, cat: allocation_verb, generation_forms: ["shared"]}
         - {parameter: amount}
-        - {slot: resource, cat: allocatable_resource, uncounted: true, bare: true}
-        - {slot: distribution, cat: allocation_distribution_preposition}
-        - opt:
-          - {slot: owner, cat: possessive_determiner}
-        - {slot: group, cat: allocation_participant, counted: true, bare: true}
-        - {slot: recipients, span: true, enumeration_cat: name}
+        - {slot: resource, cat: allocatable_resource, uncounted: true, bare: true, generation_forms: ["money"]}
+        - {slot: distribution, cat: allocation_distribution_preposition, generation_forms: ["between"]}
+        - generation_include: true
+          opt:
+          - {slot: owner, cat: possessive_determiner, generation_forms: ["her", "his"]}
+        - {slot: group, cat: allocation_participant, generation_comma_after: true, counted: true, bare: true, generation_forms: ["two sons", "two daughters"]}
+        - {slot: recipients, span: true, enumeration_cat: name, generation_enumeration: {names: associate, count_slot: group}}
         - {lit: ., consume_skipped: true}
       consumes: [group]
       satisfies:
@@ -34,7 +35,7 @@ variants:
   arguments:
     amount:
     - {slot: amount, cat: allocation_amount_noun, qualified: true, qualifier_cat:
-        unspecified_amount_descriptor, uncounted: true}
+        unspecified_amount_descriptor, uncounted: true, generation_forms: [certain amount], generation_referential: true, generation_indefinite: true}
     - {lit: of}
 rules:
 - phase: read
@@ -42,11 +43,11 @@ rules:
   match:
     sentence:
     - {slot: source, type: entity, common_noun_cat: allocation_initiator, referential: true, bare: true,
-        at_start: true}
-    - {slot: sharing, cat: allocation_verb}
-    - {slot: resource, cat: allocatable_resource, uncounted: true, bare: true}
-    - {slot: distribution, cat: allocation_distribution_preposition}
-    - {slot: recipients, span: true, enumeration_cat: name}
+        at_start: true, generation_names: supervisor}
+    - {slot: sharing, cat: allocation_verb, generation_forms: ["shared"]}
+    - {slot: resource, cat: allocatable_resource, uncounted: true, bare: true, generation_forms: ["money"]}
+    - {slot: distribution, cat: allocation_distribution_preposition, generation_forms: ["between"]}
+    - {slot: recipients, span: true, enumeration_cat: name, generation_enumeration: {names: associate}}
     - {lit: ., consume_skipped: true}
   consumes: []
   satisfies: {}

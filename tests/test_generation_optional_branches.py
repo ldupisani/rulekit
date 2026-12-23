@@ -128,7 +128,8 @@ def test_recursive_optional_class_inventory() -> None:
     # alongside the standard, removing the former third nesting level.
     # Conjoined counts can repeat a predicate with an optional item or
     # an auxiliary. The second elided-standard item may have its own PP.
-    assert _optional_profile(project) == (680, 1210, 103, 2)
+    # The retired inquiry variant duplicated its optional discovery particle.
+    assert _optional_profile(project) == (679, 1209, 103, 2)
 
 
 def test_optional_branches_rule_availability(curated_availability) -> None:
@@ -156,7 +157,7 @@ def test_optional_rules_generate_reviewable_matches(
         seed=0,
     )
 
-    assert candidate.generator_version == "g6-strict-boundary-modes"
+    assert candidate.generator_version == "g7-structural-context"
     assert candidate.target_status == "matched"
     optional_rows = [
         premise

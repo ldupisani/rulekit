@@ -65,6 +65,17 @@ _SLASH_FRACTION = re.compile(r"^(\d+)/(\d+)(?:(?:st|nd|rd|th)s?)?$")
 _ORDINAL = re.compile(r"^(\d[\d,]*)(?:st|nd|rd|th)$")
 
 
+def is_positive_ordinal_form(surface: str) -> bool:
+    """Check productive ordinal morphology for generated index fixtures."""
+    match = _ORDINAL.fullmatch(surface)
+    if not match or not match[1].isdecimal() or match[1].startswith("0"):
+        return False
+    digits = match[1]
+    suffix = ("th" if digits[-2:-1] == "1" else
+              {"1": "st", "2": "nd", "3": "rd"}.get(digits[-1], "th"))
+    return surface.endswith(suffix)
+
+
 def declared_number_features(fold: str, reg: Registry) -> dict:
     """Numeric meaning of one declared spelling, independent of its tokens."""
     if fold in reg.numbers:

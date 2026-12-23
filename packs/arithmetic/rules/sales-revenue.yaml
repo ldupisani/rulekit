@@ -108,15 +108,15 @@ rules:
 - id: arithmetic/named-sales-purpose-context
   match:
     sentence:
-    - {slot: people, span: true, enumeration_cat: name, enumeration_min_members: 2, at_start: true}
-    - {slot: be, cat: plural_copula}
-    - {slot: sell, cat: sale_activity_verb, present_participle: true}
-    - {slot: product, cat: commercial_product, uncounted: true}
+    - {slot: people, span: true, enumeration_cat: name, enumeration_min_members: 2, at_start: true, generation_enumeration: {names: associate}}
+    - {slot: be, cat: plural_copula, generation_forms: ["are"]}
+    - {slot: sell, cat: sale_activity_verb, present_participle: true, generation_forms: ["selling"]}
+    - {slot: product, cat: commercial_product, uncounted: true, generation_number: plural, generation_forms: [books, shirts]}
     - {lit: to}
-    - opt: [{slot: help, cat: revenue_purpose_support_verb, bare_form: true}]
-    - {slot: fund, cat: revenue_purpose_verb, bare_form: true}
-    - {slot: owner, cat: group_possessive_determiner}
-    - {slot: purpose, cat: account_activity, uncounted: true}
+    - opt: [{slot: help, cat: revenue_purpose_support_verb, bare_form: true, generation_forms: ["help"]}]
+    - {slot: fund, cat: revenue_purpose_verb, bare_form: true, generation_forms: ["fund"]}
+    - {slot: owner, cat: group_possessive_determiner, generation_forms: ["their"]}
+    - {slot: purpose, cat: account_activity, uncounted: true, generation_forms: ["picnic"]}
     - {lit: '.', consume_skipped: true}
   consumes: [be, sell, help, fund]
   satisfies: {be: [subject], sell: [subject], help: [subject], fund: [subject], owner: [refers]}

@@ -69,6 +69,8 @@ from ..generation.reviews import (
     grouped_replay_issues, review_attention_reasons, review_needs_attention, review_replay,
 )
 from ..generation.review_coverage import review_evidence
+from ..generation.sample import review_occurrences
+from ..generation.explain import _bindings
 from ..generation.review_workflow import (
     ReviewWorkflowConflict, UpdatedEvidenceBody, record_updated_evidence,
     retest_saved_review, saved_review,
@@ -156,6 +158,7 @@ class GenerationRetestBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     rule_id: str = Field(min_length=1, max_length=256)
+    target_units: list[int] = Field(default_factory=list, max_length=512)
     sentence: str = Field(min_length=1, max_length=2000)
     seed: int
     requested_bindings: dict[str, str] = Field(default_factory=dict)
@@ -175,6 +178,9 @@ class GenerationReadingBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     rule_id: str | None = Field(default=None, min_length=1, max_length=256)
+    target_units: list[int] = Field(default_factory=list, max_length=512)
+    context_before: list[str] = Field(default_factory=list, max_length=8)
+    context_after: list[str] = Field(default_factory=list, max_length=8)
     sentence: str = Field(min_length=1, max_length=2000)
 
 
@@ -425,14 +431,7 @@ def _reading_review_targets(
             for result in premise_results
             if result.match.rule.id == rule_id
         ]
-        shadowed = all(
-            any(
-                other is not result
-                and subsumes(other.match, result.match, registry)
-                for other in premise_results
-            )
-            for result in selected
-        )
+        choices, shadowed = review_occurrences(selected, premise_results, registry)
         rule = selected[0].match.rule
         target = {
             "rule_id": rule_id,
@@ -442,7 +441,12 @@ def _reading_review_targets(
         source_ref = _identifier_source_json(source_index, rule_id)
         if source_ref is not None:
             target["source_ref"] = source_ref
-        targets.append(target)
+        if len(selected) == 1:
+            targets.append(target)
+        else:
+            for result in choices:
+                targets.append({**target, "target_units": list(result.match.consumed),
+                                "bindings": _bindings(result)})
     return targets
 
 
@@ -1792,7 +1796,8 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
                 promote_reading_candidate(
                     state.project,
                     rule_id=body.rule_id,
-                    sentence=body.sentence,
+                    sentence=body.sentence, target_units=tuple(body.target_units),
+                    context_before=tuple(body.context_before), context_after=tuple(body.context_after),
                 )
                 if body.rule_id is not None
                 else promote_sentence_review_candidate(
@@ -1812,6 +1817,7 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
                 rule_id=body.rule_id,
                 sentence=body.sentence,
                 seed=body.seed,
+                target_units=tuple(body.target_units),
                 requested_bindings=body.requested_bindings,
                 attempts=body.attempts,
                 origin=body.origin,
@@ -1857,6 +1863,7 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
                 rule_id=body.rule_id,
                 sentence=body.sentence,
                 seed=body.seed,
+                target_units=tuple(body.target_units),
                 requested_bindings=body.requested_bindings,
                 attempts=body.attempts,
                 origin=body.origin,

@@ -4,30 +4,38 @@ rules:
   phase: read
   match:
     sentence:
-    - slot: people
+    - generation_enumeration: {names: person, size: 3}
+      slot: people
       span: true
       enumeration_cat: name
       enumeration_min_members: 2
       at_start: true
-    - slot: earn
+    - generation_forms: ["earned"]
+      slot: earn
       cat: wage_verb
       finite_form: true
-    - slot: amount
+    - generation_forms: ["120 dollars", "90 dollars"]
+      slot: amount
       cat: currency_unit
       counted: true
       bare: true
-    - opt:
+    - generation_include: true
+      opt:
       - lit: from
-      - slot: service
+      - generation_forms: ["washing"]
+        slot: service
         cat: service_activity_verb
         present_participle: true
-      - slot: object
+      - generation_number: plural
+        generation_forms: [cars]
+        slot: object
         cat: service_object
         uncounted: true
         bare: true
     - opt:
       - lit: all
-      - slot: period
+      - generation_forms: ["week", "day"]
+        slot: period
         cat: duration_measure
         uncounted: true
         bare: true

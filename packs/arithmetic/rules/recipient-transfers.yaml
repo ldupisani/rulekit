@@ -110,23 +110,40 @@ rules:
   - item
 - id: arithmetic/relative-recipient-transfer
   phase: read
+  generation: contextual
+  generation_context:
+    target_identity_links: {donor: who, earlier: standard}
+    before:
+    - sentence:
+      - {slot: donor, type: name}
+      - {slot: transfer, cat: contribution_transfer_verb, generation_forms: [gave]}
+      - {slot: goods, cat: inventory_item, counted: true, generation_forms: [3 books, 4 pens]}
+      - {lit: to}
+      - {slot: earlier, type: name}
+    required_fact_counts: {quantity: 2, batch_evidence: 1}
   match:
     sentence:
-    - opt:
+    - generation_omit: true
+      opt:
       - lit: ','
         consume_skipped: true
-    - opt:
+    - generation_omit: true
+      opt:
       - lit: and
         consume_skipped: true
-    - opt: *transfer_delay
-    - slot: who
+    - generation_omit: true
+      opt: *transfer_delay
+    - generation_names: person
+      slot: who
       type: entity
       common_noun_cat: intentional_agent
       referential: true
-    - slot: give
+    - generation_forms: ["gave"]
+      slot: give
       cat: contribution_transfer_verb
       finite_form: true
-    - slot: factor
+    - generation_forms: ["twice", "thrice"]
+      slot: factor
       type: multiplier
     - lit: as
       consume_skipped: true
@@ -134,23 +151,28 @@ rules:
       consume_skipped: true
     - lit: as
       consume_skipped: true
-    - slot: standard_actor
+    - generation_names: person
+      slot: standard_actor
       type: entity
       common_noun_cat: intentional_agent
       referential: true
-    - slot: given
+    - generation_forms: ["had given"]
+      slot: given
       cat: contribution_transfer_verb
       past_participle: true
-    - opt:
+    - generation_omit: true
+      opt:
       - lit: to
         consume_skipped: true
-    - slot: standard
+    - generation_names: person
+      slot: standard
       type: entity
       common_noun_cat: allocation_recipient
       referential: true
     - lit: to
       consume_skipped: true
-    - slot: recipient
+    - generation_names: person
+      slot: recipient
       type: entity
       common_noun_cat: allocation_recipient
       referential: true
@@ -188,23 +210,40 @@ rules:
   - given
 - id: arithmetic/affine-recipient-transfer
   phase: read
+  generation: contextual
+  generation_context:
+    target_identity_links: {donor: who, earlier: standard}
+    before:
+    - sentence:
+      - {slot: donor, type: name}
+      - {slot: transfer, cat: contribution_transfer_verb, generation_forms: [gave]}
+      - {slot: goods, cat: inventory_item, counted: true, generation_forms: [3 books, 4 pens]}
+      - {lit: to}
+      - {slot: earlier, type: name}
+    required_fact_counts: {quantity: 2, batch_evidence: 1}
   match:
     sentence:
-    - opt:
+    - generation_omit: true
+      opt:
       - lit: ','
         consume_skipped: true
-    - opt:
+    - generation_omit: true
+      opt:
       - lit: and
         consume_skipped: true
-    - opt: *transfer_delay
-    - slot: who
+    - generation_omit: true
+      opt: *transfer_delay
+    - generation_names: person
+      slot: who
       type: entity
       common_noun_cat: intentional_agent
       referential: true
-    - slot: give
+    - generation_forms: ["gave"]
+      slot: give
       cat: contribution_transfer_verb
       finite_form: true
-    - slot: delta
+    - generation_forms: ["1", "2"]
+      slot: delta
       type: number
       value_min: 0
       standalone: true
@@ -212,7 +251,8 @@ rules:
       cat: mass_quantity_delta
     - lit: than
       consume_skipped: true
-    - slot: factor
+    - generation_forms: ["twice", "thrice"]
+      slot: factor
       type: multiplier
     - lit: as
       consume_skipped: true
@@ -220,23 +260,28 @@ rules:
       consume_skipped: true
     - lit: to
       consume_skipped: true
-    - slot: recipient
+    - generation_names: person
+      slot: recipient
       type: entity
       common_noun_cat: allocation_recipient
       referential: true
     - lit: as
       consume_skipped: true
-    - slot: standard_actor
+    - generation_names: person
+      slot: standard_actor
       type: entity
       common_noun_cat: intentional_agent
       referential: true
-    - slot: given
+    - generation_forms: ["had given"]
+      slot: given
       cat: contribution_transfer_verb
       past_participle: true
-    - opt:
+    - generation_include: true
+      opt:
       - lit: to
         consume_skipped: true
-    - slot: standard
+    - generation_names: person
+      slot: standard
       type: entity
       common_noun_cat: allocation_recipient
       referential: true

@@ -2251,6 +2251,16 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                     or token.type in {"fraction", "percent", "ratio"} and form.endswith("%")
                     and form[:-1].isdecimal()):
                 continue
+            if token.type == "ordinal":
+                from ..kernel.numbers import is_positive_ordinal_form
+                if is_positive_ordinal_form(form):
+                    continue
+            # A condensed noun or verb can contain several lexical words.
+            # Domain construction and the ordinary reader must still certify it.
+            if (" " in form and token.slot and (not token.span or token.elapsed_time)
+                    and all(word.casefold() in lexicon or word.casefold() in plural_to_singular
+                            or word.isdecimal() for word in form.split())):
+                continue
             if form not in lexicon and form not in plural_to_singular:
                 raise CompileError(f"{rule_id}: unknown generation form {form!r}")
 

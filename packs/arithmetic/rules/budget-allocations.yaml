@@ -79,14 +79,37 @@ rules:
   - fraction
 - id: arithmetic/budget-purpose-fraction-continuation
   phase: read
+  generation: contextual
+  generation_context:
+    host:
+      rule_id: arithmetic/budget-purpose-fraction
+      repeat: [actor]
+      sentence:
+      - {slot: actor, type: name}
+      - {slot: spends, cat: budget_spend_verb, generation_forms: [spends]}
+      - {slot: opening, type: fraction, generation_forms: ['20%', '30%']}
+      - {slot: prep, cat: spend_target_prep, generation_forms: [on]}
+      - {slot: expense, cat: budget_purpose, generation_forms: [food]}
+      - {lit: ','}
+    before:
+    - sentence:
+      - {slot: actor, type: name}
+      - {slot: has, cat: plain_have_state, generation_forms: [has]}
+      - {slot: account, cat: resource_budget_noun, generation_forms: [budget], generation_referential: true, generation_indefinite: true}
+      - {lit: of}
+      - {slot: funds, cat: currency_unit, counted: true, generation_forms: [500 dollars, 600 dollars]}
+    required_fact_counts: {batch_evidence: 2, resource_allocation: 1}
   match:
     sentence:
-    - slot: fraction
+    - generation_forms: ["10%", "15%", "25%"]
+      slot: fraction
       type: fraction
       fraction_within_whole: true
-    - slot: on
+    - generation_forms: ["on"]
+      slot: on
       cat: spend_target_prep
-    - slot: purpose
+    - generation_forms: ["rent", "books"]
+      slot: purpose
       cat: budget_purpose
       uncounted: true
   where:

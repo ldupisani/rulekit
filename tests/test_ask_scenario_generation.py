@@ -92,7 +92,7 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     assert all(item.supported for key, item in availability.items()
                if key.startswith("ask/stated-"))
     assert availability["ask/counted-observation-at-boundary"].supported
-    assert sum(item.supported for item in availability.values()) == 816
+    assert sum(item.supported for item in availability.values()) == 826
     for rule_id in (
         "ask/stated-equal-bill-person-modal",
         "ask/equal-itemized-bill-person-modal",
@@ -130,10 +130,6 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
           'ask/container-content-cubic-amount',
           'ask/actor-attributed-cubic-loss',
           'ask/measured-remainder-after-production-varieties',
-          'ask/process-part-remainder-numeric-index',
-          'ask/process-part-remainder-in-duration-numeric-index',
-          'ask/process-part-remainder-how-long-numeric-index',
-          'ask/process-part-remainder-time-spent-numeric-index',
 
           'ask/discourse-joint-event-count',
           'ask/where-discourse-joint-event',
@@ -164,33 +160,36 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
           'ask/measured-remainder-qualified-how-much-area-qualified-unit',
           'ask/measured-remainder-what-amount-area-length_unit-qualified-unit',
           'ask/measured-remainder-what-amount-volume-length_unit-qualified-unit',
-          'ask/path-distance-after-numeric',
-          'ask/path-distance-after-numeric-reference',
-          'ask/path-distance-unit-after-numeric',
-          'ask/path-distance-unit-after-numeric-reference',
           'ask/relative-purchase-budget-conditional-new-collection',
           'ask/relative-purchase-budget-new-collection',
-          'ask/threshold-population-count-inclusive',
-          'ask/threshold-population-count-strict',
           'ask/what-combined-age-at-year',
           'ask/which-group-arrived-on-day',
           'ask/which-discourse-group-at-day'}
     deadline_asks = {
         "ask/how-much-credit-need-pay", "ask/how-much-need-pay", "ask/how-much-need-repay",
     }
-    unfilled_ordinals = {
-        "ask/path-distance-after-numeric", "ask/path-distance-after-numeric-reference",
-        "ask/path-distance-unit-after-numeric", "ask/path-distance-unit-after-numeric-reference",
+    indexed_asks = {
+        "ask/path-distance-after-numeric",
+        "ask/path-distance-after-numeric-reference",
+        "ask/path-distance-unit-after-numeric",
+        "ask/path-distance-unit-after-numeric-reference",
+        "ask/process-part-remainder-how-long-numeric-index",
+        "ask/process-part-remainder-in-duration-numeric-index",
+        "ask/process-part-remainder-numeric-index",
+        "ask/process-part-remainder-time-spent-numeric-index",
+        "ask/threshold-population-count-inclusive",
+        "ask/threshold-population-count-strict",
     }
-    assert all(availability[ask_id].supported_modes == ()
-               and availability[ask_id].blockers == (
-                   "no project-backed ask filler exists for point_index",
-               )
-               for ask_id in unfilled_ordinals)
-    unfilled_scale_labels = {"ask/threshold-population-count-inclusive", "ask/threshold-population-count-strict"}
-    assert all(availability[ask_id].supported_modes == ()
-               and availability[ask_id].blockers == ("no project-backed ask filler exists for label",)
-               for ask_id in unfilled_scale_labels)
+    for ask_id in sorted(indexed_asks):
+        assert availability[ask_id].supported and not availability[ask_id].blockers
+        example = generate_ask_scenario(curated, ask_id=ask_id, seed=0, scenario_mode="ask_only")
+        assert example.target_ask == ask_id
+        assert not example.answer["committed"]
+        if "label" in example.target_bindings:
+            assert "students" in example.question and "a grade" in example.question
+        else:
+            assert "the " + next(v for k, v in example.target_bindings.items()
+                                 if k in {"point_index", "part_index"}) in example.question
     unfilled_collections = {
         "ask/relative-purchase-budget-conditional-new-collection",
         "ask/relative-purchase-budget-new-collection",
@@ -223,14 +222,8 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
         assert "ask_only" in availability[ask_id].supported_modes
         assert not availability[ask_id].blockers
     unfilled_production = {"ask/measured-remainder-after-production-varieties"}
-    unfilled_process_indices = {"ask/process-part-remainder-numeric-index",
-                                "ask/process-part-remainder-in-duration-numeric-index",
-                                "ask/process-part-remainder-how-long-numeric-index",
-                                "ask/process-part-remainder-time-spent-numeric-index"}
     assert availability[next(iter(unfilled_production))].blockers == (
         "no project-backed ask filler exists for make",)
-    assert all(availability[ask_id].blockers == (
-        "no project-backed ask filler exists for part_index",) for ask_id in unfilled_process_indices)
     unfilled_capacity_participants = {"ask/available-unit-assignments-with-vacancy"}
     assert availability[next(iter(unfilled_capacity_participants))].blockers == (
         "no project-backed ask filler exists for others",)
@@ -244,7 +237,7 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
         "answerable" in item.supported_modes
         for item in availability.values()
         if not item.supported
-        and item.id not in unfilled_ordinals | unfilled_scale_labels | unfilled_collections | unfilled_powered_units | unfilled_production | unfilled_process_indices | unfilled_capacity_participants
+        and item.id not in unfilled_collections | unfilled_powered_units | unfilled_production | unfilled_capacity_participants
     )
     for ask_id in deadline_asks:
         assert availability[ask_id].supported
@@ -1007,3 +1000,13 @@ def test_contextual_ask_generation_contract_requires_an_explicit_strategy() -> N
         ],
     )
     assert contract.evidence_rules[0].bindings == {"who": "holders.0"}
+
+
+def test_generated_question_preserves_the_missing_part_and_actor(curated):
+    story = ("Cato's project had three parts. Cato finished the first part in 30 minutes. "
+             "Cato finished the third part in 50 minutes. Cato finished the project in 2 hours. ")
+    question = "How many minutes did Cato take to finish the 2nd part of his project?"
+    result = solve(story + question, curated.registry)
+    assert result.value == 40 and result.deficiencies() == []
+    assert not solve(story + question.replace("Cato", "Mira"), curated.registry).answer.committed
+    assert not solve(story + question.replace("2nd", "4th"), curated.registry).answer.committed

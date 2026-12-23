@@ -7,6 +7,7 @@ from ..model import (
 )
 from ..temporal_scope import Relation as TimeRelation, period_scope, relate
 from ..totals import _sign
+from ..reference_identity import reference_from_unit
 
 
 @consumer("stated-activity", time_scoped=True)
@@ -98,6 +99,10 @@ def _matches(ctx, row):
     if row.kind == "unit-plan-link":
         # A scheduled count over the entire stated interval is not a
         # recurring rate. Never rescale it to fit a different span.
+        if "site" in ctx.match.slots:
+            site = reference_from_unit(ctx.match.slots["site"])
+            if not site or not site.resolved or site != row.site_ref:
+                return False
         return (not row.entity and row.per_member == float(q["span"])
                 and row.attribute and row.attribute == row.acquisition
                 and (not q.get("qualifier") or row.attribute == q["qualifier"]))
@@ -165,6 +170,15 @@ def observation(ctx):
         value, unit = f"{row.acquisition} {row.marker} {row.entity}", ""
     elif row.kind == "owned-area-comparison":
         unit = f"{row.measure}²"
+    elif row.kind == "unit-plan-link" and "site" in ctx.match.slots and row.site_ref:
+        # Only an explicitly selected route excludes other otherwise equal
+        # observations. A competing report on the same route stays ambiguous.
+        for other in rows:
+            if (other.kind == row.kind and other.site_ref and other.site_ref.resolved
+                    and other.site_relation == row.site_relation and other.site_ref != row.site_ref
+                    and (other.measure, other.attribute, other.container, other.per_member)
+                    == (row.measure, row.attribute, row.container, row.per_member)):
+                ctx.log.consumed_batch_keys.add(other.key())
     elif row.kind in {"task-difference", "removal-share"}:
         # The contrast supplies a second standard or a different agent.
         # Exclude that peer from the operand, never another observation

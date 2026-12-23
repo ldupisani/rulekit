@@ -159,7 +159,7 @@ def test_comparative_rules_generate_reviewable_matches(
         seed=0,
     )
 
-    assert candidate.generator_version == "g6-strict-boundary-modes"
+    assert candidate.generator_version == "g7-structural-context"
     assert candidate.target_status == "matched"
     premise = next(
         row

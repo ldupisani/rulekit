@@ -79,16 +79,42 @@ rules:
 - id: arithmetic/cut-measured-region-continuation
   description: A coordinated cut list preserves each rectangle as a distinct removal; its actor needs a
     same-sentence anchor.
+  generation: contextual
+  generation_context:
+    host:
+      rule_id: arithmetic/cut-measured-region
+      repeat: [actor]
+      sentence:
+      - {slot: actor, type: name}
+      - {slot: cut, cat: region_cutting_verb, generation_forms: [cuts]}
+      - {lit: a}
+      - {slot: height, cat: length_unit, counted: true, number: singular, bare: true, attributive_unit: true, generation_forms: [5 foot, 6 foot]}
+      - {lit: by}
+      - {slot: width, cat: rectangular_shape, counted: true, qualified: true, number: singular, attributive_unit: true, qualifier_cat: length_unit, generation_forms: [3 foot rectangle]}
+      - {lit: for}
+      - {slot: room, cat: quantity_location, referential: true, generation_forms: [bedroom]}
+    before:
+    - sentence:
+      - {slot: actor, type: name}
+      - {slot: aux, cat: copula, generation_forms: [is]}
+      - {slot: preparing, cat: region_cutting_verb, generation_forms: [cutting]}
+      - {slot: stock, cat: rectangular_stock_material, generation_forms: [cloth, fabric]}
+      - {lit: to}
+      - {slot: make, cat: commercial_production_verb, generation_forms: [make]}
+      - {slot: product, cat: fabrication_product, generation_number: plural, generation_forms: [panels]}
+    required_fact_counts: {region_evidence: 4}
   match:
     sentence:
     - {lit: and}
     - {lit: [a, an], consume_skipped: true}
-    - {slot: first, cat: length_unit, counted: true, number: singular, bare: true, attributive_unit: true, value_positive: true}
+    - {slot: first, cat: length_unit, counted: true, number: singular, bare: true, attributive_unit: true, value_positive: true, generation_forms: ["2 foot", "3 foot"]}
     - {lit: by}
     - {slot: second, cat: rectangular_shape, counted: true, qualified: true, attributive_unit: true, value_positive: true, qualifier_cat: length_unit,
-        number: singular}
-    - opt: [lit: of, {slot: material, cat: rectangular_stock_material, uncounted: true, bare: true}]
-    - opt: [lit: for, {slot: place, cat: quantity_location, uncounted: true, referential: true, bare_reference_category: bare_pp_object}]
+        number: singular, generation_forms: ["3 foot rectangle", "4 foot rectangle"]}
+    - generation_omit: true
+      opt: [lit: of, {slot: material, cat: rectangular_stock_material, uncounted: true, bare: true}]
+    - generation_include: true
+      opt: [lit: for, {slot: place, cat: quantity_location, uncounted: true, referential: true, bare_reference_category: bare_pp_object, generation_forms: ["kitchen"]}]
   consumes: [first, second]
   emits:
   - {fact: region_evidence, stage: removal, material: '{material.optional}', entity: '', shape: '{second}',
@@ -297,16 +323,35 @@ rules:
     purpose_prep:
     - object
 - id: arithmetic/measured-resource-removal-length-continuation
+  generation: contextual
+  generation_context:
+    host:
+      rule_id: arithmetic/measured-resource-removal-length
+      repeat: [actor]
+      sentence:
+      - {slot: actor, type: name}
+      - {slot: use, cat: measured_resource_removal_verb, generation_forms: [uses]}
+      - {slot: amount, cat: length_unit, counted: true, generation_forms: [2 meters, 3 meters]}
+    before:
+    - sentence:
+      - {slot: actor, type: name}
+      - {slot: have, cat: possession_state, generation_forms: [has]}
+      - {slot: supply, cat: length_unit, counted: true, generation_forms: [10 meters, 12 meters]}
+      - {lit: of}
+      - {slot: resource, cat: material_resource, generation_forms: [cloth]}
+    required_fact_counts: {region_evidence: 3}
   match:
     sentence:
     - {lit: and}
     - opt:
       - {lit: then}
-    - {slot: first, cat: length_unit, counted: true}
-    - opt:
+    - {slot: first, cat: length_unit, counted: true, generation_forms: ["4 meters", "5 meters"]}
+    - generation_omit: true
+      opt:
       - {lit: of}
       - {slot: material, cat: material_resource, uncounted: true, bare: true}
-    - opt:
+    - generation_omit: true
+      opt:
       - {slot: purpose_prep, cat: purpose_preposition}
       - {lit: another, consume_skipped: true}
   emits:
@@ -361,14 +406,33 @@ rules:
     purpose_prep:
     - object
 - id: arithmetic/measured-resource-removal-mass-continuation
+  generation: contextual
+  generation_context:
+    host:
+      rule_id: arithmetic/measured-resource-removal-mass
+      repeat: [actor]
+      sentence:
+      - {slot: actor, type: name}
+      - {slot: use, cat: measured_resource_removal_verb, generation_forms: [uses]}
+      - {slot: amount, cat: mass_unit, counted: true, generation_forms: [2 kilograms, 3 kilograms]}
+    before:
+    - sentence:
+      - {slot: actor, type: name}
+      - {slot: have, cat: possession_state, generation_forms: [has]}
+      - {slot: supply, cat: mass_unit, counted: true, generation_forms: [10 kilograms, 12 kilograms]}
+      - {lit: of}
+      - {slot: resource, cat: material_resource, generation_forms: [clay]}
+    required_fact_counts: {region_evidence: 3}
   match:
     sentence:
     - {lit: and}
-    - {slot: first, cat: mass_unit, counted: true}
-    - opt:
+    - {slot: first, cat: mass_unit, counted: true, generation_forms: ["4 kilograms", "5 kilograms"]}
+    - generation_omit: true
+      opt:
       - {lit: of}
       - {slot: material, cat: material_resource, uncounted: true, bare: true}
-    - opt:
+    - generation_omit: true
+      opt:
       - {slot: purpose_prep, cat: purpose_preposition}
       - {lit: another, consume_skipped: true}
   emits:
@@ -431,14 +495,33 @@ rules:
     purpose_prep:
     - object
 - id: arithmetic/measured-resource-removal-volume-continuation
+  generation: contextual
+  generation_context:
+    host:
+      rule_id: arithmetic/measured-resource-removal-volume
+      repeat: [actor]
+      sentence:
+      - {slot: actor, type: name}
+      - {slot: use, cat: measured_resource_removal_verb, generation_forms: [uses]}
+      - {slot: amount, cat: volume_measure, counted: true, generation_forms: [2 liters, 3 liters]}
+    before:
+    - sentence:
+      - {slot: actor, type: name}
+      - {slot: have, cat: possession_state, generation_forms: [has]}
+      - {slot: supply, cat: volume_measure, counted: true, generation_forms: [10 liters, 12 liters]}
+      - {lit: of}
+      - {slot: resource, cat: material_resource, generation_forms: [milk]}
+    required_fact_counts: {region_evidence: 3}
   match:
     sentence:
     - {lit: and}
-    - {slot: first, cat: volume_measure, counted: true}
-    - opt:
+    - {slot: first, cat: volume_measure, counted: true, generation_forms: ["4 liters", "5 liters"]}
+    - generation_omit: true
+      opt:
       - {lit: of}
       - {slot: material, cat: material_resource, uncounted: true, bare: true}
-    - opt:
+    - generation_omit: true
+      opt:
       - {slot: purpose_prep, cat: purpose_preposition}
       - {lit: another, consume_skipped: true}
   emits:
@@ -612,17 +695,35 @@ rules:
   - use
   - purpose
 - id: arithmetic/measured-resource-removal-length-continuation-counted-purpose
+  generation: contextual
+  generation_context:
+    host:
+      rule_id: arithmetic/measured-resource-removal-length
+      repeat: [actor]
+      sentence:
+      - {slot: actor, type: name}
+      - {slot: use, cat: measured_resource_removal_verb, generation_forms: [uses]}
+      - {slot: amount, cat: length_unit, counted: true, generation_forms: [2 meters, 3 meters]}
+    before:
+    - sentence:
+      - {slot: actor, type: name}
+      - {slot: have, cat: possession_state, generation_forms: [has]}
+      - {slot: supply, cat: length_unit, counted: true, generation_forms: [10 meters, 12 meters]}
+      - {lit: of}
+      - {slot: resource, cat: material_resource, generation_forms: [cloth]}
+    required_fact_counts: {region_evidence: 3}
   match:
     sentence:
     - {lit: and}
     - opt:
       - {lit: then}
-    - {slot: first, cat: length_unit, counted: true}
-    - opt:
+    - {slot: first, cat: length_unit, counted: true, generation_forms: ["4 meters", "5 meters"]}
+    - generation_omit: true
+      opt:
       - {lit: of}
       - {slot: material, cat: material_resource, uncounted: true, bare: true}
     - {lit: for}
-    - {slot: purpose, cat: fabrication_product, counted: true}
+    - {slot: purpose, cat: fabrication_product, counted: true, generation_forms: ["2 dresses", "3 dresses"]}
   emits:
   - {fact: region_evidence, stage: removal, material: '{material.optional}', entity: '', shape: '', dimension: '',
     value: first, unit: '{first}', position: '{first.uid}', quantity: length, source_scope: previous}
@@ -656,15 +757,33 @@ rules:
   where:
   - number_compatible: [who, use]
 - id: arithmetic/measured-resource-removal-mass-continuation-counted-purpose
+  generation: contextual
+  generation_context:
+    host:
+      rule_id: arithmetic/measured-resource-removal-mass
+      repeat: [actor]
+      sentence:
+      - {slot: actor, type: name}
+      - {slot: use, cat: measured_resource_removal_verb, generation_forms: [uses]}
+      - {slot: amount, cat: mass_unit, counted: true, generation_forms: [2 kilograms, 3 kilograms]}
+    before:
+    - sentence:
+      - {slot: actor, type: name}
+      - {slot: have, cat: possession_state, generation_forms: [has]}
+      - {slot: supply, cat: mass_unit, counted: true, generation_forms: [10 kilograms, 12 kilograms]}
+      - {lit: of}
+      - {slot: resource, cat: material_resource, generation_forms: [clay]}
+    required_fact_counts: {region_evidence: 3}
   match:
     sentence:
     - {lit: and}
-    - {slot: first, cat: mass_unit, counted: true}
-    - opt:
+    - {slot: first, cat: mass_unit, counted: true, generation_forms: ["4 kilograms", "5 kilograms"]}
+    - generation_omit: true
+      opt:
       - {lit: of}
       - {slot: material, cat: material_resource, uncounted: true, bare: true}
     - {lit: for}
-    - {slot: purpose, cat: fabrication_product, counted: true}
+    - {slot: purpose, cat: fabrication_product, counted: true, generation_forms: ["2 models", "3 models"]}
   emits:
   - {fact: region_evidence, stage: removal, material: '{material.optional}', entity: '', shape: '', dimension: '',
     value: first, unit: '{first}', position: '{first.uid}', quantity: mass}
@@ -698,15 +817,33 @@ rules:
   where:
   - number_compatible: [who, use]
 - id: arithmetic/measured-resource-removal-volume-continuation-counted-purpose
+  generation: contextual
+  generation_context:
+    host:
+      rule_id: arithmetic/measured-resource-removal-volume
+      repeat: [actor]
+      sentence:
+      - {slot: actor, type: name}
+      - {slot: use, cat: measured_resource_removal_verb, generation_forms: [uses]}
+      - {slot: amount, cat: volume_measure, counted: true, generation_forms: [2 liters, 3 liters]}
+    before:
+    - sentence:
+      - {slot: actor, type: name}
+      - {slot: have, cat: possession_state, generation_forms: [has]}
+      - {slot: supply, cat: volume_measure, counted: true, generation_forms: [10 liters, 12 liters]}
+      - {lit: of}
+      - {slot: resource, cat: material_resource, generation_forms: [milk]}
+    required_fact_counts: {region_evidence: 3}
   match:
     sentence:
     - {lit: and}
-    - {slot: first, cat: volume_measure, counted: true}
-    - opt:
+    - {slot: first, cat: volume_measure, counted: true, generation_forms: ["4 liters", "5 liters"]}
+    - generation_omit: true
+      opt:
       - {lit: of}
       - {slot: material, cat: material_resource, uncounted: true, bare: true}
     - {lit: for}
-    - {slot: purpose, cat: fabrication_product, counted: true}
+    - {slot: purpose, cat: fabrication_product, counted: true, generation_forms: ["2 cakes", "3 cakes"]}
   emits:
   - {fact: region_evidence, stage: removal, material: '{material.optional}', entity: '', shape: '', dimension: '',
     value: first, unit: '{first}', position: '{first.uid}', quantity: volume}

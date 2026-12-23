@@ -183,6 +183,7 @@ def build_review_record_from_candidate(
     premise_evidence = (
         PremiseReviewEvidence(
             target_status=candidate["target_status"],
+            target_units=list(candidate.get("target_units") or ()),
             target_bindings=dict(candidate.get("target_bindings") or {}),
             actual_rule_ids=list(candidate.get("actual_rule_ids") or []),
             facts=list(candidate.get("facts") or []),
@@ -478,13 +479,15 @@ class GenerationWorkbench:
         return candidate.to_json()
 
     def from_reading(
-        self, *, sentence: str, rule_id: str | None = None
+        self, *, sentence: str, rule_id: str | None = None, target_units=(),
+        context_before=(), context_after=()
     ) -> dict[str, Any]:
         candidate = (
             promote_reading_candidate(
                 self.project,
                 rule_id=rule_id,
-                sentence=sentence,
+                sentence=sentence, target_units=tuple(target_units),
+                context_before=tuple(context_before), context_after=tuple(context_after),
             )
             if rule_id is not None
             else promote_sentence_review_candidate(
@@ -500,6 +503,7 @@ class GenerationWorkbench:
         rule_id: str,
         sentence: str,
         seed: int,
+        target_units: tuple[int, ...] = (),
         requested_bindings: dict[str, str] | None = None,
         attempts: int = 1,
         origin: Literal["generated", "reading"] = "generated",
@@ -513,6 +517,7 @@ class GenerationWorkbench:
             rule_id=rule_id,
             sentence=sentence,
             seed=seed,
+            target_units=tuple(target_units),
             requested_bindings=requested_bindings or {},
             attempts=attempts,
             origin=origin,
@@ -559,6 +564,7 @@ class GenerationWorkbench:
         seed: int,
         verdict: Literal["valid", "invalid", "unclear"],
         defects: list[ReviewDefect],
+        target_units: tuple[int, ...] = (),
         requested_bindings: dict[str, str] | None = None,
         attempts: int = 1,
         origin: Literal["generated", "reading"] = "generated",
@@ -572,6 +578,7 @@ class GenerationWorkbench:
             rule_id=rule_id,
             sentence=sentence,
             seed=seed,
+            target_units=tuple(target_units),
             requested_bindings=requested_bindings or {},
             attempts=attempts,
             origin=origin,

@@ -308,7 +308,7 @@ def test_periodic_rule_exposes_every_loaded_modal(modal: str) -> None:
     if modal in {"can", "could"}:
         path = (modal, "ability_modal", direct, "modal")
 
-    assert candidate.generator_version == "g6-strict-boundary-modes"
+    assert candidate.generator_version == "g7-structural-context"
     assert candidate.target_status == "matched"
     assert premise.binding == modal
     assert premise.category_path == path

@@ -270,22 +270,27 @@ rules:
     their modifiers.
   match:
     sentence:
-    - slot: who
+    - generation_names: person
+      slot: who
       type: entity
       common_noun_cat: living_agent
       referential: true
       at_start: true
-    - slot: change
+    - generation_forms: ["gained"]
+      slot: change
       cat: contribution_change_verb
       finite_form: true
-    - slot: amount
+    - generation_forms: ["3 pounds", "4 pounds"]
+      slot: amount
       cat: contribution_unit
       counted: true
       bare: true
-    - slot: activity
+    - generation_forms: ["eating"]
+      slot: activity
       cat: dietary_source_activity
       present_participle: true
-    - slot: sources
+    - generation_enumeration: {size: 2, members: [cake, cookies, chocolate cake]}
+      slot: sources
       span: true
       enumeration_cat: dietary_source
       enumeration_qualified: true

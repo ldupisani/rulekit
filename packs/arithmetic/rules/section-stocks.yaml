@@ -296,39 +296,58 @@ templates:
   remaining-section-list:
     parameters:
       event_head:
-      - opt:
+      - generation_omit: true
+        opt:
         - {slot: delay, span: true, elapsed_time: true, at_start: true}
         - opt: [{lit: ',', consume_skipped: true}]
-      - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
+      - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, generation_names: person}
     rule:
       phase: read
+      generation: contextual
+      generation_context: &stock_context
+        target_surface_links: {sorter: who}
+        before:
+        - sentence:
+          - {slot: sorter, type: name}
+          - {slot: sorting, cat: stock_placement_verb, generation_forms: [sorted]}
+          - {slot: earlier, cat: inventory_item, counted: true, generation_forms: [2 white hats, 4 black hats]}
+          - {lit: from}
+          - {slot: source, cat: stock_source_container, generation_referential: true, generation_indefinite: true, generation_forms: [box]}
       match:
         sentence:
         - {parameter: event_head}
-        - slot: act
+        - generation_forms: ["sorted"]
+          slot: act
           cat: stock_placement_verb
           finite_form: true
-        - slot: remaining
+        - generation_forms: [remaining hats]
+          generation_referential: true
+          slot: remaining
           cat: inventory_item
           uncounted: true
           qualified: true
           qualifier_cat: remaining_quantity_descriptor
         - lit: from
           consume_skipped: true
-        - slot: section
+        - generation_forms: [bottom]
+          generation_referential: true
+          slot: section
           cat: stock_section_attribute
           uncounted: true
           bare: true
         - lit: of
           consume_skipped: true
-        - slot: holder
+        - generation_forms: [box]
+          generation_referential: true
+          slot: holder
           cat: stock_source_container
           uncounted: true
         - lit: ','
           consume_skipped: true
         - lit: namely
           consume_skipped: true
-        - slot: items
+        - generation_enumeration: {size: 2, members: [2 red hats, 3 blue hats, 4 green hats]}
+          slot: items
           span: true
           enumeration_cat: inventory_item
           enumeration_counted: true
@@ -361,31 +380,42 @@ templates:
       - holder
   observed-section-list:
     parameters:
+      generation: premise
+      context: null
       event_head:
-      - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
-      - opt: [{slot: delay, span: true, elapsed_time: true}]
+      - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true, generation_names: person}
+      - generation_omit: true
+        opt: [{slot: delay, span: true, elapsed_time: true}]
     rule:
       phase: read
+      generation: {parameter: generation}
+      generation_context: {parameter: context}
       match:
         sentence:
         - {parameter: event_head}
-        - slot: act
+        - generation_forms: ["sorted"]
+          slot: act
           cat: stock_placement_verb
           finite_form: true
-        - slot: items
+        - generation_enumeration: {size: 2, members: [2 red hats, 3 blue hats, 4 green hats]}
+          slot: items
           span: true
           enumeration_cat: inventory_item
           enumeration_counted: true
         - lit: from
           consume_skipped: true
-        - slot: section
+        - generation_forms: [top section]
+          generation_referential: true
+          slot: section
           cat: stock_section
           uncounted: true
           qualified: true
           qualifier_cat: stock_section_attribute
         - lit: of
           consume_skipped: true
-        - slot: holder
+        - generation_forms: [box]
+          generation_referential: true
+          slot: holder
           cat: stock_source_container
           uncounted: true
         - lit: .
@@ -475,17 +505,19 @@ variants:
 - id: arithmetic/fronted-stock-section-counted-list
   template: observed-section-list
   arguments:
+    generation: contextual
+    context: *stock_context
     event_head:
-    - {slot: delay, span: true, elapsed_time: true, at_start: true}
-    - opt: [{lit: ',', consume_skipped: true}]
-    - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
+    - {slot: delay, span: true, elapsed_time: true, at_start: true, generation_forms: [two hours later, three hours later]}
+    - {opt: [{lit: ',', consume_skipped: true}], generation_include: true}
+    - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, generation_names: person}
 - {id: arithmetic/exhaustive-section-remaining-list, template: remaining-section-list}
 - id: arithmetic/sequenced-section-remaining-list
   template: remaining-section-list
   arguments:
     event_head:
-    - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
-    - {slot: delay, span: true, elapsed_time: true}
+    - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true, generation_names: person}
+    - {slot: delay, span: true, elapsed_time: true, generation_forms: [then]}
 ask_variants:
 - {id: ask/initial-section-stock, template: opening-section-stock}
 - id: ask/section-stock-at-start

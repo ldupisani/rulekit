@@ -121,20 +121,20 @@ rules:
   description: A complete inventory includes a count scaled from explicitly combined item classes.
   match:
     sentence:
-    - {slot: who, type: entity, common_noun_cat: quantity_source, referential: true, at_start: true}
-    - {slot: act, cat: inventory_account_verb, finite_form: true}
-    - {slot: first, cat: inventory_item, counted: true, bare: true}
+    - {slot: who, type: entity, common_noun_cat: quantity_source, referential: true, at_start: true, generation_names: person}
+    - {slot: act, cat: inventory_account_verb, finite_form: true, generation_forms: ["has"]}
+    - {slot: first, cat: inventory_item, counted: true, bare: true, generation_forms: ["3 apples", "4 apples"]}
     - {lit: ',', consume_skipped: true}
-    - {slot: second, cat: inventory_item, counted: true, bare: true}
+    - {slot: second, cat: inventory_item, counted: true, bare: true, generation_forms: ["4 oranges", "5 oranges"]}
     - opt: [{lit: ',', consume_skipped: true}]
     - {lit: and}
-    - {slot: factor, type: multiplier}
+    - {slot: factor, type: multiplier, generation_forms: ["twice", "thrice"]}
     - {lit: as}
     - {lit: many}
-    - {slot: third, cat: inventory_item, uncounted: true, bare: true}
+    - {slot: third, cat: inventory_item, uncounted: true, bare: true, generation_number: plural, generation_forms: [pears]}
     - {lit: as}
-    - {slot: standards, span: true, enumeration_cat: inventory_item, enumeration_min_members: 2}
-    - {slot: combined, cat: group_total_marker}
+    - {slot: standards, span: true, enumeration_cat: inventory_item, enumeration_min_members: 2, generation_enumeration: {size: 2, members: [apples, oranges]}}
+    - {slot: combined, cat: group_total_marker, generation_forms: ["combined"]}
     - {lit: '.', consume_skipped: true}
   where: [{number_compatible: [who, act]}]
   consumes: [act, first, second, factor, combined]

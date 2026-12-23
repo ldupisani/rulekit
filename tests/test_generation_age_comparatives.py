@@ -156,7 +156,7 @@ def test_both_age_comparatives_generate_matcher_confirmed_specimens(
     )
     premise = next(row for row in candidate.premises if row.slot == "dir")
 
-    assert candidate.generator_version == "g6-strict-boundary-modes"
+    assert candidate.generator_version == "g7-structural-context"
     assert candidate.target_status == "matched"
     assert premise.binding == comparative
     assert premise.status == "passed"

@@ -106,7 +106,7 @@ def test_rules_with_category_domains_generate_reviewable_matches(
         seed=0,
     )
 
-    assert candidate.generator_version == "g6-strict-boundary-modes"
+    assert candidate.generator_version == "g7-structural-context"
     assert candidate.target_status in {"matched", "shadowed"}
     assert candidate.sentence
     assert rule_id in {match.rule_id for match in candidate.actual_matches}

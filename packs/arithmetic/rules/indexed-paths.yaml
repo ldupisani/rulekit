@@ -122,18 +122,32 @@ templates:
   path-leg-distance-numeric:
     parameters:
       who:
-      - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+      - {slot: who, cat: path_vehicle, generation_forms: [truck], bare: true, uncounted: true, referential: true}
     rule:
+      generation: contextual
+      generation_context: &journey
+        before:
+        - sentence:
+          - {slot: vehicle, cat: path_vehicle, generation_forms: [truck], generation_referential: true, generation_indefinite: true}
+          - {slot: auxiliary, cat: copula, generation_forms: [is]}
+          - {slot: motion, cat: path_travel_verb, generation_forms: [driving]}
+          - {lit: through}
+          - {slot: place, cat: path_site, generation_referential: true, generation_indefinite: true}
+          - {lit: with}
+          - {lit: many}
+          - {slot: markers, cat: path_checkpoint, number: plural}
+        required_fact_counts: {indexed_path_evidence: 2}
+        target_commas_after: [point, terminal]
       phase: read
       description: Ordered route evidence with explicit checkpoints, distances and terminal boundaries.
       match:
         sentence:
         - {lit: after, at_start: true}
-        - {slot: point_index, type: ordinal}
+        - {slot: point_index, type: ordinal, generation_referential: true}
         - {slot: point, cat: path_checkpoint, bare: true, uncounted: true}
         - {parameter: who}
-        - {slot: travel, cat: path_travel_verb, finite_form: true}
-        - {slot: distance, cat: path_distance_measure, counted: true, bare: true}
+        - {slot: travel, cat: path_travel_verb, finite_form: true, generation_forms: [drives, travels]}
+        - {slot: distance, cat: path_distance_measure, generation_positive_count: true, counted: true, bare: true}
         - {lit: ., consume_skipped: true}
       where:
       - number_compatible: [who, travel]
@@ -153,18 +167,21 @@ templates:
   path-unknown-leg-numeric:
     parameters:
       who:
-      - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+      - {slot: who, cat: path_vehicle, generation_forms: [truck], bare: true, uncounted: true, referential: true}
     rule:
+      generation: contextual
+      generation_context: *journey
       phase: read
       description: Ordered route evidence with explicit checkpoints, distances and terminal boundaries.
       match:
         sentence:
         - {lit: after, at_start: true}
-        - {slot: point_index, type: ordinal}
+        - {slot: point_index, type: ordinal, generation_referential: true}
         - {slot: point, cat: path_checkpoint, bare: true, uncounted: true}
         - {parameter: who}
-        - {slot: travel, cat: path_travel_verb, finite_form: true}
-        - opt:
+        - {slot: travel, cat: path_travel_verb, finite_form: true, generation_forms: [drives, travels]}
+        - generation_omit: true
+          opt:
           - {slot: small, cat: path_small_descriptor}
         - {slot: further, cat: path_further_adverb}
         - {lit: ., consume_skipped: true}
@@ -183,18 +200,20 @@ templates:
   path-immediate-exit-numeric:
     parameters:
       who:
-      - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+      - {slot: who, cat: path_vehicle, generation_forms: [truck], bare: true, uncounted: true, referential: true}
     rule:
+      generation: contextual
+      generation_context: *journey
       phase: read
       description: Ordered route evidence with explicit checkpoints, distances and terminal boundaries.
       match:
         sentence:
         - {lit: at, at_start: true}
-        - {slot: point_index, type: ordinal}
+        - {slot: point_index, type: ordinal, generation_referential: true}
         - {slot: point, cat: path_checkpoint, bare: true, uncounted: true}
         - {parameter: who}
         - {slot: immediate, cat: path_immediate_adverb}
-        - {slot: exit, cat: path_exit_verb, finite_form: true}
+        - {slot: exit, cat: path_exit_verb, finite_form: true, generation_forms: [exits, leaves]}
         - {slot: site, cat: path_site, bare: true, uncounted: true, referential: true}
         - {lit: ., consume_skipped: true}
       where:
@@ -213,30 +232,33 @@ templates:
   path-gap-and-exit-numeric-numeric:
     parameters:
       who:
-      - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+      - {slot: who, cat: path_vehicle, generation_forms: [truck], bare: true, uncounted: true, referential: true}
       last_who:
-      - {slot: last_who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+      - {slot: last_who, cat: path_vehicle, generation_forms: [truck], bare: true, uncounted: true, referential: true}
       vehicle_match: []
     rule:
+      generation: contextual
+      generation_context: *journey
       phase: read
       description: Ordered route evidence with explicit checkpoints, distances and terminal boundaries.
       match:
         sentence:
         - {lit: after, at_start: true}
-        - {slot: point_index, type: ordinal}
+        - {slot: point_index, generation_forms: [3rd], type: ordinal, generation_referential: true}
         - {slot: point, cat: path_checkpoint, bare: true, uncounted: true}
         - {parameter: who}
-        - {slot: travel, cat: path_travel_verb, finite_form: true}
-        - opt:
+        - {slot: travel, cat: path_travel_verb, finite_form: true, generation_forms: [drives, travels]}
+        - generation_omit: true
+          opt:
           - {slot: small, cat: path_small_descriptor}
         - {slot: further, cat: path_further_adverb}
         - {lit: and}
         - {lit: at}
-        - {slot: terminal_index, type: ordinal}
+        - {slot: terminal_index, generation_forms: [4th], type: ordinal, generation_referential: true}
         - {slot: terminal, cat: path_checkpoint, bare: true, uncounted: true}
         - {parameter: last_who}
         - {slot: immediate, cat: path_immediate_adverb}
-        - {slot: exit, cat: path_exit_verb, finite_form: true}
+        - {slot: exit, cat: path_exit_verb, finite_form: true, generation_forms: [exits, leaves]}
         - {slot: site, cat: path_site, bare: true, uncounted: true, referential: true}
         - {lit: ., consume_skipped: true}
       where:
@@ -268,30 +290,33 @@ templates:
   path-gap-and-exit-numeric-word:
     parameters:
       who:
-      - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+      - {slot: who, cat: path_vehicle, generation_forms: [truck], bare: true, uncounted: true, referential: true}
       last_who:
-      - {slot: last_who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+      - {slot: last_who, cat: path_vehicle, generation_forms: [truck], bare: true, uncounted: true, referential: true}
       vehicle_match: []
     rule:
+      generation: contextual
+      generation_context: *journey
       phase: read
       description: Ordered route evidence with explicit checkpoints, distances and terminal boundaries.
       match:
         sentence:
         - {lit: after, at_start: true}
-        - {slot: point_index, type: ordinal}
+        - {slot: point_index, generation_forms: [1st], type: ordinal, generation_referential: true}
         - {slot: point, cat: path_checkpoint, bare: true, uncounted: true}
         - {parameter: who}
-        - {slot: travel, cat: path_travel_verb, finite_form: true}
-        - opt:
+        - {slot: travel, cat: path_travel_verb, finite_form: true, generation_forms: [drives, travels]}
+        - generation_omit: true
+          opt:
           - {slot: small, cat: path_small_descriptor}
         - {slot: further, cat: path_further_adverb}
         - {lit: and}
         - {lit: at}
-        - {slot: terminal, cat: path_checkpoint, qualified: true, qualifier_cat: holder_ordinal, uncounted:
+        - {slot: terminal, cat: path_checkpoint, generation_forms: [second turn], qualified: true, qualifier_cat: holder_ordinal, uncounted:
             true, referential: true, number: singular}
         - {parameter: last_who}
         - {slot: immediate, cat: path_immediate_adverb}
-        - {slot: exit, cat: path_exit_verb, finite_form: true}
+        - {slot: exit, cat: path_exit_verb, finite_form: true, generation_forms: [exits, leaves]}
         - {slot: site, cat: path_site, bare: true, uncounted: true, referential: true}
         - {lit: ., consume_skipped: true}
       where:
@@ -414,30 +439,33 @@ templates:
   path-gap-and-exit-word-numeric:
     parameters:
       who:
-      - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+      - {slot: who, cat: path_vehicle, generation_forms: [truck], bare: true, uncounted: true, referential: true}
       last_who:
-      - {slot: last_who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+      - {slot: last_who, cat: path_vehicle, generation_forms: [truck], bare: true, uncounted: true, referential: true}
       vehicle_match: []
     rule:
+      generation: contextual
+      generation_context: *journey
       phase: read
       description: Ordered route evidence with explicit checkpoints, distances and terminal boundaries.
       match:
         sentence:
         - {lit: after, at_start: true}
-        - {slot: point, cat: path_checkpoint, qualified: true, qualifier_cat: holder_ordinal, uncounted: true,
+        - {slot: point, cat: path_checkpoint, generation_forms: [second turn], qualified: true, qualifier_cat: holder_ordinal, uncounted: true,
             referential: true, number: singular}
         - {parameter: who}
-        - {slot: travel, cat: path_travel_verb, finite_form: true}
-        - opt:
+        - {slot: travel, cat: path_travel_verb, finite_form: true, generation_forms: [drives, travels]}
+        - generation_omit: true
+          opt:
           - {slot: small, cat: path_small_descriptor}
         - {slot: further, cat: path_further_adverb}
         - {lit: and}
         - {lit: at}
-        - {slot: terminal_index, type: ordinal}
+        - {slot: terminal_index, generation_forms: [3rd], type: ordinal, generation_referential: true}
         - {slot: terminal, cat: path_checkpoint, bare: true, uncounted: true}
         - {parameter: last_who}
         - {slot: immediate, cat: path_immediate_adverb}
-        - {slot: exit, cat: path_exit_verb, finite_form: true}
+        - {slot: exit, cat: path_exit_verb, finite_form: true, generation_forms: [exits, leaves]}
         - {slot: site, cat: path_site, bare: true, uncounted: true, referential: true}
         - {lit: ., consume_skipped: true}
       where:
@@ -569,7 +597,7 @@ variants:
   template: path-leg-distance-numeric
   arguments:
     who:
-    - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+    - {slot: who, cat: path_vehicle, generation_forms: [truck], bare: true, uncounted: true, referential: true}
 - id: arithmetic/path-leg-distance-numeric-reference
   template: path-leg-distance-numeric
   arguments:
@@ -579,7 +607,7 @@ variants:
   template: path-unknown-leg-numeric
   arguments:
     who:
-    - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+    - {slot: who, cat: path_vehicle, generation_forms: [truck], bare: true, uncounted: true, referential: true}
 - id: arithmetic/path-unknown-leg-numeric-reference
   template: path-unknown-leg-numeric
   arguments:
@@ -589,7 +617,7 @@ variants:
   template: path-immediate-exit-numeric
   arguments:
     who:
-    - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+    - {slot: who, cat: path_vehicle, generation_forms: [truck], bare: true, uncounted: true, referential: true}
 - id: arithmetic/path-immediate-exit-numeric-reference
   template: path-immediate-exit-numeric
   arguments:
@@ -599,16 +627,16 @@ variants:
   template: path-gap-and-exit-numeric-numeric
   arguments:
     who:
-    - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+    - {slot: who, cat: path_vehicle, generation_forms: [truck], bare: true, uncounted: true, referential: true}
     last_who:
-    - {slot: last_who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+    - {slot: last_who, cat: path_vehicle, generation_forms: [truck], bare: true, uncounted: true, referential: true}
     vehicle_match:
     - same_lemma: [who, last_who]
 - id: arithmetic/path-gap-and-exit-numeric-numeric-reference01
   template: path-gap-and-exit-numeric-numeric
   arguments:
     who:
-    - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+    - {slot: who, cat: path_vehicle, generation_forms: [truck], bare: true, uncounted: true, referential: true}
     last_who:
     - {slot: last_who, cat: path_singular_reference}
 - id: arithmetic/path-gap-and-exit-numeric-numeric-reference10
@@ -617,7 +645,7 @@ variants:
     who:
     - {slot: who, cat: path_singular_reference}
     last_who:
-    - {slot: last_who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+    - {slot: last_who, cat: path_vehicle, generation_forms: [truck], bare: true, uncounted: true, referential: true}
 - id: arithmetic/path-gap-and-exit-numeric-numeric-reference11
   template: path-gap-and-exit-numeric-numeric
   arguments:
@@ -629,16 +657,16 @@ variants:
   template: path-gap-and-exit-numeric-word
   arguments:
     who:
-    - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+    - {slot: who, cat: path_vehicle, generation_forms: [truck], bare: true, uncounted: true, referential: true}
     last_who:
-    - {slot: last_who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+    - {slot: last_who, cat: path_vehicle, generation_forms: [truck], bare: true, uncounted: true, referential: true}
     vehicle_match:
     - same_lemma: [who, last_who]
 - id: arithmetic/path-gap-and-exit-numeric-word-reference01
   template: path-gap-and-exit-numeric-word
   arguments:
     who:
-    - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+    - {slot: who, cat: path_vehicle, generation_forms: [truck], bare: true, uncounted: true, referential: true}
     last_who:
     - {slot: last_who, cat: path_singular_reference}
 - id: arithmetic/path-gap-and-exit-numeric-word-reference10
@@ -647,7 +675,7 @@ variants:
     who:
     - {slot: who, cat: path_singular_reference}
     last_who:
-    - {slot: last_who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+    - {slot: last_who, cat: path_vehicle, generation_forms: [truck], bare: true, uncounted: true, referential: true}
 - id: arithmetic/path-gap-and-exit-numeric-word-reference11
   template: path-gap-and-exit-numeric-word
   arguments:
@@ -689,16 +717,16 @@ variants:
   template: path-gap-and-exit-word-numeric
   arguments:
     who:
-    - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+    - {slot: who, cat: path_vehicle, generation_forms: [truck], bare: true, uncounted: true, referential: true}
     last_who:
-    - {slot: last_who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+    - {slot: last_who, cat: path_vehicle, generation_forms: [truck], bare: true, uncounted: true, referential: true}
     vehicle_match:
     - same_lemma: [who, last_who]
 - id: arithmetic/path-gap-and-exit-word-numeric-reference01
   template: path-gap-and-exit-word-numeric
   arguments:
     who:
-    - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+    - {slot: who, cat: path_vehicle, generation_forms: [truck], bare: true, uncounted: true, referential: true}
     last_who:
     - {slot: last_who, cat: path_singular_reference}
 - id: arithmetic/path-gap-and-exit-word-numeric-reference10
@@ -707,7 +735,7 @@ variants:
     who:
     - {slot: who, cat: path_singular_reference}
     last_who:
-    - {slot: last_who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
+    - {slot: last_who, cat: path_vehicle, generation_forms: [truck], bare: true, uncounted: true, referential: true}
 - id: arithmetic/path-gap-and-exit-word-numeric-reference11
   template: path-gap-and-exit-word-numeric
   arguments:
@@ -752,14 +780,14 @@ asks:
     question:
     - {lit: how, at_start: true}
     - {lit: far}
-    - {slot: aux, type: auxiliary}
+    - {slot: aux, type: auxiliary, generation_forms: [did, does]}
     - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
     - opt:
       - {lit: have}
       - {lit: to}
-    - {slot: travel, cat: path_travel_verb}
+    - {slot: travel, cat: path_travel_verb, generation_forms: [travel]}
     - {lit: after}
-    - {slot: point_index, type: ordinal}
+    - {slot: point_index, type: ordinal, generation_referential: true}
     - {slot: point, cat: path_checkpoint, bare: true, uncounted: true}
     - {lit: '?', consume_skipped: true}
   satisfies:
@@ -775,14 +803,14 @@ asks:
     question:
     - {lit: how, at_start: true}
     - {lit: far}
-    - {slot: aux, type: auxiliary}
+    - {slot: aux, type: auxiliary, generation_forms: [did, does]}
     - {slot: who, cat: path_singular_reference}
     - opt:
       - {lit: have}
       - {lit: to}
-    - {slot: travel, cat: path_travel_verb}
+    - {slot: travel, cat: path_travel_verb, generation_forms: [travel]}
     - {lit: after}
-    - {slot: point_index, type: ordinal}
+    - {slot: point_index, type: ordinal, generation_referential: true}
     - {slot: point, cat: path_checkpoint, bare: true, uncounted: true}
     - {lit: '?', consume_skipped: true}
   satisfies:
@@ -844,15 +872,15 @@ asks:
     question:
     - {lit: how, at_start: true}
     - {lit: many}
-    - {slot: measure, cat: path_distance_measure, uncounted: true, bare: true}
-    - {slot: aux, type: auxiliary}
+    - {slot: measure, cat: path_distance_measure, generation_number: plural, generation_forms: [meters, miles], uncounted: true, bare: true}
+    - {slot: aux, type: auxiliary, generation_forms: [did, does]}
     - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
     - opt:
       - {lit: have}
       - {lit: to}
-    - {slot: travel, cat: path_travel_verb}
+    - {slot: travel, cat: path_travel_verb, generation_forms: [travel]}
     - {lit: after}
-    - {slot: point_index, type: ordinal}
+    - {slot: point_index, type: ordinal, generation_referential: true}
     - {slot: point, cat: path_checkpoint, bare: true, uncounted: true}
     - {lit: '?', consume_skipped: true}
   satisfies:
@@ -869,15 +897,15 @@ asks:
     question:
     - {lit: how, at_start: true}
     - {lit: many}
-    - {slot: measure, cat: path_distance_measure, uncounted: true, bare: true}
-    - {slot: aux, type: auxiliary}
+    - {slot: measure, cat: path_distance_measure, generation_number: plural, generation_forms: [meters, miles], uncounted: true, bare: true}
+    - {slot: aux, type: auxiliary, generation_forms: [did, does]}
     - {slot: who, cat: path_singular_reference}
     - opt:
       - {lit: have}
       - {lit: to}
-    - {slot: travel, cat: path_travel_verb}
+    - {slot: travel, cat: path_travel_verb, generation_forms: [travel]}
     - {lit: after}
-    - {slot: point_index, type: ordinal}
+    - {slot: point_index, type: ordinal, generation_referential: true}
     - {slot: point, cat: path_checkpoint, bare: true, uncounted: true}
     - {lit: '?', consume_skipped: true}
   satisfies:

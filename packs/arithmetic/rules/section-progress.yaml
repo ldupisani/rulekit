@@ -36,9 +36,12 @@ templates:
       disambiguates: [studying, owner, test, action, sections, work, {parameter: clock_senses}]
   partial-indexed-section:
     parameters:
-      section_samples: []
+      reader_forms: [student, teacher]
+      action_forms: [read]
+      work_forms: [book, novel]
+      section_samples: [{slots: {extent: content_progress_measure}, quantities: [{slot: extent, min: 1, max: 10}]}]
       indexed_section:
-      - {slot: ordinal, type: ordinal}
+      - {slot: ordinal, type: ordinal, generation_referential: true, generation_forms: [2nd, 3rd, 4th, 5th]}
       - {slot: section, cat: counted_work_section, uncounted: true, bare: true}
       section_number: '{ordinal.value}'
       ordinal_slots: [ordinal]
@@ -58,13 +61,13 @@ templates:
       match:
         sentence:
         - {parameter: clock_phrase}
-        - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
-        - {slot: action, cat: content_consumption_action, finite_form: true}
+        - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, generation_forms: {parameter: reader_forms}}
+        - {slot: action, cat: content_consumption_action, finite_form: true, generation_forms: {parameter: action_forms}}
         - {slot: extent, cat: section_extent_unit, counted: true, bare: true}
         - {lit: of, consume_skipped: true}
         - {parameter: indexed_section}
         - {lit: of, consume_skipped: true}
-        - {slot: work, cat: sectioned_work, uncounted: true, bare: true, number: singular, referential: true}
+        - {slot: work, cat: sectioned_work, uncounted: true, bare: true, number: singular, referential: true, generation_forms: {parameter: work_forms}}
         - {parameter: study_clause}
         - {lit: ., consume_skipped: true}
       references: {parameter: references}
@@ -88,18 +91,32 @@ templates:
       clock_value: 0
       clock_evidence: ''
     rule:
+      generation: contextual
+      generation_context:
+        target_identity_links: {reader: who}
+        before:
+        - sentence:
+          - {slot: reader, type: entity, referential: true}
+          - {slot: started, cat: content_consumption_action, generation_forms: [read]}
+          - {slot: progress, cat: section_extent_unit, counted: true, generation_forms: [5 pages, 8 pages]}
+          - {lit: of}
+          - {slot: ordinal, type: ordinal, generation_forms: [4th], generation_referential: true}
+          - {slot: unit, cat: counted_work_section, generation_forms: [chapter]}
+          - {lit: of}
+          - {slot: volume, cat: sectioned_work, generation_forms: [book], referential: true}
+        required_fact_counts: {batch_evidence: 2}
       independent_clause: true
       match:
         sentence:
         - {parameter: clock_phrase}
-        - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
+        - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, generation_forms: ["teacher", "student"]}
         - {lit: did, consume_skipped: true}
-        - {slot: neg, cat: negation}
-        - {slot: action, cat: content_consumption_action, bare_form: true}
-        - {slot: remainder, cat: section_extent_unit, uncounted: true, qualified: true, qualifier_cat: remaining_quantity_descriptor}
+        - {slot: neg, cat: negation, generation_forms: ["not"]}
+        - {slot: action, cat: content_consumption_action, bare_form: true, generation_forms: ["read"]}
+        - {slot: remainder, cat: section_extent_unit, uncounted: true, qualified: true, qualifier_cat: remaining_quantity_descriptor, generation_forms: [remaining pages], generation_referential: true}
         - {lit: of, consume_skipped: true}
-        - {slot: section, cat: counted_work_section, uncounted: true, bare: true}
-        - {slot: index, type: number}
+        - {slot: section, cat: counted_work_section, uncounted: true, bare: true, generation_forms: ["chapter"]}
+        - {slot: index, type: number, generation_forms: ["four"]}
         - {lit: ., consume_skipped: true}
       where:
       - {verb_roles_compatible: {verb: action, frame_categories: [content_consumption_action], require_declared_frame: true, roles: {section: [section], extent: [remainder]}}}
@@ -118,28 +135,43 @@ templates:
       clock_value: 0
       clock_evidence: ''
     rule:
+      generation: contextual
+      generation_context:
+        target_identity_links: {reader: who}
+        before:
+        - sentence:
+          - {slot: reader, type: entity, referential: true}
+          - {slot: started, cat: content_consumption_action, generation_forms: [read]}
+          - {slot: progress, cat: section_extent_unit, counted: true, generation_forms: [5 pages, 8 pages]}
+          - {lit: of}
+          - {slot: ordinal, type: ordinal, generation_forms: [4th], generation_referential: true}
+          - {slot: unit, cat: counted_work_section, generation_forms: [chapter]}
+          - {lit: of}
+          - {slot: volume, cat: sectioned_work, generation_forms: [book], referential: true}
+        required_fact_counts: {batch_evidence: 2}
       independent_clause: true
       match:
         sentence:
         - {parameter: clock_phrase}
-        - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
+        - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, generation_forms: ["teacher", "student"]}
         - {lit: did, consume_skipped: true}
-        - {slot: neg, cat: negation}
-        - {slot: action, cat: content_consumption_action, bare_form: true}
-        - {slot: remainder, cat: section_extent_unit, uncounted: true, qualified: true, qualifier_cat: remaining_quantity_descriptor}
+        - {slot: neg, cat: negation, generation_forms: ["not"]}
+        - {slot: action, cat: content_consumption_action, bare_form: true, generation_forms: ["read"]}
+        - {slot: remainder, cat: section_extent_unit, uncounted: true, qualified: true, qualifier_cat: remaining_quantity_descriptor, generation_forms: [remaining pages], generation_referential: true}
         - {lit: of, consume_skipped: true}
-        - {slot: section, cat: counted_work_section, uncounted: true, bare: true}
-        - {slot: index, type: number}
+        - {slot: section, cat: counted_work_section, uncounted: true, bare: true, generation_forms: ["chapter"]}
+        - {slot: index, type: number, generation_forms: ["four"]}
         - {lit: but, consume_skipped: true}
-        - opt:
+        - generation_omit: true
+          opt:
           - {slot: proceed, cat: continuation_motion_verb, finite_form: true}
           - {lit: and, consume_skipped: true}
-        - {slot: continue_action, cat: content_consumption_action, finite_form: true}
-        - {slot: n, type: number, value_positive: true}
+        - {slot: continue_action, cat: content_consumption_action, finite_form: true, generation_forms: ["read"]}
+        - {slot: n, type: number, value_positive: true, generation_forms: ["2", "3"]}
         - {slot: more, cat: count_intensifier}
-        - {slot: sections, cat: counted_work_section, uncounted: true, bare: true}
+        - {slot: sections, cat: counted_work_section, uncounted: true, bare: true, generation_number: plural, generation_forms: ["chapters"]}
         - {lit: of, consume_skipped: true}
-        - {slot: work, cat: sectioned_work, uncounted: true, bare: true}
+        - {slot: work, cat: sectioned_work, uncounted: true, bare: true, generation_forms: [book], generation_referential: true}
         - {lit: ., consume_skipped: true}
       where:
       - number_compatible: [who, proceed]
@@ -202,6 +234,10 @@ variants:
 - id: arithmetic/partial-ordinal-section
   template: partial-indexed-section
   arguments:
+    reader_forms: null
+    action_forms: null
+    work_forms: null
+    section_samples: []
     indexed_section:
     - {slot: section, cat: counted_work_section, uncounted: true, number: singular, referential: true, qualified: true, qualifier_cat: holder_ordinal}
     section_number: '{section.qualifier}'
@@ -209,6 +245,9 @@ variants:
 - id: arithmetic/partial-terminal-section
   template: partial-indexed-section
   arguments:
+    reader_forms: null
+    action_forms: null
+    work_forms: null
     section_samples:
     - {slots: {extent: content_progress_measure}, quantities: [{slot: extent, min: 1, max: 10}]}
     - {slots: {extent: clock_minute_unit}, quantities: [{slot: extent, min: 1, max: 10}]}
@@ -224,17 +263,18 @@ variants:
     clock_phrase: &at_clock_reading
     - {lit: when, consume_skipped: true}
     - {slot: it, cat: expletive_pronoun}
-    - {slot: clocked, cat: clock_indication_verb, finite_form: true}
-    - {slot: clock, type: number}
-    - opt:
+    - {slot: clocked, cat: clock_indication_verb, generation_forms: [struck], finite_form: true}
+    - {slot: clock, type: number, generation_forms: [eight, nine, ten]}
+    - generation_include: true
+      opt:
       - {lit: ',', consume_skipped: true}
     clock_consumes: [clocked, clock]
     clock_senses: [clocked]
     obligations: {clocked: [subject], clock: [quantifies], action: [subject], be: [subject], studying: [subject], it: [
         refers], source: [object]}
     study_clause: &relative_study_clause
-    - {slot: she, cat: clause_subject_personal_pronoun}
-    - {slot: be, cat: copula, finite_form: true}
+    - {slot: she, cat: clause_subject_personal_pronoun, generation_forms: [she, he]}
+    - {slot: be, cat: copula, finite_form: true, generation_forms: [was]}
     - {slot: studying, cat: study_activity, present_participle: true}
     - {slot: source, cat: locative_source_preposition}
     references: {she: who}
@@ -265,9 +305,10 @@ variants:
   arguments:
     clock_phrase:
     - {lit: after, consume_skipped: true}
-    - {slot: clock, type: number}
+    - {slot: clock, type: number, generation_forms: ["8", "9"]}
     - {slot: time, cat: clock_point_marker}
-    - opt:
+    - generation_include: true
+      opt:
       - {lit: ',', consume_skipped: true}
     clock_consumes: [clock, time]
     clock_senses: [time]
@@ -280,9 +321,10 @@ variants:
   arguments:
     clock_phrase:
     - {lit: after, consume_skipped: true}
-    - {slot: clock, type: number}
+    - {slot: clock, type: number, generation_forms: ["8", "9"]}
     - {slot: time, cat: clock_point_marker}
-    - opt:
+    - generation_include: true
+      opt:
       - {lit: ',', consume_skipped: true}
     clock_consumes: [clock, time]
     clock_senses: [time]

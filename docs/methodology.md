@@ -412,6 +412,17 @@ not only that hand-written test sentences parse:
   `target_status == "matched"`, `clean_reading == True`, and zero reader
   deficiencies (discharged subject, object, preposition, and pronoun
   obligations).
+- **Review the occurrence that supplied the evidence.** Apply the same
+  precedence as fact admission. When a premise survives more than once in
+  one sentence, select its exact units. Replay the selection with its
+  bindings, facts and surrounding sentences. An ambiguous selection cannot
+  certify a premise.
+- **Keep continuations and lists in scope.** A generated continuation
+  needs an independently admitted governing clause. Check both clauses
+  in order and account for every content unit without overlap. For lists,
+  verify membership, count, qualifiers and the shared unit. Equal observations
+  at different positions may describe distinct members. Repeating an
+  individual cannot establish a second participant.
 - **Inspect generated surfaces**: read several generated sentences directly to
   catch missing determiners, subject–verb or tense mismatches across clauses,
   incompatible partitive/unit combinations, selectional mismatches, or

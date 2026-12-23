@@ -224,6 +224,7 @@ class PremiseReviewEvidence(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    target_units: list[int] = Field(default_factory=list, max_length=512)
     target_status: str = Field(min_length=1, max_length=64)
     target_bindings: dict[str, str] = Field(default_factory=dict, max_length=64)
     actual_rule_ids: list[str] = Field(default_factory=list, max_length=64)
@@ -266,6 +267,9 @@ class ReviewRecord(BaseModel):
 
     @model_validator(mode="after")
     def _subject_matches_review_kind(self) -> "ReviewRecord":
+        if (self.premise_evidence and self.premise_evidence.target_status == "ambiguous"
+                and self.verdict == "valid"):
+            raise ValueError("select a specific premise occurrence before validating")
         if self.review_kind == "premise" and self.target_rule is None:
             raise ValueError("a premise review requires a target rule")
         if self.review_kind != "premise" and self.premise_evidence is not None:
@@ -865,6 +869,8 @@ def premise_changes(actual: dict, evidence: dict) -> list[str]:
     changes = []
     if actual["target_status"] != evidence.get("target_status"):
         changes.append(f"Target changed from {evidence.get('target_status')} to {actual['target_status']}")
+    if evidence.get("target_units") and list(actual.get("target_units") or ()) != evidence["target_units"]:
+        changes.append("Target occurrence changed")
     if actual["target_bindings"] != evidence.get("target_bindings"):
         changes.append("Target bindings changed")
     now, before = actual["actual_rule_ids"], evidence.get("actual_rule_ids") or []
@@ -911,6 +917,7 @@ def replay_premise_review(
         candidate = retest_candidate(
             project,
             rule_id=target,
+            target_units=tuple((review.get("premise_evidence") or {}).get("target_units") or ()),
             sentence=str(review.get("sentence") or ""),
             seed=int(review.get("seed") or 0),
             requested_bindings=dict(review.get("requested_bindings") or {}),

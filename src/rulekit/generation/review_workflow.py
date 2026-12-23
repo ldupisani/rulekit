@@ -192,6 +192,7 @@ def retest_saved_review(project: Project, review_id: str) -> dict:
                 project, review,
                 **args,
                 rule_id=review["target_rule"],
+                target_units=tuple((review.get("premise_evidence") or {}).get("target_units") or ()),
                 origin=review.get("origin") or "generated",
                 generation_mode=review.get("generation_mode") or "strict",
                 lexical_relaxations=tuple(
@@ -206,6 +207,7 @@ def retest_saved_review(project: Project, review_id: str) -> dict:
                 key: current[key]
                 for key in (
                     "target_status",
+                    "target_units",
                     "target_bindings",
                     "actual_rule_ids",
                     "facts",

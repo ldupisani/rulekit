@@ -21,18 +21,28 @@ rules:
      attribute: '{items.qualifier}', verb: '{action}', position: '{items.span_start}', members: '{people.members}'}
 - id: arithmetic/distributed-relative-use
   description: Each listed participant used a stated multiple of the standard participant's amount.
+  generation: contextual
+  generation_context:
+    target_surface_links: {other: standard}
+    before:
+    - sentence:
+      - {slot: other, type: name, generation_names: supervisor}
+      - {slot: consumed, cat: component_depletion_verb, generation_forms: [ate]}
+      - {slot: food, cat: inventory_item, counted: true, generation_forms: [2 apples, 3 apples]}
   match:
     sentence:
-    - {slot: people, span: true, enumeration_cat: name, enumeration_min_members: 2, at_start: true}
+    - {slot: people, span: true, enumeration_cat: name, enumeration_min_members: 2, at_start: true, generation_enumeration: {names: associate}}
     - {slot: each, cat: postpositive_distributive_quantifier}
-    - {slot: action, cat: component_depletion_verb, finite_form: true}
-    - {slot: factor, type: multiplier}
+    - {slot: action, cat: component_depletion_verb, finite_form: true, generation_forms: ["ate"]}
+    - {slot: factor, type: multiplier, generation_forms: ["twice", "thrice"]}
     - {lit: as}
     - {lit: many}
-    - opt: [{slot: item, cat: inventory_item, uncounted: true, class_only: true}]
+    - generation_include: true
+      opt: [{slot: item, cat: inventory_item, uncounted: true, class_only: true, generation_number: plural, generation_forms: [apples]}]
     - {lit: as}
-    - {slot: standard, type: name}
-    - opt: [{slot: repeated, cat: past_factual_auxiliary}]
+    - {slot: standard, type: name, generation_names: supervisor}
+    - generation_include: true
+      opt: [{slot: repeated, cat: past_factual_auxiliary, generation_forms: ["did"]}]
     - {lit: '.', consume_skipped: true}
   consumes: [action, factor, repeated]
   satisfies: {each: [collection], action: [subject, dobj], repeated: [subject]}
@@ -44,13 +54,13 @@ rules:
   description: A named group acquires one divisible whole per person with a common piece count.
   match:
     sentence:
-    - {slot: people, span: true, enumeration_cat: name, at_start: true}
+    - {slot: people, span: true, enumeration_cat: name, at_start: true, generation_enumeration: {names: associate}}
     - {lit: each}
-    - {slot: acquisition, cat: portion_acquisition_verb, finite_form: true}
-    - {slot: whole, cat: decomposable_quantity_whole, uncounted: true}
-    - {slot: division, cat: portion_division_verb}
+    - {slot: acquisition, cat: portion_acquisition_verb, finite_form: true, generation_forms: ["bought"]}
+    - {slot: whole, cat: decomposable_quantity_whole, uncounted: true, generation_forms: [pizza], generation_referential: true, generation_indefinite: true}
+    - {slot: division, cat: portion_division_verb, generation_forms: ["cut"]}
     - {lit: into}
-    - {slot: parts, cat: component_quantity_measure, counted: true, bare: true}
+    - {slot: parts, cat: component_quantity_measure, counted: true, bare: true, generation_forms: ["6 slices", "8 slices"]}
     - {lit: '.', consume_skipped: true}
   consumes: [parts]
   satisfies: {acquisition: [subject], division: [subject]}
@@ -60,15 +70,29 @@ rules:
 - id: arithmetic/named-portion-consumption
   phase: read
   description: A named subgroup explicitly uses a fraction of its own divisible wholes.
+  generation: contextual
+  generation_context:
+    target_surface_links: {buyers: people}
+    before:
+    - sentence:
+      - {slot: buyers, span: true, enumeration_cat: name, generation_enumeration: {names: associate}}
+      - {lit: each}
+      - {slot: bought, cat: portion_acquisition_verb, generation_forms: [bought]}
+      - {slot: pizza, cat: decomposable_quantity_whole, generation_forms: [pizza], generation_referential: true, generation_indefinite: true}
+      - {slot: cut, cat: portion_division_verb, generation_forms: [cut]}
+      - {lit: into}
+      - {slot: pieces, cat: component_quantity_measure, counted: true, generation_forms: [6 slices, 8 slices]}
+    required_fact_counts: {batch_evidence: 2}
   match:
     sentence:
-    - {slot: people, span: true, enumeration_cat: name, at_start: true}
-    - {slot: consumption, cat: component_depletion_verb, finite_form: true}
-    - {slot: fraction, type: fraction}
+    - {slot: people, span: true, enumeration_cat: name, at_start: true, generation_enumeration: {names: associate}}
+    - {slot: consumption, cat: component_depletion_verb, finite_form: true, generation_forms: ["ate"]}
+    - {slot: fraction, type: fraction, generation_forms: ["half"]}
     - {lit: of}
-    - opt:
-      - {slot: owner, cat: possessive_determiner}
-    - {slot: whole, cat: decomposable_quantity_whole, uncounted: true}
+    - generation_include: true
+      opt:
+      - {slot: owner, cat: possessive_determiner, generation_forms: ["their"]}
+    - {slot: whole, cat: decomposable_quantity_whole, uncounted: true, generation_number: plural, generation_forms: [pizzas]}
     - {lit: '.', consume_skipped: true}
   where:
   - verb_roles_compatible:

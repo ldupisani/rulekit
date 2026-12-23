@@ -180,6 +180,10 @@ def _author_preferences(rule: PatternRule, locks: dict[str, str]) -> PatternRule
         if token.opt:
             return token.model_copy(update={"opt": [surface(t) for t in token.opt]})
         if token.slot in locks and token.generation_forms:
+            # A declared compound may depend on the sampled morphology.
+            # Only widen the domain for a different lock.
+            if locks[token.slot].casefold() in {form.casefold() for form in token.generation_forms}:
+                return token
             token = token.model_copy(update={"generation_forms": None})
         if token.slot in locks and token.generation_currency_symbol:
             token = token.model_copy(update={"generation_currency_symbol": False})
@@ -577,6 +581,13 @@ def _realize(
     # The ordinary options_from emission already declares which count
     # describes which list. Pick the list first so the count cannot drift.
     count_domains = {}
+    for token in tokens_by_slot.values():
+        spec = token.generation_enumeration
+        if spec and spec.count_slot:
+            count_domains[spec.count_slot] = [
+                f for f in _domain(tokens_by_slot[spec.count_slot], reg, fixtures)
+                if f.value == spec.size
+            ]
     for emit in rule.emits:
         if not emit.options_from:
             continue
@@ -831,6 +842,10 @@ def _realize(
                 surfaces[-1] += filler.surface
             else:
                 surfaces.append(filler.surface)
+            if token.generation_comma_after or (rule.generation_context and token.slot in rule.generation_context.target_commas_after):
+                # Punctuation follows the chosen occurrence, even when two
+                # different slots realize the same head in this sentence.
+                surfaces[-1] += ","
             realized.append((token, filler))
 
     realize_tokens(seq)
@@ -878,21 +893,25 @@ def _realize_context(
     locked_bindings: dict[str, str] | None = None,
     identity_bindings: dict[str, str] | None = None,
     target_bindings: dict[str, str] | None = None,
-) -> tuple[tuple[str, ...], tuple[str, ...]]:
+) -> tuple[tuple[str, ...], tuple[str, ...], str]:
     """Realize pack-declared adjacent discourse without linguistic literals."""
 
     context = rule.generation_context
     if context is None:
-        return (), ()
+        return (), (), ""
 
     contextual_identities = dict(identity_bindings or {})
     target_bindings = target_bindings or {}
     context_locks = dict(locked_bindings or {})
     target_tokens = declared_match_tokens(rule.match)
     context_tokens = declared_match_tokens({
-        i: sentence.sentence for i, sentence in enumerate([*context.before, *context.after])
+        i: sentence.sentence for i, sentence in enumerate([*context.before, *context.after, *([context.host] if context.host else [])])
     })
     qualifiers = {}
+    for name, target in context.target_surface_links.items():
+        surface = target_bindings.get(target)
+        if not surface or name not in context_tokens or context_locks.setdefault(name, surface) != surface:
+            raise GenerationError(f"missing or incompatible context link {name!r} to {target!r}")
     for context_slot, target_slot in context.target_identity_links.items():
         surface = target_bindings.get(target_slot)
         if surface is None:
@@ -987,7 +1006,7 @@ def _realize_context(
                 match={"sentence": sentence.sentence},
                 where=sentence.where,
             )
-            surface, _, _, _ = _realize(
+            surface, bindings, _, _ = _realize(
                 contextual_rule,
                 reg,
                 fixtures,
@@ -998,34 +1017,14 @@ def _realize_context(
                 integral_shares=integral_shares,
                 qualifier_bindings=qualifiers,
             )
+            if position == "host":
+                for name in context.host.repeat:
+                    context_locks[name] = bindings[name]
             realized.append(surface)
         return tuple(realized)
 
-    return (
-        realize_all("before", context.before),
-        realize_all("after", context.after),
-    )
-
-
-def _format_contextual_target(
-    rule: PatternRule,
-    sentence: str,
-    requested: dict[str, str],
-) -> str:
-    """Render readable clause boundaries omitted from matcher skeletons."""
-
-    if rule.generation_context is None:
-        return sentence
-    for slot in rule.generation_context.target_commas_after:
-        surface = requested.get(slot)
-        if not surface:
-            continue
-        sentence = sentence.replace(
-            surface,
-            f"{surface},",
-            1,
-        )
-    return sentence
+    prefix = realize_all("host", [context.host])[0].removesuffix(".") if context.host else ""
+    return realize_all("before", context.before), realize_all("after", context.after), prefix
 
 
 def _fact_derivation(
@@ -1146,6 +1145,7 @@ def _strict_round_trip_result(
     requested_bindings: dict[str, str],
     reading: Any,
     reg: Registry,
+    results: list[RuleMatchResult] | None = None,
 ) -> bool:
     """Whether TARGET preserved every generated role and all content units."""
 
@@ -1178,6 +1178,12 @@ def _strict_round_trip_result(
     for slot, surface in requested_bindings.items():
         if slot not in actual:
             return False
+        bound = result.match.slots[slot]
+        if (isinstance(bound, Unit) and bound.features.get("qualifier")
+                and bound.features.get("value") is not None
+                and surface.casefold() == bound.surface.casefold()):
+            # A complete counted compound can remain separate in isolation.
+            continue
         bk = _binding_key(
             surface,
             reg,
@@ -1191,7 +1197,23 @@ def _strict_round_trip_result(
         for unit in reading.units
         if unit.sense() not in SKIPPABLE_SENSES
     }
-    return meaningful.issubset(result.match.consumed)
+    context = result.match.rule.generation_context
+    if not context or not context.host:
+        return meaningful.issubset(result.match.consumed)
+    # A continuation may only share coverage with its own independently
+    # admitted governing prefix. Never union arbitrary sentence matches.
+    premises = _premise_match_results(results or [])
+    hosts = [r for r in premises if r.match.rule.id == context.host.rule_id]
+    choices, shadowed = review_occurrences(hosts, premises, reg)
+    if shadowed or len(choices) != 1 or not result.facts or not choices[0].facts:
+        return False
+    if review_occurrences([result], premises, reg)[1]:
+        return False
+    prefix = meaningful.intersection(choices[0].match.consumed)
+    tail = meaningful.intersection(result.match.consumed)
+    ordered = [u.uid for u in reading.units if u.uid in meaningful]
+    return bool(prefix and tail and prefix.isdisjoint(tail)
+                and prefix | tail == meaningful and set(ordered[:len(prefix)]) == prefix)
 
 
 def _match_summaries(
@@ -1290,11 +1312,21 @@ def _collision_json(collision: Any) -> dict[str, Any]:
     }
 
 
+def review_occurrences(targets, results, registry):
+    """Use fact admission's precedence. Repeated equal values at different positions stay distinct."""
+    surviving = [
+        r for r in targets
+        if not any(other is not r and subsumes(other.match, r.match, registry) for other in results)
+    ]
+    return surviving or targets, bool(targets and not surviving)
+
+
 def _candidate_from_reading(
     project: Project,
     *,
     rule: PatternRule | None,
     target_rule_id: str,
+    target_units: tuple[int, ...] = (),
     sentence: str,
     seed: int,
     requested_bindings: dict[str, str],
@@ -1334,24 +1366,20 @@ def _candidate_from_reading(
             result
             for result in target_results
             if _strict_round_trip_result(
-                result, requested_bindings, reading, project.registry
+                result, requested_bindings, reading, project.registry, premise_results
             )
         ]
-    target_result = target_results[0] if target_results else None
+    eligible, shadowed = review_occurrences(target_results, premise_results, project.registry)
+    if target_units:
+        eligible = [r for r in eligible if tuple(r.match.consumed) == tuple(target_units)]
+    target_result = eligible[0] if len(eligible) == 1 else None
     if target_result is None:
-        status = "absent"
+        status = "ambiguous" if eligible else "absent"
         target_bindings: dict[str, str] = {}
     else:
-        target_shadowed = generation_mode != "safety_boundary" and all(
-            any(
-                other is not result
-                and subsumes(other.match, result.match, project.registry)
-                for other in premise_results
-            )
-            for result in target_results
-        )
-        status = "shadowed" if target_shadowed else "matched"
+        status = "shadowed" if shadowed and generation_mode != "safety_boundary" else "matched"
         target_bindings = _bindings(target_result)
+    selected_units = tuple(target_result.match.consumed) if target_result else ()
     effective_bindings = (
         target_bindings
         if origin == "reading" and target_result is not None
@@ -1385,6 +1413,7 @@ def _candidate_from_reading(
     digest = hashlib.sha256(
         (
             f"{project.registry.fingerprint}\0{origin}\0{generation_mode}\0"
+            f"{selected_units}\0"
             f"{seed}\0{target_rule_id}\0"
             f"{' '.join((*context_before, sentence, *context_after))}"
         ).encode()
@@ -1403,6 +1432,7 @@ def _candidate_from_reading(
         requested_bindings=effective_bindings,
         target_bindings=target_bindings,
         target_status=status,
+        target_units=selected_units,
         target_specificity=(
             target_result.match.specificity if target_result is not None else None
         ),
@@ -1446,6 +1476,7 @@ def retest_candidate(
     project: Project,
     *,
     rule_id: str,
+    target_units: tuple[int, ...] = (),
     sentence: str,
     seed: int,
     requested_bindings: dict[str, str] | None = None,
@@ -1497,6 +1528,7 @@ def retest_candidate(
         project,
         rule=rule,
         target_rule_id=rule_id,
+        target_units=target_units,
         sentence=sentence,
         seed=seed,
         requested_bindings=dict(requested_bindings or {}),
@@ -1517,7 +1549,10 @@ def promote_reading_candidate(
     project: Project,
     *,
     rule_id: str,
+    target_units: tuple[int, ...] = (),
     sentence: str,
+    context_before: tuple[str, ...] = (),
+    context_after: tuple[str, ...] = (),
 ) -> GenerationCandidate:
     """Promote one Reading sentence into the ordinary review workbench.
 
@@ -1539,8 +1574,10 @@ def promote_reading_candidate(
     return retest_candidate(
         project,
         rule_id=rule_id,
+        target_units=target_units,
         sentence=sentence,
         seed=seed,
+        context_before=context_before, context_after=context_after,
         origin="reading",
     )
 
@@ -1745,9 +1782,8 @@ def generate_candidate(
             last_realization_error = exc
             failure_causes[str(exc)] += 1
             continue
-        sentence = _format_contextual_target(rule, sentence, requested)
         try:
-            context_before, context_after = _realize_context(
+            context_before, context_after, prefix = _realize_context(
                 rule,
                 project.registry,
                 fixtures,
@@ -1760,6 +1796,9 @@ def generate_candidate(
             last_realization_error = exc
             failure_causes[str(exc)] += 1
             continue
+        if prefix:
+            connector = "" if sentence.startswith(",") else " "
+            sentence = prefix + connector + sentence[:1].lower() + sentence[1:]
         readings = [
             analyze(
                 surface,
@@ -1833,7 +1872,7 @@ def generate_candidate(
             generation_mode == "lexical_boundary" or any(
                 result.match.rule.id == rule.id
                 and _strict_round_trip_result(
-                    result, requested, reading, project.registry
+                    result, requested, reading, project.registry, results
                 )
                 for result in results
             )

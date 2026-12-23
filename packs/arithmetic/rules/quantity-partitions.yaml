@@ -276,24 +276,44 @@ rules:
   description: Preserve the holder, item, partition label and basis before scaling or valuing an exhaustive 
     account.
 - id: arithmetic/owned-output-scope-fraction-continuation
+  generation: contextual
+  generation_context:
+    host:
+      rule_id: arithmetic/owned-output-scope-fraction
+      sentence:
+      - {slot: holder, type: entity, referential: true, generation_forms: [teacher, student]}
+      - {slot: act, cat: scoped_quantity_predicate, generation_forms: [has]}
+      - {slot: initial, type: fraction, generation_forms: ['25%', '50%']}
+      - {lit: of}
+      - {slot: initial_owner, cat: possessive_determiner, generation_forms: [her]}
+      - {slot: things, cat: partition_count_unit, generation_number: plural, generation_forms: [toys]}
+      - {slot: prep, cat: group_total_preposition, generation_forms: [in]}
+      - {slot: initial_area, type: entity, referential: true, generation_forms: [first section]}
+    required_fact_counts: {batch_evidence: 2}
   match:
     sentence:
     - lit: ','
       consume_skipped: true
-    - slot: share
+    - generation_forms: ["20%", "25%"]
+      slot: share
       type: fraction
       fraction_within_whole: true
     - lit: of
       consume_skipped: true
-    - slot: owner
+    - generation_forms: ["her"]
+      slot: owner
       cat: possessive_determiner
-    - slot: item
+    - generation_forms: [toys]
+      generation_number: plural
+      slot: item
       cat: partition_count_unit
       uncounted: true
       possessed: true
-    - slot: link
+    - generation_forms: ["in"]
+      slot: link
       cat: group_total_preposition
-    - slot: scope
+    - generation_forms: ["second section"]
+      slot: scope
       type: entity
       common_noun_cat: allocation_section
       referential: true
@@ -317,17 +337,35 @@ rules:
   description: Preserve the holder, item, partition label and basis before scaling or valuing an exhaustive 
     account.
 - id: arithmetic/scoped-output-explicit-remainder
+  generation: contextual
+  generation_context:
+    host:
+      rule_id: arithmetic/owned-output-scope-fraction
+      sentence:
+      - {slot: holder, type: entity, referential: true, generation_forms: [teacher, student]}
+      - {slot: act, cat: scoped_quantity_predicate, generation_forms: [has]}
+      - {slot: initial, type: fraction, generation_forms: ['25%', '50%']}
+      - {lit: of}
+      - {slot: initial_owner, cat: possessive_determiner, generation_forms: [her]}
+      - {slot: things, cat: partition_count_unit, generation_number: plural, generation_forms: [toys]}
+      - {slot: prep, cat: group_total_preposition, generation_forms: [in]}
+      - {slot: initial_area, type: entity, referential: true, generation_forms: [first section]}
+    required_fact_counts: {batch_evidence: 2}
   match:
     sentence:
     - lit: and
       consume_skipped: true
-    - slot: rest
+    - generation_forms: [rest]
+      generation_referential: true
+      slot: rest
       cat: partition_remnant
       uncounted: true
       bare: true
-    - slot: link
+    - generation_forms: ["in"]
+      slot: link
       cat: group_total_preposition
-    - slot: scope
+    - generation_forms: ["second section"]
+      slot: scope
       type: entity
       common_noun_cat: allocation_section
       referential: true

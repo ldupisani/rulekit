@@ -176,7 +176,7 @@ def test_every_dimension_comparative_generates_a_matcher_confirmed_specimen(
     premise = next(row for row in candidate.premises if row.slot == "dir")
     direct = "dimension_more" if comparative in MORE else "dimension_less"
 
-    assert candidate.generator_version == "g6-strict-boundary-modes"
+    assert candidate.generator_version == "g7-structural-context"
     assert candidate.target_status == "matched"
     assert premise.binding == comparative
     assert premise.status == "passed"

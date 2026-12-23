@@ -260,26 +260,31 @@ rules:
 - id: arithmetic/named-individual-completion-deadline
   match:
     sentence:
-    - slot: people
+    - generation_enumeration: {names: associate}
+      slot: people
       span: true
       enumeration_cat: name
       enumeration_min_members: 2
       at_start: true
     - slot: each
       cat: postpositive_distributive_quantifier
-    - slot: have
+    - generation_forms: ["have"]
+      slot: have
       cat: plain_have_state
       finite_form: true
-    - slot: duration
+    - generation_forms: ["2 hours", "3 hours"]
+      slot: duration
       cat: duration_measure
       counted: true
       bare: true
       value_min: 1
     - lit: to
-    - slot: act
+    - generation_forms: ["read"]
+      slot: act
       cat: goal_quantity_activity
       bare_form: true
-    - slot: goal
+    - generation_forms: ["30 pages", "60 pages"]
+      slot: goal
       cat: goal_progress_measure
       counted: true
       bare: true
@@ -388,22 +393,28 @@ templates:
   named-event-participation:
     parameters:
       participation:
-      - slot: compete
+      - generation_forms: ["competing"]
+        slot: compete
         cat: direct_event_participation_verb
         present_participle: true
     rule:
       match:
         sentence:
-        - slot: people
+        - generation_enumeration: {names: associate}
+          slot: people
           span: true
           enumeration_cat: name
           enumeration_min_members: 2
           at_start: true
-        - slot: be
+        - generation_forms: ["are"]
+          slot: be
           cat: plural_copula
         - parameter: participation
         - lit: in
-        - slot: event
+        - generation_forms: [race, contest]
+          generation_referential: true
+          generation_indefinite: true
+          slot: event
           cat: competitive_event
           uncounted: true
           referential: true
@@ -577,7 +588,8 @@ variants:
   template: named-event-participation
   arguments:
     participation:
-    - slot: compete
+    - generation_forms: ["taking"]
+      slot: compete
       cat: participation_light_verb
       present_participle: true
     - slot: part

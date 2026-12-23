@@ -677,11 +677,13 @@ asks:
 templates:
   named-month-provision:
     parameters:
+      actions: [feeds]
       participants:
-        - &provision_recipient {slot: recipient, cat: allocation_recipient, uncounted: true, bare: true}
-        - opt:
+        - &provision_recipient {slot: recipient, cat: allocation_recipient, uncounted: true, bare: true, generation_forms: [birds], generation_referential: true, generation_number: plural}
+        - generation_omit: true
+          opt:
           - opt: [{slot: link, cat: provision_complement_preposition}]
-          - &provision_material {slot: material, cat: material_resource, uncounted: true, bare: true}
+          - &provision_material {slot: material, cat: material_resource, uncounted: true, bare: true, generation_forms: ["oil"]}
       complement_constraints:
         - &provision_with_license {bound_requires_category: {bound: link, slot: act, cat: supply_with_complement_action}}
         - &provision_with_required {category_requires_bound: {slot: act, cat: provision_verb, bound: link}}
@@ -695,14 +697,15 @@ templates:
       phase: read
       match:
         sentence:
-        - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
-        - opt:
+        - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true, generation_names: person}
+        - generation_omit: true
+          opt:
           - {slot: like, cat: preference_action}
           - {lit: to, consume_skipped: true}
-        - {slot: act, cat: recipient_provision_action, finite_form: true}
+        - {slot: act, cat: recipient_provision_action, finite_form: true, generation_forms: {parameter: actions}}
         - {parameter: participants}
         - {lit: in, consume_skipped: true}
-        - {slot: months, span: true, enumeration_cat: named_month}
+        - {slot: months, span: true, enumeration_cat: named_month, generation_enumeration: {size: 2, members: [April, May, June, July]}}
         - {parameter: year_clause}
         - {lit: '.', consume_skipped: true}
       where:
@@ -869,19 +872,25 @@ variants:
   arguments:
     year_clause: &provision_year
     - {lit: of, consume_skipped: true}
-    - {slot: year, type: number, integer: true, value_positive: true, standalone: true}
+    - {slot: year, type: number, integer: true, value_positive: true, standalone: true, generation_forms: ["2024", "2025", "2026"]}
     year_value: year
     extra_quantities: [year]
     roles: &dated_provision_roles {like: [subject], act: [subject], year: [quantifies]}
 - id: arithmetic/named-month-material-to-recipient
   template: named-month-provision
   arguments:
-    participants: &material_to_recipient [*provision_material, {lit: to, consume_skipped: true}, *provision_recipient]
+    actions: [provides]
+    participants: &material_to_recipient
+    - *provision_material
+    - {lit: to, consume_skipped: true}
+    - {slot: recipient, cat: allocation_recipient, uncounted: true, bare: true,
+       generation_forms: [tanks], generation_referential: true, generation_number: plural}
     complement_constraints: []
     extra_selections: []
 - id: arithmetic/year-qualified-material-to-recipient
   template: named-month-provision
   arguments:
+    actions: [provides]
     participants: *material_to_recipient
     complement_constraints: []
     extra_selections: []

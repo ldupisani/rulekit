@@ -11,7 +11,7 @@ import secrets
 from collections import Counter, OrderedDict
 from dataclasses import dataclass, replace
 from functools import lru_cache, wraps
-from itertools import combinations, product
+from itertools import combinations, combinations_with_replacement, product
 from math import comb
 from pathlib import Path
 from threading import RLock
@@ -34,12 +34,16 @@ from ..data.schemas import (
 from ..data.sources import SourceRef
 from ..kernel.document import run_document
 from ..kernel.engine import analyze
+from ..kernel.numbers import is_positive_ordinal_form
 from ..kernel.model import Unit, _jsonable
 from ..kernel.patterns import (
     RuleMatchResult,
     SKIPPABLE_SENSES,
     _role_is_proper_name,
     _canonical_phrase,
+    _category_enumeration,
+    _slot_ok,
+    _lemma_of,
     _naive_singular,
     is_bare_verb_form,
     is_finite_verb_form,
@@ -62,7 +66,7 @@ from .candidate import (
 )
 
 
-GENERATOR_VERSION = "g6-strict-boundary-modes"
+GENERATOR_VERSION = "g7-structural-context"
 _SUPPORTED_SLOT_TYPES = frozenset(
     {
         "number",
@@ -93,6 +97,8 @@ _SUPPORTED_SLOT_TYPES = frozenset(
         "date",
         "point",
         "formula",
+        "ordinal",
+        "scale_label",
     }
 )
 _SUPPORTED_CATEGORY_ROOTS = frozenset(
@@ -113,6 +119,8 @@ _SUPPORTED_CATEGORY_ROOTS = frozenset(
         "time",
         "adverb",
         "auxiliary",
+        "negator",
+        "existential",
         "possessive",
     }
 )
@@ -349,7 +357,7 @@ def _load_fixtures_revision(
     raw_structural_values = raw.get("structural_values", {})
     if not isinstance(raw_structural_values, dict):
         raise GenerationError(f"{path}: structural_values must be a mapping")
-    supported_structural_types = {"date", "point", "formula"}
+    supported_structural_types = {"date", "point", "formula", "ordinal", "scale_label"}
     unknown_structural_types = (
         set(raw_structural_values) - supported_structural_types
     )
@@ -379,6 +387,11 @@ def _load_fixtures_revision(
             raise GenerationError(
                 f"{path}: structural_values.{slot_type} must be unique"
             )
+        if slot_type == "ordinal" and not all(map(is_positive_ordinal_form, values)):
+            raise GenerationError(f"{path}: expected positive digit ordinals")
+        if slot_type == "scale_label" and not all(
+                len(v) == 1 and v.isalpha() and v.isupper() for v in values):
+            raise GenerationError(f"{path}: expected uppercase assessment labels")
         structural_values.append((slot_type, tuple(values)))
     groups = raw.get("name_groups", {})
     if not isinstance(groups, dict):
@@ -462,7 +475,7 @@ def _token_blockers(token: MatchToken, reg: Registry) -> list[str]:
         for child in token.opt:
             blockers.extend(_token_blockers(child, reg))
         return blockers
-    if token.span and not (token.elapsed_time or token.generation_name_pair or token.generation_phrase):
+    if token.span and not (token.elapsed_time or token.generation_name_pair or token.generation_enumeration or token.generation_phrase):
         blockers.append("span capture has no current realizer")
     if token.slot is not None and token.type is not None:
         if token.type not in _SUPPORTED_SLOT_TYPES:
@@ -504,7 +517,8 @@ def _where_blocker(rule: PatternRule) -> list[str]:
     blockers: list[str] = []
     for pred in _generation_predicates(rule):
         if (
-            pred.distinct is not None
+            (pred.preceding_verb_category and rule.generation_context and rule.generation_context.host)
+            or pred.distinct is not None
             or pred.category_nonoverlap is not None
             or pred.category_contains is not None
             or pred.distinct_owner is not None
@@ -610,7 +624,10 @@ def _lexical_fillers(
     for surface, entry in sorted(reg.lexicon.items()):
         if not surface:
             continue
-        if category is not None and not reg.word_in_category(surface, category):
+        if category is not None and not reg.word_in_category(surface, category) and not (
+            past_participle and category not in reg.surface_only_categories
+            and reg.word_in_category(reg.verb_lemmas.get(surface, surface), category)
+        ):
             continue
         if sense is not None and sense not in entry.senses:
             continue
@@ -1117,6 +1134,40 @@ def _phrase_domain(token: MatchToken, reg: Registry, fixtures: _Fixtures) -> lis
     return fillers
 
 
+def _enumeration_domain(token: MatchToken, reg: Registry, fixtures: _Fixtures) -> list[_Filler]:
+    """Sample complete typed lists. A repeated measurement is not a repeated individual."""
+    spec = token.generation_enumeration
+    assert spec and token.enumeration_cat
+    pool = fixtures.names_for(spec.names) if spec.names else spec.members
+    cardinality = len(pool) + (spec.size - 1 if spec.shared_unit else 0)
+    if comb(cardinality, spec.size) > 512:
+        raise GenerationError("enumeration domain exceeds 512 combinations")
+    selections = combinations_with_replacement if spec.shared_unit else combinations
+    joins = sorted(reg.cat_members_deep("holder_list_conjunction"))
+    domain = []
+    for parts in selections(pool, spec.size):
+        for join in joins:
+            surface = f"{', '.join(parts[:-1])} {join} {parts[-1]}"
+            if spec.shared_unit:
+                surface += " " + spec.shared_unit
+            units = analyze(surface, reg, tracing=False).units
+            names = _category_enumeration(
+                units, token.enumeration_cat, reg, counted=token.enumeration_counted,
+                qualified=token.enumeration_qualified, shared_unit=token.enumeration_shared_unit,
+            )
+            if not names or len(names) != spec.size:
+                continue
+            if not spec.shared_unit:
+                identities = {
+                    (_lemma_of(u).casefold(), u.features.get("qualifier"))
+                    for u in units if u.sense() not in SKIPPABLE_SENSES and u.sense() != "conjunction"
+                }
+                if len(identities) != spec.size:
+                    continue
+            domain.append(_Filler(surface, surface.casefold(), number="plural", value=spec.size))
+    return domain
+
+
 def _raw_domain(
     token: MatchToken, reg: Registry, fixtures: _Fixtures
 ) -> list[_Filler]:
@@ -1131,6 +1182,8 @@ def _raw_domain(
         return _phrase_domain(token, reg, fixtures)
     if token.elapsed_time:
         return _elapsed_time_fillers(reg)
+    if token.generation_enumeration:
+        return _enumeration_domain(token, reg, fixtures)
     if token.generation_name_pair:
         return [
             _Filler(surface, surface.casefold(), number="plural")
@@ -1232,7 +1285,7 @@ def _raw_domain(
         )
 
     slot_type = token.type
-    if slot_type in {"name", "proper_name"}:
+    if slot_type in {"name", "proper_name"} or token.generation_names:
         return [
             _Filler(
                 name, name.casefold(), number="plural" if token.plural_class else "singular", kind="name"
@@ -1373,7 +1426,16 @@ def _raw_domain(
             _Filler(f"{filler.surface}%", f"{filler.identity}%")
             for filler in _number_fillers(reg)
         ]
+    if slot_type == "scale_label":
+        # Contextual: only an ordered assessment and its boundary preposition
+        # license this label. The ordinary full-sentence read checks both.
+        return [
+            _Filler(s, s, kind=slot_type)
+            for s in fixtures.values_for(slot_type)
+            if len(s) == 1 and s.isalpha() and s.isupper()
+        ]
     expected_value_kind = {
+        "ordinal": "ordinal",
         "date": "date",
         "point": "tuple",
         "formula": "formula",
@@ -1396,6 +1458,7 @@ def _raw_domain(
                         or surface.casefold()
                     ),
                     kind=slot_type,
+                    value=unit.features.get("value") if slot_type == "ordinal" else None,
                 )
             )
         return fillers
@@ -1583,7 +1646,7 @@ def _qualify_domain(
         referential: list[_Filler] = []
         for filler in fillers:
             entry = reg.lexicon.get(filler.identity)
-            is_noun = entry is not None and "noun" in entry.senses
+            is_noun = entry is not None and "noun" in entry.senses or filler.kind == "ordinal"
             if not is_noun or filler.owner is not None:
                 referential.append(filler)
                 continue
@@ -1609,7 +1672,7 @@ def _qualify_domain(
                     filler.qualifier, "definite_only_qualifier"
                 ))
             ):
-                if filler.surface[:1].isalpha():
+                if filler.surface[:1].isalpha() or filler.kind == "ordinal":
                     indef = _expected_indefinite_article(filler, reg)
                     if indef is not None:
                         referential.append(
@@ -1711,6 +1774,42 @@ def _domain(
                                        value=float(form)))
             elif token.type in {"fraction", "ratio", "percent"} and form.endswith("%") and form[:-1].isdecimal():
                 fillers.append(_Filler(form, form, value=int(form[:-1]) / 100))
+    if token.generation_forms:
+        fillers = list(fillers)
+        existing = {f.surface for f in fillers}
+        for surface in token.generation_forms:
+            if surface in existing:
+                continue
+            if token.type == "number" and surface in reg.numbers:
+                value = float(reg.numbers[surface])
+                fillers.append(_Filler(surface, surface, value=value,
+                                       number="singular" if value == 1 else "plural"))
+            elif " " in surface and not token.span:
+                # Compounds are sampled only when the ordinary condenser
+                # produces one unit satisfying the original slot contract.
+                units = analyze(surface, reg, tracing=False).units
+                if (len(units) == 3 and token.counted and token.qualified
+                        and token.cat and token.qualifier_cat
+                        and units[0].features.get("value_kind") == "count"
+                        and reg.word_in_category(_lemma_of(units[1]), token.qualifier_cat)
+                        and reg.word_in_category(_lemma_of(units[2]), token.cat)):
+                    # Some measures condense only in a governing construction.
+                    # Verify category and agreement now, then require the
+                    # exact compound to occupy one slot in the full reading.
+                    count = units[0].features["value"]
+                    number = "singular" if count == 1 else "plural"
+                    if count > 0 and units[2].features.get("number") == number:
+                        fillers.append(_Filler(
+                            surface, _lemma_of(units[2]), number=number, value=count,
+                            qualifier=_lemma_of(units[1]), kind="noun",
+                        ))
+                elif len(units) == 1 and _slot_ok(units[0], token, reg):
+                    unit = units[0]
+                    fillers.append(_Filler(
+                        surface, _lemma_of(unit), number=unit.features.get("number"),
+                        qualifier=unit.features.get("qualifier"), kind=unit.sense(),
+                        value=unit.features.get("value"),
+                    ))
     if include_entity_plurals:
         fillers = [*fillers, *(replace(filler, kind="noun") for filler in _plural_noun_fillers(reg))]
     if token.generation_word_count:
@@ -1741,6 +1840,8 @@ def _domain(
         domain = [
             item for item in domain
             if item.surface in token.generation_forms
+            or (token.attributive_unit and item.surface.replace("-", " ", 1) in token.generation_forms)
+            or (token.possessed and item.owner and item.surface.split()[-1] in token.generation_forms)
             or (item.reference_form == "definite"
                 and item.surface.partition(" ")[2] in token.generation_forms)
         ]

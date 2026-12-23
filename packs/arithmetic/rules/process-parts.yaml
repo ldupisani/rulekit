@@ -36,15 +36,15 @@ templates:
       generation_where_examples: [{parameter: example}]
       match:
         sentence:
-          - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true, at_start: true}
-          - {slot: finish, cat: task_completion_verb, finite_form: true}
+          - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true, at_start: true, generation_forms: ["student", "teacher"]}
+          - {slot: finish, cat: task_completion_verb, finite_form: true, generation_forms: ["finished"]}
           - {parameter: part}
           - opt:
               - {lit: of}
               - opt: [{slot: owner, cat: possessive_determiner}]
               - {parameter: whole}
           - {lit: in}
-          - {slot: duration, cat: duration_measure, counted: true, bare: true}
+          - {slot: duration, cat: duration_measure, counted: true, bare: true, generation_forms: ["2 hours", "3 hours", "15 minutes", "30 minutes"]}
           - {lit: '.', consume_skipped: true}
       consumes: [finish, duration]
       where: [{number_compatible: [who, finish]}]
@@ -62,7 +62,7 @@ templates:
       generation_context:
         before:
           - sentence:
-              - {slot: context_actor, cat: group_participant, uncounted: true, number: singular, referential: true}
+              - {slot: context_actor, cat: group_participant, uncounted: true, number: singular, referential: true, generation_forms: ["student", "teacher"]}
               - {slot: context_finish, cat: task_completion_verb, finite_form: true, generation_forms: [finished]}
               - {slot: context_part, cat: process_part, uncounted: true, number: singular, referential: true, class_only: true, qualified: true, qualifier_cat: initial_sequence_ordinal, all_qualifiers: true}
               - {lit: in}
@@ -78,7 +78,7 @@ templates:
           - {slot: it, cat: expletive_pronoun, at_start: true}
           - {slot: take, cat: elapsed_duration_verb, finite_form: true, generation_forms: [took]}
           - {slot: who, cat: singular_animate_object_pronoun}
-          - {slot: factor, type: nonunit_multiplier}
+          - {slot: factor, type: nonunit_multiplier, generation_forms: ["twice", "thrice"]}
           - {lit: as}
           - {slot: long, cat: elapsed_extent_adjective}
           - {lit: to}
@@ -119,6 +119,9 @@ templates:
             measure: '{duration}', value: duration, position: '{duration.span_start}'}
   process-part-question:
     parameters:
+      sample_aux: null
+      sample_people: null
+      omit_whole: false
       head:
         - {lit: how, at_start: true}
         - {lit: many}
@@ -133,11 +136,12 @@ templates:
       match:
         question:
           - {parameter: head}
-          - {slot: aux, cat: auxiliary}
-          - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
+          - {slot: aux, cat: auxiliary, generation_forms: {parameter: sample_aux}}
+          - {slot: who, type: entity, generation_forms: {parameter: sample_people}, common_noun_cat: intentional_agent, referential: true, bare: true}
           - {parameter: predicate}
           - {parameter: part}
-          - opt:
+          - generation_omit: {parameter: omit_whole}
+            opt:
               - {lit: of}
               - opt: [{slot: owner, cat: possessive_determiner}]
               - {slot: whole, cat: partitioned_process, uncounted: true}
@@ -172,13 +176,13 @@ variants:
     template: process-part-duration
     arguments:
       example: "Nora finishes the 2nd part of my test in 2 hours."
-      part: [{slot: part_index, type: ordinal}, {slot: part, cat: process_part, uncounted: true, number: singular, bare: true}]
+      part: [{slot: part_index, type: ordinal, generation_referential: true}, {slot: part, cat: process_part, uncounted: true, number: singular, bare: true}]
       index: '{part_index.value}'
   - {id: arithmetic/process-relative-part-duration, template: process-relative-part-duration}
   - id: arithmetic/process-relative-part-duration-numeric-index
     template: process-relative-part-duration
     arguments:
-      part: [{slot: part_index, type: ordinal}, {slot: part, cat: process_part, uncounted: true, number: singular, bare: true}]
+      part: [{slot: part_index, type: ordinal, generation_referential: true, generation_forms: [2nd]}, {slot: part, cat: process_part, uncounted: true, number: singular, bare: true}]
       index: '{part_index.value}'
   - {id: arithmetic/process-total-duration, template: process-total-duration}
   - id: arithmetic/process-completed-ability-duration
@@ -201,12 +205,15 @@ ask_variants:
   - id: ask/process-part-remainder-in-duration-numeric-index
     template: process-part-question
     arguments:
+      sample_aux: [did]
+      sample_people: [teacher, student]
+      omit_whole: true
       head:
         - {lit: in, at_start: true}
         - {lit: how}
         - {lit: many}
-        - {slot: unit, cat: duration_measure, uncounted: true, number: plural, bare: true}
-      part: [{slot: part_index, type: ordinal}, {slot: part, cat: process_part, uncounted: true, number: singular, bare: true}]
+        - {slot: unit, cat: duration_measure, generation_forms: [minutes, hours], uncounted: true, number: plural, bare: true}
+      part: [{slot: part_index, type: ordinal, generation_referential: true}, {slot: part, cat: process_part, uncounted: true, number: singular, bare: true}]
       index: '{part_index.value}'
   - id: ask/process-part-remainder-how-long
     template: process-part-question
@@ -226,11 +233,20 @@ ask_variants:
   - id: ask/process-part-remainder-how-long-numeric-index
     template: process-part-question
     arguments:
-      head: *process_elapsed_duration_head
+      sample_aux: [did]
+      sample_people: [teacher, student]
+      omit_whole: true
+      head:
+        - {lit: how, at_start: true}
+        - {slot: long, cat: elapsed_extent_adjective}
+        - generation_omit: true
+          opt:
+            - {lit: in}
+            - {slot: unit, cat: duration_measure, uncounted: true, number: plural, bare: true}
       predicate: *process_elapsed_duration_predicate
       satisfaction: *process_elapsed_duration_satisfaction
       disambiguates: [finish]
-      part: [{slot: part_index, type: ordinal}, {slot: part, cat: process_part, uncounted: true, number: singular, bare: true}]
+      part: [{slot: part_index, type: ordinal, generation_referential: true}, {slot: part, cat: process_part, uncounted: true, number: singular, bare: true}]
       index: '{part_index.value}'
   - id: ask/process-part-remainder-how-long-word-index
     template: process-part-question
@@ -244,7 +260,22 @@ ask_variants:
   - id: ask/process-part-remainder-numeric-index
     template: process-part-question
     arguments:
-      part: [{slot: part_index, type: ordinal}, {slot: part, cat: process_part, uncounted: true, number: singular, bare: true}]
+      head: &indexed_time_units
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: unit, cat: duration_measure, generation_forms: [minutes, hours], uncounted: true, number: plural, bare: true}
+      sample_aux: [did]
+      sample_people: [teacher, student]
+      omit_whole: true
+      predicate:
+        - generation_include: true
+          opt:
+            - {slot: take, cat: elapsed_duration_verb, bare_form: true}
+            - {lit: to}
+        - {slot: finish, cat: task_completion_verb, bare_form: true}
+      satisfaction: {take: [subject], finish: [subject]}
+      disambiguates: [finish]
+      part: [{slot: part_index, type: ordinal, generation_referential: true}, {slot: part, cat: process_part, uncounted: true, number: singular, bare: true}]
       index: '{part_index.value}'
   - id: ask/process-part-remainder-time-spent
     template: process-part-question
@@ -254,7 +285,11 @@ ask_variants:
   - id: ask/process-part-remainder-time-spent-numeric-index
     template: process-part-question
     arguments:
-      part: [{slot: part_index, type: ordinal}, {slot: part, cat: process_part, uncounted: true, number: singular, bare: true}]
+      head: *indexed_time_units
+      sample_aux: [did]
+      sample_people: [teacher, student]
+      omit_whole: true
+      part: [{slot: part_index, type: ordinal, generation_referential: true}, {slot: part, cat: process_part, uncounted: true, number: singular, bare: true}]
       index: '{part_index.value}'
-      predicate: [{slot: spend, cat: spend_verb, bare_form: true}, {lit: on}]
+      predicate: [{slot: spend, cat: spend_verb, bare_form: true, generation_forms: [spend]}, {lit: on}]
       satisfaction: {spend: [subject]}

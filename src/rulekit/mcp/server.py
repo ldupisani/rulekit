@@ -309,6 +309,9 @@ class _GenerateAskInput(BaseModel):
 class _FromReadingInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    target_units: list[int] = Field(default_factory=list, max_length=512)
+    context_before: list[str] = Field(default_factory=list, max_length=8)
+    context_after: list[str] = Field(default_factory=list, max_length=8)
     sentence: str = Field(
         min_length=1,
         max_length=2000,
@@ -326,6 +329,7 @@ class _RetestCandidateInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     rule_id: str = Field(min_length=1, max_length=256)
+    target_units: list[int] = Field(default_factory=list, max_length=512)
     sentence: str = Field(min_length=1, max_length=2000)
     seed: int
     requested_bindings: dict[str, str] = Field(default_factory=dict)
@@ -931,7 +935,7 @@ TOOLS: tuple[_ToolSpec, ...] = (
         name="generation_from_reading",
         description="Inspect an authored sentence (optionally targeting a rule_id) as a reviewable candidate.",
         input_model=_FromReadingInput,
-        handler=lambda wb, b: wb.from_reading(sentence=b.sentence, rule_id=b.rule_id),
+        handler=lambda wb, b: wb.from_reading(**b.model_dump()),
         read_only=True,
         idempotent=True,
     ),
@@ -943,6 +947,7 @@ TOOLS: tuple[_ToolSpec, ...] = (
             rule_id=b.rule_id,
             sentence=b.sentence,
             seed=b.seed,
+            target_units=tuple(b.target_units),
             requested_bindings=b.requested_bindings,
             attempts=b.attempts,
             origin=b.origin,
@@ -975,6 +980,7 @@ TOOLS: tuple[_ToolSpec, ...] = (
             seed=b.seed,
             verdict=b.verdict,
             defects=b.defects,
+            target_units=tuple(b.target_units),
             requested_bindings=b.requested_bindings,
             attempts=b.attempts,
             origin=b.origin,

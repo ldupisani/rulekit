@@ -181,6 +181,10 @@ def field_evidence(result, registry=None):
                         f.site_ref.head, predicates.get(f.event_position))
                     loci[-1].update(reference=f.site_ref.to_dict(), position=event.position,
                                     participants=list(f.members), occasion=f.measure)
+            elif f.kind == "unit-plan-link" and f.site_ref and f.site_relation:
+                add(loci, f, "scheduled-route", f.measure, f.site_relation, f.site)
+                loci[-1].update(reference=f.site_ref.to_dict(), qualifier=f.attribute,
+                                interval=f.per_member, unit=f.container)
             elif f.kind == "capacity-attendance-plan" and f.site:
                 add(loci, f, "placement", f.container, f.site_relation, f.site)
             elif f.kind == "visibility-partition":

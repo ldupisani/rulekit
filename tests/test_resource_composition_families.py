@@ -272,11 +272,18 @@ def test_qualified_constructions_have_realizable_generation_witnesses(rule_id):
 
 
 def test_a_cut_continuation_requires_its_same_sentence_predicate():
-    from rulekit.generation import GenerationError, generate_candidate, retest_candidate
+    from rulekit.generation import generate_candidate, retest_candidate
     project = load_project(Path("projects/curated"))
     rule = "arithmetic/cut-measured-region-continuation"
-    with pytest.raises(GenerationError, match="preceding_verb_category"):
-        generate_candidate(project, rule_id=rule, seed=0)
+    generated = generate_candidate(project, rule_id=rule, seed=0)
+    assert generated.target_status == "matched" and generated.clean_reading
+    assert {f["source"] for f in generated.facts if f["sentence"] == generated.target_sentence_index} >= {
+        "arithmetic/cut-measured-region", rule,
+    }
+    fragment = "And a 2 foot by 2 foot rectangle."
+    assert retest_candidate(project, rule_id=rule, seed=0, sentence=fragment,
+                            context_before=("Fia cuts a 3 foot by 4 foot rectangle.",),
+                            origin="reading").target_status == "absent"
     candidate = retest_candidate(
         project, rule_id=rule, seed=0, origin="reading",
         sentence="Fia cuts a 3 foot by 4 foot rectangle and a 2 foot by 2 foot rectangle.",

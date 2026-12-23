@@ -2,16 +2,21 @@ format: rulekit/rules@1
 templates:
   counted-stock-movement:
     parameters:
+      generation: premise
+      context: null
       subject_phrase:
-      - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
-      - opt: [{slot: delay, span: true, elapsed_time: true}]
+      - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true, generation_names: person}
+      - generation_omit: true
+        opt: [{slot: delay, span: true, elapsed_time: true}]
     rule:
       phase: read
+      generation: {parameter: generation}
+      generation_context: {parameter: context}
       match:
         sentence:
         - {parameter: subject_phrase}
-        - {slot: act, cat: stock_handling_action, finite_form: true}
-        - {slot: items, span: true, enumeration_cat: inventory_item, enumeration_counted: true, enumeration_min_members: 2}
+        - {slot: act, cat: stock_handling_action, finite_form: true, generation_forms: ["sorted"]}
+        - {slot: items, span: true, enumeration_cat: inventory_item, enumeration_counted: true, enumeration_min_members: 2, generation_enumeration: {size: 2, members: [3 books, 2 pens, 5 hats]}}
         - {lit: '.', consume_skipped: true}
       where: [{number_compatible: [who, act]}]
       consumes: [act, items]
@@ -112,10 +117,18 @@ variants:
 - id: arithmetic/fronted-counted-stock-movement
   template: counted-stock-movement
   arguments:
+    generation: contextual
+    context:
+      target_surface_links: {sorter: who}
+      before:
+      - sentence:
+        - {slot: sorter, type: name}
+        - {slot: sorting, cat: stock_handling_action, generation_forms: [sorted]}
+        - {slot: earlier, cat: inventory_item, counted: true, generation_forms: [4 cards, 5 shirts]}
     subject_phrase:
-    - {slot: delay, span: true, elapsed_time: true, at_start: true}
-    - opt: [{lit: ',', consume_skipped: true}]
-    - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
+    - {slot: delay, span: true, elapsed_time: true, at_start: true, generation_forms: [two hours later, three hours later]}
+    - {opt: [{lit: ',', consume_skipped: true}], generation_include: true}
+    - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, generation_names: person}
 - id: arithmetic/located-inventory-two-subtypes
   template: located-inventory
 - id: arithmetic/located-inventory-three-subtypes

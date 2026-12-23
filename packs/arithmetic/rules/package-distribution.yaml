@@ -146,28 +146,34 @@ rules:
   phase: read
   match:
     sentence:
-    - slot: who
+    - generation_names: person
+      slot: who
       type: entity
       common_noun_cat: allocation_recipient
       referential: true
       bare: true
-    - slot: have
+    - generation_forms: ["has"]
+      slot: have
       cat: possession_state
       finite_form: true
-    - slot: first
+    - generation_forms: ["7 members", "8 members"]
+      slot: first
       cat: person
       counted: true
       bare: true
     - lit: on
-    - slot: owner
+    - generation_forms: ["her", "his"]
+      slot: owner
       cat: possessive_determiner
-    - slot: team
+    - generation_forms: ["baseball team", "team"]
+      slot: team
       cat: social_group
       uncounted: true
     - lit: ','
       consume_skipped: true
     - lit: plus
-    - slot: others
+    - generation_enumeration: {size: 2, members: [2 coaches, 1 helper, 3 teachers]}
+      slot: others
       span: true
       enumeration_cat: person
       enumeration_counted: true

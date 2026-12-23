@@ -254,24 +254,25 @@ rules:
   description: A named group works toward a stated capacity at a rate per participant.
   match:
     sentence:
-    - {slot: members, span: true, enumeration_cat: name, enumeration_min_members: 2, at_start: true}
-    - {slot: be, cat: plural_copula}
-    - {slot: act, cat: batch_loading_activity, present_participle: true}
+    - {slot: members, span: true, enumeration_cat: name, enumeration_min_members: 2, at_start: true, generation_enumeration: {names: associate}}
+    - {slot: be, cat: plural_copula, generation_forms: ["are"]}
+    - {slot: act, cat: batch_loading_activity, present_participle: true, generation_forms: ["loading"]}
     - opt: [{lit: up}]
-    - {slot: target, cat: progress_target_container, uncounted: true}
+    - {slot: target, cat: progress_target_container, uncounted: true, generation_forms: [van, truck], generation_referential: true, generation_indefinite: true}
     - {lit: with}
-    - {slot: capacity, cat: container_capacity_noun}
+    - {slot: capacity, cat: container_capacity_noun, generation_referential: true, generation_indefinite: true}
     - {lit: of}
-    - {slot: total, cat: progress_load_unit, counted: true, class_only: true}
+    - {slot: total, cat: progress_load_unit, counted: true, class_only: true, generation_forms: ["120 boxes", "80 boxes"]}
     - {lit: at}
-    - opt:
+    - generation_omit: true
+      opt:
       - {slot: rate, cat: rate_frame_noun}
       - {lit: of}
-    - {slot: amount, cat: progress_load_unit, counted: true, class_only: true}
+    - {slot: amount, cat: progress_load_unit, counted: true, class_only: true, generation_forms: ["5 boxes", "4 boxes"]}
     - {lit: per}
-    - {slot: period, cat: duration_measure, uncounted: true, bare: true}
+    - {slot: period, cat: duration_measure, uncounted: true, bare: true, generation_forms: ["minute"]}
     - {lit: per}
-    - {slot: participant, cat: allocation_recipient, uncounted: true, bare: true, number: singular}
+    - {slot: participant, cat: allocation_recipient, uncounted: true, bare: true, number: singular, generation_forms: ["worker"]}
     - {lit: '.', consume_skipped: true}
   where: [{same_lemma: [total, amount]}]
   disambiguates: [act]

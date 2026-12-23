@@ -656,7 +656,9 @@ def _optional_choices(
                 include = False
             elif nested_slots & forced_slots:
                 include = True
-            elif any(child.slot in prefer_omit_slots for child in token.opt):
+            elif token.generation_include:
+                include = True
+            elif token.generation_omit or any(child.slot in prefer_omit_slots for child in token.opt):
                 include = False
             else:
                 include = bool(rng.randrange(2))

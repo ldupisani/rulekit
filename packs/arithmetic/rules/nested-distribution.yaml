@@ -49,10 +49,11 @@ rules:
   phase: read
   match:
     sentence:
-    - {opt: [{slot: group, cat: collection_group_noun, uncounted: true}, lit: of]}
-    - {slot: people, cat: nested_allocation_recipient, counted: true}
-    - {slot: collect, cat: acquire, finite_form: true}
-    - slot: outer
+    - {opt: [{slot: group, cat: collection_group_noun, uncounted: true}, lit: of], generation_omit: true}
+    - {slot: people, cat: nested_allocation_recipient, counted: true, generation_forms: ["4 workers", "6 workers"]}
+    - {slot: collect, cat: acquire, finite_form: true, generation_forms: ["collected"]}
+    - generation_forms: ["5 apple boxes", "8 apple boxes", "3 apple baskets"]
+      slot: outer
       cat: nested_content_container
       counted: true
       qualified: true

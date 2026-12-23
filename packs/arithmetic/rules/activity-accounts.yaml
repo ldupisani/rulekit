@@ -5,22 +5,29 @@ rules:
   phase: read
   match:
     sentence:
-    - slot: people
+    - generation_enumeration: {names: associate}
+      slot: people
       span: true
       enumeration_cat: name
       enumeration_min_members: 2
       at_start: true
-    - slot: act
+    - generation_forms: ["had"]
+      slot: act
       cat: activity_account_participation
       finite_form: true
-    - slot: activity
+    - generation_forms: ["dinner", "lunch"]
+      slot: activity
       cat: account_activity
       uncounted: true
       bare: true
       number: singular
-    - opt:
-      - {slot: prep, cat: quantity_site_preposition}
-      - slot: site
+    - generation_include: true
+      opt:
+      - {slot: prep, cat: quantity_site_preposition, generation_forms: ["at"]}
+      - generation_forms: [restaurant, cafe]
+        generation_referential: true
+        generation_indefinite: true
+        slot: site
         cat: activity_site
         uncounted: true
         number: singular

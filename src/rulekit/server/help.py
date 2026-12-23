@@ -381,7 +381,7 @@ _SLOT_TYPE_DESCRIPTIONS: dict[str, str] = {
     "proper_name": "Explicit proper name only (excludes resolved pronouns).",
     "qualified": "Condensed noun phrase carrying a retained adjective or compound noun modifier.",
     "ratio": "Complete fraction or multiplier scaling a referenced quantity.",
-    "scale_label": "Temperature or scale label unit.",
+    "scale_label": "Uppercase label introduced by an ordered assessment and a preposition.",
     "verb": "Any verb-sensed unit.",
     "word": "Any single lexical word unit.",
 }

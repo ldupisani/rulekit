@@ -539,6 +539,26 @@ class GenerationPhrase(StrictModel):
         return self
 
 
+class GenerationEnumeration(StrictModel):
+    """Bounded member domains, verified by the reader's list grammar."""
+
+    size: int = Field(default=2, ge=2, le=5)
+    members: list[str] = Field(default_factory=list, max_length=8)
+    names: str | None = None
+    shared_unit: str | None = None
+    count_slot: str | None = None
+
+    @model_validator(mode="after")
+    def _members(self):
+        if bool(self.names) == bool(self.members):
+            raise ValueError("choose member forms or a group of names")
+        if any(not m.strip() for m in self.members) or len(set(self.members)) != len(self.members):
+            raise ValueError("enumeration member choices must be distinct and nonempty")
+        if not self.shared_unit and self.members and self.size > len(self.members):
+            raise ValueError("not enough distinct members")
+        return self
+
+
 class MatchToken(StrictModel):
     """One position in a match sequence: a literal or a typed/gated slot."""
 
@@ -623,6 +643,8 @@ class MatchToken(StrictModel):
     generation_phrase: GenerationPhrase | None = Field(default=None, description="Bounded lexical choices for an open span in generation only.")
     generation_names: str | None = Field(default=None, min_length=1, description="Project fixture group for a named participant in generation.")
     generation_forms: list[str] | None = Field(default=None, min_length=1, description="Narrow a scalar generator domain to these existing forms.")
+    generation_enumeration: GenerationEnumeration | None = None
+    generation_comma_after: bool = Field(default=False, description="Include a comma after this binding when sampling.")
     generation_name_pair: bool = Field(default=False, description="Generation-only: realize an enumeration span as two distinct proper names.")
     enumeration_counted: bool = Field(default=False, description="Require each enumeration member to be a counted nominal retaining its numeric value and reference.")
     enumeration_shared_unit: bool = Field(default=False, description="With enumeration_counted, allow earlier scalars to share the final member's unit (e.g., '6, 8 and 12 years').")
@@ -725,9 +747,9 @@ class MatchToken(StrictModel):
         if self.singular_finite and (self.type not in {"verb", "nonstate_verb"}
                                      or self.bare_form or self.present_participle):
             raise ValueError("singular_finite requires a finite verb slot")
-        if self.generation_names and (self.type not in {"name", "proper_name"} or self.generation_forms):
-            raise ValueError("generation_names requires a name slot")
-        if self.generation_forms and (not self.slot or self.span or self.lit):
+        if self.generation_names and (self.type not in {"name", "proper_name", "entity"} or self.generation_forms):
+            raise ValueError("generation_names requires a name or entity slot")
+        if self.generation_forms and (not self.slot or self.span and not self.elapsed_time or self.lit):
             raise ValueError("generation_forms requires a scalar slot")
         if self.lit is not None and self.cat is not None:
             # A closed grammatical choice, optionally captured. No other
@@ -969,6 +991,12 @@ class MatchToken(StrictModel):
             )
         if self.enumeration_min_members != 1 and self.enumeration_cat is None:
             raise ValueError("enumeration_min_members requires enumeration_cat")
+        if spec := self.generation_enumeration:
+            if (not self.enumeration_cat or self.generation_name_pair
+                    or spec.size < self.enumeration_min_members
+                    or bool(spec.names) != (self.enumeration_cat == "name")
+                    or bool(spec.shared_unit) != self.enumeration_shared_unit):
+                raise ValueError("generation_enumeration must agree with the enumeration span")
         if self.generation_name_pair and (
             self.enumeration_cat != "name" or self.enumeration_min_members > 2
             or self.enumeration_counted or self.enumeration_qualified
@@ -1659,9 +1687,17 @@ class TargetCategoryMembershipLink(StrictModel):
     cat: str = Field(min_length=1, description="Category whose membership is synchronized between context_slot and target_slot.")
 
 
+class GenerationHost(GenerationContextSentence):
+    """Independent prefix admitted by another premise in the same sentence."""
+
+    rule_id: str = Field(min_length=1)
+    repeat: list[str] = Field(default_factory=list, description="Bindings shared with preceding discourse.")
+
+
 class GenerationContextDef(StrictModel):
     """Minimum adjacent discourse required to review a contextual rule."""
 
+    host: GenerationHost | None = None
     before: list[GenerationContextSentence] = Field(default_factory=list, description="Support sentences realized before the target sentence during generation.")
     after: list[GenerationContextSentence] = Field(default_factory=list, description="Support sentences realized after the target sentence during generation.")
     required_fact_counts: dict[str, int] = Field(default_factory=dict, description="Minimum emitted fact counts ({fact_kind: count}) required for generated context validity.")
@@ -1672,6 +1708,7 @@ class GenerationContextDef(StrictModel):
     # to contextual counted `3 large bags`; a surface lock would be impossible,
     # but an identity lock preserves the shared package head generically.
     preserve_qualifiers: list[str] = Field(default_factory=list, description="Context slots whose identity links must also preserve the target noun modifier.")
+    target_surface_links: dict[str, str] = Field(default_factory=dict, description="Repeat a complete target binding in context, including ordered lists.")
     target_identity_links: dict[str, str] = Field(default_factory=dict, description="Map {context_slot: target_slot} to share canonical lexical identity across sentences.")
     # Counted context slot -> fractional target slot. Sample a whole
     # population whose stated share is an integer number of members.
@@ -1700,8 +1737,13 @@ class GenerationContextDef(StrictModel):
 
     @model_validator(mode="after")
     def _has_context(self) -> "GenerationContextDef":
-        if not self.before and not self.after:
-            raise ValueError("generation context needs a before or after sentence")
+        if not self.before and not self.after and not self.host:
+            raise ValueError("generation context needs a before or after sentence or a host")
+        if self.host:
+            prefix = declared_match_tokens({"sentence": self.host.sentence})
+            prior = declared_match_tokens({i: item.sentence for i, item in enumerate(self.before)})
+            if not set(self.host.repeat) <= prefix.keys() & prior.keys():
+                raise ValueError("host repeat needs a binding in both the prefix and preceding context")
         if any(count < 1 for count in self.required_fact_counts.values()):
             raise ValueError("required contextual fact counts must be positive")
         if any(
@@ -1842,6 +1884,12 @@ class PatternRule(StrictModel):
             raise ValueError("complete_comparison requires a read-phase sentence emitting a relation")
         _validate_sense_selection(self.disambiguates, declared_match_tokens(self.match))
         declared = declared_match_tokens(self.match)
+        for token in declared.values():
+            spec = token.generation_enumeration
+            if spec and spec.count_slot:
+                count = declared.get(spec.count_slot)
+                if count is None or not (count.counted or count.type in {"counted", "number"}):
+                    raise ValueError("enumeration count_slot must identify a counted slot")
         for emission in self.emits:
             roles = emission.attribution
             if roles is None:
@@ -1874,6 +1922,15 @@ class PatternRule(StrictModel):
                 raise ValueError("reference binding cannot also satisfy refers with a sentinel")
         if self.generation_where_examples and not self.generation_where:
             raise ValueError("generation_where_examples requires generation_where")
+        if context := self.generation_context:
+            if context.host and (context.host.rule_id == self.id or not any(
+                    pred.preceding_verb_category for pred in self.where)):
+                raise ValueError("a generation host requires a distinct rule and a preceding verb gate")
+            support = declared_match_tokens({i: item.sentence for i, item in enumerate(
+                [*context.before, *context.after, *([context.host] if context.host else [])])})
+            for name, target in context.target_surface_links.items():
+                if name not in support or target not in declared:
+                    raise ValueError("target_surface_links needs declared context and target slots")
         if self.generation == "contextual" and self.generation_context is None:
             raise ValueError("a contextual rule needs `generation_context`")
         if self.generation_context and (

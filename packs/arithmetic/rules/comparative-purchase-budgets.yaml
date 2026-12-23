@@ -176,28 +176,36 @@ rules:
   phase: read
   match:
     sentence:
-    - slot: people
+    - generation_enumeration: {names: associate}
+      slot: people
       span: true
       enumeration_cat: name
       enumeration_min_members: 2
       at_start: true
-    - slot: want
+    - generation_forms: ["want"]
+      slot: want
       cat: finite_infinitival_goal_predicate
     - lit: to
-    - slot: attend
+    - generation_forms: ["attend"]
+      slot: attend
       cat: attendance_verb
-    - slot: subject
+    - generation_forms: [beauty]
+      generation_referential: true
+      generation_indefinite: true
+      slot: subject
       cat: competition_subject
       uncounted: true
       bare: true
-    - opt:
+    - generation_omit: true
+      opt:
       - lit: and
       - slot: subject2
         cat: competition_subject
         uncounted: true
         bare: true
     - lit: and
-    - slot: event
+    - generation_forms: ["modelling contest"]
+      slot: event
       cat: public_competition
       uncounted: true
       qualified: true
@@ -277,30 +285,43 @@ rules:
   phase: read
   match:
     sentence:
-    - slot: people
+    - generation_enumeration: {names: associate}
+      slot: people
       span: true
       enumeration_cat: name
       enumeration_min_members: 2
       at_start: true
-    - opt:
-      - {slot: both, cat: package_group_total_quantifier}
-    - slot: want
+    - generation_include: true
+      opt:
+      - {slot: both, cat: package_group_total_quantifier, generation_forms: ["both"]}
+    - generation_forms: ["want"]
+      slot: want
       cat: finite_infinitival_goal_predicate
     - lit: to
-    - slot: buy
+    - generation_forms: ["buy"]
+      slot: buy
       cat: purchase
-    - opt:
+    - generation_omit: true
+      opt:
       - lit: new
-    - slot: lot
+    - generation_forms: [pair]
+      generation_referential: true
+      generation_indefinite: true
+      slot: lot
       cat: partitive_pair_measure
       uncounted: true
     - lit: of
-    - slot: item
+    - generation_number: plural
+      generation_forms: [shoes]
+      slot: item
       cat: pairable_partitive_substance
       uncounted: true
       bare: true
     - lit: and
-    - slot: other
+    - generation_forms: [book, dress]
+      generation_referential: true
+      generation_indefinite: true
+      slot: other
       cat: purchase_item
       uncounted: true
       bare: true
@@ -329,26 +350,37 @@ rules:
   phase: read
   match:
     sentence:
-    - slot: people
+    - generation_enumeration: {names: associate}
+      slot: people
       span: true
       enumeration_cat: name
       enumeration_min_members: 2
       at_start: true
-    - opt:
-      - {slot: both, cat: package_group_total_quantifier}
-    - slot: want
+    - generation_include: true
+      opt:
+      - {slot: both, cat: package_group_total_quantifier, generation_forms: ["both"]}
+    - generation_forms: ["want"]
+      slot: want
       cat: finite_infinitival_goal_predicate
     - lit: to
-    - slot: buy
+    - generation_forms: ["buy"]
+      slot: buy
       cat: purchase
-    - opt:
+    - generation_omit: true
+      opt:
       - lit: new
-    - slot: item
+    - generation_forms: [hat, shirt]
+      generation_referential: true
+      generation_indefinite: true
+      slot: item
       cat: purchase_item
       uncounted: true
       bare: true
     - lit: and
-    - slot: other
+    - generation_forms: [book, dress]
+      generation_referential: true
+      generation_indefinite: true
+      slot: other
       cat: purchase_item
       uncounted: true
       bare: true
@@ -376,25 +408,35 @@ rules:
   phase: read
   match:
     sentence:
-    - slot: people
+    - generation_enumeration: {names: associate}
+      slot: people
       span: true
       enumeration_cat: name
       enumeration_min_members: 2
       at_start: true
-    - opt:
-      - {slot: both, cat: package_group_total_quantifier}
-    - slot: want
+    - generation_include: true
+      opt:
+      - {slot: both, cat: package_group_total_quantifier, generation_forms: ["both"]}
+    - generation_forms: ["want"]
+      slot: want
       cat: finite_infinitival_goal_predicate
     - lit: to
-    - slot: buy
+    - generation_forms: ["buy"]
+      slot: buy
       cat: purchase
-    - slot: item
+    - generation_forms: [new hat, new shirt]
+      generation_referential: true
+      generation_indefinite: true
+      slot: item
       cat: purchase_item
       uncounted: true
       qualified: true
       qualifier_cat: new_purchase_condition
     - lit: and
-    - slot: other
+    - generation_forms: [book, dress]
+      generation_referential: true
+      generation_indefinite: true
+      slot: other
       cat: purchase_item
       uncounted: true
       bare: true
@@ -422,20 +464,26 @@ rules:
   phase: read
   match:
     sentence:
-    - slot: people
+    - generation_enumeration: {names: associate}
+      slot: people
       span: true
       enumeration_cat: name
       enumeration_min_members: 2
       at_start: true
-    - opt:
-      - slot: both
+    - generation_include: true
+      opt:
+      - generation_forms: ["both"]
+        slot: both
         cat: package_group_total_quantifier
-    - slot: want
+    - generation_forms: ["want"]
+      slot: want
       cat: finite_infinitival_goal_predicate
     - lit: to
-    - slot: buy
+    - generation_forms: ["buy"]
+      slot: buy
       cat: purchase
-    - slot: collection
+    - generation_forms: ["clothes"]
+      slot: collection
       cat: purchase_collection_noun
       uncounted: true
       bare: true
@@ -461,20 +509,26 @@ rules:
   phase: read
   match:
     sentence:
-    - slot: people
+    - generation_enumeration: {names: associate}
+      slot: people
       span: true
       enumeration_cat: name
       enumeration_min_members: 2
       at_start: true
-    - opt:
-      - slot: both
+    - generation_include: true
+      opt:
+      - generation_forms: ["both"]
+        slot: both
         cat: package_group_total_quantifier
-    - slot: want
+    - generation_forms: ["want"]
+      slot: want
       cat: finite_infinitival_goal_predicate
     - lit: to
-    - slot: buy
+    - generation_forms: ["buy"]
+      slot: buy
       cat: purchase
-    - slot: collection
+    - generation_forms: ["new clothes"]
+      slot: collection
       cat: purchase_collection_noun
       uncounted: true
       class_only: true

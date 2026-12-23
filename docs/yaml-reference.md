@@ -766,6 +766,15 @@ On a plain name enumeration, `generation_name_pair: true` samples two
 distinct project names joined by a declared holder-list conjunction.
 The reader retains its own minimum list length.
 
+For longer lists, `generation_enumeration` takes a `size` from 2 to 5
+(default 2) and either a project `names` group or up to eight `members`.
+For example, `{names: associate, count_slot: group}` samples two distinct
+names and a group of two. The ordinary `enumeration_cat`, counting and
+qualification gates check each list. In a shared-unit measurement list,
+`{members: ['6', '7', '9'], size: 3, shared_unit: years}` allows equal
+observations in different positions. A list of individuals requires
+distinct identities. Generation rejects domains above 512 combinations.
+
 `'{group.group_members}'` reads the members resolved for a scalar group
 reference. In a `group_total` emission an omitted optional group leaves
 the total unscoped. An explicit reference awaiting resolution keeps the
@@ -1072,8 +1081,14 @@ Each part takes individual lexical `forms`, a `cat`, both together for
 their intersection, or a `names` group. The project fixture file
 [`generation.yaml`](../projects/scratch/generation.yaml) supplies
 `name_groups` in addition to its default `names`. Missing groups block
-sampling. On scalar slots, `generation_names` selects a group for a name
-or proper name and `generation_forms` filters the existing filler domain.
+sampling. On scalar slots, `generation_names` selects a group for a name,
+proper name or entity. `generation_forms` selects preferred forms for a
+slot. A multiword compound must bind as one unit in the full reading.
+The project can supply `structural_values.ordinal` with positive digit
+ordinals and `structural_values.scale_label` with uppercase single letters.
+The surrounding assessment and preposition must license a label. An
+index identifies the relevant class or section independently of its count.
+Use `generation_comma_after: true` to place a comma at a particular binding.
 An explicit digit string can also supply an example for a numeric slot,
 and a percentage spelling can supply a fraction, ratio or percent slot.
 Quote these spellings in YAML. Ordinary number bounds and agreement still
@@ -1164,9 +1179,17 @@ witness. Neither plan may choose the interpretation for the caller.
 | `reader-only` | Recognition support, not offered as a generated premise |
 | `safety` | Intercepts invalid/incomplete prose to prevent false fallbacks |
 
-`generation: contextual` requires `generation_context`, containing
-`before` and `after` lists of `sentence` token sequences with optional
-`where` constraints. `target_identity_links` connects a context slot to
+`generation: contextual` requires `generation_context` with at least
+one of `before`, `after` or `host`. The first two are lists of
+`sentence` token sequences with optional `where` constraints.
+A continuation gated by `preceding_verb_category` may declare a `host`
+with its own `rule_id`, `sentence` prefix and optional `where`. Its
+`repeat` list names bindings also used in preceding discourse. The host
+and target must each contribute surviving facts in the same sentence.
+Their content must be disjoint, ordered and complete. A different match
+cannot fill a gap. `target_surface_links` maps a support slot to a
+target slot whose entire surface must recur, including list order.
+`target_identity_links` connects a context slot to
 the semantic identity of a target slot. Two entity slots also preserve the
 same surface, including grammatical number. List a linked context slot in
 `preserve_qualifiers` to require the same modifier on two qualified

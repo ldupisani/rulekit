@@ -3,23 +3,29 @@ templates:
   scaled-area-comparison:
     parameters:
       # A counted comparative can bind the number and squared unit into one phrase.
+      owner_example: "Nora's garden is 15 square meters larger than 3 times Nora's room."
+      factor_forms: ["2 times", "3 times", "4 times"]
       offset:
-      - {slot: unit, cat: length_unit, counted: true, qualified: true, qualifier_cat: area_unit_modifier}
+      - {slot: unit, cat: length_unit, counted: true, qualified: true, qualifier_cat: area_unit_modifier,
+         generation_forms: ["12 square feet", "15 square meters", "20 square yards"]}
       amount: unit
       position: '{unit.span_start}'
       additional_uses: []
       additional_senses: []
       obligations: {be: [subject], more: [standard]}
     rule:
+      generation_where:
+      - {distinct_owner: [site, other]}
+      generation_where_examples: [{parameter: owner_example}]
       match:
         sentence:
-        - {slot: site, cat: area_comparison_holder, number: singular, possessed: true, at_start: true}
+        - {slot: site, cat: area_comparison_holder, number: singular, possessed: true, at_start: true, generation_forms: [garden, room]}
         - {slot: be, cat: singular_copula, finite_form: true}
         - {parameter: offset}
         - {slot: more, cat: area_excess_comparative}
         - {lit: than, consume_skipped: true}
-        - {slot: factor, type: multiplier}
-        - {slot: other, cat: area_comparison_holder, number: singular, possessed: true}
+        - {slot: factor, type: multiplier, generation_forms: {parameter: factor_forms}}
+        - {slot: other, cat: area_comparison_holder, number: singular, possessed: true, generation_forms: [garden, room]}
         - {lit: ., consume_skipped: true}
       satisfies: {parameter: obligations}
       consumes: [site, be, {parameter: additional_uses}, unit, more, factor, other]
@@ -39,10 +45,12 @@ variants:
 - id: arithmetic/owned-scaled-area-difference-in-squared-units
   template: scaled-area-comparison
   arguments:
+    owner_example: "Nora's garden is 15 square meters larger than twice Nora's room."
+    factor_forms: [twice, thrice]
     offset:
-    - {slot: amount, type: number}
+    - {slot: amount, type: number, generation_forms: ["5", "12", "20"]}
     - {slot: power, cat: area_unit_modifier}
-    - {slot: unit, cat: length_unit, uncounted: true, bare: true}
+    - {slot: unit, cat: length_unit, uncounted: true, bare: true, generation_number: plural, generation_forms: [feet, meters, yards]}
     amount: amount
     position: '{amount.span_start}'
     additional_uses: [amount, power]

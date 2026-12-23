@@ -17,6 +17,8 @@ names: &people
     - Mary
 
 structural_values:
+  ordinal: [1st, 2nd, 3rd, 4th, 5th]
+  scale_label: [B, C, D]
   date: ["2024-01-01", "2024-03-01"]
   point: ["(0,0)", "(3,4)"]
   formula: [H2O, NaCl]

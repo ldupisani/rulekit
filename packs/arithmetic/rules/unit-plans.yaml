@@ -142,15 +142,16 @@ rules:
 - id: arithmetic/one-document-per-listed-recipient
   match:
     sentence:
-    - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
-    - {slot: have, cat: possession_state, finite_form: true}
-    - {slot: documents, cat: dispatchable_document, uncounted: true, bare: true, number: plural}
+    - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true, generation_names: person}
+    - {slot: have, cat: possession_state, finite_form: true, generation_forms: ["has"]}
+    - {slot: documents, cat: dispatchable_document, uncounted: true, bare: true, number: plural, generation_forms: ["cards", "letters"]}
     - {lit: for}
     - {slot: each, cat: postpositive_distributive_quantifier}
     - {lit: of}
-    - {slot: owner, cat: possessive_determiner}
-    - {slot: recipients, span: true, enumeration_cat: kinship_description, enumeration_min_members: 2}
-    - opt:
+    - {slot: owner, cat: possessive_determiner, generation_forms: ["her", "his"]}
+    - {slot: recipients, span: true, enumeration_cat: kinship_description, enumeration_min_members: 2, generation_enumeration: {size: 3, members: [aunt, cousin, grandmother, uncle]}}
+    - generation_omit: true
+      opt:
       - {lit: for}
       - {slot: gift, cat: document_purpose_object, uncounted: true}
       - {slot: givers, cat: discourse_subject_group_pronoun}
@@ -237,10 +238,12 @@ rules:
 - id: arithmetic/scheduled-unit-count
   match:
     sentence:
-    - slot: during
+    - generation_forms: ["during"]
+      slot: during
       cat: temporal_interval_preposition
       at_start: true
-    - slot: period
+    - generation_forms: ["3 days", "4 days", "2 weeks"]
+      slot: period
       cat: duration_measure
       counted: true
       bare: true
@@ -249,15 +252,18 @@ rules:
       consume_skipped: true
     - slot: there
       cat: existential
-    - slot: be
+    - generation_forms: ["were"]
+      slot: be
       cat: plural_copula
-    - slot: events
+    - generation_forms: ["6 bike trips", "8 bus trips", "12 train journeys"]
+      slot: events
       cat: scheduled_event
       counted: true
       qualified: true
     - lit: through
       consume_skipped: true
-    - slot: site
+    - generation_forms: ["city", "park"]
+      slot: site
       type: entity
       common_noun_cat: quantity_location
       referential: true
@@ -272,6 +278,8 @@ rules:
     position: '{events.span_start}'
     container: '{period}'
     attribute: '{events.qualifier}'
+    site: '{site}'
+    site_relation: through
     acquisition: '{events.qualifier}'
     per_member: period
   consumes:

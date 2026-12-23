@@ -54,6 +54,7 @@ def _example(review):
         result["scenario"] = review["ask_scenario"]
     snapshot = review.get("premise_evidence")
     if snapshot:
+        result["target_units"] = snapshot.get("target_units", [])
         result["target_bindings"] = snapshot.get("target_bindings", {})
         result["facts"] = [
             {k: fact[k] for k in ("type", "sentence", "source", "fields", "scope", "attribution")

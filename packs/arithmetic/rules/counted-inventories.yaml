@@ -2,9 +2,10 @@ format: rulekit/rules@1
 templates:
   counted-inventory:
     parameters:
+      generation: premise
       introduction:
         - {lit: there, at_start: true}
-        - {slot: verb, cat: plural_copula}
+        - {slot: verb, cat: plural_copula, generation_forms: ["are"]}
       satisfaction: {verb: [subject]}
       opening: []
       location: []
@@ -14,6 +15,7 @@ templates:
       consumes: []
       emits: []
     rule:
+      generation: {parameter: generation}
       question_assumption: true
       description: >
         A coordinated inventory retains one quantity per counted nominal.
@@ -24,7 +26,8 @@ templates:
         sentence:
           - {parameter: introduction}
           - {parameter: opening}
-          - slot: items
+          - generation_enumeration: {size: 3, members: [4 tulips, 5 daisies, 6 lilies, 8 sunflowers]}
+            slot: items
             span: true
             enumeration_cat: noun
             enumeration_counted: true
@@ -55,8 +58,8 @@ variants:
       minimum: 2
       holder: '{place}'
       location:
-        - {slot: prep, cat: spatial_location_preposition}
-        - {slot: place, cat: quantity_location, uncounted: true, referential: true, bare_reference_category: bare_pp_object, determinerless_category: named_calendar_period}
+        - {slot: prep, cat: spatial_location_preposition, generation_forms: ["in"]}
+        - {slot: place, cat: quantity_location, uncounted: true, referential: true, bare_reference_category: bare_pp_object, determinerless_category: named_calendar_period, generation_forms: [garden], generation_referential: true, generation_indefinite: true}
       guards:
         - slot_not_category: {slot: prep, cat: spatial_goal_preposition}
         - attribute_compatible: {attribute: prep, noun: place}
@@ -66,10 +69,10 @@ variants:
       minimum: 1
       holder: '{place}'
       opening:
-        - {slot: first, type: counted}
-        - {slot: prep, cat: spatial_location_preposition}
-        - {slot: place, cat: quantity_location, uncounted: true, referential: true, bare_reference_category: bare_pp_object, determinerless_category: named_calendar_period}
-        - {lit: [',', and], consume_skipped: true}
+        - {slot: first, type: counted, generation_forms: ["4 roses", "6 roses"]}
+        - {slot: prep, cat: spatial_location_preposition, generation_forms: ["in"]}
+        - {slot: place, cat: quantity_location, uncounted: true, referential: true, bare_reference_category: bare_pp_object, determinerless_category: named_calendar_period, generation_forms: [garden], generation_referential: true, generation_indefinite: true}
+        - {lit: [',', and], consume_skipped: true, generation_literal: ','}
       location: []
       consumes: [first]
       guards:
@@ -85,19 +88,23 @@ variants:
   - id: arithmetic/with-inventory-bare
     template: counted-inventory
     arguments:
+      # A prepositional inventory introduces a question but is a fragment on its own.
+      generation: reader-only
       introduction: [{lit: with, at_start: true}]
       satisfaction: {}
       minimum: 2
   - id: arithmetic/with-inventory-located
     template: counted-inventory
     arguments:
+      # A prepositional inventory introduces a question but is a fragment on its own.
+      generation: reader-only
       introduction: [{lit: with, at_start: true}]
       satisfaction: {}
       minimum: 2
       holder: '{place}'
       location:
-        - {slot: prep, cat: spatial_location_preposition}
-        - {slot: place, cat: quantity_location, uncounted: true, referential: true, bare_reference_category: bare_pp_object, determinerless_category: named_calendar_period}
+        - {slot: prep, cat: spatial_location_preposition, generation_forms: ["in"]}
+        - {slot: place, cat: quantity_location, uncounted: true, referential: true, bare_reference_category: bare_pp_object, determinerless_category: named_calendar_period, generation_forms: [garden], generation_referential: true, generation_indefinite: true}
       guards:
         - slot_not_category: {slot: prep, cat: spatial_goal_preposition}
         - attribute_compatible: {attribute: prep, noun: place}

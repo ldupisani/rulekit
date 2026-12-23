@@ -642,6 +642,12 @@ def _rule_blockers(
             for _, token, _ in _leaf_tokens(seq)
             if token.slot is not None
         }
+        for token in tokens_by_slot.values():
+            spec = token.generation_enumeration
+            if spec and spec.count_slot:
+                count = tokens_by_slot[spec.count_slot]
+                if not any(f.value == spec.size for f in safe_domain(count)):
+                    blockers.append(f"{spec.count_slot!r} cannot count {spec.size} list members")
         slot_occurrences: dict[
             str,
             list[tuple[tuple[int, ...], tuple[tuple[int, ...], ...]]],
@@ -1146,7 +1152,11 @@ def _rule_blockers(
                 )
     blockers.extend(_where_blocker(rule))
     if rule.generation_context is not None:
+        host = rule.generation_context.host
+        if host and not any(r.id == host.rule_id and r.phase == "read" for r in reg.rules):
+            blockers.append(f"missing host premise {host.rule_id!r}")
         for position, contexts in (
+            ("host", [host] if host else []),
             ("before", rule.generation_context.before),
             ("after", rule.generation_context.after),
         ):

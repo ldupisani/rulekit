@@ -246,16 +246,31 @@ rules:
   - use
 - id: arithmetic/absence-of-other-occupants
   phase: read
+  generation: contextual
+  generation_context:
+    before:
+    - sentence:
+      - {slot: venue, type: entity, referential: true, generation_forms: [cafe]}
+      - {slot: possession, type: verb, generation_forms: [has]}
+      - {slot: capacity, type: counted, generation_forms: [12 seats, 16 seats]}
+    - sentence:
+      - {slot: introduction, cat: existential}
+      - {slot: copula, cat: copula, generation_forms: [are]}
+      - {slot: visitors, cat: occupancy_participant, counted: true, generation_forms: [4 customers, 5 customers]}
+      - {lit: in}
+      - {slot: place, type: entity, referential: true, generation_forms: [cafe]}
   match:
     sentence:
     - slot: there
       cat: existential
       at_start: true
-    - slot: be
+    - generation_forms: ["are"]
+      slot: be
       cat: copula
     - lit: no
       consume_skipped: true
-    - slot: others
+    - generation_forms: ["other customers"]
+      slot: others
       cat: occupancy_participant
       uncounted: true
       qualified: true

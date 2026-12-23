@@ -984,7 +984,7 @@ function renderSentences(t) {
           const option = el(
             "option",
             "",
-            `${target.rule_id} · ${target.status}`,
+            `${target.rule_id} · ${target.status}${target.target_units ? " · " + target.target_units.join(",") + " · " + Object.values(target.bindings).join(" ") : ""}`,
           );
           option.value = target.rule_id;
           option.title = target.description || target.rule_id;
@@ -992,16 +992,16 @@ function renderSentences(t) {
         }
         const button = el("button", "reading-review-button", "Review premise");
         button.type = "button";
+        if (new Set(targets.map(target => target.rule_id)).size < targets.length) {
+          select.selectedIndex = -1;
+        }
         button.onclick = () => promoteReadingSentence(
-          s,
-          select.value,
-          button,
+          s, select.value, button, targets[select.selectedIndex].target_units, t.sentences,
         );
         const source = el("span", "reading-review-source");
         const updateSource = () => {
-          const target = targets.find(
-            (candidate) => candidate.rule_id === select.value,
-          );
+          const target = targets[select.selectedIndex];
+          button.disabled = !target;
           source.replaceChildren();
           if (target?.source_ref) {
             source.append(
@@ -1072,13 +1072,16 @@ function renderSentences(t) {
   }
 }
 
-async function promoteReadingSentence(sentence, ruleId, button) {
+async function promoteReadingSentence(sentence, ruleId, button, units = [], sentences = []) {
   button.disabled = true;
   const subject = ruleId || "sentence meaning";
   setStatus(`opening ${subject} for human review…`);
   try {
     const candidate = await api("POST", "/api/generation/from-reading", {
       rule_id: ruleId,
+      target_units: units,
+      context_before: sentences.filter(s => !s.is_question && s.index < sentence.index).map(s => s.text),
+      context_after: sentences.filter(s => !s.is_question && s.index > sentence.index).map(s => s.text),
       sentence: sentence.text,
     });
     if (candidate.detail) {
@@ -2385,8 +2388,8 @@ function renderCoverageExample(box, example, status, rule, group) {
   snapshot.ontoggle = () => {
     if (!snapshot.open) return;
     snapshot.ontoggle = null;
-    const {requested_bindings, target_bindings, facts} = example;
-    snapshot.append(el("pre", "", JSON.stringify({requested_bindings, target_bindings, facts, scenario}, null, 2)));
+    const {target_units, requested_bindings, target_bindings, facts} = example;
+    snapshot.append(el("pre", "", JSON.stringify({target_units, requested_bindings, target_bindings, facts, scenario}, null, 2)));
   };
   section.append(snapshot);
   box.append(section);
@@ -3112,6 +3115,7 @@ async function saveAskGenerationReview() {
       target_rule: premise.target_rule,
       premise_evidence: {
         target_status: premise.target_status,
+        target_units: premise.target_units || [],
         target_bindings: premise.target_bindings,
         actual_rule_ids: premise.actual_rule_ids,
         facts: premise.facts,
@@ -4045,7 +4049,8 @@ function updateGenerationReviewState() {
   $("generation-rule-suggestion").disabled = unavailable;
   $("generation-form-hypotheses").disabled =
     unavailable || !state.candidate?.target_rule || !hasVerdict || !hasDefects;
-  $("generation-save-review").disabled = unavailable || !hasVerdict;
+  $("generation-save-review").disabled = unavailable || !hasVerdict
+    || (state.reviewVerdict === "valid" && state.candidate?.target_status === "ambiguous");
 }
 
 function renderGenerationPremises(candidate) {
@@ -4422,6 +4427,7 @@ async function formGenerationHypotheses() {
   try {
     const response = await api("POST", "/api/generation/hypotheses", {
       rule_id: candidate.target_rule,
+      target_units: candidate.target_units || [],
       sentence: candidate.sentence,
       seed: candidate.seed,
       requested_bindings: candidate.requested_bindings,
@@ -4691,6 +4697,7 @@ async function saveAndRetest() {
     setStatus("retesting the identical pinned sentence…");
     const after = await api("POST", "/api/generation/retest", {
       rule_id: before.target_rule,
+      target_units: before.target_units || [],
       sentence: before.sentence,
       seed: before.seed,
       requested_bindings: before.requested_bindings,
@@ -4817,6 +4824,7 @@ async function saveGenerationReview() {
     target_rule: candidate.target_rule,
     premise_evidence: candidate.target_rule ? {
       target_status: candidate.target_status,
+      target_units: candidate.target_units || [],
       target_bindings: candidate.target_bindings,
       actual_rule_ids: candidate.actual_rule_ids,
       facts: candidate.facts,

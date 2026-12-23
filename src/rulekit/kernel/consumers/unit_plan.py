@@ -50,6 +50,9 @@ def consume(ctx):
     ):
         return fail("the plan and question must identify the same participant")
     links = [r for r in rows if r.kind == "unit-plan-link"]
+    routes = {(r.site_relation, r.site_ref) for r in links if r.site_relation}
+    if len(routes) > 1 or any(not site or not site.resolved for _, site in routes):
+        return fail("the plan needs one identified route")
     anchors = [r for r in rows if r.kind == "unit-plan-anchor"]
     objects = [r for r in rows if r.kind == "unit-plan-object"]
     extras = [r for r in rows if r.kind == "unit-plan-supplement"]
