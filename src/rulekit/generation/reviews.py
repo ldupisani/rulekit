@@ -836,7 +836,7 @@ def _fact_changes(current: list[dict], expected: list[dict]) -> tuple[list[dict]
                 flat = getattr(flat_fact, key)
             except (TypeError, ValueError, KeyError):
                 return False
-            if not preserves_flat_constraints(flat, ref):
+            if flat is None or not preserves_flat_constraints(flat, ref):
                 return False
         return True
 

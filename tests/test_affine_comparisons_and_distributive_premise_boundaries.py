@@ -195,7 +195,8 @@ def test_review_boundaries_are_pack_declared() -> None:
         "arithmetic/group-total-leading",
         "arithmetic/group-total-leading-marker",
     }:
-        assert ("who", "preposition") in exclusions[rule_id]
+        who = next(tok for tok in rules[rule_id].match["sentence"] if tok.slot == "who")
+        assert who.type == "entity" and who.common_noun_cat == "quantity_holder" and who.referential
 
     distributive = rules["arithmetic/existential-premise-distributive"]
     assert any(

@@ -587,6 +587,7 @@ class MatchToken(StrictModel):
     slot: str | None = Field(default=None, description="Binding name for this matched unit, referenced in where predicates, consumes, emits, and resolves.")
     type: str | None = Field(default=None, description="Built-in structural slot type (e.g., entity, name, noun, plural, counted, number, fraction, verb, pronoun).")
     cat: str | None = Field(default=None, description="Pack-declared category gate that the matched unit's lemma/surface (and active sub-sense) must belong to.")
+    nominal_categories: list[str] = Field(default_factory=list, description="Additional overt forms licensed as subjects, such as group labels and pending group pronouns.")
     common_noun_cat: str | None = Field(default=None, description="Semantic category gate applied only when an entity slot binds a common noun (proper names and pronouns remain open).")
     context_role: Literal["matrix_subject", "matrix_predicate", "antecedent"] | None = Field(default=None, description="Borrow a host clause's subject, predicate, or adjacent antecedent without consuming its words.")
     lookahead: bool = Field(default=False, description="Test a right-boundary token at the end of a rule without consuming or claiming that unit.")
@@ -870,6 +871,8 @@ class MatchToken(StrictModel):
             raise ValueError("`possessed` only qualifies a category-gated slot")
         if self.qualified and self.cat is None:
             raise ValueError("`qualified` only qualifies a category-gated slot")
+        if self.nominal_categories and self.type != "entity":
+            raise ValueError("nominal_categories only qualifies an entity slot")
         if self.common_noun_cat is not None and self.type != "entity":
             raise ValueError(
                 "`common_noun_cat` only qualifies a `type: entity` slot"
@@ -2649,6 +2652,10 @@ class QuantityFormulaDef(StrictModel):
     # disambiguate; a physical quantity names its formula on its own.
     quantity: str = Field(description="Target physical quantity lemma (e.g., speed, force).")
     expr: str = Field(description="Arithmetic formula over declared dimension names (e.g., 'distance / time').")
+    reference_surface: str | None = Field(
+        default=None, min_length=1,
+        description="Surface lemma licensed by the formula's physical constants.",
+    )
     # Where unit-bearing operands may be read. Question-only is the safe,
     # backward-compatible default; document scope is an explicit trade in
     # which the physics consumer owns every accounted premise value too.

@@ -416,12 +416,17 @@ def _totality_event_synth(
         matching = [
             inquiry
             for inquiry in inquiries
-            if inquiry.seeker == event.entity
-            and inquiry.activity == event.verb
+            if inquiry.actor == event.entity and inquiry.actor_ref and inquiry.actor_ref.resolved
+            and not inquiry.actor_ref.described and inquiry.activity == event.verb
+            and inquiry.occurrence < event.occurrence
         ]
         if len(matching) != 1:
             continue
         (inquiry,) = matching
+        # The derived event carries a single unit, never a rate for a
+        # multi-unit interval. A bare amount alone does not license parts.
+        if inquiry.elapsed != 1 or not reg.word_in_category(inquiry.content, "decomposable_quantity_whole"):
+            continue
         root = inquiry.content.split("[", 1)[0]
 
         related_measures = {root}

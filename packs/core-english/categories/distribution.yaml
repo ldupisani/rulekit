@@ -31,7 +31,11 @@ categories:
   uniform_quantity_attribute: {parent: adjective}
   identity_quantity_attribute: {parent: uniform_quantity_attribute}
   retention_action: {parent: verb}
-  retention_verb: {parent: retention_action}
+  retention_verb:
+    parent: retention_action
+    explicit_frame_only: true
+    selectional_roles: {actor: retaining_agent, theme: ownable_quantity_object}
+  retaining_agent: {parent: noun, includes: [living_agent, trading_party]}
   local_retention_verb: {parent: verb}
   population_enclosure:
     parent: noun

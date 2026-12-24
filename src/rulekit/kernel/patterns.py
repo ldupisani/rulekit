@@ -393,6 +393,10 @@ def is_bare_referent(unit: Unit) -> bool:
     return False
 
 
+def _nominal_form(unit: Unit, token: MatchToken, reg: Registry) -> bool:
+    return any(reg.unit_in_category(unit, cat) for cat in token.nominal_categories)
+
+
 def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
     if (
         token.common_noun_cat is not None
@@ -511,6 +515,10 @@ def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
         unit.features.get("qualifier", ""), token.qualifier_cat
     ):
         return False
+    if token.qualifier_cat and not token.counted and "value" not in unit.features:
+        from .reporting_periods import compatible_period_modifier
+        if not compatible_period_modifier(unit.features["qualifier"], _lemma_of(unit), reg):
+            return False
     if token.counted and token.qualifier_cat and reg.word_in_category(
             unit.features.get("qualifier", ""), "precardinal_attribute"):
         qualifier = unit.features["qualifier"]
@@ -698,6 +706,8 @@ def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
                 and kind != "count"
             )
         if t == "entity":
+            if token.nominal_categories and _nominal_form(unit, token, reg):
+                return True
             # anything that can HOLD a quantity: a name, a common noun
             # ("the factory"), or a resolved pronoun
             if sense == "pronoun":
@@ -809,7 +819,7 @@ def _referential_slot_ok(
 ) -> bool:
     """Check the opt-in surface-reference boundary for one matched slot."""
 
-    if not token.referential:
+    if not token.referential or (token.nominal_categories and _nominal_form(unit, token, reg)):
         return True
     if unit.sense() in {"name", "pronoun"}:
         return True
@@ -3213,10 +3223,15 @@ def location_restriction(span, reg: Registry) -> tuple[Unit, Unit] | None:
     return None
 
 
-def _scope_total(total: GroupTotal, item: Unit, reading: Reading, reg: Registry, consumed):
-    """A trailing marker cannot erase the subject or relabel an action as a state."""
+def _scope_total(
+    total: GroupTotal, item: Unit, reading: Reading, reg: Registry, consumed,
+    subject_head: Unit | None = None,
+):
+    """A totality marker cannot erase the subject or relabel an action as a state."""
     index = reading.units.index(item)
-    prefix = reading.units[:index]
+    # A fronted marker belongs to the match, outside the bound subject.
+    start = reading.units.index(subject_head) if subject_head is not None else 0
+    prefix = reading.units[start:index]
     if (item.features.get("reference_qualifiers") or item.features.get("owner")
             or any(u.uid not in consumed and u.sense() not in SKIPPABLE_SENSES
                    for u in reading.units[index + 1:])):
@@ -3268,7 +3283,7 @@ def _scope_total(total: GroupTotal, item: Unit, reading: Reading, reg: Registry,
             return replace(total, members=(), scope=_lemma_of(content[0]))
     if names and len(names) >= 2 and len(names) == len(set(names)):
         return replace(total, members=tuple(names),
-                       scope=_canonical_phrase(site) if site else total.scope)
+                       scope=_canonical_phrase(site) if site else None)
     # A single holder (including a common noun) or an incompletely
     # understood subject cannot turn into a sum over unrelated people.
     scope = _canonical_phrase(subject) if content and not any(
@@ -3431,6 +3446,15 @@ def _build_fact(
                     provenance = replace(provenance, temporal=observed)
                     break
     fact = cls(provenance=provenance, **kwargs)
+    if isinstance(fact, ActivityAccountEvidence) and fact.kind == "activity-account-closing":
+        from .reporting_periods import reporting_period
+        from .temporal import PAST, PRESENT
+        period = reporting_period(fact.reporting_period_ref, reg)
+        perspective = logic_perspective(provenance.temporal_perspective, reg)
+        if (not period or period.offset < 0 and perspective == PRESENT
+                or period.offset > 0 and perspective == PAST):
+            return None
+        fact = replace(fact, provenance=replace(provenance, temporal_perspective=perspective))
     if isinstance(fact, Price) and reading is not None:
         from .monetary import retain_price_currency
         fact = retain_price_currency(fact, reading, reg)
@@ -3735,6 +3759,11 @@ def run_rules(
                 )
                 if fact is None:
                     break
+                if (isinstance(fact, BoundedActivityInquiry) and document
+                        and any(document.competing_person(fact.actor_ref, m.slots[name],
+                                                          reading.sentence_index, reg)
+                                for name in rule.references)):
+                    break
                 if e.attribution and e.attribution.observation:
                     from .comparison_scope import scope_quantity
                     prep, obj = (effective_slots.get(name) for name in e.attribution.observation)
@@ -3744,7 +3773,11 @@ def run_rules(
                 if isinstance(fact, (GroupClaim, Relation, Discount)):
                     fact = replace(fact, provenance=replace(fact.provenance, footprint=tuple(m.consumed)))
                 if e.total_item:
-                    fact = _scope_total(fact, effective_slots[e.total_item], reading, reg, m.consumed)
+                    subject = _TEMPLATE.fullmatch(e.fields.get("scope", ""))
+                    fact = _scope_total(
+                        fact, effective_slots[e.total_item], reading, reg, m.consumed,
+                        effective_slots.get(subject.group(1)) if subject else None,
+                    )
                     if fact is None:
                         break
                 if e.bare_class or isinstance(fact, (Generic, Quantified, Existential)):

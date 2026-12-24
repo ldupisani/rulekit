@@ -1,5 +1,28 @@
 format: rulekit/categories@1
 categories:
+  document_holder: {parent: noun}
+  filed_item:
+    parent: noun
+    includes: [physical_information_object, content_progress_measure]
+  small_open_vessel: {parent: noun}
+  narrow_storage_vessel: {parent: noun}
+  loose_small_item: {parent: noun}
+  desktop_supply:
+    parent: noun
+    includes: [writing_implement, loose_small_item]
+  open_vessel_contents:
+    parent: noun
+    includes: [desktop_supply, small_container_item, beverage, divisible_stock]
+  portable_carrier: {parent: noun}
+  portable_stock:
+    parent: noun
+    includes: [open_vessel_contents, filed_item, food, fruit, clothes, paper_supply, crafted_product]
+  parts_inventory: {parent: noun}
+  filing_supply: {parent: noun}
+  component_stock: {parent: noun}
+  production_staff: {parent: noun}
+  sorting_activity: {parent: verb}
+  sortable_stock: {parent: noun}
   stock_correction_action:
     parent: quantity_comparison_verb
   activity_continuation_action:
@@ -108,6 +131,20 @@ categories:
       theme: account_quantity_unit
       account: named_quantity_account
 members:
+  document_holder: [folder, binder]
+  filed_item: [card, letter, sheet, envelope, paper]
+  small_open_vessel: [mug, cup]
+  narrow_storage_vessel: [flask, vial]
+  loose_small_item: [bead, button, coin, pin, seed, marble]
+  desktop_supply: [clip, eraser, marker, nail]
+  portable_carrier: [basket]
+  portable_stock: [ball, towel, bottle, shell, flower, kitten]
+  filing_supply: [page, document, letter]
+  parts_inventory: [warehouse, inventory]
+  component_stock: [part]
+  production_staff: [worker, employee, technician]
+  sorting_activity: [sort, sorted, sorts]
+  sortable_stock: [card, button, envelope]
   stock_correction_action:
   - erase
   - erased

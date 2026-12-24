@@ -124,7 +124,7 @@
       <span><i class="vis-dot dot-green"></i> ✓ Declared</span>
       <span><i class="vis-dot dot-accent"></i> ↑ Inherited</span>
       <span><i class="vis-dot dot-red"></i> ⊥ Disjoint</span>
-      ${payload.active_role ? '<span>∩ Shared members</span><span>× Outside frame</span>' : '<span>· No licence</span>'}
+      ${payload.active_role ? '<span>∩ Shared members</span><span>× Outside frame</span><span title="Applies only when a rule names this family in verb_roles_compatible.frame_categories">* Explicit-frame-only</span><a class="editor-help" href="/help/selectional-frames" target="_blank" rel="noopener">Frames guide ↗</a>' : '<span>· No licence</span>'}
     `;
     topBar.append(legend);
     panel.append(topBar);

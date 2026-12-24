@@ -32,6 +32,7 @@ from .model import (
     Atom,
     VerbalRelation,
     BatchEvidence,
+    BoundedActivityInquiry,
     Before,
     CommercialTerm,
     EventTime,
@@ -82,6 +83,13 @@ class Document:
     premise_readings: dict[str, str] = field(default_factory=dict)
     calendar: CalendarFrame = field(default_factory=CalendarFrame)
 
+    def competing_person(self, actor, pronoun, sentence, reg):
+        """An embedded personal subject can refer beyond its local clause."""
+        candidates = _discourse_candidates(self.readings, sentence, reg)
+        candidates.update(_animate_candidates(self.readings, sentence, reg, pronoun))
+        return any(ref != actor and not _only_geographic_location_mentions(
+            ref, self.readings, sentence, reg) for ref in candidates)
+
     @property
     def class_readings(self):
         # Keep repeated statements separately even when the fact store
@@ -129,6 +137,14 @@ def _satisfy_pattern_obligations(
     from .models.logic import Existential, Generic, Quantified, UnresolvedClassClaim
     from .patterns import class_subject_slots, location_restriction
     rule = result.match.rule
+    for inquiry in (f for f in result.facts if isinstance(f, BoundedActivityInquiry)):
+        if inquiry.actor_ref != inquiry.seeker_ref:
+            # Both people are foregrounded. A personal pronoun cannot
+            # choose between them on the basis of name vs common noun.
+            for unit in result.match.slots.values():
+                if unit.sense() == "noun" and reference_from_unit(unit) == inquiry.seeker_ref:
+                    reading.record("inquiry-participant", unit, {"discourse_participant": True},
+                                   "the seeker is distinct from the possible actor", rule_id=rule.id)
     if (any(f.provenance.class_reading or f.provenance.group_scope or isinstance(f, (Generic, UnresolvedClassClaim, Existential, Quantified))
             for f in result.facts)
             or (getattr(rule, "resolves", None) or {}).get("consumer") in {
@@ -325,7 +341,7 @@ def collect_gaps(readings: list[Reading]) -> list[Gap]:
 def _discourse_candidates(
     readings: list[Reading], upto: int, reg: Registry | None
 ) -> dict[ReferenceIdentity, tuple[int, Unit]]:
-    """Name units introduced before `upto`, keyed by full identity.
+    """Names and explicit competing participants before `upto`, keyed by full identity.
 
     Carries each candidate's sentence index alongside the unit: a Unit knows its span
     but not which sentence it is in, and the PERSON axis needs both to be locatable.
@@ -339,8 +355,7 @@ def _discourse_candidates(
         for index, unit in enumerate(reading.units):
             if unit.features.get("local_binder") or unit.features.get("class_location"):
                 continue
-            if unit.sense() == "name":
-                lemma = unit.features.get("lemma", unit.features["fold"])
+            if unit.sense() == "name" or unit.features.get("discourse_participant"):
                 out[reference_from_unit(unit)] = (reading.sentence_index, unit)
             # An owned plural subject, or its preceding indexed collection, preserves
             # its explicit named owner: condensation must not erase that

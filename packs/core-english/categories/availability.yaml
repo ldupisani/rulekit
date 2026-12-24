@@ -9,6 +9,11 @@ categories:
     parent: noun
   reservation_verb:
     parent: quantity_comparison_verb
+    explicit_frame_only: true
+    selectional_roles: {actor: trading_party, theme: reservation_target}
+  reservation_target:
+    parent: noun
+    includes: [reservable_capacity_unit, passenger_transport]
   reservation_noun: {parent: noun}
   capacity_use_or_participant: {parent: noun, includes: [occupancy_participant, reservation_noun]}
   unavailability_descriptor:
@@ -28,6 +33,7 @@ categories:
 members:
   closure_cause: [accident, leak, wind, rain]
   reservation_noun: [booking]
+  reservation_target: [ticket, flight, table]
   capacity_site:
   - hotel
   - office

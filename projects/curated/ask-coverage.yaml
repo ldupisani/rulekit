@@ -6425,6 +6425,9 @@ unverified:
     - arithmetic/temporary-departure-for-response
     - arithmetic/container-disturbance-observation
     - arithmetic/bounded-activity-inquiry-frame
+    - arithmetic/bounded-activity-inquiry-count
+    - arithmetic/bounded-activity-inquiry-named-amount
+    - arithmetic/bounded-activity-inquiry-named-count
     - arithmetic/container-capacity-inquiry-frame
     - arithmetic/container-capacity-progressive-inquiry-frame
     - arithmetic/container-capacity-checking-inquiry-frame

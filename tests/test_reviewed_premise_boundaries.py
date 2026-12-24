@@ -383,11 +383,11 @@ def _matched_rules(sentence: str, reg) -> set[str]:
         ),
         (
             "arithmetic/closing-account-stock-relative",
-            "In all, the folder had 6 gumballs by the end of the current minute.",
+            "In all, the folder had 6 pages by the end of the current minute.",
             [
-                "In all, the folder owned 6 gumballs by the end of current minute.",
-                "In all, the folder owned 6 gumballs by the end of the current minute.",
-                "In all, the folder had 6 gumballs by the end of current minute.",
+                "In all, the folder owned 6 pages by the end of current minute.",
+                "In all, the folder owned 6 pages by the end of the current minute.",
+                "In all, the folder had 6 pages by the end of current minute.",
             ],
         ),
         (
@@ -1135,8 +1135,9 @@ def _matched_rules(sentence: str, reg) -> set[str]:
         ),
         (
             "arithmetic/resumed-account-context-relative-from-relative",
-            "Last day, the camper continued working on the batch he began discarding the previous hour.",
+            "Last week, the camper continued working on the batch he began discarding the previous month.",
             [
+                "Last day, the camper continued working on the batch he began discarding the previous hour.",
                 "For next day at the station, the farmer resumed operating on the gym they began inspecting next month.",
             ],
         ),
@@ -1327,8 +1328,9 @@ def _matched_rules(sentence: str, reg) -> set[str]:
         ),
         (
             "arithmetic/resumed-account-context-relative-from-current",
-            "Last day, the camper continued working on the batch he began inspecting this second.",
+            "Last week, the camper continued working on the batch he began inspecting this month.",
             [
+                "Last day, the camper continued working on the batch he began inspecting this second.",
                 "For the current day, the kid continues working on the job they started consuming throughout this hour.",
             ],
         ),
@@ -2985,8 +2987,11 @@ def test_batch15_fixed_rules_boundaries_and_generation(reg) -> None:
         ),
         (
             "arithmetic/bounded-completed-service",
-            "Last day the boy mowed 35 lawns.",
-            ["Current days the boy mowed 35 lawns."],
+            "Last month the boy mowed 35 lawns.",
+            [
+                "Last day the boy mowed 35 lawns.",
+                "Current days the boy mowed 35 lawns.",
+            ],
         ),
         (
             "arithmetic/goal-desire-quantity",

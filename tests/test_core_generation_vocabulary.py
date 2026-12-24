@@ -108,6 +108,10 @@ def test_new_core_words_are_reachable_generator_fillers(curated_fillers) -> None
 
     registry = load_project(Path("projects/curated")).registry
     inventory.check("fillers", identities, registry)
+    # Interrogatives and punctuation are not nominal subjects. These
+    # previously acquired their only placements through fronted totals.
+    assert {"which", "why", "&", "/"} <= registry.lexicon.keys()
+    assert not {"which", "why", "&", "/"} & identities
     # The inflections remain available under their canonical verbs.
     assert {"break", "halve", "check"} <= identities
     assert not {"broke", "breaks", "halves"} & identities
@@ -192,7 +196,6 @@ def test_new_core_words_are_reachable_generator_fillers(curated_fillers) -> None
         "individually",
         "last",
         "or",
-        "which",
         "aboard",
         "because of",
         "next to",

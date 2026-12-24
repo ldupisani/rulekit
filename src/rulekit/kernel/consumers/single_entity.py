@@ -31,7 +31,11 @@ def single_entity(ctx: ConsumerContext):
     from ..totals import _entity_total, _purchase_total, _qualified_variant_total, _revenue_total, _superordinate_total, _verb_total
 
     entity, measure = ctx.query["entity"], ctx.query["measure"]
-    from ..model import BatchEvidence, InventoryScope, InventoryWithdrawal
+    from ..model import BatchEvidence, InventoryScope, InventoryWithdrawal, TotalityEvent
+    if any(event.entity == entity for event in ctx.store.by_kind(TotalityEvent)):
+        from ..reference_bindings import referenced_forms_agree
+        if not referenced_forms_agree((*ctx.premises, ctx.question), ctx.query_reference(), ctx.reg):
+            return Answer("decline", None, "the activity references do not identify one participant")
     if (ctx.reg.word_in_category(ctx.query.get("verb", ""), "enumeration_action")
             and (ctx.query.get("place") or any(r.kind == "census-count" for r in ctx.store.by_kind(BatchEvidence)))):
         from .cohort_coverage import observed_count

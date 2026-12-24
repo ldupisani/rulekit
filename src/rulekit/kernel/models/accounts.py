@@ -943,16 +943,19 @@ class BoundedActivityInquiry(Fact):
     """
 
     seeker: str
+    actor: str
     activity: str
     content: str
     elapsed: float
     unit: str
     occurrence: int
+    actor_ref: ReferenceIdentity | None = field(default=None, metadata={"reference_for": "actor"})
+    seeker_ref: ReferenceIdentity | None = field(default=None, metadata={"reference_for": "seeker"})
 
     def key(self) -> tuple:
         return (
             "bounded-activity-inquiry",
-            self.seeker,
+            self.seeker_ref, self.actor_ref,
             self.activity,
             self.content,
             self.occurrence,

@@ -145,3 +145,13 @@ def test_fact_multiset_is_one_to_one_and_order_independent():
         changed = deepcopy(a)
         changed[key] = "changed"
         assert not _reviewed_facts_match([changed], [a])
+
+
+def test_missing_identity_adapter_requires_review():
+    old = {"type": "BoundedActivityInquiry", "source": "invented", "sentence": 0,
+           "fields": {"seeker": "teacher", "actor": "mira", "activity": "eat",
+                      "content": "cake", "elapsed": 1, "unit": "day", "occurrence": 0}}
+    enriched = deepcopy(old)
+    enriched["fields"]["actor_ref"] = Ref("mira").to_dict()
+    assert not _reviewed_facts_match([enriched], [old])
+    assert _reviewed_facts_match([enriched], [enriched])

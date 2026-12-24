@@ -541,6 +541,10 @@ Keep these habits in mind as your rules grow beyond your first example:
 
 ### Where to go next
 
+- [Selectional frames guide](selectional-frames.md) — step-by-step walkthrough
+  of `selectional_roles`, inheritance, `explicit_frame_only` (`*`),
+  `frame_categories`, `require_declared_frame`, and reading the Selectional
+  Roles matrix.
 - [YAML reference](yaml-reference.md) — complete catalog of every document
   format, match-token flag, cross-slot predicate, fact type, template, and
   consumer (use **Live schemas** in the header above to see the exact fields

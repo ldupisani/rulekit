@@ -1,5 +1,9 @@
 format: rulekit/categories@1
 categories:
+  portionable_mass:
+    parent: noun
+    includes: [divisible_food_whole, prepared_food_mass, divisible_stock]
+    notes: Materials and foods that can be discussed as a bare amount, independently of counting whole items.
   additive_stock_item:
     parent: noun
     includes: [inanimate_transferable_object, consumable_quantity_object, currency]

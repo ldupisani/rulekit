@@ -258,6 +258,13 @@ templates:
       - slot: period
         cat: reporting_time_marker
     rule:
+      generation_profiles:
+      - slots: {account: document_holder, amount: filing_supply}
+        quantities: [{slot: amount, min: 3, max: 20}]
+      - slots: {account: small_open_vessel, amount: writing_implement}
+        quantities: [{slot: amount, min: 2, max: 5}]
+      - slots: {account: parts_inventory, amount: component_stock}
+        quantities: [{slot: amount, min: 20, max: 100}]
       description: A closing stock observation identifies the account, counted resource and complete reporting
         scope.
       match:
@@ -274,6 +281,7 @@ templates:
           referential: true
         - slot: have
           cat: plain_have_state
+          generation_forms: [had]
           finite_form: true
         - slot: amount
           cat: account_quantity_unit
@@ -295,6 +303,7 @@ templates:
       emits:
       - fact: activity_account_evidence
         kind: activity-account-closing
+        temporal_perspective: '{have.surface}'
         entity: '{account}'
         measure: '{amount}'
         value: amount
@@ -309,6 +318,12 @@ templates:
         of:
         - object
       where:
+      # These are restrictions on physical stock, never on counting the
+      # vessels themselves or recording work done on the same items.
+      - bound_requires_category: {bound: account, bound_cat: document_holder, slot: amount, cat: filed_item}
+      - bound_requires_category: {bound: account, bound_cat: small_open_vessel, slot: amount, cat: open_vessel_contents}
+      - bound_requires_category: {bound: account, bound_cat: narrow_storage_vessel, slot: amount, cat: loose_small_item}
+      - bound_requires_category: {bound: account, bound_cat: portable_carrier, slot: amount, cat: portable_stock}
       - number_compatible:
         - account
         - have
@@ -319,6 +334,11 @@ templates:
         cat: reporting_time_marker
       extra_where: []
     rule:
+      generation_profiles:
+      - slots: {who: production_staff, activity: inspection_action, amount: component_stock}
+      - slots: {who: production_staff, activity: sorting_activity, amount: sortable_stock}
+      - slots: {who: batch_processing_device, activity: production_creation_action, amount: writing_implement}
+      generation_quantities: [{slot: amount, min: 6, max: 30}]
       description: An activity-qualified cumulative count records completed work rather than the physical
         stock of its objects.
       match:
@@ -335,6 +355,7 @@ templates:
           referential: true
         - slot: activity
           cat: quantity_account_activity
+          generation_forms: [inspected, sorted, produced]
           finite_form: true
         - slot: amount
           cat: account_quantity_unit
@@ -356,6 +377,7 @@ templates:
       emits:
       - fact: activity_account_evidence
         kind: activity-account-closing
+        temporal_perspective: '{activity.surface}'
         entity: '{who}'
         measure: '{amount}'
         value: amount
@@ -455,13 +477,16 @@ templates:
           consume_skipped: true
         - slot: unit
           cat: account_quantity_unit
+          generation_forms: [cards, buttons, envelopes]
           uncounted: true
           bare: true
           number: plural
         - slot: aux
           cat: auxiliary
+          generation_forms: [did]
         - slot: who
           type: entity
+          generation_names: person
           common_noun_cat: collection_agent
           referential: true
         - slot: start
@@ -500,18 +525,22 @@ templates:
           consume_skipped: true
         - slot: unit
           cat: account_quantity_unit
+          generation_forms: [cards, buttons, envelopes]
           uncounted: true
           bare: true
           number: plural
         - slot: aux
-          cat: possession_state
+          cat: plain_have_state
+          generation_forms: [had]
           finite_form: true
         - slot: who
           type: entity
+          generation_names: person
           common_noun_cat: collection_agent
           referential: true
         - slot: activity
           cat: quantity_account_activity
+          generation_forms: [sorted, inspected]
           past_participle: true
         - lit: at
           consume_skipped: true
@@ -1278,6 +1307,7 @@ variants:
     - lit: this
       consume_skipped: true
     - slot: period
+      generation_forms: [week, month]
       cat: reporting_period_unit
       uncounted: true
       bare: true
@@ -1288,12 +1318,15 @@ variants:
     period_tokens:
     - slot: period
       cat: reporting_period_unit
+      generation_forms: [last week, last month, last year]
       qualified: true
       qualifier_cat: relative_period_attribute
       all_qualifiers: true
       uncounted: true
       number: singular
       referential: true
+      bare_reference_category: deictic_relative_period_attribute
+      determinerless_category: deictic_relative_period_attribute
 - id: arithmetic/closing-account-progress-deictic
   template: closing-account-progress
   arguments:
@@ -1307,6 +1340,7 @@ variants:
     - lit: this
       consume_skipped: true
     - slot: period
+      generation_forms: [week, month]
       cat: reporting_period_unit
       uncounted: true
       bare: true
@@ -1317,6 +1351,7 @@ variants:
     period_tokens:
     - slot: period
       cat: calendar_span_unit
+      generation_qualifier_cat: current_relative_period_attribute
       qualified: true
       qualifier_cat: nonpast_relative_period_attribute
       all_qualifiers: true
@@ -1331,6 +1366,7 @@ variants:
     period_tokens:
     - slot: period
       cat: calendar_span_unit
+      generation_qualifier_cat: past_deictic_period_attribute
       qualified: true
       qualifier_cat: past_relative_period_attribute
       all_qualifiers: true
@@ -1410,11 +1446,15 @@ ask_variants:
     period_tokens:
     - slot: period
       cat: reporting_period_unit
+      generation_forms: [last week, last month, last year]
       qualified: true
       qualifier_cat: relative_period_attribute
       all_qualifiers: true
       uncounted: true
       number: singular
+      referential: true
+      bare_reference_category: deictic_relative_period_attribute
+      determinerless_category: deictic_relative_period_attribute
 - id: ask/opening-account-progress-deictic
   template: opening-account-progress
   arguments:
@@ -1438,8 +1478,12 @@ ask_variants:
     period_tokens:
     - slot: period
       cat: reporting_period_unit
+      generation_forms: [last week, last month, last year]
       qualified: true
       qualifier_cat: relative_period_attribute
       all_qualifiers: true
       uncounted: true
       number: singular
+      referential: true
+      bare_reference_category: deictic_relative_period_attribute
+      determinerless_category: deictic_relative_period_attribute

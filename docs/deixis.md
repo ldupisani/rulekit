@@ -42,6 +42,26 @@ outside a narrowed frame still needs the requested participant, action,
 item, period and place for recall. Missing vocabulary alone supplies no
 disjointness evidence.
 
+## Totals, inquiries and reporting periods
+
+Moving a total marker to the front of a sentence preserves the holder,
+action, time and restrictions. “In total they have 12 books” needs a
+resolved group before it can constrain a comparison. “In total the coach
+has 12 books” says nothing about the team's holdings. A question that
+adds a place, period or description requires evidence for that restriction.
+
+“The woman wonders how many panels Mira can collect in two days” names
+two participants. The interval belongs to Mira's possible activity.
+The inquiry supplies neither a collection event nor a rate. A later
+totality event needs its own actor, compatible content and interval.
+Competing antecedents leave a personal pronoun unresolved.
+
+“Last week” names a period relative to the speech time. “The last day”
+can mark an endpoint inside a longer interval. It cannot supply yesterday's
+date. The reporting unit also does not establish how long anyone worked.
+See the [account contrasts](../tests/test_activity_account_periods.py) and
+[totality tests](../tests/test_portioned_whole_totality.py).
+
 ## Position within a work
 
 “The final chapter of the book” supplies a position relative to one work.

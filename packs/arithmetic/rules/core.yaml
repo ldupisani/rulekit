@@ -3591,55 +3591,6 @@ rules:
         verb: "{verb}"
         distributive: true
 
-  - id: arithmetic/bounded-activity-inquiry-frame
-    phase: read
-    description: >
-      A progressive cognition frame may ask non-assertively about one
-      participant's possible quantity activity over a stated duration. The
-      content must be a decomposable whole, while the activity's category-owned
-      frame decides whether that verb accepts the participant and content.
-      This records only the actor, activity, content, and interval. It does not
-      invent a rate or amount, and consuming the complete embedded question
-      prevents generic folds from turning it into a false membership or
-      holding.
-    match:
-      sentence:
-        - {slot: seeker, type: entity, common_noun_cat: quantity_event_participant, referential: true, bare_reference_category: bare_entity_reference, at_start: true}
-        - {slot: aux, cat: singular_copula}
-        - {slot: cognition, cat: progressive_inquiry_cognition_verb, present_participle: true}
-        - {lit: how}
-        - {lit: much}
-        - {slot: item, cat: decomposable_quantity_whole, number: singular}
-        - {slot: who, cat: animate_pronoun}
-        - {slot: modal, cat: capacity_modal}
-        - {slot: activity, cat: quantity_event_verb, bare_form: true}
-        - {slot: prep, cat: span_preposition}
-        - {slot: span, cat: duration_measure, counted: true}
-        - {lit: ".", consume_skipped: true}
-    where:
-      - number_compatible: [seeker, aux]
-      - verb_roles_compatible:
-          verb: cognition
-          roles: {actor: [seeker]}
-          allow_proper_name: [seeker]
-      - verb_roles_compatible:
-          verb: activity
-          roles:
-            actor: [seeker]
-            theme: [item]
-          allow_proper_name: [seeker]
-          require_declared_frame: true
-    satisfies:
-      who: [refers]
-    consumes: [span]
-    emits:
-      - fact: bounded_activity_inquiry
-        seeker: "{seeker}"
-        activity: "{activity}"
-        content: "{item}"
-        elapsed: "span"
-        unit: "{span}"
-
   - id: arithmetic/container-capacity-inquiry-frame
     phase: read
     description: >
@@ -3858,24 +3809,25 @@ rules:
             - {slot: context_cognition, cat: progressive_inquiry_cognition_verb, present_participle: true}
             - {lit: how}
             - {lit: much}
-            - {slot: context_item, cat: decomposable_quantity_whole, number: singular, generation_forms: [cake, pizza, pie]}
-            - {slot: context_who, cat: animate_pronoun}
+            - {slot: context_item, cat: divisible_food_whole, number: singular}
+            - {slot: context_who, type: proper_name}
             - {slot: context_modal, cat: capacity_modal, generation_forms: [could]}
             - {slot: context_activity, cat: quantity_event_verb, bare_form: true}
             - {slot: context_prep, cat: span_preposition}
-            - {slot: context_span, cat: clock_minute_unit, counted: true, value_min: 2, value_max: 12}
+            - {slot: context_span, cat: calendar_day_unit, counted: true, value_min: 1, value_max: 1}
             - {lit: ".", consume_skipped: true}
           where:
             - number_compatible: [context_seeker, context_aux]
+            - distinct: [context_seeker, context_who]
             - verb_roles_compatible:
                 verb: context_activity
                 roles:
-                  actor: [context_seeker]
+                  actor: [context_who]
                   theme: [context_item]
-                allow_proper_name: [context_seeker]
+                allow_proper_name: [context_who]
                 require_declared_frame: true
       target_identity_links:
-        context_seeker: who
+        context_who: who
         context_activity: verb
       required_fact_counts: {bounded_activity_inquiry: 1}
     question_assumption: true
@@ -3903,9 +3855,9 @@ rules:
       - fact: totality_event
         entity: "{who}"
         verb: "{verb}"
+    local_binders: {collection: []}
     satisfies:
       who: [refers]
-      collection: [refers]
       totality: [collection]
 
   - id: arithmetic/container-package-groups-totality-transfer
@@ -4737,40 +4689,32 @@ rules:
 
   - id: arithmetic/group-total-leading
     generation_profiles:
-    - slots: {who: person, verb: plain_have_state, item: tangible_purchase_item}
+      - slots: {who: person, verb: plain_have_state, item: writing_implement}
+      - slots: {who: person, verb: plain_have_state, item: paper_supply}
+    generation_quantities: [{slot: item, min: 2, max: 12}]
     phase: read
     description: >
-      "In total, they sold 120 oranges." (mining candidate group-total-
-      phrasings) — the LEADING sibling of arithmetic/group-total-trailing:
-      the same "in total" marker fronts the clause (comma skippable punct)
-      instead of trailing it, ahead of the ordinary SUBJ VERB N ITEM
-      skeleton. `who` binds any single subject token generically (`type:
-      word` — a name, common noun, or pronoun, resolved or not) and its exact
-      normalized identity is retained as the GroupTotal's optional `scope`.
-      This distinguishes two explicitly named groups over the same measure
-      without pretending a tail-only total has an owner. Requiring the real VERB
-      and counted ITEM slots (not a generic skip) means the matched item
-      is the sentence's own dobj, so capturing it here suppresses
-      learn.py's per-entity fold for the identical double-count reason
-      arithmetic/group-total-trailing documents — an ordinary single-
-      holder reading and a group total can never both register for the
-      same clause.
+      A fronted total preserves the stated subject, predicate and measure.
+      Only a uniquely resolved group can supply a comparison's joint sum.
     match:
       sentence:
         - {lit: in, at_start: true}
         - {lit: total}
-        - {slot: who, type: word, generation_referential: true}
+        - &total_actor
+          slot: who
+          type: entity
+          common_noun_cat: quantity_holder
+          referential: true
+          nominal_categories: [color_attribute, discourse_subject_group_pronoun]
         - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: item, type: counted}
-    where:
+    where: &total_actor_roles
       - number_compatible: [who, verb]
       - bound_requires_category: {bound: verb, bound_cat: price_verb, slot: item, cat: expenditure_amount_measure}
-      - slot_not_category: {slot: who, cat: existential}
-      - slot_not_category: {slot: who, cat: preposition}
-      - slot_not_category: {slot: who, cat: timeperiod}
       - slot_not_category: {slot: verb, cat: arrival_motion_verb}
       - verb_roles_compatible:
           verb: verb
+          frame_categories: [verb, goods_transaction, reservation_verb, repayment_verb, retention_verb, savings_retention_verb]
           roles:
             actor: [who]
             theme: [item]
@@ -4778,8 +4722,9 @@ rules:
           allow_plural_pronoun: [who]
     satisfies: {verb: [subject]}
     consumes: [item]
-    emits:
+    emits: &fronted_whole
       - fact: group_total
+        total_item: item
         measure: "{item}"
         value: "item"
         scope: "{who}"
@@ -4787,57 +4732,28 @@ rules:
 
   - id: arithmetic/group-total-leading-marker
     generation_profiles:
-      - {slots: {who: plan_group, item: paper_supply}}
+      - slots: {agg: fronted_group_total_marker, who: plan_group, item: paper_supply}
+      - slots: {agg: quantified_group_total_marker, who: plan_group, item: writing_implement}
     generation_quantities:
       - {slot: item, min: 3, max: 10}
     phase: read
     description: >
-      "Together, they have 34 years." / "Combined, they weigh 98
-      kilograms." (mining candidate sum-constraint-premise-surfaces) — the
-      BARE-MARKER sibling of arithmetic/group-total-leading: that rule
-      requires the specific two-word literal "in total" fronting the
-      clause; a single fronting `aggregate` word ('together'/'combined'/
-      'altogether'/'total' itself) never satisfied its literal 'in'+
-      'total' skeleton and declined outright. Same "SUBJ VERB N ITEM"
-      tail, same generic `who, type: word` bridge slot whose identity is
-      retained as the emitted GroupTotal's optional `scope`, same
-      double-count discipline: capturing the counted ITEM here suppresses
-      learn.py's per-entity fold for this clause
-      (arithmetic/group-total-leading's own comment). This rule's own
-      `agg` is anchored to the sentence start. Without that structural
-      boundary, a TRAILING marker in "...birds together and have 30 birds"
-      could float into this rule as if `and` were the scoped subject. The
-      two-word "In total" surface remains owned by its anchored sibling
-      arithmetic/group-total-leading.
+      A single initial totality marker introduces the same scoped clause.
     match:
       sentence:
         - {slot: agg, cat: group_total_marker, at_start: true}
-        - {slot: who, type: word, generation_referential: true}
+        - *total_actor
         - {slot: verb, cat: quantity_comparison_verb, finite_form: true, generation_forms: [bought, sold]}
         - {slot: item, type: counted}
-    where:
-      - number_compatible: [who, verb]
-      - slot_not_category: {slot: who, cat: existential}
-      - slot_not_category: {slot: who, cat: preposition}
-      - slot_not_category: {slot: who, cat: timeperiod}
-      - slot_not_category: {slot: verb, cat: arrival_motion_verb}
-      - verb_roles_compatible:
-          verb: verb
-          roles:
-            actor: [who]
-            theme: [item]
-          allow_proper_name: [who]
-          allow_plural_pronoun: [who]
+    where: *total_actor_roles
     satisfies: {verb: [subject]}
     consumes: [item]
-    emits:
-      - fact: group_total
-        measure: "{item}"
-        value: "item"
-        scope: "{who}"
-        verb: "{verb}"
+    emits: *fronted_whole
 
   - id: arithmetic/group-total-leading-existential
+    generation_profiles: &existential_stock
+      - slots: {item: small_container_item}
+      - slots: {item: paper_supply}
     phase: read
     description: >
       "In total, there are 12 coins." — the existential sibling of
@@ -4856,7 +4772,8 @@ rules:
         - {lit: total}
         - {lit: there}
         - {slot: verb, cat: copula}
-        - {slot: item, type: counted}
+        - *total_item
+        - *total_end
     where:
       - same_number: [verb, item]
     satisfies: {verb: [subject]}
@@ -4866,8 +4783,10 @@ rules:
         measure: "{item}"
         value: "item"
         verb: have
+        temporal_perspective: "{verb.surface}"
 
   - id: arithmetic/group-total-leading-marker-existential
+    generation_profiles: *existential_stock
     phase: read
     description: >
       "Altogether, there is 1 coin." — the bare-marker existential sibling
@@ -4884,7 +4803,8 @@ rules:
         - {slot: agg, cat: group_total_marker, at_start: true}
         - {lit: there}
         - {slot: verb, cat: copula}
-        - {slot: item, type: counted}
+        - *total_item
+        - *total_end
     where:
       - same_number: [verb, item]
       - slot_not_category: {slot: agg, cat: prepositional_group_total_marker}
@@ -4895,6 +4815,7 @@ rules:
         measure: "{item}"
         value: "item"
         verb: have
+        temporal_perspective: "{verb.surface}"
 
   - id: arithmetic/group-total-sum-of-age
     phase: read

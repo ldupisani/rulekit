@@ -132,3 +132,51 @@ def test_pizza_is_a_decomposable_whole_not_a_container(reg) -> None:
     assert reg.word_in_category("pizza", "sized_content_bearing_whole")
     assert reg.word_in_category("pizza", "decomposable_quantity_whole")
     assert not reg.word_in_category("pizza", "quantity_container")
+
+
+@pytest.mark.parametrize("embedded, actor, content", [
+    ("how much pie she can eat", "woman", "pie"),
+    ("how much bread she can eat", "woman", "bread"),
+    ("how many rolls she can collect", "woman", "roll"),
+    ("how many panels Mira can collect", "mira", "panel"),
+    ("how much pizza Mira can eat", "mira", "pizza"),
+])
+def test_inquiry_identifies_possible_actor_without_asserting_event(reg, embedded, actor, content):
+    result = solve(f"The woman is wondering {embedded} in 2 days.", reg)
+    inquiry, = result.store.by_kind(BoundedActivityInquiry)
+    assert (inquiry.seeker, inquiry.actor, inquiry.content) == ("woman", actor, content)
+    assert inquiry.actor_ref.head == actor and inquiry.actor_ref.resolved
+    assert (inquiry.elapsed, inquiry.unit) == (2, "day")
+    assert not result.store.by_kind(Quantity)
+    assert not result.deficiencies()
+    if actor == "woman":
+        pronoun, = (u for u in result.premises[0].units if u.sense() == "pronoun")
+        target, = (o.target for o in pronoun.obligations() if o.need == "refers")
+        assert target.surface == "woman"
+
+
+@pytest.mark.parametrize("embedded", [
+    "how much roll she can collect", "how much panel she can assemble",
+    "how many roll she can collect", "how much pizza he can eat",
+    "how many panels she can eat", "how much pizza she can eat in 2 days and",
+])
+def test_inquiry_requires_grammatical_measure_and_actor(reg, embedded):
+    result = solve(f"The woman is wondering {embedded} in one day.", reg)
+    assert not result.store.by_kind(BoundedActivityInquiry)
+    assert not result.store.by_kind(Quantity)
+
+
+@pytest.mark.parametrize("changed", ["he", "Mira"])
+def test_inquiry_does_not_assign_someone_elses_interval(reg, changed):
+    text = _story().replace("she can", f"{changed} can")
+    assert not solve(text, reg).answer.committed
+    assert not solve(text.replace("Bira", "The woman"), reg).answer.committed
+
+
+def test_multiple_days_do_not_establish_a_single_day(reg):
+    assert not solve(_story().replace("one day", "two days"), reg).answer.committed
+
+
+def test_earlier_participant_competes_with_local_actor(reg):
+    text = "Nora has 6 books. Bira is wondering how much pizza she can eat in one day."
+    assert not solve(text, reg).store.by_kind(BoundedActivityInquiry)

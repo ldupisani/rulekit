@@ -30,6 +30,7 @@ from rulekit.server.help import (
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE = ROOT / "docs/yaml-reference.md"
 GETTING_STARTED = ROOT / "docs/getting-started.md"
+SELECTIONAL_FRAMES = ROOT / "docs/selectional-frames.md"
 
 
 def guide_documents(path: Path = GUIDE):
@@ -105,6 +106,68 @@ def test_getting_started_walkthrough_validates_and_round_trips(tmp_path):
     ]:
         result = solve(declined, registry)
         assert result.answer.kind == "decline", (declined, result.answer)
+
+
+def test_selectional_frames_guide_validates_and_round_trips(tmp_path):
+    raw_blocks = []
+    for token in MarkdownIt().parse(SELECTIONAL_FRAMES.read_text()):
+        if token.type == "fence" and token.info == "yaml":
+            data = YAML(typ="safe").load(token.content)
+            if isinstance(data, dict) and "format" in data:
+                KIND_MODELS[data["format"]].model_validate(data)
+                raw_blocks.append((data["format"], token.content))
+    formats = [fmt for fmt, _ in raw_blocks]
+    assert formats == [
+        "rulekit/lexicon@1",
+        "rulekit/categories@1",
+        "rulekit/rules@1",
+    ]
+    pack_dir = tmp_path / "workshop"
+    pack_dir.mkdir()
+    (pack_dir / "pack.yaml").write_text(
+        "format: rulekit/pack@1\nname: workshop\nversion: 0.1.0\nrequires: [core-english]\n"
+    )
+    for index, (_, content) in enumerate(raw_blocks):
+        (pack_dir / f"doc_{index}.yaml").write_text(content)
+    registry = compile_registry([
+        *load_packs([ROOT / "packs/core-english"]),
+        load_pack(pack_dir),
+    ])
+    for passage, expected_rule, expected_value in [
+        # Part 3: normal frame + inheritance + proper names
+        ("The artisan engraved 3 lanterns. How many lanterns did the artisan engrave?", "workshop/general-record", 3),
+        ("The artisan engraved 3 opals. How many opals did the artisan engrave?", "workshop/general-record", 3),
+        ("Sienna engraved 3 lanterns. How many lanterns did Sienna engrave?", "workshop/general-record", 3),
+        ("The artisan faceted 3 opals. How many opals did the artisan facet?", "workshop/general-record", 3),
+        # Part 4: dual-sense verb 'allot' — normal time frame vs opt-in budget frame
+        ("The artisan allotted 3 stints. How many stints did the artisan allot?", "workshop/general-record", 3),
+        ("Budget: The artisan allotted 3 stipends. How many stipends did the artisan allot?", "workshop/budget-allotment", 3),
+        # Part 5: unframed verb 'catalog' passes when require_declared_frame is false
+        ("The artisan cataloged 3 lanterns. How many lanterns did the artisan catalog?", "workshop/general-record", 3),
+        ("The workbench cataloged 3 stints. How many stints did the workbench catalog?", "workshop/general-record", 3),
+        # Part 5: framed verb 'engrave' still passes under require_declared_frame: true
+        ("Verified: The artisan engraved 3 lanterns. How many lanterns did the artisan engrave?", "workshop/strict-record", 3),
+    ]:
+        result = solve(passage, registry)
+        matched_rules = [m.match.rule.id for m in result.document.rule_results.get(0, ())]
+        assert matched_rules == [expected_rule], (passage, matched_rules)
+        assert result.answer.kind == "number", (passage, result.answer)
+        assert result.answer.value == expected_value, (passage, result.answer)
+    for rejected in [
+        # Part 3: rejected by actor/theme frame or most-specific child frame
+        "The workbench engraved 3 lanterns.",
+        "The artisan engraved 3 stints.",
+        "The artisan faceted 3 lanterns.",
+        # Part 4: explicit_frame_only frame asleep in general rule; budget rule filters out time frame
+        "The artisan allotted 3 stipends.",
+        "Budget: The artisan allotted 3 stints.",
+        # Part 5: unframed verb 'catalog' blocked by require_declared_frame: true
+        "Verified: The artisan cataloged 3 lanterns.",
+        "Verified: The workbench cataloged 3 stints.",
+    ]:
+        result = solve(rejected, registry)
+        matched_rules = [m.match.rule.id for m in result.document.rule_results.get(0, ())]
+        assert matched_rules == [], (rejected, matched_rules)
 
 
 def test_live_schemas_come_from_runtime_and_use_yaml_aliases():
@@ -224,7 +287,13 @@ def test_designer_help_routes_and_editor_link(monkeypatch):
     assert status == 200
     assert 'href="/help/getting-started" target="_blank" rel="noopener"' in page
     assert 'href="/help/yaml-reference" target="_blank" rel="noopener"' in page
-    for path in ("/help/getting-started", "/help/yaml-reference", "/help/architecture", "/help/schemas"):
+    for path in (
+        "/help/getting-started",
+        "/help/selectional-frames",
+        "/help/yaml-reference",
+        "/help/architecture",
+        "/help/schemas",
+    ):
         status, headers, body = asyncio.run(_get(app, path))
         assert status == 200
         assert b"text/html" in headers[b"content-type"]

@@ -65,3 +65,41 @@ def test_universal_population_reference_is_not_food_specific(reg):
     result=solve(text,reg)
     assert result.answer.value==9,result.answer
     assert not result.deficiencies(),result.deficiencies()
+
+
+@pytest.mark.parametrize("spec, ingredients, yield_, target, answer", [
+    ("recipe", "4 lemons", "1 liter of lemonade", "2 liters of lemonade", 8),
+    ("procedure", "3 bottles", "2 liters of water", "8 liters of water", 12),
+    ("rule", "9 snacks", "40 litres of vinegar", "80 litres of vinegar", 18),
+])
+def test_measured_output_needs_the_same_explicit_specification(reg, spec, ingredients, yield_, target, answer):
+    item = ingredients.split()[-1]
+    question = f"How many {item} does Nora need?"
+    for link in ("for every", "per"):
+        text = f"The {spec} uses {ingredients} {link} {yield_}. "
+        result = solve(text + question, reg)
+        assert not result.answer.committed
+        reference, = result.store.by_kind(SpecificationEvidence)
+        assert reference.kind == "reference" and reference.scope == spec
+        application = f"Nora follows that {spec} to make {target}. "
+        assert solve(text + application + question, reg).value == answer
+        assert not solve(text + application.replace(spec, "plan") + question, reg).answer.committed
+
+
+def test_measured_output_profiles_link_products_and_quantities():
+    from rulekit.generation import generate_candidate
+    project = load_project("projects/curated")
+    for link in ("every", "per"):
+        kinds = set()
+        for seed in (17, 29, 43, 61, 89):
+            candidate = generate_candidate(project, seed=seed, generation_mode="strict",
+                rule_id=f"arithmetic/specification-ratio-counted-{link}-measured-output")
+            assert candidate.clean_reading and candidate.target_status == "matched"
+            fact, = solve(candidate.sentence, project.registry).store.by_kind(SpecificationEvidence)
+            kinds.add(fact.input_item)
+            if fact.input_item == "lemon":
+                assert 3 <= fact.value <= 5 and fact.output_value == 1
+                assert fact.output_item == "lemonade"
+            else:
+                assert (fact.input_item, fact.value, fact.output_item, fact.output_value) == ("bottle", 4, "water", 2)
+        assert kinds == {"lemon", "bottle"}

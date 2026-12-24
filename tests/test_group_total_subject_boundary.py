@@ -81,15 +81,15 @@ def test_review_evidence_is_preserved_and_now_retests_absent() -> None:
     ("text", "rule_id", "scope", "verb"),
     [
         (
-            "In total they sold 12 coins.",
+            "In total Mira sold 12 coins.",
             "arithmetic/group-total-leading",
-            "they",
+            "mira",
             "sell",
         ),
         (
-            "Together they sold 12 coins.",
+            "Together Mira sold 12 coins.",
             "arithmetic/group-total-leading-marker",
-            "they",
+            "mira",
             "sell",
         ),
         (
@@ -210,23 +210,66 @@ def test_scoped_generator_cannot_bind_existential_there(
             locked_bindings={"who": "there"},
         )
 
-    candidate = generate_candidate(
-        project,
-        rule_id=rule_id,
-        seed=91,
-        max_attempts=1,
-        locked_bindings={
-            "who": "they",
-            "verb": "sold",
-            "item": "2 coins",
-        },
-    )
-    exclusion = next(
-        premise
-        for premise in candidate.premises
-        if "slot_not_category" in premise.expression
-    )
-    assert exclusion.status == "passed"
-    assert exclusion.reason == (
-        "who='they' was not in category 'existential'"
-    )
+    with pytest.raises(GenerationError):
+        generate_candidate(
+            project, rule_id=rule_id, seed=91, max_attempts=1,
+            locked_bindings={"who": "they", "verb": "sold", "item": "2 coins"},
+        )
+
+
+@pytest.mark.parametrize("prefix", ["In total", "Together"])
+def test_pending_total_cannot_supply_members(prefix, full_registry):
+    text = f"{prefix} they sold 12 coins."
+    assert not _totals(text, full_registry)
+    result = solve(f"Mira sold 4 more coins than Leo. {text} How many coins did Mira sell?", full_registry)
+    total, = result.store.by_kind(GroupTotal)
+    assert total.identifies_pair("mira", "leo")
+    assert result.value == 8
+
+
+@pytest.mark.parametrize("clause", [
+    "appreciative repaid 16 texts", "academic booked 12 sciences", "appreciative keeps 90 footballs",
+    "appreciative saves 4 bears", "academic purchases 30 snacks", "student bought 12 books",
+    "Mira repaid 16 texts", "Mira booked 12 sciences", "Mira purchases 30 sciences",
+    "she has 12 books", "Mira keeps 3 sciences", "Mira saves 3 sciences",
+])
+def test_scoped_total_requires_referent_and_matching_action(clause, full_registry):
+    for prefix in ("In total", "Altogether", "Combined"):
+        assert not _totals(f"{prefix} {clause}.", full_registry)
+
+
+@pytest.mark.parametrize("clause", [
+    "Mira booked 12 rooms", "the student repaid 16 dollars", "the crew bought 10 books",
+    "Mira keeps 3 books", "Mira saves 3 dollars", "the student purchases 30 snacks",
+])
+def test_fronted_total_neighbors(clause, full_registry):
+    total, = _totals(f"In total {clause}.", full_registry)
+    assert total.scope and not total.members
+
+
+@pytest.mark.parametrize("tail", ["red books", "books in Paris", "books at the park",
+                                  "books this week", "books on Monday", "books each"])
+def test_restricted_total_cannot_supply_unqualified_pair(tail, full_registry):
+    for clause in (f"In total they have 12 {tail}", f"Altogether they have 12 {tail}",
+                   f"In total there are 12 {tail}"):
+        result = solve(f"Dena has 4 more books than Fia. {clause}. How many books does Dena have?", full_registry)
+        assert not result.answer.committed
+        assert all(t.restricted for t in result.store.by_kind(GroupTotal))
+
+
+@pytest.mark.parametrize("suffix", ["in Paris", "in London", "this week", "this month",
+                                    "at the park", "on Monday", "that are red", "about birds", "for Leo"])
+def test_ask_cannot_ignore_a_restriction(suffix, full_registry):
+    for premise, ask in [
+        ("Dena has 8 books.", "does Dena have"),
+        ("Dena bought 8 books.", "did Dena buy"),
+        ("Dena has 4 more books than Fia. In total they have 12 books.", "does Dena have"),
+        ("Dena has 4 more books than Fia. They have 12 books in total.", "does Dena have"),
+    ]:
+        assert not solve(f"{premise} How many books {ask} {suffix}?", full_registry).answer.committed
+
+
+def test_existential_perspective_must_agree_with_comparison(full_registry):
+    for marker in ("Altogether", "In total"):
+        text = f"Dena has 4 more books than Fia. {marker} there were 12 books."
+        assert not solve(f"{text} How many books does Dena have?", full_registry).answer.committed

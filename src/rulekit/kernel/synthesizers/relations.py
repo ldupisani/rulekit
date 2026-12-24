@@ -1211,10 +1211,8 @@ def _compatible_sum(total: GroupTotal, rel: Relation, store: FactStore, reg: Reg
     if total.members is not None:
         return (total.identifies_pair(rel.subject, rel.standard)
                 and not rel.subject_ref.described and not rel.standard_ref.described)
-    if total.scope is not None:
-        return (reg.word_in_category(total.scope, "discourse_referential_group_pronoun")
-                and right.sentence < left.sentence)
-    return True
+    # An unresolved reference or individual label cannot stand for a pair.
+    return total.scope is None
 
 
 def _sum_constraint_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> list[Fact]:

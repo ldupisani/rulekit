@@ -5,7 +5,11 @@ categories:
   liability_grant_verb: {parent: verb}
   liability_state: {parent: verb}
   liability_use_verb: {parent: verb}
-  repayment_verb: {parent: quantity_comparison_verb}
+  repayment_verb:
+    parent: quantity_comparison_verb
+    explicit_frame_only: true
+    selectional_roles: {actor: trading_party, theme: repayment_object}
+  repayment_object: {parent: noun, includes: [monetary_amount_measure, liability_account]}
   complete_account_attribute: {parent: adjective}
   settlement_event: {parent: noun}
   settlement_modal: {parent: modal}
@@ -16,6 +20,7 @@ members:
   complete_account_attribute: [entire, full]
   infinitive_complement_predicate: [need]
   liability_account: [credit, debt]
+  repayment_object: [loan, coin]
   liability_grant_verb: [allow, allowed, allows]
   liability_limit: [credit, credit limit]
   liability_state: [owe, owed, owes, owing]

@@ -40,6 +40,20 @@ def test_weight_remains_a_second_base_physics_formula(curated):
     assert result.answer.value == pytest.approx(29.4)
 
 
+@pytest.mark.parametrize("place", ["Mars", "the Moon", "Earth and Mars", "Mars on Earth"])
+def test_gravity_rejects_unlicensed_and_competing_surfaces(curated, place):
+    for quantity in ("weight of a 4 kg object",
+                     "gravitational potential energy of a 4 kg object at a height of 2 meters"):
+        result = solve(f"What is the {quantity} on {place}?", curated.registry)
+        assert not result.answer.committed
+
+
+def test_reference_surface_belongs_to_the_formula(curated):
+    question = "What is the gravitational potential energy of a 4 kg object at a height of 2 meters"
+    assert solve(question + " on Earth?", curated.registry).value == pytest.approx(78.4)
+    assert not solve(question + " in Paris?", curated.registry).answer.committed
+
+
 def test_momentum_and_compound_velocity_are_reusable_in_curated(curated):
     result = solve(
         "What is the momentum of a 6 kg object moving at 7 m/s?",

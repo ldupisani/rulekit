@@ -618,6 +618,9 @@ GOLDEN += [
         "curated", _OFFER_BASE + _OFFER_ASK,
         "packaged-unit-price", "decline", None, "two comparable offers need explicit counts in the re",
     ),
+    ("curated", "Bira is wondering how much pizza he can eat in one day. "
+     "She ate it all. How many slices did Bira eat?",
+     "single-entity", "decline", None, "the activity references do not identify one particip"),
 ]
 
 
@@ -679,7 +682,7 @@ def test_the_guards_are_the_bulk_of_the_coverage():
 
 # --- the coverage of this file, measured and enforced ----------------------
 
-_GUARD_FLOOR = 163  # guards WITH a probe: raise as probes are added, never lower
+_GUARD_FLOOR = 164  # guards WITH a probe: raise as probes are added, never lower
 _GAP_CEILING = 0    # guards WITHOUT one: lower as probes are added, never raise
 
 # The denominator is 91, and it was 92 until the boundary bug above was fixed:

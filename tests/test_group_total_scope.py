@@ -164,6 +164,6 @@ def test_plural_pronoun_scoped_total_still_solves_its_relation(registry) -> None
 
     totals = result.store.by_kind(GroupTotal)
     assert len(totals) == 1
-    assert totals[0].scope == "they"
+    assert totals[0].identifies_pair("eron", "aven")
     assert result.answer.kind == "number"
     assert result.answer.value == 45

@@ -510,6 +510,10 @@ def temporal_phrase(units, reg):
     if n == 2 and has(0, "definite_article") and len(units[1].words) == 2:
         modifier = units[1].features.get("qualifier", "")
         delta = reg.attribute_value(modifier, "relative_period_offset")
+        # A definite final boundary is ordinal. It does not express a
+        # backwards shift from the preceding event.
+        if reg.word_in_category(modifier, "past_deictic_period_attribute"):
+            return None
         if delta in (-1, 1) and (has(1, "part_of_day") or has(1, "calendar_day_unit")):
             if units[1].features.get("number") == "singular" and "value" not in units[1].features:
                 return TemporalScope(label, part=key(1) if has(1, "part_of_day") else "",

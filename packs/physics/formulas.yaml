@@ -11,10 +11,10 @@ dimensions:
 formulas:
   - {quantity: speed, expr: "distance / time"}
   # Near-Earth gravitational acceleration remains declarative formula data.
-  - {quantity: weight, expr: "mass * 9.8"}
+  - {quantity: weight, expr: "mass * 9.8", reference_surface: earth}
   # Linear momentum binds mass and velocity from their units, not word order.
   - {quantity: momentum, expr: "mass * velocity"}
   # The qualified key prevents bare or kinetic energy asks from borrowing it.
-  - {quantity: gravitational potential energy, expr: "mass * 9.8 * distance"}
+  - {quantity: gravitational potential energy, expr: "mass * 9.8 * distance", reference_surface: earth}
   # Document scope permits the conditional premise before the final ask.
   - {quantity: power, expr: "energy / time", scope: document}

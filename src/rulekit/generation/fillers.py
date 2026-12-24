@@ -1565,11 +1565,13 @@ def _qualify_domain(
             or _filler_in_category(filler, token.common_noun_cat, reg)
         ]
     if token.qualifier_cat is not None:
+        from ..kernel.reporting_periods import compatible_period_modifier
         fillers = [
             filler
             for filler in fillers
             if filler.qualifier is not None
             and reg.word_in_category(filler.qualifier, token.qualifier_cat)
+            and (token.counted or compatible_period_modifier(filler.qualifier, filler.identity, reg))
         ]
     if token.single_word:
         fillers = [

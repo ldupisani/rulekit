@@ -39,7 +39,10 @@ The canonical project instructions and constitution live in
 
 New to authoring packs in YAML? Start with
 [Getting started with YAML in the Designer](getting-started.md) for a
-plain-English walkthrough using ordinary grammar concepts.
+plain-English walkthrough using ordinary grammar concepts, and read
+[Selectional frames guide](selectional-frames.md) for a step-by-step walkthrough
+of `selectional_roles`, inheritance, `explicit_frame_only`, and the Selectional
+Roles matrix.
 [Designer and review workbench](authoring-workbench.md) describes traces, safe
 YAML editing, generation, human reviews, coverage, and revision-pinned evidence.
 Executable worked examples and decline boundaries live in the test modules

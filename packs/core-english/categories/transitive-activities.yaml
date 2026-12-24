@@ -9,9 +9,12 @@ categories:
     notes: >
       Actions with a direct object naming the thing acted on. Constructions
       with a price, extent, recipient or destination can license other roles.
+  trading_party:
+    parent: noun
+    includes: [intentional_agent, plan_group]
   goods_transaction:
     parent: bare_object_action
-    selectional_roles: {actor: intentional_agent, theme: purchase_item}
+    selectional_roles: {actor: trading_party, theme: purchase_item}
     notes: Covers purchases, orders and exchanges of goods including animals and vehicles.
   collection_object:
     parent: noun

@@ -34,6 +34,7 @@ packages = ["src/rulekit"]
 # The Markdown files are the single authored copy, including in installed wheels.
 [tool.hatch.build.targets.wheel.force-include]
 "docs/getting-started.md" = "rulekit/server/docs/getting-started.md"
+"docs/selectional-frames.md" = "rulekit/server/docs/selectional-frames.md"
 "docs/yaml-reference.md" = "rulekit/server/docs/yaml-reference.md"
 "docs/architecture.md" = "rulekit/server/docs/architecture.md"
 

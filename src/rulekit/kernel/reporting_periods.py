@@ -56,6 +56,14 @@ def duration_fits(value, unit, period, reg):
     return budget is None or value <= budget + 1e-9
 
 
+def compatible_period_modifier(modifier, head, reg):
+    """Only pack-licensed bare modifiers can locate a unit at the speech origin."""
+    route = "deictic_relative_period_attribute"
+    return (not reg.word_in_category(modifier, route)
+            or not reg.word_in_category(head, "reporting_period_unit")
+            or reg.attribute_applies_to(modifier, head, routes=(route,)))
+
+
 def reporting_period(reference, reg):
     """Normalize a declared deictic marker or a qualified singular period.
 
@@ -83,7 +91,8 @@ def reporting_period(reference, reg):
     offset = 0
     if reference.qualifiers:
         (qualifier,) = reference.qualifiers
-        if not reg.word_in_category(qualifier, "relative_period_attribute"):
+        if (not reg.word_in_category(qualifier, "relative_period_attribute")
+                or not compatible_period_modifier(qualifier, head, reg)):
             return None
         offset = reg.attribute_value(qualifier, "relative_period_offset")
     if offset is None or not isfinite(offset) or not float(offset).is_integer():

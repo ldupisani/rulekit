@@ -1,5 +1,7 @@
 format: rulekit/categories@1
 categories:
+  packaging_specification: {parent: specification_noun}
+  beverage_package: {parent: noun}
   package_mass_unit: {parent: mass_unit}
   dry_staple: {parent: noun}
   dry_goods_package: {parent: noun}
@@ -8,6 +10,8 @@ categories:
   whole_citrus_drink: {parent: prepared_beverage}
   outer_package: {parent: noun}
 members:
+  packaging_specification: [procedure, plan]
+  beverage_package: [bottle]
   package_mass_unit: [pound#mass, kilogram]
   dry_staple: [rice, flour, sugar]
   dry_goods_package: [bag, sack, box]

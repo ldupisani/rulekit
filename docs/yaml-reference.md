@@ -594,6 +594,7 @@ arbitrary definite plural references. Live schemas lists all `SLOT_TYPES`.
 | Token fields | Purpose |
 | --- | --- |
 | `common_noun_cat` | Restrict the common-noun route of an entity slot |
+| `nominal_categories` | License a category as a standalone entity, for example a colour label. A group pronoun still needs a resolved roster for group reasoning. |
 | `counted, uncounted, possessed, qualified, attributive_counted, allow_head_count` | Structural noun requirements |
 | `labeled` | Require a retained index label, such as the letter in *Jar A*, without a descriptive qualifier |
 | `qualifier_cat, number` | Qualifier and grammatical-number requirements |
@@ -972,7 +973,9 @@ ambiguous activity. The `action` slot supplies perspective. The `prep`
 and `place` slots preserve a site. `allocation: equal` describes an explicit
 division of a whole among the stated recipients.
 
-A trailing `group_total` uses `total_item` to identify its counted slot.
+A `group_total` uses `total_item` to identify its counted slot. For a
+fronted marker, bind the subject in `scope` (for example, `"{who}"`) to
+start the clause there. Group pronouns require resolved members.
 This preserves the subject and activity preceding the total. A partial
 description cannot serve as an unrestricted comparison constraint.
 Use `group-verdict` for a matching roster and predicate. An activity query
@@ -1424,7 +1427,10 @@ Affine `scales` use `from, to, offset, factor` and compute
 multiplicative conversions.
 
 - `formulas` declares `dimensions` and entries with `quantity, expr, scope`
-  (`question` or `document`).
+  (`question` or `document`). An optional `reference_surface` names the
+  lexicon entry for the surface where a formula's constant applies.
+  For example, `reference_surface: earth` licenses “on Earth” for a
+  formula using terrestrial gravity. An explicit different body blocks it.
 - Legacy `geometry` entries have `shape, quantity, expr`. Shared shape formulas
   now belong to typed category properties; contradictory legacy declarations
   fail compilation. Legacy entries without a unit contract remain unitless.

@@ -72,10 +72,7 @@ def test_trailing_all_together(full_registry):
 
 
 def test_leading_in_total_pronoun_subject(full_registry):
-    # arithmetic/group-total-leading: "In total, they picked N ITEM" — the
-    # plural pronoun subject is never resolved (deliberately excluded from
-    # document-level pronoun binding); the rule never needs it resolved,
-    # only consumes it to bridge to the verb+item.
+    # The prior comparison supplies both members of the plural subject.
     # standard(Priyanka) = (58 - 12) / (1 + 1) = 23.
     r = solve(
         "Rohan picked 12 more marbles than Priyanka. "

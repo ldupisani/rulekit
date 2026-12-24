@@ -343,6 +343,11 @@ variants:
 - id: arithmetic/specification-ratio-counted-every-measured-output
   template: input-output-ratio
   arguments:
+    extra_generation_profiles: &counted_to_volume
+      - slots: {spec: culinary_specification, input: culinary_citrus, output: liquid_volume_liter, product: whole_citrus_drink}
+        quantities: [{slot: input, min: 3, max: 5}, {slot: output, values: [1]}]
+      - slots: {spec: packaging_specification, input: beverage_package, output: liquid_volume_liter, product: process_water}
+        quantities: [{slot: input, values: [4]}, {slot: output, values: [2]}]
     output: &measured_output
       tokens:
       - slot: output
@@ -362,11 +367,7 @@ variants:
 - id: arithmetic/specification-ratio-counted-per-measured-output
   template: input-output-ratio
   arguments:
-    extra_generation_profiles:
-      - {slots: {spec: culinary_specification, input: culinary_citrus, output: liquid_volume_liter, product: whole_citrus_drink}}
-    extra_generation_quantities:
-      - {slot: input, min: 3, max: 5}
-      - {slot: output, values: [1]}
+    extra_generation_profiles: *counted_to_volume
     basis:
     - lit: per
     output: *measured_output

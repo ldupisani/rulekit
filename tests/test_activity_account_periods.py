@@ -25,7 +25,7 @@ def progress(
     subject="she",
     prior=None,
 ):
-    prior = prior or f"last {period}"
+    prior = prior or ("the previous day" if period == "day" else f"last {period}")
     return (
         f"{actor} can {activity} 4 {item} per minute. "
         f"This {period}, {actor} continued working on a batch {subject} started {prior}. "
@@ -61,7 +61,7 @@ def test_report_grain_does_not_supply_elapsed_work(reg, period):
         if r.kind == "activity-account-context"
     )
     assert context.reporting_period_ref.head == period
-    assert context.prior_period_ref.qualifiers == ("last",)
+    assert context.prior_period_ref.qualifiers == (("previous",) if period == "day" else ("last",))
     assert isinstance(context.position, int)
 
 
@@ -109,7 +109,7 @@ def test_explicit_scoped_interval_and_current_period_alias(reg):
         reg,
         progress("day")
         .replace("This day", "Today")
-        .replace("last day", "yesterday")
+        .replace("the previous day", "yesterday")
         .replace("this day", "today"),
         30,
     )
@@ -211,3 +211,67 @@ def test_period_normalization_retains_scope_and_declines_compound_restrictions(r
     log = ArithmeticLog()
     assert convert_exact_duration(2, "hour", "second", reg, log, source="test") == 7200
     assert convert_exact_duration(1, "month", "day", reg, log, source="test") is None
+
+
+@pytest.mark.parametrize("period", ["last day", "next day", "the last day", "the next day",
+                                    "last day of the contest", "the last day of the contest"])
+def test_unanchored_day_boundary_is_not_a_reporting_offset(reg, period):
+    for statement in ("Mira sorted 4 cards", "the store had 4 books"):
+        result = solve(f"In all, {statement} by the end of {period}.", reg)
+        assert not result.store.by_kind(ActivityAccountEvidence)
+    assert not solve(progress("day", prior=period), reg).answer.committed
+
+
+@pytest.mark.parametrize("label, unit, offset", [
+    ("yesterday", "day", -1), ("the previous day", "day", -1), ("the current day", "day", 0),
+    ("last month", "month", -1), ("last year", "year", -1), ("last week", "week", -1),
+    ("next week", "week", 1),
+])
+def test_relative_closing_preserves_reporting_coordinate(reg, label, unit, offset):
+    verb = "sorts" if offset > 0 else "sorted"
+    result = solve(f"In all, Mira {verb} 4 cards by the end of {label}.", reg)
+    closing, = result.store.by_kind(ActivityAccountEvidence)
+    period = reporting_period(closing.reporting_period_ref, reg)
+    assert (period.unit, period.offset) == (unit, offset)
+
+
+@pytest.mark.parametrize("holder, item", [
+    ("mug", "cats"), ("folder", "gumballs"), ("basket", "sofas"), ("flask", "carrots"),
+])
+def test_unsupported_stock_cannot_fall_back_to_a_bare_count(reg, holder, item):
+    from rulekit.kernel.model import Quantity
+
+    for label in ("last week", "this week", "the current year", "yesterday"):
+        text = f"In all, the {holder} had 3 {item} by the end of {label}."
+        result = solve(f"{text} How many {item} did the {holder} have?", reg)
+        assert not result.store.by_kind(ActivityAccountEvidence)
+        assert not result.store.by_kind(Quantity)
+        assert not result.answer.committed
+
+
+@pytest.mark.parametrize("holder, item", [
+    ("mug", "pencils"), ("folder", "pages"), ("basket", "apples"),
+    ("flask", "beads"), ("farm", "cats"), ("store", "books"),
+])
+def test_explicit_stock_is_local_to_the_account(reg, holder, item):
+    result = solve(f"In all, the {holder} had 3 {item} by the end of last week.", reg)
+    closing, = result.store.by_kind(ActivityAccountEvidence)
+    assert closing.entity == holder and closing.value == 3
+    assert closing.measure == reg.plural_to_singular[item]
+    assert closing.provenance.temporal_perspective == "past"
+
+
+@pytest.mark.parametrize("clause", [
+    "Mira sorts 4 cards by the end of yesterday",
+    "Mira sorted 4 cards by the end of next week",
+    "the store had 4 apples by the end of next month",
+    "the store has 4 apples by the end of last week",
+])
+def test_report_must_agree_with_tense(reg, clause):
+    assert not solve(f"In all, {clause}.", reg).store.by_kind(ActivityAccountEvidence)
+
+
+def test_unlicensed_reporting_period_cannot_be_removed_for_recall(reg):
+    text = "In all, the cowgirl sorted 4 nuts by the end of last day."
+    for when in ("", " yesterday"):
+        assert not solve(f"{text} How many nuts did the cowgirl sort{when}?", reg).answer.committed

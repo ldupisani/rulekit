@@ -1,0 +1,84 @@
+format: rulekit/rules@1
+templates:
+  bounded-inquiry:
+    parameters:
+      content:
+        tokens:
+          - {lit: much}
+          - {slot: item, cat: portionable_mass, number: singular, bare: true, uncounted: true}
+        profiles:
+          - slots: {seeker: person, item: divisible_food_whole, activity: eating_quantity_verb, span: calendar_day_unit}
+      participant:
+        tokens:
+          - {slot: who, cat: animate_pronoun}
+        references: {who: seeker}
+        constraints: []
+        actor: seeker
+    rule:
+      description: >
+        An embedded capacity question names a possible actor and interval.
+        A local pronoun needs an agreeing antecedent. An overt name can
+        identify a different actor. No rate or completed action follows.
+      generation_profiles: {parameter: content.profiles}
+      generation_quantities: [{slot: span, min: 1, max: 3}]
+      match:
+        sentence:
+          - {slot: seeker, type: entity, common_noun_cat: quantity_event_participant, referential: true, at_start: true}
+          - {slot: aux, cat: singular_copula, generation_forms: [is]}
+          - {slot: cognition, cat: progressive_inquiry_cognition_verb, present_participle: true}
+          - {lit: how}
+          - parameter: content.tokens
+          - parameter: participant.tokens
+          - {slot: modal, cat: capacity_modal, generation_forms: [can]}
+          - {slot: activity, cat: quantity_event_verb, bare_form: true}
+          - {slot: prep, cat: span_preposition}
+          - {slot: span, cat: duration_measure, counted: true, value_positive: true}
+          - {lit: ".", consume_skipped: true}
+      references: {parameter: participant.references}
+      where:
+        - number_compatible: [seeker, aux]
+        - parameter: participant.constraints
+        - verb_roles_compatible:
+            verb: cognition
+            roles: {actor: [seeker]}
+            allow_proper_name: [seeker]
+        - verb_roles_compatible:
+            verb: activity
+            roles: {actor: [{parameter: participant.actor}], theme: [item]}
+            allow_proper_name: [{parameter: participant.actor}]
+            require_declared_frame: true
+      consumes: [span]
+      emits:
+        - fact: bounded_activity_inquiry
+          seeker: "{seeker}"
+          actor: "{who}"
+          activity: "{activity}"
+          content: "{item}"
+          elapsed: span
+          unit: "{span}"
+
+variants:
+  - id: arithmetic/bounded-activity-inquiry-frame
+    template: bounded-inquiry
+    arguments: {}
+  - id: arithmetic/bounded-activity-inquiry-count
+    template: bounded-inquiry
+    arguments:
+      content: &counts
+        tokens:
+          - {lit: many}
+          - {slot: item, cat: decomposable_quantity_whole, number: plural, bare: true, uncounted: true}
+        profiles:
+          - slots: {seeker: person, item: divisible_material_whole, activity: physical_collection_verb, span: calendar_day_unit}
+  - id: arithmetic/bounded-activity-inquiry-named-amount
+    template: bounded-inquiry
+    arguments:
+      participant: &named
+        tokens:
+          - {slot: who, type: proper_name}
+        references: {}
+        constraints: [{distinct: [seeker, who]}]
+        actor: who
+  - id: arithmetic/bounded-activity-inquiry-named-count
+    template: bounded-inquiry
+    arguments: {participant: *named, content: *counts}

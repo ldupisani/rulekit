@@ -2110,6 +2110,15 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
         # A declined construction must not reappear as an unscoped quantity.
         # Keep distributed sites, labelled sites and explicitly located actions.
         if dobj_is_counted_noun:
+            # A reporting boundary governs the count. If its specialised
+            # reading failed, a bare fold cannot drop that boundary.
+            boundary = [u for u in tail if u.sense() != "article"]
+            if any(reg.unit_in_category(head, "period_end_boundary_noun")
+                   and reg.unit_in_category(link, "partitive")
+                   and (reg.unit_in_category(period, "reporting_period_unit")
+                        or reg.unit_in_category(period, "reporting_time_marker"))
+                   for head, link, period in zip(boundary, boundary[1:], boundary[2:])):
+                continue
             if (reg.word_in_category(verb_lemma, "locative_complement_verb")
                     and not _has_placement_complement(reading, verb, dobj, reg)):
                 continue

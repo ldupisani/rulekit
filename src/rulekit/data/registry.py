@@ -189,6 +189,7 @@ class Registry:
     substance_conversions: Mapping[tuple[str, str, str], float]
     cadence_conversions: Mapping[tuple[str, str], float]
     geometry_formulas: Mapping[tuple[str, str], str]  # (shape, quantity) -> expr
+    quantity_reference_surfaces: Mapping[str, str]
     quantity_formulas: Mapping[str, str]  # quantity -> expr over dimension names
     quantity_formula_scopes: Mapping[str, str]  # quantity -> question|document
     unit_dimension: Mapping[str, str]  # unit lemma -> dimension name
@@ -2147,6 +2148,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
     # unit -> dimension map that binds them. Same conflict discipline as the
     # geometry table above: a redeclaration with a different expression ERRORS
     # rather than letting one silently win.
+    quantity_reference_surfaces: dict[str, str] = {}
     quantity_formulas: dict[str, str] = {}
     quantity_formula_scopes: dict[str, str] = {}
     unit_dimension: dict[str, str] = {}
@@ -2156,12 +2158,17 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                 if f.quantity in quantity_formulas and (
                     quantity_formulas[f.quantity] != f.expr
                     or quantity_formula_scopes[f.quantity] != f.scope
+                    or quantity_reference_surfaces.get(f.quantity) != f.reference_surface
                 ):
                     raise CompileError(
                         f"quantity formula {f.quantity!r} declared twice with different definitions"
                     )
                 quantity_formulas[f.quantity] = f.expr
                 quantity_formula_scopes[f.quantity] = f.scope
+                if f.reference_surface:
+                    if f.reference_surface not in lexicon:
+                        raise CompileError(f"unknown formula reference surface {f.reference_surface!r}")
+                    quantity_reference_surfaces[f.quantity] = f.reference_surface
             for dim, units in doc.dimensions.items():
                 for unit in units:
                     if unit in unit_dimension and unit_dimension[unit] != dim:
@@ -2352,6 +2359,9 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                         raise CompileError(
                             f"rule {rule.id!r} enumeration gates on unknown category {tok.enumeration_cat!r}"
                         )
+                    for category in tok.nominal_categories:
+                        if category not in valid_gates:
+                            raise CompileError(f"rule {rule.id!r}: unknown nominal category {category!r}")
                     common_noun_cat = getattr(tok, "common_noun_cat", None)
                     if common_noun_cat:
                         if common_noun_cat not in valid_gates:
@@ -3539,6 +3549,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
         reference=_freeze(reference),
         reference_groups=_freeze(reference_groups),
         geometry_formulas=_freeze(geometry_formulas),
+        quantity_reference_surfaces=_freeze(quantity_reference_surfaces),
         quantity_formulas=_freeze(quantity_formulas),
         quantity_formula_scopes=_freeze(quantity_formula_scopes),
         unit_dimension=_freeze(unit_dimension),

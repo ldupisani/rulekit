@@ -391,5 +391,9 @@ members:
   - wrote
 attribute_compatibility:
   daily_frequency_attribute: [cash_proceeds_noun]
+  # The unarticled speech-relative reading is narrower than ordinary
+  # modification. An ordinal boundary or a shift from an earlier event
+  # needs an anchor of its own.
+  deictic_relative_period_attribute: [calendar_week_unit, calendar_month_unit, calendar_year_unit, clock_hour_unit, clock_minute_unit]
   relative_period_attribute:
   - duration_measure

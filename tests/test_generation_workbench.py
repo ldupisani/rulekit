@@ -1482,13 +1482,18 @@ def test_aggregate_generation_respects_marker_constraints() -> None:
         seed=517,
         locked_bindings={
             "agg": "together",
-            "who": "they",
-            "verb": "have",
-            "item": "2 apples",
+            "who": "the team",
+            "verb": "bought",
+            "item": "5 pens",
         },
     )
-    assert meaningful.sentence == "Together they have 2 apples."
-    assert meaningful.target_status in {"matched", "shadowed"}
+    assert meaningful.sentence == "Together the team bought 5 pens."
+    assert meaningful.target_status == "matched"
+    with pytest.raises(GenerationError):
+        generate_candidate(
+            project, rule_id="arithmetic/group-total-leading-marker", seed=517,
+            locked_bindings={"agg": "together", "who": "they", "verb": "have", "item": "2 apples"},
+        )
 
 
 def test_reviewed_bare_fraction_plural_is_absent_but_counted_form_matches() -> None:

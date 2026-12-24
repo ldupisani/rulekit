@@ -366,8 +366,11 @@ def test_non_distributive_quantifiers_cannot_fill_the_container_slot(
 
 
 def test_exploration_exposes_quantifiers_only_on_compatible_rules(curated_fillers) -> None:
-    assert set(curated_fillers) >= EXPECTED_FILLERS
-    for quantifier in EXPECTED_FILLERS:
+    # These quantifiers previously appeared only as subjects of leading
+    # totals. A lexical entry alone does not license a generator placement.
+    unplaced = {"no", "several"}
+    assert EXPECTED_FILLERS - set(curated_fillers) == unplaced
+    for quantifier in EXPECTED_FILLERS - unplaced:
         placements = {
             (placement["rule_id"], placement["slot"])
             for placement in curated_fillers[quantifier]["placements"]

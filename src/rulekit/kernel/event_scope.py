@@ -229,10 +229,29 @@ def unsupported_adjunct(query, question, match, premises, store, reg, log):
     comparison = requested_scope(query, question, store, reg)
     if comparison is False:
         return True
-    if _event_query(query, reg):
-        return False
     taken = _operands(match)
     units = question.units
+    if query.get("consumer") in {"single-entity", "single-entity-elided-measure"}:
+        # An unclaimed relative clause, topic or beneficiary can select a
+        # subset even when the named actor and the head noun agree.
+        for i, u in enumerate(units[:-1]):
+            if u.uid in taken:
+                continue
+            if u.sense() == "complementizer" and any(
+                v.sense() == "verb" and v.uid not in taken for v in units[i+1:]
+            ):
+                return True
+            if u.sense() == "preposition":
+                obj = units[_object_index(units, i)]
+                if obj.uid not in taken and (
+                    reg.unit_in_category(u, "quantity_topic_preposition")
+                    or reg.unit_in_category(u, "purpose_preposition") and obj.sense() == "name"
+                ):
+                    return True
+    if _event_query(query, reg):
+        return False
+    reference_surface = (reg.quantity_reference_surfaces.get(query.get("quantity", "").strip())
+                         if query.get("consumer") == "physics" else None)
     if unbound_calendar(units, taken, reg, modified_only=True):
         return True
     for i, u in enumerate(units):
@@ -246,8 +265,19 @@ def unsupported_adjunct(query, question, match, premises, store, reg, log):
         if j >= len(units) or units[j].uid in taken:
             continue
         obj = units[j]
-        if obj.sense() in {"noun", "name"} and "value" not in obj.features and any(
-            reg.word_in_category(_lemma(obj), cat) for cat in ("quantity_location", "spatial_reference_noun")
+        if reference_surface and reg.unit_in_category(u, "quantity_surface_preposition"):
+            # A physical constant may license a single explicit surface.
+            # A different body, qualifier or continuation needs its own evidence.
+            from .patterns import is_bare_referent
+            if (_lemma(obj) != reference_surface or not is_bare_referent(obj)
+                    or any(t.sense() != "punct" for t in units[j + 1:])):
+                return True
+            continue
+        if "value" not in obj.features and (
+            obj.sense() == "name" and reg.unit_in_category(u, "spatial_location_preposition")
+            or obj.sense() in {"noun", "name"} and any(
+                reg.word_in_category(_lemma(obj), cat) for cat in ("quantity_location", "spatial_reference_noun")
+            )
         ):
             if not comparison and not shared_place(query, question, i, premises, store, reg, log):
                 return True
@@ -263,7 +293,10 @@ def unbound_calendar(units, taken, reg, *, modified_only=False):
             return True
         head = _lemma(unit)
         modifier = unit.features.get("qualifier") or (units[i-1].features.get("fold") if i else None)
-        modified = modifier and reg.word_in_category(modifier, "relative_period_attribute")
+        modified = modifier and (
+            reg.word_in_category(modifier, "relative_period_attribute")
+            or reg.word_in_category(modifier, "current_time_determiner")
+        )
         if modified and reg.word_in_category(head, "reporting_period_unit"):
             return True
         if (modified or not modified_only) and (
@@ -338,7 +371,8 @@ def _restrictions(question, match, reg, verb):
                         return None
                     restrictions.append(Restriction(deixis.TIME, "temporal-point", obj.features["fold"]))
                 elif reg.word_in_category(word, "spatial_preposition") and (
-                    spatial or reg.word_in_category(key, "quantity_location")
+                    spatial or obj.sense() == "name" and reg.unit_in_category(u, "spatial_location_preposition")
+                    or reg.word_in_category(key, "quantity_location")
                     or reg.word_in_category(key, "spatial_reference_noun")
                 ):
                     if len(spatial) != 1:
