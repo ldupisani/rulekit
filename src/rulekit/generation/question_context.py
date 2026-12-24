@@ -1,7 +1,5 @@
 """Generate and certify a premise governed by a single complete ask."""
 
-from dataclasses import replace
-
 from ..data.schemas import declared_match_tokens
 from ..kernel.engine import solve
 from ..kernel.model import Quantity
@@ -74,8 +72,7 @@ def verify_question(project, rule, sentence):
     if any(slot not in slots or slots[slot].surface.casefold() != value.casefold()
            for slot, value in plan.bindings.items()):
         raise GenerationError("question context changed an ask binding")
-    without = replace(reg, rules=tuple(r for r in reg.rules if r.id != rule.id),
-                      fingerprint=f"{reg.fingerprint}-without-{rule.id}")
+    without = reg.without_rule(rule.id)
     if (solve(result.question.text, reg, tracing=False).answer.committed
             or solve(sentence, without, tracing=False).answer.committed):
         raise GenerationError("the ask can be answered independently of the target premise")

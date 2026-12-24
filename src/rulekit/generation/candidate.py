@@ -70,6 +70,7 @@ class AskAvailability:
     blockers: tuple[str, ...] = ()
     supported_modes: tuple[AskScenarioMode, ...] = ()
     interpretations: tuple[dict[str, Any], ...] = ()
+    evidence_strategy: str | None = None
 
     def supports(self, mode: AskScenarioMode) -> bool:
         return mode in self.supported_modes
@@ -82,6 +83,7 @@ class AskAvailability:
             "blockers": list(self.blockers),
             "supported_modes": list(self.supported_modes),
             **({"interpretations": list(self.interpretations)} if self.interpretations else {}),
+            **({"evidence_strategy": self.evidence_strategy} if self.evidence_strategy else {}),
         }
 
 

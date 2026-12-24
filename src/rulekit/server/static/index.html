@@ -453,10 +453,11 @@
             <button type="button" id="generation-ask-next" class="primary" disabled>Generate ask</button>
           </div>
           <div class="generation-mode-note">
-            Answerable search only combines generated, supported premise rules
-            and asks the normal solver whether they suffice. It has no benchmark
-            examples, gold answers, or consumer-specific sentence templates.
+            Smallest answerable tries up to 48 evidence checks across the search.
+            The ordinary solver checks the answer and whether any premise can be removed.
+            Automatic selection can try another ask. A selected rule stays fixed.
           </div>
+          <div id="generation-ask-progress" class="dim" role="status"></div>
           <div id="generation-ask-candidate" class="hidden">
             <div class="generation-heading">
               <div>

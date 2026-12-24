@@ -443,8 +443,10 @@ templates:
       tail: []
       mode: retained
       generation: {}
+      satisfaction: {}
     rule:
       generation: {parameter: generation}
+      satisfies: {parameter: satisfaction}
       match:
         question:
         - lit: how
@@ -482,8 +484,10 @@ templates:
       tail: []
       mode: retained
       generation: {}
+      satisfaction: {}
     rule:
       generation: {parameter: generation}
+      satisfies: {parameter: satisfaction}
       match:
         question:
         - lit: how
@@ -1163,6 +1167,7 @@ ask_variants:
 - id: ask/acquired-batch-qualified-left-with-plain
   template: acquired-batch-ask
   arguments:
+    satisfaction: &fronted_object {with: [object]}
     body: &remaining_with_question_tail
     - slot: copula
       cat: singular_copula
@@ -1173,7 +1178,7 @@ ask_variants:
       bare: true
     - slot: left
       cat: batch_left_verb
-    - lit: with
+    - {lit: with, slot: with, capture_role: preposition}
     tail: []
 - id: ask/acquired-batch-qualified-left-with-after-removal
   template: acquired-batch-ask
@@ -1182,6 +1187,7 @@ ask_variants:
       where:
         - &same_removed_item {same_lemma: [item, removed]}
         - &match_disposal_to_item {verb_roles_compatible: {verb: disposal, roles: {theme: [removed]}}}
+    satisfaction: *fronted_object
     body: *remaining_with_question_tail
     tail: &after_disposal_clause
     - lit: after
@@ -1198,6 +1204,7 @@ ask_variants:
 - id: ask/acquired-batch-qualified-left-with-round-removal
   template: acquired-batch-ask
   arguments:
+    satisfaction: *fronted_object
     body: *remaining_with_question_tail
     tail:
     - {lit: after}
@@ -1315,17 +1322,20 @@ ask_variants:
 - id: ask/acquired-batch-bare-left-with-plain
   template: acquired-batch-bare-ask
   arguments:
+    satisfaction: *fronted_object
     body: *remaining_with_question_tail
     tail: []
 - id: ask/acquired-batch-bare-left-with-after-removal
   template: acquired-batch-bare-ask
   arguments:
     generation: *same_disposal_item
+    satisfaction: *fronted_object
     body: *remaining_with_question_tail
     tail: *after_disposal_clause
 - id: ask/acquired-batch-bare-left-with-round-removal
   template: acquired-batch-bare-ask
   arguments:
+    satisfaction: *fronted_object
     body: *remaining_with_question_tail
     tail:
     - {lit: after}
@@ -1441,150 +1451,31 @@ ask_variants:
       cat: batch_disposal_verb
       bare_form: true
     mode: discarded
-- id: ask/acquired-batch-qualified-have-left-after-removal-compound
-  template: acquired-batch-ask
-  arguments:
-    body:
-    - slot: aux
-      type: auxiliary
-    - slot: who
-      type: entity
-      common_noun_cat: quantity_event_participant
-      referential: true
-      bare: true
-    - slot: left
-      cat: batch_left_verb
-    tail:
-    - lit: after
-    - slot: disposal
-      cat: batch_disposal_verb
-      present_participle: true
-    - slot: removed
-      cat: ownable_quantity_object
-      number: plural
-      uncounted: true
-      qualified: true
-      qualifier_cat: batch_quality
-      class_only: true
-- id: ask/acquired-batch-qualified-have-left-round-removal-compound
-  template: acquired-batch-ask
-  arguments:
-    body:
-    - slot: aux
-      type: auxiliary
-    - slot: who
-      type: entity
-      common_noun_cat: quantity_event_participant
-      referential: true
-      bare: true
-    - slot: left
-      cat: batch_left_verb
-    tail:
-    - lit: after
-    - slot: disposal
-      cat: batch_disposal_verb
-      present_participle: true
-    - slot: removed
-      cat: ownable_quantity_object
-      number: plural
-      uncounted: true
-      qualified: true
-      qualifier_cat: batch_quality
-      class_only: true
-    - slot: again_who
-      type: entity
-      common_noun_cat: quantity_event_participant
-      referential: true
-      bare: true
-    - slot: acquire
-      cat: batch_acquisition_verb
-      finite_form: true
-    - lit: in
-    - slot: round
-      cat: batch_round_noun
-      qualified: true
-      qualifier_cat: batch_round_ordinal
-      uncounted: true
-      class_only: true
-- id: ask/acquired-batch-bare-have-left-after-removal-compound
-  template: acquired-batch-bare-ask
-  arguments:
-    body:
-    - slot: aux
-      type: auxiliary
-    - slot: who
-      type: entity
-      common_noun_cat: quantity_event_participant
-      referential: true
-      bare: true
-    - slot: left
-      cat: batch_left_verb
-    tail:
-    - lit: after
-    - slot: disposal
-      cat: batch_disposal_verb
-      present_participle: true
-    - slot: removed
-      cat: ownable_quantity_object
-      number: plural
-      uncounted: true
-      qualified: true
-      qualifier_cat: batch_quality
-      class_only: true
-- id: ask/acquired-batch-bare-have-left-round-removal-compound
-  template: acquired-batch-bare-ask
-  arguments:
-    body:
-    - slot: aux
-      type: auxiliary
-    - slot: who
-      type: entity
-      common_noun_cat: quantity_event_participant
-      referential: true
-      bare: true
-    - slot: left
-      cat: batch_left_verb
-    tail:
-    - lit: after
-    - slot: disposal
-      cat: batch_disposal_verb
-      present_participle: true
-    - slot: removed
-      cat: ownable_quantity_object
-      number: plural
-      uncounted: true
-      qualified: true
-      qualifier_cat: batch_quality
-      class_only: true
-    - slot: again_who
-      type: entity
-      common_noun_cat: quantity_event_participant
-      referential: true
-      bare: true
-    - slot: acquire
-      cat: batch_acquisition_verb
-      finite_form: true
-    - lit: in
-    - slot: round
-      cat: batch_round_noun
-      qualified: true
-      qualifier_cat: batch_round_ordinal
-      uncounted: true
-      class_only: true
+
 asks:
 - id: ask/discarded-batch-with-stated-reason
+  generation:
+    scenario:
+      names: [collector]
+      domains: {count: [40, 80, 120, 160], share: ['25%', '50%', '60%']}
+      question: {item: files, be: were, verb: deleted, batch: the first batch, reason_link: for}
+      steps:
+        - rule: arithmetic/acquired-batch-counted-discard-reason
+          slots: {who: '@collector', acquire: downloaded, item: '@count files', join: and,
+            verb: deleted, share: '@share', them: them, they: they, copula: were, quality: irrelevant}
+    slot_categories: {item: transferable_quantity_object}
   match:
     question:
     - {lit: how, at_start: true}
     - {lit: many}
     - {slot: item, cat: ownable_quantity_object, number: plural, uncounted: true, bare: true}
-    - {slot: be, cat: copula}
+    - {slot: be, generation_forms: [were], cat: copula}
     - {slot: verb, cat: batch_disposal_verb, past_participle: true}
     - {lit: from}
-    - {slot: batch, cat: batch_round_noun, uncounted: true, qualified: true, qualifier_cat: batch_round_ordinal}
-    - {lit: for}
+    - {slot: batch, number: singular, generation_referential: true, cat: batch_round_noun, uncounted: true, qualified: true, qualifier_cat: batch_round_ordinal}
+    - {lit: for, slot: reason_link, capture_role: preposition}
     - {lit: that}
     - {lit: reason}
     - {lit: '?', consume_skipped: true}
   resolves: {consumer: batch-outcomes, scope: acquired, item: '{item}', mode: discarded, batch: '{batch.qualifier}', disposal_verb: '{verb}', stated_reason: 'true'}
-  satisfies: {be: [subject], verb: [subject]}
+  satisfies: {reason_link: [object], be: [subject], verb: [subject]}

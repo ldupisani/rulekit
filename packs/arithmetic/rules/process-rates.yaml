@@ -334,6 +334,16 @@ rules:
      attribution: {predicate: join, elapsed_time: delay, elapsed_anchors: [crew-process-target]}}
 asks:
 - id: ask/complete-process-duration
+  generation:
+    scenario:
+      domains: {capacity: [48, 72, 96], initial: [12, 24], slow: [2, 3, 4], fast: [6, 8, 12]}
+      variants:
+        - [{unit: minutes, period: minute}, {unit: seconds, period: second}]
+      question: {long: long, unit: '@unit', aux: does, dummy: it, take: take, inf: to, verb: fill, complete: completely}
+      steps:
+        - rule: arithmetic/bounded-process-rates-compact
+          slots: {who: a tank, total: '@capacity liters', verb: fills, rate1: '@slow liters', time1: '@period',
+            poss: its, first: 'first @initial liters', rate2: '@fast liters', time2: '@period', rest: thereafter}
   match:
     question:
     - lit: how
@@ -343,19 +353,24 @@ asks:
       consume_skipped: true
     - lit: in
     - slot: unit
+      generation_number: plural
+      generation_forms: [minutes, hours, seconds]
       cat: duration_measure
     - lit: ','
       consume_skipped: true
     - slot: aux
+      generation_forms: [does, did]
       type: auxiliary
     - slot: dummy
       cat: expletive_pronoun
     - slot: take
+      generation_forms: [take]
       cat: elapsed_duration_verb
     - slot: inf
       cat: infinitival_marker
     - slot: verb
       cat: progressive_process_verb
+      generation_forms: [download, fill]
       bare_form: true
     - slot: complete
       cat: completion_adverb

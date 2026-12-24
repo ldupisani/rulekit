@@ -184,51 +184,34 @@ asks:
     pay:
     - subject
 - id: ask/stated-equal-bill-group
+  generation:
+    scenario:
+      domains:
+        aux: [does, did, will, would]
+        payers: [3 friends, 4 students, 6 friends]
+        purchase: [6 books, 12 pencils, 6 tickets]
+        price: [2, 4, 8]
+      question: {aux: '@aux', group: them, pay: pay}
+      steps:
+        - rule: arithmetic/group-purchase-priced-item
+          slots: {group: '@payers', order: buy, count: '@purchase', cost: cost, price: '$@price', each: each}
+        - rule: arithmetic/explicit-equal-bill-division
+          slots: {people: They, split: divide, bill: the bill, equal: equally}
   match:
     question:
-    - lit: how
-      at_start: true
-    - lit: much
-    - slot: aux
-      type: auxiliary
-    - lit: each
-    - lit: of
-    - slot: group
-      cat: discourse_group_pronoun
-    - slot: pay
-      cat: payment_verb
-    - lit: '?'
-      consume_skipped: true
-  resolves:
-    consumer: shared-account-cost
-  satisfies:
-    group:
-    - refers
-    pay:
-    - subject
-- id: ask/stated-equal-bill-group-modal
-  match:
-    question:
-    - lit: how
-      at_start: true
-    - lit: much
-    - slot: aux
-      type: future_modal
-    - lit: each
-    - lit: of
-    - slot: group
-      cat: discourse_group_pronoun
-    - slot: pay
-      cat: payment_verb
-    - lit: '?'
-      consume_skipped: true
-  resolves:
-    consumer: shared-account-cost
-  satisfies:
-    group:
-    - refers
-    pay:
-    - subject
+    - {lit: how, at_start: true}
+    - {lit: much}
+    - {slot: aux, type: future_modal, generation_forms: [does, did, will, would]}
+    - {lit: each}
+    - {lit: of}
+    - {slot: group, cat: discourse_group_pronoun}
+    - {slot: pay, cat: payment_verb, bare_form: true}
+    - {lit: '?', consume_skipped: true}
+  # The head of the subject is singular even when its complement is plural.
+  where:
+    - slot_not_category: {slot: aux, cat: plural_present_auxiliary}
+  resolves: {consumer: shared-account-cost}
+  satisfies: {group: [refers], pay: [subject]}
 - id: ask/itemized-charge-total
   match:
     question:
@@ -256,7 +239,8 @@ asks:
 templates:
   payer-share-question:
     parameters:
-      auxiliary: {slot: aux, type: auxiliary}
+      generation: {}
+      auxiliary: {slot: aux, type: auxiliary, generation_forms: [does]}
       condition: []
       division: {}
       obligations: {pay: [subject]}
@@ -274,6 +258,8 @@ templates:
         - {slot: pay, cat: payment_verb, bare_form: true}
         - {parameter: condition}
         - {lit: '?', consume_skipped: true}
+      generation: {parameter: generation}
+      where: [{number_compatible: [person, aux]}]
       resolves: {parameter: division}
       satisfies: {parameter: obligations}
   itemized-payer-list:
@@ -996,7 +982,7 @@ ask_variants:
 - id: ask/stated-equal-bill-person-modal
   template: payer-share-question
   arguments:
-    auxiliary: &future_auxiliary {slot: aux, type: future_modal}
+    auxiliary: &future_auxiliary {slot: aux, cat: future_modal}
     division: *payer_query
 - id: ask/equal-itemized-bill-person
   template: payer-share-question
@@ -1022,19 +1008,40 @@ ask_variants:
     division: *pronoun_payer_query
     obligations: *pronoun_payment
 - id: ask/named-equal-itemized-bill-person
+  scenario:
+    variants:
+      - [{first: 4 players, second: 6 players}, {first: 5 players, second: 5 players},
+         {first: 7 players, second: 3 players}]
+    domains: {count: [5, 10, 15], price: [6, 8, 10, 12]}
+    question: {aux: does, person: player, pay: pay, payers: the players, split: split, bill: the bill, equal: equally}
+    steps:
+      - rule: arithmetic/itemized-order-population
+        slots: {group: two teams, order: purchased, list: following}
+      - rule: arithmetic/itemized-marked-price-item-unit
+        continuation: true
+        slots: {count: '@count tickets', cost: priced, marker: at, price: '$@price', each: each}
+      - rule: arithmetic/indexed-cohort-membership
+        slots: {group: the first team, have: has, members: '@first'}
+      - rule: arithmetic/indexed-cohort-membership
+        slots: {group: the second team, have: has, members: '@second'}
   template: payer-share-question
   arguments:
+    generation: &named_payment_generation
+      slot_categories: {person: personal_account_payer, payers: personal_account_payer}
+      prefer_omit_slots: [membership, cohort, future]
+      where: [{same_lemma: [person, payers]}]
     condition: &named_division
     - {lit: if}
-    - {slot: payers, cat: account_payer, number: plural, uncounted: true, bare: true}
+    - {slot: payers, generation_referential: true, cat: account_payer, number: plural, uncounted: true, bare: true}
     - opt: [{slot: future, type: future_modal}]
     - {slot: split, cat: equal_division_verb, bare_form: true}
-    - {slot: bill, cat: shared_cost_noun, uncounted: true, bare: true}
+    - {slot: bill, generation_referential: true, generation_forms: [bill, invoice], cat: shared_cost_noun, uncounted: true, bare: true}
     - {slot: equal, cat: equal_division_adverb}
     division: &named_payer_query {consumer: shared-account-cost, person: '{person}', cohort: '{cohort}', index: '{cohort.qualifier}', equal: 'true', basis: '{payers}'}
 - id: ask/named-equal-itemized-bill-person-modal
   template: payer-share-question
   arguments:
     auxiliary: *future_auxiliary
+    generation: *named_payment_generation
     condition: *named_division
     division: *named_payer_query

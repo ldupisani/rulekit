@@ -41,6 +41,7 @@ const state = {
   generationExplorationReady: false,
   candidate: null,
   askCandidate: null,
+  askGenerating: false,
   askReviewVerdict: null,
   askReviewRecorded: false,
   lastGenerationSeed: null,
@@ -57,6 +58,11 @@ const state = {
   reviewLimit: 100,
   reviewTotal: 0,
   reviewRequest: 0,
+  reviewTimer: null,
+  reviewProgress: "",
+  reviewMetrics: null,
+  recordedCoverage: null,
+  coverageBrowse: {},
   reviewLoading: false,
   reviewChecking: false,
   reviewError: "",
@@ -1982,6 +1988,10 @@ function setView(which) {
   document.body.classList.toggle("explore-mode", which === "explore");
   if (which === "explore") window.RulekitExplore?.activate();
   if (which === "reviews") loadReviews();
+  else {
+    clearTimeout(state.reviewTimer);
+    state.reviewRequest++;
+  }
   if (which === "generate") loadGenerationPane();
   if (which === "nearmiss" || which === "perturb") renderAnalyzeVisuals(state.trace);
 }
@@ -2045,54 +2055,74 @@ const VERDICTS = ["valid", "invalid", "unclear"];
 const VERDICT_RANK = { invalid: 0, unclear: 1, valid: 2 };
 
 async function loadReviews() {
+  clearTimeout(state.reviewTimer);
   const request = ++state.reviewRequest;
   state.reviewLoading = true;
   state.reviewChecking = false;
   state.reviewError = "";
+  state.reviews = [];
+  state.reviewTotal = 0;
+  state.reviewEvidence = {};
+  state.reviewMetrics = null;
+  state.recordedCoverage = null;
   renderReviews();
   const query = new URLSearchParams({
     limit: String(state.reviewLimit),
     offset: String(state.reviewOffset),
-    view: state.reviewView === "archive" ? "archive" : "attention",
+    view: state.reviewView,
   });
-  function showPage(payload) {
-    if (payload.detail) throw new Error(payload.detail);
-    state.reviews = payload.reviews || [];
-    state.reviewTotal = payload.total || 0;
-  }
-  function finish(error = "") {
+
+  async function poll() {
     if (request !== state.reviewRequest) return;
-    state.reviewLoading = false;
-    state.reviewChecking = false;
-    state.reviewError = error;
-    if (!state.editingReview && !state.resolvingReview) renderReviews();
-  }
-  try {
-    if (state.reviewView === "validated") {
-      const evidence = await api("GET", "/api/generation/review-evidence");
+    const initial = !query.has("since");
+    try {
+      const data = await api("GET", `/api/generation/review-panel?${query}`);
       if (request !== state.reviewRequest) return;
-      if (evidence.detail) throw new Error(evidence.detail);
-      state.reviewEvidence = evidence;
-      finish();
-      return;
+      if (data.detail || typeof data.ready !== "boolean") {
+        throw new Error(data.detail === "Not Found" ? "Restart Designer to load the updated Reviews panel." :
+          data.detail || "Unexpected review response");
+      }
+      state.reviewLoading = false;
+      state.reviewChecking = !data.ready && !data.error;
+      state.reviewError = data.error ? `Current checks failed. ${data.error}` : "";
+      state.reviewMetrics = data.metrics || null;
+      if (data.page) {
+        state.reviews = data.page.reviews;
+        state.reviewTotal = data.page.total;
+      }
+      if (data.recorded) state.recordedCoverage = data.recorded;
+      if (data.coverage) {
+        state.reviewEvidence = data.coverage;
+        state.recordedCoverage = null;
+      }
+      if (state.reviewChecking) {
+        const prefix = state.reviewView === "attention" && !state.reviewTotal
+          ? "No issues found so far." : "Showing saved reviews.";
+        const progress = data.total && data.completed < data.total
+          ? `Checking current rules · ${data.completed.toLocaleString()} of ${data.total.toLocaleString()}`
+          : data.total ? "Preparing coverage…" : "Preparing checks…";
+        state.reviewProgress = `${prefix} ${progress}`;
+        query.set("since", data.token);
+        state.reviewTimer = setTimeout(poll, initial ? 350 : 1000);
+      }
+      // A progress tick must not collapse cards, move focus or discard edits.
+      if (!data.page && !data.recorded && state.reviewChecking) {
+        const progress = $("review-progress");
+        if (progress) progress.textContent = state.reviewProgress;
+        return;
+      }
+    } catch (error) {
+      if (request !== state.reviewRequest) return;
+      state.reviewLoading = state.reviewChecking = false;
+      state.reviewError = `Could not refresh reviews. ${error.message}`;
     }
-    const recorded = await api("GET", `/api/generation/recorded-history?${query}`);
-    if (request !== state.reviewRequest) return;
-    showPage(recorded);
-    state.reviewLoading = false;
-    state.reviewChecking = true;
-    renderReviews();
-    api("GET", `/api/generation/history?${query}`).then((verified) => {
-      if (request !== state.reviewRequest) return;
-      showPage(verified);
-      finish();
-    }).catch((error) => finish(`Current replay failed: ${error.message}`));
-  } catch (error) {
-    if (request !== state.reviewRequest) return;
-    state.reviews = [];
-    state.reviewTotal = 0;
-    finish(`Could not load reviews: ${error.message}`);
+    if (initial || (!state.editingReview && !state.resolvingReview)) {
+      const focused = document.activeElement?.id === "review-search";
+      renderReviews();
+      if (focused) $("review-search")?.focus();
+    }
   }
+  await poll();
 }
 
 function setReviewView(view) {
@@ -2129,6 +2159,29 @@ function sortHeader(label, key) {
   return node;
 }
 
+function reviewTiming(metrics) {
+  const panel = el("details", "rv-timing");
+  const seconds = n => `${n.toFixed(2)}s`;
+  const wall = metrics.total_s ?? metrics.checked_s;
+  panel.append(el("summary", "dim", `Review timing · ${seconds(wall)} · ${metrics.hits} reused · ${metrics.misses} checked`));
+  const stages = [["History", metrics.history_s], ["Queue preparation", metrics.prepare_s],
+    ["Replay", metrics.replay_s],
+    ["Premise availability", metrics.premise_availability_s],
+    ["Ask availability", metrics.ask_availability_s], ["Report", metrics.report_s]];
+  panel.append(el("p", "dim", stages.filter(([, n]) => n != null)
+    .map(([label, n]) => `${label} ${seconds(n)}`).join(" · ")));
+  for (const kind of ["premise", "ask"]) {
+    if (metrics.replays[kind]) panel.append(el("p", "dim",
+      `${metrics.replays[kind]} ${kind} replays · ${seconds(metrics.worker_s[kind])} across workers`));
+  }
+  const controls = Object.entries(metrics.controls).map(([kind, count]) =>
+    `${kind.replaceAll("_", " ")} ${count}`);
+  if (controls.length) panel.append(el("p", "dim", controls.join(" · ")));
+  panel.append(el("p", "dim",
+    `Refresh reason · ${metrics.refresh} · ${metrics.invalidated || 0} invalidated. Stages may overlap.`));
+  return panel;
+}
+
 function renderReviews() {
   const box = $("reviews");
   box.replaceChildren();
@@ -2152,12 +2205,20 @@ function renderReviews() {
     : "VALID is your verdict. Attention reasons track issues separately. Retest a saved example or mark an issue resolved."));
   if (state.reviewLoading || state.reviewChecking || state.reviewError) {
     const message = el("div", "rv-empty", state.reviewError ||
-      (state.reviewLoading ? "Loading reviews…" : "Showing recorded reviews while checking current rules…"));
+      (state.reviewLoading ? "Loading reviews…" : state.reviewProgress));
+    message.id = "review-progress";
     message.setAttribute("role", "status");
     box.append(message);
-    if (state.reviewLoading || state.reviewView === "validated") return;
+    if (state.reviewLoading) return;
+    if (state.reviewError) {
+      const retry = el("button", "", "Retry checks");
+      retry.onclick = loadReviews;
+      box.append(retry);
+      if (state.reviewView === "validated" && !state.recordedCoverage) return;
+    }
   }
 
+  if (state.reviewMetrics) box.append(reviewTiming(state.reviewMetrics));
   if (state.reviewView === "validated") {
     renderValidatedCoverage(box);
     return;
@@ -2197,18 +2258,23 @@ function renderReviews() {
 }
 
 function renderValidatedCoverage(box) {
+  const recorded = state.recordedCoverage;
   const data = state.reviewEvidence;
-  if (!data.premise_coverage || !data.ask_coverage) {
+  if (!recorded && (!data.premise_coverage || !data.ask_coverage)) {
     box.append(el("p", "rv-empty", "This Designer server predates rule-level coverage. Restart Designer to load the updated report."));
     return;
   }
   const tabs = el("div", "rv-views");
   const content = el("div");
   box.append(tabs, content);
-  for (const [kind, label, coverage, groups] of [
+  for (const [kind, label, report, groups] of [
     ["premise", "Premises", data.premise_coverage, data.premise_groups],
     ["ask", "Asks", data.ask_coverage, data.groups],
   ]) {
+    const coverage = recorded ? {
+      pending: true, rules: recorded[kind], former_rules: [],
+      summary: {total: recorded[kind].length, statuses: {}},
+    } : report;
     const button = el("button", "", `${label} (${coverage.summary.total})`);
     button.onclick = () => {
       state.coverageKind = kind;
@@ -2217,7 +2283,7 @@ function renderValidatedCoverage(box) {
         child.setAttribute("aria-pressed", String(child === button));
       }
       content.replaceChildren();
-      renderRuleCoverage(content, coverage, groups, kind);
+      renderRuleCoverage(content, coverage, groups || [], kind);
     };
     tabs.append(button);
   }
@@ -2235,15 +2301,25 @@ function renderRuleCoverage(box, coverage, groups, kind) {
     ["rules never reviewed", summary.never_reviewed],
     ["active variations validated", `${summary.validated_variations} / ${summary.active_variations}`],
     ["archived reviews", summary.archived_reviews],
+    ...(summary.checks ? [
+      ["question only", summary.checks.surface_only],
+      ["answer replayed", summary.checks.answered],
+      ["independent expectation", summary.checks.verified],
+      ["contrasting examples", summary.checks.contrast],
+    ] : []),
   ]) {
     const card = el("div", "rv-metric");
     card.append(el("strong", "", String(value)), el("span", "dim", label));
     metrics.append(card);
   }
-  box.append(metrics);
+  if (!coverage.pending) box.append(metrics);
   const controls = el("div", "rv-filters");
   const search = el("input");
   search.type = "search";
+  state.coverageBrowse ??= {};
+  const browse = state.coverageBrowse[kind] ??= {query: "", offset: 0, open: new Set()};
+  search.id = "review-search";
+  search.value = browse.query;
   search.placeholder = "Find a rule or review ID";
   search.setAttribute("aria-label", search.placeholder);
   const status = el("select");
@@ -2261,6 +2337,16 @@ function renderRuleCoverage(box, coverage, groups, kind) {
   for (const [value, label] of [
     ["", "All rules"], ["new", "Never reviewed"], ["history", "Has archived reviews"],
     ["supported", "Generation supported"], ["blocked", "Generation unavailable"],
+    ...(summary.checks ? [
+      ["surface", "Question only"], ["pending", "No answer replayed"],
+      ["unchecked", "No independent expectation"], ["contrast", "No contrasting example"],
+      ["shared", "Alternate reader gives same answer"],
+      ["same_contract", "Same observed query and evidence"],
+      ["same_value", "Different reasoning or proof"],
+      ["scope_changed", "Different scope or query fields"],
+      ["incomplete", "Unresolved fallback obligations"],
+      ["conflict", "Conflicting fallback answer"],
+    ] : []),
   ]) evidence.add(new Option(label, value));
   const previous = el("button", "", "Previous");
   const next = el("button", "", "Next");
@@ -2272,18 +2358,29 @@ function renderRuleCoverage(box, coverage, groups, kind) {
   let start = 0;
   function draw(offset) {
     const query = search.value.trim().toLowerCase();
-    const matches = rule => identifiers.has(query) ? rule.id.toLowerCase() === query :
-      !query || rule.id.toLowerCase().includes(query) ||
-      rule.signatures.some(sig => Object.keys(bySignature.get(sig).review_statuses)
+    browse.query = search.value;
+    function matches(rule) {
+      if (identifiers.has(query)) return rule.id.toLowerCase() === query;
+      if (!query || rule.id.toLowerCase().includes(query)) return true;
+      if (coverage.pending) return rule.examples.some(row => row.id.includes(query));
+      return rule.signatures.some(sig => Object.keys(bySignature.get(sig).review_statuses)
         .some(id => id.includes(query) || examples[id].resolves?.includes(query) ||
           examples[id].earlier_review_ids?.some(earlier => earlier.includes(query))));
+    }
     const filtered = rules.filter(rule =>
       matches(rule) && (!status.value || rule.status === status.value) &&
       (!evidence.value || (evidence.value === "new" && !rule.signatures.length)
         || (evidence.value === "history" && rule.archived_count > 0)
         || (evidence.value === "supported" && rule.supported)
-        || (evidence.value === "blocked" && !rule.supported)));
-    start = offset;
+        || (evidence.value === "blocked" && !rule.supported)
+        || (evidence.value === "surface" && rule.checks.surface_only)
+        || (evidence.value === "pending" && !rule.checks.answered)
+        || (evidence.value === "unchecked" && !rule.checks.verified)
+        || (evidence.value === "contrast" && !rule.checks.contrast)
+        || (evidence.value === "shared" && rule.checks.shared_with.length)
+        || rule.checks?.overlap_statuses?.includes(evidence.value)));
+    start = offset < filtered.length ? offset : 0;
+    browse.offset = coverage.pending ? start : 0;
     previous.disabled = start === 0;
     next.disabled = start + pageSize >= filtered.length;
     count.textContent = filtered.length
@@ -2291,7 +2388,12 @@ function renderRuleCoverage(box, coverage, groups, kind) {
       : "No matching compiled rules";
     list.replaceChildren();
     for (const rule of filtered.slice(start, start + pageSize)) {
-      list.append(coverageRuleCard(rule, bySignature, examples));
+      const card = coverage.pending ? recordedRuleCard(rule) : coverageRuleCard(rule, bySignature, examples);
+      if (coverage.pending) {
+        card.ontoggle = () => card.open ? browse.open.add(rule.id) : browse.open.delete(rule.id);
+      }
+      if (browse.open.has(rule.id)) card.open = true;
+      list.append(card);
     }
     const old = former.filter(matches);
     past.hidden = !old.length || !!status.value || !!evidence.value;
@@ -2301,9 +2403,39 @@ function renderRuleCoverage(box, coverage, groups, kind) {
   search.oninput = status.onchange = evidence.onchange = () => draw(0);
   previous.onclick = () => draw(Math.max(0, start - pageSize));
   next.onclick = () => draw(start + pageSize);
-  controls.append(search, status, evidence, count, previous, next);
+  controls.append(search);
+  if (!coverage.pending) controls.append(status, evidence);
+  controls.append(count, previous, next);
   box.append(controls, list, past);
-  draw(0);
+  draw(browse.offset);
+  if (!coverage.pending) browse.open.clear();
+}
+
+function recordedRuleCard(rule) {
+  const card = el("details", "rv-coverage-group pending");
+  const title = el("summary");
+  const count = rule.examples.length;
+  title.append(el("span", "mono", rule.id), el("span", "dim",
+    `${count} saved review${count === 1 ? "" : "s"} · awaiting checks`));
+  card.append(title);
+  for (const example of rule.examples) {
+    const labels = [example.id, `recorded ${example.verdict}`, example.status];
+    if (example.interpretation) labels.push(example.interpretation);
+    if (example.reference_year != null) labels.push(`reference year ${example.reference_year}`);
+    card.append(el("p", "rv-coverage-detail dim", labels.join(" · ")),
+      el("p", "rv-coverage-detail", example.text));
+  }
+  return card;
+}
+
+function overlapLabel(status) {
+  return ({
+    same_contract: "Same observed contract",
+    same_value: "Same value, different reasoning",
+    scope_changed: "Same value, different query scope",
+    incomplete: "Incomplete fallback reading",
+    conflict: "Conflicting answer",
+  })[status] || status;
 }
 
 function coverageRuleCard(rule, bySignature, examples) {
@@ -2312,6 +2444,19 @@ function coverageRuleCard(rule, bySignature, examples) {
   const labels = [];
   if (rule.generation) labels.push(rule.supported ? rule.generation : `${rule.generation} · generation unavailable`);
   if (rule.active_count) labels.push(`${rule.validated_count}/${rule.active_count} variations validated`);
+  if (rule.checks) {
+    const checks = rule.checks;
+    if (checks.verified) labels.push("Verified · " + checks.sources.join(", "));
+    else if (checks.answered) labels.push("Answer replayed");
+    else if (checks.surface_only) labels.push("Question only");
+    else labels.push("Answer pending");
+    if (checks.missing_context) labels.push("Missing context checked");
+    if (checks.contrast) labels.push("Contrast checked");
+    if (checks.shared_with.length) labels.push("Same value from " + checks.shared_with.join(", "));
+    for (const status of checks.overlap_statuses || []) labels.push(overlapLabel(status));
+    if (rule.interpretations.length) labels.push(
+      checks.verified_choices.length + "/" + rule.interpretations.length + " choices verified");
+  }
   if (rule.issue_count) labels.push(`${rule.issue_count} unresolved review${rule.issue_count === 1 ? "" : "s"}`);
   if (!rule.signatures.length) labels.push("Never reviewed");
   if (rule.archived_count) labels.push(`${rule.archived_count} archived`);
@@ -2326,6 +2471,10 @@ function coverageRuleCard(rule, bySignature, examples) {
     if (rule.supported_modes) {
       const modes = items => items.map(item => item.replaceAll("_", " ")).join(", ") || "none";
       card.append(el("p", "rv-coverage-detail dim", `Available scenario modes · ${modes(rule.supported_modes)}`));
+      if (rule.evidence_strategy) {
+        card.append(el("p", "rv-coverage-detail dim",
+          "Automatic evidence plan · " + rule.evidence_strategy + " · independent of review status"));
+      }
       for (const choice of rule.interpretations) {
         card.append(el("p", "rv-coverage-detail dim", `${choice.id} · ${choice.description} · ${modes(choice.supported_modes)}`));
       }
@@ -2353,7 +2502,8 @@ function renderCoverageExample(box, example, status, rule, group) {
   ].filter(Boolean).join(" · ")), el("code", "", example.id));
   section.append(header);
   const scenario = example.scenario;
-  for (const before of scenario?.premises || example.context_before || []) section.append(el("p", "dim", before));
+  const context = scenario?.premises?.length ? scenario.premises : example.context_before || [];
+  for (const before of context) section.append(el("p", "dim", before));
   section.append(el("p", "rv-example-text", scenario?.question || example.sentence));
   for (const after of example.context_after || []) section.append(el("p", "dim", after));
   if (scenario) {
@@ -2362,6 +2512,26 @@ function renderCoverageExample(box, example, status, rule, group) {
       scenario.premises?.length > 0 && (scenario.minimal ? "Removal-minimal" : "Minimality unverified"),
       scenario.answer?.kind, scenario.answer?.value,
     ].filter(value => value != null && value !== false && value !== "").join(" · ")));
+  }
+  if (scenario?.verification) {
+    const check = scenario.verification;
+    section.append(el("p", "rv-coverage-detail", [
+      check.source, check.kind, "Expected " + JSON.stringify(check.expected),
+      scenario.interpretation && "Choice " + scenario.interpretation,
+      check.premise_rule && check.premise_rule + " · " + check.evidence,
+      check.shared_with ? "Recorded same value from " + check.shared_with : "Recorded decline without this ask",
+    ].filter(Boolean).join(" · ")));
+    for (const [index, item] of (group.alternatives?.[example.id] || []).entries()) {
+      section.append(el("p", item.status === "conflict" ? "rv-issues" : "rv-coverage-detail", [
+        "Fallback " + (index + 1), item.reader, overlapLabel(item.status),
+        "Result " + (item.exact_value || JSON.stringify(item.value)),
+        item.differences.length && "Changed " + item.differences.join(", "),
+        ...item.deficiencies,
+      ].filter(Boolean).join(" · ")));
+    }
+    for (const text of check.declines) {
+      section.append(el("p", "dim", "Expected decline with and without this ask · " + text));
+    }
   }
   const bindings = example.target_bindings || example.requested_bindings || {};
   const optional = rule.optional_slots.filter(name => Object.hasOwn(bindings, name));
@@ -3218,7 +3388,7 @@ async function loadGenerationAsks(revision) {
 function populateGenerationAskSelect(asks) {
   state.generationAsks = asks;
   const select = $("generation-ask");
-  select.disabled = false;
+  select.disabled = state.askGenerating;
   const priorSelection = select.value;
   select.replaceChildren();
   const random = el("option", "", "Random supported ask");
@@ -3232,7 +3402,8 @@ function populateGenerationAskSelect(asks) {
       : ask.supported
       ? consumer
       : ` — blocked: ${ask.blockers.join("; ")}`;
-    const option = el("option", "", ask.id + suffix);
+    const plan = ask.evidence_strategy ? " · automatic plan (" + ask.evidence_strategy + ")" : "";
+    const option = el("option", "", ask.id + suffix + plan);
     option.value = ask.id;
     option.dataset.supported = String(ask.supported);
     select.append(option);
@@ -3280,7 +3451,7 @@ function updateAskGenerationState() {
         ? "Choose an interpretation before selecting evidence."
         : ask.blockers.join(" · "))
     : "";
-  $("generation-ask-next").disabled = !state.generationAsksReady || Boolean(ask && !modeSupported);
+  $("generation-ask-next").disabled = state.askGenerating || !state.generationAsksReady || Boolean(ask && !modeSupported);
 }
 
 function renderAskGenerationCandidate(candidate) {
@@ -3347,6 +3518,8 @@ function renderAskGenerationCandidate(candidate) {
           `validated evidence · ${premise.validated_review_id}`,
         ),
       );
+    } else if (premise.scenario_context) {
+      card.append(el("div", "dim", "Generated in this document · no independent premise validation"));
     } else if (candidate.scenario_mode === "answerable") {
       const validation = el("label", "ask-premise-validation");
       validation.title =
@@ -3372,7 +3545,9 @@ function renderAskGenerationCandidate(candidate) {
           ? "No premises by design; the question must remain uncommitted."
           : candidate.scenario_mode === "validated_premises"
             ? "No replay-valid reviewed premise could be selected."
-          : "No premise evidence requested.",
+          : candidate.scenario_mode === "answerable" && candidate.answer.committed
+            ? "The question supplies its own evidence."
+            : "No premise evidence requested.",
       ),
     );
   }
@@ -3427,6 +3602,7 @@ function renderAskGenerationCandidate(candidate) {
 }
 
 async function generateAskScenario() {
+  if (state.askGenerating || !state.generationAsksReady) return;
   const selected = selectedGenerationAsk();
   if (selected && !generationAskSupportsSelectedMode(selected)) return;
   const seedInput = $("generation-ask-seed");
@@ -3436,7 +3612,16 @@ async function generateAskScenario() {
     : Math.floor(Math.random() * Number.MAX_SAFE_INTEGER);
   seedInput.value = seed;
   state.lastAskGenerationSeed = seed;
+  const revision = state.generationRevision;
+  const mode = $("generation-ask-mode");
+  const controls = [$("generation-ask"), $("generation-ask-choice"), mode, seedInput];
+  const message = $("generation-ask-progress");
+  state.askGenerating = true;
+  state.askCandidate = null;
+  $("generation-ask-candidate").classList.add("hidden");
+  for (const control of controls) control.disabled = true;
   $("generation-ask-next").disabled = true;
+  message.textContent = `Generating ${mode.selectedOptions[0].text} · seed ${seed}…`;
   setStatus("generating and round-tripping an ask scenario…");
   try {
     const candidate = await api("POST", "/api/generation/ask", {
@@ -3447,10 +3632,13 @@ async function generateAskScenario() {
       seed,
       locked_bindings: {},
     });
+    if (revision !== state.generationRevision || selected?.id !== selectedGenerationAsk()?.id) return;
     if (candidate.detail) {
+      message.textContent = `Ask seed ${seed} · ${candidate.detail}`;
       setStatus(`ask seed ${seed}: ${candidate.detail}`, "err");
       return;
     }
+    message.textContent = "";
     renderAskGenerationCandidate(candidate);
     setStatus(
       `${candidate.target_ask}: ${candidate.answer_shape} · ` +
@@ -3458,8 +3646,16 @@ async function generateAskScenario() {
       "ok",
     );
   } catch (exc) {
+    if (revision !== state.generationRevision) return;
+    message.textContent = `Ask generation failed for seed ${seed} · ${exc}`;
     setStatus(`ask generation failed for seed ${seed}: ${exc}`, "err");
   } finally {
+    state.askGenerating = false;
+    for (const control of controls) control.disabled = false;
+    if (revision !== state.generationRevision || selected?.id !== selectedGenerationAsk()?.id) {
+      message.textContent = "";
+      $("generation-ask").disabled = !state.generationAsksReady;
+    }
     updateAskGenerationState();
   }
 }

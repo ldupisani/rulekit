@@ -161,14 +161,20 @@ asks:
     #   measure_qualifier       — KEPT, and required: without it the qualified
     #     retry is skipped and the consumer rolls up every variant ("how many RED
     #     grapes ... to begin with" answering red + green).
+    generation:
+      slot_categories: {item: transferable_quantity_object, who: person}
+      evidence_rules:
+        - rule: arithmetic/initial-collection-population
+          bindings: {who: entity, item: measure}
+          surfaces: {verb: started}
     match:
       question:
         - {lit: how}
         - {lit: many}
         - {slot: item, type: plural}
-        - {slot: aux, type: future_modal}
-        - {slot: who, type: common_noun}
-        - {slot: verb, cat: possession_state, bare_form: true}
+        - {slot: aux, generation_forms: [did], type: future_modal}
+        - {slot: who, generation_referential: true, type: common_noun}
+        - {slot: verb, generation_forms: [have], cat: possession_state, bare_form: true}
         - {slot: marker_link, cat: infinitival_marker}
         - {slot: marker, cat: start_marker_verb, bare_form: true}
         - {slot: marker_prep, cat: start_marker_preposition}

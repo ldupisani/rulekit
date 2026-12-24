@@ -90,3 +90,91 @@ assert.equal(cards().length, 1);
 cards()[0].expand();
 assert.match(cards()[0].text(), /Query fields/);
 assert.match(cards()[0].text(), /ask only/);
+search("");
+const overlap = control("Review history or generation");
+overlap.value = "scope_changed";
+overlap.onchange();
+assert.equal(cards().length, 1);
+cards()[0].expand();
+assert.match(cards()[0].text(), /Same value, different query scope/);
+assert.match(cards()[0].text(), /Fallback 1 · ask\/how-many-entity/);
+assert.match(cards()[0].text(), /Changed start_state/);
+
+// Exercise the actual poll loop with manually delivered responses. A delayed
+// inbox reply must not overwrite coverage, even when the user returns quickly.
+async function checkRefresh() {
+  const state = {reviewView: "attention", reviewRequest: 0, reviewLimit: 100, reviewOffset: 0};
+  let pending, timer;
+  const paths = [];
+  root.id = "reviews";
+  const context = {
+    state, document, Option, URLSearchParams,
+    api(method, path) { paths.push(path); return new Promise(resolve => { pending = resolve; }); },
+    setTimeout(callback) { timer = callback; return callback; },
+    clearTimeout() { timer = null; },
+  };
+  const refresh = script.slice(script.indexOf("async function loadReviews()"), script.indexOf("function renderReviewPager("));
+  vm.runInNewContext(helpers + refresh, context);
+  function tick() {
+    const callback = timer;
+    timer = null;
+    return callback();
+  }
+  const empty = {reviews: [], total: 0};
+  const initial = context.loadReviews();
+  assert.match(paths[0], /review-panel\?.*view=attention/);
+  pending({ready: false, token: "first", total: 2, completed: 0, page: empty});
+  await initial;
+  assert.match(root.text(), /No issues found so far/);
+  assert.doesNotMatch(root.text(), /No unresolved/);
+  const old = tick();
+  const late = pending;
+  assert.match(paths[1], /since=first/);
+  state.reviewView = "validated";
+  const preview = context.loadReviews();
+  const example = {id: "rev-1", text: "Earlier. What?", reference_year: 2024,
+    interpretation: "selected", verdict: "valid", status: "open"};
+  const recorded = {premise: [], ask: [{id: "ask/how-old-is", examples: [example]}]};
+  pending({ready: false, total: 2, completed: 0, token: "second", recorded});
+  await preview;
+  late({ready: true, page: empty});
+  await old;
+  root.nodes().find(n => n.textContent.startsWith("Asks (")).click();
+  search("ask/how-old-is");
+  const previewCard = cards()[0];
+  previewCard.expand();
+  assert.match(previewCard.text(), /awaiting checks/);
+  assert.match(previewCard.text(), /selected · reference year 2024/);
+  assert.match(previewCard.text(), /Earlier. What\?/);
+  assert.equal(control("Rule status"), undefined);
+  const progress = tick();
+  pending({ready: false, total: 2, completed: 1, token: "second"});
+  await progress;
+  assert.match(root.text(), /1 of 2/);
+  assert.equal(cards()[0], previewCard);
+  const final = tick();
+  pending({ready: true, coverage: data, metrics: {
+    refresh: "history", history_s: 0.01, replay_s: 0.15, total_s: 0.25,
+    controls: {scope_without_ask: 2}, hits: 1, misses: 1, replays: {ask: 1}, worker_s: {ask: 0.15},
+  }});
+  await final;
+  assert.equal(timer, null);
+  assert.equal(control("Find a rule or review ID").value, "ask/how-old-is");
+  assert.ok(control("Rule status"));
+  assert.ok(cards()[0].open);
+  assert.match(root.text(), /Review timing · 0.25s · 1 reused · 1 checked/);
+  assert.match(root.text(), /scope without ask 2/);
+  assert.doesNotMatch(root.text(), /awaiting checks/);
+
+  const retry = context.loadReviews();
+  pending({ready: false, error: "replay interrupted", recorded});
+  await retry;
+  assert.equal(timer, null);
+  assert.match(root.text(), /replay interrupted/);
+  assert.match(root.text(), /Earlier. What\?/);
+  const retried = root.nodes().find(n => n.textContent === "Retry checks").onclick();
+  pending({ready: true, coverage: data});
+  await retried;
+  assert.doesNotMatch(root.text(), /replay interrupted/);
+}
+checkRefresh().catch(error => { console.error(error); process.exitCode = 1; });

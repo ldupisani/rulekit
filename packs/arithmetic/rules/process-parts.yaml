@@ -144,7 +144,7 @@ templates:
             opt:
               - {lit: of}
               - opt: [{slot: owner, cat: possessive_determiner}]
-              - {slot: whole, cat: partitioned_process, uncounted: true}
+              - {slot: whole, cat: partitioned_process, uncounted: true, generation_referential: true}
           - {lit: '?', consume_skipped: true}
       satisfies: {parameter: satisfaction}
       disambiguates: {parameter: disambiguates}
@@ -223,7 +223,7 @@ ask_variants:
         - {slot: long, cat: elapsed_extent_adjective}
         - opt:
             - {lit: in}
-            - {slot: unit, cat: duration_measure, uncounted: true, number: plural, bare: true}
+            - {slot: unit, cat: duration_measure, generation_forms: [minutes, hours], uncounted: true, number: plural, bare: true}
       predicate: &process_elapsed_duration_predicate
         - {slot: take, cat: elapsed_duration_verb, bare_form: true}
         - {lit: to}
@@ -248,9 +248,27 @@ ask_variants:
       disambiguates: [finish]
       part: [{slot: part_index, type: ordinal, generation_referential: true}, {slot: part, cat: process_part, uncounted: true, number: singular, bare: true}]
       index: '{part_index.value}'
+  # A preceding duration unit can leave a word ordinal separate from the
+  # part noun (notably a time-unit homograph). Keep its index explicit.
   - id: ask/process-part-remainder-how-long-word-index
+    scenario:
+      variants:
+        - [{actor: Cato, owner: his}, {actor: Mary, owner: her}]
+      domains: {first: [20, 30, 40], third: [35, 45, 50], total: [2, 3]}
+      question: {long: long, unit: minutes, aux: did, who: '@actor', take: take, finish: finish,
+        part_index: second, part: part, owner: '@owner', whole: project}
+      steps:
+        - rule: arithmetic/process-parts-possession
+          slots: {whole: "@actor's project", have: had, parts: three parts}
+        - rule: arithmetic/process-part-duration
+          slots: {who: '@actor', finish: finished, part: the first part, duration: '@first minutes'}
+        - rule: arithmetic/process-part-duration
+          slots: {who: '@actor', finish: finished, part: the third part, duration: '@third minutes'}
+        - rule: arithmetic/process-total-duration
+          slots: {who: '@actor', finish: finished, whole: the project, duration: '@total hours'}
     template: process-part-question
     arguments:
+      sample_aux: [did]
       head: *process_elapsed_duration_head
       predicate: *process_elapsed_duration_predicate
       satisfaction: *process_elapsed_duration_satisfaction

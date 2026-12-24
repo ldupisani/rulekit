@@ -466,12 +466,14 @@ asks:
     - lit: many
     - slot: unit
       cat: specification_unit
+      generation_forms: [grams, kilograms]
       uncounted: true
       number: plural
       bare: true
     - lit: of
     - slot: ingredient
       cat: specification_resource
+      generation_forms: [tea, water, wool, flour]
       bare: true
       uncounted: true
     - slot: aux

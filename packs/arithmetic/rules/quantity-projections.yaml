@@ -148,15 +148,26 @@ asks:
   resolves: {consumer: quantity-projection, mode: savings, entity: '{who}', target: '{item}', verb: '{buy}'}
   satisfies: {has: [subject], buy: [subject, dobj]}
 - id: ask/projected-dimension
+  generation:
+    scenario:
+      variants:
+        - [{person: Fia, owner: her}, {person: Cato, owner: his}]
+      domains: {initial: [48, 50, 54, 56], growth: [2, 3], years: [2, 3, 4]}
+      question: {will: will, be: be, owner: '@owner', dimension: height, horizon: in, elapsed: '@years years'}
+      steps:
+        - rule: arithmetic/current-dimension-amount
+          slots: {who: '@person', be: is, size: '@initial inches', dimension: tall}
+        - rule: arithmetic/periodic-measured-increase
+          slots: {who: '@person', verb: grows, amount: '@growth inches', period: year}
   match:
     question:
     - {lit: what, at_start: true}
     - {slot: will, cat: future_modal}
     - {slot: be, cat: copular_infinitive, bare_form: true}
-    - {slot: owner, cat: possessive_determiner}
-    - {slot: dimension, cat: projected_dimension_noun, uncounted: true}
+    - {slot: owner, generation_forms: [his, her], cat: possessive_determiner}
+    - {slot: dimension, cat: projected_dimension_noun, generation_forms: [height], uncounted: true}
     - {slot: horizon, cat: projection_window_preposition}
-    - {slot: elapsed, cat: duration_measure, counted: true, bare: true}
+    - {slot: elapsed, generation_forms: [2 years, 3 years, 6 months], cat: duration_measure, counted: true, bare: true}
     - {lit: '?', consume_skipped: true}
   resolves: {consumer: quantity-projection, mode: dimension, entity: '{owner}', dimension: '{dimension}',
              span_unit: '{elapsed}', span_value: '{elapsed.value}'}

@@ -15,22 +15,15 @@ import datetime
 import re
 
 from ..data.registry import Registry
+from ..execution import exhaustive
 from .learn import _has_event_polarity
 from .model import Reading, Unit
 from .numbers import declared_number_features
 from .senses import noun_form_senses
 
 
-def condense_lexical_phrases(reading: Reading, reg: Registry) -> Reading:
-    """Merge declared atomic phrases before role disambiguation.
-
-    Phrase vocabulary lives in the lexicon, exactly like single-token
-    vocabulary.  This pass supplies only the generic structural operation:
-    longest matching phrase wins. Prepositions retain their existing contract;
-    other entries must explicitly opt in, including their declared plurals.
-    Fresh features ensure an idiomatic phrase cannot inherit a component's
-    numeric value, unknown status, or obligations.
-    """
+def lexical_phrase_inventory(reg: Registry):
+    """Return the stable longest-first order, including declared inflections."""
     phrases = []
     for phrase, entry in reg.lexicon.items():
         if entry.lexical_phrase and "'" in phrase:
@@ -69,13 +62,30 @@ def condense_lexical_phrases(reading: Reading, reg: Registry) -> Reading:
                 if " " in plural
             )
     phrases.sort(key=lambda item: (-len(item[0]), item[1]))
+    return phrases
+
+
+def condense_lexical_phrases(reading: Reading, reg: Registry) -> Reading:
+    """Merge declared atomic phrases before role disambiguation.
+
+    Phrase vocabulary lives in the lexicon, exactly like single-token
+    vocabulary.  This pass supplies only the generic structural operation:
+    longest matching phrase wins. Prepositions retain their existing contract;
+    other entries must explicitly opt in, including their declared plurals.
+    Fresh features ensure an idiomatic phrase cannot inherit a component's
+    numeric value, unknown status, or obligations.
+    """
+    reference = exhaustive.get()
+    phrases = lexical_phrase_inventory(reg) if reference else reg.lexical_phrases
     if not phrases:
         return reading
 
     i = 0
     while i < len(reading.units):
         matched = False
-        for words, phrase, lemma, number, entry in phrases:
+        first = reading.units[i].features.get("fold", "")
+        candidates = phrases if reference else phrases.get(first, ())
+        for words, phrase, lemma, number, entry in candidates:
             end = i + len(words)
             if end > len(reading.units):
                 continue
@@ -931,18 +941,23 @@ def _formula_pass(reading: Reading, reg: Registry) -> bool:
         return False
     units = reading.units
 
-    def is_digit(u) -> bool:
-        return u.surface.isdigit() and u.features.get("value_kind") == "count"
-
-    def eligible(u) -> bool:
-        return is_digit(u) or u.surface.isalpha()
-
-    for i in range(len(units)):
-        if not eligible(units[i]) or is_digit(units[i]):
-            continue  # a formula starts with a symbol, never a subscript
-        for j in range(len(units), i, -1):        # longest run first
-            run = units[i:j]
-            if not all(eligible(u) for u in run):
+    surfaces = [u.surface for u in units]
+    digits = [s.isdigit() and u.features.get("value_kind") == "count"
+              for s, u in zip(surfaces, units)]
+    eligible = [s.isalpha() or digit for s, digit in zip(surfaces, digits)]
+    reference = exhaustive.get()
+    stop = 0
+    for i, surface in enumerate(surfaces):
+        if not eligible[i] or digits[i]:
+            continue
+        # _FORMULA requires an uppercase initial. No valid run can cross
+        # an ineligible unit. Still try every end in longest-first order.
+        if not reference and not "A" <= surface[0] <= "Z":
+            continue
+        if i >= stop:
+            stop = next((k for k in range(i, len(units)) if not eligible[k]), len(units))
+        for j in range(len(units) if reference else stop, i, -1):
+            if reference and not all(eligible[i:j]):
                 continue
             # THE LEXICON WINS, but only where there is nothing else to go on.
             # A LONE unit must be senseless, so 'He'/'I'/'As'/'At'/'No' stay
@@ -950,20 +965,20 @@ def _formula_pass(reading: Reading, reg: Registry) -> bool:
             # SUBSCRIPT — that digit is the structural evidence a formula is
             # meant, and it is what lets 'SO' in "H2SO4" be sulfur+oxygen even
             # though 'so' is a conjunction.
-            if len(run) == 1:
-                if run[0].senses():
+            if j == i + 1:
+                if units[i].senses():
                     continue
-            elif not any(is_digit(u) for u in run):
+            elif not any(digits[i:j]):
                 continue
-            text = "".join(u.surface for u in run)
+            text = "".join(surfaces[i:j])
             if not _FORMULA.match(text):
                 continue
             parts = _FORMULA_PART.findall(text)
             if len(parts) < 2 or not all(sym in reg.atomic_masses for sym, _ in parts):
                 continue
-            if len(run) == 1 and units[i].features.get("value_kind") == "formula":
+            if j == i + 1 and units[i].features.get("value_kind") == "formula":
                 continue  # already merged
-            merged = reading.new_unit(tuple(w for u in run for w in u.words), {})
+            merged = reading.new_unit(tuple(w for u in units[i:j] for w in u.words), {})
             units[i:j] = [merged]
             reading.record(
                 "merge-formula", merged,

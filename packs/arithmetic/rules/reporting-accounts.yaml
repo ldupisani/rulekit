@@ -1441,6 +1441,21 @@ ask_variants:
       bare: true
       number: singular
 - id: ask/opening-account-stock-relative
+  scenario:
+    names: [actor]
+    domains: {rate: [2, 3, 4], minutes: [10, 12, 15], removed: [3, 5, 7], closing: [70, 80, 90]}
+    question: {unit: pages, aux: did, who: '@actor', start: start, with: with, period: last week}
+    steps:
+      - rule: arithmetic/ability-account-rate
+        slots: {who: '@actor', can: can, activity: write, amount: '@rate pages', period: minute}
+      - rule: arithmetic/resumed-account-activity-relative
+        slots: {who: '@actor', continued: continued, activity: writing, account: a book, period: last week}
+      - rule: arithmetic/account-activity-duration
+        slots: {who: '@actor', activity: wrote, span: '@minutes minutes'}
+      - rule: arithmetic/account-quantity-removal
+        slots: {who: '@actor', adjustment: removed, amount: '@removed pages'}
+      - rule: arithmetic/closing-account-stock-relative
+        slots: {account: the book, have: had, amount: '@closing pages', end: end, of: of, period: last week}
   template: opening-account-stock
   arguments:
     period_tokens:

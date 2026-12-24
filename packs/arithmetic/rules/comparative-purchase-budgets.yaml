@@ -810,6 +810,7 @@ asks:
     - lit: much
     - slot: modal
       type: modal
+      generation_forms: [should, must]
     - slot: who
       type: name
     - slot: budget
@@ -819,11 +820,14 @@ asks:
       cat: animate_pronoun
     - slot: want
       cat: finite_infinitival_goal_predicate
+      generation_forms: [wants, plans, intends]
     - lit: to
     - slot: spend
+      generation_forms: [spend]
       cat: spend_verb
     - slot: factor
       type: multiplier
+      generation_forms: [twice, thrice]
     - lit: as
     - lit: much
     - lit: as
@@ -832,11 +836,15 @@ asks:
     - slot: other
       type: name
     - slot: spent
+      generation_forms: [spent]
       cat: spend_verb
     - slot: on
+      generation_forms: [on]
       cat: spend_target_prep
     - slot: collection
       cat: purchase_collection_noun
+      generation_forms: [new clothes, new shoes, new books]
+      generation_number: plural
       uncounted: true
       class_only: true
       qualified: true
@@ -868,15 +876,18 @@ asks:
     - lit: much
     - slot: modal
       type: modal
+      generation_forms: [should, must]
     - slot: who
       type: name
     - slot: budget
       cat: budget_action
     - lit: to
     - slot: spend
+      generation_forms: [spend]
       cat: spend_verb
     - slot: factor
       type: multiplier
+      generation_forms: [twice, thrice]
     - lit: as
     - lit: much
     - lit: as
@@ -885,11 +896,15 @@ asks:
     - slot: other
       type: name
     - slot: spent
+      generation_forms: [spent]
       cat: spend_verb
     - slot: on
+      generation_forms: [on]
       cat: spend_target_prep
     - slot: collection
       cat: purchase_collection_noun
+      generation_forms: [new clothes, new shoes, new books]
+      generation_number: plural
       uncounted: true
       class_only: true
       qualified: true

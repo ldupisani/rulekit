@@ -4,6 +4,8 @@ from collections import Counter
 from math import isfinite
 
 from . import ConsumerContext, consumer
+from .stated import decline, select, stated
+from ..temporal import supported_by_auxiliary
 from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
 from ..model import AccountEntry
 from ..numeric_evidence import audit_numeric_mentions
@@ -11,11 +13,41 @@ from ..resource_equations import resource_residual
 from ..source_coverage import uncovered_units
 
 
+def _dated_payment(ctx, payments, opening):
+    """Only an immediately controlled amount can share a finite payment head."""
+    q = ctx.query
+    head = None
+    candidates = []
+    for row in payments:
+        if row.kind != "continued-repayment":
+            head = row
+        if (head is None or head.provenance.sentence != row.provenance.sentence
+                or not row.time or row.provenance.modal):
+            return decline("the dated payment lacks its own account anchor")
+        if row.time != q["day"]:
+            continue
+        form = (head.provenance.temporal_perspective or "").casefold()
+        if (ctx.reg.verb_lemmas.get(form, form) != q["verb"]
+                or not supported_by_auxiliary(head, q["evidence_temporal_perspective"], ctx.reg)
+                or q.get("unit") and q["unit"] != row.measure):
+            return decline("the requested payment has a different predicate, tense or unit")
+        candidates.append(row)
+    row = select(ctx, candidates, "dated-payment")
+    if not row:
+        return decline("one dated payment must match the requested day")
+    support = [opening]
+    if not row.entity:
+        index = payments.index(row)
+        while index and payments[index].provenance.sentence == payments[index-1].provenance.sentence:
+            index -= 1
+            support.append(payments[index])
+            if payments[index].entity:
+                break
+    return stated(ctx, row, row.value, "dated-payment", unit=row.measure, supporting=support)
+
+
 @consumer("liability-remainder")
 def liability_remainder(ctx: ConsumerContext):
-    def decline(reason):
-        return Answer("decline", None, reason)
-
     entries = sorted(ctx.store.by_kind(AccountEntry),
                      key=lambda e: (e.provenance.sentence, int(e.position)))
     if not entries or ctx.store.quarantined or ctx.store.collisions:
@@ -24,6 +56,15 @@ def liability_remainder(ctx: ConsumerContext):
     if any(any(value and value != entity for value in (e.entity, e.owner, e.reference_owner))
            for e in entries):
         return decline("liability entries must identify the same borrower")
+    borrower = ctx.match.slots.get("who")
+    numbers = {e.entity_number for e in entries if e.entity and e.entity_number}
+    if borrower:
+        from ..reference_bindings import referent_number
+        number = referent_number(borrower)
+        if number:
+            numbers.add(number)
+    if len(numbers) > 1:
+        return decline("a collective debt cannot establish an individual balance or vice versa")
     if any(e.provenance.assumption for e in entries):
         return decline("liability entries must describe asserted amounts and payments")
     openings = [e for e in entries if e.kind in {"limit", "liability"}]
@@ -107,6 +148,8 @@ def liability_remainder(ctx: ConsumerContext):
     if not isfinite(result) or result < 0:
         return decline("repayments cannot exceed the stated liability")
     ctx.log.consumed_account_entry_keys.update(e.key() for e in entries)
+    if ctx.query.get("role") == "payment":
+        return _dated_payment(ctx, payments, opening)
     target = SemanticNode("liability-remainder", (("entity", entity), ("measure", opening.measure)))
     proof = AnswerProof(target, (
         ProofStep("opening-liability", target, (opening, debt),

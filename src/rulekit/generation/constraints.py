@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .catalog_cache import with_catalogue
 from .. import cache as disk_cache
 
 import hashlib
@@ -12,7 +13,6 @@ from collections import Counter, OrderedDict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from functools import lru_cache, wraps
-from itertools import product
 from pathlib import Path
 from threading import RLock
 from typing import Any, Callable, Literal
@@ -65,7 +65,9 @@ from .fillers import (
     _Filler,
     _Fixtures,
     _MAX_AVAILABILITY_CACHE_ENTRIES,
+    _can_stream,
     _domain,
+    _eligible_fillers,
     _filler_categories_overlap,
     _filler_category_term_contains,
     _filler_in_category,
@@ -572,6 +574,38 @@ def _resolve_locked_fillers(
     return resolved
 
 
+class _Candidates:
+    """Replayable prefix of one slot in one rule. Each join starts at zero."""
+
+    def __init__(self, source: Iterable[_Filler]):
+        self._source = iter(source)
+        self._prefix: list[_Filler] = []
+
+    def __iter__(self):
+        index = 0
+        while True:
+            if index == len(self._prefix):
+                item = next(self._source, None)
+                if item is None:
+                    return
+                self._prefix.append(item)
+            yield self._prefix[index]
+            index += 1
+
+    def __bool__(self):
+        return next(iter(self), None) is not None
+
+
+def _assignments(*domains):
+    """Same order as product, without materializing all slots before the first tuple."""
+    if not domains:
+        yield ()
+        return
+    for first in domains[0]:
+        for rest in _assignments(*domains[1:]):
+            yield (first, *rest)
+
+
 def _rule_blockers(
     rule: PatternRule, reg: Registry, fixtures: _Fixtures
 ) -> tuple[str, ...]:
@@ -590,24 +624,28 @@ def _rule_blockers(
     else:
         absent_categories = _absent_categories(rule)
         slot_category_exclusions = _slot_category_exclusions(rule)
-        safe_domains: dict[int, list[_Filler]] = {}
+        safe_domains: dict[int, Iterable[_Filler]] = {}
 
-        def safe_domain(token: MatchToken) -> list[_Filler]:
+        def safe_domain(token: MatchToken) -> Iterable[_Filler]:
             key = id(token)
-            cached = safe_domains.get(key)
-            if cached is not None:
-                return cached
-            domain = _domain(token, reg, fixtures)
-            exclusions = tuple(
-                pair for pair in slot_category_exclusions if pair[0] == token.slot
-            )
+            if key in safe_domains:
+                return safe_domains[key]
+            exclusions = tuple(pair for pair in slot_category_exclusions if pair[0] == token.slot)
+            stream = _can_stream(token)
+            source = (_eligible_fillers(token, reg, fixtures) if stream
+                      else _domain(token, reg, fixtures))
             if absent_categories or exclusions:
-                domain = [
-                    filler
-                    for filler in domain
-                    if _outside_categories(filler, absent_categories, reg)
-                    and _outside_slot_categories(filler, token.slot, exclusions, reg)
-                ]
+                source = (
+                    filler for filler in source
+                    if (not absent_categories or _outside_categories(filler, absent_categories, reg))
+                    and (not exclusions or _outside_slot_categories(filler, token.slot, exclusions, reg))
+                )
+            if stream:
+                domain = _Candidates(source)
+            elif absent_categories or exclusions:
+                domain = list(source)
+            else:
+                domain = source
             safe_domains[key] = domain
             return domain
 
@@ -622,7 +660,7 @@ def _rule_blockers(
             token_blockers = [] if linked else _token_blockers(token, reg)
             blockers.extend(token_blockers)
             try:
-                domain = _domain(token, reg, fixtures)
+                domain = _domain(token, reg, fixtures, witness_only=True)
             except GenerationError as exc:
                 return (*blockers, f"{token.slot}: {exc}")
             if not token_blockers and not domain:
@@ -754,7 +792,7 @@ def _rule_blockers(
                     )
                     for member in assignment[1:]
                 )
-                for assignment in product(*role_domains)
+                for assignment in _assignments(*role_domains)
             ):
                 blockers.append(
                     "no project-backed category/member assignment exists "
@@ -906,7 +944,7 @@ def _rule_blockers(
                             }
                         )
                         <= 1
-                        for fillers in product(
+                        for fillers in _assignments(
                             *(
                                 safe_domain(token)
                                 for token in pair_tokens
@@ -1179,6 +1217,7 @@ def _rule_blockers(
     return tuple(dict.fromkeys(blockers))
 
 
+@with_catalogue
 def list_rule_availability(project: Project) -> list[RuleAvailability]:
     """List every premise rule, including every unsupported one."""
 

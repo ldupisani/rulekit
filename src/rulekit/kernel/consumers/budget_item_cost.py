@@ -38,11 +38,11 @@ def _explicit_payment(ctx, item):
         ctx.log.consumed_expenditure_keys.add(row.key())
         return stated(ctx, row, row.value, "item-payment", unit=row.measure,
                       supporting=(*observations, *charges))
-    if not rows or any(e.value is None for e in rows):
+    if not rows or any(e.value is None and e.unit_price is None for e in rows):
         return None
     row = select(ctx, rows, "item-payment")
     if (not row or unscoped(ctx) or not row.complete or not row.measure
-            or row.basis != "purchase" or row.value < 0
+            or row.basis != "purchase" or (row.value is not None and row.value < 0)
             or ctx.store.by_kind(Discount) or ctx.store.by_kind(ResourceAccountingIssue)):
         return decline("the payment needs a unique, unadjusted purchase in scope")
     # A listing or another buyer's price cannot establish this payment.
@@ -53,14 +53,86 @@ def _explicit_payment(ctx, item):
     if (len(purchases) != 1 or purchases[0].provenance.sentence != row.provenance.sentence
             or not constrains(ctx.query_reference(), purchases[0].entity_ref)):
         return decline("the item must identify one purchase by the buyer")
+    from ..model import Predication
+    if any(p.subject == row.entity and ctx.reg.word_in_category(p.verb, "divide")
+           for p in ctx.store.by_kind(Predication)):
+        return decline("the purchaser may have shared this cost")
     if has_resource_account(ctx.store):
         account = resolve_account(ctx)
         if not isinstance(account, AccountTotal):
             return account
-        if row not in account.expenses:
+        if not any(e.key() == row.key() for e in account.expenses):
             return decline("the selected purchase is outside the budget interval")
+    if row.unit_price is not None:
+        from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
+        from ..pricing import resolve_expenditure_prices
+        if row.quantity != purchases[0].value or row.lot_measure:
+            return decline("the purchased quantity must count the priced units")
+        resolved, error = resolve_expenditure_prices([row], ctx.log)
+        if error:
+            return decline(error)
+        value = resolved[0].value
+        node = SemanticNode("item-payment", (("entity", row.entity), ("item", item),
+                                             ("value", value), ("unit", row.measure)))
+        detail = "Multiply the selected purchase count by its stated unit price."
+        ctx.log.consumed_expenditure_keys.add(row.key())
+        return Answer("number", value, detail, AnswerProof(node, (
+            ProofStep("inference/priced-purchase", node, (row, purchases[0]), detail),
+        )))
     ctx.log.consumed_expenditure_keys.add(row.key())
     return stated(ctx, row, row.value, "item-payment", unit=row.measure)
+
+
+def _selected_payments(ctx, items):
+    """Every requested member must have its own evidenced cost in one currency."""
+    from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
+    from ..resource_equations import resource_residual
+    from .stated import decline
+
+    parts = [_explicit_payment(ctx, item) for item in items]
+    if not all(part and part.committed and part.proof for part in parts):
+        return decline("each target needs a unique recorded payment")
+    steps = tuple(step for part in parts for step in part.proof.steps)
+    units = {dict(step.conclusion.fields)["unit"] for step in steps}
+    if len(units) != 1:
+        return decline("the selected payments use different currencies")
+    total = resource_residual([part.value for part in parts], [], ctx.log, source="selected-payments")
+    result = SemanticNode("payment-total", (("value", total), ("unit", units.pop())))
+    detail = "Sum the explicit payments for the requested items"
+    target = SemanticNode("selected-payments", (("entity", ctx.query["entity"]),)
+                          + tuple((f"item_{i}", item) for i, item in enumerate(items, 1)))
+    return Answer("number", total, detail, AnswerProof(target, (
+        *steps, ProofStep("inference/sum-selected-payments", result, (), detail),
+    )))
+
+
+def _account_for_other_items(ctx, items, answer):
+    """Keep the disjoint priced lines visible without adding them to the sum."""
+    from dataclasses import replace
+    from ..answer import ProofStep
+    from ..model import Expenditure
+    from ..resource_accounting import purchase_collection_contains
+
+    if not answer.committed or not answer.proof:
+        return answer
+    excluded = tuple(e for e in ctx.store.by_kind(Expenditure)
+                     if e.entity == ctx.query["entity"] and e.item and e.item not in items
+                     and e.basis == "purchase" and e.complete and e.measure
+                     and e.key() not in ctx.log.consumed_expenditure_keys
+                     and ((e.value is not None and e.value >= 0 and not e.cost_reference
+                           and e.unit_price is None and not e.lot_measure)
+                          or (e.unit_price is not None and e.quantity is not None
+                              and e.unit_price >= 0 and e.quantity >= 0))
+                     and not e.provenance.assumption and not e.provenance.modal
+                     and all(not purchase_collection_contains(item, e.item, ctx.reg)
+                             and not ctx.reg.category_term_contains(item, e.item)
+                             for item in items))
+    if not excluded:
+        return answer
+    ctx.log.excluded_expenditure_keys.update(e.key() for e in excluded)
+    step = ProofStep("scope/other-purchased-items", answer.proof.query, excluded,
+                     "These separately priced items fall outside the requested selection.")
+    return replace(answer, proof=replace(answer.proof, steps=(*answer.proof.steps, step)))
 
 
 @consumer("budget-item-cost")
@@ -69,9 +141,20 @@ def budget_item_cost(ctx: ConsumerContext):
     from ..answer import Answer
 
     item = ctx.query["item"]
+    if isinstance(item, list):
+        return _account_for_other_items(ctx, item, _selected_payments(ctx, item))
+    target = ctx.query_reference("item")
+    if target and (not target.resolved or target.label
+                   or target.owner and target.owner != ctx.query_reference()):
+        return Answer("decline", None, "the payment target has an unverified owner or label")
+    # Unrestricted expense headings require the whole relevant ledger.
+    # An exact payment for one such label cannot bypass classification.
+    if (ctx.reg.word_in_category(item, "spending_purpose") and not ctx.query.get("qualifier")
+            and not (target and target.owner) and not ctx.match.slots.get("focus")):
+        return Answer("decline", None, "a spending heading requires purpose-scoped accounting")
     direct = _explicit_payment(ctx, item)
     if direct is not None:
-        return direct
+        return _account_for_other_items(ctx, [item], direct)
     from ..account_totals import has_resource_account
     from ..purchase_totals import has_relative_purchase_prices, relative_purchase_total
     if (not has_resource_account(ctx.store) and has_relative_purchase_prices(ctx.store)

@@ -8,14 +8,19 @@ question template, or bypass the ordinary ``solve`` pipeline.
 
 from __future__ import annotations
 
+from collections import OrderedDict
+from copy import deepcopy
 import hashlib
 import random
 import re
 import secrets
-from dataclasses import replace
-from itertools import combinations, product
+from dataclasses import dataclass, replace
+from itertools import combinations, islice, product
 from typing import Any, Iterable
 
+from .catalog_cache import with_catalogue
+from .. import cache
+from ..execution import exhaustive
 from ..data.project import Project
 from ..data.schemas import AskRule, MatchToken, PatternRule
 from ..kernel.engine import analyze, solve
@@ -27,7 +32,9 @@ from .candidate import (
     AskScenarioMode,
 )
 from .constraints import _reference_form_allowed, _rule_blockers
-from .fillers import _expected_indefinite_article, _generation_predicates
+from .fillers import (
+    _CACHE_LOCK, _MAX_AVAILABILITY_CACHE_ENTRIES, _expected_indefinite_article, _generation_predicates,
+)
 from .reviews import (
     ask_review_consumer_counts,
     ask_review_surface_counts,
@@ -53,7 +60,7 @@ from .sample import (
 )
 
 ASK_GENERATOR_VERSION = (
-    f"{GENERATOR_VERSION}+g7-validated-evidence-frontier-source-alignment+property-contracts"
+    f"{GENERATOR_VERSION}+g11-linked-possessions"
 )
 _MAX_RANDOM_ANSWERABLE_ASKS = 8
 _MAX_RANDOM_VALIDATED_ASKS = 32
@@ -162,10 +169,26 @@ def _name_list_fillers(project: Project) -> list[_Filler]:
     return fillers
 
 
+def _sequence_fillers(project: Project, kind: str) -> list[_Filler]:
+    """Small complete sequences drawn from the ordinary numeric and conjunction domains."""
+    fixtures = _load_fixtures(project.root)
+    numbers = _domain(MatchToken(slot="operand", type="number"), project.registry, fixtures)
+    values = [n.surface for n in numbers if n.surface.isdecimal()][:8]
+    if kind == "components":
+        return [_Filler(f"({a}, {b})", f"{a}|{b}", kind=kind) for a, b in product(values, repeat=2)]
+    joins = _domain(MatchToken(slot="join", cat="holder_list_conjunction"), project.registry, fixtures)
+    return [
+        _Filler(f"{a}, {b}, {join.surface} {c}", f"{a}|{b}|{c}", kind=kind)
+        for a, b in product(values, repeat=2) if a != b
+        for c in (a, values[-1]) for join in joins
+    ]
+
+
 def _ask_token_domain(
     project: Project,
     ask: AskRule,
     token: MatchToken,
+    *, witness_only: bool = False,
 ) -> list[_Filler]:
     def with_property_qualifiers(domain):
         spec = ask.generation.property_bindings
@@ -174,7 +197,7 @@ def _ask_token_domain(
             # reader already preserves those modifiers; offer the same
             # bounded compounds to contract-driven generation.
             qualified = token.model_copy(update={"qualified": True})
-            return [*domain, *_ask_token_domain(project, ask, qualified)]
+            return [*domain, *_ask_token_domain(project, ask, qualified, witness_only=witness_only)]
         return domain
 
     source = ask.generation.slot_sources.get(token.slot or "")
@@ -229,7 +252,7 @@ def _ask_token_domain(
                     update={**structural_updates, "cat": declared}
                 ),
                 project.registry,
-                fixtures,
+                fixtures, witness_only=witness_only,
             )
         ]
         return list(
@@ -238,13 +261,15 @@ def _ask_token_domain(
                 for filler in with_property_qualifiers(domain)
             }.values()
         )
-    if token.generation_phrase:
+    if token.generation_phrase or token.generation_enumeration:
         return _domain(token, project.registry, _load_fixtures(project.root))
+    if token.numeric_sequence:
+        return _sequence_fillers(project, token.numeric_sequence)
     if token.span:
         contract = _span_contracts(ask).get(token.slot or "")
         return _name_list_fillers(project) if contract == "name_list" else []
     fixtures = _load_fixtures(project.root)
-    domain = _domain(token, project.registry, fixtures)
+    domain = _domain(token, project.registry, fixtures, witness_only=witness_only)
     if token.type == "noun" and token.number is None:
         # A matcher noun is identity-based and therefore accepts declared
         # singular or plural surfaces. Premise realization often needs the
@@ -265,20 +290,21 @@ def _ask_blockers(project: Project, ask: AskRule) -> tuple[str, ...]:
     if ask.generation.context_required:
         blockers.append(_context_required_blocker(ask))
     contracts = _span_contracts(ask)
-    if "group_members" in contracts.values():
+    if "group_members" in contracts.values() and not ask.resolves.get("require_discourse_group"):
         blockers.append(
             "ask requires an antecedent discourse group; generate it as a "
             "contextual scenario"
         )
     for _, token, _ in _leaf_tokens(ask.match["question"]):
         label = token.slot or repr(token.lit)
-        if token.span and not token.generation_phrase and contracts.get(token.slot or "") != "name_list":
+        if (token.span and not token.numeric_sequence and not token.generation_phrase
+                and not token.generation_enumeration and contracts.get(token.slot or "") != "name_list"):
             blockers.append(
                 f"span {label} has no bounded declared ask realizer"
             )
             continue
         try:
-            domain = _ask_token_domain(project, ask, token)
+            domain = _ask_token_domain(project, ask, token, witness_only=True)
         except GenerationError as exc:
             blockers.append(f"{label}: {exc}")
             continue
@@ -316,6 +342,8 @@ def _ask_mode_blockers(
     blockers = list(
         _ask_blockers(project, ask) if surface_blockers is None else surface_blockers
     )
+    if ask.generation.recognition_only and scenario_mode in {"answerable", "validated_premises"}:
+        blockers.append("recognition only: an antecedent selects a separate contextual reader")
     if interpretation is not None:
         if not any(choice.id == interpretation for choice in ask.interpretations):
             blockers.append(f"unknown interpretation {interpretation!r}")
@@ -404,6 +432,10 @@ def _ask_filler_satisfies_known_where(
         if predicate.same_lemma and slot in predicate.same_lemma:
             if any(
                 linked.identity != filler.identity
+                # A possessive determiner takes its referent from the final
+                # discourse read. Its surface lemma cannot decide identity.
+                and not any(reg.word_in_category(f.identity, "possessive_determiner")
+                            for f in (linked, filler))
                 for name in predicate.same_lemma if (linked := value(name)) is not None
             ):
                 return False
@@ -432,6 +464,9 @@ def _ask_filler_satisfies_known_where(
         if containment is not None:
             collection = value(containment.collection)
             members = [value(name) for name in containment.members]
+            if (collection is not None and collection.identity not in reg.category_parents
+                    and collection.identity not in reg.category_members):
+                return False
             if collection is not None and any(
                 member is not None
                 and not _filler_category_term_contains(
@@ -566,8 +601,43 @@ def _ask_filler_satisfies_known_where(
     return True
 
 
+_ASK_AVAILABILITY_CACHE: OrderedDict[tuple, tuple[AskAvailability, ...]] = OrderedDict()
+
+
+@with_catalogue
 def list_ask_availability(project: Project) -> list[AskAvailability]:
-    """Report ask-surface support without executing a generated question."""
+    """Cache surface and contextual support, never reviewed evidence or choices."""
+    reg = project.registry
+    if (exhaustive.get() or not cache.enabled()
+            or getattr(reg, "_disk_revision", None) != reg.fingerprint):
+        return _build_ask_availability(project)
+    key = reg.fingerprint, _load_fixtures(project.root).cache_key
+    with _CACHE_LOCK:
+        items = _ASK_AVAILABILITY_CACHE.get(key)
+        if items is not None:
+            _ASK_AVAILABILITY_CACHE.move_to_end(key)
+    if items is None:
+        rows = cache.get("ask-availability", key)
+        if rows is None:
+            items = tuple(_build_ask_availability(project))
+            cache.put("ask-availability", key, [item.to_json() for item in items])
+        else:
+            items = tuple(AskAvailability(
+                id=row["id"], consumer=row["consumer"], supported=row["supported"],
+                blockers=tuple(row["blockers"]), supported_modes=tuple(row["supported_modes"]),
+                interpretations=tuple(row.get("interpretations", ())),
+                evidence_strategy=row.get("evidence_strategy"),
+            ) for row in rows)
+        with _CACHE_LOCK:
+            _ASK_AVAILABILITY_CACHE[key] = items
+            _ASK_AVAILABILITY_CACHE.move_to_end(key)
+            while len(_ASK_AVAILABILITY_CACHE) > _MAX_AVAILABILITY_CACHE_ENTRIES:
+                _ASK_AVAILABILITY_CACHE.popitem(last=False)
+    # A frozen row can still contain mutable interpretation dictionaries.
+    return [deepcopy(item) if item.interpretations else item for item in items]
+
+
+def _build_ask_availability(project: Project) -> list[AskAvailability]:
 
     availability: list[AskAvailability] = []
     for ask in project.registry.asks:
@@ -594,6 +664,10 @@ def list_ask_availability(project: Project) -> list[AskAvailability]:
                 supported="ask_only" in supported_modes,
                 blockers=() if "ask_only" in supported_modes else forms[0][1],
                 supported_modes=supported_modes,
+                evidence_strategy=(
+                    "question operands" if ask.generation.scenario and ask.generation.scenario.operands
+                    else "linked premises" if ask.generation.scenario else None
+                ),
                 interpretations=tuple(
                     {"id": choice.id, "description": choice.description,
                      "supported_modes": list(modes(choice.id))}
@@ -723,6 +797,8 @@ def _realize_ask(
     ask: AskRule,
     rng: random.Random,
     locked_bindings: dict[str, str],
+    *,
+    with_evidence: bool = False,
 ) -> tuple[str, dict[str, str]]:
     ask, locked_bindings = _property_generation_plan(project, ask, rng, locked_bindings)
     sequence = ask.match["question"]
@@ -743,10 +819,13 @@ def _realize_ask(
             "ask bindings lock generation-omitted slots: "
             + ", ".join(sorted(locked_omitted))
         )
+    forced = set(locked_bindings)
+    if with_evidence:
+        forced.update(slot for slot, field in _span_contracts(ask).items() if field == "group_members")
     optionals = _optional_choices(
         sequence,
         rng,
-        set(locked_bindings),
+        forced,
         omitted_slots,
         set(ask.generation.prefer_omit_slots),
     )
@@ -941,9 +1020,16 @@ def _match_generated_ask(
 
     reading = analyze(question, project.registry, tracing=True)
     matched = match_ask(reading, project.registry)
+    # A same-clause possessive resolves during the document pass. Never
+    # substitute a linked name ourselves or waive the ordinary winner check.
+    if any(predicate.owner_matches for predicate in ask.where):
+        result = solve(question, project.registry)
+        if result.question is not None:
+            matched = match_ask(result.question, project.registry, store=result.store)
     contracts = _span_contracts(ask)
     if (
-        (matched is not None and (matched[0].id, matched[0].question_form) == (ask.id, ask.question_form))
+        (matched is not None and (matched[0].id, matched[0].question_form) == (ask.id, ask.question_form)
+         and not (matched[1].get("require_discourse_group") and not matched[1].get("holders")))
         or "group_members" not in contracts.values()
         or scenario_mode not in {"answerable", "validated_premises"}
     ):
@@ -1008,6 +1094,7 @@ def _generate_ask_surface(
                 ask,
                 rng,
                 locked_bindings,
+                with_evidence=scenario_mode in {"answerable", "validated_premises"},
             )
         except GenerationError as exc:
             last_error = str(exc)
@@ -1073,10 +1160,10 @@ def _query_identity_values(query: dict[str, Any]) -> dict[str, tuple[str, ...]]:
     for field, raw in query.items():
         if field in _NON_IDENTITY_QUERY_FIELDS:
             continue
-        if isinstance(raw, (str, int, float)):
+        if isinstance(raw, (str, int, float)) and str(raw).strip():
             values[field] = (str(raw),)
-        elif isinstance(raw, list) and all(
-            isinstance(item, (str, int, float)) for item in raw
+        elif isinstance(raw, list) and raw and all(
+            isinstance(item, (str, int, float)) and str(item).strip() for item in raw
         ):
             values[field] = tuple(str(item) for item in raw)
     entity_values = tuple(
@@ -1094,6 +1181,7 @@ def _query_identity_values(query: dict[str, Any]) -> dict[str, tuple[str, ...]]:
 def _emit_lock_variants(
     rule: PatternRule,
     query: dict[str, Any],
+    project: Project | None = None,
 ) -> list[tuple[int, dict[str, str]]]:
     """Invert exact emit templates into premise slot identity locks.
 
@@ -1106,6 +1194,7 @@ def _emit_lock_variants(
 
     query_values = _query_identity_values(query)
     variants: list[tuple[int, dict[str, str]]] = []
+    tokens = {t.slot: t for _, t, _ in _leaf_tokens(rule.match["sentence"]) if t.slot}
     for emit in rule.emits:
         emit_values = dict(query_values)
         if emit.fact == "quantity":
@@ -1120,9 +1209,19 @@ def _emit_lock_variants(
                 continue
             if isinstance(raw, str) and (match := _WHOLE_TEMPLATE.fullmatch(raw)):
                 if match.group(2) is None:
-                    options.append(
-                        [(match.group(1), value) for value in expected]
-                    )
+                    slot = match.group(1)
+                    token = tokens.get(slot)
+                    if token and project:
+                        reg = project.registry
+                        # A category can guide a slot without being a lexical
+                        # identity. A missing field never binds an empty word.
+                        if field == "measure" and all(
+                            v in reg.category_parents and v not in reg.lexicon for v in expected
+                        ):
+                            continue
+                        if token.cat and token.counted and not token.type:
+                            expected = tuple(v for v in expected if reg.word_in_category(v, token.cat))
+                    options.append([(slot, value) for value in expected])
                     score += 1
                 elif match.group(2) in {"owner", "qualifier", "label", "qualified"}:
                     # Exact feature constraints are realized from ordinary
@@ -1322,6 +1421,44 @@ def _try_solve_text(
         return None
 
 
+def _commitment(project, result):
+    """Compare answers in discourse coordinates, even after reindexing a document."""
+    from ..kernel.reference_identity import reference_from_unit
+
+    if not result.answer.committed:
+        return None
+    hit = result.matched_ask(project.registry)
+    if not hit:
+        return None
+    ask, query, _ = hit
+    readings = [*result.premises, result.question]
+    sources = {r.sentence_index: (r.text, r.assumption) for r in readings}
+
+    def local(value, key=""):
+        if isinstance(value, dict):
+            return {k: local(v, k) for k, v in value.items()}
+        if isinstance(value, (tuple, list)):
+            return tuple(local(v, key) for v in value)
+        if isinstance(value, int) and (key in {"question", "sentence", "sentences"}
+                                      or key.endswith("_sentence")):
+            return sources.get(value, value)
+        return value
+
+    refs = [(reference_from_unit(u), u.features.get("referent_group"),
+             u.features.get("referent_measure")) for u in result.question.iter_units()]
+    answer = result.answer
+    assumptions = [(a.id, a.origin, a.policy, local(a.sentences, "sentences"),
+                    local(a.scope.model_dump()) if a.scope else None) for a in answer.assumptions]
+    return (ask.id, ask.question_form, _json_value(query), refs, answer.kind,
+            answer.value, answer.exact_value, answer.clarification, assumptions)
+
+
+def _keeps_target(project, ask, result):
+    hit = result.matched_ask(project.registry)
+    return (result.answer.committed and hit is not None
+            and (hit[0].id, hit[0].question_form) == (ask.id, ask.question_form))
+
+
 def _minimal_committed_premises(
     project: Project,
     premises: list[dict[str, Any]],
@@ -1329,60 +1466,75 @@ def _minimal_committed_premises(
     *,
     conditional_embedding: bool = False,
     reference_year: int | None = None,
+    interpretation: str | None = None,
+    solved=None,
 ) -> tuple[list[dict[str, Any]], Any, str]:
+    """Remove only evidence dispensable for this same scoped commitment."""
     selected = list(premises)
-    changed = True
-    while changed and len(selected) > 1:
-        changed = False
+    options = dict(conditional_embedding=conditional_embedding, reference_year=reference_year,
+                   interpretation=interpretation)
+    text, result = solved or _solve_text(project, selected, question, **options)
+    target = _commitment(project, result)
+    while selected and target is not None:
         for index in range(len(selected)):
-            trial = selected[:index] + selected[index + 1 :]
-            solved = _try_solve_text(
-                project,
-                trial,
-                question,
-                conditional_embedding=conditional_embedding,
-                reference_year=reference_year,
-            )
-            if solved is None:
-                continue
-            text, result = solved
-            if result.answer.committed:
+            trial = selected[:index] + selected[index + 1:]
+            reduced = _try_solve_text(project, trial, question, **options)
+            if reduced and _commitment(project, reduced[1]) == target:
                 selected = trial
-                changed = True
+                text, result = reduced
                 break
-    text, result = _solve_text(
-        project,
-        selected,
-        question,
-        conditional_embedding=conditional_embedding,
-        reference_year=reference_year,
-    )
+        else:
+            break
     return selected, result, text
 
 
-def _premise_set_is_minimal(
-    project: Project,
-    premises: list[dict[str, Any]],
-    question: str,
-    *,
-    conditional_embedding: bool = False,
-    reference_year: int | None = None,
-    interpretation: str | None = None,
-) -> bool:
-    """Prove no generated premise can be removed while retaining an answer."""
-
-    return all(
-        (solved := _try_solve_text(
-            project,
-            premises[:index] + premises[index + 1 :],
-            question,
-            conditional_embedding=conditional_embedding,
-            reference_year=reference_year,
-            interpretation=interpretation,
-        )) is None
-        or not solved[1].answer.committed
-        for index in range(len(premises))
+def _premise_set_is_minimal(project, premises, question, *, result=None, **options) -> bool:
+    if not premises:
+        return True
+    if result is None:
+        _, result = _solve_text(project, premises, question, **options)
+    target = _commitment(project, result)
+    return target is not None and all(
+        not (trial := _try_solve_text(project, premises[:i] + premises[i+1:], question, **options))
+        or _commitment(project, trial[1]) != target for i in range(len(premises))
     )
+
+
+@dataclass
+class _SearchBudget:
+    """One share of a request's speculative checks. Failures also spend it."""
+
+    limit: int
+    used: int = 0
+
+    def spend(self) -> None:
+        if self.used >= self.limit:
+            raise GenerationError("evidence search budget exhausted")
+        self.used += 1
+
+
+def _answerable_frontier(ordered: list[AskRule]) -> list[AskRule]:
+    """Try the least reviewed first, alternating with declared evidence families.
+
+    Standalone surface support says nothing about whether a small evidence
+    set exists. A long run of open-ended asks must not crowd out every
+    constructive plan. Both queues keep the same seeded review ordering.
+    """
+    planned = (ask for ask in ordered if ask.generation.evidence_plans or ask.generation.evidence_rules
+               or ask.generation.scenario)
+    selected: dict[str, AskRule] = {}
+    for ask in ordered:
+        if ask.id in selected:
+            continue
+        selected[ask.id] = ask
+        if len(selected) == _MAX_RANDOM_ANSWERABLE_ASKS:
+            break
+        fallback = next((item for item in planned if item.id not in selected), None)
+        if fallback:
+            selected[fallback.id] = fallback
+        if len(selected) == _MAX_RANDOM_ANSWERABLE_ASKS:
+            break
+    return list(selected.values())
 
 
 def _aligned_scenario(
@@ -1423,7 +1575,7 @@ def _aligned_scenario(
                     if len({r["validated_review_id"] for r in rows}) == len(rows):
                         yield plan, rows
         else:
-            for index in range(budget):
+            for index in range(budget.limit):
                 plan = plans[index % len(plans)]
                 yield plan, [None] * len(plan.steps)
 
@@ -1440,9 +1592,8 @@ def _aligned_scenario(
                 return choice.surface
         raise GenerationError(f"no compatible realization for {token.slot!r}")
 
-    for attempt, (plan, rows) in enumerate(candidates(), 1):
-        if attempt > budget:
-            break
+    for attempt, (plan, rows) in enumerate(islice(candidates(), budget.limit), 1):
+        budget.spend()
         values = {**plan.question, **locks}
         group = []
         try:
@@ -1482,7 +1633,7 @@ def _aligned_scenario(
         hit = match_ask(result.question, registry, store=result.store)
         if (not hit or hit[0].id != ask.id or hit[0].question_form != ask.question_form
                 or _json_value(hit[1]) != query or result.question.deficiencies()
-                or not _premise_set_is_minimal(project, group, question, reference_year=reference_year,
+                or not _premise_set_is_minimal(project, group, question, result=result, reference_year=reference_year,
                                               interpretation=interpretation)):
             continue
         return question, requested, actual, query, attempts, group, result, text, attempt
@@ -1496,19 +1647,20 @@ def _search_answerable_scenario(
     query: dict[str, Any],
     *,
     rng: random.Random,
-    max_search_attempts: int,
+    budget: _SearchBudget,
+    ask_only,
+    interpretation: str | None = None,
     reference_year: int | None = None,
 ) -> tuple[list[dict[str, Any]], Any, str, int]:
     conditional_embedding = ask.generation.context_strategy == "conditional"
     evidence_query = dict(query)
+    if reference_year is None and any(
+        "reference_year" in step.bindings.values() for step in ask.generation.evidence_rules
+    ):
+        raise GenerationError(f"{ask.id} needs an explicit reference_year for dated evidence")
     if reference_year is not None:
         evidence_query["reference_year"] = reference_year
-    ask_only = solve(
-        question,
-        project.registry,
-        reference_year=reference_year,
-    )
-    if ask_only.answer.committed:
+    if _keeps_target(project, ask, ask_only):
         return [], ask_only, question, 0
     supported = {
         item.id
@@ -1518,7 +1670,6 @@ def _search_answerable_scenario(
     premise_rules = {rule.id: rule for rule in project.registry.rules}
     generated: list[dict[str, Any]] = []
     seen_sentences: set[str] = set()
-    search_attempts = 0
 
     # Some consumers need a complete fact family rather than one arbitrary
     # quantity. The owning ask can preregister ordinary premise rules and map
@@ -1529,17 +1680,25 @@ def _search_answerable_scenario(
     # vocabulary changes deterministic draws, and independently valid premises
     # can describe an impossible combined balance. A fixed small retry count
     # could abandon the required family before finding compatible quantities.
-    evidence_steps = len(ask.generation.evidence_rules)
-    plan_attempts = max_search_attempts // evidence_steps if evidence_steps else 0
+    steps = []
+    for step in ask.generation.evidence_rules:
+        members = _query_field_value(evidence_query, step.for_each) if step.for_each else [None]
+        if not isinstance(members, list) or not members or (step.for_each and
+                not all(isinstance(member, str) and member for member in members)):
+            raise GenerationError(f"{ask.id} needs a complete list of evidence participants")
+        steps.extend((step, member) for member in members)
+    evidence_steps = len(steps)
+    plan_attempts = budget.limit // evidence_steps if evidence_steps else 0
+    last_failure = None
     for _plan_attempt in range(plan_attempts):
         planned: list[dict[str, Any]] = []
-        for step in ask.generation.evidence_rules:
+        for step, member in steps:
             if step.rule not in supported:
                 raise GenerationError(
                     f"ask evidence rule {step.rule!r} is not generatable"
                 )
-            identity_bindings: dict[str, str] = {}
-            surface_bindings: dict[str, str] = {}
+            identity_bindings = dict(step.identities)
+            surface_bindings = dict(step.surfaces)
             rule = premise_rules[step.rule]
             tokens_by_slot = {
                 token.slot: token
@@ -1547,8 +1706,8 @@ def _search_answerable_scenario(
                 if token.slot is not None
             }
             for slot, field in step.bindings.items():
-                value = _query_field_value(evidence_query, field)
-                if not isinstance(value, (str, int, float)):
+                value = member if field == "$member" else _query_field_value(evidence_query, field)
+                if not isinstance(value, (str, int, float)) or not str(value).strip():
                     raise GenerationError(
                         f"ask evidence binding {slot!r} needs scalar query field "
                         f"{field!r}"
@@ -1568,36 +1727,49 @@ def _search_answerable_scenario(
                         surface_bindings[slot] = str(numeric)
                 else:
                     identity_bindings[slot] = str(value)
-            search_attempts += 1
-            candidate = generate_candidate(
-                project,
-                rule_id=step.rule,
-                seed=rng.getrandbits(63),
-                max_attempts=max(16, _SCENARIO_PREMISE_ATTEMPTS),
-                locked_bindings=surface_bindings,
-                identity_bindings=identity_bindings,
-            ).to_json()
+            budget.spend()  # only complete plans enter this loop
+            try:
+                candidate = generate_candidate(
+                    project,
+                    rule_id=step.rule,
+                    seed=rng.getrandbits(63),
+                    max_attempts=max(16, _SCENARIO_PREMISE_ATTEMPTS),
+                    locked_bindings=surface_bindings,
+                    identity_bindings=identity_bindings,
+                ).to_json()
+            except GenerationError as exc:
+                last_failure = f"{step.rule}: {exc}"
+                break
             planned.append(candidate)
             if candidate["sentence"] not in seen_sentences:
                 seen_sentences.add(candidate["sentence"])
                 generated.append(candidate)
+        if len(planned) != evidence_steps:
+            continue
         solved = _try_solve_text(
             project,
             planned,
             question,
             conditional_embedding=conditional_embedding,
             reference_year=reference_year,
+            interpretation=interpretation,
         )
-        if solved is not None and solved[1].answer.committed:
+        if solved is not None and _keeps_target(project, ask, solved[1]):
             minimal, result, text = _minimal_committed_premises(
                 project,
                 planned,
                 question,
+                solved=solved,
                 conditional_embedding=conditional_embedding,
                 reference_year=reference_year,
+                interpretation=interpretation,
             )
-            return minimal, result, text, search_attempts
+            return minimal, result, text, budget.used
 
+    # Keep room for pairs and triples when there are many singletons.
+    # Each combination is a solver call and spends the same finite budget.
+    remaining = budget.limit - budget.used
+    singles = remaining - remaining // 3
     plans = [
         (
             score,
@@ -1608,8 +1780,8 @@ def _search_answerable_scenario(
         )
         for rule in project.registry.rules
         if rule.id in supported
-        for score, locks in _emit_lock_variants(rule, query)
-    ]
+        for score, locks in _emit_lock_variants(rule, query, project)
+    ] if singles else []
     plans.sort(
         key=lambda item: (
             -item[0],
@@ -1619,10 +1791,8 @@ def _search_answerable_scenario(
             tuple(sorted(item[4].items())),
         )
     )
-    for _, _, _, rule_id, identity_locks in plans:
-        if search_attempts >= max_search_attempts:
-            break
-        search_attempts += 1
+    for _, _, _, rule_id, identity_locks in plans[:singles]:
+        budget.spend()
         try:
             surface_locks = _emit_feature_surface_locks(
                 project, premise_rules[rule_id], query, identity_locks, rng,
@@ -1647,43 +1817,51 @@ def _search_answerable_scenario(
             question,
             conditional_embedding=conditional_embedding,
             reference_year=reference_year,
+            interpretation=interpretation,
         )
         if solved is None:
             continue
         text, result = solved
-        if result.answer.committed:
-            return [candidate], result, text, search_attempts
+        if _keeps_target(project, ask, result):
+            return [candidate], result, text, budget.used
 
     # All-or-nothing series, combined totals, and other complete-group asks
     # may need several independently generated premises. Keep the search
     # bounded and deterministic; the ordinary solver remains the only oracle.
     pool = generated[:12]
     for size in (2, 3):
-        for group in combinations(pool, size):
-            search_attempts += 1
+        remaining = budget.limit - budget.used
+        checks = (remaining + 1) // 2 if size == 2 and len(pool) >= 3 else remaining
+        for group in islice(combinations(pool, size), checks):
+            budget.spend()
             solved = _try_solve_text(
                 project,
                 list(group),
                 question,
                 conditional_embedding=conditional_embedding,
                 reference_year=reference_year,
+                interpretation=interpretation,
             )
             if solved is None:
                 continue
             text, result = solved
-            if not result.answer.committed:
+            if not _keeps_target(project, ask, result):
                 continue
             minimal, result, text = _minimal_committed_premises(
                 project,
                 list(group),
                 question,
+                solved=solved,
                 conditional_embedding=conditional_embedding,
                 reference_year=reference_year,
+                interpretation=interpretation,
             )
-            return minimal, result, text, search_attempts
+            return minimal, result, text, budget.used
     raise GenerationError(
-        "no complete one-to-three-premise scenario was found from supported "
-        f"generated rules after {search_attempts} deterministic checks"
+        "no complete scenario was found within the evidence budget from supported "
+        f"generated rules after {budget.used} deterministic checks "
+        f"({len(generated)} distinct premises)"
+        + (f". Last evidence failure: {last_failure}" if last_failure else "")
     )
 
 
@@ -1959,12 +2137,13 @@ def _search_validated_premise_scenario(
             conditional_embedding=conditional_embedding,
             reference_year=reference_year,
         )
-        if solved is None or not solved[1].answer.committed:
+        if solved is None or not _keeps_target(project, ask, solved[1]):
             continue
         minimal, result, text = _minimal_committed_premises(
             project,
             list(group),
             question,
+            solved=solved,
             conditional_embedding=conditional_embedding,
             reference_year=reference_year,
         )
@@ -2088,6 +2267,8 @@ def generate_ask_scenario(
         "ask_only", "answerable", "validated_premises", "missing_evidence"
     }:
         raise GenerationError(f"unknown ask scenario mode {scenario_mode!r}")
+    if max_search_attempts < 0:
+        raise GenerationError("max_search_attempts must be nonnegative")
     if interpretation is not None and ask_id is None:
         raise GenerationError("Selecting an interpretation requires an ask rule ID.")
     if ask_form is not None and ask_id is None:
@@ -2112,7 +2293,10 @@ def generate_ask_scenario(
                 f"{'; '.join(mode_blockers)}"
             )
         ask_candidates = [ask]
-    reviewed_surfaces = ask_review_surface_counts(project)
+    # A fixed construction has no surface-ranking decision.
+    constructive_target = (ask_id is not None and scenario_mode == "answerable"
+                           and asks[ask_id].generation.scenario and not asks[ask_id].alternate_forms)
+    reviewed_surfaces = {} if constructive_target else ask_review_surface_counts(project)
     validated_pool = (
         validated_premise_candidates(project)
         if scenario_mode == "validated_premises"
@@ -2142,6 +2326,9 @@ def generate_ask_scenario(
         # ledger to become a runtime input.
         start = rng.randrange(len(supported))
         rotated = supported[start:] + supported[:start]
+        if scenario_mode == "answerable":
+            # Rotation alone clusters ties in file order (often the same family).
+            rng.shuffle(rotated)
         ordered = sorted(rotated, key=lambda ask: review_counts.get(ask.id, 0))
         if scenario_mode == "validated_premises" and validated_pool:
             ordered = _validated_ask_frontier(
@@ -2155,17 +2342,11 @@ def generate_ask_scenario(
                 ),
                 premise_rule_usage=validated_premise_rule_usage_counts(project),
             )
-        ask_candidates = (
-            ordered[
-                :(
-                    _MAX_RANDOM_VALIDATED_ASKS
-                    if scenario_mode == "validated_premises"
-                    else _MAX_RANDOM_ANSWERABLE_ASKS
-                )
-            ]
-            if scenario_mode in {"answerable", "validated_premises"}
-            else ordered[:1]
-        )
+            ask_candidates = ordered[:_MAX_RANDOM_VALIDATED_ASKS]
+        elif scenario_mode == "answerable":
+            ask_candidates = _answerable_frontier(ordered)
+        else:
+            ask_candidates = ordered[:1]
 
     forms = [
         form for ask in ask_candidates
@@ -2174,14 +2355,33 @@ def generate_ask_scenario(
     if not forms:
         raise GenerationError(f"No question form for {ask_id!r} supports the requested generation bindings.")
     last_error: Exception | None = None
+    tried = set()
+    spent = 0
     for index, ask in enumerate(forms):
+        limit = max_search_attempts
+        if scenario_mode == "answerable":
+            remaining = max_search_attempts - spent
+            if index and remaining <= 0:
+                break
+            # Give later targets a fair chance. Unspent attempts roll forward.
+            limit = min(remaining, max(1, remaining // (len(forms) - index)))
+        tried.add(ask.id)
+        budget = _SearchBudget(limit)
         try:
             aligned = ask.generation.evidence_plans and scenario_mode in {"answerable", "validated_premises"}
-            if aligned:
+            constructive = ask.generation.scenario and scenario_mode == "answerable"
+            if constructive:
+                from .scenario import construct_scenario
+
+                (question, requested, actual, query, attempts, premises,
+                 result, text, search_attempts) = construct_scenario(
+                    project, ask, locks, rng, max_attempts, budget, reference_year, interpretation,
+                )
+            elif aligned:
                 (question, requested, actual, query, attempts, premises,
                  result, text, search_attempts) = _aligned_scenario(
                     project, ask, scenario_mode, locks, rng, max_attempts,
-                    max_search_attempts, reviewed_surfaces, reference_year, interpretation,
+                    budget, reviewed_surfaces, reference_year, interpretation,
                 )
             elif scenario_mode == "validated_premises":
                 (
@@ -2232,7 +2432,7 @@ def generate_ask_scenario(
                 premises = []
                 text = question
                 search_attempts = 0
-            if scenario_mode == "answerable" and not aligned:
+            if scenario_mode == "answerable" and not (aligned or constructive):
                 premises, result, text, search_attempts = (
                     _search_answerable_scenario(
                         project,
@@ -2240,7 +2440,9 @@ def generate_ask_scenario(
                         question,
                         query,
                         rng=rng,
-                        max_search_attempts=max_search_attempts,
+                        budget=budget,
+                        ask_only=result,
+                        interpretation=interpretation,
                         reference_year=reference_year,
                     )
                 )
@@ -2258,7 +2460,7 @@ def generate_ask_scenario(
                     raise GenerationError(
                         "generated contextual scenario lost its question"
                     )
-                final_match = match_ask(result.question, project.registry, store=result.store)
+                final_match = result.matched_ask(project.registry)
                 if final_match is None or (final_match[0].id, final_match[0].question_form) != (
                     ask.id, ask.question_form,
                 ):
@@ -2269,9 +2471,13 @@ def generate_ask_scenario(
                     )
                 _actual_ask, final_query, final_binding = final_match
                 query = _json_value(final_query)
-                actual = _match_bindings(final_binding)
+                # Constructive plans already verified the full surface, including
+                # any separate possessive consumed alongside the head.
+                if not constructive:
+                    actual = _match_bindings(final_binding)
         except (GenerationError, ArithmeticError) as exc:
             last_error = exc
+            spent += budget.used
             if index + 1 < len(forms) and forms[index + 1].id == ask.id:
                 continue
             if ask_id is not None or scenario_mode not in {
@@ -2315,7 +2521,10 @@ def generate_ask_scenario(
                 if query.get("consumer") is not None
                 else None
             ),
-            question=question,
+            question=(
+                question[0].lower() + question[1:]
+                if ask.generation.context_strategy == "conditional" and premises else question
+            ),
             text=text,
             requested_bindings=requested,
             target_bindings=actual,
@@ -2324,10 +2533,11 @@ def generate_ask_scenario(
             premises=tuple(premises),
             answer=answer,
             answer_shape=answer_shape,
-            minimal=_premise_set_is_minimal(
+            minimal=bool(constructive) or _premise_set_is_minimal(
                 project,
                 premises,
                 question,
+                result=result,
                 conditional_embedding=(
                     ask.generation.context_strategy == "conditional"
                 ),
@@ -2335,11 +2545,11 @@ def generate_ask_scenario(
                 interpretation=interpretation,
             ),
             attempts=attempts,
-            search_attempts=search_attempts,
+            search_attempts=spent + budget.used if scenario_mode == "answerable" else search_attempts,
         )
 
+    checks = f" using {spent} evidence checks" if scenario_mode == "answerable" else ""
     raise GenerationError(
-        "no answerable scenario was found for the first "
-        f"{len(ask_candidates)} deterministic supported asks: "
+        f"no answerable scenario was found across {len(tried)} supported asks{checks}: "
         f"{last_error or 'no viable scenario'}"
     )

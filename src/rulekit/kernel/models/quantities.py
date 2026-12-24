@@ -104,6 +104,7 @@ class Quantity(Fact):
     measurement_axis: str | None = None
     # Committed lexical sub-sense of `measure` when disambiguated (e.g. currency vs. mass).
     measure_sub_sense: str | None = field(default=None, metadata={"sub_sense_for": "measure"})
+    entity_number: str | None = None
 
     def __post_init__(self):
         if self.entity_ref is None:

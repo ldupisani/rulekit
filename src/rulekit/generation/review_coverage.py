@@ -6,9 +6,11 @@ for a variation. The report never changes the pool of reusable judgments.
 from __future__ import annotations
 
 import re
+from time import perf_counter
 from collections import Counter, defaultdict
 from typing import Any
 
+from .catalog_cache import with_catalogue
 from ..data.project import Project
 from .ask_generation import list_ask_availability
 from .constraints import list_rule_availability
@@ -145,9 +147,8 @@ def _coverage(rules, reviews, former):
     }
 
 
-def _premise_coverage(project, groups, reviews):
+def _premise_coverage(project, groups, reviews, available):
     diagnostics = dict(_load_fixtures(project.root).review_diagnostics)
-    available = {item.id: item for item in list_rule_availability(project)}
     remaining = _by_rule(groups, "target_rule")
     rows = []
     for rule in project.registry.rules:
@@ -160,9 +161,32 @@ def _premise_coverage(project, groups, reviews):
     return _coverage(rows, reviews, remaining)
 
 
-def _ask_coverage(project, groups, reviews):
+def _ask_checks(variants, by_id):
+    """Count only exact passing reviews, never transfer evidence between choices."""
+    passing = [by_id[key] for group in variants
+               for key, status in group["review_statuses"].items() if status in PASSING_REPLAYS]
+    comparisons = [item for group in variants for key, items in group.get("alternatives", {}).items()
+                   if group["review_statuses"][key] not in HISTORICAL_REPLAYS for item in items]
+    scenarios = [row["ask_scenario"] for row in passing]
+    answered = [s for s in scenarios if s["scenario_mode"] in {"answerable", "validated_premises"}
+                and s["answer"].get("kind") not in {None, "decline"}]
+    checked = [(s, s["verification"]) for s in answered if s.get("verification")]
+    return {
+        "surface_only": bool(scenarios) and all(s["scenario_mode"] == "ask_only" for s in scenarios),
+        "answered": bool(answered),
+        "verified": bool(checked),
+        "sources": sorted({c["kind"] for _, c in checked}),
+        "missing_context": any(s["question"] in c["declines"] for s, c in checked),
+        "contrast": any(control != s["question"] for s, c in checked for control in c["declines"]),
+        "shared_with": sorted({c["shared_with"] for _, c in checked if c.get("shared_with")}),
+        "overlap_statuses": sorted({item["status"] for item in comparisons}),
+        "verified_choices": sorted({s["interpretation"] for s, _ in checked if s.get("interpretation")}),
+    }
+
+
+def _ask_coverage(project, groups, reviews, available):
+    by_id = {r["id"]: r for r in reviews}
     remaining = _by_rule(groups, "target_ask")
-    available = {item.id: item for item in list_ask_availability(project)}
     rows = []
     for ask in project.registry.asks:
         item = available[ask.id]
@@ -178,22 +202,48 @@ def _ask_coverage(project, groups, reviews):
         )
         row.update(
             supported_modes=list(item.supported_modes),
+            evidence_strategy=item.evidence_strategy,
             interpretations=list(item.interpretations),
             standalone_supported=item.supported,
+            checks=_ask_checks(variants, by_id),
         )
         rows.append(row)
-    return _coverage(rows, reviews, remaining)
+    report = _coverage(rows, reviews, remaining)
+    report["summary"]["checks"] = {
+        field: sum(bool(row["checks"][field]) for row in rows)
+        for field in ("surface_only", "answered", "verified", "missing_context", "contrast", "shared_with")
+    }
+    report["summary"]["overlaps"] = dict(Counter(
+        status for row in rows for status in row["checks"]["overlap_statuses"]
+    ))
+    return report
 
 
 def review_evidence(project: Project) -> dict[str, Any]:
     """Keep the existing signature-level contracts available to API clients."""
-    ask, ask_rows, premise, premise_rows = review_evidence_snapshot(project)
+    return coverage_report(project, *review_evidence_snapshot(project))
+
+
+@with_catalogue
+def availability_snapshot(project):
+    """Generation support is independent of the saved human judgments."""
+    start = perf_counter()
+    premises = {item.id: item for item in list_rule_availability(project)}
+    middle = perf_counter()
+    asks = {item.id: item for item in list_ask_availability(project)}
+    return premises, asks, {"premise_availability_s": middle - start,
+                            "ask_availability_s": perf_counter() - middle}
+
+
+def coverage_report(project, ask, ask_rows, premise, premise_rows, *, availability=None):
+    """Render the two sets of groups and examples from a single snapshot."""
+    available_premises, available_asks, _ = availability or availability_snapshot(project)
     return {
         **ask,
         "ask_summary": ask["summary"],
         "premise_summary": premise["summary"],
         "premise_targets": premise["targets"],
         "premise_groups": premise["groups"],
-        "premise_coverage": _premise_coverage(project, premise["groups"], premise_rows),
-        "ask_coverage": _ask_coverage(project, ask["groups"], ask_rows),
+        "premise_coverage": _premise_coverage(project, premise["groups"], premise_rows, available_premises),
+        "ask_coverage": _ask_coverage(project, ask["groups"], ask_rows, available_asks),
     }

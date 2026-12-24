@@ -685,7 +685,13 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
                             provenance=relation_provenance(rel, anchor_q),
                             entity=rel.subject, entity_ref=rel.subject_ref, measure=resolved_measure, value=value,
                             **derived_fields(rel, reg),
-                            verb=rel.verb, measure_qualifier=rel.measure_qualifier,
+                            verb=rel.verb,
+                            # A fully omitted item inherits the unique standard's
+                            # content. An explicit measure can have its own referent.
+                            measure_qualifier=(rel.measure_qualifier if rel.measure is not None
+                                               else rel.measure_qualifier or anchor_q.measure_qualifier),
+                            content_ref=anchor_q.content_ref if rel.measure is None else None,
+                            measure_ref=anchor_q.measure_ref if rel.measure is None else None,
                             label=rel.subject_label or None,
                             owner=rel.subject_owner or None,
                         )

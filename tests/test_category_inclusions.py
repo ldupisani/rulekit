@@ -188,3 +188,17 @@ def test_generated_source_links_explain_included_measure_holder(project):
                                 identity_bindings={"who": "parent", "item": "student", "verb": "have"})
     labels = {source["label"] for premise in result.premises for source in premise.sources}
     assert {"parent ∈ animate", "person", "student_quantity_holder"} <= labels
+
+
+@pytest.mark.parametrize("frame", [
+    {"purpose": "unlisted", "item": "product"},
+    {"purpose": "leisure", "item": "unknown"},
+    {"purpose": "leisure", "item": "product", "qualifier": "unknown"},
+])
+def test_expenditure_class_validates_each_category_role(frame):
+    from rulekit.data.schemas import ExpenditureClass
+    local = pack("payments", {"spending_purpose": {"parent": "noun"}, "product": {"parent": "noun"}},
+                 {"spending_purpose": ["leisure"]}, ("leisure",))
+    local.categories[0].expenditure_classes.append(ExpenditureClass(**frame))
+    with pytest.raises(CompileError, match="spending purpose|expenditure category"):
+        compile_registry([local])

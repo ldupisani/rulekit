@@ -176,14 +176,29 @@ rules:
     container: '{title}'}
 asks:
 - id: ask/media-consumption-duration
+  generation:
+    scenario:
+      variants:
+        - [{actor: Dena, subject: she}, {actor: John, subject: he}]
+        - [{first: Orion, second: Vega}, {first: Vega, second: Orion}]
+      domains: {left: [2, 3, 4], right: [2, 3, 5], duration: [10, 12, 15, 20]}
+      question: {unit: minutes, who: '@subject', act: watch}
+      steps:
+        - rule: arithmetic/named-installment-count-pair
+          slots: {who: '@actor', act: watched, n1: '@left episodes', title1: '@first',
+            n2: '@right episodes', title2: '@second'}
+        - rule: arithmetic/named-duration-and-relative
+          slots: {title: '@first', be: was, time: '@duration minutes', duration_extent: long, other: '@second', cop: was,
+            scale: twice, long: long}
+    prefer_omit_slots: [medium]
   match:
     question:
     - {lit: how, consume_skipped: true, at_start: true}
     - {lit: many, consume_skipped: true}
-    - {slot: unit, cat: duration_measure, uncounted: true, bare: true}
+    - {slot: unit, generation_number: plural, generation_forms: [minutes, hours], cat: duration_measure, uncounted: true, bare: true}
     - {lit: did, consume_skipped: true}
     - {slot: who, cat: anaphoric_person_subject}
-    - {slot: act, cat: content_consumption_action}
+    - {slot: act, generation_forms: [watch, read], cat: content_consumption_action}
     - opt:
       - {slot: medium, cat: media_channel, uncounted: true, bare: true}
     - {lit: '?', consume_skipped: true}

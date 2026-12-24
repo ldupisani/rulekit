@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -41,6 +42,8 @@ def create_app(project_root: Path) -> FastAPI:
 def serve(project_root: Path, host: str = "127.0.0.1", port: int = 8321) -> None:
     import uvicorn
 
+    # Use the same opt-out and trusted local JSON cache as validation.
+    os.environ.setdefault("RULEKIT_CACHE_DIR", str(Path.cwd() / ".rulekit-cache" / "designer"))
     uvicorn.run(
         create_app(project_root), host=host, port=port, log_level="warning",
         timeout_graceful_shutdown=2,

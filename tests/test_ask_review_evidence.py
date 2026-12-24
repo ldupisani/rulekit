@@ -149,7 +149,7 @@ def test_contextual_ask_replay_rebuilds_its_discourse_group(
 ) -> None:
     candidate = generate_ask_scenario(
         curated,
-        ask_id="ask/how-many-combined-discourse-group",
+        ask_id="ask/how-many-combined",
         seed=16956212447195,
         scenario_mode="answerable",
     )
@@ -161,7 +161,7 @@ def test_contextual_ask_replay_rebuilds_its_discourse_group(
 
     group = ask_review_evidence(project)["groups"][0]
 
-    assert group["target_ask"] == "ask/how-many-combined-discourse-group"
+    assert group["target_ask"] == "ask/how-many-combined"
     assert group["replay_status"] == "current"
 
 
@@ -204,7 +204,9 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
     )
     assert retired_ask_group["canonical_review_id"] == archived_article["id"]
     assert retired_ask_group["replay_status"] == "retired"
-    assert retired_ask_group["replay_detail"] == "the answer or decline contract changed"
+    assert retired_ask_group["replay_detail"] == (
+        "the normalized query changed. the answer or decline contract changed"
+    )
     assert retired_ask_group["resolution_note"] == archived_article["resolution_note"]
     regressions = [
         {
@@ -525,7 +527,86 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         assert total["source"] == target and len(total["fields"]["members"]) == 2
         assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
     assert premise_evidence["summary"]["retired_group_count"] == 11 + len(retired_totals)
-    assert evidence["summary"]["retired_group_count"] == 2
+    # The previous queries omitted a restriction explicit in the wording.
+    # Verify every replacement, including the missing-age decline.
+    scoped_fields = {
+        "ask/discounted-total-flat": ("currency", "dollar"),
+        "ask/how-many-unit-dimension-comparative-than": ("comparative", "taller"),
+        "ask/how-old-will-be-projected": ("offset_unit", "year"),
+        "ask/scheduled-activity-duration-enclosing-period": ("outer", "month"),
+        "ask/owned-exchanged-money-value": ("funds", "money"),
+    }
+    scoped = [
+        group for group in evidence["groups"]
+        if group["replay_status"] == "retired" and group["target_ask"] in scoped_fields
+    ]
+    assert len(scoped) == 7
+    assert {group["target_ask"] for group in scoped} == set(scoped_fields)
+    for group in scoped:
+        old = history[group["canonical_review_id"]]
+        fresh = history[old["replacement_review_id"]]
+        assert old["review_status"] == "resolved" and fresh["verdict"] == "valid"
+        assert fresh["updates_review_id"] == old["resolves"]
+        before, after = old["ask_scenario"], fresh["ask_scenario"]
+        assert before["text"] == after["text"]
+        assert before["target_ask"] == after["target_ask"] == group["target_ask"]
+        field, value = scoped_fields[group["target_ask"]]
+        assert field not in before["query"] and after["query"][field] == value
+        for key in ("committed", "value"):
+            assert before["answer"][key] == after["answer"][key]
+        assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
+    # The pronominal surface changed readers. It needs its own verified
+    # contract under the surviving reader, independent of the old verdict.
+    retired_exchange, = (g for g in evidence["groups"]
+                         if g["target_ask"] == "ask/exchanged-money-value")
+    assert retired_exchange["replay_status"] == "retired"
+    old = history[retired_exchange["canonical_review_id"]]
+    assert old["review_status"] == "resolved" and not old.get("replacement_review_id")
+    fresh, = (r for r in history.values()
+              if r.get("ask_scenario") and r["review_status"] != "resolved"
+              and r["ask_scenario"]["target_ask"] == "ask/owned-exchanged-money-value"
+              and r["ask_scenario"]["text"] == old["ask_scenario"]["text"])
+    assert fresh["origin"] == "verification" and not fresh.get("updates_review_id")
+    assert fresh["ask_scenario"]["query"]["when"] == "now"
+    assert fresh["ask_scenario"]["verification"]["shared_with"] is None
+    assert fresh["ask_scenario"]["answer"]["value"] == 21.5
+    assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
+    # Different reader IDs must have independent evidence. No old approval
+    # follows the wording over to a different target, even on the same value.
+    successors = {
+        "ask/stated-equal-bill-group-modal": "ask/stated-equal-bill-group",
+        "ask/how-old-is-possessed": "ask/how-old-is-explicitly-possessed",
+        "ask/stated-discard-percentage": "ask/stated-event-percentage",
+        "ask/how-many-combined-named": "ask/how-many-combined-named-list",
+        **{f"ask/{name}-discourse-group": f"ask/{name}" for name in (
+            "how-many-combined", "how-many-combined-in-all", "how-many-all-combined",
+        )},
+    }
+    moved = [g for g in evidence["groups"] if g["target_ask"] in successors]
+    assert len(moved) == 8 and {g["target_ask"] for g in moved} == set(successors)
+    for group in moved:
+        old = history[group["canonical_review_id"]]
+        assert group["replay_status"] == "retired" and not old.get("replacement_review_id")
+        previous = old["ask_scenario"]
+        fresh, = (r for r in history.values()
+                  if r.get("ask_scenario") and r["review_status"] != "resolved"
+                  and r["ask_scenario"]["target_ask"] == successors[group["target_ask"]]
+                  and r["ask_scenario"]["text"] == previous["text"])
+        assert fresh["origin"] == "verification" and not fresh.get("updates_review_id")
+        assert fresh["ask_scenario"]["verification"]["expected"] == previous["answer"]["value"]
+        assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
+    renewed = [g for g in evidence["groups"] if g["replay_status"] == "retired"
+               and history[g["canonical_review_id"]].get("replacement_review_id")
+               and g["target_ask"] not in scoped_fields]
+    assert len(renewed) == 5
+    for group in renewed:
+        old = history[group["canonical_review_id"]]
+        fresh = history[old["replacement_review_id"]]
+        assert fresh["updates_review_id"] == old["resolves"]
+        for key in ("target_ask", "text"):
+            assert fresh["ask_scenario"][key] == old["ask_scenario"][key]
+        assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
+    assert evidence["summary"]["retired_group_count"] == 3 + len(scoped) + len(moved) + len(renewed)
     assert "arithmetic/comparison-repeated-predicate-multiple-auxiliary" not in premise_evidence["targets"]
 
 

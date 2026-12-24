@@ -131,6 +131,7 @@ templates:
       scale: percent_word
       action: quantity_comparison_verb
       samples: {action: eating_quantity_verb, item: inanimate_edible_object}
+      sampling_constraints: []
     rule:
       match:
         question:
@@ -143,17 +144,34 @@ templates:
           - {slot: action, cat: {parameter: action}, bare_form: true}
           - {lit: '?', consume_skipped: true}
       where: [{number_compatible: [actor, aux]}]
-      generation: {slot_categories: {parameter: samples}}
+      generation:
+        slot_categories: {parameter: samples}
+        where: {parameter: sampling_constraints}
       resolves: {consumer: stated-share, role: event, scale: '{scale}', entity: '{actor}', item: '{item}', verb: '{action}'}
 ask_variants:
   - id: ask/stated-event-percentage
+    scenario:
+      names: [actor]
+      domains: {count: [40, 60, 100, 120], share: ['10%', '25%', '50%', '75%']}
+      variants:
+        - - {objects: files, activity: downloaded, action: deleted, base: delete}
+          - {objects: emails, activity: received, action: deleted, base: delete}
+      question: {scale: percentage, part: of, item: 'the @objects', aux: did, actor: '@actor', action: '@base'}
+      steps:
+        - rule: arithmetic/acquired-batch-counted-discard
+          slots: {who: '@actor', acquire: '@activity', item: '@count @objects', join: and,
+            verb: '@action', share: '@share', them: them}
     template: stated-event-share
+    arguments:
+      samples:
+        action: [eating_quantity_verb, information_batch_disposal_verb]
+        item: [inanimate_edible_object, information_quantity_object]
+      sampling_constraints:
+        - bound_requires_category: {bound: action, bound_cat: eating_quantity_verb, slot: item, cat: inanimate_edible_object}
+        - bound_requires_category: {bound: action, bound_cat: information_batch_disposal_verb, slot: item, cat: information_quantity_object}
   - id: ask/stated-event-fraction
     template: stated-event-share
     arguments: {scale: fraction_word}
-  - id: ask/stated-discard-percentage
-    template: stated-event-share
-    arguments: {action: batch_disposal_verb, samples: {item: information_quantity_object, action: information_batch_disposal_verb}}
   - id: ask/stated-rejection-fraction
     template: stated-event-share
     arguments: {action: entry_denial_action, scale: fraction_word, samples: {item: cohort_member}}

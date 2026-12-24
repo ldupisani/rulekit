@@ -616,7 +616,7 @@ def test_list_statistic_with_no_numbers(gsm8k):
 
 def test_list_statistic_unsupported_statistic(gsm8k):
     res = solve("What is the average of 10, 20, and 30?", gsm8k, tracing=False)
-    got = call("list-statistic", gsm8k, {"stat": "spread"}, question=res.question)
+    got = call("list-statistic", gsm8k, {"stat": "spread", "operands": ["10", "20", "30"]}, question=res.question)
     assert got.kind == "decline"
     assert "unsupported statistic 'spread'" in got.reason
 

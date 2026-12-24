@@ -88,3 +88,4 @@ members:
 attribute_compatibility:
   component_miscellaneous_descriptor:
   - purchase_collection_noun
+  - occupancy_participant

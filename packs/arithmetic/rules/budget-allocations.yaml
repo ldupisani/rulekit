@@ -269,28 +269,41 @@ rules:
   - fraction
 asks:
 - id: ask/budget-purpose-amount
+  generation:
+    scenario:
+      names: [buyer]
+      domains: {price: [8, 9, 10, 11, 12, 14, 15, 16, 18, 19, 20]}
+      variants:
+        - [{product: hat, heading: clothing}, {product: shirt, heading: clothing},
+           {product: cake, heading: food}, {product: sandwich, heading: food}]
+      question: {aux: did, who: '@buyer', spend: spend, on: 'on', purpose: '@heading'}
+      steps:
+        - rule: arithmetic/fixed-purchase-line
+          slots: {buyer: '@buyer', buy: bought, item: 'a @product', price: '$@price'}
+  # A total quantifies only the selected destination, in either position.
   match:
     question:
-    - lit: how
-      at_start: true
-    - lit: much
+    - {lit: how, at_start: true}
+    - {lit: much}
+    - opt: [{slot: money, cat: currency, uncounted: true, bare: true, generation_forms: [money]}]
+    - {slot: aux, cat: do_support_auxiliary, generation_forms: [did, does]}
+    - {slot: who, type: name}
+    - {slot: spend, cat: spend_verb, bare_form: true, generation_forms: [spend]}
     - opt:
-      - slot: money
-        cat: currency
-        uncounted: true
-    - slot: aux
-      type: auxiliary
-    - slot: who
-      type: name
-    - slot: spend
-      cat: spend_verb
-    - slot: on
-      cat: spend_target_prep
-    - slot: purpose
-      cat: budget_purpose
-      uncounted: true
-    - lit: '?'
-      consume_skipped: true
+      - {slot: before_prep, cat: group_total_preposition}
+      - {slot: before, cat: prepositional_group_total_marker}
+    - {slot: on, cat: spend_target_prep, generation_forms: ["on"]}
+    - {slot: purpose, cat: budget_purpose, uncounted: true, unpossessed: true,
+       generation_forms: [food, rent, tuition, entertainment, clothing]}
+    - opt:
+      - opt: [{slot: after_prep, cat: group_total_preposition}]
+      - {slot: after, cat: group_total_marker, generation_forms: [total]}
+    - {lit: '?', consume_skipped: true}
+  where:
+  - number_compatible: [who, aux]
+  - mutually_exclusive: [before, after]
+  - bound_requires_category: {bound: after_prep, slot: after, cat: prepositional_group_total_marker}
+  satisfies: {before_prep: [object], after_prep: [object]}
   resolves:
     consumer: budget-purpose-amount
     entity: '{who}'

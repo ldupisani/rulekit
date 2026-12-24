@@ -46,7 +46,7 @@ templates:
       - group1
       - {parameter: extra_senses}
       emits:
-      - {fact: batch_evidence, kind: group-rejected, attribution: {predicate: denied, actor: who}, entity: '{who}', measure: '{group1}', value: group1, position: '{group1.span_start}',
+      - {fact: batch_evidence, kind: group-rejected, attribution: {predicate: denied, actor: who}, entity: '{who}', entity_number: '{who.number}', measure: '{group1}', value: group1, position: '{group1.span_start}',
         fraction: fraction1, container: '{source1}'}
       - {parameter: extra_evidence}
 variants:
@@ -74,7 +74,7 @@ variants:
     extra_quantities: [fraction2, group2]
     extra_senses: [group2]
     extra_evidence:
-    - {fact: batch_evidence, kind: group-rejected, attribution: {predicate: denied, actor: who}, entity: '{who}', measure: '{group2}', value: group2, position: '{group2.span_start}',
+    - {fact: batch_evidence, kind: group-rejected, attribution: {predicate: denied, actor: who}, entity: '{who}', entity_number: '{who.number}', measure: '{group2}', value: group2, position: '{group2.span_start}',
       fraction: fraction2, container: '{source2}'}
 - id: arithmetic/group-entry-rejections-list
   template: named-group-rejections
@@ -102,9 +102,9 @@ variants:
     extra_quantities: [fraction2, group2, fraction3, group3]
     extra_senses: [group2, group3]
     extra_evidence:
-    - {fact: batch_evidence, kind: group-rejected, attribution: {predicate: denied, actor: who}, entity: '{who}', measure: '{group2}', value: group2, position: '{group2.span_start}',
+    - {fact: batch_evidence, kind: group-rejected, attribution: {predicate: denied, actor: who}, entity: '{who}', entity_number: '{who.number}', measure: '{group2}', value: group2, position: '{group2.span_start}',
       fraction: fraction2, container: '{source2}'}
-    - {fact: batch_evidence, kind: group-rejected, attribution: {predicate: denied, actor: who}, entity: '{who}', measure: '{group3}', value: group3, position: '{group3.span_start}',
+    - {fact: batch_evidence, kind: group-rejected, attribution: {predicate: denied, actor: who}, entity: '{who}', entity_number: '{who.number}', measure: '{group3}', value: group3, position: '{group3.span_start}',
       fraction: fraction3, container: '{source3}'}
 rules:
 - id: arithmetic/event-entry-screening
@@ -129,17 +129,28 @@ rules:
   consumes: [be, check, document, enter, site]
   disambiguates: [be, check, document, enter, site]
   emits:
-  - {fact: batch_evidence, kind: entry-screening, entity: '{who}', measure: '{site}', value: 0, position: '{who.span_start}'}
+  - {fact: batch_evidence, kind: entry-screening, entity: '{who}', entity_number: '{who.number}', measure: '{site}', value: 0, position: '{who.span_start}'}
 asks:
 - id: ask/admitted-group-count
+  generation:
+    scenario:
+      names: [screener, first, second]
+      domains: {site: [show, event], members: [students, teachers], left: [12, 16, 20], right: [9, 15, 21]}
+      question: {group: '@members', enter: got, site: 'the @site'}
+      steps:
+        - rule: arithmetic/event-entry-screening
+          slots: {who: '@screener', be: was, check: checking, document: ID, enter: get, site: 'the @site'}
+        - rule: arithmetic/group-entry-rejections-pair
+          slots: {who: '@screener', denied: rejected, fraction1: half, of1: of, group1: '@left @members',
+            source1: '@first', fraction2: one third, of2: of, group2: '@right @members', source2: '@second'}
   match:
     question:
     - {lit: how, consume_skipped: true, at_start: true}
     - {lit: many, consume_skipped: true}
-    - {slot: group, cat: cohort_member, uncounted: true, bare: true}
-    - {slot: enter, cat: entry_motion_action, finite_form: true}
+    - {slot: group, generation_forms: [students, visitors], number: plural, cat: cohort_member, uncounted: true, bare: true}
+    - {slot: enter, generation_forms: [got, get], cat: entry_motion_action, finite_form: true}
     - {lit: into, consume_skipped: true}
-    - {slot: site, cat: entry_event, uncounted: true, bare: true}
+    - {slot: site, generation_referential: true, cat: entry_event, uncounted: true, bare: true}
     - {lit: '?', consume_skipped: true}
   satisfies:
     enter: [subject]

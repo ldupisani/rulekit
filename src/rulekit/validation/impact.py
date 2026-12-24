@@ -51,6 +51,12 @@ def _links(project):
             for target in targets:
                 links[rule].add(target.ask)
                 links[target.ask].add(rule)
+    for ask in project.registry.ask_forms:
+        if plan := ask.generation.scenario:
+            for step in plan.steps:
+                if step.rule:
+                    links[step.rule].add(ask.id)
+                    links[ask.id].add(step.rule)
     return links
 
 
@@ -177,6 +183,8 @@ def recommend(commit, previous=None, root=ROOT):
     if affected or shared or report.get("kernel"):
         selected.update({"test_premise_ask_coverage.py", "test_scoped_premise_reviews.py",
                          "test_reviewed_scope_pairs.py", "test_ask_review_evidence.py"})
+    if any(f.startswith("src/rulekit/generation/") for f in files):
+        selected.add("test_scoped_ask_plans.py")
     if shared or report.get("kernel"):
         for glob in ("test_*deict*.py", "test_*scope*.py", "test_*guard*.py"):
             selected.update(p.name for p in (root / "tests").glob(glob))

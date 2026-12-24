@@ -5,17 +5,60 @@ from . import consumer
 from .event_reference import choose_reference
 from .stated import decline, select, stated, unscoped
 from ..dimensions import conversion_factor
-from ..model import (BatchEvidence, JourneyLeg, JourneySchedule, Predication,
+from ..event_evidence import event_id
+from ..model import (BatchEvidence, Before, JourneyLeg, JourneySchedule, Predication,
                      Quantity, TextValue, VerbalRelation)
-from ..source_coverage import uncovered_document_units
-from ..temporal import supported_by_auxiliary
+from ..source_coverage import quantity_source_units, uncovered_units
+from ..temporal import perspectives_match, supported_by_auxiliary
 from ..totals import _sign
+
+
+def _complete_source(ctx, reading):
+    if not uncovered_units(reading):
+        return True
+    # A controlled subordinate event shares the matrix subject. Only cover
+    # the exact folded clause linked by the ordering evidence.
+    if ctx.query["role"] != "encounter":
+        return False
+    for row in ctx.store.by_kind(Quantity):
+        footprint = quantity_source_units(reading, row, ctx.reg)
+        if len(footprint) != 3 or row.entity_ref != ctx.query_reference():
+            continue
+        head = event_id(reading.sentence_index, footprint[1])
+        if any(link.earlier == head and link.provenance.source == event.provenance.source
+               and link.provenance.sentence == event.provenance.sentence
+               for link in ctx.store.by_kind(Before)
+               for event in ctx.store.by_kind(Predication)
+               if event.subject_ref == row.entity_ref and event.verb == ctx.query["verb"]):
+            return True
+    return False
+
+
+@consumer("stated-indexed-completion", time_scoped=True)
+def indexed_completion(ctx):
+    q = ctx.query
+    if unscoped(ctx) or any(uncovered_units(p) or p.unknown_words() for p in ctx.premises):
+        return decline("an indexed observation needs an explicit period and actor")
+    rows = [r for r in ctx.store.by_kind(BatchEvidence) if r.kind == "completion-amount"]
+    ref = ctx.query_reference()
+    if not ref or not ref.resolved or not rows or any(
+        r.entity_ref != ref or r.verb != q["verb"] or r.measure != q["measure"]
+        or r.attribute != q["period"] or not r.marker or r.acquisition
+        or not supported_by_auxiliary(r, q["evidence_temporal_perspective"], ctx.reg)
+        for r in rows
+    ):
+        return decline("the observations need one activity, participant and period scale")
+    row = select(ctx, (r for r in rows if r.marker == q["marker"]), "indexed-completion")
+    if not row:
+        return decline("no unique observation on the requested period")
+    ctx.log.consumed_batch_keys.update(r.key() for r in rows)
+    return stated(ctx, row, row.value, "indexed-completion", unit=row.measure)
 
 
 @consumer("stated-context", time_scoped=True)
 def context(ctx):
     q = ctx.query
-    if (unscoped(ctx) or uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed)
+    if (unscoped(ctx) or any(not _complete_source(ctx, p) for p in ctx.premises)
             or any(r.unknown_words() for r in (*ctx.premises, ctx.question))):
         return decline("the reference needs a complete reading")
     ref = ctx.query_reference()
@@ -26,6 +69,13 @@ def context(ctx):
                    if r.polarity and r.subject_ref == ref and r.verb == q["verb"]
                    and (a := r.provenance.attribution) and a.event_kind == "encounter"
                    and supported_by_auxiliary(r, q.get("evidence_temporal_perspective"), ctx.reg)]
+    elif q["role"] == "ongoing-purchase":
+        matches = [(r.dobj, (r,)) for r in ctx.store.by_kind(Predication)
+                   if r.polarity and r.dobj_unquantified and r.subject_ref == ref
+                   and r.verb == q["verb"] and not r.provenance.modal
+                   and (a := r.provenance.attribution) and a.actor == ref
+                   and perspectives_match(q["evidence_temporal_perspective"],
+                                          r.provenance.temporal_perspective, ctx.reg)]
     elif q["role"] == "location":
         matches = [(r.obj, (r,)) for r in ctx.store.by_kind(VerbalRelation)
                    if r.polarity and not r.indef_obj and (r.entity, r.verb) == (q["entity"], q["verb"])
@@ -126,7 +176,7 @@ def members(ctx):
     groups = [r for r in ctx.store.by_kind(BatchEvidence) if r.kind == "group-members"]
     row = select(ctx, (r for r in groups if r.entity_ref == ctx.query_reference()), "member")
     if (unscoped(ctx) or not row or len({r.provenance.sentence for r in groups}) != 1
-            or uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed)):
+            or any(not _complete_source(ctx, p) for p in ctx.premises)):
         return decline("the question must identify a member of a single group")
     ctx.log.consumed_batch_keys.update(r.key() for r in groups)
     return stated(ctx, row, row.value, "membership", unit=row.entity)

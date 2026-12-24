@@ -1,14 +1,4 @@
-"""`list-statistic` — Statistics over the question's whole number list.
-
-Moved out of `answer.py` UNCHANGED (the extraction increment). Every branch,
-message and computation is the original; the only edits are `query`/`reg`/
-`question`/`log` becoming `ctx.` lookups.
-
-This tier reads the QUESTION READING as well as the query — these consumers
-take the question's whole number list rather than bound slots — which is why
-`ConsumerContext` carries it. Pinned across the move by the consumer golden
-master and by all eight corpus slices being byte-neutral.
-"""
+"""Statistics over explicitly bound numeric sequences."""
 
 from __future__ import annotations
 
@@ -20,18 +10,8 @@ from . import ConsumerContext, consumer
 def list_statistic(ctx: ConsumerContext):
     from ..answer import Answer
 
-    # "What is the AVERAGE of 4, 8, 15, 16, and 42?" — read every number in
-    # the question and apply the named statistic. The statistic WORDS live in
-    # the statistic sub-categories (categories/statistics.yaml); this branch
-    # holds only the general math OPERATIONS (mean/median/max/min/product/
-    # mode), dispatched by which sub-category the word is in — no word list
-    # in Python (constitution rule 1). Definitive-or-decline.
     stat = ctx.query.get("stat", "")
-    nums = [
-        float(u.features["value"])
-        for u in ctx.question.units
-        if u.features.get("value_kind") == "count"
-    ]
+    nums = [float(value) for value in ctx.query.get("operands", ())]
     if not nums:
         return Answer("decline", None, f"no numbers to take the {stat!r} of")
     return statistic(ctx, stat, nums)

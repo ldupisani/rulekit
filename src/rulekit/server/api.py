@@ -96,6 +96,7 @@ from ..lint.checks import lint_checks
 from ..lint.overlap import lint_overlaps
 from .editor_inspect import EditorInspector, InspectHint
 from .read_worker import ReadWorker
+from .review_refresh import ReviewRefresh
 from .yaml_syntax import yaml_problems
 
 
@@ -1188,6 +1189,7 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
     router = APIRouter(prefix="/api")
     catalog_reads = ReadWorker()
     review_reads = ReadWorker()
+    review_refresh = ReviewRefresh()
     explore_reads = ReadWorker()
 
     def read_route(path, worker):
@@ -1900,11 +1902,12 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
             record = append_review(state.project, body)
         return {"ok": True, "review": record}
 
-    def review_page(project, limit, offset, view, *, replay_current):
+    def review_page(project, limit, offset, view, *, replay_current, recorded=None, issues=None):
         bounded = max(1, min(limit, 500))
         start = max(0, offset)
-        history = read_review_history(project, 100_000)
-        regressions = {}
+        history = (read_review_history(project, 100_000) if recorded is None
+                   else [dict(row) for row in recorded])
+        regressions = issues or {}
         if replay_current:
             regressions = grouped_replay_issues(
                 ask_review_evidence(project), premise_review_evidence(project),
@@ -1952,6 +1955,14 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
             "offset": start,
             "limit": bounded,
         }
+
+    @router.get("/generation/review-panel")
+    def generation_review_panel(
+        view: Literal["attention", "archive", "validated"] = "attention",
+        limit: int = 100, offset: int = 0, since: str = "",
+    ):
+        return review_refresh.panel(state.project, review_page, view=view, limit=limit,
+                                    offset=offset, since=since)
 
     @read_route("/generation/history", review_reads)
     def generation_history(

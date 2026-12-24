@@ -92,7 +92,10 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     assert all(item.supported for key, item in availability.items()
                if key.startswith("ask/stated-"))
     assert availability["ask/counted-observation-at-boundary"].supported
-    assert sum(item.supported for item in availability.values()) == 826
+    assert sum(item.supported for item in availability.values()) == 829
+    assert "ask/exchanged-money-value" not in availability
+    valuation = availability["ask/owned-exchanged-money-value"]
+    assert valuation.supported and "answerable" in valuation.supported_modes
     for rule_id in (
         "ask/stated-equal-bill-person-modal",
         "ask/equal-itemized-bill-person-modal",
@@ -123,48 +126,26 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     assert availability["ask/measured-content-in-container-unit"].blockers == (
         "ask requires generated premise evidence; standalone realization is disabled",
     )
-    assert len(availability) == 864
-    assert {
-        item.id for item in availability.values() if not item.supported
-    } == {'ask/available-unit-assignments-with-vacancy',
-          'ask/container-content-cubic-amount',
-          'ask/actor-attributed-cubic-loss',
-          'ask/measured-remainder-after-production-varieties',
-
-          'ask/discourse-joint-event-count',
-          'ask/where-discourse-joint-event',
-          'ask/when-discourse-joint-event',
-          'ask/when-discourse-joint-result-separated',
-          'ask/how-many-all-combined-discourse-group',
-          'ask/how-many-combined-discourse-group',
-          'ask/how-many-combined-in-all-discourse-group',
-          'ask/how-many-content-progress-fraction-of-remainder',
-          'ask/how-many-content-progress-fraction-of-remainder-with-of',
-          'ask/how-many-each-discourse-group',
-          'ask/how-many-individually-discourse-group',
-          'ask/how-many-individually-discourse-group-postverbal',
-          'ask/how-much-noun-entity-uninverted',
-          'ask/how-old-discourse-group-now',
-          'ask/if-content-progress-fraction-of-remainder-how-many',
-          'ask/measured-content-in-container',
-          'ask/measured-content-in-container-unit',
-          'ask/measured-remainder-area-how-much-active-qualified-unit',
-          'ask/measured-remainder-area-length_unit-how-many-units-elided-qualified-unit',
-          'ask/measured-remainder-area-length_unit-how-many-units-left-qualified-unit',
-          'ask/measured-remainder-area-length_unit-how-many-units-qualified-unit',
-          'ask/measured-remainder-volume-length_unit-how-many-units-elided-qualified-unit',
-          'ask/measured-remainder-volume-length_unit-how-many-units-left-qualified-unit',
-          'ask/measured-remainder-volume-length_unit-how-many-units-qualified-unit',
-          'ask/measured-remainder-volume-length_unit-how-much-active-qualified-unit',
-          'ask/measured-remainder-volume-length_unit-how-much-qualified-unit',
-          'ask/measured-remainder-qualified-how-much-area-qualified-unit',
-          'ask/measured-remainder-what-amount-area-length_unit-qualified-unit',
-          'ask/measured-remainder-what-amount-volume-length_unit-qualified-unit',
-          'ask/relative-purchase-budget-conditional-new-collection',
-          'ask/relative-purchase-budget-new-collection',
-          'ask/what-combined-age-at-year',
-          'ask/which-group-arrived-on-day',
-          'ask/which-discourse-group-at-day'}
+    assert len(availability) == len(curated.registry.asks) == 846
+    assert {item.id for item in availability.values() if not item.supported} == {
+        'ask/discourse-joint-event-count',
+        'ask/where-discourse-joint-event',
+        'ask/when-discourse-joint-event',
+        'ask/when-discourse-joint-result-separated',
+        'ask/how-many-content-progress-fraction-of-remainder',
+        'ask/how-many-content-progress-fraction-of-remainder-with-of',
+        'ask/how-many-each-discourse-group',
+        'ask/how-many-individually-discourse-group',
+        'ask/how-many-individually-discourse-group-postverbal',
+        'ask/how-much-noun-entity-uninverted',
+        'ask/how-old-discourse-group-now',
+        'ask/if-content-progress-fraction-of-remainder-how-many',
+        'ask/measured-content-in-container',
+        'ask/measured-content-in-container-unit',
+        'ask/what-combined-age-at-year',
+        'ask/which-group-arrived-on-day',
+        'ask/which-discourse-group-at-day',
+    }
     deadline_asks = {
         "ask/how-much-credit-need-pay", "ask/how-much-need-pay", "ask/how-much-need-repay",
     }
@@ -190,43 +171,28 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
         else:
             assert "the " + next(v for k, v in example.target_bindings.items()
                                  if k in {"point_index", "part_index"}) in example.question
-    unfilled_collections = {
+    for ask_id in (
         "ask/relative-purchase-budget-conditional-new-collection",
         "ask/relative-purchase-budget-new-collection",
-    }
-    assert all(availability[ask_id].supported_modes == ()
-               and availability[ask_id].blockers == (
-                   "no project-backed ask filler exists for collection",
-               ) for ask_id in unfilled_collections)
-    unfilled_powered_units = {
-        'ask/actor-attributed-cubic-loss',
-        'ask/container-content-cubic-amount',
-        'ask/measured-remainder-area-how-much-active-qualified-unit',
-        'ask/measured-remainder-area-length_unit-how-many-units-elided-qualified-unit',
-        'ask/measured-remainder-area-length_unit-how-many-units-left-qualified-unit',
-        'ask/measured-remainder-area-length_unit-how-many-units-qualified-unit',
-        'ask/measured-remainder-volume-length_unit-how-many-units-elided-qualified-unit',
-        'ask/measured-remainder-volume-length_unit-how-many-units-left-qualified-unit',
-        'ask/measured-remainder-volume-length_unit-how-many-units-qualified-unit',
-        'ask/measured-remainder-volume-length_unit-how-much-active-qualified-unit',
-        'ask/measured-remainder-volume-length_unit-how-much-qualified-unit',
-        'ask/measured-remainder-qualified-how-much-area-qualified-unit',
-        'ask/measured-remainder-what-amount-area-length_unit-qualified-unit',
-        'ask/measured-remainder-what-amount-volume-length_unit-qualified-unit',
-    }
-    assert all(availability[ask_id].supported_modes == ()
-               and availability[ask_id].blockers == ("no project-backed ask filler exists for unit",)
-               for ask_id in unfilled_powered_units)
+        "ask/actor-attributed-cubic-loss",
+        "ask/container-content-cubic-amount",
+        "ask/available-unit-assignments-with-vacancy",
+        "ask/measured-remainder-after-production-varieties",
+        "ask/combined-ordinal-event-count",
+        "ask/how-many-owner-has-in-owned-place",
+        "ask/category-population-percentage-complement",
+        "ask/scaled-specification-input-measure",
+        "ask/how-many-output-rate-span-one",
+        *(key for key in availability if key.endswith("-qualified-unit")),
+    ):
+        assert availability[ask_id].supported and not availability[ask_id].blockers
+        for seed in (17, 29, 43):
+            generated = generate_ask_scenario(curated, ask_id=ask_id, seed=seed, scenario_mode="ask_only")
+            assert generated.target_ask == ask_id
     for ask_id in ("ask/neither-class-member-percentage", "ask/neither-named-group-percentage"):
         assert availability[ask_id].supported
         assert "ask_only" in availability[ask_id].supported_modes
         assert not availability[ask_id].blockers
-    unfilled_production = {"ask/measured-remainder-after-production-varieties"}
-    assert availability[next(iter(unfilled_production))].blockers == (
-        "no project-backed ask filler exists for make",)
-    unfilled_capacity_participants = {"ask/available-unit-assignments-with-vacancy"}
-    assert availability[next(iter(unfilled_capacity_participants))].blockers == (
-        "no project-backed ask filler exists for others",)
     service = availability["ask/material-service-recipient-count"]
     assert service.supported
     assert not service.blockers
@@ -237,7 +203,6 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
         "answerable" in item.supported_modes
         for item in availability.values()
         if not item.supported
-        and item.id not in unfilled_collections | unfilled_powered_units | unfilled_production | unfilled_capacity_participants
     )
     for ask_id in deadline_asks:
         assert availability[ask_id].supported
@@ -410,7 +375,7 @@ def test_grammatical_modifiers_require_an_explicit_uncounted_noun_slot(curated):
 def test_discourse_group_ask_generation_uses_real_antecedent_evidence(curated) -> None:
     candidate = generate_ask_scenario(
         curated,
-        ask_id="ask/how-many-combined-discourse-group",
+        ask_id="ask/how-many-combined",
         seed=8242026,
         scenario_mode="answerable",
         locked_bindings={
@@ -423,7 +388,7 @@ def test_discourse_group_ask_generation_uses_real_antecedent_evidence(curated) -
         max_search_attempts=160,
     )
 
-    assert candidate.target_ask == "ask/how-many-combined-discourse-group"
+    assert candidate.target_ask == "ask/how-many-combined"
     assert len(candidate.query["holders"]) >= 2
     assert candidate.answer["committed"]
     assert candidate.premises
@@ -488,15 +453,18 @@ def test_uninverted_ask_is_generated_inside_a_conditional_clause(curated) -> Non
 
     assert candidate.target_ask == "ask/how-much-noun-entity-uninverted"
     assert candidate.text.startswith("If ")
-    assert ", how much money Aven will have?" in candidate.text
+    assert ", " + candidate.question in candidate.text
+    assert candidate.question.endswith(" how much money Aven will have?")
+    assert candidate.premises[0]["sentence"].startswith("Aven has ")
+    assert not solve(candidate.text, curated.registry).deficiencies()
     assert candidate.answer["committed"]
 
 
 @pytest.mark.parametrize(
     "ask_id",
     [
-        "ask/how-many-all-combined-discourse-group",
-        "ask/how-many-combined-in-all-discourse-group",
+        "ask/how-many-all-combined",
+        "ask/how-many-combined-in-all",
         "ask/how-many-each-discourse-group",
         "ask/how-many-individually-discourse-group",
         "ask/how-many-individually-discourse-group-postverbal",
@@ -657,15 +625,12 @@ def test_auxiliary_ask_verbs_are_generated_in_the_bare_form(curated) -> None:
     ]
 
     for candidate in candidates:
-        assert candidate.target_bindings.get("verb") in {
-            "buy",
-            "cost",
-            "earn",
-                "make",
-                "need",
-                "require",
-                "spend",
-        }
+        verb = candidate.target_bindings["verb"]
+        assert curated.registry.verb_lemmas.get(verb, verb) == verb
+        if candidate.target_ask == "ask/how-much-pay-for-quantity":
+            assert (verb, candidate.target_bindings["prep"]) in {("pay", "for"), ("spend", "on")}
+        else:
+            assert verb in {"buy", "cost", "earn", "make", "need", "require"}
 
 
 def test_ask_surface_is_exact_and_deterministic(curated) -> None:
@@ -817,7 +782,7 @@ def test_random_answerable_mode_skips_unsupported_scenario_contracts(
     assert candidate.answer["committed"] is True
     assert candidate.premises
 
-    with pytest.raises(GenerationError, match="no complete one-to-three-premise"):
+    with pytest.raises(GenerationError, match="no complete scenario was found within the evidence budget"):
         generate_ask_scenario(
             curated,
             ask_id="ask/how-many-capacity",
@@ -943,6 +908,7 @@ def test_designer_exposes_separate_ask_routes_and_controls(curated) -> None:
         "generation-ask-mode",
         "generation-ask-seed",
         "generation-ask-next",
+        "generation-ask-progress",
         "generation-ask-candidate",
         "generation-ask-reading",
         "generation-ask-verdicts",
@@ -1010,3 +976,81 @@ def test_generated_question_preserves_the_missing_part_and_actor(curated):
     assert result.value == 40 and result.deficiencies() == []
     assert not solve(story + question.replace("Cato", "Mira"), curated.registry).answer.committed
     assert not solve(story + question.replace("2nd", "4th"), curated.registry).answer.committed
+
+
+def test_failed_singles_pairs_and_triples_share_one_search_budget(curated, monkeypatch):
+    from types import SimpleNamespace
+    from rulekit.generation import ask_generation as gen
+
+    # Every generated sentence is distinct. No combination can commit.
+    generated, checks = [], []
+
+    def candidate(*args, **kwargs):
+        generated.append(kwargs["rule_id"])
+        if len(generated) == 1:
+            raise GenerationError("failed before reaching the solver")
+        row = {"sentence": f"Fia has {len(generated)} books."}
+        return SimpleNamespace(to_json=lambda: row)
+
+    def reject(project, premises, question, **kwargs):
+        checks.append((len(premises), kwargs["reference_year"]))
+
+    monkeypatch.setattr(gen, "generate_candidate", candidate)
+    monkeypatch.setattr(gen, "_emit_lock_variants", lambda *args: [(1, {})])
+    monkeypatch.setattr(gen, "_emit_feature_surface_locks", lambda *args: {})
+    monkeypatch.setattr(gen, "_try_solve_text", reject)
+    with pytest.raises(GenerationError, match="after 12 deterministic checks"):
+        gen.generate_ask_scenario(
+            curated, ask_id="ask/how-many-capacity", seed=2,
+            scenario_mode="answerable", max_search_attempts=12, reference_year=2032,
+        )
+    assert len(generated) == 8
+    assert checks == [(1, 2032)] * 7 + [(2, 2032)] * 2 + [(3, 2032)] * 2
+
+
+def test_automatic_frontier_reaches_plans_without_losing_least_reviewed(curated):
+    from rulekit.generation.ask_generation import _answerable_frontier
+
+    ordered = sorted(curated.registry.asks, key=lambda ask: bool(
+        ask.generation.evidence_plans or ask.generation.evidence_rules or ask.generation.scenario))
+    selected = _answerable_frontier(ordered)
+    assert selected[0] == ordered[0]
+    planned = selected[1].generation
+    assert planned.evidence_plans or planned.evidence_rules or planned.scenario
+    assert selected[2] == ordered[1]
+    assert len(selected) == len({ask.id for ask in selected}) == 8
+
+
+def test_automatic_search_counts_failed_forms_and_replays_in_scope(curated, monkeypatch):
+    from rulekit.generation import ask_generation as gen
+
+    # Use one unsupported open-ended target followed by a declared plan.
+    targets = {ask.id: ask for ask in curated.registry.asks}
+    open_ask = targets["ask/how-many-capacity"]
+    planned = targets["ask/logic-activity-all-frequency-weekday"]
+    monkeypatch.setattr(gen, "_answerable_frontier", lambda ordered: [open_ask, planned])
+    spent = []
+
+    def fail(*args, budget, **kwargs):
+        for _ in range(budget.limit):
+            budget.spend()
+            spent.append(1)
+        raise GenerationError("no evidence")
+
+    monkeypatch.setattr(gen, "_search_answerable_scenario", fail)
+    result = gen.generate_ask_scenario(curated, scenario_mode="answerable", seed=42,
+                                       reference_year=2027, max_search_attempts=10)
+    assert result.target_ask == planned.id
+    assert result.minimal and result.answer["committed"]
+    assert len(spent) == 5 < result.search_attempts <= 10
+    replay = solve(result.text, curated.registry, reference_year=2027)
+    assert replay.answer.committed and replay.answer.value == result.answer["value"]
+
+
+def test_designer_replaces_stale_results_while_generating():
+    import shutil
+    import subprocess
+
+    if not shutil.which("node"):
+        pytest.skip("Designer control test requires Node")
+    subprocess.run(["node", Path(__file__).with_name("designer_ask_generation.cjs")], check=True)

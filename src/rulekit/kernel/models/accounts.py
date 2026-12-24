@@ -800,6 +800,7 @@ class AccountEntry(Fact):
     description: str = ""
     qualifier: str = ""
     attachment: str = ""
+    entity_number: str = ""
 
     def key(self) -> tuple:
         return ("account-entry", self.provenance.sentence, self.position, self.kind)
@@ -807,7 +808,7 @@ class AccountEntry(Fact):
     def value_part(self):
         return (self.entity, self.account, self.measure, self.value,
                 self.time, self.deadline, self.owner, self.reference_owner,
-                self.description, self.qualifier, self.attachment)
+                self.description, self.qualifier, self.attachment, self.entity_number)
 
 
 @dataclass(frozen=True)

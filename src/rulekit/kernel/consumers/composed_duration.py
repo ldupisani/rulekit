@@ -60,7 +60,11 @@ def scheduled(ctx):
         rates.remove(rate)
     if period != ctx.query['span']:
         return Answer('decline', None, 'the stated schedule does not reach the requested horizon')
-    value = evaluate('duration * span', dict(duration=value, span=float(ctx.query['span_value'])),
+    span = float(ctx.query['span_value'])
+    outer = ctx.query.get('outer')
+    if outer and not duration_fits(span, period, outer, ctx.reg):
+        return Answer('decline', None, 'the requested span exceeds its enclosing period')
+    value = evaluate('duration * span', dict(duration=value, span=span),
                      ctx.log, source='scheduled-duration-horizon')
     value = convert_duration(value, unit, ctx.query['measure'], ctx.reg, ctx.log,
                              source='scheduled-duration-units')

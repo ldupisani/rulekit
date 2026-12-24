@@ -231,6 +231,7 @@ rules:
   emits:
   - fact: batch_evidence
     kind: completion-amount
+    temporal_perspective: '{act.surface}'
     entity: '{who}'
     measure: '{amount}'
     value: amount

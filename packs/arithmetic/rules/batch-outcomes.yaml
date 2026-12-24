@@ -55,6 +55,7 @@ templates:
         - {lit: how}
         - {lit: many}
       negation: []
+      obligations: {}
       mode: selected
     rule:
       match:
@@ -73,6 +74,7 @@ templates:
             verb: verb
             roles: {actor: [who], theme: [item]}
             allow_proper_name: [who]
+      satisfies: {parameter: obligations}
       resolves: {consumer: batch-outcomes, entity: '{who}', item: '{item.qualified}', verb: '{verb}', mode: {parameter: mode}}
 variants:
   - id: arithmetic/ordered-batch-event-share
@@ -205,13 +207,13 @@ rules:
       - number_compatible: [who, verb]
     consumes: [item]
     emits:
-      - {fact: quantity, entity: '{who}', measure: '{item}', measure_qualifier: '{item.qualifier}', value: item, verb: '{verb}'}
+      - {fact: quantity, entity: '{who}', entity_number: '{who.number}', measure: '{item}', measure_qualifier: '{item.qualifier}', value: item, verb: '{verb}'}
 ask_variants:
   - id: ask/ordered-batch-selected-fronted
     template: batch-outcome-ask
   - id: ask/ordered-batch-complement-fronted
     template: batch-outcome-ask
-    arguments: {negation: [{lit: not}], mode: complement}
+    arguments: {negation: &denial [{lit: not, slot: negative, capture_role: negator}], obligations: &scope {negative: [negates]}, mode: complement}
   - id: ask/ordered-batch-complement
     template: batch-outcome-ask
     arguments:
@@ -219,7 +221,8 @@ ask_variants:
         - {lit: how, at_start: true}
         - {lit: many}
         - {slot: item, cat: ownable_quantity_object, number: plural, uncounted: true}
-      negation: [{lit: not}]
+      negation: *denial
+      obligations: *scope
       mode: complement
 asks:
 - id: ask/overlap-removal-remainder
@@ -233,15 +236,27 @@ asks:
   resolves: {consumer: overlapping-batch-outcomes, mode: remaining, item: '{item}'}
   satisfies: {remain: [subject]}
 - id: ask/overlap-removal-total
+  generation:
+    scenario:
+      domains: {total: [50, 80, 100], left: [9, 10, 12], right: [6, 7, 8], overlap: [2, 3, 4]}
+      variants:
+        - [{one: scratched, two: bent}, {one: bent, two: scratched}]
+      question: {be: are, discard: discarded, pair: either, defect: defect}
+      steps:
+        - rule: arithmetic/removal-policy-for-either-classification
+          slots: {inspector: an inspector, discard: discards, item: part, be: is, first: '@one', second: '@two'}
+        - rule: arithmetic/classification-counts-with-shared-members
+          slots: {population: '@total parts', a: '@left', be1: are, first: '@one', b: '@right', be2: are,
+            second: '@two', shared: '@overlap', be3: are, both: both}
   match:
     question:
     - {lit: how, at_start: true}
     - {lit: many}
-    - {slot: be, cat: copula}
-    - {slot: discard, cat: batch_disposal_verb, past_participle: true}
+    - {slot: be, cat: plural_copula}
+    - {slot: discard, cat: batch_disposal_verb, generation_forms: [discarded, rejected], past_participle: true}
     - {lit: for}
-    - {lit: either}
+    - {lit: either, slot: pair, capture_role: pronoun}
     - {slot: defect, cat: inspection_defect_noun, uncounted: true}
     - {lit: '?', consume_skipped: true}
   resolves: {consumer: overlapping-batch-outcomes, mode: discarded, verb: '{discard}'}
-  satisfies: {be: [subject], discard: [subject, dobj]}
+  satisfies: {pair: [refers], be: [subject], discard: [subject, dobj]}

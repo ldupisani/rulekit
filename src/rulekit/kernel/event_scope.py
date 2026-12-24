@@ -219,6 +219,38 @@ def shared_place(query, question, index, premises, store, reg, log):
     return len(sites) == 1 and winner is not None
 
 
+def unclaimed_rate_basis(query, question, match, reg):
+    """A bare event count cannot answer a question per period or per input.
+
+    Only inspect a complement following the predicate. The conditional, a
+    quantified participant and a rate already bound in the ask have their
+    own scope. Consumers that select rate evidence handle it before this fold.
+    """
+    if not match or not _event_query(query, reg) or "verb" not in match.slots:
+        return False
+    units = question.units
+    taken = _operands(match)
+    verb = match.slots["verb"]
+    for i, unit in enumerate(units[:-1]):
+        if unit.uid in taken or i == 0 or units[i - 1] is not verb:
+            continue
+        if reg.unit_in_category(unit, "goal_recurrence_descriptor"):
+            return True
+        obj = units[_object_index(units, i)]
+        if obj.uid in taken:
+            continue
+        source = reg.unit_in_category(unit, "from_source_preposition")
+        if (source or reg.unit_in_category(unit, "purpose_preposition")) and reg.unit_in_category(
+            obj, "distributive_quantifier"
+        ):
+            return True
+        if (source or unit.sense() == "rate") and "value" not in obj.features and (
+            reg.unit_in_category(obj, "measure_unit") or reg.unit_in_category(obj, "duration_measure")
+        ):
+            return True
+    return False
+
+
 def unsupported_adjunct(query, question, match, premises, store, reg, log):
     """Prefix asks cannot silently discard a place or reporting period.
 
@@ -231,12 +263,44 @@ def unsupported_adjunct(query, question, match, premises, store, reg, log):
         return True
     taken = _operands(match)
     units = question.units
-    if query.get("consumer") in {"single-entity", "single-entity-elided-measure"}:
+    # A buyer-wide total may never absorb an unread purchase target.
+    # Even an independently parsed PP must be bound by this question.
+    if (query.get("consumer") in {"single-entity", "single-entity-elided-measure"}
+            and reg.word_in_category(query.get("verb", ""), "spend_verb")
+            and any(u.uid not in taken and u.sense() == "preposition"
+                    and reg.unit_in_category(u, "spend_target_prep") for u in units)):
+        return True
+    existential = query.get("consumer") == "unique-entity" and any(
+        u.uid in taken and u.sense() == "existential" for u in units
+    )
+    # A changeless holding has identical opening and closing amounts.
+    # Once a change is narrated, only a scoped reader can undo it.
+    changing_holding = (
+        query.get("consumer") == "single-entity" and not query.get("start_state")
+        and reg.word_in_category(query.get("verb", ""), "possession_state")
+        and any(q.entity == query.get("entity") and q.measure == query.get("measure")
+                and not reg.word_in_category(q.verb, "state") for q in store.by_kind(Quantity))
+    )
+    if existential or query.get("consumer") in {"single-entity", "single-entity-elided-measure"}:
         # An unclaimed relative clause, topic or beneficiary can select a
         # subset even when the named actor and the head noun agree.
         for i, u in enumerate(units[:-1]):
             if u.uid in taken:
                 continue
+            if changing_holding and (
+                reg.unit_in_category(u, "opening_state_adverb")
+                or (u.sense() == "preposition" and reg.unit_in_category(
+                    units[_object_index(units, i)], "period_start_boundary_noun"
+                ))
+            ):
+                return True
+            if existential:
+                # A subject-relative immediately after the existential has
+                # a missing subject. A conditional has a subject of its own.
+                if not i or units[i-1].sense() != "existential":
+                    continue
+                if u.sense() == "complementizer" and units[i+1].sense() != "verb":
+                    continue
             if u.sense() == "complementizer" and any(
                 v.sense() == "verb" and v.uid not in taken for v in units[i+1:]
             ):

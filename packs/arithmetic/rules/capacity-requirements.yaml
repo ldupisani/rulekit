@@ -321,15 +321,27 @@ asks:
   match:
     question:
     - {slot: command, cat: compute_verb, bare_form: true, at_start: true}
-    - {slot: number, cat: nominal_count_comparison_head, uncounted: true, bare: true, referential: true}
+    - {slot: number, generation_forms: [number], cat: nominal_count_comparison_head, uncounted: true, bare: true, referential: true}
     - {lit: of}
-    - {slot: members, cat: membership_group_role, uncounted: true, number: plural}
+    - {slot: members, generation_forms: [members, students], cat: membership_group_role, uncounted: true, number: plural}
     - {lit: who}
     - opt: [{slot: aux, cat: do_support_auxiliary}]
-    - {slot: attend, cat: attendance_action, finite_form: true}
-    - {slot: event, cat: attendance_event, uncounted: true, referential: true}
+    - {slot: attend, generation_forms: [attended], cat: attendance_action, finite_form: true}
+    - {slot: event, generation_forms: [meeting, conference], cat: attendance_event, uncounted: true, referential: true}
     - opt: [{lit: '?', consume_skipped: true}]
   generation:
+    scenario:
+      domains: {seats: [16, 20, 24, 32], capacity: [3, 4], empty: [one quarter, half]}
+      question: {command: calculate, number: the number, members: members, attend: attended, event: the meeting}
+      steps:
+        - rule: arithmetic/event-capacity-matching-membership
+          slots: {units: '@seats benches', capacity: a capacity, rate: '@capacity people', each: each,
+            be: were, arrange: placed, event: meeting, organization: a school, whose: whose,
+            number: number, members: members, equivalence: was, same: same, standard: "the benches' capacity"}
+        - rule: arithmetic/unoccupied-fraction-and-remainder-use
+          slots: {share: '@empty', units: the benches, be: were, used: occupied, rest: the rest,
+            each: each, have: had, occupants: two people}
+    prefer_omit_slots: [aux]
     slot_categories: {members: [person]}
   where:
   - number_compatible: [members, aux, attend]

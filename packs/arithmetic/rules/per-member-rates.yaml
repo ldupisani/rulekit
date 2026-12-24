@@ -119,6 +119,7 @@ templates:
 
   per-member-ask:
     parameters:
+      obligations: {}
       generation: {}
       prefix: []
       head: [{lit: how, at_start: true}, {lit: many}]
@@ -139,6 +140,7 @@ templates:
     rule:
       generation: {parameter: generation}
       disambiguates: {parameter: selection}
+      satisfies: {parameter: obligations}
       match:
         question:
           - {parameter: prefix}
@@ -562,8 +564,24 @@ ask_variants:
       head: [{lit: how}, {lit: many}]
       timing: []
   - id: ask/total-number-passive-per-period
+    scenario:
+      domains: {fruit: [apricots, berries], serving: [2, 3, 4], birds: [2, 3], snakes: [2, 3], population: [2, 3, 4]}
+      question: {copula: is, item: '@fruit', verb: eaten, period: day}
+      steps:
+        - rule: arithmetic/per-member-period-rate
+          slots: {each: each, actor: bird, verb: eats, item: '@serving @fruit', period: day}
+        - rule: arithmetic/per-member-period-rate
+          slots: {each: each, actor: snake, verb: eats, item: '@birds birds', period: day}
+        - rule: arithmetic/per-member-period-rate
+          slots: {each: each, actor: jaguar, verb: eats, item: '@snakes snakes', period: day}
+        - rule: arithmetic/located-class-population
+          slots: {be: are, members: '@population jaguars', prep: in, place: a forest}
     template: per-member-ask
     arguments:
-      head: [{lit: what, at_start: true}, {lit: is}, {lit: the, consume_skipped: true}, {lit: total}, {lit: number}, {lit: of}]
+      generation:
+        prefer_omit_slots: [total_prep, total_prep2, totality, totality2, loc_prep, place, loc_prep2, place2]
+        slot_categories: {item: fruit}
+      obligations: {copula: [subject]}
+      head: [{lit: what, at_start: true}, {lit: is, slot: copula, capture_role: verb}, {lit: the, consume_skipped: true}, {lit: total}, {lit: number}, {lit: of}]
       voice: []
       voice_guards: []

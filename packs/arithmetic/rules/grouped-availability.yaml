@@ -302,16 +302,19 @@ asks:
     - slot: there
       cat: existential
     - slot: be1
-      cat: copula
+      cat: plural_copula
+      generation_forms: [are]
     - lit: no
       consume_skipped: true
     - slot: others
       cat: occupancy_participant
+      generation_number: plural
       uncounted: true
       qualified: true
       qualifier_cat: component_miscellaneous_descriptor
       all_qualifiers: true
-    - opt:
+    - generation_omit: true
+      opt:
       - {lit: in}
       - {slot: site, cat: capacity_site, uncounted: true, bare: true}
     - lit: ','
@@ -324,11 +327,15 @@ asks:
       consume_skipped: true
     - slot: unit
       cat: reservable_capacity_unit
+      generation_forms: [rooms]
+      generation_number: plural
       uncounted: true
     - slot: modal
       type: modal
+      generation_forms: [can]
     - slot: who
       type: entity
+      generation_names: person
       common_noun_cat: intentional_agent
       referential: true
     - slot: be2
@@ -365,10 +372,11 @@ asks:
       consume_skipped: true
     - slot: unit
       cat: reservable_capacity_unit
+      number: plural
       uncounted: true
       bare: true
     - slot: be
-      cat: copula
+      cat: plural_copula
     - slot: available
       cat: availability_descriptor
     - lit: '?'

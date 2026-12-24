@@ -97,17 +97,29 @@ asks:
   disambiguates: [item, have]
   resolves: {consumer: owned-inventory-remainder, item: '{item}', container: '{who}'}
 - id: ask/owner-inventory-remainder-anaphoric
+  generation:
+    scenario:
+      variants:
+        - [{owner: Fia, other: Cato, subject: she}, {owner: Eron, other: Dena, subject: he}]
+      domains: {first: [6, 9, 12], second: [4, 7, 8], transfer: [2, 3, 5], item: [marbles, balls]}
+      question: {item: '@item', subject: '@subject', have: have}
+      steps:
+        - fold: ['@owner', has, '@first', red, '@item', and, '@second', blue, '@item', of, different, colors]
+          facts: [Quantity, Quantity]
+        - rule: arithmetic/transfer-owned-subtype
+          slots: {who: '@owner', act: gives, first: '@transfer red @item', recipient: '@other'}
   match:
     question:
     - {lit: how, consume_skipped: true, at_start: true}
     - {lit: many, consume_skipped: true}
-    - {slot: item, cat: ownable_quantity_object, uncounted: true, bare: true}
+    - {slot: item, number: plural, cat: ownable_quantity_object, uncounted: true, bare: true}
     - {lit: does, consume_skipped: true}
-    - {slot: subject, cat: anaphoric_person_subject}
-    - {slot: have, cat: possession_state}
+    - {slot: subject, generation_forms: [she, he], cat: anaphoric_person_subject}
+    - {slot: have, generation_forms: [have], cat: possession_state}
     - {lit: left, consume_skipped: true}
     - {lit: '?', consume_skipped: true}
   satisfies:
     have: [subject]
+    subject: [refers]
   disambiguates: [item, subject, have]
   resolves: {consumer: owned-inventory-remainder, item: '{item}', subject_form: '{subject.surface}'}

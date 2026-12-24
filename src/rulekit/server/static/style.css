@@ -782,7 +782,7 @@ body.impact-busy #impact-btn { position: relative; animation: pulse 1.2s ease-in
 }
 .rv-coverage-group.regressed { border-left-color: var(--red); }
 .rv-coverage-group:is(.unvalidated,.partially_validated) { border-left-color: var(--amber); }
-.rv-coverage-group:is(.former_rule,.reader_only,.intentional_diagnostic) { border-left-color: var(--dim); }
+.rv-coverage-group:is(.pending,.former_rule,.reader_only,.intentional_diagnostic) { border-left-color: var(--dim); }
 .rv-coverage-group > summary {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px; cursor: pointer; padding: 9px 11px;
 }

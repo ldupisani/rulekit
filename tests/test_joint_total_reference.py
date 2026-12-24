@@ -264,9 +264,9 @@ def test_named_list_recall_discharges_only_the_matched_roster(reg):
     assert not wrong.answer.committed
 
 
-@pytest.mark.parametrize("ask", ["ask/how-many-combined-named", "ask/how-many-combined-named-list"])
 @pytest.mark.parametrize("seed", SEEDS)
-def test_generated_joint_questions_have_an_agreeing_subject(project, ask, seed):
+def test_generated_joint_questions_have_an_agreeing_subject(project, seed):
+    ask = "ask/how-many-combined-named-list"
     candidate = generate_ask_scenario(project, ask_id=ask, seed=seed)
     result = solve(candidate.question, project.registry)
     assert candidate.target_ask == ask and not result.deficiencies()

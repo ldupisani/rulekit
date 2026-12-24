@@ -196,3 +196,33 @@ asks:
         - *end
     satisfies: {be: [subject], owner: [refers]}
     resolves: {consumer: stated-distance, owner: '{owner}', destination: '{destination.qualified}', unit: '{unit}'}
+
+  - id: ask/stated-indexed-completion
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: amount, cat: goal_progress_measure, number: plural, bare: true, uncounted: true, generation_forms: [pages]}
+        - {slot: aux, type: auxiliary, generation_forms: [does]}
+        - {slot: who, type: entity, common_noun_cat: collection_agent, referential: true, bare: true, generation_names: person}
+        - {slot: act, cat: goal_quantity_activity, bare_form: true, generation_forms: [read]}
+        - {slot: prep, cat: progress_temporal_preposition, generation_forms: [on]}
+        - {slot: period, cat: duration_measure, labeled: true, uncounted: true, number: singular, generation_forms: [day two, day three, day four]}
+        - {lit: '?', consume_skipped: true}
+    where: [{number_compatible: [who, aux]}]
+    satisfies: {act: [subject, dobj], prep: [object]}
+    resolves: {consumer: stated-indexed-completion, entity: '{who}', verb: '{act}', measure: '{amount}',
+               marker: '{period.label}', period: '{period}', evidence_temporal_perspective: '{aux.surface}'}
+
+  - id: ask/ongoing-purchase-target
+    match:
+      question:
+        - {lit: what, at_start: true}
+        - {slot: auxiliary, cat: past_copula}
+        - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
+        - {slot: action, cat: purchase, present_participle: true}
+        - {lit: '?', consume_skipped: true}
+    where: [{number_compatible: [who, auxiliary]}]
+    satisfies: {auxiliary: [subject], action: [subject, dobj]}
+    resolves: {consumer: stated-context, role: ongoing-purchase, field: text, entity: '{who}', verb: '{action}',
+               evidence_temporal_perspective: '{auxiliary.surface}'}

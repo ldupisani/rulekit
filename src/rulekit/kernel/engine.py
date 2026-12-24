@@ -29,7 +29,7 @@ from .guards import GuardVeto, check as run_guards
 from .learn import _has_event_polarity
 from .mathtext import normalize_math
 from .model import Fact, Obligation, Reading, Relation, Unit
-from .patterns import RuleMatchResult
+from .patterns import BoundAsk, RuleMatchResult, bound_selection
 from .numbers import annotate_numbers
 from .obligations import attach_obligations, bind, disambiguate
 from .senses import annotate_senses, disambiguate_sub_senses
@@ -106,6 +106,13 @@ class Result:
     log: ArithmeticLog = field(default_factory=ArithmeticLog)
     veto: GuardVeto | None = None
     document: Document | None = None
+    _bound_ask: BoundAsk | None = field(default=None, repr=False, compare=False)
+
+    def matched_ask(self, registry: Registry):
+        """Authoring can inspect the exact selection for this document."""
+        if self.question is None:
+            return None
+        return bound_selection(self.question, registry, self.store, self._bound_ask)
 
     @property
     def value(self) -> float | str | list[dict[str, str | float]] | None:
@@ -899,6 +906,7 @@ def solve(
     interpretation: str | None = None,
     reference_year: int | None = None,
     *, premise_readings: dict[str, str] | None = None, reference_date: date | None = None,
+    retain_ask: bool = False,
 ) -> Result:
     """Read `text` and answer it.
 
@@ -1009,7 +1017,8 @@ def solve(
     # only slots whose VALUE the consumer uses ({slot.value} templates)
     # count as read — matching "four-minute songs" as an item does NOT read
     # the four, and value accounting must still decline it
-    matched_ask = _match_ask(question, reg, store=doc.store)
+    bound = BoundAsk.bind(question, reg, doc.store)
+    matched_ask = bound.selected
     if matched_ask is not None:
         _satisfy_pattern_obligations(
             question,
@@ -1040,6 +1049,10 @@ def solve(
                     f"value consumed by ask {matched_ask[0].id}",
                 )
     doc.log.reading_context = (reference_year, str(reference_date), sorted((premise_readings or {}).items()))
+    # The preliminary pronoun match is never eligible. If obligations or
+    # accounting changed the reading, bind again before answer and guards.
+    if not bound.current(question, reg, doc.store):
+        bound = BoundAsk.bind(question, reg, doc.store)
     proposed = run_answer(
         question,
         doc.store,
@@ -1048,6 +1061,7 @@ def solve(
         premises=premises,
         interpretation=interpretation,
         reference_year=reference_year,
+        bound=bound,
     )
     if interpretation and interpretation.startswith("calendar-") and not context.chosen:
         proposed = Answer("decline", None, "the calendar interpretation no longer applies")
@@ -1059,12 +1073,15 @@ def solve(
         # the verdict fragment guard must be told it happened (guards.py
         # _check_verdict — a promoted disjunct reads as an asserted fact)
         clause_split=len(expanded_premise_texts) != len(premise_texts),
+        bound=bound,
     )
     if veto is not None:
         proposed = Answer("decline", None, f"[{veto.guard}] {veto.reason}")
     if matched_ask is not None:
         proposed = apply_policy(proposed, matched_ask, premises, question, doc.store, reg, choice, doc.log)
     result = Result(proposed, premises, question, doc.store, doc.log, veto)
+    if retain_ask:  # The ordinary result must not keep a registry alive.
+        result._bound_ask = bound
     result.document = doc
     return result
 

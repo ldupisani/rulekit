@@ -79,6 +79,7 @@ class SourceIndex:
     subject_role_derivations: dict[tuple[str, str], SourceRef] = field(
         default_factory=dict
     )
+    expenditure_classes: dict[tuple[str, str, str | None], SourceRef] = field(default_factory=dict)
     adposition_roles: dict[str, SourceRef] = field(default_factory=dict)
     temporal_offsets: dict[str, SourceRef] = field(default_factory=dict)
     properties: dict[tuple[str, str, str], SourceRef] = field(default_factory=dict)
@@ -108,6 +109,7 @@ class SourceIndex:
             "measure_holder_compatibility",
             "partitive_measure_compatibility",
             "subject_role_derivations",
+            "expenditure_classes",
             "adposition_roles",
             "temporal_offsets",
             "properties",
@@ -229,7 +231,7 @@ def _index_rules(index: SourceIndex, path: Path, raw: Any, doc: RulesDoc) -> Non
     # Expanded rules keep their variant's public identity, while token and
     # predicate links open the actual shared template or argument declaration.
     from .rule_templates import expand_rule_template
-    from .schemas import RuleTemplate, RuleVariant, TemplateVariant
+    from .schemas import RuleTemplate, RuleVariant, AskVariant
 
     def index_variant(raw_variant, *, kind, variant_model, sequence):
         variant = variant_model.model_validate(raw_variant)
@@ -277,7 +279,7 @@ def _index_rules(index: SourceIndex, path: Path, raw: Any, doc: RulesDoc) -> Non
     for raw_variant in raw.get("variants", []):
         index_variant(raw_variant, kind="rule", variant_model=RuleVariant, sequence="sentence")
     for raw_variant in raw.get("ask_variants", []):
-        index_variant(raw_variant, kind="ask", variant_model=TemplateVariant, sequence="question")
+        index_variant(raw_variant, kind="ask", variant_model=AskVariant, sequence="question")
 
 
 def _index_lexicon(
@@ -444,6 +446,12 @@ def _index_categories(
                 label=f"{verb} + {prep} → {derivation.role}",
                 item=prep_no,
             )
+
+    declarations = raw.get("expenditure_classes", [])
+    for i, frame in enumerate(doc.expenditure_classes):
+        index.expenditure_classes[frame.purpose, frame.item, frame.qualifier] = _ref(
+            path, declarations, kind="expenditure-class", label=frame.purpose, item=i,
+        )
 
     raw_adposition_roles = raw.get("adposition_roles", {})
     for role in doc.adposition_roles:

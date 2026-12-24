@@ -30,6 +30,7 @@ templates:
       generation: premise
       context: null
       items: null
+      progressive_head: null
       head:
       - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
       - {slot: also, cat: additive_discourse_adverb}
@@ -52,7 +53,7 @@ templates:
       disambiguates: [buy, item]
       bindings: {parameter: links}
       emits:
-      - {fact: predication, subject: '{who}', verb: '{buy}', dobj: '{item}', dobj_unquantified: true,
+      - {fact: predication, temporal_perspective: {parameter: progressive_head}, subject: '{who}', verb: '{buy}', dobj: '{item}', dobj_unquantified: true,
          attribution: &purchase_event {predicate: buy, actor: who, event_kind: stock-movement}}
       - {fact: expenditure, entity: '{who}', item: '{item}', verb: '{buy}', position: '{item.uid}', event: '{buy.uid}',
          attribution: *purchase_event}
@@ -179,6 +180,7 @@ variants:
 - id: arithmetic/progressive-purchase-target
   template: uncounted-purchase-target
   arguments:
+    progressive_head: '{auxiliary.surface}'
     head:
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
     - &progressive_copula {slot: auxiliary, cat: past_copula}
@@ -193,6 +195,7 @@ variants:
 - id: arithmetic/relative-purchase-target
   template: uncounted-purchase-target
   arguments:
+    progressive_head: '{auxiliary.surface}'
     generation: contextual
     items: [books, apples]
     context:

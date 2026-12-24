@@ -878,7 +878,17 @@ calculation.
 
 An equal-face-value coin exchange preserves the initial value before a stated
 subset is revalued. Ordinary coins retain face value, and both the exchange and
-subset must contain whole coins. A transfer reconstruction connects recipient
+subset must contain whole coins. The [exchange valuation reader](../packs/arithmetic/rules/exchange-valuations.yaml)
+accepts named and pronominal owners through the same possessed noun. Its
+[consumer](../src/rulekit/kernel/consumers/exchange_valuation.py) checks
+the owner, the whole holding, the order of the events and the currency.
+An explicit exchange can establish the holding directly. An intention
+requires a single earlier holding and a later discovery on return by the
+same actor about the requested denomination. A logical assertion of the
+same plan can share that clause's evidence only while the exact linked
+facts survive admission. It cannot establish completion.
+
+A transfer reconstruction connects recipient
 outcomes through the shared affine graph, then adds the closing remainder.
 Sectioned stock reconstruction adds an observed section to a complementary
 section recovered from its exhaustive remaining list. Container, item, section,

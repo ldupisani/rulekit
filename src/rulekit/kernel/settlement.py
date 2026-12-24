@@ -99,7 +99,7 @@ def change_link(ctx, tender):
     ),)
 
 
-def settlement_view(ctx):
+def settlement_view(ctx, *, record=True):
     """Remove only an exact second representation of an already priced transaction."""
     lines = purchases(ctx)
     settled = []
@@ -138,7 +138,8 @@ def settlement_view(ctx):
         settled.append((q, payment, costs[0]))
     if not settled:
         return ctx.store, settled
-    ctx.log.consumed_expenditure_keys.update(e.key() for _, payment, charge in settled for e in (payment, charge))
+    if record:
+        ctx.log.consumed_expenditure_keys.update(e.key() for _, payment, charge in settled for e in (payment, charge))
     return replace(ctx.store, facts=[f for f in ctx.store.facts if all(f is not q for q, _, _ in settled)]), settled
 
 

@@ -42,6 +42,19 @@ outside a narrowed frame still needs the requested participant, action,
 item, period and place for recall. Missing vocabulary alone supplies no
 disjointness evidence.
 
+## Ownership and resulting value
+
+After a single completed coin exchange and an explicit valuation of a
+subset, “the value of Nora's cash” and “the total value of her money now”
+can select the same resulting holding. The pronoun must resolve to Nora.
+The present instant can refer to that unique result. “Today” requires a
+calendar link even though both markers have offset zero.
+
+The question retains its monetary noun and optional time marker. The
+matched reference retains the owner, label and qualifiers. A matching
+owner alone cannot license “her other money”, “her earnings” or a
+separate account balance. See the [scope controls](../tests/test_exchange_valuation_scope.py).
+
 ## Totals, inquiries and reporting periods
 
 Moving a total marker to the front of a sentence preserves the holder,
@@ -237,6 +250,18 @@ identity, but competing owners or descriptions remain ambiguous.
 pronouns and possessors, then rematches changed readings. Plural subject groups
 come from explicit discourse evidence; they are not assembled from every
 holder with a matching quantity unit.
+
+The same distinction applies to questions. “How many red books altogether?”
+can ask for a bare total. “How many red books do they have altogether?”
+also requires the roster licensed by the subject pronoun. “How many red
+books do Mira and Leo have altogether?” fixes that roster explicitly.
+The item description remains in scope in all three readings.
+
+For purchases, “How much did Mira pay for the hat and the book?” selects
+two payments by the same buyer. Each item needs its own supported cost.
+The proof distinguishes separately priced purchases outside the selection.
+Removing the item reader must never turn an unread target into a request
+for all spending. A universal object can explicitly request the whole basket.
 
 In a holding statement, an explicit roster, a comparison in the same
 measure or an earlier holding ratio can identify “they”. Competing groups

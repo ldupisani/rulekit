@@ -164,12 +164,14 @@ CONSUMER_CONTRACTS: dict[str, ConsumerContract] = {}
 # Explicitly declared BatchEvidence kind names owned by consumers (including dynamic prefixes).
 DECLARED_BATCH_KINDS: set[str] = set()
 # Optional typed-evidence prerequisites for overlapping question shapes.
-APPLICABILITY: dict[str, Callable[["FactStore"], bool]] = {}
+QueryApplicability = Callable[["FactStore", dict[str, Any], "Registry"], bool]
+APPLICABILITY: dict[str, QueryApplicability] = {}
 
 
-def consumer_applicable(name: str | None, store: "FactStore") -> bool:
+def consumer_applicable(query: dict[str, Any], store: FactStore, reg: Registry) -> bool:
+    name = query.get("consumer")
     predicate = APPLICABILITY.get(name) if name is not None else None
-    return predicate is None or predicate(store)
+    return predicate is None or predicate(store, query, reg)
 
 
 def dispatch_consumer(name: str | None, ctx: ConsumerContext):
@@ -210,6 +212,7 @@ def consumer(
     *,
     time_scoped: bool = False,
     applicable: Callable[["FactStore"], bool] | None = None,
+    applicable_query: QueryApplicability | None = None,
     internal: bool = False,
     batch_kinds: tuple[str, ...] = (),
     allowed_fact_kinds: tuple[type, ...] | None = None,
@@ -224,7 +227,8 @@ def consumer(
     `applicable` opts a structured family into question selection only when
     its required evidence exists. It must be read-only and must not infer an
     answer or weaken the consumer's validation. Structural generation can
-    still match the question without a store.
+    still match the question without a store. Use `applicable_query` instead
+    when the evidence family depends on the bound target's lexical class.
 
     `time_scoped` marks a consumer that lived BELOW the temporal origo and must
     therefore receive the time-filtered store. Getting it wrong is invisible in
@@ -254,8 +258,12 @@ def consumer(
             require_full_coverage=require_full_coverage,
             contract_decline_reason=contract_decline_reason,
         )
-        if applicable is not None:
-            APPLICABILITY[name] = applicable
+        if applicable_query is not None:
+            if applicable is not None:
+                raise ValueError("declare only one applicability predicate")
+            APPLICABILITY[name] = applicable_query
+        elif applicable is not None:
+            APPLICABILITY[name] = lambda store, query, reg: applicable(store)
         if time_scoped:
             TIME_SCOPED.add(name)
         if internal:

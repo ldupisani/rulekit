@@ -93,6 +93,7 @@ ordinary reading reproduces the declared result.
 | Money | `complete-budget-expenses` | Account for known expenses between the opening and closing balances. Confirm whether the unnamed cost explains all of the residual. |
 | Money | `complete-purchase-list` | Check which purchases the owned total includes and remove a price to expose missing operands. |
 | Money | `deposit-from-stated-proceeds` | Tie the deposit to a receipt or a bounded sales session. A rival source needs clarification. |
+| Money | `expenditure-classification` | Check each product and modifier against the declared heading. Confirm the included and excluded charges for this buyer, with each settlement counted once. A named expense needs no convention. |
 | Money | `income-increase-applies-to-base` | Check whether the raise is the whole change in income for the quoted period. |
 | Money | `offer-count-covered-by-quote` | Link the quote to the exact lot, quantity and offer period. A separate quantity can describe another purchase. |
 | Money | `per-service-supplement` | Check whether the supplement applies per visit, per person or once to the entire bill. |

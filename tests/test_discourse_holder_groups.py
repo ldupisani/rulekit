@@ -16,7 +16,7 @@ def test_repeated_object_then_subject_can_join_discourse_group(registry) -> None
 
     ask = match_ask(result.question, registry)
     assert ask is not None
-    assert ask[0].id == "ask/how-many-combined-discourse-group"
+    assert ask[0].id == "ask/how-many-combined"
     assert ask[1]["holders"] == ["john", "eron", "aven"]
     assert result.answer.kind == "number"
     assert result.answer.value == 110
@@ -61,7 +61,7 @@ def test_all_of_them_projects_the_same_exact_discourse_group(registry) -> None:
 
     ask = match_ask(result.question, registry)
     assert ask is not None
-    assert ask[0].id == "ask/how-many-all-combined-discourse-group"
+    assert ask[0].id == "ask/how-many-all-combined"
     assert ask[1]["holders"] == ["john", "eron", "aven"]
     assert result.answer.kind == "number"
     assert result.answer.value == 110

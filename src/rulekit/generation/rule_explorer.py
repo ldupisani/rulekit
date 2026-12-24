@@ -457,6 +457,13 @@ class ExploreIndex:
                             role=role,
                         )
 
+        for frame in reg.expenditure_classes:
+            participants = [("purpose", "spending_purpose"), ("item", frame.item)]
+            if frame.qualifier:
+                participants.append(("qualifier", frame.qualifier))
+            edge("expenditure_class", participants=participants, role=frame.purpose,
+                 source=index.expenditure_classes.get((frame.purpose, frame.item, frame.qualifier)))
+
         for table in _COMPATIBILITY_TABLES:
             sources = getattr(index, table)
             for origin, targets in getattr(reg, table).items():

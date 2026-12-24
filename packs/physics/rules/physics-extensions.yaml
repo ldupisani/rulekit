@@ -5,9 +5,16 @@ format: rulekit/rules@1
 rules: []
 asks:
   - id: ask/physics-quantity-change
+    generation:
+      scenario:
+        domains: {heat: [450, 600, 900, 1200], temperature: [250, 300, 350]}
+        question: {q: entropy}
+        operands: [if, '@heat', joules, of, heat, is, transferred, at, '@temperature', kelvin]
     match:
       question:
         - {lit: calculate}
+        - opt: [{lit: the, consume_skipped: true}]
+          generation_include: true
         - {lit: change}
         - {lit: in}
         - {slot: q, cat: physics_quantity}
@@ -16,11 +23,18 @@ asks:
       quantity: "{q} change"
 
   - id: ask/physics-quantity-imperative
+    generation:
+      scenario:
+        domains: {distance: [30, 45, 60, 75], duration: [3, 5, 6]}
+        question: {command: calculate, q: the speed}
+        operands: [of, an, object, that, travels, '@distance', meters, in, '@duration', seconds]
     match:
       question:
         # Simple commands belong to physics-quantity's imperative.
         # A nominal value complement introduces the target through "of".
         - {slot: command, cat: compute_verb, bare_form: true, at_start: true}
+        - opt: [{lit: the, consume_skipped: true}]
+          generation_include: true
         - {lit: value}
         - {lit: of}
         - {slot: q, cat: physics_quantity}

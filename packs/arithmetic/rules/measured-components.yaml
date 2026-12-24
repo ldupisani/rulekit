@@ -252,6 +252,13 @@ templates:
         ending: [{lit: ., consume_skipped: true}]
         obligations: {}
       listing:
+        generation:
+          slot_categories: {unit0: ingredient_mass_unit, unit1: ingredient_mass_unit, item0: bulk_baking_ingredient, item1: bulk_baking_ingredient}
+          prefer_omit_slots: [who, need, make, product]
+          where: [{distinct: [item0, item1]}]
+          evidence_rules:
+          - rule: arithmetic/measured-requirements-2
+            bindings: {item0: components.0, item1: components.1, unit0: measures.0, unit1: measures.1}
         tokens:
         - {lit: and}
         - {slot: unit1, cat: component_measure, bare: true, uncounted: true, number: plural}
@@ -262,6 +269,7 @@ templates:
         checks:
         - partitive_compatible: {measure: unit1, substance: item1}
     rule:
+      generation: {parameter: listing.generation}
       match:
         question:
         - {parameter: question.opening}
@@ -380,6 +388,8 @@ rules:
     companion: '{other.optional}'
 - id: arithmetic/measured-requirements-2
   phase: read
+  generation_profiles:
+  - slots: {product: baked_product, who: person, other: ingredient_label, unit0: ingredient_mass_unit, item0: bulk_baking_ingredient, unit1: ingredient_mass_unit, item1: bulk_baking_ingredient}
   description: Explicitly measured component requirements, retaining both substance and unit.
   match:
     sentence:
@@ -436,6 +446,8 @@ rules:
     companion: '{other.optional}'
 - id: arithmetic/measured-requirements-3
   phase: read
+  generation_profiles:
+  - slots: {product: baked_product, who: person, other: ingredient_label, unit0: ingredient_mass_unit, item0: bulk_baking_ingredient, unit1: ingredient_mass_unit, item1: bulk_baking_ingredient, unit2: ingredient_mass_unit, item2: bulk_baking_ingredient}
   description: Explicitly measured component requirements, retaining both substance and unit.
   match:
     sentence:
@@ -520,9 +532,16 @@ ask_variants:
   template: measured-count-total
   arguments:
     listing: &three_components
+      generation: &three_ingredient_totals
+        slot_categories: {unit0: ingredient_mass_unit, unit2: ingredient_mass_unit, item0: bulk_baking_ingredient, item1: bulk_baking_ingredient, item2: bulk_baking_ingredient}
+        prefer_omit_slots: [who, need, make, product]
+        where: [{distinct: [item0, item1, item2]}]
+        evidence_rules:
+        - rule: arithmetic/measured-requirements-3
+          bindings: {item0: components.0, item1: components.1, item2: components.2, unit0: measures.0, unit1: measures.1, unit2: measures.2}
       tokens:
       - {lit: ',', consume_skipped: true}
-      - {slot: unit1, cat: component_measure, bare: true, uncounted: true, number: plural}
+      - {slot: unit1, generation_forms: [grams], cat: component_measure, bare: true, uncounted: true, number: plural}
       - {lit: of}
       - {slot: item1, cat: material_resource, bare: true, uncounted: true}
       - {lit: and}
@@ -541,6 +560,7 @@ ask_variants:
   template: measured-count-total
   arguments:
     listing: &shared_first_measure
+      generation: *three_ingredient_totals
       tokens:
       - {lit: ',', consume_skipped: true}
       - {slot: item1, cat: material_resource, bare: true, uncounted: true}

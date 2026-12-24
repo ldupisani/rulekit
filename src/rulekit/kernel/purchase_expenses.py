@@ -36,7 +36,7 @@ class PurchaseLedger:
         ))
 
 
-def explicit_payment_event(reading, expense, quantity, reg):
+def explicit_payment_event(reading, expense, quantity, reg, *, target_category="purchase_item"):
     """Verify one complete payment and its co-emitted count at the same token."""
     if (expense.basis != "payment" or not expense.complete or expense.value is None
             or expense.qualifier or expense.supplier or expense.channel or expense.account
@@ -61,7 +61,7 @@ def explicit_payment_event(reading, expense, quantity, reg):
             or verb.uid != expense.event or amount.uid != expense.position
             or not reg.word_in_category(prep.surface.casefold(), "spend_target_prep")
             or product.described or product.head != expense.item
-            or not reg.word_in_category(expense.item, "purchase_item")):
+            or not reg.word_in_category(expense.item, target_category)):
         return None
     return payer, verb.surface
 

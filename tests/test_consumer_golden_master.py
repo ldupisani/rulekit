@@ -136,6 +136,9 @@ GOLDEN = [
      'How much did Mira pay for the hat?',
      'budget-item-cost', 'number', 55.0,
      '90 dollar budget − 20 remaining − 15 known costs = 5'),
+    ('curated', "Mira bought a hat for $7. How much did Mira pay for Nora's hat?",
+     'budget-item-cost', 'decline', None,
+     'the payment target has an unverified owner or label'),
     ('curated', 'Mira bought a hat. How much did Mira pay for the hat?',
      'budget-item-cost', 'decline', None,
      'a residual cost needs one opening and one closing bu'),
@@ -150,6 +153,18 @@ GOLDEN = [
      'affine-convert', 'decline', None, "no known scale conversion from 'fahrenheit' to 'kelv"),
     ('gsm8k', 'Convert 100 degrees Rankine to Celsius.',
      'affine-convert', 'decline', None, "no known scale conversion from 'rankine' to 'celsius"),
+    ('curated', 'Mira is 64 inches tall. Nora is 60 inches tall. How much wider is Mira than Nora in inches?',
+     'difference', 'decline', None, 'the comparison needs matching observations on the requested axis'[:52]),
+    ('curated', 'Mira is 4 years old. Nora is 16 years old. How much older is Mira than Nora?',
+     'difference', 'decline', None, 'the measured totals contradict the comparative direc'),
+    ('curated', 'Mira is 12 years old. How old will Mira be in 2 weeks?',
+     'age-projected', 'decline', None, 'the age offset needs a known calendar relationship'),
+    ('curated', 'Mira is 12 years old. How old will Mira be 5 months from now?',
+     'age-projected', 'decline', None, 'a partial age interval needs a more precise birthday'),
+    ('curated', 'The teachers started with 12 books. How many books did the teacher have to start with?',
+     'single-entity', 'decline', None, 'the opening group and queried holder differ in numbe'),
+    ('curated', 'There are 12 books in the classroom. How many books did the classroom own to start with?',
+     'single-entity', 'decline', None, 'a location alone does not establish opening stock or'),
     ('gsm8k', 'How old will Deja be 6 years from now?',
      'age-projected', 'decline', None, "no year quantity known for 'deja'"),
     ('gsm8k', 'How old will Sara be in 5 years?',
@@ -406,7 +421,7 @@ GOLDEN = [
     ('gsm8k', 'How many books are there?',
      'unique-entity', 'decline', None, "0 entities hold 'book' — an entity-less ask needs ex"),
     ('gsm8k', 'How many bottles of oil are there?',
-     'unique-entity', 'decline', None, "0 entities hold 'bottle' — an entity-less ask needs "),
+     'unique-entity', 'decline', None, "no unambiguous 'oil' facts known for measure 'bottle"),
     ('gsm8k', 'Convert 10 pounds to kg',
      'unit-convert', 'number', 4.5359237, 'unit-convert'),
     ('gsm8k', 'How many gallons are in 3 kilometers?',
@@ -621,6 +636,10 @@ GOLDEN += [
     ("curated", "Bira is wondering how much pizza he can eat in one day. "
      "She ate it all. How many slices did Bira eat?",
      "single-entity", "decline", None, "the activity references do not identify one particip"),
+    ("curated", "Nora spent $15 on food. How much will Nora spend on food?",
+     "budget-item-cost", "decline", None, "a spending heading requires purpose-scoped accounting"[:52]),
+    ("curated", "Nora produces 2 liters. How many liters does Nora produce per kilogram of clay?",
+     "single-entity", "decline", None, "an event total does not establish the requested rate"),
 ]
 
 
@@ -682,7 +701,7 @@ def test_the_guards_are_the_bulk_of_the_coverage():
 
 # --- the coverage of this file, measured and enforced ----------------------
 
-_GUARD_FLOOR = 164  # guards WITH a probe: raise as probes are added, never lower
+_GUARD_FLOOR = 165  # guards WITH a probe: raise as probes are added, never lower
 _GAP_CEILING = 0    # guards WITHOUT one: lower as probes are added, never raise
 
 # The denominator is 91, and it was 92 until the boundary bug above was fixed:

@@ -22,7 +22,16 @@ def resolve_holders(ctx):
     from ..assumptions import alternatives
     if not ctx.question or ctx.query.get("a") or ctx.query.get("holders"):
         return ctx, None
-    for unit in ctx.question.units:
+    units = ctx.question.units
+    if ctx.ask and ctx.match and ctx.ask.resolves.get("require_discourse_group"):
+        # Bind only the declared subject. A bare total has no antecedent
+        # requirement and an unrelated pronoun cannot supply its roster.
+        from ..patterns import _TEMPLATE
+        subject = _TEMPLATE.fullmatch(ctx.ask.resolves["require_discourse_group"])
+        if subject:
+            unit = ctx.match.slots.get(subject.group(1))
+            units = (unit,) if unit else ()
+    for unit in units:
         candidates = unit.features.get("referent_group_candidates")
         if candidates:
             request = alternatives(ctx, "Which holders does the pronoun include?", [

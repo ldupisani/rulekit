@@ -3,13 +3,6 @@ format: rulekit/rules@1
 rules: []
 asks:
   - id: ask/list-statistic
-    # Matches the PREFIX "what is <statistic> of <first number>"; the variable-
-    # length number list is read from the question by the `list-statistic`
-    # consumer (match_ask does not require full consumption). The <statistic> slot
-    # gates on the parent `statistic` category (categories/statistics.yaml), so
-    # only a real statistic word triggers it. `first` (type: number) guarantees at
-    # least one operand and keeps the match specific.
-    #
     # `bare: true` — a compound noun keeps its HEAD's lemma, so without it this
     # gate reads "the DOT PRODUCT of (1, 2, 3) and (4, 5, 6)" as "the product of
     # ..." and answers 720 (the product of all six components) instead of 32.
@@ -21,12 +14,16 @@ asks:
       question:
         - {lit: what}
         - {lit: is, slot: be, capture_role: verb}
+        - opt: [{lit: the, consume_skipped: true}]
+          generation_include: true
         - {slot: stat, cat: statistic, bare: true}
         - {lit: of}
-        - {slot: first, type: number}
-    satisfies: {be: [subject], first: [quantifies]}
+        - {slot: operands, span: true, numeric_sequence: list}
+        - {lit: '?', consume_skipped: true}
+    satisfies: {be: [subject]}
     resolves:
       consumer: list-statistic
+      operands: "{operands.numeric_values}"
       stat: "{stat}"
 
   - id: ask/list-statistic-average
@@ -40,10 +37,14 @@ asks:
       question:
         - {lit: what}
         - {lit: is, slot: be, capture_role: verb}
+        - opt: [{lit: the, consume_skipped: true}]
+          generation_include: true
         - {lit: average}
         - {lit: of}
-        - {slot: first, type: number}
-    satisfies: {be: [subject], first: [quantifies]}
+        - {slot: operands, span: true, numeric_sequence: list}
+        - {lit: '?', consume_skipped: true}
+    satisfies: {be: [subject]}
     resolves:
       consumer: list-statistic
+      operands: "{operands.numeric_values}"
       stat: mean

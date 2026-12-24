@@ -40,8 +40,8 @@ rules:
       cat: coin
       generation_forms: [dimes, nickels, quarters]
       uncounted: true
-      generation_number: plural
-      generation_all_numbers: true
+      bare: true
+      number: plural
     - lit: and
       consume_skipped: true
     - lit: so
@@ -66,6 +66,7 @@ rules:
   - fact: batch_evidence
     kind: coin-exchange-plan
     entity: '{who}'
+    entity_number: '{who.number}'
     measure: '{coin}'
     value: 0
     position: '{who.span_start}'
@@ -85,6 +86,7 @@ rules:
   where:
   - number_compatible: [who, want]
   - number_compatible: [who2, go]
+  - same_number: [who, who2]
   - same_lemma:
     - who
     - who2
@@ -127,6 +129,7 @@ rules:
   - fact: batch_evidence
     kind: coin-exchange-completed
     entity: '{who}'
+    entity_number: '{who.number}'
     measure: '{new}'
     value: old
     position: '{who.span_start}'
@@ -183,7 +186,7 @@ rules:
     - lit: of
       consume_skipped: true
     - slot: coin
-      generation_referential: true
+      referential: true
       cat: coin
       number: plural
       uncounted: true
@@ -211,11 +214,11 @@ rules:
   - number_compatible: [coin, be]
   - same_lemma: [coin, special]
   - number_compatible: [who, discover]
-  - same_lemma: [coin, special]
   emits:
   - fact: batch_evidence
     kind: coin-subset-value
     entity: '{who}'
+    entity_number: '{who.number}'
     measure: '{coin}'
     value: fraction
     position: '{who.span_start}'
@@ -316,53 +319,32 @@ rules:
   - each
   - worth
 asks:
-- id: ask/exchanged-money-value
-  match:
-    question:
-    - lit: what
-      consume_skipped: true
-    - slot: be
-      cat: copula
-    - lit: the
-      consume_skipped: true
-    - lit: total
-      consume_skipped: true
-    - slot: value
-      cat: value_noun
-      uncounted: true
-      bare: true
-    - lit: of
-      consume_skipped: true
-    - slot: owner
-      cat: possessive_determiner
-    - slot: money
-      cat: mass_currency_noun
-      uncounted: true
-    - opt:
-      - lit: now
-        consume_skipped: true
-    - lit: '?'
-      consume_skipped: true
-  resolves:
-    consumer: exchange-valuation
-    entity: '{owner}'
-  satisfies:
-    be:
-    - subject
-    owner:
-    - refers
-  disambiguates:
-  - be
-  - value
-  - owner
-  - money
 - id: ask/owned-exchanged-money-value
+  generation:
+    scenario:
+      variants:
+        - - {actor: Dena, owner: her}
+          - {actor: John, owner: his}
+          - {actor: Dena, owner: "Dena's"}
+          - {actor: John, owner: "John's"}
+      domains: {count: [4, 8, 12, 16], fraction: ['25%', '50%'], price: [2, 3, 4]}
+      question: {be: is, value: value, money: '@owner money', when: now}
+      owner_links: {money: [0, who]}
+      include: [total]
+      steps:
+        - rule: arithmetic/completed-equal-value-coin-exchange
+          slots: {who: '@actor', exchange: exchanged, old: '@count quarters', new: nickels}
+        - rule: arithmetic/coin-subset-valuation
+          slots: {fraction: '@fraction', coin: the nickels, be: are, special: silver nickels,
+            worth: worth, price: '$@price', each: each}
   match:
     question:
     - lit: what
       consume_skipped: true
     - slot: be
-      cat: copula
+      cat: present_copula
+      number: singular
+      generation_forms: [is]
     - lit: the
       consume_skipped: true
     - opt:
@@ -370,19 +352,23 @@ asks:
         consume_skipped: true
     - slot: value
       cat: value_noun
+      number: singular
       uncounted: true
       bare: true
     - lit: of
       consume_skipped: true
     - slot: money
-      cat: mass_currency_noun
+      cat: uncountable_currency_noun
       uncounted: true
       possessed: true
+    - opt: [{slot: when, cat: temporal_marker, generation_forms: [now]}]
     - lit: '?'
       consume_skipped: true
   resolves:
     consumer: exchange-valuation
     entity: '{money.owner}'
+    funds: '{money}'
+    when: '{when.optional}'
   satisfies:
     be:
     - subject

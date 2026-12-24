@@ -29,19 +29,13 @@ def combined(ctx: ConsumerContext):
                                         and ctx.query["measure_qualifier"] != item.qualifiers[0]):
             return Answer("decline", None, "the combined total needs matching item descriptions")
         ctx = replace(ctx, query={**ctx.query, "measure_qualifier": item.qualifiers[0]})
-    if has_stock_links(ctx.store):
-        return relative_stock(ctx)
 
     from .group_evidence import resolve_holders
     ctx, selection = resolve_holders(ctx)
     if isinstance(ctx, Answer):
         return ctx
-    # Some collective-pronoun grammar can be realized without a surrounding
-    # discourse so the authoring generator can inspect the question surface.
-    # Runtime answering is stricter: if that surface explicitly requires a
-    # discourse group, the context-bearing ask sibling must have projected its
-    # exact members into `holders`. Never fall back to enumerating every
-    # same-measure holder when the pronoun itself is unresolved.
+    # A required group must be bound before any computation, including
+    # the relative-stock projection. Never infer it by scanning holdings.
     if ctx.query.get("require_discourse_group") and not ctx.query.get("holders"):
         return Answer(
             "decline",
@@ -50,8 +44,10 @@ def combined(ctx: ConsumerContext):
         )
 
     from .group_evidence import group_amount
-    group = group_amount(ctx, combined=True)
+    group = relative_stock(ctx) if has_stock_links(ctx.store) else group_amount(ctx, combined=True)
     if group is not None:
+        if selection and group.committed and not group.clarification:
+            return replace(group, clarification=selection)
         return group
 
     # Existential and passive aggregates both exclude scene totals from

@@ -226,7 +226,7 @@ rules:
       a reading.
     match:
       sentence:
-        - {slot: actor, type: entity, common_noun_cat: quantity_event_participant, referential: true}
+        - {slot: actor, generation_names: person, type: entity, common_noun_cat: quantity_event_participant, referential: true}
         - opt:
             - {slot: sequence, cat: narration_sequence_adverb}
         - {slot: verb, cat: measurement_placement_verb, finite_form: true}
@@ -250,7 +250,7 @@ rules:
       require a declared same-dimension conversion before changing the aggregate reading.
     match:
       sentence:
-        - {slot: actor, type: entity, common_noun_cat: intentional_agent, referential: true}
+        - {slot: actor, generation_names: person, type: entity, common_noun_cat: intentional_agent, referential: true}
         - opt:
             - {slot: sequence, cat: narration_sequence_adverb}
         - {slot: verb, cat: measured_content_adjustment_verb, finite_form: true}
@@ -300,12 +300,13 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
-        - {slot: dimension, cat: mass_dimension_noun, qualified: true, qualifier_cat: final_measurement_attribute,
+        - {lit: is, slot: be, capture_role: verb}
+        - {slot: dimension, cat: mass_dimension_noun, number: singular, qualified: true, qualifier_cat: final_measurement_attribute,
             referential: true}
-        - {slot: observed, cat: measurement_observation_verb}
+        - {slot: observed, cat: measurement_observation_verb, past_participle: true}
         - {slot: prep, cat: quantity_surface_preposition}
         - {slot: instrument, cat: measurement_instrument, referential: true}
+    satisfies: {be: [subject]}
     resolves:
       consumer: measurement-reading
       instrument: '{instrument}'
@@ -317,10 +318,10 @@ asks:
       question:
         - {lit: how}
         - {lit: much}
-        - {slot: content, cat: measured_content_substance}
+        - {slot: content, cat: measured_content_substance, generation_forms: [water, sugar]}
         - {slot: copula, cat: singular_copula}
         - {lit: in}
-        - {slot: container, cat: measurement_container, referential: true}
+        - {slot: container, cat: measurement_container, generation_forms: [jug, jar, bucket], referential: true}
     resolves:
       consumer: measurement-content-amount
       content: '{content}'
@@ -331,8 +332,10 @@ asks:
       evidence_rules:
         - rule: arithmetic/measurement-container-on-instrument
           bindings: {container: container}
+          surfaces: {verb: placed}
         - rule: arithmetic/measured-content-add-quantity
           bindings: {content: content, support_container: container}
+          surfaces: {verb: added, support_content: enough milk, support_amount: 2 kilograms, amount: 60 grams}
 
   - id: ask/measured-content-in-container-unit
     # Requests a measured content amount in an explicit unit. Cross-dimension
@@ -342,12 +345,12 @@ asks:
       question:
         - {lit: how}
         - {lit: many}
-        - {slot: unit, cat: volume_measure, number: plural}
+        - {slot: unit, cat: volume_measure, number: plural, generation_forms: [liters, milliliters, litres, millilitres]}
         - {lit: of}
-        - {slot: content, cat: measured_content_substance}
+        - {slot: content, cat: measured_content_substance, generation_forms: [water]}
         - {slot: copula, cat: plural_copula}
         - {slot: prep, cat: measurement_container_location_preposition}
-        - {slot: container, cat: measurement_container, referential: true}
+        - {slot: container, cat: measurement_container, generation_forms: [jug, jar], referential: true}
     resolves:
       consumer: measurement-content-amount
       content: '{content}'
@@ -361,8 +364,10 @@ asks:
       evidence_rules:
         - rule: arithmetic/measurement-container-on-instrument
           bindings: {container: container}
+          surfaces: {verb: placed}
         - rule: arithmetic/measured-content-add-quantity
           bindings: {content: content, support_container: container}
+          surfaces: {verb: added, support_content: enough milk, support_amount: 2 kilograms, amount: 60 grams}
 
   - id: ask/direct-container-final-mass
     match:

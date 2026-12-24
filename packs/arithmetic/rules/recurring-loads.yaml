@@ -229,11 +229,22 @@ asks:
   resolves: {consumer: consumption-loads, measure: '{batch}', goods: '{goods}', activity: '{act}', collection: '{collection.optional}'}
   disambiguates: [batch, collection, take, act, goods]
 - id: ask/sufficient-processing-batches
+  generation:
+    scenario:
+      domains: {groups: [2, 3], members: [3, 4], days: [3, 4, 5], capacity: [8, 10, 12]}
+      question: {batch: loads, be: were}
+      steps:
+        - rule: arithmetic/group-stay-duration
+          slots: {groups: '@groups teams', members: '@members people', act: shared, site: a house, duration: '@days days'}
+        - rule: arithmetic/recurring-individual-supply-unmarked
+          slots: {person: everyone, act: uses, amount: 1 blanket, period: day}
+        - rule: arithmetic/machine-batch-capacity
+          slots: {machine: the truck, hold: hold, amount: '@capacity blankets', batch: load}
   match:
     question:
     - {lit: how, consume_skipped: true, at_start: true}
     - {lit: many, consume_skipped: true}
-    - {slot: batch, cat: processing_batch_unit, uncounted: true}
+    - {slot: batch, number: plural, cat: processing_batch_unit, uncounted: true}
     - {slot: be, cat: plural_copula, finite_form: true}
     - {lit: needed, consume_skipped: true}
     - {lit: '?', consume_skipped: true}

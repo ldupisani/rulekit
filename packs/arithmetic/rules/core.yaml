@@ -4083,6 +4083,7 @@ rules:
     emits:
       - fact: quantity
         entity: "{place}"
+        attribution: {predicate: verb, subject: item, site: [prep, place], event_kind: located-state}
         measure: "{item}"
         measure_qualifier: "{item.qualifier}"
         value: "item"
@@ -4133,6 +4134,7 @@ rules:
     emits:
       - fact: quantity
         entity: "{place}"
+        attribution: {predicate: verb, subject: item, site: [prep, place], event_kind: located-state}
         measure: "{item}"
         measure_qualifier: "{item.qualifier}"
         value: "item"
@@ -7747,7 +7749,7 @@ asks:
         - {slot: item, type: plural, bare: true}
         - {slot: verb, cat: plural_copula}
         - {slot: prep, cat: spatial_location_preposition}
-        - {slot: place, cat: quantity_location, referential: true}
+        - {slot: place, cat: quantity_location, referential: true, unpossessed: true}
         - opt:
             - {lit: to}
             - {slot: start_marker, cat: start_marker_verb, bare_form: true}
@@ -7786,7 +7788,14 @@ asks:
         - {lit: the, consume_skipped: true}
         - {slot: container, cat: quantity_interior_location, referential: true, number: singular}
         - {slot: verb, cat: container_content_state_verb, bare_form: true}
+        - opt: &opening_marker
+            - {slot: marker_link, cat: infinitival_marker}
+            - {slot: marker, cat: start_marker_verb, bare_form: true}
+            - {slot: marker_prep, cat: start_marker_preposition}
+    generation:
+      omit_slots: [marker]
     where:
+      - unbound: [marker]
       - number_compatible: [container, aux]
       - slot_not_category: {slot: item, cat: many_incompatible_noun}
     resolves:
@@ -7889,13 +7898,13 @@ asks:
       question:
         - {lit: how}
         - {lit: many}
-        - {slot: item, type: plural}
-        - {slot: aux, type: future_modal}
+        - {slot: item, type: plural, generation_forms: [cards, books, pencils]}
+        - {slot: aux, type: future_modal, generation_forms: [does, did]}
         - {slot: owner, type: name}
-        - {slot: verb, cat: possession_state, bare_form: true}
-        - {slot: prep, cat: spatial_location_preposition}
-        - {slot: poss_det, cat: possessive_determiner}
-        - {slot: place, cat: quantity_location, possessed: true, number: singular}
+        - {slot: verb, cat: possession_state, generation_forms: [have], bare_form: true}
+        - {slot: prep, cat: spatial_location_preposition, generation_forms: [in]}
+        - {slot: poss_det, cat: possessive_determiner, generation_forms: [his, her, their]}
+        - {slot: place, cat: quantity_location, generation_forms: [box, bag], possessed: true, number: singular}
     where:
       - number_compatible: [owner, aux]
       - same_lemma: [owner, poss_det]
@@ -7984,175 +7993,64 @@ asks:
       measure_qualifier: "{item.qualifier}"
       sum_measure_variants: "true"
 
+  # A bare total has no pronoun. When the optional clause is present,
+  # its subject must supply the roster or request a discourse choice.
   - id: ask/how-many-combined
     match:
       question:
         - {lit: how}
         - {lit: many}
         - {slot: item, type: plural}
-        - opt:
-            # Accept ordinary and will/would forms, but not capacity modals.
+        - &combined_subject
+          opt:
             - {slot: aux, type: future_modal}
-            - {slot: who, type: pronoun, number: plural}
+            - {slot: who, type: pronoun, number: plural, generation_forms: [they]}
             - {slot: verb, type: verb, bare_form: true}
         - opt:
             - {slot: p, cat: group_total_preposition}
         - {slot: agg, cat: group_total_marker}
     where:
-      - bound_requires_category: {bound: p, slot: agg, cat: prepositional_group_total_marker}
-    resolves:
+      - &combined_marker {bound_requires_category: {bound: p, slot: agg, cat: prepositional_group_total_marker}}
+      - &combined_agreement {number_compatible: [who, aux]}
+    satisfies: {p: [object]}
+    resolves: &combined_scope
       consumer: combined
       require_discourse_group: "{who}"
-      measure: "{item}"
-      verb: "{verb}"
-
-  - id: ask/how-many-combined-discourse-group
-    # Exact-discourse sibling of ask/how-many-combined: "How many apples do
-    # they receive combined?" The question pronoun's `referent_group` is
-    # synthesized from prior referential subjects by document.py. Preserve
-    # those exact members in `holders`; the combined consumer must not discard
-    # the pronoun and enumerate every same-measure holder in the fact store.
-    # The category-gated `who` makes this rule more specific than the generic
-    # pronoun surface above while retaining that rule for contexts where no
-    # exact discourse group can be established.
-    match:
-      question:
-        - {lit: how}
-        - {lit: many}
-        - {slot: item, type: plural}
-        - {slot: aux, type: future_modal}
-        - {slot: who, cat: discourse_subject_group_pronoun}
-        - {slot: verb, type: verb, bare_form: true}
-        - opt:
-            - {slot: p, cat: group_total_preposition}
-        - {slot: agg, cat: group_total_marker}
-    where:
-      - bound_requires_category: {bound: p, slot: agg, cat: prepositional_group_total_marker}
-      - number_compatible: [who, aux]
-    satisfies: {p: [object]}
-    resolves:
-      consumer: combined
       holders: "{who.group_members}"
       measure: "{item}"
       measure_qualifier: "{item.qualifier}"
       verb: "{verb}"
-    generation:
-      context_required: true
-      context_strategy: evidence
-      slot_categories:
+    generation: &combined_generation
+      prefer_omit_slots: [who, aux, verb]
+      slot_categories: &group_samples
         aux: [plural_auxiliary]
         item: [transferable_quantity_object]
         verb: [plain_have_state]
-      evidence_rules:
+      evidence_rules: &group_evidence
         - rule: arithmetic/stated-count-holding
           bindings: {who: holders.0, amount: measure, verb: verb}
+          surfaces: {verb: has}
         - rule: arithmetic/stated-count-holding
           bindings: {who: holders.1, amount: measure, verb: verb}
+          surfaces: {verb: has}
 
   - id: ask/how-many-combined-in-all
-    # Handles the two-word total marker "in all". It needs its own rule
-    # because the base rule expects one aggregate token, while this marker is
-    # a two-token sequence. Do not add `all` to the aggregate category: it is
-    # also a general quantifier. The base rule cannot match this tail, so the
-    # two rules do not compete.
     match:
       question:
         - {lit: how}
         - {lit: many}
         - {slot: item, type: plural}
-        - opt:
-            - {slot: aux, type: future_modal}
-            - {slot: who, type: pronoun, number: plural}
-            - {slot: verb, type: verb, bare_form: true}
-        - {lit: in}
-        - {lit: all}
-    resolves:
-      consumer: combined
-      require_discourse_group: "{who}"
-      measure: "{item}"
-      verb: "{verb}"
-
-  - id: ask/how-many-combined-in-all-discourse-group
-    # Context-bearing sibling of the two-word "in all" surface. The exact
-    # prior-subject/relation group is mandatory; unresolved `they` falls back
-    # to the grammar-only rule above and is declined by the consumer.
-    match:
-      question:
-        - {lit: how}
-        - {lit: many}
-        - {slot: item, type: plural}
-        - {slot: aux, cat: auxiliary}
-        - {slot: who, cat: discourse_subject_group_pronoun}
-        - {slot: verb, type: verb, bare_form: true}
-        - {lit: in}
-        - {lit: all}
-    resolves:
-      consumer: combined
-      holders: "{who.group_members}"
-      measure: "{item}"
-      measure_qualifier: "{item.qualifier}"
-      verb: "{verb}"
-    generation:
-      context_required: true
-      context_strategy: evidence
-      slot_categories:
-        aux: [plural_auxiliary]
-        item: [transferable_quantity_object]
-        verb: [plain_have_state]
-      evidence_rules:
-        - rule: arithmetic/stated-count-holding
-          bindings: {who: holders.0, amount: measure, verb: verb}
-        - rule: arithmetic/stated-count-holding
-          bindings: {who: holders.1, amount: measure, verb: verb}
-
-  - id: ask/how-many-combined-named
-    # Handles totals for two named holders, such as "how many books do Ana
-    # and Ben have together?" It binds both names directly. The pronoun form
-    # cannot match a named pair, so it remains separate.
-    match:
-      question:
-        - {lit: how}
-        - {lit: many}
-        - {slot: item, type: plural}
-        - {slot: aux, type: auxiliary}
-        - {slot: a, type: name}
-        - {lit: and}
-        - {slot: b, type: name}
-        - {slot: verb, type: verb, bare_form: true}
-        - opt:
-            - {slot: p, cat: group_total_preposition}
-        - {slot: agg, cat: group_total_marker}
-    where:
-      - bound_requires_category: {bound: p, slot: agg, cat: prepositional_group_total_marker}
-      - distinct: [a, b]
-      - slot_not_category: {slot: item, cat: many_incompatible_noun}
-      - slot_not_category: {slot: verb, cat: non_quantity_object_verb}
-      - verb_roles_compatible:
-          verb: verb
-          roles: {theme: [item]}
-    satisfies: &combined_named_roles {verb: [subject], p: [object]}
-    resolves:
-      consumer: combined
-      a: "{a}"
-      b: "{b}"
-      measure: "{item}"
-      verb: "{verb}"
-    generation: &combined_named_generation
-      slot_categories:
-        aux: [plural_auxiliary]
-        verb: [coordinated_possession_state]
-        item: [tangible_ownable_object, pet]
+        - *combined_subject
+        - {slot: prep, cat: group_total_preposition}
+        - {slot: all, cat: group_total_quantifier}
+    where: [*combined_agreement]
+    satisfies: {prep: [object], all: [collection]}
+    resolves: *combined_scope
+    generation: *combined_generation
 
   - id: ask/how-many-combined-named-list
-    # Two or more explicitly named holders, including serial-comma surfaces:
-    # "How many books do Ana, Ben, Cato, and Dena have together?" The span
-    # backtracks against the required verb, then `{holders.name_list}` checks
-    # that every enumeration segment is exactly one name and that the final
-    # pair is joined by a declared conjunctive marker. It therefore rejects
-    # comma-only lists, disjunctions, and arbitrary noun phrases. The older
-    # two-name rule wins its equal-length tie by id and stays byte-compatible.
-    # Longer lists preserve exact scope in `holders`; the combined consumer
-    # must not enumerate an unrelated same-measure holder.
+    # One exact roster for two or more coordinated names. A repeated or
+    # unresolved member cannot be replaced by another holder in the story.
     match:
       question:
         - {lit: how}
@@ -8171,13 +8069,22 @@ asks:
       - verb_roles_compatible:
           verb: verb
           roles: {theme: [item]}
-    satisfies: *combined_named_roles
+    satisfies: &combined_named_roles {verb: [subject], p: [object]}
     resolves:
       consumer: combined
       holders: "{holders.name_list}"
       measure: "{item}"
       verb: "{verb}"
-    generation: *combined_named_generation
+    generation:
+      evidence_rules:
+        - rule: arithmetic/stated-count-holding
+          for_each: holders
+          bindings: {who: $member, amount: measure}
+          surfaces: {verb: has}
+      slot_categories:
+        aux: [plural_auxiliary]
+        verb: [coordinated_possession_state]
+        item: [transferable_quantity_object, pet]
 
   - id: ask/how-many-combined-named-list-all-together
     # Two-token aggregate-marker sibling of the exact named-list ask:
@@ -8219,13 +8126,13 @@ asks:
         - {lit: how}
         - {lit: many}
         - {slot: item, type: plural}
-        - {slot: aux, type: auxiliary}
+        - {slot: aux, generation_forms: [do], type: auxiliary}
         - {slot: a, type: name}
         - {lit: and}
         - {slot: b, type: name}
-        - {slot: verb, type: verb, bare_form: true}
-        - {lit: in}
-        - {lit: all}
+        - {slot: verb, generation_forms: [have], type: verb, bare_form: true}
+        - {lit: in, slot: total_prep, capture_role: preposition}
+        - {lit: all, slot: total_marker, capture_role: quantifier}
     where:
       - distinct: [a, b]
       - slot_not_category: {slot: item, cat: many_incompatible_noun}
@@ -8233,6 +8140,7 @@ asks:
       - verb_roles_compatible:
           verb: verb
           roles: {theme: [item]}
+    satisfies: {verb: [subject], total_prep: [object], total_marker: [collection]}
     resolves:
       consumer: combined
       a: "{a}"
@@ -8240,8 +8148,16 @@ asks:
       measure: "{item}"
       verb: "{verb}"
     generation:
+      evidence_rules:
+        - rule: arithmetic/stated-count-holding
+          bindings: {who: a, amount: measure}
+          surfaces: {verb: has}
+        - rule: arithmetic/stated-count-holding
+          bindings: {who: b, amount: measure}
+          surfaces: {verb: has}
       slot_categories:
         aux: [plural_auxiliary]
+        item: [transferable_quantity_object]
 
   - id: ask/how-many-combined-partitive
     # Handles combined partitive measures, such as "how many cups of flour
@@ -8275,23 +8191,34 @@ asks:
       verb: "{verb}"
 
   - id: ask/how-many-combined-partitive-in-all
+    generation:
+      scenario:
+        names: [a, b]
+        domains: {first: [3, 5, 6, 9], second: [4, 7, 8, 12], unit: [pounds, kilograms, grams], material: [wool]}
+        question: {item: '@unit', qual: '@material', aux: do, verb: have, who: they, total_prep: in, total_marker: all}
+        steps: &partitive_holdings
+          - fold: ['@a', has, '@first', '@unit', of, '@material']
+            facts: [Quantity]
+          - fold: ['@b', has, '@second', '@unit', of, '@material']
+            facts: [Quantity]
     # Partitive form with the two-word marker "in all". The ordinary
     # partitive form expects one aggregate token and cannot match this tail.
     match:
       question:
         - {lit: how}
         - {lit: many}
-        - {slot: item, type: plural}
+        - {slot: item, generation_forms: [grams, kilograms, pounds], type: plural}
         - {lit: of}
-        - {slot: qual, type: noun}
-        - {slot: aux, type: future_modal}
+        - {slot: qual, generation_forms: [flour, sugar, rice, wool], type: noun}
+        - {slot: aux, generation_forms: [do], type: future_modal}
         - {slot: who, cat: discourse_subject_group_pronoun}
-        - {slot: verb, cat: possession_state, bare_form: true}
-        - {lit: in}
-        - {lit: all}
+        - {slot: verb, generation_forms: [have], cat: possession_state, bare_form: true}
+        - {lit: in, slot: total_prep, capture_role: preposition}
+        - {lit: all, slot: total_marker, capture_role: quantifier}
     where:
       - partitive_compatible: {measure: item, substance: qual}
       - number_compatible: [who, aux]
+    satisfies: {total_prep: [object], total_marker: [collection]}
     resolves:
       consumer: combined
       measure: "{item}"
@@ -8307,14 +8234,14 @@ asks:
       question:
         - {lit: how}
         - {lit: many}
-        - {slot: item, type: plural}
+        - {slot: item, generation_forms: [grams, kilograms, pounds], type: plural}
         - {lit: of}
-        - {slot: qual, type: noun}
-        - {slot: aux, type: auxiliary}
+        - {slot: qual, generation_forms: [flour, sugar, rice, wool], type: noun}
+        - {slot: aux, generation_forms: [do], type: auxiliary}
         - {slot: a, type: name}
         - {lit: and}
         - {slot: b, type: name}
-        - {slot: verb, type: verb, bare_form: true}
+        - {slot: verb, generation_forms: [have], type: verb, bare_form: true}
         - opt:
             - {slot: p, cat: group_total_preposition}
         - {slot: agg, cat: group_total_marker}
@@ -8326,6 +8253,7 @@ asks:
       - verb_roles_compatible:
           verb: verb
           roles: {theme: [item]}
+    satisfies: *combined_named_roles
     resolves:
       consumer: combined
       a: "{a}"
@@ -8335,6 +8263,11 @@ asks:
       measure_substance: "{qual}"
       verb: "{verb}"
     generation:
+      scenario:
+        names: [a, b]
+        domains: {first: [3, 5, 6, 9], second: [4, 7, 8, 12], unit: [pounds, kilograms, grams], material: [wool]}
+        question: {item: '@unit', qual: '@material', aux: do, verb: have, a: '@a', b: '@b', agg: altogether}
+        steps: *partitive_holdings
       slot_categories:
         aux: [plural_auxiliary]
 
@@ -8796,7 +8729,11 @@ asks:
         - {slot: aux, type: future_modal}
         - {slot: who, type: common_noun}
         - {slot: verb, cat: quantity_ask_verb, bare_form: true}
+        - opt: *opening_marker
+    generation:
+      omit_slots: [marker]
     where:
+      - unbound: [marker]
       - slot_not_category: {slot: item, cat: many_incompatible_noun}
       - slot_not_category: {slot: who, cat: non_quantity_holder}
       - slot_not_category: {slot: who, cat: timeperiod}
@@ -8835,6 +8772,16 @@ asks:
       measure: "{item}"
 
   - id: ask/how-many-left-entityless-partitive
+    generation:
+      scenario:
+        names: [giver, recipient]
+        domains: {opening: [9, 12, 16, 20], gift: [2, 3, 5], unit: [pounds, kilograms, grams], material: [wool]}
+        question: {item: '@unit', substance: '@material', verb: were}
+        steps:
+          - fold: ['@giver', had, '@opening', '@unit', of, '@material']
+            facts: [Quantity]
+          - fold: ['@giver', gave, '@gift', '@unit', of, '@material', to, '@recipient']
+            facts: [Quantity]
     # Qualified sibling of the bare remainder ask. Keeping the `of` tail in
     # its own rule makes pair compatibility mandatory when a substance is
     # present without making it mandatory for an ordinary bare count noun.
@@ -8842,9 +8789,9 @@ asks:
       question:
         - {lit: how}
         - {lit: many}
-        - {slot: item, type: plural}
+        - {slot: item, generation_forms: [grams, kilograms, pounds], type: plural}
         - {lit: of}
-        - {slot: substance, type: noun}
+        - {slot: substance, generation_forms: [flour, sugar, rice, wool], type: noun}
         - {slot: verb, cat: plural_copula}
         - {lit: left}
     where:
@@ -8860,7 +8807,7 @@ asks:
       question:
         - {lit: how}
         - {lit: many}
-        - {slot: item, type: plural}
+        - {slot: item, type: plural, bare: true}
         # Optional "of SUBSTANCE" tail, used as a decline-safety guard.
         - opt:
             - {lit: of}
@@ -9016,86 +8963,35 @@ asks:
         verb: [quantity_ask_verb]
 
   - id: ask/how-many-all-combined
-    # Handles "all of them" as a collective subject. This grammar-only rule
-    # keeps the surface independently realisable, but its query explicitly
-    # requires discourse context and the consumer declines without it. When a
-    # fact-backed antecedent exists, the more-specific sibling below supplies
-    # its exact holders. The inserted words "all of" keep this form separate
-    # from the bare "they" or "we" rule.
+    # The object pronoun is mandatory even for a standalone question.
     match:
       question:
         - {lit: how}
         - {lit: many}
         - {slot: item, type: plural}
-        - {slot: aux, type: auxiliary}
+        - {slot: aux, generation_forms: [do], type: auxiliary}
         - {lit: all}
         - {lit: of}
         - {slot: who, cat: discourse_group_pronoun}
         - {slot: verb, type: verb, bare_form: true}
-        - opt:
+        - generation_include: true
+          opt:
             - {slot: p, cat: group_total_preposition}
         - {slot: agg, cat: group_total_marker}
+    satisfies: {p: [object]}
     where:
-      - bound_requires_category: {bound: p, slot: agg, cat: prepositional_group_total_marker}
+      - *combined_marker
+      # Existing nonstandard agreement is readable. Generate plural auxiliaries.
       - slot_not_category: {slot: item, cat: many_incompatible_noun}
       - slot_not_category: {slot: verb, cat: non_quantity_object_verb}
       - verb_roles_compatible:
           verb: verb
           roles: {theme: [item]}
       - verb_role_compatible: {verb: verb, roles: [item], verb_cat: purchase, role_cat: transferable_quantity_object}
-    resolves:
-      consumer: combined
-      # The grammar can round-trip independently, but the consumer must not
-      # enumerate holders when no antecedent group exists. In a real discourse
-      # the more-specific sibling below wins and supplies exact `holders`.
-      require_discourse_group: "true"
-      measure: "{item}"
-      verb: "{verb}"
+    resolves: *combined_scope
     generation:
-      slot_categories:
-        aux: [plural_auxiliary]
-        verb: [quantity_ask_verb]
-
-  - id: ask/how-many-all-combined-discourse-group
-    # Context-bearing interpretation of "all of them". A category-gated
-    # plural auxiliary gives this sibling greater ask specificity than the
-    # independently round-trippable grammar rule above. The resolved object
-    # pronoun contributes the exact prior-subject group; no fact-store-wide
-    # holder enumeration is permitted.
-    match:
-      question:
-        - {lit: how}
-        - {lit: many}
-        - {slot: item, type: plural}
-        - {slot: aux, cat: auxiliary}
-        - {lit: all}
-        - {lit: of}
-        - {slot: who, cat: discourse_group_pronoun}
-        - {slot: verb, type: verb, bare_form: true}
-        - opt:
-            - {slot: p, cat: group_total_preposition}
-        - {slot: agg, cat: group_total_marker}
-    where:
-      - slot_not_category: {slot: item, cat: many_incompatible_noun}
-      - bound_requires_category: {bound: p, slot: agg, cat: prepositional_group_total_marker}
-    resolves:
-      consumer: combined
-      holders: "{who.group_members}"
-      measure: "{item}"
-      measure_qualifier: "{item.qualifier}"
-      verb: "{verb}"
-    generation:
-      context_required: true
-      context_strategy: evidence
-      slot_categories:
-        aux: [plural_auxiliary]
-        item: [transferable_quantity_object]
-        verb: [plain_have_state]
-      evidence_rules:
-        - rule: arithmetic/stated-count-holding
-          bindings: {who: holders.0, amount: measure, verb: verb}
-        - rule: arithmetic/stated-count-holding
-          bindings: {who: holders.1, amount: measure, verb: verb}
+      slot_categories: *group_samples
+      evidence_rules: *group_evidence
 
   - id: ask/how-many-plural-combined-prenominal-marker
     # Handles the aggregate marker before the measure: "how many total toys
@@ -9230,21 +9126,33 @@ asks:
     # Ben have in total?" The consumer finds the one measure shared by both
     # holders and declines if there is not exactly one. Because the auxiliary
     # follows "how many" immediately, this rule cannot claim an itemed form.
+    generation:
+      evidence_rules:
+        - rule: arithmetic/stated-count-holding
+          bindings: {who: a}
+          identities: {amount: book}
+          surfaces: {verb: has}
+        - rule: arithmetic/stated-count-holding
+          bindings: {who: b}
+          identities: {amount: book}
+          surfaces: {verb: has}
     match:
       question:
         - {lit: how}
         - {lit: many}
-        - {slot: aux, type: future_modal}
+        - {slot: aux, generation_forms: [do], type: future_modal}
         - {slot: a, type: name}
         - {lit: and}
         - {slot: b, type: name}
-        - {slot: verb, cat: possession_state, bare_form: true}
+        - {slot: verb, generation_forms: [have], cat: possession_state, bare_form: true}
         - opt:
             - {slot: p, cat: group_total_preposition}
         - {slot: agg, cat: group_total_marker}
     where:
+      - distinct: [a, b]
       - bound_requires_category: {bound: p, slot: agg, cat: prepositional_group_total_marker}
       - slot_not_category: {slot: aux, cat: singular_auxiliary}
+    satisfies: *combined_named_roles
     resolves:
       consumer: combined-elided-measure
       a: "{a}"
@@ -9263,8 +9171,16 @@ asks:
         - {slot: aux, type: future_modal}
         - {slot: who, type: name}
         - {slot: verb, type: verb, bare_form: true}
+        # A universal object explicitly selects the entire purchase ledger.
+        # The terminator prevents a following subset from being ignored.
+        - opt:
+            - {slot: target_prep, cat: spend_target_prep}
+            - {slot: whole, cat: universal_item_reference}
+            - {lit: "?", consume_skipped: true}
     where:
+      - bound_requires_category: {bound: whole, slot: verb, cat: spend_verb}
       - number_compatible: [who, aux]
+    satisfies: {whole: [refers]}
     resolves:
       consumer: single-entity
       entity: "{who}"
@@ -9272,7 +9188,16 @@ asks:
       # measure present in the facts (mixed currencies decline)
       measure: currency
       verb: "{verb}"
+      evidence_payment_target: "{whole.surface}"
     generation:
+      prefer_omit_slots: [whole, target_prep]
+      scenario:
+        names: [buyer]
+        domains: {product: [book, coat, bag], price: [5, 12, 21, 28]}
+        question: {aux: did, who: '@buyer', verb: pay, target_prep: for, whole: everything}
+        steps:
+          - rule: arithmetic/fixed-purchase-line
+            slots: {buyer: '@buyer', buy: bought, item: 'a @product', price: '$@price'}
       slot_categories:
         verb: [possession_state, wage_verb, spend_verb]
 
@@ -9312,12 +9237,15 @@ asks:
     # the item is different in each form, so the two rules cannot overlap.
     match:
       question:
+        - generation_include: true
+          opt: [{slot: request, cat: compute_verb, at_start: true}]
         - {lit: how}
         - {lit: much}
         - {slot: item, cat: mass_quantity_noun}
-        - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: aux, type: future_modal}
+        - {slot: who, generation_names: person, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
+        - {slot: aux, type: future_modal, generation_forms: [will]}
         - {slot: verb, cat: quantity_ask_verb, bare_form: true}
+    satisfies: {request: [subject, dobj]}
     where:
       - number_compatible: [who, aux]
     resolves:
@@ -9335,6 +9263,7 @@ asks:
       evidence_rules:
         - rule: arithmetic/stated-currency-holding
           bindings: {who: entity, verb: verb}
+          surfaces: {verb: has}
 
   - id: ask/how-much-combined
     # Combined "how much" form, such as "how much money do they have in
@@ -9379,24 +9308,35 @@ asks:
            production_quantity_verb, transfer_out]
 
   - id: ask/how-much-combined-in-all
+    generation:
+      scenario:
+        names: [a, b]
+        domains: {first: [3, 5, 7, 12], second: [4, 8, 9, 15]}
+        question: {who: they, item: money, aux: do, verb: have, total_prep: in, total_marker: all}
+        steps: &two_currency_holdings
+          - rule: arithmetic/stated-currency-holding
+            slots: {who: '@a', verb: has, amount: '@first dollars'}
+          - rule: arithmetic/stated-currency-holding
+            slots: {who: '@b', verb: has, amount: '@second dollars'}
     # "How much" form with the two-word marker "in all". The ordinary form
     # expects one aggregate token and cannot match this tail.
     match:
       question:
         - {lit: how}
         - {lit: much}
-        - {slot: item, cat: mass_quantity_noun}
-        - {slot: aux, type: future_modal}
+        - {slot: item, generation_forms: [money, cash], cat: mass_quantity_noun}
+        - {slot: aux, generation_forms: [do], type: future_modal}
         - {slot: who, cat: discourse_subject_group_pronoun}
-        - {slot: verb, cat: quantity_ask_verb, bare_form: true}
-        - {lit: in}
-        - {lit: all}
+        - {slot: verb, generation_forms: [have], cat: quantity_ask_verb, bare_form: true}
+        - {lit: in, slot: total_prep, capture_role: preposition}
+        - {lit: all, slot: total_marker, capture_role: quantifier}
     where:
       - number_compatible: [who, aux]
       - slot_not_category: {slot: verb, cat: non_quantity_object_verb}
       - verb_roles_compatible:
           verb: verb
           roles: {theme: [item]}
+    satisfies: {total_prep: [object], total_marker: [collection]}
     resolves:
       consumer: combined
       measure: "{item}"
@@ -9444,23 +9384,30 @@ asks:
            production_quantity_verb, transfer_out]
 
   - id: ask/how-much-combined-named-in-all
+    generation:
+      scenario:
+        names: [a, b]
+        domains: {first: [3, 5, 7, 12], second: [4, 8, 9, 15]}
+        question: {a: '@a', b: '@b', item: money, aux: do, verb: have, total_prep: in, total_marker: all}
+        steps: *two_currency_holdings
     # Named-pair "how much" form with the two-word marker "in all". The
     # ordinary named form expects one aggregate token and cannot match it.
     match:
       question:
         - {lit: how}
         - {lit: much}
-        - {slot: item, cat: mass_quantity_noun}
-        - {slot: aux, type: future_modal}
+        - {slot: item, generation_forms: [money, cash], cat: mass_quantity_noun}
+        - {slot: aux, generation_forms: [do], type: future_modal}
         - {slot: a, type: name}
         - {lit: and}
         - {slot: b, type: name}
-        - {slot: verb, cat: possession_state, bare_form: true}
-        - {lit: in}
-        - {lit: all}
+        - {slot: verb, generation_forms: [have], cat: possession_state, bare_form: true}
+        - {lit: in, slot: total_prep, capture_role: preposition}
+        - {lit: all, slot: total_marker, capture_role: quantifier}
     where:
       - slot_not_category: {slot: aux, cat: singular_auxiliary}
       - distinct: [a, b]
+    satisfies: {verb: [subject], total_prep: [object], total_marker: [collection]}
     resolves:
       consumer: combined
       a: "{a}"
@@ -9537,6 +9484,15 @@ asks:
         verb: [possession_state, earning_quantity_verb, spend_verb]
 
   - id: ask/what-is-the-difference-named
+    generation:
+      evidence_rules:
+        - rule: arithmetic/stated-count-holding
+          bindings: {who: a, amount: measure}
+          surfaces: {verb: has}
+        - rule: arithmetic/stated-count-holding
+          bindings: {who: b, amount: measure}
+          surfaces: {verb: has}
+      slot_categories: {item: transferable_quantity_object}
     match:
       question:
         # "what is the difference in/between the number of ITEM NAME and
@@ -9547,7 +9503,7 @@ asks:
         # own/owns equivalence class (core-english categories) for the
         # copula, exactly as ask/how-old-is does.
         - {lit: what}
-        - {slot: be, cat: singular_copula}
+        - {slot: be, generation_forms: [is], cat: singular_copula}
         - {lit: the, consume_skipped: true}
         - {lit: difference}
         - {slot: prep, cat: difference_preposition}
@@ -9562,9 +9518,10 @@ asks:
         - {slot: a, type: name}
         - {lit: and}
         - {slot: b, type: name}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: verb, generation_forms: [have], type: verb, finite_form: true}
     where:
       - distinct: [a, b]
+    satisfies: {verb: [subject], be: [subject]}
     resolves:
       consumer: difference
       a: "{a}"
@@ -9581,7 +9538,7 @@ asks:
         # measure, or decline; mirrors the 'combined' consumer's holder
         # enumeration, but difference is inherently BINARY, never a Σ).
         - {lit: what}
-        - {slot: be, cat: singular_copula}
+        - {slot: be, generation_forms: [is], cat: singular_copula}
         - {lit: the, consume_skipped: true}
         - {lit: difference}
         - {slot: prep, cat: difference_preposition}
@@ -9590,19 +9547,28 @@ asks:
             - {slot: frame, cat: aggregate_noun}
             - {lit: of}
         - {slot: item, type: plural}
-        - {slot: who, cat: discourse_subject_group_pronoun}
-        - {slot: verb, type: verb, finite_form: true}
+        - {slot: who, generation_forms: [they], cat: discourse_subject_group_pronoun}
+        - {slot: verb, generation_forms: [have], type: verb, finite_form: true}
     where:
       - slot_not_category: {slot: item, cat: many_incompatible_noun}
       - number_compatible: [who, verb]
       - verb_role_compatible: {verb: verb, roles: [item], verb_cat: animate_object_verb, role_cat: teaching_quantity_object}
+    satisfies: {be: [subject]}
     resolves:
       consumer: difference
       measure: "{item}"
       verb: "{verb}"
     generation:
+      evidence_rules:
+        - rule: arithmetic/stated-count-holding
+          bindings: {amount: measure}
+          surfaces: {verb: has}
+        - rule: arithmetic/stated-count-holding
+          bindings: {amount: measure}
+          surfaces: {verb: has}
       slot_categories:
-        verb: [possession_state]
+        verb: [plain_have_state]
+        item: [transferable_quantity_object]
 
   - id: ask/how-many-unit-task-completion-comparative-than
     # Exact task-completion duration comparison: the requested duration unit,
@@ -9637,7 +9603,7 @@ asks:
   - id: ask/how-many-unit-dimension-comparative-than
     # Handles dimensional differences, such as "how many inches taller is
     # Vlad than his sister?" Taller/shorter and heavier/lighter use one rule
-    # because the answer is an absolute difference.
+    # with opposite signs on the same normalized dimension.
     #
     # The copula is a verb here, not an auxiliary. The optional possessive
     # determiner must be consumed before `b`; otherwise "his" could be mistaken
@@ -9668,6 +9634,7 @@ asks:
           proper_name_measure_categories: [length_measure, mass_measure]
     resolves:
       consumer: difference
+      comparative: "{dir}"
       a: "{a}"
       b: "{b}"
       measure: "{item}"
@@ -9683,12 +9650,12 @@ asks:
         - {lit: how}
         - {lit: much}
         - {slot: dir, cat: dimension_comparative}
-        - {slot: aux, cat: copula}
-        - {slot: a, type: entity, referential: true, bare_reference_category: bare_entity_reference}
+        - {slot: aux, generation_forms: [is], cat: copula}
+        - {slot: a, generation_names: person, type: entity, referential: true, bare_reference_category: bare_entity_reference}
         - {lit: than}
         - opt:
             - {slot: poss, cat: possessive_determiner}
-        - {slot: b, type: entity, referential: true, bare_reference_category: bare_entity_reference}
+        - {slot: b, generation_names: person, type: entity, referential: true, bare_reference_category: bare_entity_reference}
         - {lit: in}
         - {slot: item, cat: dimension_difference_measure, number: plural}
     where:
@@ -9701,14 +9668,26 @@ asks:
           holders: [a, b]
           allow_proper_name: true
           proper_name_measure_categories: [length_measure, mass_measure]
+    satisfies: {aux: [subject]}
     resolves:
       consumer: difference
+      comparative: "{dir}"
       a: "{a}"
       b: "{b}"
       measure: "{item}"
       verb: "{aux}"
       fold_units: "true"
     generation:
+      scenario:
+        names: [a, b]
+        domains: {high: [64, 66, 70, 72], low: [56, 59, 61, 63]}
+        question: {a: '@a', b: '@b', dir: taller, aux: is, item: inches}
+        steps:
+          - rule: arithmetic/current-dimension-amount
+            slots: {who: '@a', be: is, size: '@high inches', dimension: tall}
+          - rule: arithmetic/current-dimension-amount
+            slots: {who: '@b', be: is, size: '@low inches', dimension: tall}
+      prefer_omit_slots: [poss]
       slot_categories:
         dir: [linear_dimension_comparative]
         item: [length_measure]
@@ -9717,23 +9696,34 @@ asks:
     # Age form of the dimensional comparison: "how much older is Andy than
     # Rahim?" The comparative implies years, so the rule supplies `year`
     # directly. Ages do not need mixed-unit folding.
+    generation:
+      evidence_rules:
+        - rule: arithmetic/stated-age
+          bindings: {who: a, n: measure}
+          surfaces: {verb: is}
+        - rule: arithmetic/stated-age
+          bindings: {who: b, n: measure}
+          surfaces: {verb: is}
+      prefer_omit_slots: [poss]
     match:
       question:
         - {lit: how}
         - {lit: much}
         - {slot: dir, cat: age_comparative}
-        - {slot: aux, cat: copula}
-        - {slot: a, type: entity, common_noun_cat: quantity_event_participant, referential: true, bare_reference_category: bare_entity_reference}
+        - {slot: aux, generation_forms: [is], cat: copula}
+        - {slot: a, generation_names: person, type: entity, common_noun_cat: quantity_event_participant, referential: true, bare_reference_category: bare_entity_reference}
         - {lit: than}
         - opt:
             - {slot: poss, cat: possessive_determiner}
-        - {slot: b, type: entity, common_noun_cat: quantity_event_participant, referential: true, bare_reference_category: bare_entity_reference}
+        - {slot: b, generation_names: person, type: entity, common_noun_cat: quantity_event_participant, referential: true, bare_reference_category: bare_entity_reference}
     where:
       - number_compatible: [a, aux]
       - distinct: [a, b]
       - bound_requires_category: {bound: poss, slot: b, cat: animate}
+    satisfies: {aux: [subject]}
     resolves:
       consumer: difference
+      comparative: "{dir}"
       a: "{a}"
       b: "{b}"
       measure: year
@@ -9752,14 +9742,15 @@ asks:
       question:
         - {lit: how}
         - {lit: many}
-        - {slot: item, cat: output_quantity_measure, number: plural}
+        - {slot: item, cat: output_quantity_measure, generation_forms: [pages], number: plural}
         - {slot: aux, type: auxiliary}
-        - {slot: who, type: entity, common_noun_cat: production_quantity_participant, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: verb, cat: output_quantity_verb, bare_form: true}
-        - opt:
+        - {slot: who, type: entity, generation_names: person, common_noun_cat: production_quantity_participant, referential: true, bare_reference_category: bare_entity_reference}
+        - {slot: verb, cat: output_quantity_verb, generation_forms: [write], bare_form: true}
+        - generation_include: true
+          opt:
             - {lit: in}
         - {lit: [a, an], consume_skipped: true}
-        - {slot: span, cat: duration_measure, number: singular}
+        - {slot: span, cat: duration_measure, generation_forms: [day, week, year], number: singular}
     where:
       - number_compatible: [who, aux]
       - verb_roles_compatible:
@@ -9821,7 +9812,7 @@ asks:
         - {lit: many}
         - {slot: item, cat: content_progress_measure, number: plural}
         - {slot: aux, cat: planned_progress_modal}
-        - {slot: who, type: entity, common_noun_cat: quantity_event_participant, referential: true, bare_reference_category: bare_entity_reference, number: singular}
+        - {slot: who, generation_names: person, type: entity, common_noun_cat: quantity_event_participant, referential: true, bare_reference_category: bare_entity_reference, number: singular}
         - {slot: verb, cat: content_progress_quantity_verb, bare_form: true}
         - {slot: target_time, cat: future_day_marker}
         - {lit: if}
@@ -9871,7 +9862,7 @@ asks:
         - {lit: many}
         - {slot: item, cat: content_progress_measure, number: plural}
         - {slot: aux, cat: planned_progress_modal}
-        - {slot: who, type: entity, common_noun_cat: quantity_event_participant, referential: true, bare_reference_category: bare_entity_reference, number: singular}
+        - {slot: who, generation_names: person, type: entity, common_noun_cat: quantity_event_participant, referential: true, bare_reference_category: bare_entity_reference, number: singular}
         - {slot: verb, cat: content_progress_quantity_verb, bare_form: true}
         - {slot: target_time, cat: future_day_marker}
         - {lit: if}
@@ -9920,7 +9911,7 @@ asks:
     match:
       question:
         - {lit: if}
-        - {slot: who, type: entity, common_noun_cat: quantity_event_participant, referential: true, bare_reference_category: bare_entity_reference, number: singular}
+        - {slot: who, generation_names: person, type: entity, common_noun_cat: quantity_event_participant, referential: true, bare_reference_category: bare_entity_reference, number: singular}
         - {slot: want, cat: finite_infinitival_goal_predicate, finite_form: true}
         - {lit: to}
         - {slot: verb, cat: content_progress_quantity_verb, bare_form: true}
@@ -9968,9 +9959,9 @@ asks:
       question:
         - {lit: how}
         - {lit: much}
-        - {slot: aux, type: auxiliary}
+        - {slot: aux, generation_forms: [does], type: auxiliary}
         - {slot: who, type: entity, common_noun_cat: earning_quantity_participant, referential: true, bare_reference_category: bare_entity_reference}
-        - {slot: verb, cat: spend_verb, bare_form: true}
+        - {slot: verb, generation_forms: [spend], cat: spend_verb, bare_form: true}
         - {lit: in}
         - {slot: span, cat: duration_measure, counted: true, value_min: 1}
     where:
@@ -9987,6 +9978,15 @@ asks:
       span_unit: "{span}"
       span_value: "{span.value}"
     generation:
+      scenario:
+        names: [buyer]
+        domains: {rate: [3, 4, 6, 9], periods: [2, 3, 5, 7]}
+        variants:
+          - [{period: day, plural: days}, {period: week, plural: weeks}]
+        question: {aux: does, who: '@buyer', verb: spend, span: '@periods @plural'}
+        steps:
+          - fold: ['@buyer', spends, '@rate', dollars, per, '@period']
+            facts: [Rate]
       validated_slot_bindings:
         span: {identity_field: per, value_field: denominator}
       validated_source_bindings:
@@ -10106,7 +10106,7 @@ asks:
       question:
         - {lit: how}
         - {lit: old}
-        - {slot: verb, cat: plural_copula}
+        - {slot: verb, cat: plural_copula, generation_forms: [are]}
         - {slot: group, cat: discourse_subject_group_pronoun}
         - {slot: when, cat: temporal_marker}
     satisfies: {verb: [subject]}
@@ -10121,8 +10121,10 @@ asks:
       evidence_rules:
         - rule: arithmetic/stated-age-at-year
           bindings: {who: holders.0, calendar_year: reference_year}
+          surfaces: {verb: is}
         - rule: arithmetic/stated-age-at-year
           bindings: {who: holders.1, calendar_year: reference_year}
+          surfaces: {verb: is}
 
   - id: ask/what-combined-age-at-year
     # "What was their combined age in 2020?" binds the possessive to the
@@ -10133,7 +10135,7 @@ asks:
     match:
       question:
         - {lit: what, at_start: true}
-        - {slot: verb, cat: copula}
+        - {slot: verb, cat: copula, generation_forms: [was]}
         - {slot: group, cat: plural_possessive_determiner}
         - {slot: agg, cat: prenominal_group_total_marker}
         - {slot: noun, cat: age_noun}
@@ -10154,45 +10156,32 @@ asks:
       evidence_rules:
         - rule: arithmetic/stated-age-at-year
           bindings: {who: holders.0, calendar_year: target_year}
+          surfaces: {verb: was}
         - rule: arithmetic/stated-age-at-year
           bindings: {who: holders.1, calendar_year: target_year}
-
-  - id: ask/how-old-is-possessed
-    # "How old is her child?" and "How old is Mary's child?" query the
-    # exact owner-qualified animate noun. The optional determiner supports
-    # the two-unit pronoun form; apostrophe-s possession is already one
-    # owner-tagged noun unit. A different owner's same-headed noun is never
-    # used as a fallback.
-    match:
-      question:
-        - {lit: how}
-        - {lit: old}
-        - {slot: verb, cat: singular_copula}
-        - {slot: poss_det, cat: possessive_determiner}
-        - {slot: who, cat: animate, possessed: true}
-    where:
-      - owner_matches: {owner: poss_det, possessed: who}
-    satisfies: {verb: [subject]}
-    resolves:
-      consumer: single-entity
-      entity: "{who}"
-      entity_owner: "{who.owner}"
-      measure: year
-      verb: "{verb}"
-      evidence_temporal_perspective: "{verb.surface}"
-      evidence_measure_category: age_measure
+          surfaces: {verb: was}
 
   - id: ask/how-old-is-explicitly-possessed
-    # Apostrophe-s possession is already one owner-qualified noun unit, so it
-    # must not take the separate determiner licensed by the preceding sibling.
-    # Keeping the two phrase shapes separate prevents doubled owners such as
-    # "their Mary's teacher" while preserving "Mary's teacher".
+    generation:
+      slot_categories: {who: kinship_description}
+      scenario:
+        names: [owner]
+        domains: {relation: [child, cousin, sister, brother], years: [8, 11, 14, 17], tense: [is, was]}
+        question: {verb: '@tense', who: "@owner's @relation"}
+        steps:
+          - fold: ["@owner's", '@relation', '@tense', '@years', years, old]
+            facts: [Quantity]
+    # One owner-qualified reference. A separate determiner must bind
+    # this noun, even when another owner has a dependent of the same kind.
     match:
       question:
         - {lit: how}
         - {lit: old}
         - {slot: verb, cat: singular_copula}
-        - {slot: who, cat: animate, possessed: true}
+        - opt: [{slot: poss_det, cat: possessive_determiner, generation_forms: [my, your]}]
+        - {slot: who, cat: animate, possessed: true, generation_number: singular}
+    where:
+      - owner_matches: {owner: poss_det, possessed: who}
     satisfies: {verb: [subject]}
     resolves:
       consumer: single-entity
@@ -10241,6 +10230,7 @@ asks:
         - {slot: n, cat: age_measure, counted: true}
     resolves:
       consumer: age-projected
+      offset_unit: "{n}"
       entity: "{who}"
       offset: "{n.value}"
       # constitution rule 1: the DATA measure the stated-age rule commits
@@ -10253,6 +10243,12 @@ asks:
   - id: ask/how-old-will-be-projected-from-now
     # Projected-age form with a trailing anchor: "how old will Rachel be
     # 8 years from now?" It uses the same age-plus-offset consumer.
+    generation:
+      slot_categories: {n: age_year_unit}
+      evidence_rules:
+        - rule: arithmetic/stated-age
+          bindings: {who: entity, n: measure}
+          surfaces: {verb: is}
     match:
       question:
         - {lit: how}
@@ -10261,10 +10257,12 @@ asks:
         - {slot: who, type: name}
         - {lit: be}
         - {slot: n, cat: age_measure, counted: true}
-        - {lit: from}
+        - {lit: from, slot: anchor_link, capture_role: preposition}
         - {lit: now}
+    satisfies: {anchor_link: [object]}
     resolves:
       consumer: age-projected
+      offset_unit: "{n}"
       entity: "{who}"
       offset: "{n.value}"
       measure: year
@@ -10659,9 +10657,29 @@ asks:
         # Accept ordinary and will/would forms, but not capacity modals.
         - {slot: aux, type: future_modal}
         - {slot: who, type: name}
-        - {slot: verb, cat: spend_verb, bare_form: true}
-        - {slot: prep, cat: spend_target_prep}
+        - {slot: verb, cat: spend_verb, bare_form: true, generation_forms: [pay]}
+        - {slot: prep, cat: spend_target_prep, generation_forms: [for]}
         - {slot: qty, type: counted}
+        - opt:
+            - opt: [{slot: p, cat: group_total_preposition}]
+            - {slot: agg, cat: group_total_marker}
+        - opt:
+            - {slot: total_prep, cat: group_total_preposition}
+            - {slot: all, cat: group_total_quantifier}
+    where:
+      - *combined_marker
+      - number_compatible: [who, aux]
+    satisfies: {p: [object], total_prep: [object], all: [collection]}
+    generation:
+      prefer_omit_slots: [p, agg, total_prep, all]
+      slot_categories: {qty: transferable_quantity_object}
+      scenario:
+        names: [buyer]
+        domains: {goods: [books, hats, bags], count: [2, 3, 5, 6], amount: [3, 6, 8, 9]}
+        question: {aux: would, who: '@buyer', verb: pay, prep: for, qty: '@count @goods'}
+        steps:
+          - rule: arithmetic/postpositive-unit-price
+            slots: {item: '@goods', cost: cost, amount: '$@amount', each: each}
     resolves:
       consumer: cost-of-quantity
       entity: "{who}"
@@ -10690,13 +10708,27 @@ asks:
     # Cost question with a stated quantity: "what is the cost of 2 pans?"
     # The consumer recovers the unit price from the purchase total, then
     # multiplies it by `qty_value`.
+    generation:
+      scenario:
+        names: [buyer]
+        domains: {items: [kites, pencils], count: [4, 6, 8], price: [24, 48, 72], quantity: [2, 3]}
+        question: {be: is, qty: '@quantity @items'}
+        steps:
+          - fold: ['@buyer', buys, '@count', '@items']
+            facts: [Quantity]
+          - fold: [the, total, cost, of, "@buyer's", items, is, '$@price']
+            facts: [Quantity]
+      slot_categories: {qty: transferable_quantity_object}
     match:
       question:
         - {lit: what}
         - {slot: be, cat: singular_copula}
+        - opt: [{lit: the, consume_skipped: true}]
+          generation_include: true
         - {lit: cost}
         - {lit: of}
         - {slot: qty, type: counted}
+    satisfies: {be: [subject]}
     resolves:
       consumer: unit-price-from-total
       item: "{qty}"
@@ -10735,10 +10767,19 @@ asks:
     # Contracted form of the preceding rule. The tokenizer keeps "'s" as its
     # own token rather than resolving it as a state verb. Matching it literally
     # here avoids widening the shared `state` category for every other rule.
+    generation:
+      evidence_rules:
+        - rule: arithmetic/stated-count-holding
+          bindings: {amount: measure}
+          surfaces: {verb: has}
+        - rule: arithmetic/stated-count-holding
+          bindings: {amount: measure}
+          surfaces: {verb: has}
+      slot_categories: {item: transferable_quantity_object}
     match:
       question:
         - {lit: what}
-        - {lit: "'s"}
+        - {lit: "'s", slot: contraction, capture_role: possessive}
         - {lit: the, consume_skipped: true}
         - {lit: total}
         - {lit: number}
@@ -10747,12 +10788,13 @@ asks:
         - opt:
             - opt:
                 - {lit: that}
-            - {slot: who, cat: discourse_subject_group_pronoun}
-            - {slot: verb, cat: possession_state}
+            - {slot: who, generation_forms: [they], cat: discourse_subject_group_pronoun}
+            - {slot: verb, generation_forms: [have], cat: possession_state}
         - {lit: '?', consume_skipped: true}
     where:
       - slot_not_category: {slot: item, cat: many_incompatible_noun}
       - number_compatible: [who, verb]
+    satisfies: {contraction: [owner, owned]}
     resolves:
       consumer: combined
       measure: "{item}"
@@ -10764,10 +10806,19 @@ asks:
     # literal "average" keeps it separate from "total". Weighted averages
     # and per-unit rates decline because they do not provide the required set
     # of per-holder quantities.
+    generation:
+      evidence_rules:
+        - rule: arithmetic/stated-count-holding
+          bindings: {amount: measure}
+          surfaces: {verb: has}
+        - rule: arithmetic/stated-count-holding
+          bindings: {amount: measure}
+          surfaces: {verb: has}
+      slot_categories: {item: transferable_quantity_object}
     match:
       question:
         - {lit: what}
-        - {slot: be, cat: singular_copula}
+        - {slot: be, generation_forms: [is], cat: singular_copula}
         - {lit: the, consume_skipped: true}
         - {lit: average}
         - {slot: agg_noun, cat: aggregate_noun}
@@ -10776,8 +10827,8 @@ asks:
         - opt:
             - opt:
                 - {lit: that}
-            - {slot: who, cat: clause_subject_personal_pronoun}
-            - {slot: verb, cat: quantity_ask_verb, finite_form: true}
+            - {slot: who, generation_forms: [they], cat: clause_subject_personal_pronoun}
+            - {slot: verb, generation_forms: [have], cat: quantity_ask_verb, finite_form: true}
     where:
       - number_compatible: [who, verb]
       - slot_not_category: {slot: item, cat: many_incompatible_noun}
@@ -10786,6 +10837,7 @@ asks:
           verb: verb
           roles: {theme: [item]}
           allow_unbound_trigger: true
+    satisfies: {be: [subject]}
     resolves:
       consumer: average
       measure: "{item}"
@@ -10796,10 +10848,19 @@ asks:
     # — mirrors ask/what-total-combined-contracted's own rationale for why
     # this needs a separate ask id rather than widening 'state' to admit
     # the literal "'s" token.
+    generation:
+      evidence_rules:
+        - rule: arithmetic/stated-count-holding
+          bindings: {amount: measure}
+          surfaces: {verb: has}
+        - rule: arithmetic/stated-count-holding
+          bindings: {amount: measure}
+          surfaces: {verb: has}
+      slot_categories: {item: transferable_quantity_object}
     match:
       question:
         - {lit: what}
-        - {lit: "'s"}
+        - {lit: "'s", slot: contraction, capture_role: possessive}
         - {lit: the, consume_skipped: true}
         - {lit: average}
         - {slot: agg_noun, cat: aggregate_noun}
@@ -10808,8 +10869,8 @@ asks:
         - opt:
             - opt:
                 - {lit: that}
-            - {slot: who, cat: clause_subject_personal_pronoun}
-            - {slot: verb, cat: quantity_ask_verb, finite_form: true}
+            - {slot: who, generation_forms: [they], cat: clause_subject_personal_pronoun}
+            - {slot: verb, generation_forms: [have], cat: quantity_ask_verb, finite_form: true}
     where:
       - number_compatible: [who, verb]
       - slot_not_category: {slot: item, cat: many_incompatible_noun}
@@ -10818,6 +10879,7 @@ asks:
           verb: verb
           roles: {theme: [item]}
           allow_unbound_trigger: true
+    satisfies: {contraction: [owner, owned]}
     resolves:
       consumer: average
       measure: "{item}"
@@ -10833,10 +10895,12 @@ asks:
     match:
       question:
         - {slot: verb, cat: compute_verb}
+        - opt: [{lit: the, consume_skipped: true}]
+          generation_include: true
         - opt:
             - {slot: who, type: pronoun}
         - {lit: combined}
-        - {slot: item, cat: dimension_noun}
+        - {slot: item, generation_forms: [age], cat: dimension_noun}
         - opt:
             - {lit: of}
             - {lit: the, consume_skipped: true}
@@ -10855,7 +10919,15 @@ asks:
       dimension_measure: "true"
       holder_count: "{n.value}"
     generation:
+      evidence_rules:
+        - rule: arithmetic/stated-age
+          surfaces: {verb: is}
+          identities: {n: year}
+        - rule: arithmetic/stated-age
+          surfaces: {verb: is}
+          identities: {n: year}
       omit_slots: [bare_n]
+      prefer_omit_slots: [who, n]
 
   - id: ask/imperative-single-dimension
     # Imperative single-holder dimension: "calculate the age of Arden".
@@ -10892,10 +10964,12 @@ asks:
     match:
       question:
         - {slot: verb, cat: compute_verb}
+        - opt: [{lit: the, consume_skipped: true}]
+          generation_include: true
         - opt:
             - {slot: who, cat: possessive_determiner}
         - {lit: average}
-        - {slot: item, cat: dimension_noun}
+        - {slot: item, generation_forms: [age], cat: dimension_noun}
         - opt:
             - {lit: of}
             - {lit: the, consume_skipped: true}
@@ -10912,9 +10986,26 @@ asks:
       dimension_measure: "true"
       holder_count: "{n.value}"
     generation:
+      evidence_rules:
+        - rule: arithmetic/stated-age
+          surfaces: {verb: is}
+          identities: {n: year}
+        - rule: arithmetic/stated-age
+          surfaces: {verb: is}
+          identities: {n: year}
       omit_slots: [bare_n]
+      prefer_omit_slots: [who, n]
 
   - id: ask/how-long-is-total-dimension
+    generation:
+      scenario:
+        domains: {first: [10, 20, 30], second: [15, 25, 35], unit: [minutes, hours]}
+        question: {verb: was, item: time}
+        steps:
+          - fold: [the, first, trip, took, '@first', '@unit']
+            facts: [Quantity]
+          - fold: [the, second, trip, took, '@second', '@unit']
+            facts: [Quantity]
     # Total-duration question: "how long is the total tape?" `long` is a
     # literal here and resolves through `time_measure`. Do not add it to the
     # general dimension-adjective category: without an explicit duration
@@ -10928,7 +11019,8 @@ asks:
         - {slot: verb, cat: singular_copula}
         - {lit: the, consume_skipped: true}
         - {lit: total}
-        - {slot: item, cat: duration_total_subject}
+        - {slot: item, generation_forms: [time, trip, journey], cat: duration_total_subject}
+    satisfies: {verb: [subject]}
     resolves:
       consumer: combined
       measure: time_measure

@@ -1,12 +1,7 @@
-"""`age-projected` — Age N years from now, from the stated age.
+"""Project a time-scoped age by a whole number of calendar intervals.
 
-Moved out of `answer.py` UNCHANGED. The only edits are `query`/`reg`/`store`/
-`question`/`log`/`_match`/`ask` becoming `ctx.` lookups.
-
-⚠ TIME-SCOPED: this consumer lived BELOW the temporal origo, so it has
-always received the time-FILTERED store. It registers `time_scoped=True`
-and is dispatched after the origo; without the flag it would silently
-answer from unfiltered facts.
+The temporal origo restricts which age can serve as the starting value.
+Partial intervals require a birthday anchor beyond the stated age.
 """
 
 from __future__ import annotations
@@ -18,26 +13,25 @@ from . import ConsumerContext, consumer
 def age_projected(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import evaluate
+    from ..rate_calculation import convert_calendar_duration
     from ..totals import _entity_total
 
-    # mining candidate relation-standard-frames: "How old will X be in/
-    # after N years?" / "...N years from now?" — a PROJECTED age ask,
-    # sibling of ask/how-old-is: the SAME current-age quantity
-    # (_entity_total, measure read from `query["measure"]` — constitution
-    # rule 1, never a hardcoded 'year' literal; the ask's own `resolves:`
-    # block commits `measure: year` exactly as ask/how-old-is does)
-    # plus the stated offset named IN THE QUESTION ITSELF, added rather
-    # than compared. Gated on this ask id alone (via the `consumer`
-    # key), never a widening of `single-entity`'s own state-ask branch:
-    # a projected ask's offset is not a measure/entity slot that
-    # branch's owner/qualifier machinery could even express.
     entity, measure = ctx.query["entity"], ctx.query["measure"]
     offset_raw = ctx.query.get("offset")
     if offset_raw is None:
         return Answer(
             "decline", None, "projected age ask has no stated year offset",
         )
-    offset = evaluate(str(offset_raw), {}, ctx.log, source="age-projected-offset")
+
+    unit = ctx.query.get("offset_unit")
+    if not unit or not all(ctx.reg.attribute_value(u, "calendar_months") for u in (unit, measure)):
+        return Answer("decline", None, "the age offset needs a known calendar relationship")
+    offset = convert_calendar_duration(
+        evaluate(str(offset_raw), {}, ctx.log, source="age-projected-offset"),
+        unit, measure, ctx.reg, ctx.log, source="age-projected-calendar",
+    )
+    if offset is None or offset < 0 or not float(offset).is_integer():
+        return Answer("decline", None, "a partial age interval needs a more precise birthday anchor")
     base = _entity_total(ctx.store, ctx.reg, entity, measure, ctx.log)
     if base is None:
         return Answer(

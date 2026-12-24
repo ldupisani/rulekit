@@ -361,6 +361,7 @@ These are fields on a `rulekit/categories@1` document:
 | `adverb_verb_compatibility` | Adverb category → verb categories |
 | `measure_holder_compatibility` | Measure category → holder categories |
 | `partitive_measure_compatibility` | Partitive measure category → substance categories |
+| `expenditure_classes` | Item category and optional modifier category → conventional spending heading |
 | `adposition_roles` | Role name → one frame or alternative verb-hosted (`verb_category`) or nominal-hosted (`host_category`) preposition frames |
 | `subject_role_derivations` | Verb lemma → role and preserved prepositions |
 | `context_synonyms` | Named gated surface equivalences |
@@ -372,6 +373,21 @@ These are fields on a `rulekit/categories@1` document:
 | `formula_constants` | Shared identifier → finite numeric constant |
 | `property_aliases` | Authored quantity phrase → property identifier |
 | `part_counts` | Part word → dimension key |
+
+### Spending classifications
+
+A declaration such as `{purpose: transport, item: admission_product, qualifier: passenger_transport}`
+requires both the product and its own modifier. The purpose must be a
+`spending_purpose` member. Omit `qualifier` only when the product category
+alone supports the classification. Explore shows the relation and its source
+under each participating category.
+
+A stated expense heading takes precedence. Otherwise a scoped answer can
+use the [expenditure classification convention](assumptions.md) when each
+relevant purchase has one supported heading. Missing or competing headings
+require clarification. A purpose total sums only charges in that heading.
+Classification established for one calculation never asserts an intention
+or changes general item membership.
 
 ### Scalar and derived category properties
 
@@ -596,12 +612,14 @@ arbitrary definite plural references. Live schemas lists all `SLOT_TYPES`.
 | `common_noun_cat` | Restrict the common-noun route of an entity slot |
 | `nominal_categories` | License a category as a standalone entity, for example a colour label. A group pronoun still needs a resolved roster for group reasoning. |
 | `counted, uncounted, possessed, qualified, attributive_counted, allow_head_count` | Structural noun requirements |
+| `unpossessed` | Exclude a category slot with a retained owner. Unlike `class_only`, this permits a label such as *Jar C*. Use a separate reader that carries the owner for *Mira’s desk*. |
 | `labeled` | Require a retained index label, such as the letter in *Jar A*, without a descriptive qualifier |
 | `qualifier_cat, number` | Qualifier and grammatical-number requirements |
 | `all_qualifiers` | Require every retained modifier to belong to `qualifier_cat`, including nested qualifiers |
 | `determined_plural` | Require an identified group even for a plural referential noun, as in a partitive selection |
 | `referential, bare_reference_category, determinerless_category` | Referential completeness and explicit exceptions |
 | `bare, class_only, standalone, single_word` | Additional shape restrictions |
+| `numeric_sequence` | Use a named `span: true` with `list` or `components`. Both require at least two numeric counts. A list permits a final conjunction. Components require comma separators. Resolve the entire field with `"{slot.numeric_values}"` to preserve ordered operands, including repetitions. |
 | `integer, value_positive, value_min, value_max` | `integer` requires a whole number on a scalar number or counted noun. `value_positive` requires a finite value strictly above zero. |
 | `fraction_within_whole, word_fraction_within_whole, fraction_positive` | Part-of-whole and positivity contracts |
 | `fraction_proper, allow_percent_endpoints` | Require a value strictly between zero and one. The optional second flag also admits explicit 0% and 100% shares. |
@@ -912,6 +930,18 @@ unless they supply their own. Set `prefer_for_generation: true` to try a
 form first when generation can use it with the requested bindings. Traces
 identify the matched form by name and use `default` for the main pattern.
 
+An ask can share `item: "{item.members}"` across a noun and an unqualified
+`enumeration_cat` span. The noun keeps its structured reference and returns
+one lemma. The span returns the ordered list of heads. Set
+`enumeration_min_members` and `enumeration_distinct_heads` to require multiple
+distinct items. Coordination cannot discard a possessor, label or modifier.
+
+For a total with an optional pronominal subject, pair
+`require_discourse_group: "{who}"` and `holders: "{who.group_members}"`.
+An omitted subject leaves a bare total. An unresolved explicit subject keeps
+the group requirement, so the consumer can ask for clarification or decline.
+A different slot cannot discharge that requirement.
+
 Use `generation.where` on an ask to restrict the examples the generator
 produces while preserving a broader reading. For example, the comparison
 ask uses `distinct: [a, b]` there so generated comparisons name two people.
@@ -1150,6 +1180,26 @@ in the emitted fact. A binder alone proves no class membership.
 
 ### Evidence for standalone questions
 
+Use `generation.evidence_rules` when the question already identifies the
+participants or measures needed to build the premises. The question can
+still be generated alone. For example, a question about each member of
+a named list can request a separate holding for every named person.
+
+```yaml
+generation:
+  evidence_rules:
+    - rule: arithmetic/stated-count-holding
+      for_each: holders
+      bindings: {who: $member, amount: measure}
+      surfaces: {verb: has}
+```
+
+`for_each` reads a nonempty list of identities from the resolved query.
+Bind `$member` in that same step. Each repetition consumes evidence
+budget. A step can also specify `identities`, such as `{n: year}`, to
+fix the unit while leaving its count free. These fields require a
+resolved query and cannot appear inside `evidence_plans`.
+
 An ask with an independently realizable surface can declare
 `generation.evidence_plans`. Each alternative may select existing
 literal choices in `question` and specify one to three premise `steps`.
@@ -1171,6 +1221,52 @@ only replay-valid premises. A plan can use two distinct reviews of the same
 rule when they establish different properties of one witness. Structural
 coverage still counts those reviews as one group. Evidence plans cannot
 be combined with `context_required` or `evidence_rules`.
+
+Use `generation.scenario` when the question and its premises need a shared
+assignment before any of their slots can be realized. On an `ask_variants`
+entry, put `scenario` beside `template` so other variants keep their own
+generation settings. The plan is exclusive with `evidence_rules`,
+`evidence_plans` and required embedding contexts.
+
+```yaml
+generation:
+  scenario:
+    names: [a, b]
+    domains: {high: [64, 68, 72], low: [56, 59, 61]}
+    question: {a: '@a', b: '@b', dir: taller, aux: is, item: inches}
+    steps:
+      - rule: arithmetic/current-dimension-amount
+        slots: {who: '@a', be: is, size: '@high inches', dimension: tall}
+      - rule: arithmetic/current-dimension-amount
+        slots: {who: '@b', be: is, size: '@low inches', dimension: tall}
+```
+
+* `names` samples distinct project names. `domains` samples each value
+  independently. Each list inside `variants` chooses one complete assignment
+  of its roles, for example a singular denominator and its plural form.
+  A pronoun choice describes one invented discourse. It adds no gender
+  information to the lexicon. A role beginning with `@` has plan-local scope.
+* `question` and `slots` select surface forms in the registered patterns.
+  `include` selects existing optional question literals. The reader must
+  recover the bindings and admit each named source. `continuation: true`
+  attaches a dependent production to its preceding sentence.
+* `owner_links: {money: [0, who]}` checks that the owner of the possessed
+  question slot `money` resolves to the participant in slot `who` of step
+  zero. Steps are numbered from zero, including continuations. Both slots
+  must be supplied by the plan. The verifier checks the full written phrase,
+  including a separately bound possessive, and compares the resolved
+  identities and referent numbers after the ordinary document read.
+  This check cannot supply a missing antecedent.
+* For ordinary clauses without a premise rule, supply `fold` as separate
+  tokens and `facts` as the required multiset of ordinary fact kinds.
+  The plan can only check the facts the document actually produces.
+  A competing rule that takes over a required fold blocks the attempt.
+* Use one to six steps, or supply `operands` as tokens following an
+  imperative question pattern. In the latter case all measurements stay
+  inside the question. No question-local facts become reusable premises.
+* Choose a bounded family with meaningful variation. Keep answers,
+  calculations, benchmark examples and reviewed text out of plans.
+  Binding, reader, scope and budget failures leave the ask ungenerated.
 
 An ask with `interpretations` defaults to `ask_only` and returns a
 clarification. Each evidence plan on that ask must name one declared
@@ -1352,7 +1448,9 @@ An ask's `generation` is a mapping, not the premise enum:
 | Field | Purpose |
 | --- | --- |
 | `context_required, context_strategy` | Require `evidence` or `conditional` context |
-| `evidence_rules` | Ordinary premise rule ids and slot → normalized-query-path bindings |
+| `recognition_only` | Allow question-only generation where a separate contextual reader owns the resolved answer. Exclude this reader from both answerable and reviewed-premise generation. |
+| `scenario` | Shared slot assignments for a bounded generated document or a question with local operands |
+| `evidence_rules` | Ordinary premise rule ids, slot → normalized-query-path `bindings` and optional slot → exact form `surfaces` |
 | `slot_sources` | Project reference groups or reference years |
 | `slot_categories` | Narrow generated vocabulary while preserving reader structure |
 | `where` | Apply `number_compatible`, `same_lemma`, `bound_requires_category`, or `verb_roles_compatible` during ask generation |
@@ -1367,10 +1465,17 @@ Bindings contain no prewritten answer. `evidence` keeps the question intact;
 `conditional` embeds an ordinary premise in the supported conditional form.
 The full result must still solve through the intended ask.
 
+For example, an evidence step can bind a shared verb lemma and require
+`surfaces: {verb: has}` for a singular premise supporting a plural question.
+The surface must be licensed by the premise grammar. The final document
+must still resolve to the requested query. A binding to `reference_year`
+requires an explicit year from the caller. Generation never uses the system
+clock to interpret a relative date.
+
 “Smallest answerable” means bounded search for an irreducible generated
-premise set: removing a returned premise must break answerability. It is not
-a proof of global minimum length and can report that no supported plan was
-found. “Answerable from validated premises” uses included clean human-positive
+premise set. Removing a returned premise must change the selected reading,
+its resolved references, scoped assumptions or answer, or cause a decline.
+The generator can report that no supported plan was found within budget. “Answerable from validated premises” uses included clean human-positive
 evidence and rechecks it against the current runtime; an unrelated valid
 review is not sufficient for every ask.
 

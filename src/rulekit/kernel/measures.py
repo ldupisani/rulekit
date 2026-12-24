@@ -327,13 +327,9 @@ def _measure_substance_guard(
       already summed -> decline;
     - exactly one attested and it does not match the ASKED substance ->
       zero facts exist about the asked substance -> decline;
-    - zero attested (the overwhelming case: no partitive tail anywhere, or
-      every mention agrees with what was asked) -> None, proceed exactly as
-      the bare (non-partitive) ask always has.
-
-    Every EXISTING (non-partitive) ask never binds `measure_substance` in
-    its query, so this function is never even called for them — a pure
-    opt-in addition, zero change to any currently-shipped consumer path."""
+    - an unqualified amount cannot establish or modify a named substance
+      without independent evidence linking it to that substance.
+    """
     candidates = [
         q for q in store.by_kind(Quantity)
         if q.measure == measure and (entities is None or q.entity in entities)
@@ -345,9 +341,9 @@ def _measure_substance_guard(
             f"measure {measure!r} names more than one substance in the "
             f"facts {sorted(qualifiers)!r} — asked for {substance!r}",
         )
-    if len(qualifiers) == 1 and substance not in qualifiers:
+    if substance not in qualifiers or any(not q.measure_qualifier for q in candidates):
         return Answer(
             "decline", None,
-            f"no {substance!r} facts known for measure {measure!r}",
+            f"no unambiguous {substance!r} facts known for measure {measure!r}",
         )
     return None

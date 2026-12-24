@@ -224,6 +224,19 @@ asks:
     bound:
     - object
 - id: ask/threshold-population-count-strict
+  generation:
+    scenario:
+      variants:
+        - [{person: Dena, owner: her}, {person: Eron, owner: his}]
+      domains: {size: [24, 32, 36, 48], level: [2, 3, 4], fraction: ['25%', '50%'], label: [B, C]}
+      include: [of]
+      question: {owner: '@owner', members: students, get: received, assessment: a rating, bound: below, label: '@label'}
+      steps:
+        - rule: arithmetic/indexed-population-count
+          slots: {who: '@person', have: has, members: '@size students', cohort: 'Level @level'}
+        - rule: arithmetic/threshold-share
+          slots: {share: '@fraction', owner: '@owner', cohort: 'Level @level', members: students,
+            get: received, assessment: a rating, bound: below, label: '@label'}
   match:
     question:
     - lit: how

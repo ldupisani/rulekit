@@ -224,3 +224,5 @@ adverb_verb_compatibility:
 partitive_measure_compatibility:
   merchandise_package_measure: [transferable_quantity_object, edible_quantity_object, material_resource, 
       beverage, clothes, plantable_quantity_object, grocery]
+attribute_compatibility:
+  new_purchase_condition: [purchase_collection_label, generic_purchase_collection_noun]

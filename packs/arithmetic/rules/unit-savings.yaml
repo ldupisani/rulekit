@@ -181,6 +181,21 @@ rules:
   disambiguates: [unit, goods, have, saving, disc]
 asks:
 - id: ask/basket-discount-savings
+  generation:
+    scenario:
+      names: [buyer]
+      domains: {normal: [6, 7, 8], reduced: [3, 4, 5], saving: [1, 2], bulk: [2, 3, 5], packs: [3, 4, 6],
+        liquid: [oil, milk], goods: [pencils, pens]}
+      question: {who: '@buyer', action: save, in: in}
+      steps:
+        - rule: arithmetic/ordinary-and-reduced-price
+          slots: {unit: a gallon, goods: '@liquid', normal: normally, act: costs, old: '$@normal',
+            be: is, sale: sold, amount: '$@reduced'}
+        - rule: arithmetic/per-lot-saving
+          slots: {unit: a box, goods: '@goods', have: has, saving: '$@saving', disc: discount}
+        - fold: ['@buyer', buys, '@bulk', gallons, of, '@liquid', and, '@packs', boxes, of, '@goods']
+          facts: [Quantity, Quantity]
+    prefer_omit_slots: [discounts]
   match:
     question:
     - {lit: how, consume_skipped: true, at_start: true}

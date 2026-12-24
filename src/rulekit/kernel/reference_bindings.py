@@ -67,16 +67,22 @@ def anaphoric_forms_agree(
     return True
 
 
-def referenced_forms_agree(readings, identity, reg: Registry, number: str = 'singular', *, additional=()) -> bool:
+def referenced_forms_agree(
+    readings, identity, reg: Registry, number: str = 'singular', *,
+    additional=(), antecedent: Unit | None = None,
+) -> bool:
     """Check the explicit forms already linked to one identity, without guessing a name's gender."""
     forms = [unit.surface for reading in readings for unit in reading.units
              if unit.sense() == 'pronoun' and reference_from_unit(unit) == identity
              and getattr(reg.lexicon.get(unit.surface.casefold()), 'anaphoric_form', None)]
     forms.extend(additional)
-    return not forms or anaphoric_forms_agree(forms, number, reg)
+    target = _referent(antecedent) if antecedent is not None else None
+    allowed = (_noun_allowed_paradigms(target.features.get("lemma") or target.surface.casefold(), reg)
+               if target is not None and target.sense() == "noun" else None)
+    return not forms or anaphoric_forms_agree(forms, number, reg, allowed_paradigms=allowed)
 
 
-def _referent_number(unit: Unit) -> str | None:
+def _referent(unit: Unit) -> Unit | None:
     seen = set()
     while unit.sense() == "pronoun":
         if id(unit) in seen:
@@ -86,7 +92,22 @@ def _referent_number(unit: Unit) -> str | None:
                      if ob.need == "refers" and isinstance(ob.target, Unit)), None)
         if unit is None:
             return None
-    return "singular" if unit.sense() == "name" else unit.features.get("number")
+    return unit
+
+
+def referent_number(unit: Unit) -> str | None:
+    target = _referent(unit)
+    if target is None:
+        return None
+    return "singular" if target.sense() == "name" else target.features.get("number")
+
+
+def possessor_unit(head: Unit, reading) -> Unit | None:
+    """Recover the explicit possessor from a merged noun or its linked determiner."""
+    uid = head.features.get("owner_ref_uid")
+    if uid is None:
+        return head.features.get("owner_antecedent")
+    return next((u for u in reading.units if u.uid == uid and u.sense() == "pronoun"), None)
 
 
 def construction_references(rule, slots: dict) -> dict[str, str]:
@@ -129,7 +150,7 @@ def project_references(
         target_ref = reference_from_unit(target)
         if not target_ref.resolved:
             return None
-        number = _referent_number(target)
+        number = referent_number(target)
         pronouns = [target.surface] if target.sense() == "pronoun" else []
         for source in sources:
             unit = slots.get(source)

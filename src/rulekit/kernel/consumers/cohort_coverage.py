@@ -44,6 +44,7 @@ def admitted(ctx):
     site = ctx.query.get("site")
     if (not groups or len(contexts) > 1 or (site and (not contexts or contexts[0].measure != site))
             or len({r.entity_ref for r in groups + contexts}) != 1
+            or len({r.entity_number for r in rows if r.entity_number}) > 1
             or len({r.container_ref for r in groups}) != len(groups)
             or any(r.measure != ctx.query["measure"]
                    or r.provenance.assumption or not _whole(r.value) for r in groups)):

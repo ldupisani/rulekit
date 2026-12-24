@@ -13,10 +13,11 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {slot: a, cat: reference_attribute}
         - {lit: of}
         - {slot: e, type: name}
+    satisfies: {be: [subject]}
     resolves:
       consumer: reference-lookup
       attribute: "{a}"
@@ -25,13 +26,14 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {lit: the, consume_skipped: true}
         - {slot: a, cat: reference_attribute}
         - {lit: of}
         - {slot: e, type: name}
         - {lit: in}
         - {slot: y, type: number, integer: true, value_min: 1000, value_max: 9999}
+    satisfies: {be: [subject], y: [quantifies]}
     resolves:
       consumer: reference-lookup
       attribute: "{a}"
@@ -50,12 +52,13 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {lit: the, consume_skipped: true}
         - {lit: total}
         - {slot: a, cat: reference_attribute}
         - {lit: of}
         - {slot: g, type: name}
+    satisfies: {be: [subject]}
     resolves:
       consumer: reference-aggregate
       op: total
@@ -68,7 +71,7 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {lit: the, consume_skipped: true}
         - {lit: total}
         - {slot: a, cat: reference_attribute}
@@ -76,6 +79,7 @@ asks:
         - {slot: g, type: name}
         - {lit: in}
         - {slot: y, type: number, integer: true, value_min: 1000, value_max: 9999}
+    satisfies: {be: [subject], y: [quantifies]}
     resolves:
       consumer: reference-aggregate
       op: total
@@ -89,12 +93,13 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {lit: the, consume_skipped: true}
         - {lit: average}
         - {slot: a, cat: reference_attribute}
         - {lit: of}
         - {slot: g, type: name}
+    satisfies: {be: [subject]}
     resolves:
       consumer: reference-aggregate
       op: average
@@ -107,7 +112,7 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {lit: the, consume_skipped: true}
         - {lit: average}
         - {slot: a, cat: reference_attribute}
@@ -115,6 +120,7 @@ asks:
         - {slot: g, type: name}
         - {lit: in}
         - {slot: y, type: number, integer: true, value_min: 1000, value_max: 9999}
+    satisfies: {be: [subject], y: [quantifies]}
     resolves:
       consumer: reference-aggregate
       op: average

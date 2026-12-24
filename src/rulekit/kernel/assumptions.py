@@ -19,7 +19,7 @@ def opening_assumption(events):
     )
 
 
-def _source(row, log):
+def assumption_source(row, log):
     def first(*names):
         for name in names:
             value = getattr(row, name, None)
@@ -75,7 +75,7 @@ def _scope(item, rows, ask, question, log):
     sources = []
     for index in item.sentences:
         matches = [row for row in rows if row.provenance.sentence == index]
-        sources.extend(_source(row, log) for row in matches)
+        sources.extend(assumption_source(row, log) for row in matches)
         if not matches:
             # A frame or a question can supply a restriction without emitting a fact.
             role = "question" if index == question.sentence_index else "frame"
@@ -102,7 +102,7 @@ _PREFIX = "confirm-assumptions/"
 
 def alternatives(ctx, prompt, candidates):
     """Bind each choice to its question, evidence, project and alternative set."""
-    payload = [ctx.reg.fingerprint, ctx.log.reading_context,
+    payload = [ctx.reg.choice_fingerprint, ctx.log.reading_context,
                [r.text for r in (*ctx.premises, ctx.question)], prompt, candidates]
     identity = sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
     options = tuple(ClarificationOption(
@@ -141,7 +141,7 @@ def apply_policy(answer, ask, premises, question, store, reg, choice, log):
         prior = prior_selection(choice)
         if prior == "review-assumptions":
             prior = None
-        payload = [reg.fingerprint, log.reading_context, [r.text for r in (*premises, question)], prior,
+        payload = [reg.choice_fingerprint, log.reading_context, [r.text for r in (*premises, question)], prior,
                    [(a.id, a.description, a.scope.model_dump(mode="json")) for a in pending]]
         identity = sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
         key = _PREFIX + identity + ("/" + prior if prior else "")

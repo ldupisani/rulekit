@@ -48,8 +48,10 @@ templates:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true}
         - {slot: verb, cat: repayment_verb, finite_form: true}
       link: []
+      tense: '{verb.surface}'
       kind: repayment
       entity: '{who}'
+      number: '{who.number}'
       generation: premise
       context: null
       guards:
@@ -81,12 +83,35 @@ templates:
         - fact: account_entry
           kind: {parameter: kind}
           entity: {parameter: entity}
+          entity_number: {parameter: number}
           position: '{amount.span_start}'
           measure: '{amount}'
           value: amount
           time: '{day.optional}'
+          temporal_perspective: {parameter: tense}
+  dated-repayment:
+    parameters:
+      action: payment_verb
+      quantity: [{lit: much}]
+      measure: ''
+    rule:
+      match:
+        question:
+          - {lit: how, at_start: true}
+          - {parameter: quantity}
+          - {slot: aux, cat: past_factual_auxiliary}
+          - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true, generation_names: person}
+          - {slot: action, cat: {parameter: action}, bare_form: true}
+          - {slot: prep, cat: weekday_temporal_preposition}
+          - {slot: day, cat: named_weekday, bare: true}
+          - {lit: '?', consume_skipped: true}
+      where: [{number_compatible: [who, aux]}]
+      satisfies: {action: [subject, dobj], prep: [object]}
+      resolves: {consumer: liability-remainder, role: payment, entity: '{who}', verb: '{action}',
+                 unit: {parameter: measure}, day: '{day}', evidence_temporal_perspective: '{aux.surface}'}
   account-need-ask:
     parameters:
+      generation: {}
       prefix:
         - {slot: account, cat: liability_account}
         - {slot: aux, cat: future_modal}
@@ -99,13 +124,15 @@ templates:
           - {lit: much}
           - {parameter: prefix}
           - {slot: need, cat: infinitive_complement_predicate, bare_form: true}
-          - {lit: to}
+          - {lit: to, slot: complement, capture_role: preposition}
           - {slot: verb, cat: {parameter: verb_category}, bare_form: true}
           - opt:
               - {lit: before}
               - {slot: poss, cat: animate_possessive_determiner}
               - {slot: deadline, cat: settlement_event, qualified: true}
           - {lit: '?', consume_skipped: true}
+      generation: {parameter: generation}
+      satisfies: {complement: [object]}
       resolves:
         consumer: liability-remainder
         entity: '{who}'
@@ -208,6 +235,7 @@ variants:
         - {lit: it}
       kind: coordinated-repayment
       entity: ''
+      number: ''
       guards: []
   - id: arithmetic/account-coordinated-payment-amount
     template: account-repayment
@@ -228,8 +256,10 @@ variants:
       link:
         - {lit: of}
         - {lit: it}
+      tense: null
       kind: continued-repayment
       entity: ''
+      number: ''
       guards:
         - preceding_verb_category: {slot: amount, cat: payment_verb}
   - id: arithmetic/account-coordinated-repayment-amount
@@ -254,8 +284,10 @@ variants:
         required_fact_counts: {account_entry: 3}
       prefix:
         - {lit: and}
+      tense: null
       kind: continued-repayment
       entity: ''
+      number: ''
       guards:
         - preceding_verb_category: {slot: amount, cat: repayment_verb}
   - id: arithmetic/account-coordinated-repayment
@@ -277,17 +309,34 @@ variants:
         - {slot: verb, generation_forms: [repaid], cat: repayment_verb, finite_form: true}
       kind: coordinated-repayment
       entity: ''
+      number: ''
       guards: []
 ask_variants:
+  - {id: ask/stated-dated-payment, template: dated-repayment}
+  - {id: ask/stated-dated-repayment, template: dated-repayment, arguments: {action: repayment_verb}}
+  - id: ask/stated-dated-payment-unit
+    template: dated-repayment
+    arguments:
+      measure: '{unit}'
+      quantity: &payment_units [{lit: many}, {slot: unit, cat: currency_unit, number: plural, bare: true, uncounted: true}]
+  - id: ask/stated-dated-repayment-unit
+    template: dated-repayment
+    arguments: {action: repayment_verb, quantity: *payment_units, measure: '{unit}'}
   - id: ask/how-much-credit-need-pay
     template: account-need-ask
   - id: ask/how-much-need-repay
     template: account-need-ask
     arguments:
       prefix:
-        - {slot: aux, type: auxiliary}
-        - {slot: who, type: entity, common_noun_cat: animate, referential: true}
+        - {slot: aux, generation_forms: [does], type: auxiliary}
+        - {slot: who, generation_names: person, type: entity, common_noun_cat: animate, referential: true}
       verb_category: repayment_verb
+      generation:
+        prefer_omit_slots: [poss, deadline]
+        evidence_rules:
+          - rule: arithmetic/account-stated-liability
+            bindings: {who: entity}
+            surfaces: {verb: owed}
   - id: ask/how-much-need-pay
     template: account-need-ask
     arguments:
@@ -312,7 +361,7 @@ rules:
     where:
       - number_compatible: [who, aux]
     emits:
-      - {fact: account_entry, kind: limit, entity: '{who}', account: '{account}', description: '{account.surface}', owner: '{account.owner}', position: '{who.span_start}', measure: '{amount}', value: amount}
+      - {fact: account_entry, entity_number: '{who.number}', kind: limit, entity: '{who}', account: '{account}', description: '{account.surface}', owner: '{account.owner}', position: '{who.span_start}', measure: '{amount}', value: amount}
   - id: arithmetic/account-credit-limit
     phase: read
     description: An explicitly stated credit limit, separate from an actual draw.
@@ -327,7 +376,7 @@ rules:
     where:
       - number_compatible: [who, verb]
     emits:
-      - {fact: account_entry, kind: limit, entity: '{who}', account: '{account}', description: '{account.surface}', owner: '{account.owner}', position: '{who.span_start}', measure: '{amount}', value: amount}
+      - {fact: account_entry, entity_number: '{who.number}', kind: limit, entity: '{who}', account: '{account}', description: '{account.surface}', owner: '{account.owner}', position: '{who.span_start}', measure: '{amount}', value: amount}
   - id: arithmetic/account-stated-liability
     phase: read
     description: A stated debt is an opening liability, not a cash holding.
@@ -340,7 +389,7 @@ rules:
     where:
       - number_compatible: [who, verb]
     emits:
-      - {fact: account_entry, kind: liability, entity: '{who}', position: '{who.span_start}', measure: '{amount}', value: amount}
+      - {fact: account_entry, entity_number: '{who.number}', kind: liability, entity: '{who}', position: '{who.span_start}', measure: '{amount}', value: amount}
   - id: arithmetic/account-full-draw
     phase: read
     description: >
@@ -362,7 +411,7 @@ rules:
     where:
       - number_compatible: [who, verb]
     emits:
-      - {fact: account_entry, kind: full-draw, entity: '{who}', account: '{account}', owner: '{account.owner}', reference_owner: '{poss.optional}', description: '{account.surface}', qualifier: '{account.qualifier}', position: '{who.span_start}', time: '{period.optional}'}
+      - {fact: account_entry, entity_number: '{who.number}', kind: full-draw, entity: '{who}', account: '{account}', owner: '{account.owner}', reference_owner: '{poss.optional}', description: '{account.surface}', qualifier: '{account.qualifier}', position: '{who.span_start}', time: '{period.optional}'}
 asks:
   - id: ask/how-much-still-owe
     match:

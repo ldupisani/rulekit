@@ -135,6 +135,53 @@ Review any additions, removals and identity changes reported for
 Retain existing rule seeds on insertion and record `witness_seed(rule_id)` for
 new witnesses. No validation command rewrites approved inventories or reviews.
 
+## Review rebuild benchmark
+
+Run from the repository root with the Designer dependencies installed.
+
+```sh
+uv run python -m rulekit.validation.review_benchmark --project projects/curated --verify
+```
+
+Each phase loads a fresh process. The cold phase starts with an empty temporary
+cache. The warm phase reuses only that cache. Both measure from the first
+review request after loading the project. The command compares the entire
+coverage report, including examples, individual failures, saved interpretations,
+archived judgments and generation blockers. Any registry or report mismatch
+fails the command. Leave out `--verify` for the shorter cold versus warm check.
+
+With `--verify`, a third process replays independently with disk reuse disabled.
+It checks every question form, builds full domains, enumerates measure and
+holder pairs directly, recomputes indexes for removal controls and rematches
+at the answer and guard stages. It also compares the count of each kind of
+verification control against the cold run. Skipping a scope check can leave
+the report unchanged. Keep the project and review ledger unchanged
+until the comparison finishes. This command reads the ledger without editing
+it and reports timings, counts and digests without logging review text.
+
+The premise index uses mandatory literal alternatives and keeps unanchored
+rules in the original competition order. The matcher can rule out impossible
+start positions using minimum lengths and anchors. It still considers
+skippable units, optional branches and overlapping matches. Phrase lookup
+preserves longest-first order. The reference run scans the full inventories.
+A preliminary pronoun match is never a final selection. Binding, obligation
+accounting, evidence changes and reader removal stay local to each solve.
+
+Availability checks can stop at the first compatible assignment. Repeated
+uses of a slot replay its ordered prefix and extend it as needed. A negative
+result requires exhausting the possibilities. Measure and holder categories
+restrict licensed pairs before count expansion. Intermediate domains are
+bounded and shared only within one catalogue build for the same registry.
+Ordinary generation still samples the complete eligible domain.
+
+Designer prepares the replay queue before starting catalogue work. For
+large cold runs with a disk-backed project it uses up to six replay workers
+by default, leaving at least one CPU available where possible. Set
+`RULEKIT_REVIEW_WORKERS=1` to keep replay in process or choose a different
+positive limit. The limit changes scheduling only. Preparation and replay
+are sequential, while the two catalogue stages overlap replay. Compare
+`total_s` for elapsed time and `checked_s` for inbox readiness.
+
 ## Independent longer checks
 
 The [weekly and manual workflow](../.github/workflows/extended-validation.yml)

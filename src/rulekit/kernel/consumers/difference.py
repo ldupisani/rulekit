@@ -78,6 +78,17 @@ def difference(ctx: ConsumerContext):
             f"a difference ask resolved both sides to {a!r} — a self-"
             f"comparison is a misreading, not a question with answer 0",
         )
+    comparative = ctx.query.get("comparative")
+    if comparative and ctx.reg.word_in_category(comparative, "linear_dimension_comparative"):
+        axes = {(row.entity, ctx.reg.attribute_value(row.measurement_axis, "projection_axis"))
+                for row in ctx.store.by_kind(Quantity)
+                if row.entity in (a, b) and row.measurement_axis}
+        allowed = {ctx.reg.attribute_value(comparative, key)
+                   for key in ("projection_axis", "alternate_projection_axis")} - {None}
+        if axes and ({holder for holder, _ in axes} != {a, b}
+                     or len({axis for _, axis in axes}) != 1
+                     or any(axis not in allowed for _, axis in axes)):
+            return Answer("decline", None, "the comparison needs matching observations on the requested axis")
     from .stated_relations import direct_difference
     direct = direct_difference(ctx)
     if direct is not None:
@@ -125,6 +136,11 @@ def difference(ctx: ConsumerContext):
         tb = _verb_total(ctx.store, b, singular, ask_verb, ctx.log)
     if ta is None or tb is None:
         return Answer("decline", None, f"missing a total for {a!r} or {b!r}")
+    if comparative:
+        from ..totals import _sign
+        sign = _sign(comparative, ctx.reg, strict=True)
+        if not sign or sign * (ta - tb) < 0:
+            return Answer("decline", None, "the measured totals contradict the comparative direction")
     return Answer(
         "number",
         evaluate(f"abs({ta} - {tb})", {}, ctx.log, source="difference"),

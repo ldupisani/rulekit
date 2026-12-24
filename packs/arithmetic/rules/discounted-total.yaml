@@ -29,7 +29,7 @@ asks:
         - {lit: is, slot: be, capture_role: verb}
         - {slot: discount, type: percent}
         - {lit: 'off'}
-        - {slot: base, type: counted}
+        - {slot: base, cat: currency_unit, counted: true}
         - opt:
             - {lit: then}
             - {slot: tax, type: percent}
@@ -37,21 +37,26 @@ asks:
     satisfies: {be: [subject]}
     resolves:
       consumer: discounted-total
+      currency: "{base}"
       base: "{base.value}"
       discount: "{discount.value}"
       tax: "{tax.value}"
 
   # "What is the total for 5 shirts at $20 each with 10% off [and 8% tax]?"
   - id: ask/discounted-total-per-unit
+    generation:
+      slot_categories: {qty: transferable_quantity_object, base: canonical_currency_unit}
     match:
       question:
         - {lit: what}
         - {lit: is, slot: be, capture_role: verb}
+        - opt: [{lit: the, consume_skipped: true}]
+          generation_include: true
         - {lit: total}
         - {lit: for}
         - {slot: qty, type: counted}
         - {lit: at}
-        - {slot: base, type: counted}
+        - {slot: base, cat: currency_unit, counted: true}
         - {lit: each, slot: each, capture_role: quantifier}
         - {lit: with}
         - {slot: discount, type: percent}
@@ -63,6 +68,7 @@ asks:
     satisfies: {be: [subject], each: [collection]}
     resolves:
       consumer: discounted-total
+      currency: "{base}"
       base: "{base.value}"
       qty: "{qty.value}"
       discount: "{discount.value}"

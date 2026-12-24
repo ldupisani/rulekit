@@ -2,6 +2,15 @@ format: rulekit/rules@1
 rules: []
 asks:
 - id: ask/composite-output-duration
+  generation:
+    scenario:
+      names: [author]
+      domains: {pace: [3, 4, 6], count: [2, 3, 4], pages: [12, 24, 36]}
+      question: {long: long, be: are, modal: will, dummy: it, take: take, who: '@author', act: write,
+        products: '@count books', extent: '@pages pages', each: each}
+      steps: &output_rate_plan
+        - rule: arithmetic/observed-account-rate
+          slots: {who: '@author', activity: writes, amount: '@pace pages', period: hour}
   match:
     question:
     - lit: how
@@ -9,12 +18,14 @@ asks:
     - slot: long
       cat: elapsed_extent_adjective
     - slot: modal
+      generation_forms: [will, would]
       type: modal
-    - lit: it
-      consume_skipped: true
+    - {lit: it, slot: dummy, capture_role: pronoun, consume_skipped: true}
     - slot: take
+      generation_forms: [take]
       cat: elapsed_duration_verb
     - slot: who
+      generation_names: person
       type: entity
       common_noun_cat: intentional_agent
       referential: true
@@ -25,14 +36,18 @@ asks:
       bare_form: true
     - slot: products
       cat: output_quantity_product
+      generation_number: plural
+      generation_positive_count: true
       counted: true
       bare: true
     - lit: that
       consume_skipped: true
     - slot: be
+      generation_forms: [are]
       cat: copula
     - slot: extent
       cat: output_quantity_measure
+      generation_positive_count: true
       counted: true
       bare: true
     - slot: each
@@ -48,6 +63,7 @@ asks:
     measure: '{extent}'
     extent: '{extent.value}'
   satisfies:
+    dummy: [refers]
     take:
     - subject
     act:
@@ -77,12 +93,14 @@ asks:
     - slot: long
       cat: elapsed_extent_adjective
     - slot: modal
+      generation_forms: [will, would]
       type: modal
-    - lit: it
-      consume_skipped: true
+    - {lit: it, slot: dummy, capture_role: pronoun, consume_skipped: true}
     - slot: take
+      generation_forms: [take]
       cat: elapsed_duration_verb
     - slot: who
+      generation_names: person
       type: entity
       common_noun_cat: intentional_agent
       referential: true
@@ -92,12 +110,15 @@ asks:
       cat: output_production_verb
       bare_form: true
     - slot: products
+      generation_number: plural
+      generation_positive_count: true
       cat: output_quantity_product
       counted: true
       bare: true
     - lit: of
       consume_skipped: true
     - slot: extent
+      generation_positive_count: true
       cat: output_quantity_measure
       counted: true
       bare: true
@@ -114,6 +135,7 @@ asks:
     measure: '{extent}'
     extent: '{extent.value}'
   satisfies:
+    dummy: [refers]
     take:
     - subject
     act:
@@ -140,16 +162,20 @@ asks:
     - lit: many
       consume_skipped: true
     - slot: unit
+      generation_forms: [minutes, hours]
+      generation_number: plural
       cat: duration_measure
       uncounted: true
       bare: true
     - slot: modal
+      generation_forms: [will, would]
       type: modal
-    - lit: it
-      consume_skipped: true
+    - {lit: it, slot: dummy, capture_role: pronoun, consume_skipped: true}
     - slot: take
+      generation_forms: [take]
       cat: elapsed_duration_verb
     - slot: who
+      generation_names: person
       type: entity
       common_noun_cat: intentional_agent
       referential: true
@@ -159,14 +185,18 @@ asks:
       cat: output_production_verb
       bare_form: true
     - slot: products
+      generation_number: plural
+      generation_positive_count: true
       cat: output_quantity_product
       counted: true
       bare: true
     - lit: that
       consume_skipped: true
     - slot: be
+      generation_forms: [are]
       cat: copula
     - slot: extent
+      generation_positive_count: true
       cat: output_quantity_measure
       counted: true
       bare: true
@@ -184,6 +214,7 @@ asks:
     extent: '{extent.value}'
     unit: '{unit}'
   satisfies:
+    dummy: [refers]
     take:
     - subject
     act:
@@ -206,6 +237,13 @@ asks:
       holders:
       - products
 - id: ask/composite-output-counted-duration-with-extent
+  generation:
+    scenario:
+      names: [author]
+      domains: {pace: [3, 4, 6], count: [2, 3, 4], pages: [12, 24, 36], unit: [hours, minutes]}
+      question: {unit: "@unit", modal: will, dummy: it, take: take, who: '@author', act: write,
+        products: '@count books', extent: '@pages pages', each: each}
+      steps: *output_rate_plan
   match:
     question:
     - lit: how
@@ -213,16 +251,20 @@ asks:
     - lit: many
       consume_skipped: true
     - slot: unit
+      generation_number: plural
+      generation_forms: [minutes, hours]
       cat: duration_measure
       uncounted: true
       bare: true
     - slot: modal
+      generation_forms: [will, would]
       type: modal
-    - lit: it
-      consume_skipped: true
+    - {lit: it, slot: dummy, capture_role: pronoun, consume_skipped: true}
     - slot: take
+      generation_forms: [take]
       cat: elapsed_duration_verb
     - slot: who
+      generation_names: person
       type: entity
       common_noun_cat: intentional_agent
       referential: true
@@ -233,12 +275,15 @@ asks:
       bare_form: true
     - slot: products
       cat: output_quantity_product
+      generation_number: plural
+      generation_positive_count: true
       counted: true
       bare: true
     - lit: of
       consume_skipped: true
     - slot: extent
       cat: output_quantity_measure
+      generation_positive_count: true
       counted: true
       bare: true
     - slot: each
@@ -255,6 +300,7 @@ asks:
     extent: '{extent.value}'
     unit: '{unit}'
   satisfies:
+    dummy: [refers]
     take:
     - subject
     act:

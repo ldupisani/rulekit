@@ -22,6 +22,7 @@ from ..data.project import Project
 from ..kernel.engine import analyze, solve
 from ..kernel.model import _jsonable
 from ..kernel.patterns import interpreted_query, match_ask
+from .ask_verification import AskVerification, verification_changes
 from .candidate import AskScenarioMode, GenerationMode, LexicalRelaxation
 
 
@@ -183,6 +184,7 @@ class AskScenarioReviewEvidence(BaseModel):
 
     target_ask: str = Field(min_length=1, max_length=256)
     scenario_mode: AskScenarioMode
+    verification: AskVerification | None = None
     interpretation: str | None = Field(default=None, min_length=1, max_length=128)
     question: str = Field(min_length=1, max_length=2000)
     text: str = Field(min_length=1, max_length=8000)
@@ -204,6 +206,8 @@ class AskScenarioReviewEvidence(BaseModel):
         choice = (self.answer.get("clarification") or {}).get("selected")
         if choice != self.interpretation:
             raise ValueError("the reviewed interpretation must match the confirmed answer")
+        if self.verification and (self.scenario_mode != "answerable" or not self.text.endswith(self.question)):
+            raise ValueError("verification needs a complete answerable document ending in its question")
         if self.question not in self.text:
             raise ValueError("ask scenario text must contain its exact question")
         if len(self.premises) != len(self.premise_rules):
@@ -240,7 +244,7 @@ class ReviewRecord(BaseModel):
 
     candidate_id: str = Field(min_length=1, max_length=128)
     updates_review_id: str | None = Field(default=None, min_length=1, max_length=128)
-    origin: Literal["generated", "reading"] = "generated"
+    origin: Literal["generated", "reading", "verification"] = "generated"
     generation_mode: GenerationMode = "strict"
     lexical_relaxations: list[LexicalRelaxation] = Field(
         default_factory=list, max_length=16
@@ -278,9 +282,13 @@ class ReviewRecord(BaseModel):
             raise ValueError("only a premise review can claim a target rule")
         if self.review_kind == "sentence" and self.origin != "reading":
             raise ValueError("a sentence review must originate in Reading")
+        if self.origin == "verification" and not (
+            self.review_kind == "ask" and self.ask_scenario and self.ask_scenario.verification
+        ):
+            raise ValueError("verification needs an independent ask contract")
         if self.review_kind == "ask":
-            if self.origin != "generated":
-                raise ValueError("an ask review must originate in Generate")
+            if self.origin not in {"generated", "verification"}:
+                raise ValueError("an ask review must originate in Generate or verification")
             if self.ask_scenario is None:
                 raise ValueError("an ask review requires pinned scenario evidence")
             if self.sentence != self.ask_scenario.question:
@@ -592,6 +600,22 @@ def ask_review_signature(review: dict) -> str | None:
     return "askcov-" + hashlib.sha256(encoded.encode("utf-8")).hexdigest()[:16]
 
 
+def split_review_history(history):
+    """Select the same evidence for a live request or a pinned Designer snapshot."""
+    ask_rows = tuple(
+        review
+        for review in history
+        if isinstance(review.get("ask_scenario"), dict)
+    )
+    premise_rows = tuple(
+        review
+        for review in history
+        if review.get("target_rule") is not None
+        and (review.get("review_kind") or "premise") == "premise"
+    )
+    return ask_rows, premise_rows
+
+
 def _review_evidence_rows(
     project: Project, *, key: tuple[str, int, int] | None = None,
 ) -> tuple[tuple[dict, ...], tuple[dict, ...]]:
@@ -610,20 +634,9 @@ def _review_evidence_rows(
     if cached is not None:
         return cached
     history = read_review_history(project, limit=100_000)
-    ask_rows = tuple(
-        review
-        for review in history
-        if isinstance(review.get("ask_scenario"), dict)
-    )
-    premise_rows = tuple(
-        review
-        for review in history
-        if review.get("target_rule") is not None
-        and (review.get("review_kind") or "premise") == "premise"
-    )
+    result = split_review_history(history)
     if len(_REVIEW_EVIDENCE_ROWS_CACHE) >= 8:
         _REVIEW_EVIDENCE_ROWS_CACHE.clear()
-    result = ask_rows, premise_rows
     _REVIEW_EVIDENCE_ROWS_CACHE[key] = result
     return result
 
@@ -957,17 +970,27 @@ def replay_premise_review(
     return result
 
 
-def review_replay(project: Project, review: dict) -> dict:
-    """Cache current replay per exact review, independently of coverage grouping."""
-    key = hashlib.sha256(json.dumps(
+def review_replay_key(project: Project, review: dict) -> str:
+    """Identity includes the complete example, context and current grammar."""
+    return hashlib.sha256(json.dumps(
         [str(project.root.resolve()), project.registry.fingerprint, review],
         sort_keys=True,
     ).encode()).hexdigest()
+
+
+def compute_review_replay(project: Project, review: dict) -> dict:
+    """Run the exact saved example without consulting a previous replay."""
+    replay = replay_ask_review if review.get("ask_scenario") else replay_premise_review
+    return replay(project, review)
+
+
+def review_replay(project: Project, review: dict) -> dict:
+    """Cache current replay per exact review, independently of coverage grouping."""
+    key = review_replay_key(project, review)
     cached = _REVIEW_REPLAY_CACHE.get(key)
     if cached is not None:
         return cached
-    replay = replay_ask_review if review.get("ask_scenario") else replay_premise_review
-    result = replay(project, review)
+    result = compute_review_replay(project, review)
     # Keep a full curated replay warm across a single appended judgment.
     # Keys include the complete review, project and registry, never just a signature.
     if len(_REVIEW_REPLAY_CACHE) >= 4096:
@@ -977,7 +1000,7 @@ def review_replay(project: Project, review: dict) -> dict:
 
 
 def _canonical_review(
-    project: Project,
+    evaluate,
     rows: list[dict],
 ) -> tuple[dict | None, dict]:
     """Prefer natural exemplars that still replay; mark resolved failures retired."""
@@ -987,7 +1010,7 @@ def _canonical_review(
     fallback = (None, {"status": "unvalidated", "detail": "no valid judgment"})
     unresolved_fallback: tuple[dict, dict] | None = None
     for index, row in enumerate(ordered):
-        result = review_replay(project, row)
+        result = evaluate(row)
         if index == 0:
             fallback = row, result
         if result["status"] in {"current", "machine_reconfirmed"}:
@@ -1006,19 +1029,21 @@ PASSING_REPLAYS = {"current", "machine_reconfirmed"}
 HISTORICAL_REPLAYS = {"retired", "archived"}
 
 
-def _group_evidence(project, rows):
+def _group_evidence(evaluate, rows):
     """Keep the passing exemplar distinct from the health of individual reviews."""
     valid = [row for row in rows if _is_clean_valid_review(row)]
-    canonical, replay = _canonical_review(project, valid)
+    canonical, replay = _canonical_review(evaluate, valid)
     if not valid and all(_is_resolved_review(row) for row in rows):
         replay = {"status": "archived", "detail": "Only resolved issues remain in this variation."}
-    statuses, changes = {}, {}
+    statuses, changes, alternatives = {}, {}, {}
     for row in rows:
         if not _is_clean_valid_review(row):
             status = "archived" if _is_resolved_review(row) else "unvalidated"
         else:
-            result = replay if row is canonical else review_replay(project, row)
+            result = replay if row is canonical else evaluate(row)
             status = result["status"]
+            if result.get("alternatives"):
+                alternatives[row["id"]] = result["alternatives"]
             if status == "regressed" and _is_resolved_review(row):
                 status = "retired"
             if status in {"regressed", "retired"}:
@@ -1031,6 +1056,7 @@ def _group_evidence(project, rows):
         "review_count": len(rows),
         "review_statuses": statuses,
         "review_changes": changes,
+        **({"alternatives": alternatives} if alternatives else {}),
         "verdict_counts": {
             verdict: sum(row.get("verdict") == verdict for row in rows)
             for verdict in ("valid", "invalid", "unclear")
@@ -1086,6 +1112,12 @@ def _evidence_for_rows(project, cache_key, reviews, *, ask):
     cached = cache.get(cache_key)
     if cached is not None:
         return cached
+    result = group_review_evidence(reviews, lambda row: review_replay(project, row), ask=ask)
+    return _bounded_cache_store(cache, cache_key, result)
+
+
+def group_review_evidence(reviews, evaluate, *, ask):
+    """Group a fixed history using the exact replay of each positive review."""
     signature_for = ask_review_signature if ask else premise_review_signature
     grouped: dict[str, list[dict]] = {}
     for review in reviews:
@@ -1096,9 +1128,8 @@ def _evidence_for_rows(project, cache_key, reviews, *, ask):
     groups = []
     for signature, rows in grouped.items():
         shape = {"interpretation": None, **_ask_shape(rows[0])} if ask else _premise_shape(rows[0])
-        groups.append({"signature": signature, **shape, **_group_evidence(project, rows)})
-    result = _summarize_evidence(reviews, groups, "target_ask" if ask else "target_rule")
-    return _bounded_cache_store(cache, cache_key, result)
+        groups.append({"signature": signature, **shape, **_group_evidence(evaluate, rows)})
+    return _summarize_evidence(reviews, groups, "target_ask" if ask else "target_rule")
 
 
 def premise_review_evidence(project: Project) -> dict[str, Any]:
@@ -1359,9 +1390,10 @@ def _read_reviewed_ask(project: Project, review: dict):
         tracing=False,
         reference_year=scenario.get("reference_year"),
         interpretation=scenario.get("interpretation"),
+        retain_ask=True,
     )
-    reading = result.question or analyze(question, project.registry)
-    matched = match_ask(reading, project.registry, store=result.store)
+    matched = (result.matched_ask(project.registry) if result.question is not None else
+               match_ask(analyze(question, project.registry), project.registry, store=result.store))
     if matched and scenario.get("interpretation"):
         request = result.answer.clarification
         if not request or request.selected != scenario["interpretation"]:
@@ -1408,8 +1440,11 @@ def replay_ask_review(project: Project, review: dict) -> dict[str, Any]:
             }
         actual_query = _jsonable(query)
         changes = ask_changes(actual_query, result.answer, scenario)
+        observed = []
+        changes.extend(verification_changes(project.registry, result, scenario, alternatives=observed))
+        comparisons = {"alternatives": [a.model_dump(mode="json") for a in observed]} if observed else {}
         if changes:
-            return {"status": "regressed", "detail": ". ".join(changes), "changes": changes}
+            return {"status": "regressed", "detail": ". ".join(changes), "changes": changes, **comparisons}
     except Exception as exc:  # evidence reporting must not break the Designer
         return {
             "status": "regressed",
@@ -1420,7 +1455,7 @@ def replay_ask_review(project: Project, review: dict) -> dict[str, Any]:
         if review.get("registry_fingerprint") == project.registry.fingerprint
         else "machine_reconfirmed"
     )
-    return {"status": status, "detail": "exact ask, query, and result replayed"}
+    return {"status": status, "detail": "exact ask, query, and result replayed", **comparisons}
 
 
 def ask_review_evidence(project: Project) -> dict[str, Any]:

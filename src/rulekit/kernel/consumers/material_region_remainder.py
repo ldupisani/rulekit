@@ -72,7 +72,8 @@ def consume(ctx):
             anchors = {r.entity for r in rows if r.stage == "removal" and r.entity
                        and r.provenance.sentence == row.provenance.sentence}
             actor = row.entity or (next(iter(anchors)) if len(anchors) == 1 else "")
-            if opening[0].entity and actor != opening[0].entity:
+            numbers = {r.entity_number for r in rows if r.entity == actor and r.entity_number}
+            if len(numbers) > 1 or (opening[0].entity and actor != opening[0].entity):
                 return decline("a direct removal must identify the stock's owner")
             material = row.material
             if not material:

@@ -20,7 +20,8 @@ from . import deixis
 from .evaluate import ArithmeticLog
 from .facts import FactStore
 from .model import Reading
-from .patterns import match_ask
+from .patterns import BoundAsk, bound_selection
+from .patterns import match_ask as match_ask  # Public import for standalone callers.
 from .temporal import PRESENT, TIMELESS, logic_perspective, perspectives_match
 
 if TYPE_CHECKING:  # pragma: no cover - types only
@@ -311,6 +312,7 @@ def answer(
     premises: list[Reading] | None = None,
     interpretation: str | None = None,
     reference_year: int | None = None,
+    *, bound: BoundAsk | None = None,
 ) -> Answer:
     from .model import LocationConstraintViolation
 
@@ -350,7 +352,7 @@ def answer(
     if premises and store.by_kind(EventTime):
         from .event_evidence import quantity_events
         log.event_times.update((e.quantity.key(), e.times) for e in quantity_events(premises, store) if e.times)
-    matched = match_ask(question, reg, store=store)
+    matched = bound_selection(question, reg, store, bound)
     if matched is None:
         return Answer("decline", None, "no ask shape recognizes this question")
     ask, query, _match = matched
@@ -432,7 +434,7 @@ def answer(
     def finish(result: Answer) -> Answer:
         # Preserve a consumer's more specific reason for declining.
         if unsupported_scope and result.committed:
-            return Answer("decline", None, "the ask does not establish the requested place or period")
+            return Answer("decline", None, "the question has a restriction that the evidence does not establish")
         if clarification is not None:
             result.clarification = clarification
         if result.committed and log.opening_events:

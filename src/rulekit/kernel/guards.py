@@ -15,6 +15,7 @@ from .answer import _ACCOUNTED_VALUE_KINDS, Answer
 from .evaluate import ArithmeticLog
 from .facts import FactStore
 from .model import Reading
+from .patterns import BoundAsk, bound_selection
 
 _NUMERIC_FACT_FIELDS = ("value", "factor", "offset", "fraction")
 # Consumers that read every accounted value in the question by construction
@@ -154,6 +155,7 @@ def check(
     store: FactStore | None = None,
     question: Reading | None = None,
     clause_split: bool = False,
+    *, bound: BoundAsk | None = None,
 ) -> GuardVeto | None:
     """Run all enabled guards against a proposed committed answer.
     Returns the first veto, or None. Determiner conflicts provide a correction
@@ -229,7 +231,7 @@ def check(
         return _check_verdict(premises, consumed_uids, reg, clause_split)
     readings = premises + ([question] if question is not None else [])
     return _check_number(
-        readings, consumed_uids, log, reg, store, question, premises, proposed
+        readings, consumed_uids, log, reg, store, question, premises, proposed, bound=bound
     )
 
 
@@ -346,6 +348,7 @@ def _check_number(
     question: Reading | None,
     premises: list[Reading],
     proposed: Answer | None = None,
+    *, bound: BoundAsk | None = None,
 ) -> GuardVeto | None:
     """Numeric guards, including explicit use of allocation endpoints."""
 
@@ -480,7 +483,7 @@ def _check_number(
         used_cost_mentions = {
             (e.provenance.sentence, position): value
             for e in store.by_kind(Expenditure)
-            if e.key() in log.consumed_expenditure_keys
+            if e.key() in log.consumed_expenditure_keys or e.key() in log.excluded_expenditure_keys
             for position, value in expenditure_mentions(e).items()
         } if store is not None else {}
         from .model import (
@@ -534,8 +537,7 @@ def _check_number(
         exempt_question = None
         exempt_document = False
         if question is not None:
-            from .patterns import match_ask
-            qm = match_ask(question, reg, store=store)
+            qm = bound_selection(question, reg, store, bound)
             if qm is not None:
                 matched_consumer = qm[1].get("consumer")
                 if matched_consumer in _WHOLE_LIST_CONSUMERS:
@@ -628,13 +630,9 @@ def _check_number(
         # engine should never have emitted would punish the reading for a defect
         # elsewhere; fix the synth, do not launder it into a decline here.
         #
-        # The ask is re-derived rather than threaded through `answer()`: match_ask is
-        # deterministic, so it yields exactly the ask `answer()` used, and this runs
-        # only for already-committed answers (~103 of 3,772 on dev-train).
         from .model import Quantity
-        from .patterns import match_ask
 
-        matched = match_ask(question, reg, store=store)
+        matched = bound_selection(question, reg, store, bound)
         if matched is not None:
             _ask, query, _m = matched
             from .measures import _resolve_measure_against

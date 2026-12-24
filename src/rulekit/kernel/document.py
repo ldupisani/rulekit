@@ -168,14 +168,17 @@ def _satisfy_pattern_obligations(
     while pending:
         token = pending.pop()
         pending.extend(token.opt or ())
-        if token.enumeration_shared_unit and (span := result.match.slots.get(token.slot)):
+        if (token.enumeration_shared_unit or token.numeric_sequence) and (span := result.match.slots.get(token.slot)):
+            target = PATTERN if token.numeric_sequence else span[-1]
+            reason = ("numeric operand belongs to the complete sequence" if token.numeric_sequence
+                      else "coordinated value uses the stated shared unit")
             for member in span:
                 pending_needs = member.unmet()
                 if member.sense() == "value" and any(ob.need == "quantifies" for ob in pending_needs):
-                    bound = [Obligation(ob.role, ob.need, span[-1], ob.optional)
+                    bound = [Obligation(ob.role, ob.need, target, ob.optional)
                              if ob.need == "quantifies" and not ob.met else ob for ob in member.obligations()]
                     reading.record("pattern-bind", member, {"obligations": bound},
-                                   "coordinated value uses the stated shared unit", rule_id=result.match.rule.id)
+                                   reason, rule_id=result.match.rule.id)
         if token.slot not in selected or not token.cat:
             continue
         unit = result.match.slots.get(token.slot)
@@ -856,10 +859,10 @@ def _prior_possessive_owner_candidates(
         return {}
     # An explicit earlier possessive supplies form evidence independently of
     # the owner's name. A conflicting paradigm cannot fall back to that name.
-    from .reference_bindings import anaphoric_forms_agree, _referent_number
+    from .reference_bindings import anaphoric_forms_agree, referent_number
     prior_determiner = next((u for u in prior_reading.units
                              if u.uid == prior_owned.features.get("owner_ref_uid")), None)
-    number = _referent_number(prior_determiner) if prior_determiner is not None else None
+    number = referent_number(prior_determiner) if prior_determiner is not None else None
     if (prior_determiner is not None and prior_determiner.sense() == "pronoun"
             # Anonymous anchored owners retain their existing independent
             # identity contract; no nominal number is inferred for them.

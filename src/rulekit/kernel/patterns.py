@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from .facts import FactStore
 
+from ..execution import exhaustive
 from ..numeric import magnitude, subset_counts, whole_partition, whole_product
 from ..data.registry import Registry
 from .temporal import TIMELESS, logic_perspective
@@ -446,6 +447,8 @@ def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
         _lemma_of(unit),
         reg,
     ):
+        return False
+    if token.unpossessed and unit.features.get("owner") is not None:
         return False
     if token.class_only and (unit.sense() != "noun" or any(
         unit.features.get(key) is not None for key in ("owner", "label")
@@ -1287,6 +1290,8 @@ def _try_match_at(
                     continue
                 if token.elapsed_time and elapsed_time(captured, reg) is None:
                     continue
+                if token.numeric_sequence and not _numeric_sequence(captured, token.numeric_sequence, reg):
+                    continue
                 if token.enumeration_cat:
                     members = _category_enumeration(
                         captured, token.enumeration_cat, reg,
@@ -1514,13 +1519,31 @@ def match_all(
         tokens = tokens[role_count:]
         if not tokens:
             return []
-    unit_index = {unit.uid: index for index, unit in enumerate(units)}
+    stop = 1 if sentence_initial else len(units)
+    limits = None if role_tokens or exhaustive.get() else reg.match_limits.get(id(tokens))
+    literals = ()
+    if limits is not None:
+        stop = min(stop, len(units) - limits.minimum + 1)
+        if stop <= 0:
+            return []
+        if limits.anchored and stop > 1:
+            for i, unit in enumerate(units):
+                if unit.sense() not in SKIPPABLE_SENSES:
+                    stop = min(stop, i + 1)
+                    break
+        literals = limits.literals
+    unit_index = {u.uid: i for i, u in enumerate(units)} if role_tokens or overlapping else {}
     out: list[Match] = []
     trace_positions = _trace_positions.get()
     start = 0
     while start < len(units) and len(out) < limit:
         matched_here = None
-        for begin in range(start, 1 if sentence_initial else len(units)):
+        for begin in range(start, stop):
+            # Leading articles and other skippable units can still lead to
+            # the literal. Only discard starts that cannot reach it.
+            if (literals and units[begin].features.get("fold") not in literals
+                    and units[begin].sense() not in SKIPPABLE_SENSES):
+                continue
             slots: dict[str, Unit] = {}
             consumed: list[int] = []
             token_units = {} if trace_positions else None
@@ -2694,13 +2717,35 @@ def _enumeration_segments(span: tuple, *, shared_unit: bool = False) -> list[tup
     ]
 
 
+def _numeric_sequence(span, kind, reg):
+    """Keep operand boundaries. A comma can be attached to a value or tokenized separately."""
+    count = 0
+    comma = joined = False
+    for unit in span:
+        if unit.sense() == "value" and unit.features.get("value_kind") == "count":
+            if unit.features.get("currency") or (count and not comma and not joined):
+                return False
+            count += 1
+            comma = unit.surface.endswith(",")
+            if joined and (unit is not span[-1] or comma):
+                return False
+        elif unit.surface == "," and count and not comma and not joined:
+            comma = True
+        elif (kind == "list" and count and not joined and unit.sense() == "conjunction"
+              and _unit_in_category(unit, "holder_list_conjunction", reg)):
+            joined = True
+        else:
+            return False
+    return count >= 2 and span[-1].sense() == "value" and not comma
+
+
 def _named_enumeration(span: tuple, reg: Registry) -> list[str] | None:
     """Require at least two coordinated names using the shared list grammar."""
     members = _category_enumeration(span, "name", reg)
     return list(members) if members and len(members) >= 2 else None
 
 
-def _category_enumeration(span, category, reg, *, counted=False, qualified=False, shared_unit=False):
+def _category_enumeration(span, category, reg, *, counted=False, qualified=False, shared_unit=False, strict=False):
     """An exact singleton or conjunctive list of category-compatible heads."""
     if category == "name" and any(
         u.sense() == "conjunction" and not _unit_in_category(u, "holder_list_conjunction", reg)
@@ -2743,8 +2788,8 @@ def _category_enumeration(span, category, reg, *, counted=False, qualified=False
         return None
     if any(u.sense() == "punct" and u.surface != "," for u in span):
         return None
-    if counted:
-        # A numeric enumeration must consume complete, separated members.
+    if counted or strict or category == "name":
+        # Exact rosters and numeric lists require complete, separated members.
         # The legacy segment splitter drops empty segments; do not let that
         # turn a doubled separator or dangling conjunction into valid stock.
         heads = [i for i, u in enumerate(span)
@@ -3190,7 +3235,7 @@ def _template_reference(raw, slots):
     reference = reference_from_unit(unit)
     if matched.group(2) == "owner":
         return reference.owner
-    return reference if matched.group(2) in (None, "optional") else None
+    return reference if matched.group(2) in (None, "optional", "members") else None
 
 
 def _split_time_anchor(content, reg):
@@ -3612,31 +3657,7 @@ def run_rules(
     """Match ALL rules of the phase against the sentence; no short-circuit."""
     results: list[RuleMatchResult] = []
     sentence_folds = {u.features.get("fold") for u in reading.units}
-    for rule in reg.rules:  # sorted by id at compile — deterministic
-        if rule.phase != phase:
-            continue
-        key = "question" if is_question else "sentence"
-        seq = rule.match.get(key) or rule.match.get("sentence")
-        if seq is None or (seq and isinstance(seq[0], list)):
-            continue  # multi-sentence rules handled at document level
-        # Trigger prefilter: every literal token must be satisfiable, i.e. at
-        # least ONE of its options is present. With alternations this stops
-        # being a flat set-subset test and becomes a conjunction of
-        # DISJUNCTIONS — getting it backwards drops rules silently (no error,
-        # just declines), which is why it has its own test.
-        if any(
-            not (set(t.lit_options) & sentence_folds)
-            for t in seq
-            if t.lit is not None
-        ):
-            continue
-        scalar_enumerations = {}
-        pending = list(seq)
-        while pending:
-            token = pending.pop()
-            if token.enumeration_cat:
-                scalar_enumerations[token.slot] = token
-            pending.extend(token.opt or ())
+    for rule, seq, scalar_enumerations in reg.candidate_premises(phase, is_question, sentence_folds):
         for m in match_all(reading, seq, reg, overlapping=rule.overlapping,
                            sentence_initial=rule.sentence_initial):
             m.rule = rule
@@ -3848,6 +3869,40 @@ def interpreted_query(query: dict, interpretation: str | None) -> dict:
     raise ValueError(f"unknown interpretation {interpretation!r}")
 
 
+@dataclass(frozen=True)
+class BoundAsk:
+    """One selection after discourse binding, local to this solve.
+
+    Reading.record logs every edit even with tracing disabled. A new decision
+    (including obligation satisfaction), different store or changed evidence
+    requires another ordinary match. None is itself a completed selection.
+    """
+    reading: Reading
+    registry: Registry
+    store: FactStore
+    last_decision: object
+    facts: tuple
+    selected: tuple[AskRule, dict[str, Any], Match] | None
+
+    @classmethod
+    def bind(cls, reading, registry, store):
+        return cls(reading, registry, store, reading.decisions[-1] if reading.decisions else None,
+                   tuple(store.facts), match_ask(reading, registry, store=store))
+
+    def current(self, reading, registry, store):
+        return (self.reading is reading and self.registry is registry and self.store is store
+                and self.last_decision is (reading.decisions[-1] if reading.decisions else None)
+                and len(self.facts) == len(store.facts)
+                and all(a is b for a, b in zip(self.facts, store.facts)))
+
+
+def bound_selection(reading, registry, store, bound: BoundAsk | None):
+    """Direct answer/guard calls and exhaustive checks still match independently."""
+    if bound is not None and not exhaustive.get() and bound.current(reading, registry, store):
+        return bound.selected
+    return match_ask(reading, registry, store=store)
+
+
 def match_ask(
     reading: Reading, reg: Registry, *, store: FactStore | None = None,
     target_id: str | None = None, target_form: str | None = None,
@@ -3880,6 +3935,26 @@ def match_ask(
 
     def resolve_template(raw: str, match: Match) -> str | list[str]:
         whole = _TEMPLATE.fullmatch(raw)
+        if whole is not None and whole.group(2) in {"members", "qualifier"}:
+            name, attr = whole.groups()
+            span = match.slots.get(name)
+            if isinstance(span, tuple):
+                token = declared_match_tokens(match.rule.match).get(name)
+                if token and token.enumeration_cat and not token.enumeration_qualified:
+                    if attr == "qualifier":
+                        return ""
+                    members = _category_enumeration(span, token.enumeration_cat, reg, strict=True)
+                    if not members or any(u.features.get("owner") or u.features.get("label")
+                                          or u.features.get("qualifier") for u in span):
+                        raise AskResolutionMismatch
+                    return list(members)
+        if whole is not None and whole.group(2) == "numeric_values":
+            name = whole.group(1)
+            token = declared_match_tokens(match.rule.match).get(name)
+            span = match.slots.get(name)
+            if not token or not token.numeric_sequence or not isinstance(span, tuple):
+                raise AskResolutionMismatch
+            return [str(u.features["value"]) for u in span if u.sense() == "value"]
         if whole is not None and whole.group(2) == "name_list":
             span = match.slots.get(whole.group(1))
             if not isinstance(span, tuple):
@@ -3913,6 +3988,15 @@ def match_ask(
         for key, raw in fields.items():
             try:
                 if isinstance(raw, str):
+                    # A required pronoun may be recognized before its roster
+                    # is resolved. Only the very same subject may defer that
+                    # binding. Other group templates still require evidence.
+                    if (key == "holders" and (subject := _TEMPLATE.fullmatch(raw))
+                            and subject.group(2) == "group_members"
+                            and fields.get("require_discourse_group") == "{" + subject.group(1) + "}"):
+                        unit = match.slots.get(subject.group(1))
+                        if not isinstance(unit, Unit) or not unit.features.get("referent_group"):
+                            continue
                     value = resolve_template(raw, match)
                     if key == "evidence_temporal_perspective" and (slot := _TEMPLATE.fullmatch(raw)):
                         token = declared_match_tokens(match.rule.match).get(slot.group(1))
@@ -3946,7 +4030,8 @@ def match_ask(
         return resolved_fields
 
     best: tuple[AskRule, dict[str, Any], Match] | None = None
-    for ask in reg.ask_forms:  # rule order also breaks ties between forms
+    folds = {u.features.get("fold") for u in reading.units}
+    for ask in reg.candidate_asks(folds):  # rule order also breaks ties between forms
         if target_id is not None and ask.id != target_id:
             continue
         if target_form is not None and ask.question_form != target_form:
@@ -3984,7 +4069,7 @@ def match_ask(
                 resolved = resolve(ask.resolves, m)
         except AskResolutionMismatch:
             continue
-        if store is not None and not consumer_applicable(resolved.get("consumer"), store):
+        if store is not None and not consumer_applicable(resolved, store, reg):
             continue
         if best is None or _ask_rank(m, ask, reg) > _ask_rank(best[2], best[0], reg):
             best = (ask, resolved, m)

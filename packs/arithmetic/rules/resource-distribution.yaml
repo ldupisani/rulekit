@@ -462,16 +462,25 @@ ask_variants:
     disambiguates:
     - amount_word
 - id: ask/equal-resource-allocation-money
+  scenario:
+    domains: {opening: [120, 180, 240], held: [24, 36, 48], count: [2, 3, 4, 6]}
+    question: {amount_word: much, money: money, aux: does, each: each, group: account, receive: receive}
+    steps:
+      - fold: [a, business, has, '$@opening']
+        facts: [Quantity]
+      - rule: arithmetic/allocation-retained-remainder
+        slots: {who: it, keep: retains, amount: '$@held', divide: divides, rest: the remainder,
+          equal: equally, prep: among, group: '@count accounts'}
   template: allocation-question
   arguments:
     head:
     - {lit: how, at_start: true}
     - {slot: amount_word, cat: mass_amount_interrogative}
-    - {slot: money, cat: mass_currency_noun, uncounted: true, bare: true}
+    - {slot: money, generation_forms: [money, cash], cat: mass_currency_noun, uncounted: true, bare: true}
     tail:
     - {slot: aux, cat: singular_auxiliary}
     - {slot: each, cat: distributive_quantifier}
-    - {slot: group, cat: allocation_recipient, uncounted: true, number: singular, bare: true}
+    - {slot: group, generation_forms: [student, person, account], cat: allocation_recipient, uncounted: true, number: singular, bare: true}
     - {slot: receive, cat: allocation_receipt_verb, bare_form: true}
     item: ''
     basis: currency

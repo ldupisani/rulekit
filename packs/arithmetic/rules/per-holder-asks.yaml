@@ -8,6 +8,7 @@ templates:
 
   named-per-holder:
     parameters:
+      obligations: {q: [collection], verb: [subject]}
       ending:
         - {slot: q, cat: postpositive_distributive_quantifier}
         - {slot: verb, type: verb, bare_form: true}
@@ -15,7 +16,12 @@ templates:
         - slot_not_category: {slot: item, cat: many_incompatible_noun}
         - slot_not_category: {slot: verb, cat: non_quantity_object_verb}
       generation:
-        slot_categories: {aux: [plural_auxiliary]}
+        slot_categories: {aux: plural_present_auxiliary, verb: plain_have_state, item: transferable_quantity_object}
+        evidence_rules:
+          - rule: arithmetic/stated-count-holding
+            for_each: holders
+            bindings: {who: $member, amount: measure}
+            surfaces: {verb: has}
     rule:
       match:
         question:
@@ -25,6 +31,7 @@ templates:
           - {slot: aux, type: auxiliary}
           - {slot: holders, span: true}
           - {parameter: ending}
+      satisfies: {parameter: obligations}
       where:
         - slot_not_category: {slot: item, cat: mass_quantity_noun}
         - {parameter: marker_guards}
@@ -38,16 +45,18 @@ templates:
 
   discourse-per-holder:
     parameters:
+      obligations: {}
       ending:
         - {slot: marker, cat: individualizing_adverb}
         - {slot: verb, type: verb, bare_form: true}
     rule:
+      satisfies: {parameter: obligations}
       match:
         question:
           - {lit: how}
           - {lit: many}
           - {slot: item, type: plural}
-          - {slot: aux, type: auxiliary}
+          - {slot: aux, type: auxiliary, generation_forms: [do]}
           - {slot: who, cat: discourse_subject_group_pronoun}
           - {parameter: ending}
       where:
@@ -67,8 +76,10 @@ templates:
         evidence_rules:
           - rule: arithmetic/stated-count-holding
             bindings: {who: holders.0, amount: measure, verb: verb}
+            surfaces: {verb: has}
           - rule: arithmetic/stated-count-holding
             bindings: {who: holders.1, amount: measure, verb: verb}
+            surfaces: {verb: has}
 
 ask_variants:
 
@@ -88,8 +99,8 @@ ask_variants:
       ending:
         - {slot: marker, cat: individualizing_adverb}
         - {slot: verb, type: verb, bare_form: true}
+      obligations: {verb: [subject]}
       marker_guards: []
-      generation: {}
 
   - id: ask/how-many-individually-named-list-postverbal
     template: named-per-holder
@@ -97,12 +108,13 @@ ask_variants:
       ending:
         - {slot: verb, type: verb, bare_form: true}
         - {slot: marker, cat: individualizing_adverb}
+      obligations: {verb: [subject]}
       marker_guards: []
-      generation: {}
 
   - id: ask/how-many-each-discourse-group
     template: discourse-per-holder
     arguments:
+      obligations: {marker: [collection]}
       ending:
         - {slot: marker, cat: postpositive_distributive_quantifier}
         - {slot: verb, type: verb, bare_form: true}

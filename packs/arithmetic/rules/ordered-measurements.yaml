@@ -196,15 +196,19 @@ asks:
     question:
     - {lit: what, at_start: true}
     - {slot: be, cat: singular_copula}
-    - opt: [{slot: combined, cat: prenominal_group_total_marker}]
-    - opt: [{slot: total, cat: group_total_marker}]
-    - {slot: number, cat: nominal_count_comparison_head, uncounted: true, bare: true}
+    - {lit: the, consume_skipped: true}
+    - generation_include: true
+      opt: [{slot: combined, cat: prenominal_group_total_marker}]
+    - generation_omit: true
+      opt: [{slot: total, cat: group_total_marker}]
+    - {slot: number, cat: nominal_count_comparison_head, generation_forms: [number], uncounted: true, bare: true}
     - {lit: of}
-    - {slot: events, cat: recurring_event_count, uncounted: true, bare: true, number: plural}
-    - {slot: group, cat: contribution_recipient, counted: true, bare: true}
-    - {slot: verb, cat: event_count_output_verb, finite_form: true}
+    - {slot: events, cat: recurring_event_count, generation_forms: [jumps], uncounted: true, bare: true, number: plural}
+    - {lit: the, consume_skipped: true}
+    - {slot: group, generation_forms: [2 dogs, 2 girls, 2 boys], cat: contribution_recipient, counted: true, bare: true}
+    - {slot: verb, cat: event_count_output_verb, generation_forms: [made], finite_form: true}
     - {lit: in}
-    - {slot: span, cat: duration_measure, counted: true, bare: true}
+    - {slot: span, cat: duration_measure, generation_forms: [3 minutes, 4 minutes, 5 minutes], counted: true, bare: true}
     - {lit: '?', consume_skipped: true}
   resolves: {consumer: ordered-measurement, mode: event, measure: '{events}', group: '{group}',
              count: '{group.value}', span_unit: '{span}', span_value: '{span.value}'}

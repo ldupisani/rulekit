@@ -1,5 +1,11 @@
 format: rulekit/categories@1
 attrs:
+  # A comparative must preserve the observed property, even across units.
+  taller: {projection_axis: 1}
+  higher: {projection_axis: 1}
+  shorter: {projection_axis: 1, alternate_projection_axis: 2}
+  longer: {projection_axis: 2}
+  wider: {projection_axis: 3}
   one: {consonant_onset: 1}
   couple: {member_count: 2}
   duo: {member_count: 2}

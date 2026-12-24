@@ -16,18 +16,21 @@ from __future__ import annotations
 import hashlib
 import re
 from fractions import Fraction
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cached_property
 from math import isfinite
 from types import MappingProxyType
 from typing import Iterable, Mapping, Sequence
 
 from .. import cache
+from ..execution import exhaustive
 from ..numeric import ExactNumber
+from .match_index import PremiseIndex, scan_premises, start_limits
 from .packs import LoadedPack, PackError
 from .properties import DerivedAttribute, PropertyOrigin, PropertyError, compile_properties
 from .schemas import (
     AskRule,
+    ExpenditureClass,
     LexiconEntry,
     MatchToken,
     PatternRule,
@@ -173,6 +176,7 @@ class Registry:
     adverb_verb_compatibility: Mapping[str, tuple[str, ...]]
     measure_holder_compatibility: Mapping[str, tuple[str, ...]]
     partitive_measure_compatibility: Mapping[str, tuple[str, ...]]
+    expenditure_classes: tuple[ExpenditureClass, ...]
     subject_role_derivations: Mapping[tuple[str, str], str]
     adposition_roles: Mapping[
         str, tuple[tuple[str, str, str, bool], ...]
@@ -255,7 +259,51 @@ class Registry:
         return tuple(form for ask in self.asks for form in ask.question_forms())
 
     @cached_property
-    def structural_question_pronouns(self) -> dict[tuple[str, str], tuple[str, ...]]:
+    def lexical_phrases(self):
+        from ..kernel.condense import lexical_phrase_inventory
+
+        buckets = {}
+        for item in lexical_phrase_inventory(self):
+            buckets.setdefault(item[0][0], []).append(item)
+        return MappingProxyType({fold: tuple(items) for fold, items in buckets.items()})
+
+    @cached_property
+    def match_limits(self):
+        return start_limits(self.rules, self.ask_forms)
+
+    @cached_property
+    def _premise_index(self) -> PremiseIndex:
+        return PremiseIndex.compile(self.rules)
+
+    def candidate_premises(self, phase, is_question, folds):
+        if exhaustive.get():
+            return scan_premises(self.rules, phase, is_question, folds)
+        return self._premise_index.candidates(phase, is_question, folds)
+
+    @cached_property
+    def _ask_triggers(self):
+        # Only mandatory, top-level literals are necessary conditions. Each
+        # alternation supplies ONE disjunction. Optional groups supply none.
+        return tuple(
+            (form, tuple(frozenset(t.lit_options) for t in form.match["question"]
+                         if t.lit is not None))
+            for form in self.ask_forms
+        )
+
+    def candidate_asks(self, folds: set[str]) -> Iterable[AskRule]:
+        """Discard impossible forms without changing competition or tie order."""
+        if exhaustive.get():
+            yield from self.ask_forms
+            return
+        for form, requirements in self._ask_triggers:
+            for options in requirements:
+                if options.isdisjoint(folds):
+                    break
+            else:
+                yield form
+
+    @cached_property
+    def structural_question_pronouns(self) -> Mapping[tuple[str, str], tuple[str, ...]]:
         """Only captured grammatical pronouns can bypass discourse search."""
         from .schemas import declared_match_tokens
 
@@ -269,7 +317,7 @@ class Registry:
             )
             if slots:
                 result[form.id, form.question_form] = slots
-        return result
+        return MappingProxyType(result)
 
     @cached_property
     def elapsed_time_max_units(self) -> int:
@@ -506,6 +554,15 @@ class Registry:
         return MappingProxyType({key: frozenset(cats) for key, cats in surfaces.items()})
 
     @cached_property
+    def lexical_surfaces(self) -> Mapping[str, tuple[str, ...]]:
+        """Invert ordinary surface membership in deterministic lexicon order."""
+        by_category = {}
+        for surface in sorted(self.lexicon):
+            for category in self._surface_categories.get(surface, ()):
+                by_category.setdefault(category, []).append(surface)
+        return MappingProxyType({key: tuple(values) for key, values in by_category.items()})
+
+    @cached_property
     def _surface_categories(self) -> Mapping[str, frozenset[str]]:
         """Index lexical senses, category ancestry, noun plurals, and finite/bare verb lemmas."""
         key = getattr(self, "_disk_revision", None)
@@ -555,16 +612,54 @@ class Registry:
             cache.put("categories", key, {word: sorted(cats) for word, cats in surfaces.items()})
         return MappingProxyType({word: frozenset(cats) for word, cats in surfaces.items()})
 
+    @property
+    def choice_fingerprint(self) -> str:
+        """A removal control tests the same project and the same explicit choice."""
+        return self.__dict__.get("_choice_fingerprint", self.fingerprint)
+
+    def _filtered(self, scope: str, *, rules=None, asks=None) -> "Registry":
+        # A view has its own cache identity. Never copy _disk_revision, computed
+        # facts or anything whose validity depends on the removed reader.
+        identity = hashlib.sha256(f"{self.fingerprint}|{scope}".encode()).hexdigest()
+        view = replace(self, rules=self.rules if rules is None else rules,
+                       asks=self.asks if asks is None else asks, fingerprint=identity)
+        view.__dict__["_choice_fingerprint"] = self.choice_fingerprint
+        if not exhaustive.get():
+            view.__dict__["_surface_categories"] = self._surface_categories
+            view.__dict__["_sense_categories"] = self._sense_categories
+            view.__dict__["lexical_phrases"] = self.lexical_phrases
+            view.__dict__["match_limits"] = self.match_limits
+            if rules is None:
+                view.__dict__["_premise_index"] = self._premise_index
+            if asks is None:
+                view.__dict__["ask_forms"] = self.ask_forms
+                view.__dict__["_ask_triggers"] = self._ask_triggers
+                view.__dict__["structural_question_pronouns"] = self.structural_question_pronouns
+            else:
+                retained = {ask.id for ask in asks}
+                view.__dict__["ask_forms"] = tuple(a for a in self.ask_forms if a.id in retained)
+                view.__dict__["_ask_triggers"] = tuple(
+                    pair for pair in self._ask_triggers if pair[0].id in retained
+                )
+                view.__dict__["structural_question_pronouns"] = MappingProxyType({
+                    key: value for key, value in self.structural_question_pronouns.items()
+                    if key[0] in retained
+                })
+        return view
+
+    def without_rule(self, rule_id: str) -> "Registry":
+        view = self._filtered("rule:" + rule_id, rules=tuple(r for r in self.rules if r.id != rule_id))
+        if not exhaustive.get():
+            view.__dict__["_premise_index"] = self._premise_index.without(rule_id)
+        return view
+
+    def without_ask(self, ask_id: str) -> "Registry":
+        return self._filtered("ask:" + ask_id, asks=tuple(a for a in self.asks if a.id != ask_id))
+
     @cached_property
     def independent_clause_registry(self) -> "Registry":
-        """Cached view restricted to independent_clause rules, reusing taxonomy caches."""
-        from dataclasses import replace
-
-        independent = tuple(rule for rule in self.rules if rule.independent_clause)
-        scoped = replace(self, rules=independent)
-        scoped.__dict__["_surface_categories"] = self._surface_categories
-        scoped.__dict__["_sense_categories"] = self._sense_categories
-        return scoped
+        """Cached view restricted to independent clauses, reusing taxonomy indexes."""
+        return self._filtered("independent", rules=tuple(r for r in self.rules if r.independent_clause))
 
     def word_in_category(
         self, word: str, category: str, *, sub_sense: str | None = None
@@ -1003,6 +1098,15 @@ class Registry:
                         pairs.add((measure_category, holder_category))
         return tuple(sorted(pairs))
 
+    def holder_categories(self, measure: str) -> frozenset[str]:
+        """All possible declared holder categories before checking a specific pair."""
+        measure = self.plural_to_singular.get(measure, measure)
+        return frozenset(
+            holder for direct in self.word_categories.get(measure, ())
+            for category in self.cat_ancestors(direct)
+            for holder in self.measure_holder_compatibility.get(category, ())
+        )
+
     def measure_has_holder_boundary(self, measure: str) -> bool:
         """Whether MEASURE activates any declared holder relationship."""
 
@@ -1235,6 +1339,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
     elapsed_time_forms = {}
     temporal_offsets: dict[str, float] = {}
     category_members: dict[str, list[str]] = {}
+    expenditure_classes: list[ExpenditureClass] = []
     context_synonyms: dict[str, tuple[str, tuple[str, ...]]] = {}
     attrs: dict[str, dict[str, float]] = {}
     category_defs = {}
@@ -1372,6 +1477,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                         "different values"
                     )
                 temporal_offsets[marker] = offset
+            expenditure_classes.extend(doc.expenditure_classes)
             for concept, syn in doc.context_synonyms.items():
                 context_synonyms[concept] = (syn.gate, tuple(syn.forms))
             for word, table in doc.attrs.items():
@@ -1925,6 +2031,18 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
             chain.add(target)
             target = property_aliases[target]
         property_aliases[alias] = target
+
+    if len(set(expenditure_classes)) != len(expenditure_classes):
+        raise CompileError("duplicate expenditure classification")
+    for frame in expenditure_classes:
+        if frame.purpose not in deep_members.get("spending_purpose", set()):
+            raise CompileError(f"unknown spending purpose {frame.purpose!r}")
+        for category in (frame.item, frame.qualifier):
+            if category is None:
+                continue
+            roots = {"noun"} if category == frame.item else {"noun", "adjective"}
+            if category not in category_parents or _category_root(category) not in roots:
+                raise CompileError(f"invalid expenditure category {category!r}")
 
     # invariant: context-synonym gates are real categories
     for concept, (gate, _forms) in sorted(context_synonyms.items()):
@@ -3124,6 +3242,38 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
             for token in _walk_match_tokens(ask.match["question"])
             if token.slot is not None
         }
+        if scenario := ask.generation.scenario:
+            if scenario.question.keys() - ask_slots.keys():
+                raise CompileError(f"{ask.id}: unknown scenario question slot")
+            for name, (index, actor) in scenario.owner_links.items():
+                if (name not in scenario.question or not ask_slots[name].possessed
+                        or not 0 <= index < len(scenario.steps)
+                        or actor not in scenario.steps[index].slots):
+                    raise CompileError(
+                        f"{ask.id}: scenario owner link needs a possessed question slot "
+                        "and a bound participant on a premise step"
+                    )
+            optional = {token.opt[0].lit for token in _walk_match_tokens(ask.match["question"])
+                        if token.opt and len(token.opt) == 1 and isinstance(token.opt[0].lit, str)}
+            if set(scenario.include) - optional:
+                raise CompileError(f"{ask.id}: scenario must select an optional literal")
+            expressions = list(scenario.question.values()) + scenario.operands
+            for step in scenario.steps:
+                if step.rule:
+                    premise = premises_by_id.get(step.rule)
+                    if not premise or "sentence" not in premise.match:
+                        raise CompileError(f"{ask.id}: unknown scenario premise {step.rule!r}")
+                    sources = {t.slot for t in _walk_match_tokens(premise.match["sentence"])}
+                    if step.slots.keys() - sources:
+                        raise CompileError(f"{ask.id}: unknown scenario slot on {step.rule}")
+                expressions.extend(step.slots.values())
+                expressions.extend(step.fold)
+            variables = set(scenario.names) | set(scenario.domains)
+            for choices in scenario.variants:
+                variables.update(choices[0])
+            used = {key for expr in expressions for key in re.findall(r"@([a-zA-Z_]\w*)", expr)}
+            if used != variables:
+                raise CompileError(f"{ask.id}: unbound or unused scenario roles {sorted(used ^ variables)}")
         for plan in ask.generation.evidence_plans:
             for name, fixed in plan.question.items():
                 if name not in ask_slots or fixed not in ask_slots[name].lit_options:
@@ -3527,6 +3677,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
         nominal_adposition_roles=_freeze(nominal_adposition_roles),
         elapsed_time_forms=_freeze(elapsed_time_forms),
         temporal_offsets=_freeze(temporal_offsets),
+        expenditure_classes=tuple(expenditure_classes),
         context_synonyms=_freeze(context_synonyms),
         attrs=_freeze({k: _freeze(v) for k, v in attrs.items()}),
         property_formulas=_freeze({k: _freeze(v) for k, v in property_formulas.items()}),

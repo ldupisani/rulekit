@@ -2,13 +2,14 @@
 
 from math import isclose
 from . import consumer
-from ..composition_evidence import closed_evidence, finish_batch_answer
+from ..composition_evidence import batch_evidence_with_descriptions, closed_evidence, finish_batch_answer
 from ..answer import Answer
 from ..model import BatchEvidence, Quantity
+from ..reference_bindings import possessor_unit, referenced_forms_agree, referent_number
 from ..reference_identity import constrains
 from ..evaluate import evaluate
 from ..rate_calculation import convert_units
-from ..source_coverage import quantity_ledger_source_units, uncovered_units
+from ..source_coverage import quantity_ledger_source_units
 
 
 @consumer("exchange-valuation")
@@ -22,17 +23,45 @@ def consume(ctx):
     def fail(s):
         return Answer("decline", None, s)
 
+    funds = ctx.query_reference("funds")
+    if (
+        not funds or not funds.resolved or not funds.owner
+        or funds.owner != ctx.query_reference()
+        or funds.label is not None or funds.qualifiers
+    ):
+        return fail("the valuation requires an identified owner and the whole exchanged holding")
+
+    # The unique resulting state can anchor the present instant. A day
+    # restriction needs independent calendar evidence even at offset zero.
+    when = ctx.query.get("when")
+    if when and (
+        ctx.reg.temporal_offsets.get(when) != 0
+        or ctx.reg.word_in_category(when, "day_deictic_marker")
+    ):
+        return fail("the exchange establishes a resulting state, without a dated valuation")
     if len(priced) != 1 or len(plans) + len(completed) != 1 or len(rows) != 2:
         return fail(
             "one completed equal-value exchange and one priced subset are required"
         )
     exchange = (plans or completed)[0]
     special = priced[0]
+    head = ctx.query_unit("funds")
+    owner = possessor_unit(head, ctx.question) if head else None
+    if (
+        not owner or referent_number(owner) != exchange.entity_number
+        or (special.entity and special.entity_number != exchange.entity_number)
+        or not referenced_forms_agree(
+            (*ctx.premises, ctx.question), exchange.entity_ref, ctx.reg,
+            exchange.entity_number, antecedent=owner,
+        )
+    ):
+        return fail("the owner and the exchange participants must agree")
     covered = {}
     operands = []
     if plans:
         if (
             len(holdings) != 1
+            or holdings[0].provenance.sentence >= exchange.provenance.sentence
             or not special.entity
             or special.provenance.sentence <= exchange.provenance.sentence
         ):
@@ -45,11 +74,16 @@ def consume(ctx):
         reading = next(
             r for r in ctx.premises if r.sentence_index == old.provenance.sentence
         )
-        footprint = quantity_ledger_source_units(reading, [old], ctx.reg)
+        footprint = quantity_ledger_source_units(reading, [old], ctx.reg, allow_stated_holding=True)
         if (
-            (not footprint and uncovered_units(reading))
+            not footprint
             or not old.is_state
+            or old.measure_qualifier or old.content_ref or old.time
+            or (old.measure_ref and old.measure_ref.described)
+            or old_coin == exchange.measure
             or old.entity_ref != exchange.entity_ref
+            or (old.entity_number and old.entity_number != exchange.entity_number)
+            or referent_number(reading.unit(footprint[0])) != exchange.entity_number
         ):
             return fail(
                 "the exchange must refer to the actor’s single original coin holding"
@@ -65,13 +99,13 @@ def consume(ctx):
         operands.append((exchange, [count]))
     if (
         special.provenance.sentence <= exchange.provenance.sentence
-        or not constrains(ctx.query_reference(), exchange.entity_ref)
-        or special.entity
-        and special.entity_ref != exchange.entity_ref
+        or not constrains(funds.owner, exchange.entity_ref)
+        or (special.entity and special.entity_ref != exchange.entity_ref)
         or special.measure != exchange.measure
         or special.container != exchange.measure
         or not special.container_ref
-        or not special.container_ref.qualifiers
+        or special.container_ref.owner or special.container_ref.label
+        or len(special.container_ref.qualifiers) != 1
         or not 0 <= special.value <= 1
         or count < 0
         or not float(count).is_integer()
@@ -113,7 +147,10 @@ def consume(ctx):
             "the special price and coin face values use incompatible currencies"
         )
     operands.append((special, [special.value, special.per_member]))
-    if not closed_evidence(ctx, [*rows, *holdings], operands, covered=covered):
+    # The intention can also be a logical assertion of this exact clause.
+    # It supplies no operands and cannot establish completion.
+    evidence = batch_evidence_with_descriptions(ctx.store, plans, [*completed, special, *holdings])
+    if not closed_evidence(ctx, evidence, operands, covered=covered):
         return fail("every exchange, valuation and condition must be read")
     value = evaluate(
         "ordinary + count * price",

@@ -17,6 +17,7 @@ from ..data.project import Project
 from ..data.schemas import declared_match_tokens
 from ..kernel.model import _jsonable
 from .ask_generation import _answer_json
+from .ask_verification import verification_changes
 from .candidate import (
     LexicalRelaxation,
     reading_context_requirements,
@@ -142,6 +143,7 @@ def retest_saved_review(project: Project, review_id: str) -> dict:
                 "The saved target ask no longer wins; inspect the reading before validating it."
             )
         changes = ask_changes(query, result.answer, scenario)
+        blockers.extend(verification_changes(project.registry, result, scenario))
         scenario.update(
             query=query,
             consumer=query.get("consumer"),
@@ -176,7 +178,11 @@ def retest_saved_review(project: Project, review_id: str) -> dict:
             matches = (
                 result.document.rule_results.get(index, []) if result.document else []
             )
-            if target and not any(m.match.rule.id == target for m in matches):
+            if target == "fold":
+                if not any(f.provenance.source == target and f.provenance.sentence == index
+                           and not f.provenance.assumption for f in result.facts()):
+                    blockers.append(f"Saved premise {index + 1} lost its ordinary fold evidence.")
+            elif target and not any(m.match.rule.id == target for m in matches):
                 blockers.append(
                     f"Saved premise {index + 1} no longer matches {target}."
                 )

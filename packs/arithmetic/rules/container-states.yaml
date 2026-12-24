@@ -213,6 +213,7 @@ asks:
     - lit: many
     - slot: unit
       cat: length_unit
+      generation_number: plural
       uncounted: true
       qualified: true
       qualifier_cat: volume_unit_modifier
@@ -220,13 +221,15 @@ asks:
     - lit: of
     - slot: content
       cat: material_resource
+      generation_forms: [water, oil]
       uncounted: true
       bare: true
     - slot: be
-      cat: copula
+      cat: plural_copula
     - lit: in
     - slot: container
       cat: volumetric_container
+      generation_referential: true
       uncounted: true
       number: singular
     - lit: '?'
@@ -240,17 +243,30 @@ asks:
     be:
     - subject
 - id: ask/remaining-measured-container-amount
+  generation:
+    scenario:
+      domains: {initial: [16, 20, 24], spill: [2, 3, 4], leak: [3, 5, 6], content: [water, milk]}
+      question: {unit: liters, content: '@content', remain: remained, container: the tank}
+      steps:
+        - rule: arithmetic/measured-container-opening
+          slots: {container: the tank, hold: held, volume: '@initial liters', content: '@content'}
+        - rule: arithmetic/measured-content-spill
+          slots: {actor: the worker, action: spilled, volume: '@spill liters', content: '@content', container: the tank}
+        - rule: arithmetic/measured-content-causative-loss
+          slots: {reason: a valve, action: caused, volume: '@leak liters', content: '@content',
+            container: the tank, to: to, loss: leak}
+    slot_categories: {container: portable_liquid_container}
   match:
     question:
     - {lit: how, at_start: true}
     - {lit: many}
-    - {slot: unit, cat: volume_measure, uncounted: true, bare: true}
+    - {slot: unit, generation_number: plural, generation_forms: [liters, milliliters], cat: volume_measure, uncounted: true, bare: true}
     - opt:
       - {lit: of}
-      - {slot: content, cat: material_resource, uncounted: true, bare: true}
-    - {slot: remain, cat: resource_remnant_verb, finite_form: true}
+      - {slot: content, generation_forms: [water, milk, oil], cat: material_resource, uncounted: true, bare: true}
+    - {slot: remain, generation_forms: [remained], cat: resource_remnant_verb, finite_form: true}
     - {lit: in}
-    - {slot: container, cat: volumetric_container, uncounted: true, number: singular}
+    - {slot: container, generation_referential: true, cat: volumetric_container, uncounted: true, number: singular}
     - {lit: '?', consume_skipped: true}
   resolves: {consumer: container-content-state, container: '{container}', content: '{content.optional}', unit: '{unit}'}
   satisfies: {remain: [subject]}

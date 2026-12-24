@@ -131,12 +131,21 @@ def closed_batch_rows(ctx, numeric_fields, *, annotations=(), **audit_options):
         if callable(fields):
             fields = fields(row)
         operands.append((row, [getattr(row, field) for field in fields]))
-    # Only the exact pair that survived admission can annotate a row. A
-    # replacement, duplicate, unrelated clause or other fact remains extra.
+    evidence = batch_evidence_with_descriptions(ctx.store, rows, annotations)
+    return rows if rows and closed_evidence(ctx, evidence, operands, **audit_options) else None
+
+
+def batch_evidence_with_descriptions(store, rows, annotations=()):
+    """Count only the exact linked readings that survived admission.
+
+    Callers opt in for selected batch rows. A replacement, duplicate,
+    unrelated clause or other fact stays outside the closed ledger.
+    """
     evidence = [*rows, *annotations]
-    for row, description in ctx.store.batch_descriptions:
+    for row, description in store.batch_descriptions:
         if (any(row is item for item in rows)
-                and any(description is item for item in ctx.store.facts)
+                and any(row is item for item in store.facts)
+                and any(description is item for item in store.facts)
                 and not any(description is item for item in evidence)):
             evidence.append(description)
-    return rows if rows and closed_evidence(ctx, evidence, operands, **audit_options) else None
+    return evidence

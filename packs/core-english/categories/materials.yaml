@@ -310,6 +310,7 @@ members:
   - lip gloss
   - gloss
 attribute_compatibility:
+  volume_unit_modifier: [length_unit]
   precipitation_resource: [water_storage]
   formable_resource: [formed_depiction]
   original_stock_attribute: [material_resource]

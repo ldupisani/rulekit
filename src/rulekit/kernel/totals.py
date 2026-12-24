@@ -1195,12 +1195,21 @@ def _combined_holder_totals(
     measure_qualifier = query.get("measure_qualifier")
     measure_substance = query.get("measure_substance")
     allow_superordinate = not measure_qualifier or measure_qualifier == measure_substance
-    if measure_substance:
-        guard = _measure_substance_guard(store, singular, measure_substance)
-        if guard is not None:
-            return guard
     explicit_holders = query.get("holders")
     a, b = query.get("a"), query.get("b")
+    if measure_substance:
+        scoped = explicit_holders or ([a, b] if a and b else None)
+        # A generic counter can be grounded by explicit subtype facts below.
+        # Only that route can proceed without a fact for the counter itself.
+        subtype_only = (allow_superordinate and
+                        (measure_substance in reg.superordinate_categories or
+                         measure_substance in reg.coordinated_superordinate_categories)
+                        and not any(q.measure == singular and (not scoped or q.entity in scoped)
+                                    for q in store.by_kind(Quantity)))
+        if not subtype_only:
+            guard = _measure_substance_guard(store, singular, measure_substance, entities=scoped)
+            if guard is not None:
+                return guard
     if explicit_holders is not None:
         if (
             not isinstance(explicit_holders, list)

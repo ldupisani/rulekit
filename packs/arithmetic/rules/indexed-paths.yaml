@@ -868,6 +868,19 @@ asks:
     checkpoint: '{point}'
     index: '{point.qualifier}'
 - id: ask/path-distance-unit-after-numeric
+  generation:
+    scenario:
+      domains: {vehicle: [car, truck], known: [350, 500, 750], total: [2, 3, 4]}
+      question: {measure: meters, aux: did, who: 'the @vehicle', travel: travel, point_index: the 2nd, point: turn}
+      steps: &indexed_route_steps
+        - rule: arithmetic/path-checkpoint-count
+          slots: {who: 'a @vehicle', travel: travels, route: a ring, require: requires, points: 3 turns}
+        - rule: arithmetic/path-leg-distance-word
+          slots: {point: the first turn, who: 'the @vehicle', travel: travels, distance: '@known meters'}
+        - rule: arithmetic/path-immediate-exit-word
+          slots: {point: the third turn, who: 'the @vehicle', immediate: immediately, exit: exits, site: the tunnel}
+        - rule: arithmetic/path-total-distance
+          slots: {who: 'the @vehicle', travel: traveled, distance: '@total kilometers', route: the ring}
   match:
     question:
     - {lit: how, at_start: true}
@@ -893,6 +906,11 @@ asks:
     index: '{point_index.value}'
     measure: '{measure}'
 - id: ask/path-distance-unit-after-numeric-reference
+  generation:
+    scenario:
+      domains: {vehicle: [car, truck], known: [350, 500, 750], total: [2, 3, 4]}
+      question: {measure: meters, aux: did, who: 'it', travel: travel, point_index: the 2nd, point: turn}
+      steps: *indexed_route_steps
   match:
     question:
     - {lit: how, at_start: true}
@@ -943,17 +961,22 @@ asks:
     index: '{point.qualifier}'
     measure: '{measure}'
 - id: ask/path-distance-unit-after-word-reference
+  generation:
+    scenario:
+      domains: {vehicle: [car, truck], known: [350, 500, 750], total: [2, 3, 4]}
+      question: {measure: meters, aux: did, who: 'it', travel: travel, point: the second turn}
+      steps: *indexed_route_steps
   match:
     question:
     - {lit: how, at_start: true}
     - {lit: many}
-    - {slot: measure, cat: path_distance_measure, uncounted: true, bare: true}
-    - {slot: aux, type: auxiliary}
+    - {slot: measure, number: plural, cat: path_distance_measure, uncounted: true, bare: true}
+    - {slot: aux, generation_forms: [did], type: auxiliary}
     - {slot: who, cat: path_singular_reference}
     - opt:
       - {lit: have}
       - {lit: to}
-    - {slot: travel, cat: path_travel_verb}
+    - {slot: travel, generation_forms: [travel], cat: path_travel_verb}
     - {lit: after}
     - {slot: point, cat: path_checkpoint, qualified: true, qualifier_cat: holder_ordinal, uncounted: true,
         referential: true, number: singular}

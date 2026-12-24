@@ -280,6 +280,15 @@ def _measure_partitive_anchor(reading: Reading, subject: Unit, reg: Registry) ->
     return None
 
 
+def _observed_axis(reading: Reading, amount: Unit, reg: Registry) -> str | None:
+    """Keep the local dimension on a counted complement in a larger clause."""
+    if not reg.word_in_category(_lemma(amount), "length_measure"):
+        return None
+    return next((_lemma(unit) for unit in reading.iter_units()
+                 if unit.span[0] == amount.span[1] + 1
+                 and reg.word_in_category(_lemma(unit), "linear_axis_adjective")), None)
+
+
 def _measure_substance(reading: Reading, measure_unit: Unit, reg: Registry) -> str | None:
     """'3 kilograms OF MEAT' — the SUBSTANCE named by a partitive 'of'
     phrase anchored on `measure_unit` (mining candidate
@@ -2339,6 +2348,7 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                         verb=verb_lemma,
                         occurrence=occurrence,
                         time=observation.label if observation else time_label,
+                        measurement_axis=_observed_axis(reading, dobj, reg) if is_state else None,
                     )
                 )
                 if flat_price_value is not None:

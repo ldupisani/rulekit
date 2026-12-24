@@ -1,4 +1,4 @@
-"""Allocate fractions of one budget to named purposes and its explicit remainder."""
+"""Select stated expenditure or allocate shares of a budget to a named purpose."""
 
 from collections import Counter, defaultdict
 from math import isfinite
@@ -6,6 +6,7 @@ from . import consumer
 from ..answer import Answer
 from ..model import (
     BatchEvidence,
+    Expenditure,
     ResourceBalance,
     ResourceAllocation,
     FractionQuantity,
@@ -15,12 +16,17 @@ from ..evaluate import evaluate
 from ..resource_equations import resource_residual
 from ..numeric_evidence import audit_numeric_mentions
 from ..source_coverage import uncovered_document_units
+from .purpose_cost import expenditure_by_purpose, matches_denomination
 
 
 @consumer(
     "budget-purpose-amount", account_descriptions=True,
-    applicable=lambda s: any(
-        b.kind == "budget-share" for b in s.by_kind(BatchEvidence)
+    # Countable allocation destinations remain ordinary item targets outside
+    # a budget. An expense heading can instead select actual transactions.
+    applicable_query=lambda store, query, reg: (
+        any(b.kind == "budget-share" for b in store.by_kind(BatchEvidence))
+        or (not query.get("qualifier")
+            and reg.word_in_category(query.get("purpose", ""), "spending_purpose"))
     ),
 )
 def consume(ctx):
@@ -30,6 +36,10 @@ def consume(ctx):
     balances = list(ctx.store.by_kind(ResourceBalance))
     rows = list(ctx.store.by_kind(BatchEvidence))
     shares = [r for r in rows if r.kind == "budget-share"]
+    if not shares:
+        return expenditure_by_purpose(ctx)
+    if ctx.store.by_kind(Expenditure):
+        return decline("actual charges cannot be combined with a fractional allocation")
     rest = [r for r in rows if r.kind == "budget-remainder"]
     if (
         len(balances) != 1
@@ -43,6 +53,8 @@ def consume(ctx):
             "one budget and one complete allocation with an explicit remainder are required"
         )
     budget = balances[0]
+    if not matches_denomination(ctx, budget.measure):
+        return decline("the question names another denomination")
     owner = ctx.query["entity"]
     if (
         budget.entity != owner

@@ -74,7 +74,7 @@ POSITIVE_ASKS = (
         "ask/how-many-more-label-comparative",
         "How many fewer cats than dogs are there?",
     ),
-    ("ask/how-old-is-possessed", "How old was their teacher?"),
+    ("ask/how-old-is-explicitly-possessed", "How old was their teacher?"),
     (
         "ask/how-old-is-explicitly-possessed",
         "How old was Mary's teacher?",

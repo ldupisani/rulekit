@@ -27,7 +27,8 @@ def _blocked(reasons):
 
 
 def _question_read(project, example):
-    result = solve(example.text, project.registry, tracing=False, interpretation=example.interpretation)
+    result = solve(example.text, project.registry, tracing=False, interpretation=example.interpretation,
+                   reference_year=example.reference_year)
     hit = match_ask(result.question, project.registry, store=result.store)
     if not hit or (hit[0].id, hit[0].question_form) != (example.target_ask, example.ask_form or "default"):
         return result, False
@@ -55,6 +56,46 @@ def _confirmed_evidence(project, ask_id, interpretation, seed):
             or missing.question != supported.question or missing.query != supported.query):
         return None
     return len(supported.premises)
+
+
+def inspect_scenarios(project: Project, seeds=SEEDS):
+    """Measure fresh generation without opening reviews or asserting correctness.
+
+    Report every seed, including failure reasons. Independent arithmetic,
+    assumptions and scope controls live in test_scoped_ask_plans.py.
+    """
+    for ask in project.registry.asks:
+        plan = ask.generation.scenario
+        if not plan:
+            continue
+        reduced = project.registry.without_ask(ask.id)
+        for seed in seeds:
+            row = {"id": ask.id, "seed": seed,
+                   "strategy": "operands" if plan.operands else "premises"}
+            try:
+                example = generate_ask_scenario(
+                    project, ask_id=ask.id, seed=seed, scenario_mode="answerable",
+                )
+            except GenerationError as exc:
+                yield dict(row, status="generation failed", reason=str(exc))
+                continue
+            result, retained = _question_read(project, example)
+            row.update(checks=example.search_attempts, attempts=example.attempts,
+                       statements=len(example.premises), minimal=example.minimal,
+                       assumptions=[a.id for a in result.answer.assumptions])
+            if (not retained or result.deficiencies() or not result.answer.committed
+                    or not example.minimal or result.value != example.answer["value"]
+                    or bool(example.premises) != bool(plan.steps)):
+                yield dict(row, status="replay failed")
+                continue
+            alternate = solve(example.text, reduced, tracing=False, retain_ask=True)
+            if alternate.answer.committed:
+                hit = alternate.matched_ask(reduced)
+                if not hit or alternate.value != result.value:
+                    yield dict(row, status="conflicting fallback")
+                    continue
+                row["shared_with"] = hit[0].id
+            yield dict(row, status="clean")
 
 
 def inspect_target(project: Project, rule, item, seeds=SEEDS):
@@ -136,10 +177,20 @@ def audit(project: Project, pack: str):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", required=True, type=Path)
-    parser.add_argument("--pack", required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--pack")
+    mode.add_argument("--scenarios", action="store_true", help="Audit linked and question-local plans")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
-    rows = list(audit(load_project(args.project), args.pack))
+    project = load_project(args.project)
+    if args.scenarios:
+        rows = list(inspect_scenarios(project))
+        counts = Counter(row["status"] for row in rows)
+        print(json.dumps(rows if args.json else counts, indent=2))
+        if counts["clean"] != len(rows) or not rows:
+            raise SystemExit(1)
+        return
+    rows = list(audit(project, args.pack))
     if args.json:
         print(json.dumps(rows, indent=2))
     else:

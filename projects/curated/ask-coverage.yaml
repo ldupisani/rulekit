@@ -87,7 +87,7 @@ targets:
         variations:
           - {question: "How many tickets did Nora buy?", expect: null}
     arithmetic/named-distributed-count-trailing:
-      - ask: ask/how-many-combined-named
+      - ask: ask/how-many-combined-named-list
         premise: "Mira and Leo have 12 apples each."
         question: "How many apples do Leo and Mira have in total?"
         expect: 24
@@ -157,7 +157,7 @@ targets:
         expect: 8
         evidence: "proof"
     arithmetic/acquired-batch-counted-discard:
-      - ask: ask/stated-discard-percentage
+      - ask: ask/stated-event-percentage
         premise: "Nora downloaded 300 files and deleted 60% of them."
         question: "What percentage of the files did Nora delete?"
         expect: 60
@@ -1184,14 +1184,25 @@ targets:
         expect: 240
         verification: projection
     arithmetic/relative-priced-pair: *arithmetic-relative-priced-item
-    arithmetic/indexed-completion-amount-label: &arithmetic-indexed-completion-amount-label
-      - ask: ask/mean-required-completion-rate
+    arithmetic/indexed-completion-amount-label:
+      - ask: ask/stated-indexed-completion
+        premise: "On day three Fia reads 5 pages."
+        question: "How many pages does Fia read on day three?"
+        expect: 5
+        verification: recall
+        evidence: proof
+        variations:
+          - {question: "How many pages does Fia read on day two?", expect: null}
+          - {question: "How many pages did Fia read on day three?", expect: null}
+          - {premise: "On day three Fia reads 5 pages. On day three Fia reads 6 pages.", expect: null}
+      - &completion_projection
+        ask: ask/mean-required-completion-rate
         premise: "Paige and Quinn each have one week to read 42 pages. On the first two days Paige averages (3/2) of a page. On day three she reads 9 pages. Quinn averages 4 pages a day over the first 3 days."
         question: "What is the average of their average that they have to read over the final four days?"
         expect: 7.5
         verification: projection
         assumptions: ["prefix-average-per-period"]
-    arithmetic/named-individual-completion-deadline: *arithmetic-indexed-completion-amount-label
+    arithmetic/named-individual-completion-deadline: &arithmetic-indexed-completion-amount-label [*completion_projection]
     arithmetic/shared-completion-deadline:
       - ask: ask/mean-required-completion-rate
         premise: "Paige and Quinn are competing in a week long race. They have one week to run 42 miles. On the first two days Paige averages 1.5 miles. On day three she runs 9 miles. Quinn averages 4 miles a day over the first 3 days."
@@ -4308,7 +4319,7 @@ targets:
           - {question: "How many fewer books does Nora have than Iris?", expect: null}
           - {premise: "Nora has 4 more books and 9 more apples than Iris.", expect: 4}
     arithmetic/anchored-relation-possessive-kinship-standard: &arithmetic-anchored-relation-possessive-kinship-standard
-      - ask: ask/how-many-combined-discourse-group
+      - ask: ask/how-many-combined
         premise: "Maya has four times as many marbles as her sister. Her sister has 5 more marbles than their grandmother. Their grandmother has 3 marbles."
         question: "How many marbles do they have altogether?"
         expect: 43
@@ -5828,6 +5839,97 @@ targets:
           - {premise: "Cato bought 14 flower cards and twice as many truck cards as rose cards.", expect: null}
           - {premise: "Cato bought 14 flower cards and twice as many truck cards as rose cards. Nora bought 10 rose cards.", expect: null}
   dependent:
+    arithmetic/completed-equal-value-coin-exchange:
+      - ask: ask/owned-exchanged-money-value
+        premise: "Nora exchanged 8 quarters for nickels. 25% of the nickels are silver nickels worth $2 each."
+        question: "What is the total value of her cash now?"
+        expect: 21.5
+        verification: projection
+        variations:
+          - {premise: "Nora exchanged 8 quarters for nickels.", expect: null}
+          - {question: "What is the total value of my cash now?", expect: null}
+          - {question: "What is the total value of her other cash now?", expect: null}
+          - {question: "What is the total value of her cash yesterday?", expect: null}
+    arithmetic/planned-coin-exchange:
+      - ask: ask/owned-exchanged-money-value
+        premise: "Nora had 8 quarters. Nora wanted to exchange them for nickels and so she went to the bank. After getting back from the bank, she found that one fourth of the nickels were silver nickels worth $2 each."
+        question: "What is the value of Nora's cash now?"
+        expect: 21.5
+        verification: projection
+        variations:
+          - {premise: "Nora had 8 quarters. Nora wanted to exchange them for nickels and so she went to the bank. 25% of the nickels are silver nickels worth $2 each.", expect: null}
+          - {question: "What is the value of Iris's cash now?", expect: null}
+          - {question: "What is the value of Nora's earnings now?", expect: null}
+    arithmetic/account-coordinated-payment:
+      - ask: ask/stated-dated-payment
+        premise: "Aven owed 30 dollars. Aven paid 12 dollars of it on Tuesday and paid 6 dollars of it on Friday."
+        question: "How much did Aven pay on Friday?"
+        expect: 6
+        verification: recall
+        evidence: proof
+        variations:
+          - {premise: "Aven owed 30 dollars.", expect: null}
+          - {question: "How much did Aven pay on Sunday?", expect: null}
+    arithmetic/account-coordinated-payment-amount:
+      - ask: ask/stated-dated-payment-unit
+        premise: "Bira owed 30 dollars. Bira paid 10 dollars of it on Tuesday and 6 dollars of it on Thursday."
+        question: "How many dollars did Bira pay on Thursday?"
+        expect: 6
+        verification: recall
+        evidence: proof
+        variations:
+          - {premise: "Bira owed 30 dollars.", expect: null}
+          - {question: "How many dollars did Bira pay on Sunday?", expect: null}
+    arithmetic/account-coordinated-repayment:
+      - ask: ask/stated-dated-repayment
+        premise: "Eron owed 40 dollars. Eron repaid 10 dollars on Tuesday and repaid 6 dollars on Friday."
+        question: "How much did Eron repay on Friday?"
+        expect: 6
+        verification: recall
+        evidence: proof
+        variations:
+          - {premise: "Eron owed 40 dollars.", expect: null}
+          - {question: "How much did Eron repay on Sunday?", expect: null}
+    arithmetic/account-coordinated-repayment-amount:
+      - ask: ask/stated-dated-repayment-unit
+        premise: "Cato owed 40 dollars. Cato repaid 10 dollars on Monday and 6 dollars on Thursday."
+        question: "How many dollars did Cato repay on Thursday?"
+        expect: 6
+        verification: recall
+        evidence: proof
+        variations:
+          - {premise: "Cato owed 40 dollars.", expect: null}
+          - {question: "How many dollars did Cato repay on Sunday?", expect: null}
+    arithmetic/before-named-encounter:
+      - ask: ask/encounter-participant
+        premise: "John bought 4 apples before meeting Bira."
+        question: "Who did John meet?"
+        expect: bira
+        verification: recall
+        evidence: proof
+        variations:
+          - {premise: "John bought 5 books.", expect: null}
+          - {question: "Who does John meet?", expect: null}
+    arithmetic/before-named-encounter-with-role:
+      - ask: ask/encounter-participant
+        premise: "John bought 6 books before meeting their friend Aven."
+        question: "Who did John meet?"
+        expect: aven
+        verification: recall
+        evidence: proof
+        variations:
+          - {premise: "John bought 5 books.", expect: null}
+          - {question: "Who does John meet?", expect: null}
+    arithmetic/relative-purchase-target:
+      - ask: ask/ongoing-purchase-target
+        premise: "Aven met John, who was buying books."
+        question: "What was John buying?"
+        expect: book
+        verification: recall
+        evidence: proof
+        variations:
+          - {premise: "Aven met John.", expect: null}
+          - {question: "What was Aven buying?", expect: null}
     arithmetic/joint-holder-resource-count:
       - ask: ask/named-share-left-over
         premise: "Paige and Quinn have coins in the ratio 2:3. They have 120 coins in total. Quinn spends half of her coins on toys."
@@ -6239,15 +6341,11 @@ unverified:
     - arithmetic/partition-rest-membership
     - arithmetic/goal-progress-fraction-needed
     - arithmetic/owned-active-period-duration
-    - arithmetic/before-named-encounter
-    - arithmetic/before-named-encounter-with-role
     - arithmetic/event-relative-increase-step
     - arithmetic/event-multiplier-step
     - arithmetic/event-multiplier-step-participle
     - arithmetic/event-multiplier-step-motive
     - arithmetic/event-multiplier-step-motive-participle
-    - arithmetic/planned-coin-exchange
-    - arithmetic/completed-equal-value-coin-exchange
     - arithmetic/fractional-resource-use
     - arithmetic/fractional-resource-use-continuation
     - arithmetic/fractional-resource-remainder-use
@@ -6260,7 +6358,6 @@ unverified:
     - arithmetic/fractional-resource-residual-use
     - arithmetic/fractional-resource-residual-use-continuation
     - arithmetic/population-membership-share
-    - arithmetic/relative-purchase-target
     - arithmetic/indexed-additive-performance-comparison
     - arithmetic/indexed-fractional-performance-comparison
     - arithmetic/indexed-fraction-as-many-performances
@@ -6313,10 +6410,6 @@ unverified:
     - arithmetic/account-relative-full-settlement
     - arithmetic/account-anaphoric-full-settlement
     - arithmetic/account-referenced-payment
-    - arithmetic/account-coordinated-payment
-    - arithmetic/account-coordinated-payment-amount
-    - arithmetic/account-coordinated-repayment-amount
-    - arithmetic/account-coordinated-repayment
     - arithmetic/account-full-draw
     - arithmetic/located-remainder-of-population
     - arithmetic/located-share-of-present-members

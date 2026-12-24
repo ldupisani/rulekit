@@ -309,6 +309,14 @@ class ElapsedTimeGrammar(StrictModel):
                 yield (f"{prefix} {qualifier}".strip(), "counted", suffix), "approximate"
 
 
+class ExpenditureClass(StrictModel, frozen=True):
+    """One conventional spending heading for a product class and optional modifier gate."""
+
+    purpose: str = Field(min_length=1)
+    item: str = Field(min_length=1)
+    qualifier: str | None = Field(default=None, min_length=1)
+
+
 class CategoriesDoc(StrictModel):
     """Pack categories document declaring taxonomy, members, and compatibility tables."""
 
@@ -319,6 +327,7 @@ class CategoriesDoc(StrictModel):
     adverb_verb_compatibility: dict[str, list[str]] = Field(default_factory=dict, description="Adverb category -> verb categories whose temporal or aspectual form it may modify.")
     measure_holder_compatibility: dict[str, list[str]] = Field(default_factory=dict, description="Measure category -> noun categories whose members can bear that measured dimension.")
     partitive_measure_compatibility: dict[str, list[str]] = Field(default_factory=dict, description="Measure/container category -> noun categories licensed as the complement in 'MEASURE of SUBSTANCE'.")
+    expenditure_classes: list[ExpenditureClass] = Field(default_factory=list, description="Conventional spending headings for item categories, optionally requiring a qualifier category. Multiple distinct headings leave membership unresolved.")
     subject_role_derivations: dict[str, SubjectRoleDerivation] = Field(default_factory=dict, description="Verb lemma -> derived subject role and the PP prepositions preserved on that role.")
     adposition_roles: dict[
         str, AdpositionRoleDef | list[AdpositionRoleDef]
@@ -592,6 +601,7 @@ class MatchToken(StrictModel):
     context_role: Literal["matrix_subject", "matrix_predicate", "antecedent"] | None = Field(default=None, description="Borrow a host clause's subject, predicate, or adjacent antecedent without consuming its words.")
     lookahead: bool = Field(default=False, description="Test a right-boundary token at the end of a rule without consuming or claiming that unit.")
     counted: bool = Field(default=False, description="Require a category-gated noun to be a condensed counted unit (e.g., '4 years', not bare 'years').")
+    unpossessed: bool = Field(default=False, description="Exclude a possessive owner without removing labels or descriptive qualifiers.")
     possessed: bool = Field(default=False, description="Require a category-gated noun to carry a possessive owner (e.g., 'Aven's age').")
     qualified: bool = Field(default=False, description="Require a category-gated noun to carry a retained attribute or compound modifier (e.g., 'science courses').")
     allow_head_count: bool = Field(default=False, description="Also admit an outer count on a sized noun. Emit the modifier size and head count separately.")
@@ -638,6 +648,9 @@ class MatchToken(StrictModel):
     class_only: bool = Field(default=False, description="Allow an attribute modifier on a noun but forbid possessive owners and instance labels.")
     uncounted: bool = Field(default=False, description="Require the noun to carry no attached numeric count or measured extent.")
     span: bool = Field(default=False, description="Capture a greedy-longest contiguous run of units as a canonical phrase instead of a single unit.")
+    numeric_sequence: Literal["list", "components"] | None = Field(
+        default=None, description="A complete, delimited numeric span. Only lists allow a final coordinating conjunction.",
+    )
     enumeration_cat: str | None = Field(default=None, description="Span-only: require every item in a singleton or conjunctive enumeration to belong to this category.")
     enumeration_min_members: int = Field(default=1, ge=1, description="Minimum number of enumerated members required on an enumeration span slot.")
     capture_role: str | None = Field(default=None, description="Bind a single grammatical literal of this lexical role for construction-local obligations.")
@@ -734,6 +747,9 @@ class MatchToken(StrictModel):
         if self.generation_phrase and (not self.span or self.elapsed_time or self.generation_name_pair
                                        or self.enumeration_cat):
             raise ValueError("generation_phrase requires a plain span")
+        if self.numeric_sequence and (not self.span or not self.slot or
+                                      self.model_dump(exclude_defaults=True).keys() - {"slot", "span", "numeric_sequence"}):
+            raise ValueError("numeric_sequence requires a plain named span")
         if self.capture_role is not None:
             extra = self.model_dump(exclude_defaults=True).keys() - {
                 "lit", "slot", "capture_role", "at_start", "consume_skipped",
@@ -867,6 +883,8 @@ class MatchToken(StrictModel):
             raise ValueError("`counted` only qualifies a category-gated slot")
         if self.uncounted and (self.counted or self.type == "counted" or self.attributive_counted):
             raise ValueError("`uncounted` contradicts a counted slot")
+        if self.unpossessed and (not self.cat or self.possessed):
+            raise ValueError("unpossessed requires a category slot without possessed")
         if self.possessed and self.cat is None:
             raise ValueError("`possessed` only qualifies a category-gated slot")
         if self.qualified and self.cat is None:
@@ -2102,7 +2120,10 @@ class AskEvidenceRule(StrictModel):
     """
 
     rule: str = Field(description="ID of the premise rule used to realize supporting evidence.")
+    identities: dict[str, str] = Field(default_factory=dict, description="Constrain premise slot identities without fixing their numeric values.")
+    for_each: str | None = Field(default=None, description="Repeat this evidence step for each member of a resolved query list, binding its value as $member.")
     bindings: dict[str, str] = Field(default_factory=dict, description="Map {premise_slot: normalized_query_field} linking generated evidence to the ask.")
+    surfaces: dict[str, str] = Field(default_factory=dict, description="Constrain declared premise slots to existing forms in this evidence context.")
 
 
 class AskValidatedSlotBinding(StrictModel):
@@ -2145,9 +2166,73 @@ class EvidencePlan(StrictModel):
     steps: list[AskEvidenceRule] = Field(min_length=1, max_length=3)
 
 
+class ScenarioStep(StrictModel):
+    """Bind an ordinary premise pattern or a structural fold production."""
+
+    rule: str | None = None
+    slots: dict[str, str] = Field(default_factory=dict)
+    fold: list[str] = Field(default_factory=list, max_length=32)
+    facts: list[str] = Field(default_factory=list, max_length=8)
+    continuation: bool = False
+
+    @model_validator(mode="after")
+    def _one_source(self) -> "ScenarioStep":
+        if self.rule:
+            if self.fold or self.facts:
+                raise ValueError("a scenario premise has a single evidence source")
+        elif not self.fold or not self.facts or self.slots or self.continuation:
+            raise ValueError("a fold production needs tokens and observed fact kinds")
+        return self
+
+
+class ScenarioPlan(StrictModel):
+    """Finite, correlated slot domains. Contains no query or answer data."""
+
+    names: list[str] = Field(default_factory=list, max_length=8)
+    domains: dict[str, list[str | int]] = Field(default_factory=dict)
+    variants: list[list[dict[str, str]]] = Field(default_factory=list)
+    question: dict[str, str]
+    # Possessed question slot -> (zero-based premise step, participant slot).
+    owner_links: dict[str, tuple[int, str]] = Field(default_factory=dict)
+    include: list[str] = Field(default_factory=list)
+    steps: list[ScenarioStep] = Field(default_factory=list, max_length=6)
+    operands: list[str] = Field(default_factory=list, max_length=32)
+
+    @model_validator(mode="after")
+    def _bounded(self) -> "ScenarioPlan":
+        if bool(self.steps) == bool(self.operands):
+            raise ValueError("choose generated premises or question-local operands")
+        if self.steps and self.steps[0].continuation:
+            raise ValueError("a continuation needs a preceding production")
+        # Only a single document can license a scenario. Never splice
+        # arbitrary prose or completed questions into a token production.
+        surfaces = [*self.question.values(),
+                    *(v for step in self.steps for v in step.slots.values()),
+                    *(str(v) for domain in self.domains.values() for v in domain),
+                    *(v for group in self.variants for option in group for v in option.values())]
+        if any(not s.strip() or len(s.split()) > 6 or any(c in s for c in "?!\n") or s.endswith(".")
+               for s in surfaces):
+            raise ValueError("scenario slots must be nonempty phrases")
+        for production in (self.operands, *(step.fold for step in self.steps)):
+            if production and (not any("@" in token for token in production)
+                               or any(len(token.split()) != 1 or token[-1] in ".?!" for token in production)):
+                raise ValueError("a token production must contain separate tokens and a variable")
+        variables = [*self.names, *self.domains]
+        for choices in self.variants:
+            if not choices or not choices[0] or any(v.keys() != choices[0].keys() for v in choices):
+                raise ValueError("every variant must bind the same roles")
+            variables.extend(choices[0])
+        if (len(set(variables)) != len(variables) or any(not k.isidentifier() for k in variables)
+                or any(not values for values in self.domains.values())):
+            raise ValueError("scenario variables require unique names and nonempty domains")
+        return self
+
+
 class AskGenerationDef(StrictModel):
     """Declarative constraints that apply only to ask realization."""
 
+    scenario: ScenarioPlan | None = None
+    recognition_only: bool = Field(default=False, description="The standalone surface can only decline. An evidence-bearing reading belongs to another rule.")
     context_required: bool = Field(default=False, description="Whether this ask requires generated premise context to be valid.")
     context_strategy: Literal["evidence", "conditional"] | None = Field(default=None, description="How context is combined: 'evidence' (preceding sentences) or 'conditional' ('If ..., <question>').")
     evidence_plans: list[EvidencePlan] = Field(default_factory=list, description="Alternative aligned premise sequences for standalone questions. A $ variable links premise roles.")
@@ -2166,19 +2251,22 @@ class AskGenerationDef(StrictModel):
 
     @model_validator(mode="after")
     def _context_strategy_is_explicit(self) -> "AskGenerationDef":
+        if self.scenario and (self.recognition_only or self.evidence_rules or self.evidence_plans
+                              or self.context_required):
+            raise ValueError("a constructive scenario must own its evidence plan")
         if self.evidence_plans and (self.context_required or self.evidence_rules):
             raise ValueError("standalone evidence plans cannot require embedding context")
         if self.context_required != (self.context_strategy is not None):
             raise ValueError(
                 "context_required and context_strategy must be declared together"
             )
-        if self.evidence_rules and self.context_strategy not in {
-            "evidence",
-            "conditional",
-        }:
-            raise ValueError(
-                "evidence_rules require a generated context strategy"
-            )
+        if self.recognition_only and (self.evidence_rules or self.evidence_plans or self.requires_committed_answer):
+            raise ValueError("a recognition-only ask cannot declare answer generation")
+        for step in self.evidence_rules:
+            if bool(step.for_each) != ("$member" in step.bindings.values()):
+                raise ValueError("repeated evidence requires a collection and a $member binding")
+        if any(step.for_each or step.identities for plan in self.evidence_plans for step in plan.steps):
+            raise ValueError("repeated evidence requires a resolved question query")
         if self.context_strategy is not None and not self.evidence_rules:
             raise ValueError(
                 "a generated context strategy requires at least one evidence rule"
@@ -2378,6 +2466,12 @@ class TemplateVariant(StrictModel):
     arguments: dict[str, object] = Field(default_factory=dict, description="Parameter overrides passed into the referenced template.")
 
 
+class AskVariant(TemplateVariant):
+    """A scenario belongs to this exact question form, independent of shared defaults."""
+
+    scenario: ScenarioPlan | None = None
+
+
 class RuleVariant(TemplateVariant):
     """Premise variants may also override their author-facing description."""
 
@@ -2392,7 +2486,7 @@ class RulesDoc(StrictModel):
     asks: list[AskRule] = Field(default_factory=list, description="Ask rules matching questions and resolving to answer consumers.")
     templates: dict[str, RuleTemplate] = Field(default_factory=dict, description="Local parameterized rule templates expanded by variants and ask_variants.")
     variants: list[RuleVariant] = Field(default_factory=list, description="Premise rule instances expanded from local templates.")
-    ask_variants: list[TemplateVariant] = Field(default_factory=list, description="Ask rule instances expanded from local templates.")
+    ask_variants: list[AskVariant] = Field(default_factory=list, description="Ask rule instances expanded from local templates.")
     _expanded_variants: list[PatternRule] = PrivateAttr(default_factory=list)
     _expanded_ask_variants: list[AskRule] = PrivateAttr(default_factory=list)
 
@@ -2423,6 +2517,8 @@ class RulesDoc(StrictModel):
                         raw, _ = expand_rule_template(self.templates[variant.template], variant)
                         if expansions is not None:
                             expansions[variant.id] = raw
+                    if isinstance(variant, AskVariant) and variant.scenario:
+                        raw = {**raw, "generation": {**raw.get("generation", {}), "scenario": variant.scenario}}
                     expanded.append(model.model_validate(raw))
                 except ValueError as error:
                     raise ValueError(

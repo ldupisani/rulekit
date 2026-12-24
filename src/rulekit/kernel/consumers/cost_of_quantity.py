@@ -17,6 +17,12 @@ def cost_of_quantity(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import evaluate
     from ..model import Predication, Price, Quantity
+    from ..source_coverage import uncovered_units
+    from .stated import decline
+
+    if (uncovered_units(ctx.question, ctx.match.consumed, require_structured=True)
+            or {"agg", "all"} <= ctx.match.slots.keys()):
+        return decline("the requested cost needs one complete quantity and target")
 
     # "how much did WHO pay/spend for/on N ITEM": the QUESTION itself
     # states the quantity (never an existing Quantity fact) — commit N
@@ -31,6 +37,10 @@ def cost_of_quantity(ctx: ConsumerContext):
             f"{len(prices)} price facts known for {item!r} — a "
             "cost-of-quantity ask needs exactly one",
         )
+    target = ctx.query_reference("item")
+    if target and (not target.resolved or target.owner or target.label
+                   or target.qualifiers != ((price.qualifier,) if price.qualifier else ())):
+        return decline("the requested item description must match the unit price")
     entity = ctx.query["entity"]
     # increment 10's invariant, reused verbatim: a buyer who
     # splits/shares the cost with someone else means the raw qty *

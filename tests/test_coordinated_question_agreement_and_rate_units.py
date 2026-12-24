@@ -54,7 +54,7 @@ POSITIVE_ASKS = (
         "How many hours does it take Bira to buy 12 apples?",
     ),
     (
-        "ask/how-many-combined-named",
+        "ask/how-many-combined-named-list",
         "How many books did Eron and Mary have total?",
     ),
     (
@@ -128,7 +128,6 @@ def test_each_narrowed_ask_remains_strictly_generatable(
 @pytest.mark.parametrize(
     "ask_id",
     (
-        "ask/how-many-combined-named",
         "ask/how-many-combined-named-list",
         "ask/how-many-each-named-list",
         "ask/how-many-each-named-list-postverbal",

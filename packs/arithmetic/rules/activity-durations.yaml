@@ -158,6 +158,7 @@ asks:
     verb: '{verb}'
     measure: '{unit}'
     span: '{span}'
+    outer: '{outer}'
     span_value: '{span.value}'
 - id: ask/scheduled-activity-duration
   match:
@@ -187,28 +188,45 @@ asks:
     span: '{span}'
     span_value: '{span.value}'
 - id: ask/scheduled-activity-duration-enclosing-period-nominal
+  generation:
+    scenario:
+      names: [learner]
+      domains: {active: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60]}
+      # Only this finite activity and nominal currently select both intended readers.
+      question: {who: '@learner', unit: minutes, aux: does, spend: spend, verb: studying, outer: week, span: 7 days}
+      steps:
+        - rule: arithmetic/activity-active-cadence
+          slots: {who: '@learner', verb: studies, active: '@active minutes', period: day}
   match:
     question:
     - lit: how
     - lit: many
     - slot: unit
+      generation_number: plural
+      generation_forms: [hours, minutes]
       cat: duration_measure
     - slot: aux
+      generation_forms: [does]
       type: auxiliary
     - slot: who
+      generation_names: person
       type: entity
     - slot: spend
+      generation_forms: [spend]
       cat: spend_verb
     - slot: verb
+      generation_forms: [studying, reading]
       cat: timed_activity_nominal
     - lit: in
     - lit: a
       consume_skipped: true
     - slot: outer
+      generation_forms: [week]
       cat: duration_measure
       uncounted: true
     - lit: with
     - slot: span
+      generation_forms: [7 days]
       cat: duration_measure
       counted: true
   resolves:
@@ -217,6 +235,7 @@ asks:
     verb: '{verb}'
     measure: '{unit}'
     span: '{span}'
+    outer: '{outer}'
     span_value: '{span.value}'
 - id: ask/scheduled-activity-duration-nominal
   match:

@@ -36,22 +36,27 @@ format: rulekit/rules@1
 rules: []
 asks:
   - id: ask/rate-cost-converted
+    generation:
+      slot_categories: {qty: rate_hour_unit, runit: clock_minute_unit, rate: canonical_currency_unit}
     match:
       question:
         - {lit: what}
         - {lit: is, slot: be, capture_role: verb}
+        - opt: [{lit: the, consume_skipped: true}]
+          generation_include: true
         - opt:
             - {lit: total}
         - {lit: cost}
         - {lit: of}
-        - {slot: qty, cat: measure_unit}
+        - {slot: qty, cat: measure_unit, counted: true}
         - {lit: at}
-        - {slot: rate, type: counted}
+        - {slot: rate, cat: currency_unit, counted: true}
         - {lit: per}
-        - {slot: runit, cat: measure_unit}
+        - {slot: runit, cat: measure_unit, uncounted: true}
     satisfies: {be: [subject]}
     resolves:
       consumer: rate-cost
+      currency: "{rate}"
       value: "{qty.value}"
       from: "{qty}"
       to: "{runit}"

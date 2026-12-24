@@ -79,7 +79,7 @@ def test_unique_bare_neighbor(registry, target):
 def test_consistent_unnamed_owner_is_local_not_an_invented_person(registry, owner):
     result = checked(f"{owner.title()} child is 10 years old. How old is {owner} child?",
                      registry, 10)
-    assert match_ask(result.question, registry)[0].id == "ask/how-old-is-possessed"
+    assert match_ask(result.question, registry)[0].id == "ask/how-old-is-explicitly-possessed"
     quantity = result.store.by_kind(Quantity)[0]
     reference = quantity.entity_ref
     assert quantity.owner == owner
@@ -91,9 +91,9 @@ def test_consistent_unnamed_owner_is_local_not_an_invented_person(registry, owne
 
 
 @pytest.mark.parametrize("tail,ask_id", (
-    ("How old is his child?", "ask/how-old-is-possessed"),
+    ("How old is his child?", "ask/how-old-is-explicitly-possessed"),
     ("How old is Aven's child?", "ask/how-old-is-explicitly-possessed"),
-    ("Aven has 1 apple. How old is her child?", "ask/how-old-is-possessed"),
+    ("Aven has 1 apple. How old is her child?", "ask/how-old-is-explicitly-possessed"),
 ))
 def test_unnamed_owner_does_not_supply_different_or_introduced_owner(registry, tail, ask_id):
     result = checked("Her child is 10 years old. " + tail, registry, None)

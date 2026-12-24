@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from .. import cache as disk_cache
+from ..execution import exhaustive
+from .catalog_cache import catalogue_for
 
 import hashlib
 import random
@@ -11,11 +13,11 @@ import secrets
 from collections import Counter, OrderedDict
 from dataclasses import dataclass, replace
 from functools import lru_cache, wraps
-from itertools import combinations, combinations_with_replacement, product
+from itertools import batched, combinations, combinations_with_replacement, product
 from math import comb
 from pathlib import Path
 from threading import RLock
-from typing import Any, Callable, Literal
+from typing import Any, Callable, Iterable, Literal
 
 from ruamel.yaml import YAML
 
@@ -131,7 +133,7 @@ _CACHE_LOCK = RLock()
 _StructuralValues = tuple[tuple[str, tuple[str, ...]], ...]
 _FixtureCacheKey = tuple[tuple[str, ...], _StructuralValues, _StructuralValues]
 _DOMAIN_CACHE: OrderedDict[
-    tuple[str, _FixtureCacheKey, bool, str], list["_Filler"]
+    tuple[str, _FixtureCacheKey, bool, bool, str], list["_Filler"]
 ] = OrderedDict()
 _BOUNDARY_DOMAIN_CACHE: OrderedDict[
     tuple[str, _FixtureCacheKey, str],
@@ -335,7 +337,10 @@ def _load_fixtures_revision(
 ) -> _Fixtures:
     """Parse one immutable fixture-file revision."""
 
-    raw = _yaml.load(path.read_text(encoding="utf-8"))
+    # Replay and catalogue workers can miss the LRU simultaneously. The
+    # round-trip loader has mutable parser state even on read-only inputs.
+    with _CACHE_LOCK:
+        raw = _yaml.load(path.read_text(encoding="utf-8"))
     if not isinstance(raw, dict) or raw.get("format") != "rulekit/generation@1":
         raise GenerationError(
             f"{path}: expected a rulekit/generation@1 mapping"
@@ -590,20 +595,32 @@ def _is_atomic_noun_surface(surface: str, reg: Registry) -> bool:
 
 def _cache_filler_domain(build):
     @wraps(build)
-    def get(reg, **kwargs):
+    def get(reg, *, stream=False, **kwargs):
         fingerprint = getattr(reg, "fingerprint", None)
         if not fingerprint:
-            return build(reg, **kwargs)
+            return list(build(reg, **kwargs))
         key = (fingerprint, build, tuple(sorted(kwargs.items())))
+        local = catalogue_for(reg)
+        if local is not None:
+            cached = local.get(key)
+            if cached is not None:
+                return cached
+            if stream:
+                return build(reg, **kwargs)
+            result = list(build(reg, **kwargs))
+            local.put(key, result)
+            return result
         with _CACHE_LOCK:
             if key in _FILLER_CACHE:
                 _FILLER_CACHE.move_to_end(key)
                 return _FILLER_CACHE[key]
+        if stream:
+            return build(reg, **kwargs)
         revision = getattr(reg, "_disk_revision", None)
         disk_key = (revision, build.__name__, key[-1])
         rows = disk_cache.get("domains", disk_key) if revision else None
         if rows is None:
-            result = build(reg, **kwargs)
+            result = list(build(reg, **kwargs))
             if revision:
                 disk_cache.put("domains", disk_key, [list(vars(f).values()) for f in result])
         else:
@@ -629,7 +646,11 @@ def _lexical_fillers(
     past_participle: bool = False,
 ) -> list[_Filler]:
     out: list[_Filler] = []
-    for surface, entry in sorted(reg.lexicon.items()):
+    # A participle may instead be licensed by its verb lemma.
+    indexed = category is not None and not past_participle and not exhaustive.get()
+    surfaces = reg.lexical_surfaces.get(category, ()) if indexed else sorted(reg.lexicon)
+    for surface in surfaces:
+        entry = reg.lexicon[surface]
         if not surface:
             continue
         if category is not None and not reg.word_in_category(surface, category) and not (
@@ -762,7 +783,7 @@ def _fraction_fillers(reg: Registry) -> list[_Filler]:
 
 
 @_cache_filler_domain
-def _counted_fillers(reg: Registry, *, category: str | None = None) -> list[_Filler]:
+def _counted_fillers(reg: Registry, *, category: str | None = None) -> Iterable[_Filler]:
     """Compose declared integer counts with declared noun morphology."""
 
     counts = [
@@ -782,7 +803,6 @@ def _counted_fillers(reg: Registry, *, category: str | None = None) -> list[_Fil
             and "noun" in entry.senses
         )
     ]
-    out: list[_Filler] = []
     for count in counts:
         for singular, plural in noun_pairs:
             if count == 1 and reg.lexicon[singular].number == "plural":
@@ -794,13 +814,11 @@ def _counted_fillers(reg: Registry, *, category: str | None = None) -> list[_Fil
                 # It can therefore never round-trip through a counted slot,
                 # even when the marker is also a declared noun plural.
                 continue
-            out.append(
-                _Filler(
-                    surface=f"{count} {noun_surface}",
-                    identity=singular,
-                    number="singular" if count == 1 else "plural",
-                    value=float(count),
-                )
+            yield _Filler(
+                surface=f"{count} {noun_surface}",
+                identity=singular,
+                number="singular" if count == 1 else "plural",
+                value=float(count),
             )
         for symbol, singular in sorted(reg.currencies.items()):
             if (
@@ -811,15 +829,12 @@ def _counted_fillers(reg: Registry, *, category: str | None = None) -> list[_Fil
                 or "noun" not in entry.senses
             ):
                 continue
-            out.append(
-                _Filler(
-                    surface=f"{symbol}{count}",
-                    identity=singular,
-                    number="singular" if count == 1 else "plural",
-                    value=float(count),
-                )
+            yield _Filler(
+                surface=f"{symbol}{count}",
+                identity=singular,
+                number="singular" if count == 1 else "plural",
+                value=float(count),
             )
-    return out
 
 
 def _elapsed_time_fillers(reg: Registry) -> list[_Filler]:
@@ -890,10 +905,21 @@ def _possessed_fillers(
 
 
 @_cache_filler_domain
+def _qualified_heads(reg: Registry) -> list[_Filler]:
+    """One ordered noun inventory shared by all modifier categories."""
+    return [
+        *_lexical_fillers(reg, sense="noun"),
+        *(_Filler(surface, singular, number="plural", kind="noun")
+          for surface, singular in sorted(reg.plural_to_singular.items())
+          if _is_atomic_noun_surface(surface, reg)),
+    ]
+
+
+@_cache_filler_domain
 def _qualified_fillers(
     reg: Registry, *, head_category: str | None = None,
     modifier_category: str | None = None, allow_grammatical: bool = False,
-) -> list[_Filler]:
+) -> Iterable[_Filler]:
     """Compose declared compatible modifiers with noun heads.
 
     ``type: qualified`` is structural: the ordinary analyzer must merge the
@@ -906,19 +932,7 @@ def _qualified_fillers(
         *_lexical_fillers(reg, sense="adjective"),
         *_lexical_fillers(reg, sense="noun"),
     ]
-    heads = [
-        *_lexical_fillers(reg, sense="noun"),
-        *[
-            _Filler(
-                surface=surface,
-                identity=singular,
-                number="plural",
-                kind="noun",
-            )
-            for surface, singular in sorted(reg.plural_to_singular.items())
-            if _is_atomic_noun_surface(surface, reg)
-        ],
-    ]
+    heads = _qualified_heads(reg)
     # Filter independent axes before the compatibility cross product. This
     # preserves order and membership while keeping narrow qualified slots
     # from enumerating every modifier/head pair in the project.
@@ -951,7 +965,6 @@ def _qualified_fillers(
         }
         for category in set().union(*routes.values())
     }
-    out: list[_Filler] = []
     for modifier in modifiers:
         indices = set().union(*(by_category[cat] for cat in routes[modifier.identity]))
         for index in sorted(indices):
@@ -960,21 +973,20 @@ def _qualified_fillers(
                 modifier.identity != head.identity
                 and not reg.word_in_category(head.identity, modifier.identity)
             ):
-                out.append(_Filler(
+                yield _Filler(
                     surface=f"{modifier.surface} {head.surface}",
                     identity=head.identity,
                     qualifier=modifier.identity,
                     number=head.number,
                     kind="noun",
-                ))
-    return out
+                )
 
 
 @_cache_filler_domain
 def _counted_qualified_fillers(
     reg: Registry, *, head_category: str | None = None,
     modifier_category: str | None = None,
-) -> list[_Filler]:
+) -> Iterable[_Filler]:
     """Compose a positive count with one declared qualified noun class."""
 
     counts = [
@@ -1009,7 +1021,6 @@ def _counted_qualified_fillers(
         if (surface := identity if singular else reg.singular_to_plural.get(identity))
         and _is_atomic_noun_surface(surface, reg)
     }
-    out: list[_Filler] = []
     for count in counts:
         for qualifier, identity in classes:
             surface = noun_surfaces.get((identity, count == 1))
@@ -1025,21 +1036,48 @@ def _counted_qualified_fillers(
                 phrase = f"{qualifier} {count} {surface}"
             else:
                 phrase = f"{count} {qualifier} {surface}"
-            out.append(
-                _Filler(
-                    surface=phrase,
-                    identity=identity,
-                    qualifier=qualifier,
-                    number="singular" if count == 1 else "plural",
-                    kind="noun",
-                    value=float(count),
-                )
+            yield _Filler(
+                surface=phrase,
+                identity=identity,
+                qualifier=qualifier,
+                number="singular" if count == 1 else "plural",
+                kind="noun",
+                value=float(count),
             )
-    return out
+
+
+def _measure_holder_pairs(nouns, reg):
+    """Prune only impossible holder categories, preserving the original order."""
+    # Registries exposing only pairwise compatibility cannot prune candidates.
+    if exhaustive.get() or not hasattr(reg, "holder_categories"):
+        return [(m, h) for m in nouns if reg.measure_has_holder_boundary(m.identity)
+                for h in nouns if m.identity != h.identity
+                and reg.measure_applies_to_holder(m.identity, h.identity)]
+    holders = {}
+    pairs = []
+    for measure in nouns:
+        categories = reg.holder_categories(measure.identity)
+        if not categories:
+            continue
+        for category in categories:
+            if category not in holders:
+                holders[category] = {
+                    i for i, h in enumerate(nouns)
+                    if reg.word_in_category(reg.plural_to_singular.get(h.identity, h.identity), category)
+                }
+        for index in sorted(set().union(*(holders[c] for c in categories))):
+            holder = nouns[index]
+            if measure.identity != holder.identity and reg.measure_applies_to_holder(
+                measure.identity, holder.identity
+            ):
+                pairs.append((measure, holder))
+    return pairs
 
 
 @_cache_filler_domain
-def _attributive_counted_fillers(reg: Registry) -> list[_Filler]:
+def _attributive_counted_fillers(
+    reg: Registry, *, head_category: str | None = None, modifier_category: str | None = None,
+) -> Iterable[_Filler]:
     """Compose numeric hyphen modifiers from declared measure/holder pairs."""
 
     counts = [
@@ -1047,30 +1085,25 @@ def _attributive_counted_fillers(reg: Registry) -> list[_Filler]:
         for filler in _number_fillers(reg)
         if isinstance(filler.value, (int, float)) and filler.value > 0
     ]
-    nouns = _lexical_fillers(reg, sense="noun")
-    # Compatibility does not depend on the sampled count. Resolve the
-    # declared noun pairs once, retaining their original ordering, rather
-    # than repeating an all-noun cross product for every numeric filler.
-    pairs = [
-        (measure, holder)
-        for measure in nouns
-        if reg.measure_has_holder_boundary(measure.identity)
-        for holder in nouns
-        if measure.identity != holder.identity
-        and reg.measure_applies_to_holder(measure.identity, holder.identity)
-    ]
-    out: list[_Filler] = []
+    local = catalogue_for(reg)
+    pairs = local.get(_measure_holder_pairs) if local is not None else None
+    if pairs is None:
+        pairs = _measure_holder_pairs(_lexical_fillers(reg, sense="noun"), reg)
+        if local is not None:
+            local.put(_measure_holder_pairs, pairs)
+    if head_category or modifier_category:
+        pairs = [(measure, holder) for measure, holder in pairs
+                 if (not head_category or reg.word_in_category(holder.identity, head_category))
+                 and (not modifier_category or reg.word_in_category(measure.identity, modifier_category))]
     for count in counts:
         for measure, holder in pairs:
-            out.append(
-                _Filler(
-                    surface=f"{count}-{measure.surface} {holder.surface}",
-                    identity=holder.identity,
-                    qualifier=measure.identity,
-                    number=holder.number,
-                    kind="noun",
-                    value=float(count),
-                )
+            yield _Filler(
+                surface=f"{count}-{measure.surface} {holder.surface}",
+                identity=holder.identity,
+                qualifier=measure.identity,
+                number=holder.number,
+                kind="noun",
+                value=float(count),
             )
             lexicon = getattr(reg, "lexicon", None)
             entry = lexicon.get(holder.identity) if lexicon is not None else None
@@ -1079,17 +1112,14 @@ def _attributive_counted_fillers(reg: Registry) -> list[_Filler]:
                 and entry.plural
                 and entry.plural != holder.surface
             ):
-                out.append(
-                    _Filler(
-                        surface=f"{count}-{measure.surface} {entry.plural}",
-                        identity=holder.identity,
-                        qualifier=measure.identity,
-                        number="plural",
-                        kind="noun",
-                        value=float(count),
-                    )
+                yield _Filler(
+                    surface=f"{count}-{measure.surface} {entry.plural}",
+                    identity=holder.identity,
+                    qualifier=measure.identity,
+                    number="plural",
+                    kind="noun",
+                    value=float(count),
                 )
-    return out
 
 
 def _phrase_domain(token: MatchToken, reg: Registry, fixtures: _Fixtures) -> list[_Filler]:
@@ -1188,8 +1218,8 @@ def _enumeration_domain(token: MatchToken, reg: Registry, fixtures: _Fixtures) -
 
 
 def _raw_domain(
-    token: MatchToken, reg: Registry, fixtures: _Fixtures
-) -> list[_Filler]:
+    token: MatchToken, reg: Registry, fixtures: _Fixtures, *, stream: bool = False,
+) -> Iterable[_Filler]:
     if token.lit is not None:
         if token.generation_number:
             return [_Filler(option, option, number=reg.lexicon[option].number)
@@ -1219,34 +1249,38 @@ def _raw_domain(
         ]
     if token.cat is not None:
         if token.attributive_counted:
-            return [
-                filler
-                for filler in _attributive_counted_fillers(reg)
-                if reg.word_in_category(filler.identity, token.cat)
-            ]
+            if exhaustive.get():
+                return [f for f in _attributive_counted_fillers(reg)
+                        if reg.word_in_category(f.identity, token.cat)]
+            return _attributive_counted_fillers(reg, head_category=token.cat, stream=stream)
         if token.counted and token.qualified:
             modifier = token.generation_qualifier_cat or token.qualifier_cat
+            # The noun-compound fallback depends on emptiness of the entire raw domain.
+            fallback = modifier and reg.root_sense(modifier) == "noun"
             fillers = _counted_qualified_fillers(
-                reg, head_category=token.cat, modifier_category=modifier,
+                reg, head_category=token.cat, modifier_category=modifier, stream=stream and not fallback,
             )
-            if fillers or not modifier or reg.root_sense(modifier) != "noun":
+            if not fallback or fillers:
                 return fillers
             # An unhyphenated measure compound counts the modifier, not
             # the head. Reuse only declared measure/holder combinations.
-            return [
-                replace(f, surface=f.surface.replace("-", " ", 1))
-                for f in _attributive_counted_fillers(reg)
-                if reg.word_in_category(f.identity, token.cat)
-                and reg.word_in_category(f.qualifier or "", modifier)
-            ]
+            if exhaustive.get():
+                pairs = (f for f in _attributive_counted_fillers(reg)
+                         if reg.word_in_category(f.identity, token.cat)
+                         and reg.word_in_category(f.qualifier or "", modifier))
+            else:
+                pairs = _attributive_counted_fillers(
+                    reg, head_category=token.cat, modifier_category=modifier, stream=stream,
+                )
+            return [replace(f, surface=f.surface.replace("-", " ", 1)) for f in pairs]
         if token.counted:
-            return _counted_fillers(reg, category=token.cat)
+            return _counted_fillers(reg, category=token.cat, stream=stream)
         if token.possessed:
             return _possessed_fillers(reg, fixtures, category=token.cat, counted_owners=token.generation_counted_owners)
         if token.qualified:
             return _qualified_fillers(
                 reg, head_category=token.cat, modifier_category=token.generation_qualifier_cat or token.qualifier_cat,
-                allow_grammatical=token.uncounted,
+                allow_grammatical=token.uncounted, stream=stream,
             )
         root = reg.root_sense(token.cat)
         if "numeric_index_head" in reg.cat_ancestors(token.cat):
@@ -1332,14 +1366,14 @@ def _raw_domain(
     if slot_type in {"plural", "bare_plural", "generic_plural"}:
         return _plural_noun_fillers(reg)
     if slot_type == "counted":
-        return _counted_fillers(reg)
+        return _counted_fillers(reg, stream=stream)
     if slot_type == "possessed":
         return _possessed_fillers(reg, fixtures)
     if slot_type == "qualified":
         return (
-            _attributive_counted_fillers(reg)
+            _attributive_counted_fillers(reg, stream=stream)
             if token.attributive_counted
-            else _qualified_fillers(reg, modifier_category=token.generation_qualifier_cat)
+            else _qualified_fillers(reg, modifier_category=token.generation_qualifier_cat, stream=stream)
         )
     if slot_type == "auxiliary":
         return _lexical_fillers(reg, sense="auxiliary")
@@ -1763,30 +1797,67 @@ def _qualify_domain(
     return [filler for filler in fillers if filler.number == number]
 
 
+def _can_stream(token: MatchToken) -> bool:
+    # Explicit forms may add candidates after inspecting the entire raw list.
+    return bool(not exhaustive.get() and not token.generation_forms and (
+        token.counted or token.qualified or token.attributive_counted
+        or token.type in {"counted", "qualified"}
+    ))
+
+
+def _eligible_fillers(token, reg, fixtures):
+    for batch in batched(_raw_domain(token, reg, fixtures, stream=True), 64):
+        yield from _finish_domain(token, reg, list(batch), False)
+
+
 def _domain(
     token: MatchToken,
     reg: Registry,
     fixtures: _Fixtures,
     *,
     include_entity_plurals: bool = False,
+    witness_only: bool = False,
 ) -> list[_Filler]:
+    witness_only = witness_only and not include_entity_plurals and _can_stream(token)
     include_entity_plurals = include_entity_plurals and token.type == "entity"
     key = (
         reg.fingerprint,
         fixtures.cache_key,
-        include_entity_plurals,
+        include_entity_plurals, witness_only,
         # Slot names and sentence positioning affect matching, not fillers.
         token.model_dump_json(
             exclude_none=True,
             exclude={"slot", "at_start", "consume_skipped"},
         ),
     )
+    local = catalogue_for(reg)
+    if local is not None:
+        cached = local.get(key)
+    else:
+        with _CACHE_LOCK:
+            cached = _DOMAIN_CACHE.get(key)
+            if cached is not None:
+                _DOMAIN_CACHE.move_to_end(key)
+    if cached is not None:
+        return cached
+    if witness_only:
+        first = next(_eligible_fillers(token, reg, fixtures), None)
+        domain = [] if first is None else [first]
+    else:
+        domain = _finish_domain(token, reg, _raw_domain(token, reg, fixtures), include_entity_plurals)
+    if local is not None:
+        local.put(key, domain)
+        return domain
     with _CACHE_LOCK:
-        cached = _DOMAIN_CACHE.get(key)
-        if cached is not None:
-            _DOMAIN_CACHE.move_to_end(key)
-            return cached
-    fillers = _raw_domain(token, reg, fixtures)
+        _DOMAIN_CACHE[key] = domain
+        _DOMAIN_CACHE.move_to_end(key)
+        while len(_DOMAIN_CACHE) > _MAX_DOMAIN_CACHE_ENTRIES:
+            _DOMAIN_CACHE.popitem(last=False)
+    return domain
+
+
+def _finish_domain(token, reg, fillers, include_entity_plurals):
+    """Apply the same morphology, scope and surface filters to every batch."""
     if token.generation_forms and token.type in {"number", "fraction", "percent", "ratio"}:
         # Realize only declared numeric forms, without enlarging the
         # default domain. Percentages carry their arithmetic proportion.
@@ -1871,11 +1942,6 @@ def _domain(
             or (item.reference_form == "definite"
                 and item.surface.partition(" ")[2] in token.generation_forms)
         ]
-    with _CACHE_LOCK:
-        _DOMAIN_CACHE[key] = domain
-        _DOMAIN_CACHE.move_to_end(key)
-        while len(_DOMAIN_CACHE) > _MAX_DOMAIN_CACHE_ENTRIES:
-            _DOMAIN_CACHE.popitem(last=False)
     return domain
 
 

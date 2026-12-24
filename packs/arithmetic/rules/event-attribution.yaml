@@ -70,11 +70,11 @@ asks:
     question:
     - {lit: how, at_start: true}
     - {lit: many}
-    - {slot: unit, cat: length_unit, uncounted: true, qualified: true, qualifier_cat: volume_unit_modifier, all_qualifiers: true}
+    - {slot: unit, cat: length_unit, generation_number: plural, uncounted: true, qualified: true, qualifier_cat: volume_unit_modifier, all_qualifiers: true}
     - {lit: of}
-    - {slot: content, cat: material_resource, uncounted: true}
-    - {slot: aux, cat: do_support_auxiliary}
-    - {slot: actor, type: entity, referential: true}
+    - {slot: content, cat: material_resource, generation_forms: [water, milk, oil], uncounted: true}
+    - {slot: aux, cat: do_support_auxiliary, generation_forms: [did]}
+    - {slot: actor, type: entity, generation_names: person, referential: true}
     - {slot: action, cat: content_spill_verb, bare_form: true}
     - {lit: '?', consume_skipped: true}
   resolves: {consumer: container-content-state, mode: loss, content: '{content}', unit: '{unit}', actor: '{actor}', predicate: '{action}'}

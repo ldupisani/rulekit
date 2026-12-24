@@ -217,6 +217,8 @@ def test_ask_coverage_preserves_modes_year_and_premise_scope(project):
     report = review_evidence(project)
     coverage = report["ask_coverage"]
     assert target(coverage, rule)["active_count"] == 1
+    checks = target(coverage, rule)["checks"]
+    assert checks["surface_only"] and not checks["answered"] and not checks["verified"]
     saved = coverage["examples"][fresh["id"]]["scenario"]
     assert saved["premises"] == [] and saved["reference_year"] == 2028
     assert saved["query"] == alone.ask_scenario.query
@@ -235,7 +237,115 @@ def test_designer_coverage_navigation(project):
     resolve_review(project, old["id"], "The context changed.", replacement_review_id=new["id"])
     ask = generate_ask_scenario(project, ask_id="ask/how-old-is", seed=42, scenario_mode="ask_only")
     append_review(project, build_review_record_from_candidate(ask.to_json(), verdict="valid"))
+    from rulekit.generation.ask_verification import AskVerification, verified_ask_review
+    question = "How many red grapes did Tomas have in the beginning?"
+    draft = verified_ask_review(
+        project, "ask/how-many-entity-start-state",
+        "Tomas has 30 red grapes. Tomas has 6 green grapes. " + question, question,
+        AskVerification(source="Opening stock", kind="synthetic", expected=30, declines=[question]),
+    )
+    draft.verdict = "valid"
+    append_review(project, draft)
     subprocess.run(
         ["node", Path(__file__).with_name("designer_rule_coverage.cjs")],
         input=json.dumps(review_evidence(project)), text=True, check=True,
     )
+
+
+def test_verified_answers_require_their_document_controls_and_premise(project):
+    from rulekit.generation.ask_verification import AskVerification, verified_ask_review
+    from rulekit.generation.review_workflow import retest_saved_review
+
+    target_id = "ask/stated-indexed-completion"
+    question = "How many pages does Fia read on day three?"
+    text = "On day three Fia reads 5 pages. " + question
+    check = AskVerification(
+        source="Invented indexed amount", kind="recall", expected=5,
+        premise_rule="arithmetic/indexed-completion-amount-label", evidence="proof",
+        declines=[question, text.replace("on day three?", "on day two?")],
+    )
+    draft = verified_ask_review(project, target_id, text, question, check)
+    assert draft.verdict == "unclear" and draft.naturalness is None
+    assert draft.context_before == ["On day three Fia reads 5 pages."]
+    assert draft.ask_scenario.verification.shared_with is None
+    with pytest.raises(ValueError, match="independent expectation"):
+        verified_ask_review(project, target_id, text, question, check.model_copy(update={"expected": 6}))
+    with pytest.raises(ValueError, match="declared premise"):
+        verified_ask_review(project, target_id, text, question, check.model_copy(
+            update={"premise_rule": "arithmetic/stated-age"}))
+    draft.verdict = "valid"
+    saved = append_review(project, draft)
+    coverage = review_evidence(project)["ask_coverage"]
+    checks = target(coverage, target_id)["checks"]
+    assert checks["verified"] and checks["answered"] and checks["missing_context"]
+    assert checks["contrast"] and checks["sources"] == ["recall"] and not checks["shared_with"]
+    assert coverage["summary"]["checks"]["verified"] == 1
+    assert not retest_saved_review(project, saved["id"])["validation_blockers"]
+    draft.ask_scenario.verification.declines = [text]
+    bad = append_review(project, draft)
+    assert "scope control" in retest_saved_review(project, bad["id"])["validation_blockers"][0]
+    assert target(review_evidence(project)["ask_coverage"], target_id)["status"] == "regressed"
+    draft.ask_scenario.verification.declines = [question]
+    draft.ask_scenario.verification.shared_with = "ask/how-many-entity"
+    assert "alternate reader" in reviews.replay_ask_review(project, draft.model_dump())["detail"]
+
+
+def test_removal_walk_reports_each_successful_reader_and_pins_scope(project):
+    from rulekit.generation.ask_verification import AskVerification, verified_ask_review
+
+    # Two additional forms give identical answers here. One carries
+    # extra scope evidence. Neither has earned its own approval.
+    rule = next(a for a in project.registry.asks if a.id == "ask/stated-indexed-completion")
+    twin = rule.model_copy(update={"id": "ask/duplicate"})
+    scoped = rule.model_copy(update={
+        "id": "ask/additional-scope",
+        "resolves": {**rule.resolves, "evidence_reference_time_required": "true"},
+    })
+    registry = replace(project.registry, asks=(rule, twin, scoped), fingerprint="test-three-asks")
+    project = replace(project, registry=registry)
+    q = "How many pages does Fia read on day three?"
+    check = AskVerification(source="Stated page count", kind="synthetic", expected=5, declines=[q])
+    draft = verified_ask_review(project, rule.id, "On day three Fia reads 5 pages. " + q, q, check)
+    contract = draft.ask_scenario.verification
+    assert contract.shared_with == twin.id
+    assert [(item.reader, item.status) for item in contract.alternatives] == [
+        (twin.id, "same_contract"), (scoped.id, "scope_changed"),
+    ]
+    draft.verdict = "valid"
+    saved = append_review(project, draft)
+    report = review_evidence(project)
+    comparisons = report["groups"][0]["alternatives"][saved["id"]]
+    assert comparisons[1]["differences"] == ["evidence_reference_time_required"]
+    coverage = report["ask_coverage"]
+    assert coverage["summary"]["overlaps"] == {"scope_changed": 1, "same_contract": 1}
+    assert target(coverage, twin.id)["status"] == "unvalidated"
+    assert target(coverage, scoped.id)["status"] == "unvalidated"
+    contract.alternatives.pop()
+    replay = reviews.replay_ask_review(project, draft.model_dump())
+    assert replay["status"] == "regressed" and "scope or evidence changed" in replay["detail"]
+
+
+def test_equal_values_alone_cannot_establish_reader_equivalence(curated):
+    from rulekit.generation.ask_verification import compare_readings
+    from rulekit.kernel.answer import AnswerAssumption, ClarificationRequest
+    from rulekit.kernel.engine import solve
+
+    result = solve("Mira bought a hat for $30. How much did Mira pay for the hat?",
+                   curated.registry, retain_ask=True)
+    match = result.matched_ask(curated.registry)
+    assert result.value == 30 and result.answer.proof
+
+    def compare(other):
+        return compare_readings(result, match, other, match)
+
+    changed = replace(result.answer, proof=None,
+                      assumptions=(AnswerAssumption("different-scope", "An extra assumption"),),
+                      clarification=ClarificationRequest("Which item?", ()))
+    alternate = replace(result, answer=changed)
+    observation = compare(alternate)
+    assert observation.status == "same_value"
+    assert set(observation.differences) == {"assumptions", "clarification", "proof"}
+    alternate.deficiencies = lambda: ["unbound participant"]
+    assert compare(alternate).status == "incomplete"
+    alternate.answer = replace(changed, value=31)
+    assert compare(alternate).status == "conflict"

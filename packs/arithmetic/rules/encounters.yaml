@@ -8,6 +8,7 @@ templates:
       - {slot: actor, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
       - {slot: meet, cat: interpersonal_encounter, finite_form: true}
       samples: [{slots: {actor: person}}]
+      tense: '{meet.surface}'
       relationship: []
       references: {}
       agreement: [{number_compatible: [actor, meet]}]
@@ -32,7 +33,7 @@ templates:
       references: {parameter: references}
       bindings: {parameter: links}
       emits:
-      - {fact: predication, temporal_perspective: '{meet.surface}', subject: '{actor}', verb: '{meet}', dobj: '{other}',
+      - {fact: predication, temporal_perspective: {parameter: tense}, subject: '{actor}', verb: '{meet}', dobj: '{other}',
          attribution: {predicate: meet, actor: actor, event_kind: encounter}}
       - {parameter: order}
 variants:
@@ -49,6 +50,7 @@ variants:
   template: named-encounter
   arguments:
     generation: contextual
+    tense: '{governing.surface}'
     samples: []
     context: &ordered_purchase
       host:
@@ -71,6 +73,7 @@ variants:
   template: named-encounter
   arguments:
     generation: contextual
+    tense: '{governing.surface}'
     samples: []
     context: *ordered_purchase
     head: *controlled_encounter

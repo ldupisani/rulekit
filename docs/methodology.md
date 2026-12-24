@@ -147,6 +147,54 @@ For competing asks, compare eligible alternatives on the same reading. A
 lower-ranked answer that drops a restriction or accepts contradictory
 evidence is a reason to preserve the decline.
 
+### Verifying automatic evidence generation
+
+Record structural availability, successful generation and human judgments
+separately. A scenario plan may share word forms and operand domains across
+steps. Only the ordinary reader can supply facts, bind the question and
+commit an answer. Keep question measurements and assumptions local. A
+contextual step requires a separate check before independent reuse.
+
+Run `uv run python -m rulekit.validation.generation_coverage --project projects/curated --scenarios --json`
+to inspect every constructive plan at the fixed seeds. The report includes
+budget use, premise count, assumptions and any alternate winning reader.
+It measures reproducibility and replay. Verify correctness independently
+in [the scenario tests](../tests/test_scoped_ask_plans.py). Calculate from
+the generated operands, require variation, perturb a relevant restriction
+and remove the target reader on both positive and negative examples.
+Require a decline without supporting context when appropriate. For a
+question with local operands, substitute an incompatible dimension.
+When reducing evidence, keep the same question form, references, result
+and source-scoped assumptions. A changed balance is a different example.
+
+### Replaying an independently checked ask
+
+Use the smallest complete invented document that preserves the intended
+participants, attachments, time, place, quantity basis and conditions.
+Establish the expected value independently from an authored assertion,
+an explicit calculation or the frozen reference table. A successful solve
+alone supplies no expectation. Pin the exact document, source, expected
+result and any caller-supplied reference year or confirmed interpretation.
+A question-only review establishes recognition. A reviewed answer establishes
+one result in that context. Naturalness requires a separate judgment.
+
+Use [AskVerification](../src/rulekit/generation/ask_verification.py) to
+replay these checks. Keep an example unclassified until its operand and
+attribution checks justify recall or projection. Remove the winning ask
+and replay both the positive and each required decline. A conflicting
+answer blocks approval. Record an equal answer under the alternate reader
+and look for a separating case. Never transfer the review to that reader.
+For a clarification, first require the unconfirmed reading to offer the
+choice. Verify each confirmed reading independently.
+
+Test missing evidence by removing the supporting context. Separately vary
+one relevant restriction, such as a different actor or date. Record a
+decline control only where no scoped answer is justified. A different
+valid answer belongs in a separate positive example. Context-free
+calculations can instead vary operands or dimensions. Leave unresolved
+obligations and failed controls visible. Recheck the full saved evidence
+before replacing a review and close only the issue the new reading resolves.
+
 The [overlap controls](../tests/test_stated_observation_scope.py) exercise
 two ways a working question can remain unverified for a particular reader.
 The comparisons with a repeated full verb, owned color inventory and work

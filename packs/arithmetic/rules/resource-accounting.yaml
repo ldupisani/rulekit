@@ -199,21 +199,97 @@ asks:
     # with relative lot prices, without assuming an unstated budget.
     match:
       question:
-        - {lit: how}
-        - {lit: much}
-        - {slot: aux, type: auxiliary}
-        - {slot: who, type: entity, common_noun_cat: animate, referential: true}
-        - {slot: verb, cat: spend_verb, bare_form: true}
-        - {slot: prep, cat: spend_target_prep}
-        - {slot: item, type: noun, referential: true, uncounted: true}
-        - {lit: "?", consume_skipped: true}
-    where:
-      - number_compatible: [who, aux]
+        - &cost_how {lit: how}
+        - &cost_much {lit: much}
+        - &cost_aux {slot: aux, type: future_modal}
+        - &cost_buyer {slot: who, type: entity, common_noun_cat: animate, referential: true}
+        - &cost_verb {slot: verb, cat: spend_verb, bare_form: true, generation_forms: [pay]}
+        - &cost_prep {slot: prep, cat: spend_target_prep, generation_forms: [for]}
+        - &cost_focus
+          opt: [{slot: focus, cat: restrictive_focus_adverb}]
+        - {slot: item, type: noun, referential: true, uncounted: true, bare_reference_category: mass_quantity_noun}
+        - &cost_total
+          opt:
+            - opt: [{slot: total_prep, cat: group_total_preposition}]
+            - {slot: total, cat: group_total_marker}
+        - &cost_end {lit: "?", consume_skipped: true}
+    where: &cost_agreement
+      - &cost_number {number_compatible: [who, aux]}
+      - &cost_marker {bound_requires_category: {bound: total_prep, slot: total, cat: prepositional_group_total_marker}}
+    satisfies: &cost_roles {total_prep: [object]}
     resolves:
       consumer: budget-item-cost
       entity: "{who}"
-      item: "{item}"
+      item: "{item.members}"
       qualifier: "{item.qualifier}"
     generation:
+      scenario:
+        names: [buyer]
+        domains: {product: [book, hat, coat, bag], price: [5, 9, 18, 27]}
+        question: {aux: did, who: '@buyer', verb: pay, prep: for, item: 'the @product'}
+        steps:
+          - rule: arithmetic/fixed-purchase-line
+            slots: {buyer: '@buyer', buy: bought, item: 'a @product', price: '$@price'}
       slot_categories:
         item: [transferable_quantity_object]
+      prefer_omit_slots: [focus, total_prep, total]
+    alternate_forms:
+      possessed:
+        generation:
+          slot_categories: {item: tangible_purchase_item}
+          prefer_omit_slots: [focus, total_prep, total]
+          scenario:
+            domains: {product: [book, hat, coat, bag], price: [5, 9, 18, 27]}
+            variants:
+              - [{buyer: Dena, owner: her}, {buyer: John, owner: his}]
+            question: {aux: did, who: '@buyer', verb: pay, prep: for, item: '@owner @product'}
+            owner_links: {item: [0, buyer]}
+            steps:
+              - rule: arithmetic/fixed-purchase-line
+                slots: {buyer: '@buyer', buy: bought, item: 'a @product', price: '$@price'}
+        question:
+          - *cost_how
+          - *cost_much
+          - *cost_aux
+          - *cost_buyer
+          - *cost_verb
+          - *cost_prep
+          - *cost_focus
+          - {slot: item, cat: noun, possessed: true, uncounted: true}
+          - *cost_total
+          - *cost_end
+        where:
+          - *cost_number
+          - *cost_marker
+          - owner_matches: {owner: who, possessed: item}
+        satisfies: *cost_roles
+      coordinated:
+        question:
+          - *cost_how
+          - *cost_much
+          - *cost_aux
+          - *cost_buyer
+          - *cost_verb
+          - *cost_prep
+          - *cost_focus
+          - slot: item
+            span: true
+            enumeration_cat: noun
+            enumeration_min_members: 2
+            enumeration_distinct_heads: true
+            generation_enumeration: {members: [the book, the coat, the shirt, the bag]}
+          - *cost_total
+          - *cost_end
+        where: *cost_agreement
+        satisfies: *cost_roles
+        generation:
+          prefer_omit_slots: [focus, total_prep, total]
+          scenario:
+            names: [buyer]
+            domains: {first: [book, coat], second: [bag, shirt], low: [4, 6, 12], high: [16, 20, 24]}
+            question: {aux: did, who: '@buyer', verb: pay, prep: for, item: 'the @first and the @second'}
+            steps:
+              - rule: arithmetic/fixed-purchase-line
+                slots: {buyer: '@buyer', buy: bought, item: 'a @first', price: '$@low'}
+              - rule: arithmetic/fixed-purchase-line
+                slots: {buyer: '@buyer', buy: bought, item: 'a @second', price: '$@high'}

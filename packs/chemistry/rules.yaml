@@ -8,11 +8,12 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {lit: the, consume_skipped: true}
         - {lit: molar mass}
-        - {lit: of}
+        - {lit: of, slot: formula_link, capture_role: preposition}
         - {slot: f, type: formula}
+    satisfies: {be: [subject], formula_link: [object]}
     resolves:
       consumer: molar-mass
       formula: "{f.components}"
@@ -26,8 +27,9 @@ asks:
         - {lit: are}
         - {lit: in}
         - {slot: g, cat: molar_mass_base_unit, counted: true}
-        - {lit: of}
+        - {lit: of, slot: formula_link, capture_role: preposition}
         - {slot: f, type: formula}
+    satisfies: {formula_link: [object]}
     resolves:
       consumer: molar-mass
       op: moles_from_grams
@@ -38,13 +40,14 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: is}
+        - {lit: is, slot: be, capture_role: verb}
         - {lit: the, consume_skipped: true}
         - {lit: weight}
         - {lit: of}
         - {slot: n, cat: amount_of_substance_unit, counted: true, number: plural}
-        - {lit: of}
+        - {lit: of, slot: formula_link, capture_role: preposition}
         - {slot: f, type: formula}
+    satisfies: {be: [subject], formula_link: [object]}
     resolves:
       consumer: molar-mass
       op: weight_of_moles

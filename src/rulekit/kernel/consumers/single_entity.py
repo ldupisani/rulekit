@@ -137,6 +137,9 @@ def single_entity(ctx: ConsumerContext):
            for r in ctx.store.by_kind(Relation)):
         from .stated_relations import compared_money
         return compared_money(ctx)
+    from ..event_scope import unclaimed_rate_basis
+    if unclaimed_rate_basis(ctx.query, ctx.question, ctx.match, ctx.reg):
+        return Answer("decline", None, "an event total does not establish the requested rate basis")
     # a possessive-qualified subject ("Kennedy's house") resolves bare
     # ("house") the same as any other entity UNLESS a same-key VALUE
     # conflict forced facts.py to re-key it to "house[kennedy]". Two
@@ -186,6 +189,17 @@ def single_entity(ctx: ConsumerContext):
     measure_qualifier = ctx.query.get("measure_qualifier")
     ask_verb = ctx.query.get("verb", "have")
     is_state_ask = ask_verb in ("have", "be") or ctx.reg.word_in_category(ask_verb, "state")
+    holder = ctx.match.slots.get("who") if ctx.match else None
+    if holder and (ctx.query.get("start_state") or ctx.reg.word_in_category(ask_verb, "membership_predicate")):
+        if any(q.entity == entity and q.measure == measure and q.provenance.attribution
+               and q.provenance.attribution.event_kind == "located-state"
+               for q in ctx.store.by_kind(Quantity)):
+            return Answer("decline", None, "a location alone does not establish opening stock or ownership")
+    if holder and holder.sense() == "noun" and any(
+        q.entity == entity and q.measure == measure and q.entity_number
+        and q.entity_number != holder.features.get("number") for q in ctx.store.by_kind(Quantity)
+    ):
+        return Answer("decline", None, "the opening group and queried holder differ in number")
     measure_category = ctx.query.get("measure_category")
     if measure_category:
         singular = _resolve_category_measure(

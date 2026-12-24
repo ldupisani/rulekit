@@ -2,20 +2,8 @@ format: rulekit/rules@1
 # The difg vector domain: "What is the magnitude of the vector (3, 4)?" -> 5,
 # "What is the dot product of (1, 2, 3) and (4, 5, 6)?" -> 32.
 #
-# THE LIST_STATISTIC VARIANT of the template, not the coordinate one. A SPACED
-# tuple "(1, 2, 3)" is THREE tokens ('1,' '2,' '3' — the tokenizer splits on
-# whitespace and drops the parens entirely), unlike "(1,2)" which is ONE token
-# and reads as a `point`. Since the parens are gone before annotation, "(1, 2, 3)"
-# and the list_statistic list "1, 2, 3" are INDISTINGUISHABLE — so no merge pass
-# can fold spaced tuples into points without breaking every statistic list. The
-# way through is the list_statistic template instead: match a PREFIX anchored on
-# the operation name, and let the consumer read the question's whole number list.
-# Arity is therefore free — magnitude works in any dimension, dot product for any
-# two equal-length vectors.
-#
-# CONSTITUTION: the operation names are grammatical-skeleton literals (the
-# arithmetic variant), each ask carrying its own structural opcode; the FUNCTIONS
-# live in answer.py's `vector` consumer, dispatched on op — never an English word.
+# Keep each tuple in its own span. The explicit connector separates
+# vectors even when the tokenizer discards their parentheses.
 rules: []
 asks:
   - id: ask/vector-magnitude
@@ -25,13 +13,18 @@ asks:
       question:
         - {lit: what}
         - {lit: is, slot: be, capture_role: verb}
+        - opt: [{lit: the, consume_skipped: true}]
+          generation_include: true
         - {lit: magnitude}
         - {lit: of}
         - opt:
+            - opt: [{lit: the, consume_skipped: true}]
+              generation_include: true
             - {lit: vector}
-        - {slot: first, type: number}
-    satisfies: {be: [subject], first: [quantifies]}
-    resolves: {consumer: vector, op: magnitude}
+        - {slot: left, span: true, numeric_sequence: components}
+        - {lit: '?', consume_skipped: true}
+    satisfies: {be: [subject]}
+    resolves: {consumer: vector, op: magnitude, left: "{left.numeric_values}"}
 
   - id: ask/vector-dot
     # "the dot product of (1, 2, 3) and (4, 5, 6)". condense merges "dot product"
@@ -46,8 +39,13 @@ asks:
       question:
         - {lit: what}
         - {lit: is, slot: be, capture_role: verb}
+        - opt: [{lit: the, consume_skipped: true}]
+          generation_include: true
         - {lit: dot product}
         - {lit: of}
-        - {slot: first, type: number}
-    satisfies: {be: [subject], first: [quantifies]}
-    resolves: {consumer: vector, op: dot}
+        - {slot: left, span: true, numeric_sequence: components}
+        - {lit: and}
+        - {slot: right, span: true, numeric_sequence: components}
+        - {lit: '?', consume_skipped: true}
+    satisfies: {be: [subject]}
+    resolves: {consumer: vector, op: dot, left: "{left.numeric_values}", right: "{right.numeric_values}"}

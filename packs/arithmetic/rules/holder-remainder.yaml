@@ -441,6 +441,18 @@ asks:
     item: '{item}'
     order: '{holder.qualifier}'
 - id: ask/remaining-holder-holder_terminal_order-location
+  generation:
+    scenario:
+      domains: {item: [apples, oranges], per: [5, 6, 7], all: [24, 25, 26, 27]}
+      question: {item: '@item', cop: are, holder: last box}
+      steps:
+        - rule: arithmetic/holder-population-bare
+          slots: {cop: are, population: 4 boxes}
+        - rule: arithmetic/holder-prefix-2
+          slots: {holders: first three boxes, verb: have, contents: '@per @item', each: each}
+        - rule: arithmetic/holder-content-total-bare
+          slots: {cop: are, contents: '@all @item'}
+    slot_categories: {holder: dry_goods_package, item: transferable_quantity_object}
   match:
     question:
     - {lit: how, at_start: true}

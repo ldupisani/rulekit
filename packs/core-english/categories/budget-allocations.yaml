@@ -2,12 +2,34 @@ format: rulekit/categories@1
 categories:
   budget_purpose:
     parent: noun
+  spending_purpose:
+    parent: budget_purpose
+    notes: Expense headings usable without an item or an explicit budget allocation.
+  performance_admission:
+    parent: entry_event
+    notes: A performance or screening named as the admission, excluding unspecified events.
+  game_product: {parent: noun}
+  game_medium: {parent: noun}
   budget_action:
     parent: verb
 members:
-  budget_purpose: [accommodation, book, clothing, entertainment, food, material, rent, tuition]
+  budget_purpose: [book, material]
+  spending_purpose: [accommodation, clothing, entertainment, food, rent, transport, tuition]
+  performance_admission: [concert, movie, show]
+  game_product: [game]
+  game_medium: [board, computer, video]
   budget_action:
   - budget
+# One conventional heading per purchase for this calculation only. Absence
+# and competing headings are both unknown. A ticket needs its modifier.
+expenditure_classes:
+  - {purpose: clothing, item: clothes}
+  - {purpose: food, item: inanimate_edible_object}
+  - {purpose: transport, item: admission_product, qualifier: passenger_transport}
+  - {purpose: entertainment, item: admission_product, qualifier: performance_admission}
+  - {purpose: entertainment, item: game_product, qualifier: game_medium}
+  - {purpose: entertainment, item: audiovisual_product}
+  - {purpose: entertainment, item: audio_product}
 attribute_compatibility:
   budget_purpose:
   - resource_budget_noun

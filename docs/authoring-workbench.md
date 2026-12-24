@@ -135,6 +135,37 @@ arithmetic expression produces the desired value. Alignment declarations can
 preserve identities, units, values, and derivation-only wording from reviewed
 premises.
 
+**Smallest answerable** searches for a set from which no single premise
+can be removed while preserving the selected ask and form, resolved query,
+question references, answer and scoped assumptions. A shorter story that
+answers a different question or changes a balance fails that check. A
+question that supplies its own measurements can stand alone. The search
+does not prove that a shorter story from a different plan is impossible.
+
+An **automatic plan** in the selector identifies linked premises or
+question operands. The expanded coverage row shows the same capability.
+Validation counts still come entirely from review evidence. A generated
+step that only makes sense in the assembled document cannot be approved
+as an independent premise from that screen.
+
+Automatic selection starts with a least-reviewed eligible ask. It alternates
+further candidates with asks that declare how to construct their evidence.
+The seed breaks ties within each queue. A selected ask stays fixed. Its
+question forms still have to respect the requested bindings, interpretation
+and reference year. Changing the seed can help when a search runs out of
+checks. A failed search establishes only that this attempt found no solution.
+
+The default 48 speculative checks are shared across targets and forms.
+An aligned plan is one attempt, an individually generated rule costs one
+attempt per step, and each pair or triple tried costs another attempt.
+A linked construction reserves one check per step before solving it.
+A question-local operand construction consumes one check.
+Failures spend attempts too. The displayed evidence count includes earlier
+failed targets. The ordinary question read, final target check and tests
+that remove evidence run independently of this allowance. Human judgments
+guide ordering only. **Answerable from validated premises** is the separate
+mode for using replayed examples as evidence.
+
 Implementation: [ask generation](../src/rulekit/generation/ask_generation.py).
 Tests: [ask scenarios](../tests/test_ask_scenario_generation.py) and
 [review evidence](../tests/test_ask_review_evidence.py).
@@ -154,6 +185,30 @@ Evidence exclusions and tombstones control reuse without erasing history.
 The **Needs attention** view explains recorded deficiencies, collisions,
 defects, judgments, and current replay regressions separately from the human
 verdict. A `VALID` verdict can therefore still have an outstanding issue.
+
+The three review tabs share a background check. **Needs attention** shows
+recorded issues first and adds regressions as they are found. Only the finished
+check can confirm that the inbox is clear. **Validated coverage** lets you
+search saved examples while checks run. Its status filters and validation
+counts appear once the full report is ready. If checks fail, use **Retry
+checks**. A saved verdict alone cannot establish current coverage.
+
+Designer reuses exact replays across visits and restarts. The local cache
+defaults to `.rulekit-cache/designer` under the launch directory. Set
+`RULEKIT_CACHE_DIR` to choose another location or `RULEKIT_TEST_CACHE=0` to
+disable disk reuse. A rule, fixture or runtime change invalidates the
+corresponding checks. Editing a review refreshes the list and rechecks the
+changed evidence, including its context, interpretation and reference year.
+The cache is disposable and does not modify the review ledger.
+
+Expand **Review timing** after a refresh to see how many exact replays were
+reused, run or invalidated. The inbox can finish while Designer is still
+determining which rules can generate examples. **Validated coverage** includes
+queue preparation, both generation timings and final report preparation. Worker times add up
+across processes and can exceed the elapsed time. Control counts show actual
+checks run on this refresh. A fully cached visit runs no new controls.
+See the [review benchmark](validation.md#review-rebuild-benchmark) for a
+repeatable comparison.
 
 **Changes since review** separates changes to the matched rules, bindings,
 admitted facts and reader diagnostics. A rule can match while a more
@@ -225,6 +280,35 @@ describe the current grammar. Each replay uses its own recorded context.
 For example, a standalone question provides no validation for answering it
 with a preceding premise, a different referent or a different reference year.
 Generation availability and reviewed coverage are counted independently.
+
+For asks, use the evidence filter to separate question-only examples,
+replayed answers, independently verified answers and cases with an alternate
+reader. Only passing examples contribute to these counts. A rule can have
+several examples, so the counts overlap. A missing-context check removes
+the premises. A contrasting example changes the document and requires a
+decline with both the original and fallback readers. Inspect the example
+for the exact control, expected value, source, premise attribution and
+confirmed choice.
+
+For each independently verified ask, replay removes the winning rule
+including its alternate forms. It repeats the controls and removes each
+successive winner until the ordinary reader declines. The first fallback
+remains available as `shared_with`. Expand the reviewed example to see
+each fallback's answer, changed fields and unresolved obligations.
+
+| Observation | Meaning for this example |
+| --- | --- |
+| Same observed contract | The normalized query, answer, proof, assumptions and clarification agree. |
+| Same value, different reasoning | The consumer or supporting evidence differs. |
+| Same value, different query scope | At least one query field beyond the consumer differs. |
+| Incomplete fallback reading | A committed fallback left obligations unresolved. |
+| Conflicting answer | A fallback changed the answer or its kind. Verification fails. |
+
+The filters count each target once per observed status. A target can have
+several reviewed variations. Even full agreement on one example earns no
+validation for another reader. New verifications record the ordered comparison
+so subsequent changes are visible on replay. Earlier verifications retain
+their original first-fallback check and show the current comparison.
 
 **Archived examples** holds resolved negative or defective judgments and
 retired positive examples that no longer replay. When closing an issue, you

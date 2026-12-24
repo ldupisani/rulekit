@@ -1,21 +1,6 @@
-"""Named-pair combined holdings asks
-— a named pair of holders joined by 'and', with an aggregate tail
-(together/in total/altogether), asking for the combined amount of some
-measure the two of them hold. Previously declined because the existing
-combined asks only bind a pronoun subject ('they'/'we').
-
-Two new ask ids — ask/how-many-combined-named and ask/how-much-combined-
-named — mirror ask/how-many-combined/ask/how-much-combined's shape (item,
-aux, aggregate tail) but bind the two named holders DIRECTLY via `a`/`b`
-slots joined by 'and', the same named-pair binding ask/what-is-the-
-difference-named already uses. Both route to the EXISTING 'combined'
-consumer (answer.py's `_combined_holder_totals`), additively extended to
-sum EXACTLY the two named holders when `a`/`b` are bound — never the
-enumerate-all-holders fallback the pronoun form ('they'/'we') still uses
-unchanged, so a third, unnamed holder mentioned elsewhere in the passage
-can never silently inflate the named pair's sum.
-
-Synthetic only."""
+"""Named counts project an exact roster, including two-person lists.
+The separate money grammar also selects exactly the two named holders.
+"""
 
 from rulekit.kernel.engine import solve
 

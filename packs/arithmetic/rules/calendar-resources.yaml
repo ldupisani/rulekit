@@ -575,6 +575,19 @@ asks:
   - first
   - last
 - id: ask/joint-calendar-savings
+  generation:
+    scenario:
+      names: [a, b]
+      domains: {first: [8, 10, 12], second: [4, 6, 14]}
+      question: {much: much, money: money, future: will, group: they, save: save, owner: their,
+        event: trip, period: year}
+      steps:
+        - rule: arithmetic/named-joint-saving-share
+          slots: {a: '@a', b: '@b', save: save, fraction: half, owner: their, income: income, event: a trip}
+        - fold: ['@a', earns, '$@first', per, day]
+          facts: [Rate]
+        - fold: ['@b', earns, '$@second', per, day]
+          facts: [Rate]
   match:
     question:
     - lit: how
@@ -582,20 +595,25 @@ asks:
     - slot: much
       cat: mass_amount_quantifier
     - slot: money
+      generation_forms: [money]
       cat: currency
       uncounted: true
     - slot: future
+      generation_forms: [will, would]
       type: modal
     - slot: group
+      generation_forms: [they]
       cat: discourse_subject_group_pronoun
     - opt:
       - lit: both
         consume_skipped: true
     - slot: save
+      generation_forms: [save]
       cat: saving_action
     - lit: for
       consume_skipped: true
     - slot: owner
+      generation_forms: [their]
       cat: plural_possessive_determiner
     - slot: event
       cat: travel_event
