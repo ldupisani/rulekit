@@ -51,6 +51,9 @@ templates:
   fractional-resource-use:
     parameters:
       extra_generation_profiles: []
+      shares: null
+      products: null
+      bare_product: false
       generation: reader-only
       context: null
       prefix: []
@@ -71,10 +74,13 @@ templates:
       match:
         sentence:
           - {parameter: prefix}
-          - {slot: fraction, type: fraction, fraction_within_whole: true, explicit_unit_fraction: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true}
+          - {slot: fraction, type: fraction,
+              generation_forms: {parameter: shares}, fraction_within_whole: true, explicit_unit_fraction: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true}
           - {parameter: reference}
           - {slot: for, cat: purpose_preposition}
-          - {slot: product, cat: fabrication_product, uncounted: true, referential: true,
+          - {slot: product, cat: fabrication_product,
+              generation_forms: {parameter: products}, uncounted: true, referential: true,
+              generation_bare_reference: {parameter: bare_product},
               bare_reference_category: mass_quantity_noun}
       consumes: [fraction, {parameter: predicates}]
       satisfies: {parameter: satisfaction}
@@ -157,7 +163,32 @@ variants:
   - id: arithmetic/fractional-resource-use-continuation
     template: fractional-resource-use
     arguments:
-      prefix: [opt: [{lit: and}]]
+      generation: contextual
+      context: &fractional_continuation
+        before:
+          - sentence:
+              - {slot: actor, type: name}
+              - {slot: obtain, cat: acquire, generation_forms: [bought]}
+              - {slot: stock, cat: mass_unit, counted: true, generation_forms: [4 kilograms, 8 kilograms]}
+              - {lit: of}
+              - {slot: material, cat: material_resource, generation_forms: [flour]}
+        host:
+          rule_id: arithmetic/fractional-resource-use
+          repeat: [actor]
+          sentence:
+            - {slot: actor, type: name}
+            - {slot: consume, cat: resource_usage_verb, generation_forms: [used]}
+            - {slot: first_share, type: fraction, generation_forms: [half]}
+            - {lit: of}
+            - {slot: stock_ref, cat: pool_pronoun, generation_forms: [it]}
+            - {slot: purpose, cat: purpose_preposition, generation_forms: [for]}
+            - {slot: first_product, cat: fabrication_product, generation_forms: [bread]}
+        required_fact_counts: {region_evidence: 1, batch_evidence: 2}
+      prefix: &continued_use [{generation_include: true, opt: [{lit: and}]}]
+      shares: &smaller_share [one fourth, one quarter]
+      products: [cake]
+      bare_product: true
+      reference: [{lit: of}, {slot: pool, cat: pool_pronoun, generation_forms: [it]}]
   - id: arithmetic/fractional-resource-remainder-use
     template: fractional-resource-use
     arguments:
@@ -186,11 +217,16 @@ variants:
   - id: arithmetic/fractional-resource-remainder-use-continuation
     template: fractional-resource-use
     arguments:
-      prefix: [opt: [{lit: and}]]
+      generation: contextual
+      context: *fractional_continuation
+      prefix: *continued_use
+      shares: *smaller_share
+      products: [cake]
+      bare_product: true
       reference:
         - {lit: of}
-        - opt: [{lit: the, consume_skipped: true}]
-        - {slot: source, cat: material_resource, uncounted: true, qualified: true,
+        - {generation_include: true, opt: [{lit: the, consume_skipped: true}]}
+        - {slot: source, generation_forms: [remaining flour], cat: material_resource, uncounted: true, qualified: true,
             qualifier_cat: prenominal_remnant_adj, all_qualifiers: true, class_only: true}
       material: '{source}'
       basis: remainder
@@ -244,8 +280,16 @@ variants:
   - id: arithmetic/fractional-resource-named-use-continuation
     template: fractional-resource-use
     arguments:
-      prefix: [opt: [{lit: and}]]
-      reference: *named_fractional_stock_reference
+      generation: contextual
+      context: *fractional_continuation
+      prefix: *continued_use
+      shares: *smaller_share
+      products: [cake]
+      bare_product: true
+      reference:
+        - {lit: of}
+        - {lit: the, consume_skipped: true}
+        - {slot: source, cat: material_resource, uncounted: true, bare: true, generation_forms: [flour]}
       material: '{source}'
   - id: arithmetic/fractional-resource-elided-use
     template: fractional-resource-use
@@ -262,7 +306,12 @@ variants:
   - id: arithmetic/fractional-resource-elided-use-continuation
     template: fractional-resource-use
     arguments:
-      prefix: [opt: [{lit: and}]]
+      generation: contextual
+      context: *fractional_continuation
+      prefix: *continued_use
+      shares: *smaller_share
+      products: [cake]
+      bare_product: true
       reference: []
   - id: arithmetic/fractional-resource-residual-use
     template: fractional-resource-use
@@ -310,8 +359,20 @@ variants:
   - id: arithmetic/fractional-resource-residual-use-continuation
     template: fractional-resource-use
     arguments:
-      prefix: [opt: [{lit: and}]]
-      reference: *residual_fractional_stock_reference
+      generation: contextual
+      context: *fractional_continuation
+      prefix: *continued_use
+      shares: *smaller_share
+      products: [cake]
+      bare_product: true
+      reference:
+        - {lit: of}
+        - {lit: the, consume_skipped: true}
+        - {slot: residue, cat: remnant, uncounted: true, bare: true, generation_forms: [rest]}
+        - generation_omit: true
+          opt:
+            - {lit: of}
+            - {slot: source, cat: material_resource, uncounted: true, bare: true, referential: true}
       material: '{source.optional}'
       basis: remainder
 asks:

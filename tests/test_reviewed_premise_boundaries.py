@@ -2230,13 +2230,9 @@ def test_batch9_strict_roundtrips_and_workbench_probe_reachability(reg, isolated
     project = load_project(Path("projects/curated"))
     wb = isolated_workbench
 
-    # Reader-only Batch 9 rules stay out of standalone strict generation while still matching real clauses.
     rules_by_id = {r.id: r for r in reg.rules}
-    for reader_only_id in (
-        "arithmetic/group-total-trailing",
-        "arithmetic/single-work-activity",
-    ):
-        assert rules_by_id[reader_only_id].generation == "reader-only"
+    assert rules_by_id["arithmetic/group-total-trailing"].generation == "contextual"
+    assert rules_by_id["arithmetic/single-work-activity"].generation == "contextual"
     assert rules_by_id["arithmetic/named-installment-duration"].generation == "contextual"
 
     # single-work-activity discharges its gerund verb subject obligation cleanly.
@@ -2246,8 +2242,9 @@ def test_batch9_strict_roundtrips_and_workbench_probe_reachability(reg, isolated
     }
     assert not res.deficiencies()
 
-    # All 14 non-reader-only Batch 9 rules generate strict candidates cleanly with zero deficiencies.
+    # The elliptical total now has a comparison supplying both members.
     for rule_id in (
+        "arithmetic/group-total-trailing",
         "arithmetic/nested-flavor-shares",
         "arithmetic/collected-components-single",
         "arithmetic/adopted-resource-per-extent-specification",

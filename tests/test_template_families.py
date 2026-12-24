@@ -87,11 +87,15 @@ def test_measurement_templates_preserve_operation_and_context_boundaries(rules, 
         "attribution": explicit.attribution.model_copy(update={"actor": None}),
     })
     assert direct.where == preposed.where
-    assert gapped.generation == "reader-only"
+    assert gapped.generation == "contextual"
     guard, = gapped.where
     assert guard.preceding_verb_category == {"slot": "verb", "cat": "measurement_placement_verb"}
-    with pytest.raises(GenerationError, match="reader-only"):
-        generate_candidate(project, rule_id=gapped.id, seed=17)
+    measured = generate_candidate(project, rule_id=gapped.id, seed=17)
+    assert measured.target_status == "matched" and measured.clean_reading
+    placement, = [f["fields"] for f in measured.facts if f["type"] == "SpatialPlacement"]
+    reading, = [f["fields"] for f in measured.facts if f["type"] == "MeasuredContentChange"]
+    assert placement["entity"] == reading["container"]
+    assert reading["operation"] == "set_total"
     scaling = rules["measured-content-multiply-total"]
     causative = rules["measured-content-causative-multiply-total"]
     addition = rules["measured-content-add-quantity"]

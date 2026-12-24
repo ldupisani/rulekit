@@ -15,7 +15,7 @@ rules:
       - {fact: text_value, entity: '{attribute}', owner: '{attribute.owner}', text: '{text.written}', measure: letter}
 
   - id: arithmetic/two-part-personal-name
-    generation: reader-only
+    generation: premise
     description: >
       A full-name definition preserves the literal text and declares the
       capitalization convention: the first name matches the named owner,
@@ -24,12 +24,12 @@ rules:
       A hyphen can join alphabetic parts within a name. Prefix letters count;
       spaces and hyphens do not. This is an explicit convention for these
       declarations, not a universal interpretation of personal names.
-      Generation still requires a literal-name fixture tied to its owner.
+      Generation preserves the named owner and the spelling of the supplied tail.
     match:
       sentence:
         - {slot: attribute, cat: complete_personal_name, possessed: true, number: singular, at_start: true}
         - {slot: be, cat: singular_copula}
-        - {slot: text, span: true}
+        - {slot: text, span: true, generation_name_tail: true}
         - {lit: '.', consume_skipped: true}
     where:
       - text_prefix_split: {text: text, prefix: attribute, prefix_attr: owner, layout: capitalized-tail}

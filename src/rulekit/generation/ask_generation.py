@@ -1300,6 +1300,11 @@ def _try_solve_text(
 ):
     """Treat a pathological generated combination as a failed search branch."""
 
+    # Reviewed and freshly generated premises share this path. Evidence
+    # already owned by a question cannot be exported to a second ask.
+    if any((fact.get("scope") or {}).get("assumption")
+           for premise in premises for fact in premise.get("facts", ())):
+        return None
     try:
         return _solve_text(
             project,

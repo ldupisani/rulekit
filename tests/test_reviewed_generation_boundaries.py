@@ -3219,8 +3219,13 @@ def test_trailing_group_total_generation_respects_marker_compatibility() -> None
     project = load_project(Path("projects/curated"))
     rule_id = "arithmetic/group-total-trailing"
 
-    with pytest.raises(GenerationError, match="reader-only"):
-        generate_candidate(project, rule_id=rule_id, seed=0)
+    for locks in ({"q": "all", "agg": "together"}, {"p": "in", "agg": "total"}):
+        candidate = generate_candidate(project, rule_id=rule_id, seed=0, locked_bindings=locks)
+        assert candidate.clean_reading and candidate.target_status == "matched"
+        assert len(candidate.context_before) == 1
+    with pytest.raises(GenerationError):
+        generate_candidate(project, rule_id=rule_id, seed=0, max_attempts=1,
+                           locked_bindings={"q": "all", "agg": "total"})
 
 
 def test_latest_group_total_review_retests_absent() -> None:

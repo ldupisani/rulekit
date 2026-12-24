@@ -46,6 +46,8 @@ def group_amount(ctx, *, combined=False, series=False):
             and r.provenance.group_scope and r.members and r.measure == q["measure"]]
     if not rows:
         return None
+    if any(isinstance(row, GroupTotal) and row.restricted for row in rows):
+        return decline("the group amount has an unresolved restriction")
     from .portion_remainder import has_shared_lot
     if has_shared_lot(ctx.store):
         return None

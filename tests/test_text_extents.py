@@ -134,12 +134,21 @@ def test_text_extent_rules_round_trip_in_the_designer(project, rule_id, seed):
     assert not result.deficiencies(), (candidate.sentence, result.deficiencies())
 
 
-def test_literal_two_part_definition_exposes_its_generation_boundary(project):
-    from rulekit.generation import list_rule_availability
-    row = next(row for row in list_rule_availability(project)
-               if row.id == "arithmetic/two-part-personal-name")
-    assert not row.supported
-    assert row.generation == "reader-only"
+def test_literal_two_part_definition_preserves_owner_and_spelling(project):
+    from rulekit.generation import generate_candidate, retest_candidate
+    rule = "arithmetic/two-part-personal-name"
+    candidate = generate_candidate(project, rule_id=rule, seed=1)
+    text = candidate.requested_bindings["text"]
+    assert candidate.sentence.startswith(text.split()[0] + "'s ")
+    assert candidate.sentence.endswith(text + ".")
+    assert candidate.target_status == "matched" and candidate.clean_reading
+    reviewed = retest_candidate(project, rule_id=rule, seed=1, origin="reading",
+                                sentence="Cato's full name is Cato de Bell-Smith.")
+    assert reviewed.target_status == "matched"
+    assert any("text_prefix_split" in x.expression for x in reviewed.premises)
+    mismatch = retest_candidate(project, rule_id=rule, seed=1, origin="reading",
+                                sentence="Cato's full name is Fia Reed.")
+    assert mismatch.target_status == "absent"
 
 
 @pytest.mark.parametrize("comparison", [

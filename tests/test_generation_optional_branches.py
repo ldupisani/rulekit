@@ -129,12 +129,14 @@ def test_recursive_optional_class_inventory() -> None:
     # Conjoined counts can repeat a predicate with an optional item or
     # an auxiliary. The second elided-standard item may have its own PP.
     # The retired inquiry variant duplicated its optional discovery particle.
-    assert _optional_profile(project) == (679, 1209, 103, 2)
+    # Coordinated totals and existential totals share both marker options.
+    # Joint pronouns share both options. The in-all form can include a full subject and verb.
+    assert _optional_profile(project) == (681, 1215, 103, 2)
 
 
 def test_optional_branches_rule_availability(curated_availability) -> None:
     assert all(curated_availability[rule_id].supported for rule_id in OPTIONAL_RULES)
-    assert curated_availability["arithmetic/group-total-trailing"].generation == "reader-only"
+    assert curated_availability["arithmetic/group-total-trailing"].generation == "contextual"
     assert all(
         "optional groups have no current realizer" not in item.blockers
         for item in curated_availability.values()

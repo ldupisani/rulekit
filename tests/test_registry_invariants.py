@@ -303,3 +303,22 @@ def test_unimplemented_multi_sentence_pattern_fails_compile(tmp_path):
     )
     with pytest.raises(CompileError, match="multi-sentence"):
         compile_registry([load_pack(root)])
+
+
+def test_elided_measure_must_come_from_the_same_group(tmp_path):
+    root = _pack(tmp_path, rules="""format: rulekit/rules@1
+rules:
+  - id: t/holding
+    match:
+      sentence:
+        - {slot: first, type: word}
+        - {slot: second, type: word}
+        - {slot: n, type: number}
+    emits:
+      - fact: group_total
+        measure: '{first.group_measure}'
+        members: '{second.group_members}'
+        value: n
+""")
+    with pytest.raises(CompileError, match="group_measure needs the same group as members"):
+        compile_registry([load_pack(root)])

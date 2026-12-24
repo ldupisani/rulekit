@@ -427,6 +427,15 @@ targets:
         premise: "There are 6 roses, 9 lilies, and 8 rocks."
         question: "How many roses are there?"
         expect: 6
+    arithmetic/existential-inventory-fronted-location:
+      - ask: ask/how-many-more-label-comparative-held
+        premise: "In a drawer there are 9 ribbons and 5 buttons."
+        question: "How many more ribbons than buttons does the drawer have?"
+        expect: 4
+        verification: projection
+        variations:
+          - {question: "How many more ribbons than buttons does the box have?", expect: null}
+          - {premise: "In a drawer there are 12 ribbons and 5 buttons.", expect: 7}
     arithmetic/existential-inventory-trailing-location:
       - ask: ask/how-many-there
         premise: "There are 12 roses and 18 tulips in a garden."
@@ -5819,6 +5828,59 @@ targets:
           - {premise: "Cato bought 14 flower cards and twice as many truck cards as rose cards.", expect: null}
           - {premise: "Cato bought 14 flower cards and twice as many truck cards as rose cards. Nora bought 10 rose cards.", expect: null}
   dependent:
+    arithmetic/joint-holder-resource-count:
+      - ask: ask/named-share-left-over
+        premise: "Paige and Quinn have coins in the ratio 2:3. They have 120 coins in total. Quinn spends half of her coins on toys."
+        question: "How many coins will Quinn have left over?"
+        expect: 36
+        verification: projection
+        variations:
+          - {premise: "They have 120 coins in total. Quinn spends half of her coins on toys.", expect: null}
+          - {question: "How many coins will Paige have left over?", expect: null}
+    arithmetic/joint-holder-count-total:
+      - ask: ask/named-share-left-over
+        premise: "Paige and Quinn have coins in the ratio 2:3. The total number of coins they have is 120. Quinn spends half of her coins on toys."
+        question: "How many coins will Quinn have left over?"
+        expect: 36
+        verification: projection
+        variations:
+          - {premise: "The total number of coins they have is 120. Quinn spends half of her coins on toys.", expect: null}
+          - {question: "How many coins will Paige have left over?", expect: null}
+    arithmetic/joint-holder-elided-count:
+      - ask: ask/named-share-left-over
+        premise: "Paige and Quinn have coins in the ratio 2:3. They have 120 in total. Quinn spends half of her coins on toys."
+        question: "How many coins will Quinn have left over?"
+        expect: 36
+        verification: projection
+        variations:
+          - {premise: "They have 120 in total. Quinn spends half of her coins on toys.", expect: null}
+          - {question: "How many coins will Paige have left over?", expect: null}
+    arithmetic/pronominal-group-total-of:
+      - ask: ask/named-share-left-over
+        premise: "Paige and Quinn have coins in the ratio 2:3. They have a total of 120 coins. Quinn spends half of her coins on toys."
+        question: "How many coins will Quinn have left over?"
+        expect: 36
+        verification: projection
+        variations:
+          - {premise: "They have a total of 120 coins. Quinn spends half of her coins on toys.", expect: null}
+          - {question: "How many coins will Paige have left over?", expect: null}
+    # These premises are part of the question. No standalone assertion is implied.
+    arithmetic/with-inventory-bare:
+      - ask: ask/category-population-percentage
+        premise: "With 2 cats and 3 dogs,"
+        question: "what percent of the animals are cats?"
+        expect: 40
+        variations:
+          - {premise: "With 2 cats or 3 dogs,", expect: null}
+          - {premise: "With 3 cats and 2 dogs,", expect: 60}
+    arithmetic/with-inventory-located:
+      - ask: ask/how-many-more-label-comparative-held
+        premise: "With 12 roses and 18 tulips in a garden,"
+        question: "how many more tulips than roses does the garden have?"
+        expect: 6
+        variations:
+          - {premise: "With 12 roses and 18 tulips,", expect: null}
+          - {question: "how many more tulips than roses does the park have?", expect: null}
     arithmetic/anaphoric-multiplier-standard-motion-distance:
       - ask: ask/how-many-entity
         premise: "Bira ran 6 miles. Aven ran twice that distance."
@@ -6159,7 +6221,6 @@ unverified:
     - arithmetic/container-package-groups-totality-transfer
     - arithmetic/container-package-contents-totality-transfer
     - arithmetic/group-total-of
-    - arithmetic/pronominal-group-total-of
     - arithmetic/group-total-sum-of-age
     - arithmetic/group-total-of-age
     - arithmetic/sequential-percent-remainder-partition-anaphoric
@@ -6177,8 +6238,6 @@ unverified:
     - arithmetic/partition-rest-attribute
     - arithmetic/partition-rest-membership
     - arithmetic/goal-progress-fraction-needed
-    - arithmetic/with-inventory-bare
-    - arithmetic/with-inventory-located
     - arithmetic/owned-active-period-duration
     - arithmetic/before-named-encounter
     - arithmetic/before-named-encounter-with-role
@@ -6275,9 +6334,6 @@ unverified:
     - arithmetic/measured-content-causative-multiply-total
     - arithmetic/addition-event-scales-aggregate
     - arithmetic/measured-content-add-quantity
-    - arithmetic/joint-holder-count-total
-    - arithmetic/joint-holder-elided-count
-    - arithmetic/joint-holder-resource-count
     - arithmetic/fraction-of-owned-holding-spent
     - arithmetic/nested-content-remainder
     - arithmetic/nested-content-generic-remainder

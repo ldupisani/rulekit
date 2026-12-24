@@ -130,6 +130,8 @@ def enumerated_category_percentage(ctx):
             scoped_rows.append(row)
         elif not ctx.reg.category_terms_disjoint(collection, row.measure):
             return decline("an inventory term has neither known membership nor declared category separation")
+    if len({q.provenance.assumption for q in scoped_rows}) > 1:
+        return decline("a question-local population cannot absorb an asserted inventory")
     holders = {q.entity_ref for q in scoped_rows if q.provenance.source not in unlocated}
     if len(holders) > 1:
         return decline("the inventory cannot merge different holders or locations")

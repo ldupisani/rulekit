@@ -262,6 +262,11 @@ GOLDEN = [
      'item-cost', 'decline', None, "0 price facts known for 'hat' — an item-cost ask nee"),
     ('gsm8k', 'How much does the scarf cost?',
      'item-cost', 'decline', None, "0 price facts known for 'scarf' — an item-cost ask n"),
+    ('curated', 'With 12 roses and 18 tulips in a garden, how many more tulips than roses does the park have?',
+     'label-difference', 'decline', None, "the requested holder needs both measures"),
+    ('curated', 'There are 6 roses and 10 tulips in a park. With 2 roses and 3 tulips in a garden, '
+     'how many more tulips than roses does the park have?',
+     'label-difference', 'decline', None, "the question-local inventory needs both measures on "),
     ('gsm8k', 'How many more apples than oranges are there?',
      'label-difference', 'decline', None, "'apple'/'orange' need exactly one SHARED holder — fo"),
     ('gsm8k', 'How many more birds than fish are there?',

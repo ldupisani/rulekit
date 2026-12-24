@@ -1286,6 +1286,8 @@ def _try_match_at(
                     )
                     if members is None or len(members) < token.enumeration_min_members:
                         continue
+                    if token.enumeration_distinct_heads and len(set(members)) != len(members):
+                        continue
                 if not any(u.sense() not in SKIPPABLE_SENSES for u in captured):
                     continue  # a span must capture something meaningful
                 # A closed elapsed phrase at the end of an optional group can
@@ -3120,6 +3122,8 @@ def _resolve_field(
             if attr == "optional":
                 return ""
             raise EvaluationError(f"rule {rule_id}: emit references unbound slot {name!r}")
+        if attr == "group_measure":
+            return slots[name].features.get("referent_measure", "")
         if attr == "members":
             span = slots[name]
             return tuple(_lemma_of(next(u for u in segment if u.sense() not in SKIPPABLE_SENSES))
@@ -3216,36 +3220,61 @@ def _scope_total(total: GroupTotal, item: Unit, reading: Reading, reg: Registry,
     if (item.features.get("reference_qualifiers") or item.features.get("owner")
             or any(u.uid not in consumed and u.sense() not in SKIPPABLE_SENSES
                    for u in reading.units[index + 1:])):
-        # The total cannot decide a bare question if the matched tail
-        # omitted a property, place, time or subsequent restriction.
-        return replace(total, restricted=True)
-    if not prefix:
+        # Preserve the governing predicate even when another restriction
+        # prevents using the total as an unrestricted sum.
+        total = replace(total, restricted=True)
+    if not any(u.sense() not in SKIPPABLE_SENSES for u in prefix):
         return total
-    # A complete coordinated subject must exhaust the prefix before the verb.
+
     verb = prefix[-1]
-    subject = tuple(prefix[:-1])
-    if site := location_restriction(subject, reg):
-        subject = subject[:-2]
-    names = _named_enumeration(subject, reg) if subject else None
-    if len(subject) == 1 and _unit_in_category(subject[0], "discourse_referential_group_pronoun", reg):
-        names = subject[0].features.get("referent_group")
-    if verb.sense() == "verb" and names and len(names) == len(set(names)):
-        perspective = logic_perspective(verb.surface, reg)
-        return replace(total, members=tuple(names), verb=_lemma_of(verb),
-                       scope=_canonical_phrase(site) if site else total.scope,
-                       provenance=replace(total.provenance, temporal_perspective=perspective,
-                                          footprint=tuple(u.uid for u in prefix) + tuple(consumed),
-                                          predicate_uid=verb.uid))
-    if any(u.sense() == "name" for u in prefix):
-        # A single holder or complex subject cannot supply an anonymous sum.
-        if len(subject) == 1 and verb.sense() == "verb":
-            return replace(total, scope=_lemma_of(subject[0]), restricted=True, verb=_lemma_of(verb),
-                           provenance=replace(total.provenance,
-                                              temporal_perspective=logic_perspective(verb.surface, reg)))
+    if verb.sense() != "verb":
         return replace(total, restricted=True)
-    if verb.sense() == "verb" and not _unit_in_category(verb, "copula", reg):
-        return replace(total, verb=_lemma_of(verb))
-    return total
+    subject = tuple(prefix[:-1])
+    site = location_restriction(subject, reg)
+    if site:
+        subject = subject[:subject.index(site[0])]
+    content = [u for u in subject if u.sense() not in SKIPPABLE_SENSES]
+    source = replace(total.provenance, temporal_perspective=logic_perspective(verb.surface, reg),
+                     footprint=tuple(sorted({u.uid for u in prefix}.union(consumed))),
+                     predicate_uid=verb.uid)
+    if (len(content) == 1 and content[0].sense() == "existential"
+            and _unit_in_category(verb, "copula", reg) and not site):
+        return replace(total, provenance=source)
+    total = replace(total, provenance=source, verb=_lemma_of(verb))
+    names = _named_enumeration(subject, reg) if subject else None
+    if not names and len(content) >= 3 and all(
+        u.sense() == "conjunction" or u.uid in consumed and not u.features.get("owner")
+        for u in content
+    ):
+        # Only an independently matched coordination licenses common
+        # holders. A suffix match cannot supply the missing subject.
+        names = _category_enumeration(subject, "quantity_holder", reg)
+    pronoun = len(content) == 1 and _unit_in_category(
+        content[0], "discourse_referential_group_pronoun", reg,
+    )
+    if pronoun or names:
+        # A suffix cannot rescue a clause that failed plural agreement
+        # or lacks a finite predicate. Past verbs can be number-neutral.
+        fold = verb.surface.casefold()
+        entry = reg.lexicon.get(fold)
+        if (not is_finite_verb_form(fold, _lemma_of(verb), reg)
+                or entry and entry.number_for_sense("verb") == "singular"):
+            return None
+    if pronoun:
+        # Empty membership keeps the reference available to the discourse
+        # pass without admitting an anonymous total in the meantime.
+        names = content[0].features.get("referent_group", ())
+        if not names:
+            return replace(total, members=(), scope=_lemma_of(content[0]))
+    if names and len(names) >= 2 and len(names) == len(set(names)):
+        return replace(total, members=tuple(names),
+                       scope=_canonical_phrase(site) if site else total.scope)
+    # A single holder (including a common noun) or an incompletely
+    # understood subject cannot turn into a sum over unrelated people.
+    scope = _canonical_phrase(subject) if content and not any(
+        u.sense() == "verb" for u in content
+    ) else None
+    return replace(total, scope=scope, restricted=True)
 
 
 def class_subject_slots(rule: PatternRule) -> Iterator[str]:
@@ -3275,7 +3304,9 @@ def _build_fact(
         perspective = _resolve_field(
             temporal_perspective, slots, reg, False, log, rule_id
         )
-        if cls in (Atom, Disjunction, Alias, VerbalRelation, Existential, Generic, Goal) and perspective != TIMELESS:
+        if perspective != TIMELESS and cls in (
+            Atom, Disjunction, Alias, VerbalRelation, Existential, Generic, Goal, GroupTotal, AllocationRatio,
+        ):
             # Named event readers require singular finite agreement. A
             # plural existential cannot inherit that disambiguation.
             perspective = logic_perspective(perspective, reg, singular=cls in (Atom, VerbalRelation))
@@ -3714,6 +3745,8 @@ def run_rules(
                     fact = replace(fact, provenance=replace(fact.provenance, footprint=tuple(m.consumed)))
                 if e.total_item:
                     fact = _scope_total(fact, effective_slots[e.total_item], reading, reg, m.consumed)
+                    if fact is None:
+                        break
                 if e.bare_class or isinstance(fact, (Generic, Quantified, Existential)):
                     cr, cs = _field_location(e.fields["cls"], effective_slots, reg)
                     pr, ps = _field_location(e.fields.get("then_pred", e.fields.get("pred", "")), effective_slots, reg)
@@ -3867,8 +3900,9 @@ def match_ask(
                 # ("verb: {verb}" with the opt-group absent) — omit the key
                 # and let the consumer's default apply
                 continue
-        if resolved_fields.get("consumer") in ("single-entity", "single-entity-elided-measure"):
-            reference = _template_reference(fields.get("entity"), match.slots)
+        if resolved_fields.get("consumer") in ("single-entity", "single-entity-elided-measure", "label-difference"):
+            role = "holder" if resolved_fields["consumer"] == "label-difference" else "entity"
+            reference = _template_reference(fields.get(role), match.slots)
             if reference is not None:
                 resolved_fields["evidence_entity_reference"] = reference.to_dict()
         if resolved_fields.get("consumer") == "mixture-component":

@@ -130,18 +130,25 @@ def test_reviewed_answerable_seed_now_uses_direct_relevant_evidence(project) -> 
     assert item not in {"amounts", "numbers"}
     assert candidate.question == f"What is the average amount of {item}?"
     assert candidate.answer["committed"] is True
-    assert len(candidate.premises) == 2
     assert candidate.minimal
     assert all(not premise["deficiencies"] for premise in candidate.premises)
 
     # Both a total plus a relation and two distinct holdings can establish
     # the average. The eligible rule catalog can change the seeded search.
-    evidence = [
-        [fact for fact in premise["facts"] if fact["fields"].get("measure") == measure]
-        for premise in candidate.premises
+    # A contextual candidate packages the comparison with its total.
+    # Count the independent source facts, excluding the derived shares.
+    if len(candidate.premises) == 1:
+        premise, = candidate.premises
+        comparison, = premise["context_before"]
+        assert not premise["context_after"]
+        for alone in (comparison, premise["sentence"]):
+            assert not solve(f"{alone} {candidate.question}", project.registry).answer.committed
+    else:
+        assert len(candidate.premises) == 2
+    first, second = [
+        fact for premise in candidate.premises for fact in premise["facts"]
+        if fact["fields"].get("measure") == measure and not fact["source"].startswith("synth/")
     ]
-    assert all(len(facts) == 1 for facts in evidence)
-    (first,), (second,) = evidence
     if first["type"] == second["type"] == "Quantity":
         assert first["fields"]["entity_ref"] != second["fields"]["entity_ref"]
         total = first["fields"]["value"] + second["fields"]["value"]

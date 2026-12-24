@@ -10,6 +10,11 @@ templates:
 
   resulting-total:
     parameters:
+      context: null
+      require_sequence: false
+      sequence_forms: null
+      actions: null
+      weights: null
       actor:
         tokens:
           - {slot: actor, type: entity, common_noun_cat: intentional_agent, referential: true}
@@ -29,14 +34,18 @@ templates:
         sentence:
           - {parameter: actor.tokens}
           - opt:
-              - {slot: sequence, cat: narration_sequence_adverb}
-          - {slot: verb, cat: measured_content_transfer_verb, finite_form: true}
+              - {slot: sequence, cat: narration_sequence_adverb,
+                  generation_forms: {parameter: sequence_forms}}
+            generation_include: {parameter: require_sequence}
+          - {slot: verb, cat: measured_content_transfer_verb,
+              finite_form: true, generation_forms: {parameter: actions}}
           - {parameter: complements}
           - {lit: to}
           - {slot: target, cat: measurement_target_verb, bare_form: true}
           - {slot: dimension, cat: mass_dimension_noun, referential: true}
           - {lit: to}
-          - {slot: amount, cat: mass_unit, counted: true}
+          - {slot: amount, cat: mass_unit,
+              counted: true, generation_forms: {parameter: weights}}
       where: {parameter: actor.guards}
       consumes: [amount]
       emits:
@@ -49,6 +58,7 @@ templates:
           dimension: '{dimension}'
           measure: '{amount}'
       generation: {parameter: actor.generation}
+      generation_context: {parameter: context}
 
   multiply-total:
     parameters:
@@ -137,7 +147,27 @@ variants:
         tokens: []
         attribution: {predicate: verb, subject: content}
         guards: [{preceding_verb_category: {slot: verb, cat: measurement_placement_verb}}]
-        generation: reader-only
+        generation: contextual
+      require_sequence: true
+      sequence_forms: [then]
+      actions: [poured]
+      weights: [2 kilograms, 3 kilograms]
+      context:
+        host:
+          rule_id: arithmetic/measurement-container-on-instrument
+          sentence:
+            - {slot: who, type: name}
+            - {slot: placement, cat: measurement_placement_verb, generation_forms: [placed]}
+            - {slot: vessel, cat: measurement_container, generation_forms: [jug, jar], generation_referential: true, generation_indefinite: true}
+            - {lit: on}
+            - {slot: instrument, cat: measurement_instrument, generation_forms: [scale], generation_referential: true, generation_indefinite: true}
+            - {lit: ','}
+        target_identity_links: {vessel: container}
+        required_fact_counts: {spatial_placement: 1, measured_content_change: 1}
+      complements:
+        - {slot: content, cat: measured_content_substance, qualified: true, qualifier_cat: measurement_sufficiency_marker, generation_forms: [enough water]}
+        - {slot: into, cat: measurement_container_entry_preposition, generation_forms: [into]}
+        - {slot: container, cat: measurement_container, referential: true, generation_forms: [jug, jar]}
 
   - id: arithmetic/measured-content-multiply-total
     template: multiply-total

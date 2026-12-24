@@ -10,6 +10,7 @@ from .. import deixis
 from ..comparison_scope import compatible_evidence, derived_fields
 from ..evaluate import ArithmeticLog, EvaluationError, evaluate
 from ..facts import FactStore
+from ..joint_totals import whole_shares_required
 from ..measures import _resolve_measure, _resolve_measure_against
 from ..temporal import PRESENT, logic_perspective
 from ..model import (
@@ -81,6 +82,14 @@ _ELIDED_STANDARD = "$elided:standard$"
 # A goal-relative holding ("half the money she needs") names no independent
 # comparison entity. The subject's unique compatible Goal is its standard.
 _GOAL_STANDARD = "$goal:subject$"
+
+
+def _verb_key(verb: str, reg: Registry) -> str:
+    # ALL state verbs describe the same holding ("owns 15x as many" +
+    # "has 300" must not derive two Loris) — they share one key
+    if verb in ("have", "be") or reg.word_in_category(verb, "state"):
+        return "have"
+    return verb
 
 
 def _goal_relation_synth(
@@ -244,11 +253,7 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
     # existing STATE for the subject blocks resolution — the subject's own
     # EVENTS ("John lost 3") accumulate on top of the derived state
     def verb_key(verb: str) -> str:
-        # ALL state verbs describe the same holding ("owns 15x as many" +
-        # "has 300" must not derive two Loris) — they share one key
-        if verb in ("have", "be") or reg.word_in_category(verb, "state"):
-            return "have"
-        return verb
+        return _verb_key(verb, reg)
 
     quantities: dict[tuple[str, str], Quantity] = {}
     by_verb: set[tuple[str, str, str]] = set()
@@ -1181,6 +1186,37 @@ def split_total(total, rel: Relation, log: ArithmeticLog):
     return standard_value, subject_value
 
 
+def _compatible_sum(total: GroupTotal, rel: Relation, store: FactStore, reg: Registry) -> bool:
+    """An unrestricted pair cannot supply a different lot, activity or occasion."""
+    left, right = total.provenance, rel.provenance
+    group = left.group_scope
+    if (total.restricted or left.scope or right.scope or right.standard_scope
+            or left.modal or right.modal or left.temporal != right.temporal
+            # A place modifying the named roster is not a third member.
+            # Restrictions on the amount itself still block a bare sum.
+            or group and (group.anchor or group.temporal or group.site and not total.members)
+            or rel.measure_qualifier or rel.standard_qualifier or rel.standard_members
+            or rel.subject == rel.standard or rel.factor == -1):
+        return False
+    if _verb_key(total.verb, reg) != _verb_key(rel.verb, reg):
+        return False
+    def perspective(fact):
+        source = fact.provenance
+        return logic_perspective(source.temporal_perspective
+                                 or store.comparison_heads.get((source, fact.verb)), reg)
+
+    stated, compared = perspective(total), perspective(rel)
+    if stated and compared and stated != compared:
+        return False
+    if total.members is not None:
+        return (total.identifies_pair(rel.subject, rel.standard)
+                and not rel.subject_ref.described and not rel.standard_ref.described)
+    if total.scope is not None:
+        return (reg.word_in_category(total.scope, "discourse_referential_group_pronoun")
+                and right.sentence < left.sentence)
+    return True
+
+
 def _sum_constraint_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> list[Fact]:
     """sum-constraint linear systems (mining candidate sum-constraint-
     relations): "Anais has 30 more toys than Kamari. There are 160 toys
@@ -1252,37 +1288,22 @@ def _sum_constraint_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -
             and _resolve_measure_against(r.measure, {measure}, reg, journal=log.journal) == measure
         ]
         rels = exact_rels + bridged_rels
-        if len(rels) != 1:
-            continue  # more than one relation over this measure — ambiguous
-        (rel,) = rels
-        if rel.provenance.scope:
-            continue  # an unrestricted group total cannot anchor a restricted comparison
-        # A leading total marker retains its grammatical subject as an exact
-        # scope ("Combined John receives 70 apples" -> scope='john').  That
-        # 70 is local to John; it is not evidence that Eron + Aven = 70 just
-        # because their Relation happens to use the same measure. A list
-        # of plain names cannot identify qualified holders or a subset of
-        # the items in an unqualified total.
-        if total.restricted:
+        # Keep competing comparisons visible. Compatibility may reject the
+        # sole candidate, never use proximity to break a same-measure tie.
+        def compatible_pair(candidate, _origo):
+            return _compatible_sum(total, candidate.payload, store, reg)
+
+        winner = deixis.resolve(
+            [deixis.Referent(deixis.DISCOURSE, (r.subject, r.standard, r.measure, r.verb),
+                             r, sentence=r.provenance.sentence) for r in rels],
+            deixis.Origo(sentence=total.provenance.sentence),
+            deixis.constant, dimension=deixis.DISCOURSE, journal=log.journal,
+            filters=(compatible_pair,) if len(rels) == 1 else (),
+            source="sum-constraint-participants",
+        )
+        if winner is None:
             continue
-        if total.members is not None:
-            if total.verb != rel.verb:
-                continue
-            if (total.provenance.temporal_perspective and rel.provenance.temporal_perspective
-                    and total.provenance.temporal_perspective != rel.provenance.temporal_perspective):
-                continue
-            if (
-                len(total.members) != 2 or set(total.members) != {rel.subject, rel.standard}
-                or rel.subject_ref.described or rel.standard_ref.described
-                or rel.measure_qualifier or rel.standard_qualifier
-            ):
-                continue
-        elif total.scope is not None and not reg.word_in_category(
-            total.scope, "discourse_referential_group_pronoun"
-        ):
-            continue
-        if rel.subject == rel.standard or rel.factor == -1:
-            continue  # self-referential or degenerate (terms cancel, not sum)
+        rel = winner.payload
         holders = {q.entity for q in store.by_kind(Quantity) if q.measure == measure}
         if holders - {rel.subject, rel.standard}:
             continue  # a third entity holds this measure — never guess the span
@@ -1311,13 +1332,18 @@ def _sum_constraint_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -
             continue  # already resolved (or resolving) elsewhere — nothing to do
         standard_value, subject_value = split_total(total.value, rel, log)
         if standard_value < 0 or subject_value < 0:
-            continue  # a physically impossible split — decline rather than commit
+            continue
+        if whole_shares_required(measure, reg) and not (
+            standard_value.is_integer() and subject_value.is_integer()
+        ):
+            continue  # Neither side of a discrete split can be rounded.
         out.append(
             Quantity(
                 provenance=Provenance(
                     source="synth/sum-constraint",
                     sentence=rel.provenance.sentence,
                     temporal_perspective=rel.provenance.temporal_perspective,
+                    assumption=rel.provenance.assumption or total.provenance.assumption,
                 ),
                 entity=rel.standard, measure=measure, value=standard_value, verb=rel.verb,
                 owner=rel.standard_owner or None,
@@ -1329,6 +1355,7 @@ def _sum_constraint_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -
                     source="synth/sum-constraint",
                     sentence=rel.provenance.sentence,
                     temporal_perspective=rel.provenance.temporal_perspective,
+                    assumption=rel.provenance.assumption or total.provenance.assumption,
                 ),
                 entity=rel.subject, measure=measure, value=subject_value, verb=rel.verb,
                 owner=rel.subject_owner or None,

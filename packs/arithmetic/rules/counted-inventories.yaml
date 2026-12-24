@@ -3,6 +3,8 @@ templates:
   counted-inventory:
     parameters:
       generation: premise
+      context: null
+      assumption: true
       introduction:
         - {lit: there, at_start: true}
         - {slot: verb, cat: plural_copula, generation_forms: ["are"]}
@@ -11,12 +13,14 @@ templates:
       location: []
       holder: world
       minimum: 3
+      distinct_heads: false
       guards: []
       consumes: []
       emits: []
     rule:
       generation: {parameter: generation}
-      question_assumption: true
+      generation_context: {parameter: context}
+      question_assumption: {parameter: assumption}
       description: >
         A coordinated inventory retains one quantity per counted nominal.
         A shared location may follow the first member or the entire list;
@@ -31,6 +35,7 @@ templates:
             span: true
             enumeration_cat: noun
             enumeration_counted: true
+            enumeration_distinct_heads: {parameter: distinct_heads}
             enumeration_min_members: {parameter: minimum}
             span_blocks: [existential_incompatible_noun, many_incompatible_noun, mass_measure]
           - {parameter: location}
@@ -52,6 +57,21 @@ templates:
 variants:
   - id: arithmetic/existential-inventory-bare
     template: counted-inventory
+  - id: arithmetic/existential-inventory-fronted-location
+    template: counted-inventory
+    arguments:
+      # Qualified partitions of a single item have their own opening scope.
+      distinct_heads: true
+      minimum: 2
+      holder: '{place}'
+      introduction:
+        - {slot: prep, cat: spatial_location_preposition, at_start: true, generation_forms: ["in"]}
+        - &inventory_place {slot: place, cat: quantity_location, uncounted: true, referential: true, bare_reference_category: bare_pp_object, determinerless_category: named_calendar_period, generation_forms: [garden], generation_referential: true, generation_indefinite: true}
+        - {lit: there}
+        - {slot: verb, cat: plural_copula, generation_forms: ["are"]}
+      guards: &location_guards
+        - slot_not_category: {slot: prep, cat: spatial_goal_preposition}
+        - attribute_compatible: {attribute: prep, noun: place}
   - id: arithmetic/existential-inventory-trailing-location
     template: counted-inventory
     arguments:
@@ -59,10 +79,8 @@ variants:
       holder: '{place}'
       location:
         - {slot: prep, cat: spatial_location_preposition, generation_forms: ["in"]}
-        - {slot: place, cat: quantity_location, uncounted: true, referential: true, bare_reference_category: bare_pp_object, determinerless_category: named_calendar_period, generation_forms: [garden], generation_referential: true, generation_indefinite: true}
-      guards:
-        - slot_not_category: {slot: prep, cat: spatial_goal_preposition}
-        - attribute_compatible: {attribute: prep, noun: place}
+        - *inventory_place
+      guards: *location_guards
   - id: arithmetic/existential-inventory-leading-location
     template: counted-inventory
     arguments:
@@ -71,7 +89,7 @@ variants:
       opening:
         - {slot: first, type: counted, generation_forms: ["4 roses", "6 roses"]}
         - {slot: prep, cat: spatial_location_preposition, generation_forms: ["in"]}
-        - {slot: place, cat: quantity_location, uncounted: true, referential: true, bare_reference_category: bare_pp_object, determinerless_category: named_calendar_period, generation_forms: [garden], generation_referential: true, generation_indefinite: true}
+        - *inventory_place
         - {lit: [',', and], consume_skipped: true, generation_literal: ','}
       location: []
       consumes: [first]
@@ -88,23 +106,34 @@ variants:
   - id: arithmetic/with-inventory-bare
     template: counted-inventory
     arguments:
-      # A prepositional inventory introduces a question but is a fragment on its own.
-      generation: reader-only
+      generation: contextual
+      context:
+        question:
+          rule_id: ask/category-population-percentage
+          bindings: {percentage: percent, collection: flowers, be: are}
+          measures: {subtype: smallest}
+      distinct_heads: true
+      assumption: retained
       introduction: [{lit: with, at_start: true}]
       satisfaction: {}
       minimum: 2
   - id: arithmetic/with-inventory-located
     template: counted-inventory
     arguments:
-      # A prepositional inventory introduces a question but is a fragment on its own.
-      generation: reader-only
+      generation: contextual
+      context:
+        question:
+          rule_id: ask/how-many-more-label-comparative-held
+          bindings: {dir: more, aux: does, verb: have}
+          identities: {who: place}
+          measures: {a: largest, b: smallest}
+      distinct_heads: true
+      assumption: retained
       introduction: [{lit: with, at_start: true}]
       satisfaction: {}
       minimum: 2
       holder: '{place}'
       location:
         - {slot: prep, cat: spatial_location_preposition, generation_forms: ["in"]}
-        - {slot: place, cat: quantity_location, uncounted: true, referential: true, bare_reference_category: bare_pp_object, determinerless_category: named_calendar_period, generation_forms: [garden], generation_referential: true, generation_indefinite: true}
-      guards:
-        - slot_not_category: {slot: prep, cat: spatial_goal_preposition}
-        - attribute_compatible: {attribute: prep, noun: place}
+        - *inventory_place
+      guards: *location_guards

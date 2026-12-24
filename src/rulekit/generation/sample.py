@@ -19,7 +19,7 @@ from ruamel.yaml import YAML
 
 from ..data.project import Project
 from ..data.registry import Registry
-from ..numeric import whole_partition, whole_product
+from ..numeric import ExactNumber, whole_partition, whole_product
 from ..data.schemas import (
     declared_match_tokens,
     GenerationProfile,
@@ -33,17 +33,22 @@ from ..data.schemas import (
 from ..data.sources import SourceRef
 from ..kernel.document import run_document
 from ..kernel.engine import analyze
-from ..kernel.model import Quantity, Unit, _jsonable
+from ..kernel.event_evidence import event_id
+from ..kernel.joint_totals import compatible_holding, ordered_share
+from ..kernel.model import AllocationRatio, GroupTotal, Quantity, Unit, VerbalRelation, _jsonable
+from ..kernel.source_coverage import quantity_source_units
 from ..kernel.patterns import (
     RuleMatchResult,
     SKIPPABLE_SENSES,
     _role_is_proper_name,
+    _slot_value,
     is_bare_verb_form,
     is_finite_verb_form,
     is_past_participle_form,
     proportional_delta_is_compatible,
     subsumes,
 )
+from .question_context import compose_question, verify_question
 from .candidate import (
     ConsumedUnitSummary,
     GenerationCandidate,
@@ -768,6 +773,11 @@ def _realize(
                     for filler in domain
                     if filler.surface.casefold() == structural_literal_surface
                 ]
+            if token.generation_name_tail:
+                split = next(p.text_prefix_split for p in rule.where
+                             if p.text_prefix_split and p.text_prefix_split.text == token.slot)
+                owner = chosen.get(split.prefix)
+                domain = [f for f in domain if owner and f.owner == owner.owner]
             if token.slot in locked_bindings:
                 locked = locked_bindings[token.slot].casefold()
                 domain = [
@@ -829,6 +839,10 @@ def _realize(
                         requirement=requirement,
                         broader_domain=broader_domain,
                     )
+            if token.context_role:
+                # Keep the requested binding for agreement and exact host
+                # links. The matcher borrows this slot without consuming it.
+                continue
             if token.generation_phrase and realized:
                 previous, article = realized[-1]
                 if (previous.lit and not previous.slot
@@ -1140,12 +1154,74 @@ def _binding_key(surface: str, reg: Registry, sense: str | None = None) -> tuple
     return tuple(lemma(unit).casefold() for unit in reading.units if content(unit))
 
 
+def _folded_host_matches(host, result, reading, reg, facts, ordered):
+    """Require one exact event, with no uncovered modifier or unrelated fact."""
+    tail = set(result.match.consumed).intersection(ordered)
+    prefix = ordered[:len(ordered) - len(tail)]
+    if not tail or len(prefix) != 3 or tail.intersection(prefix):
+        return False
+    by_uid = {unit.uid: unit for unit in reading.units}
+    subject, predicate, complement = (by_uid[uid] for uid in prefix)
+    if not any(o.need == "subject" and o.target is subject for o in predicate.obligations()):
+        return False
+    if host.relation == "quantity":
+        sources = [f for f in facts if isinstance(f, Quantity)
+                   and quantity_source_units(reading, f, reg) == tuple(prefix)]
+        if len(sources) != 1:
+            return False
+    if not host.attachment_role:
+        return bool(result.facts)
+
+    # Some targets only establish bindings. Check the actual preposition,
+    # event and object in the fold, never just a count of facts of that type.
+    obj = result.match.slots[host.object_slot]
+    candidates = [complement] if host.relation == "preposition" else [by_uid[i] for i in tail]
+    attached = [u for u in candidates
+                if any(o.need == "anchor" and o.target is predicate for o in u.obligations())
+                and any(o.need == "object" and o.target is obj for o in u.obligations())]
+    if len(attached) != 1 or not isinstance(obj, Unit):
+        return False
+    return sum(
+        isinstance(f, VerbalRelation) and f.provenance.source == "fold"
+        and f.provenance.sentence == reading.sentence_index and f.polarity
+        and f.event == event_id(reading.sentence_index, predicate.uid)
+        and f.role == host.attachment_role and f.obj == _unit_lemma(obj, reg)
+        and f.prep == _unit_lemma(attached[0], reg) and f.entity == _unit_lemma(subject, reg)
+        for f in facts
+    ) == 1
+
+
+def _valid_counts(rule: PatternRule, facts, reg: Registry) -> bool:
+    context = rule.generation_context
+    if not rule.generation_minimum_counts and not (context and context.positive_integral_quantities):
+        return True
+    counts = [fact.value for fact in facts if isinstance(fact, Quantity)]
+    if context and context.positive_integral_quantities:
+        ratios = [f for f in facts if isinstance(f, AllocationRatio)]
+        if ratios:
+            totals = [f for f in facts if isinstance(f, GroupTotal)]
+            if len(ratios) != 1 or len(totals) != 1:
+                return False
+            ratio, total = ratios[0], totals[0]
+            if (not compatible_holding(total, ratio, reg)
+                    or not total.identifies_pair(ratio.first, ratio.second)
+                    or min(ratio.numerator, ratio.denominator) <= 0):
+                return False
+            counts.extend(ordered_share(total, ratio, who) for who in total.members)
+    return len(counts) >= rule.generation_minimum_counts and all(
+        value > 0 and (value.is_integer() if isinstance(value, ExactNumber)
+                       else isclose(value, round(value), rel_tol=0, abs_tol=1e-9))
+        for value in counts
+    )
+
+
 def _strict_round_trip_result(
     result: RuleMatchResult,
     requested_bindings: dict[str, str],
     reading: Any,
     reg: Registry,
     results: list[RuleMatchResult] | None = None,
+    facts=(),
 ) -> bool:
     """Whether TARGET preserved every generated role and all content units."""
 
@@ -1175,10 +1251,15 @@ def _strict_round_trip_result(
         )
         for slot, value in result.match.slots.items()
     }
+    literal_slots = {p.text_prefix_split.text for p in result.match.rule.where if p.text_prefix_split}
     for slot, surface in requested_bindings.items():
         if slot not in actual:
             return False
         bound = result.match.slots[slot]
+        if slot in literal_slots:
+            if _slot_value(bound, "written") != surface:
+                return False
+            continue
         if (isinstance(bound, Unit) and bound.features.get("qualifier")
                 and bound.features.get("value") is not None
                 and surface.casefold() == bound.surface.casefold()):
@@ -1198,22 +1279,61 @@ def _strict_round_trip_result(
         if unit.sense() not in SKIPPABLE_SENSES
     }
     context = result.match.rule.generation_context
+    if context and context.positive_integral_quantities and (
+        context.missing_fact_counts(facts) or not _valid_counts(result.match.rule, facts, reg)
+    ):
+        return False
     if not context or not context.host:
         return meaningful.issubset(result.match.consumed)
     # A continuation may only share coverage with its own independently
     # admitted governing prefix. Never union arbitrary sentence matches.
     premises = _premise_match_results(results or [])
-    hosts = [r for r in premises if r.match.rule.id == context.host.rule_id]
-    choices, shadowed = review_occurrences(hosts, premises, reg)
-    if shadowed or len(choices) != 1 or not result.facts or not choices[0].facts:
+    host = context.host
+    if context.missing_fact_counts(facts) or review_occurrences([result], premises, reg)[1]:
         return False
-    if review_occurrences([result], premises, reg)[1]:
+
+    def admitted(occurrence):
+        return any(f.provenance.source == occurrence.match.rule.id
+                   and f.provenance.sentence == reading.sentence_index
+                   and f in occurrence.facts for f in facts)
+
+    # A binding-only attachment supplies evidence through the fold. Every
+    # direct claim must also have survived admission to the document store.
+    if (result.facts or not host.attachment_role) and not admitted(result):
         return False
-    prefix = meaningful.intersection(choices[0].match.consumed)
-    tail = meaningful.intersection(result.match.consumed)
     ordered = [u.uid for u in reading.units if u.uid in meaningful]
-    return bool(prefix and tail and prefix.isdisjoint(tail)
-                and prefix | tail == meaningful and set(ordered[:len(prefix)]) == prefix)
+    if not host.rule_id:
+        return _folded_host_matches(host, result, reading, reg, facts, ordered)
+    # Each declared occurrence must own the next complete interval. Even
+    # identical lines are distinct, and the target cannot license itself.
+    remaining = ordered[::-1] if host.relation == "report" else ordered
+    for index, rule_id in enumerate((host.rule_id, *host.members)):
+        candidates = [r for r in premises if r is not result and r.match.rule.id == rule_id]
+        choices, shadowed = review_occurrences(candidates, premises, reg)
+        if shadowed or (index == 0 and len(choices) != 1):
+            return False
+        eligible = []
+        for occurrence in choices:
+            part = meaningful.intersection(occurrence.match.consumed)
+            if part and part == set(remaining[:len(part)]) and admitted(occurrence):
+                eligible.append((occurrence, part))
+        if len(eligible) != 1:
+            return False
+        occurrence, interval = eligible[0]
+        if index:
+            # Recheck the actual units on replay, independently of the
+            # sampling links. The quantities themselves can differ.
+            for slot in host.shared_member_units:
+                left = occurrence.match.slots.get(slot)
+                right = result.match.slots.get(slot)
+                if not isinstance(left, Unit) or not isinstance(right, Unit):
+                    return False
+                if (left.features.get("value_kind") != "count"
+                        or right.features.get("value_kind") != "count"
+                        or _unit_parts_with_qualifier(left) != _unit_parts_with_qualifier(right)):
+                    return False
+        remaining = remaining[len(interval):]
+    return bool(remaining and set(remaining) == meaningful.intersection(result.match.consumed))
 
 
 def _match_summaries(
@@ -1366,7 +1486,7 @@ def _candidate_from_reading(
             result
             for result in target_results
             if _strict_round_trip_result(
-                result, requested_bindings, reading, project.registry, premise_results
+                result, requested_bindings, reading, project.registry, premise_results, document.store.facts
             )
         ]
     eligible, shadowed = review_occurrences(target_results, premise_results, project.registry)
@@ -1505,25 +1625,29 @@ def retest_candidate(
             "a safety consumer is not a premise review target; "
             "review the sentence meaning instead"
         )
+    rejected_frame = False
     try:
-        readings = [
-            analyze(
-                surface,
-                project.registry,
-                sentence_index=index,
-                tracing=True,
-            )
-            for index, surface in enumerate(
-                (*context_before, sentence, *context_after)
-            )
-        ]
-        reading = readings[len(context_before)]
-        document = run_document(readings, project.registry)
+        governed = (rule and rule.generation_context and rule.generation_context.question
+                    and (origin == "generated" or sentence.endswith("?")))
+        if governed:
+            try:
+                if context_before or context_after:
+                    raise GenerationError("unexpected discourse for a local question")
+                reading, document = verify_question(project, rule, sentence)
+            except GenerationError:
+                rejected_frame = True
+        if not governed or rejected_frame:
+            readings = [
+                analyze(surface, project.registry, sentence_index=index, tracing=True)
+                for index, surface in enumerate((*context_before, sentence, *context_after))
+            ]
+            reading = readings[len(context_before)]
+            document = run_document(readings, project.registry)
     except Exception as exc:  # noqa: BLE001 - authoring API surfaces the defect
         raise GenerationError(
             f"could not retest the pinned sentence: {type(exc).__name__}: {exc}"
         ) from exc
-    results = document.rule_results.get(reading.sentence_index, [])
+    results = [] if rejected_frame else document.rule_results.get(reading.sentence_index, [])
     return _candidate_from_reading(
         project,
         rule=rule,
@@ -1797,7 +1921,9 @@ def generate_candidate(
             failure_causes[str(exc)] += 1
             continue
         if prefix:
-            connector = "" if sentence.startswith(",") else " "
+            if rule.generation_context.host.relation == "report":
+                sentence, prefix = prefix + ".", sentence.removesuffix(".")
+            connector = "" if sentence.startswith((",", ";", ":")) else " "
             sentence = prefix + connector + sentence[:1].lower() + sentence[1:]
         readings = [
             analyze(
@@ -1813,6 +1939,13 @@ def generate_candidate(
         reading = readings[len(context_before)]
         try:
             doc = run_document(readings, project.registry)
+            if rule.generation_context and rule.generation_context.question:
+                sentence = compose_question(project, rule, sentence, doc, rng)
+                reading, doc = verify_question(project, rule, sentence)
+        except GenerationError as exc:
+            last_realization_error = exc
+            failure_causes[str(exc)] += 1
+            continue
         except ArithmeticError as exc:
             last_realization_error = GenerationError(
                 "ordinary round trip rejected generated numeric values: "
@@ -1820,17 +1953,10 @@ def generate_candidate(
             )
             failure_causes[str(last_realization_error)] += 1
             continue
-        if rule.generation_minimum_counts or (
-            rule.generation_context and rule.generation_context.positive_integral_quantities
-        ):
-            amounts = doc.store.by_kind(Quantity)
-            if len(amounts) < rule.generation_minimum_counts or any(
-                fact.value <= 0 or not isclose(fact.value, round(fact.value), rel_tol=0, abs_tol=1e-9)
-                for fact in amounts
-            ):
-                last_realization_error = GenerationError("context needs positive whole counts")
-                failure_causes[str(last_realization_error)] += 1
-                continue
+        if not _valid_counts(rule, doc.store.facts, project.registry):
+            last_realization_error = GenerationError("context needs positive whole counts")
+            failure_causes[str(last_realization_error)] += 1
+            continue
         if rule.generation_context is not None:
             missing_context = rule.generation_context.missing_fact_counts(doc.store.facts)
             if missing_context:
@@ -1872,7 +1998,7 @@ def generate_candidate(
             generation_mode == "lexical_boundary" or any(
                 result.match.rule.id == rule.id
                 and _strict_round_trip_result(
-                    result, requested, reading, project.registry, results
+                    result, requested, reading, project.registry, results, doc.store.facts
                 )
                 for result in results
             )

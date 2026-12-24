@@ -203,21 +203,26 @@ rules:
   match:
     sentence:
     - slot: on
+      generation_forms: [on]
       cat: progress_temporal_preposition
       at_start: true
     - slot: period
+      generation_forms: [day two, day three, day four]
       cat: duration_measure
       labeled: true
       uncounted: true
       number: singular
     - slot: who
+      generation_names: person
       type: entity
       common_noun_cat: collection_agent
       referential: true
     - slot: act
+      generation_forms: [reads]
       cat: goal_quantity_activity
       finite_form: true
     - slot: amount
+      generation_forms: [5 pages, 7 pages, 9 pages]
       cat: goal_progress_measure
       counted: true
       bare: true
@@ -242,7 +247,7 @@ rules:
   satisfies:
     act:
     - subject
-  generation: reader-only
+  generation: premise
   where:
   - number_compatible:
     - who

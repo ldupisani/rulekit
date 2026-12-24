@@ -770,6 +770,7 @@ def _is_declared_question_assumption(
     reg: Registry | None,
     *,
     probe_references: bool = False,
+    retained: bool = False,
 ) -> bool:
     """Whether one complete read rule licenses detached question scope."""
     if reg is None:
@@ -792,7 +793,25 @@ def _is_declared_question_assumption(
         and result.facts
         and meaningful.issubset(result.match.consumed)
     ]
-    return len(licensed) == 1
+    return len(licensed) == 1 and (not retained or licensed[0].match.rule.question_assumption == "retained")
+
+
+def _retained_frame(question: str, reg: Registry) -> tuple[str, str] | None:
+    """Split only at a unique boundary owned on both sides.
+
+    Commas inside a list belong to its grammar. A complete ask with its
+    own introductory adjunct takes priority over any detached reading.
+    """
+    if (not reg.has_retained_introduction(question)
+            or _is_complete_declared_ask(question, reg)):
+        return None
+    splits = []
+    for delimiter in re.finditer(",", question):
+        premise, ask = question[:delimiter.start()].strip(), question[delimiter.end():].strip()
+        if (premise and ask and _is_complete_declared_ask(ask, reg)
+                and _is_declared_question_assumption(premise + ".", reg, retained=True)):
+            splits.append((premise + ".", ask))
+    return splits[0] if len(splits) == 1 else None
 
 
 def _split_question_scoped(
@@ -819,6 +838,9 @@ def _split_question_scoped(
     is_question = last.endswith("?") or (
         reg is not None and _has_ask_cue_sense(first_word, reg)
     )
+    if reg and (frame := _retained_frame(last, reg)):
+        premise, ask = frame
+        return [*((s, False) for s in sentences[:-1]), (premise, True)], ask
     # "If she worked 50 hours, calculate her total income." — no question
     # mark, no leading cue, but the post-comma part leads with one
     if not is_question and reg is not None and _leading_assumption_marker(last, reg):
@@ -843,6 +865,10 @@ def _split_question_scoped(
         detached = detached.rstrip(".").strip()
         if detached and _is_declared_question_assumption(detached + ".", reg, probe_references=True):
             premises[-1] = (detached + ".", True)
+    elif (reg and premises and reg.has_retained_introduction(premises[-1][0])
+          and _is_declared_question_assumption(premises[-1][0], reg, retained=True)
+          and _is_complete_declared_ask(last, reg)):
+        return [*premises[:-1], (premises[-1][0], True)], last
     if reg is not None:
         clause, last = _split_leading_clause(last, reg)
         assumption = clause is not None
@@ -930,6 +956,15 @@ def solve(
         question_text, reg, sentence_index=len(expanded_premise_texts), tracing=tracing
     )
     question.calendar = doc.calendar
+    # Standalone fragments remain inspectable. An intervening sentence
+    # or an incomplete question cannot turn one into an asserted premise.
+    if any(not reading.assumption
+           and reg.has_retained_introduction(reading.text)
+           and any(hit.match.rule.question_assumption == "retained"
+                   for hit in doc.rule_results.get(reading.sentence_index, ()))
+           for reading in premises):
+        return Result(Answer("decline", None, "a question frame needs one adjacent complete ask"),
+                      premises, question, doc.store, doc.log, document=doc)
     context = doc.calendar.context
     context.query = question.text
     context.interpretation = interpretation

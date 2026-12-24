@@ -1,13 +1,45 @@
 format: rulekit/rules@1
 rules:
   - id: arithmetic/population-rate-attribution
-    generation: reader-only
+    generation: contextual
+    generation_context:
+      before:
+        - sentence:
+            - {slot: observer, type: entity, common_noun_cat: person, generation_referential: true, generation_indefinite: true, generation_forms: [teacher]}
+            - {slot: wants, cat: finite_infinitival_goal_predicate, generation_forms: [wants]}
+            - {lit: to}
+            - {slot: find, cat: statistic_inquiry_verb, generation_forms: [find]}
+            - {slot: out, cat: discovery_particle, generation_forms: [out]}
+            - {lit: the}
+            - {slot: mean, cat: mean_aggregate, generation_forms: [average]}
+            - {slot: daily, cat: daily_frequency_adverb, generation_forms: [daily]}
+            - {slot: subject, cat: periodic_rate_attribute, generation_forms: [allowance]}
+            - {lit: of}
+            - {lit: the}
+            - {slot: group, cat: person, number: plural, generation_forms: [students]}
+      host:
+        relation: report
+        rule_id: arithmetic/population-average-rate-share
+        repeat: [group]
+        sentence:
+          - {slot: share, type: fraction, generation_forms: [half]}
+          - {lit: of}
+          - {lit: the}
+          - {slot: group, cat: allocation_recipient, number: plural, generation_forms: [students]}
+          - {slot: receive, cat: periodic_income_verb, generation_forms: [received]}
+          - {lit: an}
+          - {slot: average, cat: mean_aggregate, generation_forms: [average]}
+          - {lit: of}
+          - {slot: rate, cat: currency_unit, counted: true, generation_forms: [4 dollars, 6 dollars]}
+          - {lit: per}
+          - {slot: period, cat: duration_measure, generation_forms: [day]}
+      required_fact_counts: {batch_evidence: 3}
     description: Attribution prefix within a reported sentence, not a standalone premise.
     match:
       sentence:
-        - {slot: according, cat: evidence_attribution_preposition, at_start: true}
-        - {slot: owner, cat: possessive_determiner}
-        - {slot: source, cat: observation_record, uncounted: true}
+        - {slot: according, generation_forms: [according to], cat: evidence_attribution_preposition, at_start: true}
+        - {slot: owner, generation_forms: [her, his], cat: possessive_determiner}
+        - {slot: source, generation_forms: [survey], cat: observation_record, uncounted: true}
         - {lit: ',', consume_skipped: true}
     emits:
       - {fact: batch_evidence, kind: population-rate-attribution, entity: '{owner}', measure: '',
@@ -106,22 +138,34 @@ templates:
       examples: []
       extra_guards: []
       generation: premise
+      context: null
+      income_forms: null
+      amounts: null
+      omit_attribute: false
+      durations: null
+      basis: null
     rule:
       generation: {parameter: generation}
+      generation_context: {parameter: context}
       generation_where: {parameter: preferences}
       generation_where_examples: {parameter: examples}
       match:
         sentence:
           - {parameter: subject}
-          - {slot: receive, cat: periodic_income_verb, finite_form: true}
+          - {slot: receive,
+              generation_forms: {parameter: income_forms}, cat: periodic_income_verb, finite_form: true}
           - opt: [{lit: [a, an], consume_skipped: true}]
             generation_include: true
           - {slot: average, cat: mean_aggregate}
           - {lit: of}
-          - {slot: amount, cat: currency_unit, counted: true, bare: true, generation_positive_count: true}
+          - {slot: amount,
+              generation_forms: {parameter: amounts}, cat: currency_unit, counted: true, bare: true, generation_positive_count: true}
           - opt: [{opt: [{lit: in}]}, {slot: attribute, cat: periodic_rate_attribute, uncounted: true, bare: true}]
-          - {lit: [a, an, per, each, every], consume_skipped: true}
-          - {slot: period, cat: duration_measure, uncounted: true, bare: true, number: singular}
+            generation_omit: {parameter: omit_attribute}
+          - {lit: [a, an, per, each, every],
+              generation_literal: {parameter: basis}, consume_skipped: true}
+          - {slot: period,
+              generation_forms: {parameter: durations}, cat: duration_measure, uncounted: true, bare: true, number: singular}
           - {lit: '.', consume_skipped: true}
       consumes: [amount, receive, average]
       satisfies: {receive: [subject]}
@@ -256,11 +300,34 @@ variants:
   - id: arithmetic/population-average-rate-rest
     template: complementary-population-rate
     arguments:
-      generation: reader-only
+      generation: contextual
+      income_forms: [received]
+      amounts: [5 dollars, 6 dollars]
+      durations: [day, hour]
+      basis: per
+      omit_attribute: true
+      context:
+        host:
+          relation: clause
+          rule_id: arithmetic/population-average-rate-share
+          sentence:
+            - {slot: share, type: fraction, generation_forms: [half]}
+            - {lit: of}
+            - {lit: the}
+            - {slot: recipients, cat: allocation_recipient, number: plural, generation_forms: [workers]}
+            - {slot: income, cat: periodic_income_verb, generation_forms: [received]}
+            - {lit: an}
+            - {slot: mean, cat: mean_aggregate, generation_forms: [average]}
+            - {lit: of}
+            - {slot: first, cat: currency_unit, counted: true, generation_forms: [8 dollars, 9 dollars]}
+            - {lit: per}
+            - {slot: interval, cat: duration_measure, number: singular, generation_forms: [day, hour]}
+        target_identity_links: {first: amount, interval: period}
+        required_fact_counts: {batch_evidence: 2}
       link: '{coordinator}'
       subject:
-      - {slot: coordinator, cat: population_partition_coordinator}
-      - {slot: rest, cat: partition_remnant, uncounted: true, bare: true}
+      - {slot: coordinator, generation_forms: [while], cat: population_partition_coordinator}
+      - {slot: rest, generation_forms: [rest], generation_referential: true, cat: partition_remnant, uncounted: true, bare: true}
   - {id: arithmetic/population-rate-inquiry, template: population-rate-inquiry}
   - id: arithmetic/population-rate-assessment-progressive
     template: population-rate-inquiry

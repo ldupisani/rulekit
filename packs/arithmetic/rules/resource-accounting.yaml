@@ -77,16 +77,26 @@ rules:
 
   - id: arithmetic/resource-budget-opening
     phase: read
-    generation: reader-only
+    generation: contextual
+    generation_context:
+      host:
+        relation: preposition
+        attachment_role: allocation-context
+        object_slot: account
+        sentence:
+          - {slot: shopper, type: name}
+          - {slot: purchase, cat: purchase_context_activity, generation_forms: [shopped]}
+          - {slot: link, cat: resource_account_preposition, generation_forms: [with]}
+      required_fact_counts: {resource_allocation: 1, resource_balance: 1, verbal_relation: 1}
     description: >
       "A budget of $150" records an allocation phrase, independently of
       shopping, movement, or a separately stated holding. Grammatical
       attachment must establish the participant before accounting can use it.
     match:
       sentence:
-        - {slot: account, cat: resource_budget_noun, referential: true}
+        - {slot: account, generation_referential: true, generation_indefinite: true, cat: resource_budget_noun, referential: true}
         - {lit: of}
-        - {slot: amount, cat: currency_unit, counted: true}
+        - {slot: amount, generation_forms: [50 dollars, 80 dollars], cat: currency_unit, counted: true}
     where:
       - preceding_verb_category: {slot: account, cat: verb}
     consumes: [amount]
@@ -102,19 +112,20 @@ rules:
 
   - id: arithmetic/fronted-resource-budget
     phase: read
-    generation: reader-only
+    generation: premise
     description: >
       An allocation can precede its governing activity in a fronted
       prepositional phrase. The account reader still checks attachment.
     match:
       sentence:
         - {slot: prep, cat: resource_account_preposition, at_start: true}
-        - {slot: account, cat: resource_budget_noun, referential: true}
+        - {slot: account, generation_indefinite: true, generation_referential: true, cat: resource_budget_noun, referential: true}
         - {lit: of}
-        - {slot: amount, cat: currency_unit, counted: true}
-        - opt: [{lit: ',', consume_skipped: true}]
-        - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
-        - {slot: activity, cat: purchase_context_activity, finite_form: true}
+        - {slot: amount, generation_forms: [50 dollars, 60 dollars, 90 dollars], cat: currency_unit, counted: true}
+        - generation_include: true
+          opt: [{lit: ',', consume_skipped: true}]
+        - {slot: who, generation_names: person, type: entity, common_noun_cat: intentional_agent, referential: true}
+        - {slot: activity, generation_forms: [shopped], cat: purchase_context_activity, finite_form: true}
     where:
       - number_compatible: [who, activity]
     consumes: [amount]

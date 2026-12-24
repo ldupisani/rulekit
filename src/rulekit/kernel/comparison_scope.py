@@ -6,7 +6,7 @@ from dataclasses import replace
 from . import deixis
 from .event_evidence import event_id
 from .learn import _bound, _lemma
-from .model import Quantity
+from .model import GroupTotal, Quantity, Relation
 from .models.core import ComparisonEvent, ComparisonScope, EventAttribution
 from .obligations import _article_licenses_noun
 from .reference_identity import reference_from_unit
@@ -271,11 +271,12 @@ def bind_comparison_heads(store, premises):
     """
     by_sentence = {reading.sentence_index: [u for u in reading.units if u.sense() == "verb"]
                    for reading in premises}
-    for q in store.by_kind(Quantity):
+    for q in (*store.by_kind(Quantity), *store.by_kind(Relation), *store.by_kind(GroupTotal)):
         source = q.provenance
         if source.temporal_perspective or not q.verb:
             continue
         heads = [u for u in by_sentence.get(source.sentence, ()) if _lemma(u) == q.verb
+                 and (source.predicate_uid is None or u.uid == source.predicate_uid)
                  and (not source.attribution or u.span[0] == source.attribution.position)]
         if len(heads) == 1:
             store.comparison_heads[source, q.verb] = heads[0].surface

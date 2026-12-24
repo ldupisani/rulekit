@@ -618,7 +618,7 @@ class FactStore:
             for fact in group:
                 # The discourse pass can still bind the matched group and
                 # re-read the sentence. Until then there is no usable total.
-                if isinstance(fact, GroupTotal) and fact.members == ():
+                if isinstance(fact, GroupTotal) and fact.pending:
                     continue
                 if fact.elapsed_time:
                     timed_sentences.add(fact.provenance.sentence)

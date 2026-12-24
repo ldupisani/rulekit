@@ -239,6 +239,16 @@ class Registry:
     purchase_reading: str = "ordinary"
 
     @cached_property
+    def retained_introductions(self) -> frozenset[str]:
+        """A cheap routing index. The full rule must still own the clause."""
+        return frozenset(rule.match["sentence"][0].lit.casefold() for rule in self.rules
+                         if rule.question_assumption == "retained")
+
+    def has_retained_introduction(self, text: str) -> bool:
+        words = text.split(maxsplit=1)
+        return bool(words and words[0].casefold() in self.retained_introductions)
+
+    @cached_property
     def ask_forms(self) -> tuple[AskRule, ...]:
         """Concrete question patterns in public rule order."""
         return tuple(form for ask in self.asks for form in ask.question_forms())
@@ -2237,7 +2247,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
             if entry is None or token.capture_role not in entry.senses:
                 raise CompileError(f"{rule_id}: literal lacks the declared role {token.capture_role!r}")
         phrase = token.generation_phrase
-        forms = list(token.generation_forms or ())
+        forms = [*(token.generation_forms or ()), *(token.generation_counted_owners or ())]
         for part in phrase.parts if phrase else ():
             if part.cat and part.cat not in valid_gates:
                 raise CompileError(f"{rule_id}: unknown generation category {part.cat!r}")
@@ -2261,7 +2271,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                     and all(word.casefold() in lexicon or word.casefold() in plural_to_singular
                             or word.isdecimal() for word in form.split())):
                 continue
-            if form not in lexicon and form not in plural_to_singular:
+            if form.casefold() not in lexicon and form.casefold() not in plural_to_singular:
                 raise CompileError(f"{rule_id}: unknown generation form {form!r}")
 
     def _slot_root(token: MatchToken) -> str | None:
@@ -2315,6 +2325,13 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
             raise CompileError(f"rule {rule_id!r}: preceding verb gate needs a verb category")
 
     for rule in rules:
+        if rule.generation_context and (question := rule.generation_context.question):
+            from .schemas import declared_match_tokens
+            ask = next((a for a in asks if a.id == question.rule_id), None)
+            if ask is None or not (
+                question.bindings.keys() | question.identities.keys() | question.measures.keys()
+            ) <= declared_match_tokens(ask.match).keys():
+                raise CompileError(f"rule {rule.id!r}: invalid governing ask or binding in {question.rule_id!r}")
         slots: dict[str, MatchToken] = {}
         for seq in rule.match.values():
             tokens = seq if seq and isinstance(seq[0], list) else [seq]
@@ -2425,6 +2442,10 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                 group = re.fullmatch(r"\{(\w+)\.group_members\}", raw) if isinstance(raw, str) else None
                 if group and (group[1] not in slots or slots[group[1]].span):
                     raise CompileError(f"rule {rule.id!r}: group_members needs a declared scalar slot")
+                measure = re.fullmatch(r"\{(\w+)\.group_measure\}", raw) if isinstance(raw, str) else None
+                if measure and (emit.fact != "group_total" or raw != emit.fields.get("measure")
+                                or emit.fields.get("members") != "{" + measure[1] + ".group_members}"):
+                    raise CompileError(f"rule {rule.id!r}: group_measure needs the same group as members")
                 optional = re.fullmatch(r"\{(\w+)\.optional\}", raw) if isinstance(raw, str) else None
                 if optional is not None and optional.group(1) not in slots:
                     raise CompileError(f"rule {rule.id!r}: optional emission needs a declared slot")

@@ -406,9 +406,9 @@ class MeasuredComponent(Fact):
 
 @dataclass(frozen=True)
 class AllocationRatio(Fact):
-    """Ordered participants' relative shares of one named allocation.
+    """Ordered participants' relative shares of an allocation or joint holding.
 
-    This is not a relation between their complete personal cash holdings.
+    Only an explicitly asserted holding can anchor a joint possession.
     Raw parts and the declared group size remain source-auditable.
     """
 
@@ -419,6 +419,8 @@ class AllocationRatio(Fact):
     numerator: float
     denominator: float
     group_size: float
+    # A distribution from a source does not state the recipients' joint holdings.
+    holding: bool = False
 
     def key(self):
         return ("allocation-ratio", self.resource, self.source, self.first,

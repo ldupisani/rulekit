@@ -24,9 +24,11 @@ from .calendar_evidence import add_assertion, calendar_statement
 from .calendar_choices import prepare_calendar
 from .facts import FactStore
 from .learn import learn
+from .joint_totals import compatible_holding
 from .measures import _resolve_measure_against
 from . import deixis
 from .model import (
+    AllocationRatio,
     Atom,
     VerbalRelation,
     BatchEvidence,
@@ -874,6 +876,7 @@ def _subject_group(
     reg: Registry,
     group_entities: frozenset[str] = frozenset(),
     relation_sentences: frozenset[int] = frozenset(),
+    member_source: int | None = None,
 ) -> tuple[tuple[str, ...], tuple[Unit, ...]] | None:
     """One conservative plural referent made from prior entity subjects.
 
@@ -907,6 +910,12 @@ def _subject_group(
     targets: dict[str, Unit] = {}
     for reading in prior:
         for candidate in reading.units:
+            # Possessive condensation retains the original unit. Only
+            # recover a holder selected by this source, never its object.
+            if reading.sentence_index == member_source and candidate.features.get("owner_antecedent"):
+                owner = reference_from_unit(candidate).owner
+                if owner and owner.resolved and not owner.described and owner.head in group_entities:
+                    candidate = candidate.features["owner_antecedent"]
             lemma = candidate.features.get(
                 "lemma", candidate.features.get("fold", "")
             )
@@ -915,7 +924,11 @@ def _subject_group(
             eligible = False
             if candidate.sense() == "name":
                 eligible = lemma in group_entities
-            elif candidate.sense() == "noun" and is_subject(reading, candidate):
+            # In a coordinated holding only the last noun may be the
+            # syntactic subject. The selected source states both members.
+            elif candidate.sense() == "noun" and (
+                reading.sentence_index == member_source or is_subject(reading, candidate)
+            ):
                 eligible = (
                     lemma in group_entities
                     and is_referential_entity(
@@ -996,36 +1009,68 @@ def _anchor_unnamed_possessor(readings, reading, determiner) -> bool:
 
 
 def _total_participants(
-    doc: Document, sentence: int, unit: Unit, reg: Registry,
-) -> frozenset[str]:
-    """Resolve an implicit group against prior comparisons in the total's unit."""
+    doc: Document, sentence: int, unit: Unit, reg: Registry, rosters: dict[frozenset[str], int],
+) -> tuple[frozenset[str], str | None, int | None]:
+    """Resolve the prior group and, for an omitted item, its single holding ratio."""
     possessive = reg.word_in_category(unit.features.get("fold", ""), "plural_possessive_determiner")
-    measures = {
-        fact.measure
-        for result in doc.rule_results.get(sentence, ())
-        if any(slot is unit for slot in result.match.slots.values())
+    totals = [
+        fact for result in doc.rule_results.get(sentence, ())
         for fact in result.facts if isinstance(fact, GroupTotal)
         and (possessive or fact.members == ())
-    }
+        and (any(slot is unit for slot in result.match.slots.values())
+             or (fact.members == () and unit.uid in fact.provenance.footprint
+                 and fact.scope == unit.features.get("lemma", unit.features.get("fold"))))
+    ]
+    measures = {t.measure for t in totals}
+    if not measures:
+        return (next(iter(rosters)) if len(rosters) == 1 else frozenset()), None, None
     if len(measures) != 1:
-        return frozenset()
-    pairs = {}
+        return frozenset(), None, None
+    measure, = measures
+    # Repeated evidence for the same roster cannot change its membership.
+    # Recovering an omitted item is stricter and requires one source.
+    groups = dict(rosters)
     for relation in doc.store.by_kind(Relation):
-        if relation.provenance.sentence >= sentence or not relation.measure:
+        source = relation.provenance
+        if (source.sentence >= sentence or source.assumption or source.modal
+                or not relation.measure or relation.subject_ref.described
+                or relation.standard_ref.described or relation.standard_members):
             continue
-        if _resolve_measure_against(relation.measure, measures, reg) not in measures:
+        if measure and _resolve_measure_against(relation.measure, measures, reg) not in measures:
             continue
-        participants = frozenset((relation.subject, relation.standard))
-        if len(participants) == 2:
-            pairs[participants] = relation.provenance.sentence
+        members = frozenset((relation.subject, relation.standard))
+        if len(members) == 2:
+            groups.setdefault(members, source.sentence)
+
+    candidates = []
+    for ratio in doc.store.by_kind(AllocationRatio):
+        if not all(compatible_holding(total, ratio, reg) for total in totals):
+            continue
+        members = frozenset((ratio.first, ratio.second))
+        if measure:
+            groups[members] = ratio.provenance.sentence
+        else:
+            candidates.append(deixis.Referent(
+                deixis.DISCOURSE, ratio.key(), (members, ratio.resource),
+                sentence=ratio.provenance.sentence,
+            ))
+            groups.pop(members, None)
+    # A different roster competes with a proposed recovery. No roster
+    # or comparison alone can supply an omitted resource.
+    if measure or candidates:
+        candidates.extend(
+            deixis.Referent(deixis.DISCOURSE, tuple(sorted(group)), (group, None), sentence=index)
+            for group, index in groups.items()
+        )
     winner = deixis.resolve(
-        [deixis.Referent(deixis.DISCOURSE, tuple(sorted(pair)), pair, sentence=index)
-         for pair, index in pairs.items()],
-        deixis.Origo(sentence=sentence, span=unit.span),
+        candidates, deixis.Origo(sentence=sentence, span=unit.span),
         deixis.constant, dimension=deixis.DISCOURSE,
         journal=doc.log.journal, source="total-participants",
     )
-    return winner.payload if winner is not None else frozenset()
+    if winner is None:
+        return frozenset(), None, None
+    members, resource = winner.payload
+    return members, resource, winner.sentence
 
 
 def _additional_batch(document, reg, facts, prior):
@@ -1260,22 +1305,21 @@ def _bind_discourse(
                 or reg.word_in_category(lemma, "plural_possessive_determiner")
             )
             if group_reference and reg is not None:
-                participants = group_entities
-                if plural_group_sentence != reading.sentence_index:
-                    participants = (
-                        _total_participants(document, reading.sentence_index, unit, reg)
-                        if document
-                        else frozenset()
-                    )
                 scopes = document.group_readings.values() if document else group_scopes
-                rosters = {frozenset(s.members) for s in scopes if s.members
+                rosters = {frozenset(s.members): s.sentence for s in scopes if s.members
                            and s.sentence < reading.sentence_index
                            and not readings[s.sentence].assumption}
-                if rosters:
-                    # Separate groups cannot silently merge into a new antecedent.
+                member_source = None
+                recovered_measure = None
+                if document and plural_group_sentence != reading.sentence_index:
+                    participants, recovered_measure, member_source = _total_participants(
+                        document, reading.sentence_index, unit, reg, rosters)
+                elif rosters:
                     participants = next(iter(rosters)) if len(rosters) == 1 else frozenset()
+                else:
+                    participants = group_entities
                 group = _subject_group(
-                    readings, reading.sentence_index, reg, participants, relation_sentences,
+                    readings, reading.sentence_index, reg, participants, relation_sentences, member_source,
                 ) if participants else None
                 if group and rosters and (frozenset(group[0]) != participants or pair and len(group[0]) != 2):
                     group = None
@@ -1314,6 +1358,7 @@ def _bind_discourse(
                             {
                                 "obligations": updated,
                                 "referent_group": members,
+                                **({"referent_measure": recovered_measure} if recovered_measure else {}),
                             },
                             f"{unit.surface!r} -> {list(members)!r} "
                             "(unique prior fact-backed discourse group)",

@@ -58,6 +58,8 @@ rules:
       consume_skipped: true
   emits:
   - fact: allocation_ratio
+    holding: true
+    temporal_perspective: "{have1.surface}"
     resource: '{item}'
     source: ''
     first: '{first}'
@@ -82,6 +84,8 @@ rules:
     link:
     - object
   where:
+  # The reporting copula can be present when both holdings are past.
+  - same_category_membership: {slots: [have1, have2], cat: past_tense_clause_verb}
   - distinct:
     - first
     - second
@@ -136,6 +140,8 @@ rules:
       consume_skipped: true
   emits:
   - fact: allocation_ratio
+    holding: true
+    temporal_perspective: "{have.surface}"
     resource: '{item}'
     source: ''
     first: '{first}'
@@ -154,114 +160,6 @@ rules:
     - quantifies
     n:
     - quantifies
-  where:
-  - distinct:
-    - first
-    - second
-  - slot_not_category:
-      slot: have
-      cat: singular_present_possession
-- id: arithmetic/joint-holder-count-total
-  independent_clause: true
-  match:
-    sentence:
-    - lit: the
-      consume_skipped: true
-      at_start: true
-    - slot: total
-      cat: prenominal_group_total_marker
-    - slot: number
-      cat: aggregate_noun
-      uncounted: true
-      bare: true
-    - lit: of
-    - slot: item
-      cat: ownable_quantity_object
-      uncounted: true
-      number: plural
-      bare: true
-    - slot: group
-      cat: discourse_subject_group_pronoun
-    - slot: have
-      cat: plain_have_state
-      finite_form: true
-    - slot: be
-      cat: copula
-    - slot: amount
-      type: number
-      standalone: true
-      integer: true
-      value_min: 0
-    - lit: .
-      consume_skipped: true
-  emits:
-  - fact: batch_evidence
-    kind: ratio-pool
-    entity: ''
-    measure: '{item}'
-    value: amount
-    position: '{amount.span_start}'
-    container: '{group.surface}'
-  consumes:
-  - have
-  - be
-  - amount
-  satisfies:
-    group:
-    - refers
-    have:
-    - subject
-    be:
-    - subject
-    amount:
-    - quantifies
-  question_assumption: true
-  where:
-  - number_compatible:
-    - number
-    - be
-  - number_compatible:
-    - group
-    - have
-- id: arithmetic/named-joint-holder-count
-  generation_profiles:
-    - slots: {first: person, second: person, amount: fruit}
-      quantities: [{slot: amount, min: 2, max: 20}]
-  match:
-    sentence:
-    - slot: first
-      type: entity
-      common_noun_cat: quantity_holder
-      referential: true
-      at_start: true
-    - lit: and
-    - slot: second
-      type: entity
-      common_noun_cat: quantity_holder
-      referential: true
-    - slot: have
-      cat: plain_have_state
-      finite_form: true
-    - slot: amount
-      cat: ownable_quantity_object
-      counted: true
-      bare: true
-    - slot: total
-      cat: group_total_marker
-    - lit: .
-      consume_skipped: true
-  emits:
-  - fact: group_total
-    total_item: amount
-    measure: '{amount}'
-    value: amount
-    verb: have
-  consumes:
-  - have
-  - amount
-  satisfies:
-    have:
-    - subject
   where:
   - distinct:
     - first
@@ -364,6 +262,8 @@ rules:
       consume_skipped: true
   emits:
   - fact: allocation_ratio
+    holding: true
+    temporal_perspective: "{be.surface}"
     resource: '{left}'
     source: ''
     first: '{left.owner}'
@@ -443,6 +343,8 @@ rules:
       consume_skipped: true
   emits:
   - fact: allocation_ratio
+    holding: true
+    temporal_perspective: "{have1.surface}"
     resource: '{item}'
     source: ''
     first: '{first}'
@@ -474,120 +376,6 @@ rules:
     - ratio
     - be
   description: An ordered ratio compares the holdings of the first holder with the second, with the repeated possession clause elided.
-- id: arithmetic/joint-holder-elided-count
-  independent_clause: true
-  generation: contextual
-  generation_context:
-    before:
-    - sentence:
-      - {slot: ctx_first, type: name, at_start: true}
-      - {lit: and}
-      - {slot: ctx_second, type: name}
-      - {slot: ctx_have, cat: plain_have_state, finite_form: true}
-      - {slot: ctx_item, cat: ownable_quantity_object, uncounted: true, number: plural, bare: true}
-      - {lit: in}
-      - {lit: the, consume_skipped: true}
-      - {slot: ctx_ratio, cat: allocation_ratio_noun, uncounted: true, bare: true}
-      - {slot: ctx_m, type: number, value_min: 1}
-      - {lit: ':', consume_skipped: true}
-      - {slot: ctx_n, type: number, value_min: 1}
-      - {lit: '.', consume_skipped: true}
-      where:
-      - {distinct: [ctx_first, ctx_second]}
-      - {slot_not_category: {slot: ctx_have, cat: singular_present_possession}}
-    required_fact_counts: {allocation_ratio: 1}
-  description: A plural holder group states its combined count. An omitted resource must be recovered from one preceding ordered ratio.
-  question_assumption: true
-  match:
-    sentence:
-    - slot: group
-      cat: discourse_subject_group_pronoun
-      at_start: true
-    - slot: have
-      cat: plain_have_state
-      finite_form: true
-    - slot: amount
-      type: number
-      standalone: true
-      integer: true
-      value_min: 0
-    - slot: total_prep
-      cat: group_total_preposition
-    - slot: total
-      cat: prepositional_group_total_marker
-    - lit: .
-      consume_skipped: true
-  emits:
-  - fact: batch_evidence
-    kind: ratio-pool
-    entity: ''
-    measure: ''
-    value: amount
-    position: '{amount.span_start}'
-    container: '{group.surface}'
-  consumes:
-  - have
-  - amount
-  satisfies:
-    group:
-    - refers
-    have:
-    - subject
-    amount:
-    - quantifies
-    total_prep:
-    - object
-  where:
-  - number_compatible:
-    - group
-    - have
-- id: arithmetic/joint-holder-resource-count
-  independent_clause: true
-  description: A plural holder group states its combined count. An omitted resource must be recovered from one preceding ordered ratio.
-  question_assumption: true
-  match:
-    sentence:
-    - slot: group
-      cat: discourse_subject_group_pronoun
-      at_start: true
-    - slot: have
-      cat: plain_have_state
-      finite_form: true
-    - slot: amount
-      cat: ownable_quantity_object
-      counted: true
-      bare: true
-      value_min: 0
-    - slot: total_prep
-      cat: group_total_preposition
-    - slot: total
-      cat: prepositional_group_total_marker
-    - lit: .
-      consume_skipped: true
-  emits:
-  - fact: batch_evidence
-    kind: ratio-pool
-    entity: ''
-    measure: '{amount}'
-    value: amount
-    position: '{amount.span_start}'
-    container: '{group.surface}'
-  consumes:
-  - have
-  - amount
-  satisfies:
-    group:
-    - refers
-    have:
-    - subject
-    amount:
-    - quantifies
-    total_prep:
-    - object
-  where:
-  - number_compatible:
-    - group
-    - have
 - id: arithmetic/fraction-of-owned-holding-spent
   generation_profiles:
     - {slots: {who: group_participant, item: canonical_currency_unit}}

@@ -645,7 +645,10 @@ class MatchToken(StrictModel):
     generation_forms: list[str] | None = Field(default=None, min_length=1, description="Narrow a scalar generator domain to these existing forms.")
     generation_enumeration: GenerationEnumeration | None = None
     generation_comma_after: bool = Field(default=False, description="Include a comma after this binding when sampling.")
+    generation_name_tail: bool = Field(default=False, description="Complete an owner's literal name with a project spelling fixture.")
+    generation_counted_owners: list[str] | None = Field(default=None, min_length=1, description="Counted noun phrases to possess the head during generation.")
     generation_name_pair: bool = Field(default=False, description="Generation-only: realize an enumeration span as two distinct proper names.")
+    enumeration_distinct_heads: bool = Field(default=False, description="Require a different nominal head for each list member.")
     enumeration_counted: bool = Field(default=False, description="Require each enumeration member to be a counted nominal retaining its numeric value and reference.")
     enumeration_shared_unit: bool = Field(default=False, description="With enumeration_counted, allow earlier scalars to share the final member's unit (e.g., '6, 8 and 12 years').")
     enumeration_qualified: bool = Field(default=False, description="Allow explicit modifiers on an uncounted category-validated enumeration list.")
@@ -722,6 +725,11 @@ class MatchToken(StrictModel):
                 )
             if len(set(self.lit)) != len(self.lit):
                 raise ValueError(f"`lit` alternation has duplicate options: {self.lit!r}")
+        if self.generation_counted_owners and not (self.possessed and self.cat):
+            raise ValueError("generation_counted_owners requires a possessed category slot")
+        if self.generation_name_tail and (not self.span or self.elapsed_time or self.generation_phrase
+                                         or self.enumeration_cat or self.generation_name_pair):
+            raise ValueError("generation_name_tail requires a plain span")
         if self.generation_phrase and (not self.span or self.elapsed_time or self.generation_name_pair
                                        or self.enumeration_cat):
             raise ValueError("generation_phrase requires a plain span")
@@ -1002,6 +1010,8 @@ class MatchToken(StrictModel):
             or self.enumeration_counted or self.enumeration_qualified
         ):
             raise ValueError("generation_name_pair needs a plain name enumeration accepting two names")
+        if self.enumeration_distinct_heads and (not self.enumeration_cat or self.enumeration_shared_unit):
+            raise ValueError("distinct heads require an enumeration without a shared unit")
         if self.enumeration_counted and self.enumeration_cat is None:
             raise ValueError("enumeration_counted requires enumeration_cat")
         if self.enumeration_shared_unit and not self.enumeration_counted:
@@ -1688,16 +1698,57 @@ class TargetCategoryMembershipLink(StrictModel):
 
 
 class GenerationHost(GenerationContextSentence):
-    """Independent prefix admitted by another premise in the same sentence."""
+    """An independently evidenced construction in the target sentence."""
+
+    rule_id: str | None = Field(default=None, min_length=1)
+    attachment_role: str | None = Field(default=None, min_length=1, description="Required role of an event-bound adposition.")
+    object_slot: str | None = Field(default=None, min_length=1, description="Target slot bound as object of the adposition.")
+    repeat: list[str] = Field(default_factory=list, description="Bindings shared with preceding discourse.")
+    relation: Literal["preceding_verb", "list", "clause", "antecedent", "report", "quantity", "preposition"] = "preceding_verb"
+    members: list[str] = Field(default_factory=list, description="Ordered premise ids of preceding entries after the list header.")
+    shared_member_units: list[str] = Field(default_factory=list, description="Counted slots that must retain the same unit across list entries.")
+
+    @model_validator(mode="after")
+    def _evidence_source(self) -> "GenerationHost":
+        folded = self.relation in {"quantity", "preposition"}
+        if folded == bool(self.rule_id):
+            raise ValueError("specify exactly one host premise or a folded event")
+        if bool(self.attachment_role) != bool(self.object_slot):
+            raise ValueError("an attachment needs both a role and an object slot")
+        if self.attachment_role and not folded:
+            raise ValueError("an attachment role requires a folded event")
+        if self.relation == "preposition" and not self.attachment_role:
+            raise ValueError("a preposition host requires an attachment role")
+        if (self.members or self.shared_member_units) and self.relation != "list":
+            raise ValueError("only a list host can declare preceding members")
+        if any(not member or member == self.rule_id for member in self.members):
+            raise ValueError("list members need premise ids distinct from the header")
+        return self
+
+
+class GenerationQuestion(StrictModel):
+    """An ask governing one question-local inventory."""
 
     rule_id: str = Field(min_length=1)
-    repeat: list[str] = Field(default_factory=list, description="Bindings shared with preceding discourse.")
+    bindings: dict[str, str] = Field(default_factory=dict)
+    identities: dict[str, str] = Field(default_factory=dict, description="Ask slot to premise slot identity.")
+    measures: dict[str, Literal["largest", "smallest"]] = Field(
+        min_length=1, description="Ask slot to the measure of a unique extreme counted quantity.",
+    )
+
+    @model_validator(mode="after")
+    def _distinct_roles(self) -> "GenerationQuestion":
+        slots = [*self.bindings, *self.identities, *self.measures]
+        if len(slots) != len(set(slots)):
+            raise ValueError("a governing question slot needs exactly one binding")
+        return self
 
 
 class GenerationContextDef(StrictModel):
     """Minimum adjacent discourse required to review a contextual rule."""
 
     host: GenerationHost | None = None
+    question: GenerationQuestion | None = None
     before: list[GenerationContextSentence] = Field(default_factory=list, description="Support sentences realized before the target sentence during generation.")
     after: list[GenerationContextSentence] = Field(default_factory=list, description="Support sentences realized after the target sentence during generation.")
     required_fact_counts: dict[str, int] = Field(default_factory=dict, description="Minimum emitted fact counts ({fact_kind: count}) required for generated context validity.")
@@ -1737,8 +1788,10 @@ class GenerationContextDef(StrictModel):
 
     @model_validator(mode="after")
     def _has_context(self) -> "GenerationContextDef":
-        if not self.before and not self.after and not self.host:
-            raise ValueError("generation context needs a before or after sentence or a host")
+        if self.question and (self.before or self.after or self.host):
+            raise ValueError("a governing question requires one local premise")
+        if not self.before and not self.after and not self.host and not self.question:
+            raise ValueError("generation context needs a before or after sentence, a host or a question")
         if self.host:
             prefix = declared_match_tokens({"sentence": self.host.sentence})
             prior = declared_match_tokens({i: item.sentence for i, item in enumerate(self.before)})
@@ -1832,7 +1885,9 @@ class PatternRule(StrictModel):
     ] = Field(default="premise", description="How Designer generation treats this rule: standalone premise, contextual (with generation_context), reader-only, or safety trap.")
     generation_context: GenerationContextDef | None = Field(default=None, description="Adjacent before/after discourse context required when generation is 'contextual'.")
     description: str | None = Field(default=None, description="Human-readable explanation of the grammatical construction and semantic contract.")
-    question_assumption: bool = Field(default=False, description="Opt in to promoting an immediately pre-question 'If ...' clause as a question assumption.")
+    question_assumption: bool | Literal["retained"] = Field(
+        default=False, description="Allow a question-local premise. A retained introduction belongs to its grammar.",
+    )
     overlapping: bool = Field(default=False, description="Advance one unit past match start rather than past the full match, allowing adjacent chain matches.")
     sentence_initial: bool = Field(default=False, description="Anchor the entire pattern to the beginning of the sentence, including leading optional tokens.")
     match: dict[Literal["sentence", "sentences", "question"], list[MatchToken] | list[list[MatchToken]]] = Field(description="Ordered sequence of MatchTokens matched against analyzed/condensed units.")
@@ -1885,6 +1940,12 @@ class PatternRule(StrictModel):
         _validate_sense_selection(self.disambiguates, declared_match_tokens(self.match))
         declared = declared_match_tokens(self.match)
         for token in declared.values():
+            if token.generation_name_tail:
+                splits = [p.text_prefix_split for p in self.where if p.text_prefix_split
+                          and p.text_prefix_split.text == token.slot]
+                if (len(splits) != 1 or splits[0].prefix_attr != "owner"
+                        or splits[0].prefix not in declared or not declared[splits[0].prefix].possessed):
+                    raise ValueError("generation_name_tail requires a matching text_prefix_split with a possessed owner")
             spec = token.generation_enumeration
             if spec and spec.count_slot:
                 count = declared.get(spec.count_slot)
@@ -1923,9 +1984,40 @@ class PatternRule(StrictModel):
         if self.generation_where_examples and not self.generation_where:
             raise ValueError("generation_where_examples requires generation_where")
         if context := self.generation_context:
-            if context.host and (context.host.rule_id == self.id or not any(
-                    pred.preceding_verb_category for pred in self.where)):
-                raise ValueError("a generation host requires a distinct rule and a preceding verb gate")
+            if question := context.question:
+                if self.question_assumption != "retained":
+                    raise ValueError("a governing question requires a retained introduction")
+                if any(slot not in declared or not declared[slot].cat for slot in question.identities.values()):
+                    raise ValueError("governing question identities need typed target slots")
+            if host := context.host:
+                borrowed = {k for k, t in declared.items() if t.context_role}
+                host_slots = declared_match_tokens({"sentence": host.sentence})
+                linked = {v for k, v in context.target_surface_links.items() if k in host_slots}
+                if not borrowed <= linked:
+                    raise ValueError("every borrowed role needs a host surface link")
+                if host.relation == "antecedent" and not any(
+                        t.context_role == "antecedent" for t in declared.values()):
+                    raise ValueError("an antecedent host requires a reference slot")
+                if host.object_slot and host.object_slot not in declared:
+                    raise ValueError("unknown attachment object slot")
+                if any(slot not in declared or not (declared[slot].counted or declared[slot].type == "counted")
+                       for slot in host.shared_member_units):
+                    raise ValueError("shared list units must name counted target slots")
+                if host.rule_id == self.id:
+                    raise ValueError("a generation host requires a distinct rule")
+                if host.relation == "preceding_verb" and not any(
+                        pred.preceding_verb_category for pred in self.where):
+                    raise ValueError("a generation host requires a preceding verb gate")
+                if host.relation in {"clause", "list"}:
+                    sentence = self.match.get("sentence")
+                    if not sentence or not isinstance(sentence[0], MatchToken):
+                        raise ValueError("a hosted clause requires a flat sentence")
+                    first = sentence[0]
+                    if host.relation == "clause" and not (first.lit or first.cat and first.slot):
+                        raise ValueError("a dependent clause needs an explicit linker")
+                    if host.relation == "list" and not (first.lit and first.consume_skipped
+                                                        and all(not s.isalnum() for s in first.lit_options)):
+                        raise ValueError("a list entry must start with a consumed delimiter")
             support = declared_match_tokens({i: item.sentence for i, item in enumerate(
                 [*context.before, *context.after, *([context.host] if context.host else [])])})
             for name, target in context.target_surface_links.items():
@@ -1967,6 +2059,10 @@ class PatternRule(StrictModel):
                 f"rule {self.id!r}: question_assumption requires a read-phase "
                 "sentence rule"
             )
+        if self.question_assumption == "retained":
+            first = self.match["sentence"][0]
+            if not (first.at_start and isinstance(first.lit, str) and len(first.lit.split()) == 1):
+                raise ValueError("a retained introduction needs one anchored initial literal")
         for slot, needs in self.satisfies.items():
             if not slot or not needs:
                 raise ValueError(

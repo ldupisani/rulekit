@@ -149,11 +149,39 @@ variants:
 - id: arithmetic/nested-content-generic-remainder
   template: nested-content-remainder
   arguments:
-    mode: reader-only
+    mode: contextual
+    context:
+      before:
+      - sentence:
+        - {slot: people, cat: nested_allocation_recipient, counted: true, generation_forms: [8 workers, 9 workers]}
+        - {slot: collect, cat: acquire, generation_forms: [collected]}
+        - {slot: population, cat: nested_content_container, counted: true, generation_forms: [7 boxes, 8 boxes]}
+        - {lit: of}
+        - {slot: goods, cat: droppable_quantity_object, number: plural, generation_forms: [apples]}
+      host:
+        rule_id: arithmetic/nested-content-subset
+        sentence:
+        - {slot: subset, cat: nested_content_container, counted: true, generation_forms: [3 boxes, 4 boxes]}
+        - {slot: contain, cat: nested_container_relation_verb, generation_forms: [had]}
+        - {slot: baskets, cat: nested_content_container, counted: true, generation_forms: [4 baskets]}
+        - {lit: with}
+        - {lit: a}
+        - {slot: basis, cat: nested_content_container, generation_forms: [basket]}
+        - {slot: distribute, cat: content_holding_verb, generation_forms: [having]}
+        - {slot: yield, cat: droppable_quantity_object, counted: true, generation_forms: [6 apples]}
+        - {lit: ','}
+      target_identity_links: {population: outer, subset: outer, goods: items, yield: items, baskets: inner, basis: unit}
+      required_fact_counts: {batch_evidence: 4}
+    outer_forms: [remaining boxes]
+    outer_number: plural
+    actions: [had]
+    inner_forms: [2 baskets, 3 baskets]
+    units: [basket]
+    goods: [4 apples, 5 apples]
     # An indefinite singular can continue the parallel rate construction.
     # In isolation it could describe just one of the remaining containers.
-    lead: [{slot: coordinator, cat: population_partition_coordinator}]
-    rate: [{lit: [a, an], consume_skipped: true}]
+    lead: [{slot: coordinator, cat: population_partition_coordinator, generation_forms: [while]}]
+    rate: [{lit: [a, an], consume_skipped: true, generation_literal: a}]
     guards: [{preceding_verb_category: {slot: coordinator, cat: content_holding_verb}}]
 templates:
   collected-items-in-containers:
@@ -207,32 +235,45 @@ templates:
       - outer
   nested-content-remainder:
     parameters:
+      context: null
+      outer_forms: null
+      outer_number: null
+      actions: null
+      inner_forms: null
+      units: null
+      goods: null
       mode: premise
       lead: [{opt: [{slot: coordinator, cat: population_partition_coordinator}]}]
       rate: [{lit: [each, every], consume_skipped: true}]
       guards: []
     rule:
       generation: {parameter: mode}
+      generation_context: {parameter: context}
       phase: read
       match:
         sentence:
         - {parameter: lead}
         - slot: outer
+          generation_forms: {parameter: outer_forms}
+          generation_number: {parameter: outer_number}
           cat: nested_content_container
           qualified: true
           qualifier_cat: remaining_partition_attribute
           uncounted: true
           referential: true
         - slot: have
+          generation_forms: {parameter: actions}
           cat: nested_container_relation_verb
           finite_form: true
         - slot: inner
+          generation_forms: {parameter: inner_forms}
           cat: nested_content_container
           counted: true
           bare: true
         - lit: with
         - {parameter: rate}
         - slot: unit
+          generation_forms: {parameter: units}
           cat: nested_content_container
           number: singular
           uncounted: true
@@ -241,6 +282,7 @@ templates:
           cat: content_holding_verb
           present_participle: true
         - slot: items
+          generation_forms: {parameter: goods}
           cat: droppable_quantity_object
           counted: true
           bare: true

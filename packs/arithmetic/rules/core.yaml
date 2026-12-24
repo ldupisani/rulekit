@@ -4312,18 +4312,26 @@ rules:
         - {lit: there}
         - {slot: verb, cat: copula}
         - {slot: item, type: counted}
-        - opt:
+        - &total_quantifier
+          opt:
+            - {slot: q, cat: group_total_quantifier}
+        - &total_preposition
+          opt:
             - {slot: p, cat: group_total_preposition}
-        - {slot: agg, cat: group_total_marker}
+        - &trailing_marker {slot: agg, cat: group_total_marker}
     where:
       - number_compatible: [item, verb]
       - slot_not_category: {slot: item, cat: existential_incompatible_noun}
       - slot_not_category: {slot: item, cat: many_incompatible_noun}
-      - bound_requires_category: {bound: p, slot: agg, cat: prepositional_group_total_marker}
-    satisfies: {verb: [subject]}
+      - &quantified_marker
+        bound_requires_category: {bound: q, slot: agg, cat: quantified_group_total_marker}
+      - &prepositional_marker
+        bound_requires_category: {bound: p, slot: agg, cat: prepositional_group_total_marker}
+    satisfies: {verb: [subject], q: [collection], p: [object]}
     consumes: [item]
     emits:
       - fact: group_total
+        total_item: item
         measure: "{item}"
         value: "item"
         verb: have
@@ -4380,7 +4388,7 @@ rules:
       - absent: {cat: negation}
       - absent: {cat: holder_prefix_order}
     consumes: [item]
-    emits: &referential_total
+    emits:
       - fact: group_total
         measure: "{item}"
         value: "item"
@@ -4389,6 +4397,8 @@ rules:
         verb: have
 
   - id: arithmetic/pronominal-group-total-of
+    independent_clause: true
+    question_assumption: true
     phase: read
     description: >
       A plural subject refers to an established group. A fronted totality
@@ -4413,9 +4423,17 @@ rules:
         - *total_end
     where: *total_conditions
     consumes: [item]
-    emits: *referential_total
+    emits:
+      - fact: group_total
+        measure: "{item}"
+        value: item
+        members: "{group.group_members}"
+        temporal_perspective: "{verb.surface}"
+        verb: "{verb}"
 
   - id: arithmetic/coordinated-group-total-of
+    independent_clause: true
+    question_assumption: true
     phase: read
     description: >
       A coordinated holding states the members of its total explicitly.
@@ -4442,7 +4460,7 @@ rules:
       - fact: group_total
         measure: "{item}"
         value: "item"
-        scope: "{holders}"
+        temporal_perspective: "{verb.surface}"
         members: "{holders.members}"
         verb: "{verb}"
 
@@ -4472,52 +4490,200 @@ rules:
     emits:
       - {fact: quantity, entity: "{who}", measure: "{item}", value: item, verb: "{verb}"}
 
+  - id: arithmetic/named-joint-holder-count
+    independent_clause: true
+    question_assumption: true
+    generation_profiles:
+      - slots: {first: person, second: person, amount: fruit}
+        quantities: [{slot: amount, min: 2, max: 20}]
+    match:
+      sentence:
+        - {slot: first, type: entity, common_noun_cat: quantity_holder, referential: true, at_start: true}
+        - {lit: and}
+        - {slot: second, type: entity, common_noun_cat: quantity_holder, referential: true}
+        - &joint_state {slot: have, cat: plain_have_state, finite_form: true}
+        - &joint_amount {slot: amount, cat: ownable_quantity_object, counted: true, bare: true, value_min: 0}
+        - *total_quantifier
+        - *total_preposition
+        - &joint_marker {slot: total, cat: group_total_marker}
+        - *total_end
+    emits: &joint_count
+      - {fact: group_total, total_item: amount, measure: '{amount}', value: amount, verb: '{have}'}
+    consumes: &joint_consumes [have, amount]
+    satisfies: &joint_roles {q: [collection], p: [object], have: [subject]}
+    where:
+      - &joint_quantifier_guard
+        bound_requires_category: {bound: q, slot: total, cat: quantified_group_total_marker}
+      - &joint_preposition_guard
+        bound_requires_category: {bound: p, slot: total, cat: prepositional_group_total_marker}
+      - distinct: [first, second]
+      - slot_not_category: {slot: have, cat: singular_present_possession}
+
+  - id: arithmetic/joint-holder-resource-count
+    description: >
+      A shared holding states a quantity for a prior group. The total itself
+      gives no distribution or allocation order.
+    independent_clause: true
+    question_assumption: true
+    generation: contextual
+    generation_profiles:
+      - slots: {amount: fruit}
+      - slots: {amount: writing_implement}
+    generation_quantities: &joint_counts
+      - {slot: amount, values: [6, 9, 12, 15, 18, 21]}
+    generation_context:
+      before: &joint_comparison
+        - sentence:
+            - {slot: first_person, type: name}
+            - {slot: comparison_verb, cat: plain_have_state, finite_form: true}
+            - {slot: ratio, type: nonunit_multiplier, generation_forms: [twice]}
+            - {lit: as}
+            - {lit: many}
+            - {slot: things, type: plural}
+            - {lit: as}
+            - {slot: second_person, type: name}
+          where:
+            - distinct: [first_person, second_person]
+            - number_compatible: [first_person, comparison_verb]
+      target_identity_links: {things: amount}
+      target_category_membership_links: &matching_state
+        - {context_slot: comparison_verb, target_slot: have, cat: past_tense_clause_verb}
+      required_fact_counts: &comparison_shares {relation: 1, group_total: 1, quantity: 2}
+      positive_integral_quantities: true
+    match:
+      sentence:
+        - &joint_subject {slot: group, cat: discourse_subject_group_pronoun, at_start: true}
+        - *joint_state
+        - *joint_amount
+        - *total_quantifier
+        - *total_preposition
+        - *joint_marker
+        - *total_end
+    where:
+      - &joint_agreement {number_compatible: [group, have]}
+      - *joint_quantifier_guard
+      - *joint_preposition_guard
+    emits: *joint_count
+    consumes: *joint_consumes
+    satisfies: *joint_roles
+
+  - id: arithmetic/joint-holder-count-total
+    description: A group reference inside the count phrase identifies the holders of its stated total.
+    independent_clause: true
+    question_assumption: true
+    generation: contextual
+    generation_profiles:
+      - slots: {item: fruit}
+      - slots: {item: writing_implement}
+    generation_quantities: *joint_counts
+    generation_context:
+      before: *joint_comparison
+      target_identity_links: {things: item}
+      target_category_membership_links: *matching_state
+      required_fact_counts: *comparison_shares
+      positive_integral_quantities: true
+    match:
+      sentence:
+        - {lit: the, consume_skipped: true, at_start: true}
+        - {slot: total, cat: prenominal_group_total_marker}
+        - {slot: number, cat: countable_aggregate_noun, uncounted: true, bare: true}
+        - {lit: of}
+        - {slot: item, cat: ownable_quantity_object, uncounted: true, number: plural, bare: true}
+        - {slot: group, cat: discourse_subject_group_pronoun}
+        - *joint_state
+        - {slot: be, cat: copula}
+        - &joint_scalar {slot: amount, type: number, standalone: true, integer: true, value_min: 0}
+        - *total_end
+    where:
+      - number_compatible: [number, be]
+      - same_category_membership: {slots: [have, be], cat: past_tense_clause_verb}
+      - *joint_agreement
+    emits:
+      - fact: group_total
+        measure: '{item}'
+        value: amount
+        members: '{group.group_members}'
+        verb: '{have}'
+        temporal_perspective: '{have.surface}'
+    consumes: [have, be, amount]
+    satisfies: {have: [subject], be: [subject], amount: [quantifies]}
+
+  - id: arithmetic/joint-holder-elided-count
+    description: Recover the missing item and both holders from one earlier ordered holding ratio.
+    independent_clause: true
+    question_assumption: true
+    generation: contextual
+    generation_quantities:
+      - {slot: amount, values: [12, 15, 18, 20, 24, 30, 40, 60]}
+    generation_context:
+      before:
+        - sentence:
+            - {slot: ctx_first, type: name, at_start: true}
+            - {lit: and}
+            - {slot: ctx_second, type: name}
+            - {slot: ctx_have, cat: plain_have_state, finite_form: true}
+            - {slot: ctx_item, cat: writing_implement, uncounted: true, number: plural, bare: true}
+            - {lit: in}
+            - {lit: the, consume_skipped: true}
+            - {slot: ctx_ratio, cat: allocation_ratio_noun, uncounted: true, bare: true}
+            - {slot: ctx_m, type: number, generation_forms: ["1", "2"]}
+            - {lit: ':', consume_skipped: true}
+            - {slot: ctx_n, type: number, generation_forms: ["2", "3"]}
+            - *total_end
+          where:
+            - distinct: [ctx_first, ctx_second]
+            - slot_not_category: {slot: ctx_have, cat: singular_present_possession}
+      target_surface_links: {ctx_have: have}
+      required_fact_counts: {allocation_ratio: 1, group_total: 1}
+      positive_integral_quantities: true
+    match:
+      sentence:
+        - *joint_subject
+        - *joint_state
+        - *joint_scalar
+        - {slot: total_prep, cat: group_total_preposition}
+        - {slot: total, cat: prepositional_group_total_marker}
+        - *total_end
+    where: [*joint_agreement]
+    emits:
+      - fact: group_total
+        measure: '{group.group_measure}'
+        members: '{group.group_members}'
+        value: amount
+        verb: '{have}'
+        temporal_perspective: '{have.surface}'
+    consumes: *joint_consumes
+    satisfies: {have: [subject], amount: [quantifies], total_prep: [object]}
+
   - id: arithmetic/group-total-trailing
     phase: read
-    generation: reader-only
+    generation: contextual
+    generation_profiles:
+      - slots: {item: fruit}
+      - slots: {item: writing_implement}
+    generation_quantities:
+      - {slot: item, values: [6, 9, 12, 15, 18, 21]}
+    generation_context:
+      before: *joint_comparison
+      target_identity_links: {things: item}
+      required_fact_counts: *comparison_shares
+      positive_integral_quantities: true
     description: >
-      "Tom and Jerry have 29 apples together." / "They picked 274 apples
-      total." (mining candidate group-total-phrasings) — a stated quantity
-      followed by a TRAILING totality marker (the narrower
-      `group_total_marker` sense — together/altogether/total/combined,
-      packs/core-english/lexicon/core.yaml). A declared optional totality
-      quantifier is compatible only with its declared marker ("all
-      together"), just as a declared preposition is compatible only with its
-      own marker ("in total"). These paired categories prevent arbitrary
-      cross-products such as "all total" or "in combined". The complete
-      phrase is a GROUP TOTAL across whichever entities the passage names,
-      never one entity's own independent holding —
-      exactly the reading arithmetic/existential-premise-bare's own
-      `absent: {cat: aggregate}` guard refuses for the bare "there are N
-      X" shape. Matching scans every starting position. The "N ITEM <marker>" tail
-      is the sum-constraint marker, so this fires regardless of the
-      preceding subject/verb — "A and B have N X together", "WHO will
-      VERB N X all together" match identically without needing to parse
-      the varying subject/tense that precedes the tail. The matched
-      item's noun unit is the SAME unit the sentence's own verb would
-      otherwise bind as its dobj; consuming it here (pattern_consumed)
-      suppresses learn.py's ordinary per-entity fold for this clause
-      (`learn.py`: `consumed = verb.features.get("pattern_consumed") or
-      dobj...`), so the stated number is read exactly once — as a group
-      total, never ALSO as an independent holding (the double-count this
-      brief's decline-safety analysis flags). Routes to the existing,
-      unchanged synth/sum-constraint plugin (saturate.py) — no new fact
-      kind, no new consumer, no new ask shape.
+      A trailing total can complete an elliptical comparison. An explicit
+      subject or activity remains local to its own clause. Complete joint
+      and existential readers take precedence where they cover the clause.
+      Consume the counted item once to prevent a second independent holding.
     match:
       sentence:
         - {slot: item, type: counted}
-        - opt:
-            - {slot: q, cat: group_total_quantifier}
-        - opt:
-            - {slot: p, cat: group_total_preposition}
-        - {slot: agg, cat: group_total_marker}
+        - *total_quantifier
+        - *total_preposition
+        - *trailing_marker
     where:
-      - bound_requires_category: {bound: q, slot: agg, cat: quantified_group_total_marker}
-      - bound_requires_category: {bound: p, slot: agg, cat: prepositional_group_total_marker}
+      - *quantified_marker
+      - *prepositional_marker
       - absent: {cat: negation}
-    satisfies:
-      q: [collection]
-      p: [object]
+    satisfies: {q: [collection], p: [object]}
     consumes: [item]
     emits:
       - fact: group_total
@@ -4528,20 +4694,24 @@ rules:
 
   - id: arithmetic/group-total-trailing-in-all
     phase: read
+    independent_clause: true
+    question_assumption: true
     description: >
       "There are 11 areas in all" / "A and B have 11 areas in all" — the
       conventional two-word total marker sibling of
       arithmetic/group-total-trailing. `all` is correctly quantifier-sensed,
       so it cannot belong to the aggregate-rooted `group_total_marker`
       category used by "in total" and bare "together". This literal grammar
-      keeps the two senses honest while emitting the same unscoped GroupTotal.
+      keeps the two senses distinct and retains the local subject and activity.
       The counted item is consumed so the sentence cannot also become an
       independent holder quantity. The complete idiom satisfies its own
-      preposition and totality obligations; it must not consume the prefix
+      preposition and totality obligations without consuming the prefix
       of an ordinary quantified location such as "in all gardens" or
       "in all of the gardens".
     match:
       sentence:
+        - opt: [*joint_subject, *joint_state]
+          generation_omit: true
         - {slot: item, type: counted}
         - {slot: p, cat: group_total_preposition}
         - {slot: q, cat: group_total_quantifier}
@@ -4550,12 +4720,14 @@ rules:
         - opt:
             - {slot: partitive_seen, cat: partitive}
     where:
+      - *joint_agreement
       - unbound: [collection_seen, partitive_seen]
       - absent: {cat: negation}
     satisfies:
+      have: [subject]
       p: [object]
       q: [collection]
-    consumes: [item]
+    consumes: [have, item]
     emits:
       - fact: group_total
         total_item: item
@@ -4741,7 +4913,8 @@ rules:
             - {distinct: [first_person, second_person]}
       target_category_membership_links:
         - {context_slot: ctx_verb, target_slot: verb, cat: past_tense_clause_verb}
-      required_fact_counts: {relation: 1}
+      required_fact_counts: *comparison_shares
+      positive_integral_quantities: true
     description: >
       "Rachel is 4 years older than Leah. If the sum of their ages is 34,
       how old is Rachel?" (mining candidate sum-constraint-premise-
@@ -8036,15 +8209,18 @@ asks:
       - verb_roles_compatible:
           verb: verb
           roles: {theme: [item]}
+    satisfies: &combined_named_roles {verb: [subject], p: [object]}
     resolves:
       consumer: combined
       a: "{a}"
       b: "{b}"
       measure: "{item}"
       verb: "{verb}"
-    generation:
+    generation: &combined_named_generation
       slot_categories:
         aux: [plural_auxiliary]
+        verb: [coordinated_possession_state]
+        item: [tangible_ownable_object, pet]
 
   - id: ask/how-many-combined-named-list
     # Two or more explicitly named holders, including serial-comma surfaces:
@@ -8074,20 +8250,13 @@ asks:
       - verb_roles_compatible:
           verb: verb
           roles: {theme: [item]}
+    satisfies: *combined_named_roles
     resolves:
       consumer: combined
       holders: "{holders.name_list}"
       measure: "{item}"
       verb: "{verb}"
-    generation:
-      slot_categories:
-        aux: [plural_auxiliary]
-
-
-
-
-
-
+    generation: *combined_named_generation
 
   - id: ask/how-many-combined-named-list-all-together
     # Two-token aggregate-marker sibling of the exact named-list ask:
@@ -8393,9 +8562,8 @@ asks:
     # Held form of the label comparison: "how many more peaches than apples
     # does Steven have?" The order "A than B" before the auxiliary is
     # essential. It excludes questions that compare people, times, or
-    # actions instead of two measures. Do not relax that order. The named
-    # holder is a hint; the consumer still requires one shared holder for
-    # both measures.
+    # actions instead of two measures. The requested holder must
+    # supply both quantities, including in a fronted locative scene.
     match:
       question:
         - {lit: how}
@@ -8415,13 +8583,6 @@ asks:
       consumer: label-difference
       a: "{a}"
       b: "{b}"
-      # the HOLDER the question names ("...does Steven have?"). A HINT, not
-      # a requirement: `label-difference` uses it only when that entity
-      # actually holds BOTH measures, and otherwise falls back to its
-      # exactly-one-SHARED-holder discipline unchanged. The existential
-      # sibling ask names no holder and binds nothing here, so its path is
-      # byte-identical. See the consumer for why the fallback (rather than
-      # a decline) is the safe direction.
       holder: "{who}"
       # the ask's VERB selects state-vs-activity totals in the consumer,
       # exactly as in the sibling `difference` branch. SVAMP asks the SAME

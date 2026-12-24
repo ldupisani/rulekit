@@ -533,7 +533,7 @@ verbs belong in their category-owned frames.
 | `emits` | Typed facts with slot templates or numeric expressions |
 | `overlapping` | Opt into adjacent overlapping match windows |
 | `sentence_initial` | Start the pattern at the beginning of the sentence, including when an optional prefix is omitted |
-| `question_assumption` | Explicitly allow the supported detached conditional promotion |
+| `question_assumption` | `true` allows detached conditional promotion. `retained` keeps an anchored introductory literal inside the question-local premise. |
 | `independent_clause` | Opt a fact-emitting sentence reader into complete-clause coordination and comma-boundary recovery; both sides still require full grammar coverage |
 | `complete_comparison` | Require a sentence reader emitting a relation to account for the comparison and its restrictions before publishing the relation. Attached time and place evidence may extend the match. A separate coordinated predicate has its own scope. |
 | `comparison_where` | Additional predicates for a complete comparison that emits a quantity followed by a relation. A failed predicate leaves the independent quantity and records the unresolved measure for questions that omit the object. An unsupported standard cannot supply a factor or result. |
@@ -617,6 +617,7 @@ arbitrary definite plural references. Live schemas lists all `SLOT_TYPES`.
 | `calendar_role` | Use separate `span: true` slots for `origin` and `coordinate` around a singular copula. Both operands and the tense must agree in one complete assertion, such as “Yesterday was Sunday.” A successful read can constrain the story calendar. Event adjuncts remain local to their predicates. |
 | `enumeration_cat` | Span-only: an exact singleton or conjunctive list of heads in this category |
 | `enumeration_counted` | Require one counted nominal per enumeration member; per-item emission retains its value and reference |
+| `enumeration_distinct_heads` | Require distinct nominal heads across the enumeration. Incompatible with `enumeration_shared_unit`. Leave off for lists distinguished by modifiers on one head. |
 | `enumeration_shared_unit` | With `enumeration_counted`, earlier numbers may share the final measured noun. In “6, 8 and 12 years,” `each` emits three separate values and `{slot.shared_unit}` gives their common unit. |
 | `enumeration_qualified` | Permit explicit modifiers on an uncounted, category-validated list; per-item emission retains the full reference |
 | `at_start` | Anchor the first match token |
@@ -779,6 +780,11 @@ distinct identities. Generation rejects domains above 512 combinations.
 reference. In a `group_total` emission an omitted optional group leaves
 the total unscoped. An explicit reference awaiting resolution keeps the
 total out of the fact store until discourse binding supplies its members.
+`'{group.group_measure}'` recovers an omitted measure from that same
+reference. Use it only in the `measure` field of a `group_total` with
+`members: '{group.group_members}'`. A preceding `allocation_ratio` with
+`holding: true` records ordered personal holdings. Only a single compatible
+source can supply the omitted resource.
 
 `'{resource.owner_identity}'` reads a resolved, unmodified owner identity
 from the structured reference; unresolved ownership renders empty and must
@@ -1084,6 +1090,18 @@ their intersection, or a `names` group. The project fixture file
 sampling. On scalar slots, `generation_names` selects a group for a name,
 proper name or entity. `generation_forms` selects preferred forms for a
 slot. A multiword compound must bind as one unit in the full reading.
+On a possessed category slot, `generation_counted_owners: [2 people, 3 people]`
+selects counted possessors. The reader must recover the owner's count
+and the possessed head separately. Supply forms compatible with the
+apostrophe-s construction.
+
+On a plain span, `generation_name_tail: true` combines a name from the
+project with a literal `structural_values.name_tail` fixture. A matching
+`text_prefix_split` must identify a preceding possessed slot as the source
+of the owner. The written span must round-trip exactly, including capitals,
+surname prefixes and hyphens. The declaration specifies the spelling
+convention for this construction.
+
 The project can supply `structural_values.ordinal` with positive digit
 ordinals and `structural_values.scale_label` with uppercase single letters.
 The surrounding assessment and preposition must license a label. An
@@ -1180,14 +1198,55 @@ witness. Neither plan may choose the interpretation for the caller.
 | `safety` | Intercepts invalid/incomplete prose to prevent false fallbacks |
 
 `generation: contextual` requires `generation_context` with at least
-one of `before`, `after` or `host`. The first two are lists of
+one of `before`, `after`, `host` or `question`. The first two are lists of
 `sentence` token sequences with optional `where` constraints.
-A continuation gated by `preceding_verb_category` may declare a `host`
-with its own `rule_id`, `sentence` prefix and optional `where`. Its
-`repeat` list names bindings also used in preceding discourse. The host
-and target must each contribute surviving facts in the same sentence.
-Their content must be disjoint, ordered and complete. A different match
-cannot fill a gap. `target_surface_links` maps a support slot to a
+A same-sentence `host` supplies a `sentence`, optional `where` constraints
+and a `relation`. Its `repeat` list names bindings also used in preceding
+discourse. The generator checks the exact source of each contribution.
+
+Use `question` alone for a counted inventory governed by a complete ask.
+The premise declares `question_assumption: retained` and starts with a
+single `lit` marked `at_start: true`. The reader preserves that introduction
+when exactly one comma boundary separates a full premise and a full ask.
+An adjacent detached premise can also supply the assumption. A list comma
+or a later unrelated question cannot establish that link.
+
+```yaml
+generation: contextual
+question_assumption: retained
+generation_context:
+  question:
+    rule_id: ask/how-many-more-label-comparative-held
+    bindings: {dir: more, aux: does, verb: have}
+    identities: {who: place}
+    measures: {a: largest, b: smallest}
+```
+
+`bindings` pins ask surfaces. `identities` maps ask slots to typed premise
+slots. `measures` selects the labels of unique extreme counts on the
+same holder. Each mapped slot has one source. Generation and replay use
+the ordinary ask grammar and require a clean answer in that local scope.
+Removing the inventory or its reader must remove the answer.
+
+| Host relation | Required evidence |
+| --- | --- |
+| `preceding_verb` (default) | A distinct `rule_id` owns the prefix and the target checks `preceding_verb_category`. |
+| `clause` | A distinct prefix premise governs a linked clause, such as a coordinated repayment, partition or plan. |
+| `list` | The `rule_id` identifies a header. Ordered `members` name any preceding entries in the supplied prefix. Each entry including the target starts at its own delimiter. `shared_member_units` checks the same qualified unit across counted slots, such as the currency of each price. |
+| `antecedent` | The host ends with the participant borrowed by the relative clause. |
+| `report` | The target introduces a report. The host premise follows it in the same sentence. |
+| `quantity` | The ordinary fold accounts for the exact subject, predicate and counted object. |
+| `preposition` | The fold links the subject and event through the stated preposition to the target object. |
+
+The two folded hosts omit `rule_id`. A preposition host requires
+`attachment_role` and `object_slot`. A quantity host can also use that pair
+to verify a binding-only target against the folded verbal relation.
+All borrowed `context_role` slots need surface links into the host.
+They participate in agreement and reference checks without consuming
+the host's words a second time.
+
+The declared parts must cover the content in order without overlaps.
+A different match cannot fill a gap. `target_surface_links` maps a support slot to a
 target slot whose entire surface must recur, including list order.
 `target_identity_links` connects a context slot to
 the semantic identity of a target slot. Two entity slots also preserve the
@@ -1204,7 +1263,9 @@ members for that share. The reader still checks the supplied counts.
 `positive_integral_quantities: true` retries a generated context if any
 resulting quantity is zero, negative or fractional. This lets a comparison
 of discrete possessions yield whole counts without restricting the reader
-for continuous measures.
+for continuous measures. For a joint total with an ordered holding ratio,
+generation and replay check both implied shares even when the document
+contains no individual quantity facts.
 `target_commas_after` supplies declared punctuation.
 A context's `whole_partition: [population, first_share, second_share]` selects
 a compatible supporting count for successive shares across sentences. The

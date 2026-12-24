@@ -847,8 +847,8 @@ class GroupTotal(Fact):
 
     USE-GATED for value accounting, like Rate/Price/Goal (the look #4-#7
     invariant every new fact kind must decide explicitly): a group total
-    that merely EXISTS has not been read — only synth/sum-constraint
-    actually solving a Relation against it (see saturate.py) counts as use.
+    counts as used when a compatible comparison or ordered holding ratio
+    actually consumes the total. A total alone cannot fix either share.
     Same-key (scope, measure) disagreement is a genuine conflict, exactly
     like a STATE Quantity. Distinct non-null scopes may coexist for the same
     measure; two unscoped totals still collide exactly as before."""
@@ -861,6 +861,16 @@ class GroupTotal(Fact):
     # an explicit group reference whose membership is still unresolved.
     members: tuple[str, ...] | None = None
     restricted: bool | None = None
+
+    @property
+    def pending(self) -> bool:
+        """An explicit group or an omitted measure still needs an antecedent."""
+        return self.members == () or not self.measure
+
+    def identifies_pair(self, first: str, second: str) -> bool:
+        """Membership never determines which holder receives which share."""
+        return (first != second and len(self.members or ()) == 2
+                and set(self.members) == {first, second})
 
     def __post_init__(self):
         if self.scope == "":

@@ -5,6 +5,8 @@ templates:
       reference: [{lit: which}]
       attachment: relative
       poss_cat: animate_possessive_determiner
+      owners: null
+      deadlines: null
       generation: reader-only
       context: null
     rule:
@@ -25,8 +27,10 @@ templates:
           - {lit: in}
           - {slot: entirety, cat: complete_account_attribute, generation_forms: [full]}
           - {lit: before}
-          - {slot: poss, cat: {parameter: poss_cat}}
-          - {slot: deadline, cat: settlement_event, qualified: true, generation_number: singular, generation_qualifier_cat: holder_ordinal}
+          - {slot: poss,
+              cat: {parameter: poss_cat}, generation_forms: {parameter: owners}}
+          - {slot: deadline, cat: settlement_event,
+              qualified: true, generation_forms: {parameter: deadlines}, generation_number: singular, generation_qualifier_cat: holder_ordinal}
       emits:
         - fact: account_entry
           kind: settlement
@@ -37,6 +41,9 @@ templates:
   account-repayment:
     parameters:
       extra_generation_quantities: []
+      amounts: null
+      dated: false
+      days: null
       prefix:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true}
         - {slot: verb, cat: repayment_verb, finite_form: true}
@@ -60,11 +67,14 @@ templates:
       match:
         sentence:
           - {parameter: prefix}
-          - {slot: amount, cat: currency_unit, counted: true, value_min: 0}
+          - {slot: amount, cat: currency_unit,
+              counted: true, value_min: 0, generation_forms: {parameter: amounts}}
           - {parameter: link}
           - opt:
               - {lit: on}
-              - {slot: day, cat: named_weekday}
+              - {slot: day, cat: named_weekday,
+                  generation_forms: {parameter: days}}
+            generation_include: {parameter: dated}
       consumes: [amount]
       where: {parameter: guards}
       emits:
@@ -104,6 +114,23 @@ templates:
 variants:
   - id: arithmetic/account-relative-full-settlement
     template: account-full-settlement
+    arguments:
+      generation: contextual
+      owners: [her, his]
+      deadlines: [next shopping trip]
+      context:
+        host:
+          relation: clause
+          rule_id: arithmetic/account-credit-grant
+          sentence:
+            - {slot: borrower, type: entity, common_noun_cat: person, referential: true, generation_forms: [customer]}
+            - {slot: cop, cat: copula, generation_forms: [is]}
+            - {slot: grant, cat: liability_grant_verb, generation_forms: [allowed]}
+            - {slot: credit, cat: liability_limit, generation_forms: [credit], generation_referential: true, generation_indefinite: true}
+            - {lit: of}
+            - {slot: limit, cat: currency_unit, counted: true, generation_forms: [90 dollars, 120 dollars]}
+            - {lit: ','}
+        required_fact_counts: {account_entry: 2}
   - id: arithmetic/account-anaphoric-full-settlement
     template: account-full-settlement
     arguments:
@@ -149,10 +176,33 @@ variants:
   - id: arithmetic/account-coordinated-payment
     template: account-repayment
     arguments:
-      generation: reader-only
+      generation: contextual
+      amounts: [5 dollars, 6 dollars]
+      dated: true
+      days: [Thursday, Friday]
+      context:
+        before: &opening_debt
+          - sentence:
+              - {slot: ctx_who, type: name}
+              - {slot: state, cat: liability_state, generation_forms: [owed]}
+              - {slot: ctx_amount, cat: currency_unit, counted: true, generation_forms: [30 dollars, 40 dollars]}
+        host: &referenced_payment_host
+          relation: clause
+          rule_id: arithmetic/account-referenced-payment
+          repeat: [ctx_who]
+          sentence:
+            - {slot: ctx_who, type: name}
+            - {slot: payment, cat: payment_verb, generation_forms: [paid]}
+            - {slot: first, cat: currency_unit, counted: true, generation_forms: [10 dollars, 12 dollars]}
+            - {lit: of}
+            - {lit: it}
+            - {lit: on}
+            - {slot: first_day, cat: named_weekday, generation_forms: [Monday, Tuesday]}
+        target_identity_links: {ctx_amount: amount, first: amount}
+        required_fact_counts: {account_entry: 3}
       prefix:
         - {lit: and}
-        - {slot: verb, cat: payment_verb, finite_form: true}
+        - {slot: verb, generation_forms: [paid], cat: payment_verb, finite_form: true}
       link:
         - {lit: of}
         - {lit: it}
@@ -162,7 +212,17 @@ variants:
   - id: arithmetic/account-coordinated-payment-amount
     template: account-repayment
     arguments:
-      generation: reader-only
+      generation: contextual
+      amounts: [5 dollars, 6 dollars]
+      dated: true
+      days: [Thursday, Friday]
+      context:
+        before: *opening_debt
+        host:
+          <<: *referenced_payment_host
+          relation: preceding_verb
+        target_identity_links: {ctx_amount: amount, first: amount}
+        required_fact_counts: {account_entry: 3}
       prefix:
         - {lit: and}
       link:
@@ -175,7 +235,23 @@ variants:
   - id: arithmetic/account-coordinated-repayment-amount
     template: account-repayment
     arguments:
-      generation: reader-only
+      generation: contextual
+      amounts: [5 dollars, 6 dollars]
+      dated: true
+      days: [Thursday, Friday]
+      context:
+        before: *opening_debt
+        host: &repayment_host
+          rule_id: arithmetic/account-repayment
+          repeat: [ctx_who]
+          sentence:
+            - {slot: ctx_who, type: name}
+            - {slot: payment, cat: repayment_verb, generation_forms: [repaid]}
+            - {slot: first, cat: currency_unit, counted: true, generation_forms: [10 dollars, 12 dollars]}
+            - {lit: on}
+            - {slot: first_day, cat: named_weekday, generation_forms: [Monday, Tuesday]}
+        target_identity_links: {ctx_amount: amount, first: amount}
+        required_fact_counts: {account_entry: 3}
       prefix:
         - {lit: and}
       kind: continued-repayment
@@ -185,10 +261,20 @@ variants:
   - id: arithmetic/account-coordinated-repayment
     template: account-repayment
     arguments:
-      generation: reader-only
+      generation: contextual
+      amounts: [5 dollars, 6 dollars]
+      dated: true
+      days: [Thursday, Friday]
+      context:
+        before: *opening_debt
+        host:
+          <<: *repayment_host
+          relation: clause
+        target_identity_links: {ctx_amount: amount, first: amount}
+        required_fact_counts: {account_entry: 3}
       prefix:
         - {lit: and}
-        - {slot: verb, cat: repayment_verb, finite_form: true}
+        - {slot: verb, generation_forms: [repaid], cat: repayment_verb, finite_form: true}
       kind: coordinated-repayment
       entity: ''
       guards: []

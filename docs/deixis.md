@@ -218,11 +218,19 @@ pronouns and possessors, then rematches changed readings. Plural subject groups
 come from explicit discourse evidence; they are not assembled from every
 holder with a matching quantity unit.
 
-In a holding statement, “the pair” or “they” can refer to the two sides of
-one earlier comparison in the same measure. A missing or competing pair
-leaves the total unresolved. An explicit list of names supplies its own
-membership. The solver checks those names against both sides before
-splitting a total. A single named holder keeps their own quantity.
+In a holding statement, an explicit roster, a comparison in the same
+measure or an earlier holding ratio can identify “they”. Competing groups
+remain unresolved. “They have 12 books in total” states a single joint
+quantity. A compatible comparison such as “Dena has 4 more books than Fia”
+can then establish 8 for Dena and 4 for Fia. The comparison and the total
+must concern the same participants, activity and occasion.
+
+“They have 12 in total” also omits the item. Recover it only from one
+compatible, asserted holding ratio. A prize allocation cannot supply it.
+The roster establishes membership while the ratio supplies the order of
+the shares, even if a later clause lists the holders in reverse. A total
+inside an “if” question stays local to that assumption. See the
+[joint holding tests](../tests/test_joint_total_reference.py).
 
 Opted-in impersonal resource predicates can continue an explicitly introduced
 animal, organization or device. Definite repeats preserve that actor's identity;
@@ -764,6 +772,20 @@ A place after the names can restrict a roster. “Mira and Leo in Paris
 have 18 pencils combined” identifies two holders in a particular context.
 Paris cannot become a third holder. An unconsumed modifier after a total,
 such as “yesterday”, blocks use as an unrestricted quantity.
+
+An elliptical “12 books altogether” can supply the sum for a single
+compatible comparison. “The library has 12 books altogether” retains the
+library as its holder. A store's sales likewise stay with the selling
+event. The `sum-constraint-participants` observation records the discourse
+decision. If either input is hypothetical, both inferred shares are
+hypothetical too.
+
+In “With 12 roses and 18 tulips in a garden, how many more tulips than
+roses does the garden have?” the inventory belongs to this question and
+both counts belong to the garden. A park cannot borrow them. An unlocated
+inventory can support a proportion over its listed population without
+identifying a person or a place. An explicit scene in “In a drawer there
+are 9 ribbons and 5 buttons” supplies the drawer as holder for both counts.
 
 ### Collection and retention
 

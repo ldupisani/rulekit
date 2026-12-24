@@ -52,19 +52,35 @@ rules:
     cost:
     - subject
 - id: arithmetic/relative-priced-item-continuation
-  generation: reader-only
+  generation: contextual
+  generation_context:
+    host:
+      rule_id: arithmetic/relative-priced-pair
+      sentence:
+      - {slot: buyer, type: name}
+      - {slot: purchase, cat: purchase, generation_forms: [buys]}
+      - {slot: pair, cat: partitive_pair_measure, generation_forms: [pair], generation_referential: true, generation_indefinite: true}
+      - {lit: of}
+      - {slot: first, cat: pairable_partitive_substance, generation_number: plural, generation_forms: [shoes]}
+      - {lit: which}
+      - {slot: priced, cat: price_verb, generation_forms: [costs]}
+      - {slot: first_price, cat: currency_unit, counted: true, generation_forms: [30 dollars, 40 dollars]}
+    target_identity_links: {first_price: amount}
+    required_fact_counts: {expenditure: 2}
   phase: read
   match:
     sentence:
     - lit: and
-    - {slot: item, cat: purchase_item, uncounted: true, bare: true}
+    - {slot: item, generation_forms: [dress], generation_indefinite: true, generation_referential: true, cat: purchase_item, uncounted: true, bare: true}
     - lit:
       - which
       - that
     - slot: cost
+      generation_forms: [costs]
       cat: price_verb
       finite_form: true
     - slot: amount
+      generation_forms: [10 dollars, 15 dollars]
       cat: currency_unit
       counted: true
       bare: true
@@ -135,21 +151,35 @@ rules:
     cost:
     - subject
 - id: arithmetic/relative-priced-pair-continuation
-  generation: reader-only
+  generation: contextual
+  generation_context:
+    host:
+      rule_id: arithmetic/relative-priced-item
+      sentence:
+      - {slot: buyer, type: name}
+      - {slot: purchase, cat: purchase, generation_forms: [buys]}
+      - {slot: first, cat: purchase_item, generation_forms: [dress], generation_referential: true, generation_indefinite: true}
+      - {lit: which}
+      - {slot: priced, cat: price_verb, generation_forms: [costs]}
+      - {slot: first_price, cat: currency_unit, counted: true, generation_forms: [30 dollars, 40 dollars]}
+    target_identity_links: {first_price: amount}
+    required_fact_counts: {expenditure: 2}
   phase: read
   match:
     sentence:
     - lit: and
-    - {slot: lot, cat: partitive_pair_measure, uncounted: true, number: singular}
+    - {slot: lot, generation_forms: [pair], generation_indefinite: true, generation_referential: true, cat: partitive_pair_measure, uncounted: true, number: singular}
     - {lit: of}
-    - {slot: item, cat: pairable_partitive_substance, uncounted: true, bare: true}
+    - {slot: item, generation_number: plural, generation_forms: [shoes], cat: pairable_partitive_substance, uncounted: true, bare: true}
     - lit:
       - which
       - that
     - slot: cost
+      generation_forms: [costs]
       cat: price_verb
       finite_form: true
     - slot: amount
+      generation_forms: [10 dollars, 15 dollars]
       cat: currency_unit
       counted: true
       bare: true

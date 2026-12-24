@@ -617,7 +617,9 @@ def _rule_blockers(
         for _, token, ancestors in _leaf_tokens(seq):
             if any(path in omitted for path in ancestors):
                 continue
-            token_blockers = _token_blockers(token, reg)
+            # A linked contextual role is realized once, in its host.
+            linked = token.context_role and rule.generation_context and rule.generation_context.host
+            token_blockers = [] if linked else _token_blockers(token, reg)
             blockers.extend(token_blockers)
             try:
                 domain = _domain(token, reg, fixtures)
@@ -1153,8 +1155,10 @@ def _rule_blockers(
     blockers.extend(_where_blocker(rule))
     if rule.generation_context is not None:
         host = rule.generation_context.host
-        if host and not any(r.id == host.rule_id and r.phase == "read" for r in reg.rules):
-            blockers.append(f"missing host premise {host.rule_id!r}")
+        if host:
+            for required in (host.rule_id, *host.members):
+                if required and not any(r.id == required and r.phase == "read" for r in reg.rules):
+                    blockers.append(f"missing host premise {required!r}")
         for position, contexts in (
             ("host", [host] if host else []),
             ("before", rule.generation_context.before),

@@ -187,8 +187,11 @@ EXPECTED_OCCURRENCES = {
     "arithmetic/container-totality-transfer": ((3,), "totality"),
     "arithmetic/totality-activity-event": ((3,), "totality"),
     "arithmetic/existential-premise-distributive": ((4,), "q"),
+    "arithmetic/existential-premise-total": ((3, 0), "q"),
+    "arithmetic/joint-holder-resource-count": ((3, 0), "q"),
+    "arithmetic/named-joint-holder-count": ((5, 0), "q"),
     "arithmetic/group-total-trailing": ((1, 0), "q"),
-    "arithmetic/group-total-trailing-in-all": ((2,), "q"),
+    "arithmetic/group-total-trailing-in-all": ((3,), "q"),
     "arithmetic/discount-of-flat-per-unit": ((3,), "per_unit"),
     "arithmetic/periodic-output-per-unit": ((4,), "freq"),
     "arithmetic/periodic-rate-every-span": ((4,), "freq"),
@@ -386,7 +389,11 @@ def test_exploration_exposes_quantifiers_only_on_compatible_rules(curated_filler
                     ("arithmetic/periodic-output-per-unit", "freq")
                 )
         if quantifier == "all":
-            expected.add(("arithmetic/group-total-trailing-in-all", "q"))
+            expected.update((rule, "q") for rule in (
+                "arithmetic/group-total-trailing-in-all", "arithmetic/group-total-trailing",
+                "arithmetic/existential-premise-total", "arithmetic/named-joint-holder-count",
+                "arithmetic/joint-holder-resource-count",
+            ))
         assert placements == expected
 
 

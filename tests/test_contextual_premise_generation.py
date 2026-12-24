@@ -79,60 +79,9 @@ def test_curated_premise_generation_inventory(curated_availability) -> None:
     inventory.check("curated-supported", {item.id for item in rows if item.supported})
     blocked = {item.id for item in rows if not item.supported}
     assert all(not item.blockers or item.id in blocked for item in rows)
-    assert blocked == SAFETY_RULES | {
-        "arithmetic/with-inventory-bare",
-        "arithmetic/with-inventory-located",
-        "arithmetic/before-named-encounter",
-        "arithmetic/before-named-encounter-with-role",
-        "arithmetic/budget-purpose-remainder",
-        "arithmetic/purchase-site",
-        "arithmetic/relative-purchase-target",
-        "arithmetic/coordinated-relative-price-item",
-        "arithmetic/coordinated-relative-price-item-total",
-        "arithmetic/itemized-participial-price-serving-single",
-        "arithmetic/itemized-participial-price-serving-unit",
-        "arithmetic/itemized-participial-price-serving-total",
-        "arithmetic/itemized-marked-price-serving-single",
-        "arithmetic/itemized-marked-price-serving-unit",
-        "arithmetic/itemized-marked-price-serving-total",
-        "arithmetic/itemized-sale-offer-price-serving-single",
-        "arithmetic/itemized-sale-offer-price-serving-unit",
-        "arithmetic/itemized-sale-offer-price-serving-total",
-        "arithmetic/itemized-participial-price-item-unit",
-        "arithmetic/itemized-participial-price-item-total",
-        "arithmetic/itemized-marked-price-item-unit",
-        "arithmetic/itemized-marked-price-item-total",
-        "arithmetic/itemized-sale-offer-price-item-unit",
-        "arithmetic/itemized-sale-offer-price-item-total",
-        "arithmetic/itemized-relative-price-serving-single",
-        "arithmetic/itemized-relative-price-serving-unit",
-        "arithmetic/itemized-relative-price-serving-total",
-        "arithmetic/itemized-relative-price-item-unit",
-        "arithmetic/itemized-relative-price-item-total",
-        "arithmetic/account-coordinated-payment",
-        "arithmetic/account-coordinated-payment-amount",
-        "arithmetic/account-coordinated-repayment",
-        "arithmetic/account-coordinated-repayment-amount",
-        "arithmetic/account-relative-full-settlement",
-        "arithmetic/fractional-resource-elided-use-continuation",
-        "arithmetic/fractional-resource-named-use-continuation",
-        "arithmetic/fractional-resource-remainder-use-continuation",
-        "arithmetic/fractional-resource-residual-use-continuation",
-        "arithmetic/fractional-resource-use-continuation",
-        "arithmetic/group-total-trailing",
-        "arithmetic/nested-content-generic-remainder",
-        "arithmetic/indexed-completion-amount-label",
-        "arithmetic/material-container-service-capacity",
-        "arithmetic/measured-content-resulting-total-gapped",
-        "arithmetic/population-average-rate-rest",
-        "arithmetic/population-rate-attribution",
-        "arithmetic/relative-priced-item-continuation",
-        "arithmetic/relative-priced-pair-continuation",
-        "arithmetic/fronted-resource-budget",
-        "arithmetic/resource-budget-opening",
-        "arithmetic/single-work-activity",
-        "arithmetic/two-part-personal-name",
-    }
+    assert blocked == SAFETY_RULES
+    for rule in ("group-total-trailing", "with-inventory-bare", "with-inventory-located"):
+        assert curated_availability["arithmetic/" + rule].generation == "contextual"
 
 
 def test_contextual_generation_declares_its_required_evidence(project, curated_availability) -> None:

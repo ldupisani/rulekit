@@ -351,24 +351,30 @@ rules:
   match:
     sentence:
     - slot: each
+      generation_forms: [each]
       cat: distributive_quantifier
       at_start: true
     - slot: package
+      generation_forms: [bottle]
       cat: quantity_container
       uncounted: true
       bare: true
     - lit: of
       consume_skipped: true
     - slot: resource
+      generation_forms: [juice]
       cat: material_resource
       uncounted: true
       bare: true
     - slot: modal
+      generation_forms: [will]
       cat: future_modal
     - slot: hold
+      generation_forms: [hold]
       cat: content_holding_verb
       bare_form: true
     - slot: content
+      generation_forms: [enough juice]
       cat: material_resource
       uncounted: true
       qualified: true
@@ -376,8 +382,10 @@ rules:
     - lit: for
       consume_skipped: true
     - slot: service
+      generation_forms: [meals]
       cat: resource_application
       possessed: true
+      generation_counted_owners: [2 people, 3 people, 4 people]
     - lit: .
       consume_skipped: true
   emits:
@@ -407,9 +415,8 @@ rules:
       bound: service
       slot: service
       type: counted
-  generation: reader-only
-  description: A quantified recipient owner scopes a service capacity. Standalone generation does not yet
-    realize counted possessive owners.
+  generation: premise
+  description: A quantified recipient owner scopes a service capacity.
 - id: arithmetic/material-container-recipient-capacity
   match:
     sentence:

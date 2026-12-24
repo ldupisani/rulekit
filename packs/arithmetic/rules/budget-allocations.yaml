@@ -91,7 +91,7 @@ rules:
       - {slot: prep, cat: spend_target_prep, generation_forms: [on]}
       - {slot: expense, cat: budget_purpose, generation_forms: [food]}
       - {lit: ','}
-    before:
+    before: &opening_budget
     - sentence:
       - {slot: actor, type: name}
       - {slot: has, cat: plain_have_state, generation_forms: [has]}
@@ -127,10 +127,23 @@ rules:
   - fraction
 - id: arithmetic/budget-purpose-remainder
   phase: read
-  generation: reader-only
+  generation: contextual
+  generation_context:
+    before: *opening_budget
+    host:
+      rule_id: arithmetic/budget-purpose-fraction
+      repeat: [actor]
+      sentence:
+      - {slot: actor, type: name}
+      - {slot: spends, cat: budget_spend_verb, generation_forms: [spends]}
+      - {slot: opening, type: fraction, generation_forms: ['20%', '30%']}
+      - {slot: prep, cat: spend_target_prep, generation_forms: [on]}
+      - {slot: expense, cat: budget_purpose, generation_forms: [food]}
+    required_fact_counts: {batch_evidence: 2, resource_allocation: 1}
   match:
     sentence:
-    - opt:
+    - generation_include: true
+      opt:
       - lit: and
     - lit: the
       consume_skipped: true
@@ -139,8 +152,10 @@ rules:
       uncounted: true
       bare: true
     - slot: on
+      generation_forms: [on]
       cat: spend_target_prep
     - slot: purpose
+      generation_forms: [rent, books]
       cat: budget_purpose
       uncounted: true
     - {lit: ., consume_skipped: true}

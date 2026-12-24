@@ -24,8 +24,8 @@ CURATED = ROOT / "projects" / "curated"
 
 EXPECTED_PATHS = {
     "arithmetic/group-total-trailing-in-all": {
-        (3,): ("collection_seen",),
-        (4,): ("partitive_seen",),
+        (4,): ("collection_seen",),
+        (5,): ("partitive_seen",),
     },
     "arithmetic/anchored-relation": {
         (12, 1): ("standard_tail_item",),

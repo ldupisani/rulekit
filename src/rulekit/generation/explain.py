@@ -612,6 +612,7 @@ _WHERE_FIELDS = (
     "qualifier_matches",
     "same_lemma",
     "same_surface",
+    "text_prefix_split",
     "same_number",
     "same_category_membership",
     "number_compatible",
@@ -663,6 +664,9 @@ def _where_expression(rule: PatternRule, index: int) -> tuple[str, tuple[str, ..
     if isinstance(value, list):
         names = tuple(value)
         rendered = ", ".join(value)
+    elif kind == "text_prefix_split":
+        names = (value.text, value.prefix)
+        rendered = f"{value.text} starts with {value.prefix}.{value.prefix_attr}, layout={value.layout}"
     elif kind == "owner_matches":
         names = (value.owner, value.possessed)
         rendered = f"owner={value.owner!r}, possessed={value.possessed!r}"
@@ -1638,6 +1642,8 @@ def _explain_candidate(
                 reason=(
                     relaxation_reason(relaxation)
                     if relaxation is not None
+                    else f"borrowed {token.context_role} from governing clause"
+                    if token.context_role and units
                     else _token_reason(token, units, category_path)
                     if units
                     else "the matcher reported no consumable unit for this token"
@@ -1645,7 +1651,7 @@ def _explain_candidate(
                 slot=token.slot,
                 slot_type=token.type or token.cat,
                 category_path=category_path,
-                consumed=tuple(unit.uid for unit in units),
+                consumed=() if token.context_role else tuple(unit.uid for unit in units),
                 sources=_dedupe_sources(sources),
             )
         )

@@ -2,20 +2,34 @@ format: rulekit/rules@1
 rules:
 - id: arithmetic/purchase-site
   phase: read
-  generation: reader-only
+  generation: contextual
+  generation_context:
+    host:
+      relation: quantity
+      attachment_role: spatial-location
+      object_slot: site
+      sentence:
+      - {slot: buyer, type: name}
+      - {slot: purchase, cat: purchase, generation_forms: [bought]}
+      - {slot: goods, cat: purchase_item, counted: true, generation_forms: [4 apples, 6 books]}
+    target_surface_links: {purchase: buy}
+    required_fact_counts: {quantity: 1, verbal_relation: 1}
   description: Bind the stated site to the purchase predicate for ordinary location evidence.
   match:
     sentence:
-    - {slot: buy, cat: purchase, finite_form: true, context_role: matrix_predicate}
-    - {slot: at, cat: quantity_site_preposition}
-    - {slot: site, cat: purchase_context_site, uncounted: true, bare: true}
-    - opt: [{slot: day, cat: day_deictic_marker}]
+    - {slot: buy, generation_forms: [bought], cat: purchase, finite_form: true, context_role: matrix_predicate}
+    - {slot: at, generation_forms: [at], cat: quantity_site_preposition}
+    - {slot: site, generation_forms: [store], generation_referential: true, cat: purchase_context_site, uncounted: true, bare: true}
+    - generation_omit: true
+      opt: [{slot: day, cat: day_deictic_marker}]
     - {lit: ['.', before], consume_skipped: true, lookahead: true}
   bindings: {at: {anchor: buy, object: site}}
 templates:
   uncounted-purchase-target:
     parameters:
       generation: premise
+      context: null
+      items: null
       head:
       - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
       - {slot: also, cat: additive_discourse_adverb}
@@ -24,11 +38,13 @@ templates:
       agreement: [{number_compatible: [who, buy]}]
     rule:
       generation: {parameter: generation}
+      generation_context: {parameter: context}
       phase: read
       match:
         sentence:
         - {parameter: head}
-        - {slot: item, cat: purchase_item, uncounted: true, bare: true, referential: true,
+        - {slot: item, cat: purchase_item,
+            generation_forms: {parameter: items}, uncounted: true, bare: true, referential: true,
            generation_all_numbers: true, bare_reference_category: mass_quantity_noun, blocks_skipped: article}
         - {lit: '.', consume_skipped: true}
       where: {parameter: agreement}
@@ -177,14 +193,26 @@ variants:
 - id: arithmetic/relative-purchase-target
   template: uncounted-purchase-target
   arguments:
-    generation: reader-only
+    generation: contextual
+    items: [books, apples]
+    context:
+      host:
+        relation: antecedent
+        rule_id: arithmetic/named-encounter
+        sentence:
+        - {slot: visitor, type: name}
+        - {slot: encounter, cat: interpersonal_encounter, generation_forms: [met]}
+        - {slot: shopper, type: name}
+        where: [{distinct: [visitor, shopper]}]
+      target_surface_links: {shopper: who}
+      required_fact_counts: {predication: 2, expenditure: 1}
     head:
     - {slot: who, type: name, context_role: antecedent}
     - {lit: ',', consume_skipped: true}
     - {lit: who, consume_skipped: true}
-    - *progressive_copula
-    - *optional_additive
-    - *ongoing_purchase
+    - {slot: auxiliary, cat: past_copula, generation_forms: [was]}
+    - {generation_omit: true, opt: [{slot: also, cat: additive_discourse_adverb}]}
+    - {slot: buy, cat: purchase, present_participle: true, generation_forms: [buying]}
     agreement: *progressive_agreement
     links: *progressive_links
 - {id: arithmetic/additional-ratio-acquisition, template: additional-ratio-purchase}

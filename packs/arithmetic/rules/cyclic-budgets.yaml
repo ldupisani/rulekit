@@ -130,13 +130,41 @@ rules:
     emits:
       - {fact: batch_evidence, kind: inactive-saving-plan, entity: '{who}', measure: '{periods}', container: '', value: 0, position: '{periods.span_start}'}
   - id: arithmetic/single-work-activity
-    generation: reader-only
+    generation: contextual
+    generation_context:
+      before:
+        - sentence:
+            - {slot: planner, type: name}
+            - {slot: spends, cat: spend_verb, generation_forms: [spends]}
+            - {slot: cost, cat: currency_unit, counted: true, generation_forms: [30 dollars, 40 dollars]}
+            - {lit: per}
+            - {slot: interval, cat: duration_measure, generation_forms: [month]}
+            - {slot: prep, cat: spend_target_prep, generation_forms: [on]}
+            - {slot: supplies, cat: recurring_expense_target, number: plural, generation_forms: [supplies]}
+            - {slot: during, cat: temporal_duration_preposition, generation_forms: [during]}
+            - {slot: duration, cat: duration_measure, counted: true, generation_forms: [3 months, 4 months]}
+            - {lit: of}
+            - {slot: owner, cat: possessive_determiner, generation_forms: [their]}
+            - {slot: season, cat: annual_activity_period, generation_forms: [season]}
+      host:
+        relation: clause
+        rule_id: arithmetic/remainder-period-saving-plan
+        repeat: [planner]
+        sentence:
+          - {slot: planner, type: name}
+          - {slot: plan, cat: finite_infinitival_goal_predicate, generation_forms: [wants]}
+          - {lit: to}
+          - {slot: save, cat: resource_accumulation_verb, generation_forms: [save]}
+          - {lit: during}
+          - {lit: the}
+          - {slot: periods, cat: duration_measure, qualified: true, qualifier_cat: prenominal_remnant_adj, generation_number: plural, generation_forms: [remaining months]}
+      required_fact_counts: {service_scope: 1, batch_evidence: 4}
     description: One offered work activity and its object; no completed task count is asserted.
     match:
       sentence:
         - {lit: by}
-        - {slot: activity, cat: service_activity_verb, present_participle: true}
-        - {slot: object, cat: service_object, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun}
+        - {slot: activity, generation_forms: [mowing], cat: service_activity_verb, present_participle: true}
+        - {slot: object, generation_forms: [lawns], generation_number: plural, generation_bare_reference: true, cat: service_object, uncounted: true, referential: true, bare_reference_category: mass_quantity_noun}
         - {lit: '.', consume_skipped: true}
     where:
       - verb_roles_compatible: {verb: activity, roles: {theme: [object]}, frame_categories: [service_activity_verb], require_declared_frame: true}

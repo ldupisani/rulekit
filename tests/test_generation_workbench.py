@@ -565,61 +565,9 @@ def test_gsm8k_generation_fixtures_make_every_premise_rule_available() -> None:
         rule.id: rule for rule in availability if not rule.supported
     }
     assert set(blocked) == {
-        "arithmetic/with-inventory-bare",
-        "arithmetic/with-inventory-located",
-        "arithmetic/before-named-encounter",
-        "arithmetic/before-named-encounter-with-role",
-        "arithmetic/budget-purpose-remainder",
-        "arithmetic/fronted-resource-budget",
-        "arithmetic/resource-budget-opening",
-        "arithmetic/purchase-site",
-        "arithmetic/relative-purchase-target",
-        "arithmetic/coordinated-relative-price-item",
-        "arithmetic/coordinated-relative-price-item-total",
-        "arithmetic/itemized-participial-price-serving-single",
-        "arithmetic/itemized-participial-price-serving-unit",
-        "arithmetic/itemized-participial-price-serving-total",
-        "arithmetic/itemized-marked-price-serving-single",
-        "arithmetic/itemized-marked-price-serving-unit",
-        "arithmetic/itemized-marked-price-serving-total",
-        "arithmetic/itemized-sale-offer-price-serving-single",
-        "arithmetic/itemized-sale-offer-price-serving-unit",
-        "arithmetic/itemized-sale-offer-price-serving-total",
-        "arithmetic/itemized-participial-price-item-unit",
-        "arithmetic/itemized-participial-price-item-total",
-        "arithmetic/itemized-marked-price-item-unit",
-        "arithmetic/itemized-marked-price-item-total",
-        "arithmetic/itemized-sale-offer-price-item-unit",
-        "arithmetic/itemized-sale-offer-price-item-total",
-        "arithmetic/itemized-relative-price-serving-single",
-        "arithmetic/itemized-relative-price-serving-unit",
-        "arithmetic/itemized-relative-price-serving-total",
-        "arithmetic/itemized-relative-price-item-unit",
-        "arithmetic/itemized-relative-price-item-total",
-        "arithmetic/relative-priced-item-continuation",
-        "arithmetic/relative-priced-pair-continuation",
-        "arithmetic/material-container-service-capacity",
-        "arithmetic/single-work-activity",
-        "arithmetic/fractional-resource-remainder-use-continuation",
-        "arithmetic/fractional-resource-use-continuation",
-        "arithmetic/fractional-resource-elided-use-continuation",
-        "arithmetic/fractional-resource-named-use-continuation",
-        "arithmetic/fractional-resource-residual-use-continuation",
-        "arithmetic/population-average-rate-rest",
-        "arithmetic/population-rate-attribution",
-        "arithmetic/group-total-trailing",
-        "arithmetic/nested-content-generic-remainder",
-        "arithmetic/account-coordinated-payment",
-        "arithmetic/account-coordinated-payment-amount",
-        "arithmetic/account-coordinated-repayment",
-        "arithmetic/account-coordinated-repayment-amount",
-        "arithmetic/account-relative-full-settlement",
-        "arithmetic/indexed-completion-amount-label",
-        "arithmetic/two-part-personal-name",
         "arithmetic/capacity-progress-anaphoric-multiplier-safety",
         "arithmetic/dangling-comparative-safety",
         "arithmetic/dangling-motion-distance-comparative",
-        "arithmetic/measured-content-resulting-total-gapped",
         "arithmetic/partition-membership-of-mass-measure-safety",
         "arithmetic/realized-progress-anaphoric-multiplier-safety",
         "arithmetic/realized-progress-deictic-anaphoric-multiplier-safety",
@@ -627,12 +575,6 @@ def test_gsm8k_generation_fixtures_make_every_premise_rule_available() -> None:
     }
     assert blocked["arithmetic/dangling-comparative-safety"].blockers == (
         "declared non-generative safety consumer",
-    )
-    assert blocked[
-        "arithmetic/measured-content-resulting-total-gapped"
-    ].blockers == (
-        "declared non-generative reader-only rule",
-        "where predicate 'preceding_verb_category' has no current realizer",
     )
     for rule_id in {
         "arithmetic/capacity-progress-anaphoric-multiplier-safety",
@@ -1492,8 +1434,8 @@ def test_aggregate_generation_respects_marker_constraints() -> None:
     assert availability["arithmetic/group-total-leading-marker"].supported
     assert availability["arithmetic/existential-premise-total"].supported
     assert availability["arithmetic/group-total-of-age"].supported
-    assert availability["arithmetic/group-total-trailing"].generation == "reader-only"
-    assert not availability["arithmetic/group-total-trailing"].supported
+    assert availability["arithmetic/group-total-trailing"].generation == "contextual"
+    assert availability["arithmetic/group-total-trailing"].supported
 
     members = {"altogether", "combined", "together", "total"}
     for surface in sorted(members):

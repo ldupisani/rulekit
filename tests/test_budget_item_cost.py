@@ -290,9 +290,9 @@ def test_budget_premises_generate_and_round_trip(rule, kind):
     assert facts[0]["value"] >= 0
 
 
-def test_resource_budget_opening_requires_governing_clause_and_is_reader_only(registry):
+def test_resource_budget_opening_requires_governing_clause_for_generation(registry):
     rule = next(r for r in registry.rules if r.id == "arithmetic/resource-budget-opening")
-    assert rule.generation == "reader-only"
+    assert rule.generation == "contextual"
     bare = solve("The budget of 60 pounds sterling.", registry)
     bare_rules = {
         m.match.rule.id for ms in bare.document.rule_results.values() for m in ms

@@ -423,6 +423,15 @@ not only that hand-written test sentences parse:
   verify membership, count, qualifiers and the shared unit. Equal observations
   at different positions may describe distinct members. Repeating an
   individual cannot establish a second participant.
+- **Check the source of an attachment.** Borrowed subjects, predicates
+  and antecedents belong to the governing clause. For a binding-only
+  rule, require the exact event, preposition, grammatical links, object
+  and resulting semantic role. Test that changing or removing the
+  attachment loses that relationship while preserving independent
+  evidence. A fact elsewhere in the document cannot certify it.
+  For a report, distinguish the observer from the reported population.
+  For a list, verify each entry's surviving occurrence and price basis.
+  Exercise a repeated reader, a missing header and an undeclared entry.
 - **Inspect generated surfaces**: read several generated sentences directly to
   catch missing determiners, subject–verb or tense mismatches across clauses,
   incompatible partitive/unit combinations, selectional mismatches, or
@@ -447,10 +456,22 @@ not only that hand-written test sentences parse:
   nouns can name different subsets. An unresolved comparative can be a
   successful safety check without being a positive fact. Verify the missing
   standard and the absence of a fallback quantity before closing that report.
-- **Keep reader-only fragments explicit**: embedded sub-clause or phrase rules
-  that cannot stand alone as complete sentences should declare
-  `generation: reader-only` (and guard against matching standalone verbless
-  fragments) rather than emitting ungrammatical standalone fragments.
+- **Keep reader-only fragments explicit.** Use contextual generation when a
+  complete sentence supplies a verifiable host. Keep a fragment
+  `generation: reader-only` when its scope cannot be demonstrated.
+  For a joint total, supply an independent comparison identifying both
+  participants. If the item is omitted, supply an ordered holding ratio
+  identifying the resource as well. Verify the same measure, activity,
+  period and two positive whole shares on replay. Reverse the roster
+  without reversing the ratio. Remove the antecedent, supply a competing
+  pair and try an impossible partition. Check that each control loses its
+  support and a shorter reader cannot certify the missing clause.
+- **Certify a question-local inventory in its complete question.** Use
+  `generation_context.question` to link the actual inventory to the ask.
+  Check the admitted counts, holder and assumption flags. Remove the
+  premise and separately disable its reader. Both controls must lose the
+  answer. Test a competing location and a mixed population. Keep this
+  evidence separate from standalone assertion coverage.
 - **Keep exploration checks deterministic**: when testing exploration probe
   selection on new or changed rules, pair `choose_exploration_target` with
   `generate_candidate` rather than mutating checked-in `exploration.jsonl`.

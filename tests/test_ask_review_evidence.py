@@ -502,7 +502,29 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
                 if g["canonical_review_id"] == archived["rev-3995803be2444dc3"]["id"])
     assert retired["replay_status"] == "retired"
     assert premise_evidence["targets"][conjunct]["validated_groups"] >= 1
-    assert premise_evidence["summary"]["retired_group_count"] == 11
+    # The three ungrounded or infeasible ratio-pool examples have been
+    # replaced at their original seeds. The old evidence remains inspectable.
+    joint_targets = {
+        "arithmetic/joint-holder-resource-count",
+        "arithmetic/joint-holder-count-total",
+        "arithmetic/joint-holder-elided-count",
+    }
+    retired_totals = {
+        group["target_rule"]: history[group["canonical_review_id"]]
+        for group in premise_evidence["groups"]
+        if group["target_rule"] in joint_targets and group["replay_status"] == "retired"
+    }
+    assert set(retired_totals) == joint_targets
+    for target, old in retired_totals.items():
+        assert old["review_status"] == "resolved"
+        assert any(f["fields"].get("kind") == "ratio-pool" for f in old["premise_evidence"]["facts"])
+        fresh = history[old["replacement_review_id"]]
+        assert fresh["target_rule"] == target and fresh["seed"] == old["seed"]
+        assert fresh["context_before"] and fresh["verdict"] == "valid"
+        total, = [f for f in fresh["premise_evidence"]["facts"] if f["type"] == "GroupTotal"]
+        assert total["source"] == target and len(total["fields"]["members"]) == 2
+        assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
+    assert premise_evidence["summary"]["retired_group_count"] == 11 + len(retired_totals)
     assert evidence["summary"]["retired_group_count"] == 2
     assert "arithmetic/comparison-repeated-predicate-multiple-auxiliary" not in premise_evidence["targets"]
 

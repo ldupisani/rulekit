@@ -316,10 +316,32 @@ templates:
       satisfies: {order: [subject]}
   itemized-price-quote:
     parameters:
-      generation: reader-only
+      generation: contextual
+      # The header identifies the payer group. Each quote has its own
+      # occurrence and price basis, even when both use the same reader.
+      context:
+        host:
+          relation: list
+          rule_id: arithmetic/itemized-order-population
+          members: [arithmetic/itemized-relative-price-item-unit]
+          shared_member_units: [price]
+          sentence:
+          - {slot: buyers, cat: account_payer, counted: true, generation_forms: [3 friends, 4 friends]}
+          - {slot: purchase, cat: itemized_acquisition_verb, generation_forms: [buy]}
+          - {lit: the}
+          - {slot: introduction, cat: list_introduction_marker, generation_forms: [following]}
+          - {lit: ':'}
+          - {slot: first, cat: purchase_item, counted: true, generation_forms: [2 pencils, 3 pencils]}
+          - {lit: that}
+          - {slot: first_cost, cat: price_verb, generation_forms: [cost]}
+          - {slot: first_price, cat: currency_unit, counted: true, generation_forms: [2 dollars, 3 dollars]}
+          - {slot: per, cat: postpositive_distributive_quantifier, generation_forms: [each]}
+        target_identity_links: {first_price: price}
+        required_fact_counts: {batch_evidence: 1, expenditure: 2}
+      prices: [4 dollars, 6 dollars]
       introduction:
-      - {lit: [':', ';'], consume_skipped: true}
-      - opt: [{lit: and}]
+      - {lit: [':', ';'], consume_skipped: true, generation_literal: ';'}
+      - {generation_include: true, opt: [{lit: and}]}
       population: []
       population_operands: []
       introduction_constraints: []
@@ -348,13 +370,16 @@ templates:
         - bare: true
           cat: purchase_count_measure
           counted: true
+          generation_forms: [2 cups, 3 cups]
           slot: count
         - lit: of
         - cat: purchase_item
           slot: item
+          generation_forms: [coffee, tea]
           uncounted: true
     rule:
       generation: {parameter: generation}
+      generation_context: {parameter: context}
       disambiguates: [cost]
       consumes:
       - count
@@ -395,6 +420,7 @@ templates:
           cat: currency_unit
           counted: true
           slot: price
+          generation_forms: {parameter: prices}
         - parameter: ending
       phase: read
       where:
@@ -597,6 +623,7 @@ variants:
       tokens:
       - cat: purchase_item
         counted: true
+        generation_forms: [3 books, 4 books]
         slot: count
   id: arithmetic/itemized-participial-price-item-unit
   template: itemized-price-quote
@@ -618,6 +645,7 @@ variants:
       tokens:
       - cat: purchase_item
         counted: true
+        generation_forms: [3 books, 4 books]
         slot: count
   id: arithmetic/itemized-participial-price-item-total
   template: itemized-price-quote
@@ -642,6 +670,7 @@ variants:
       tokens:
       - cat: purchase_item
         counted: true
+        generation_forms: [3 books, 4 books]
         slot: count
   id: arithmetic/itemized-marked-price-item-unit
   template: itemized-price-quote
@@ -671,6 +700,7 @@ variants:
       tokens:
       - cat: purchase_item
         counted: true
+        generation_forms: [3 books, 4 books]
         slot: count
   id: arithmetic/itemized-marked-price-item-total
   template: itemized-price-quote
@@ -695,6 +725,7 @@ variants:
       tokens:
       - cat: purchase_item
         counted: true
+        generation_forms: [3 books, 4 books]
         slot: count
   id: arithmetic/itemized-sale-offer-price-item-unit
   template: itemized-price-quote
@@ -724,6 +755,7 @@ variants:
       tokens:
       - cat: purchase_item
         counted: true
+        generation_forms: [3 books, 4 books]
         slot: count
   id: arithmetic/itemized-sale-offer-price-item-total
   template: itemized-price-quote
@@ -732,6 +764,7 @@ variants:
     - lit: that
     - cat: price_verb
       finite_form: true
+      generation_forms: [cost]
       slot: cost
     satisfaction:
       cost:
@@ -752,6 +785,7 @@ variants:
     - lit: that
     - cat: price_verb
       finite_form: true
+      generation_forms: [cost]
       slot: cost
     satisfaction:
       cost:
@@ -759,10 +793,11 @@ variants:
   id: arithmetic/itemized-relative-price-serving-total
   template: itemized-price-quote
 - arguments:
-    quote: &relative_price_clause
+    quote:
     - lit: that
     - cat: price_verb
       finite_form: true
+      generation_forms: [cost]
       slot: cost
     quote_constraints: &relative_price_agreement
     - number_compatible: [count, cost]
@@ -771,13 +806,14 @@ variants:
       - subject
       each:
       - collection
-    subject: &counted_purchase_item
+    subject:
       constraints: []
       item: '{count}'
       qualifier: '{count.qualifier}'
       tokens:
       - cat: purchase_item
         counted: true
+        generation_forms: [3 books, 4 books]
         slot: count
   id: arithmetic/itemized-relative-price-item-unit
   template: itemized-price-quote
@@ -793,6 +829,7 @@ variants:
     - lit: that
     - cat: price_verb
       finite_form: true
+      generation_forms: [cost]
       slot: cost
     satisfaction:
       cost:
@@ -804,6 +841,7 @@ variants:
       tokens:
       - cat: purchase_item
         counted: true
+        generation_forms: [3 books, 4 books]
         slot: count
   id: arithmetic/itemized-relative-price-item-total
   template: itemized-price-quote
@@ -811,20 +849,30 @@ variants:
   template: itemized-price-quote
   arguments:
     generation: premise
+    context: null
+    prices: null
     introduction: &buyer_and_purchase
     - {slot: group, cat: account_payer, counted: true, bare: true, at_start: true, generation_positive_count: true}
     - {slot: order, cat: itemized_acquisition_verb, finite_form: true}
     introduction_constraints: &buyer_agreement [{number_compatible: [group, order]}]
     population: [*payer_population]
     population_operands: [group]
-    subject: *counted_purchase_item
-    quote: *relative_price_clause
+    subject: &counted_purchase_item
+      constraints: []
+      item: '{count}'
+      qualifier: '{count.qualifier}'
+      tokens: [{slot: count, cat: purchase_item, counted: true}]
+    quote: &relative_price_clause
+    - {lit: that}
+    - {slot: cost, cat: price_verb, finite_form: true}
     quote_constraints: *relative_price_agreement
     satisfaction: {order: [subject], cost: [subject], each: [collection]}
 - id: arithmetic/group-purchase-priced-item-total
   template: itemized-price-quote
   arguments:
     generation: premise
+    context: null
+    prices: null
     introduction: *buyer_and_purchase
     introduction_constraints: *buyer_agreement
     population: [*payer_population]
@@ -838,19 +886,44 @@ variants:
 - id: arithmetic/coordinated-relative-price-item
   template: itemized-price-quote
   arguments:
-    introduction: &line_separator [{lit: [',', and], consume_skipped: true}]
+    generation: contextual
+    context: &group_line
+      host:
+        rule_id: arithmetic/group-purchase-priced-item
+        sentence:
+        - {slot: buyers, cat: account_payer, counted: true, generation_forms: [4 friends, 6 friends]}
+        - {slot: purchase, cat: itemized_acquisition_verb, generation_forms: [buy]}
+        - {slot: first, cat: purchase_item, counted: true, generation_forms: [4 books, 6 books]}
+        - {lit: that}
+        - {slot: costs, cat: price_verb, generation_forms: [cost]}
+        - {slot: first_price, cat: currency_unit, counted: true, generation_forms: [2 dollars, 3 dollars]}
+        - {slot: per, cat: postpositive_distributive_quantifier, generation_forms: [each]}
+      target_identity_links: {first_price: price}
+      required_fact_counts: {expenditure: 2}
+    prices: [4 dollars, 6 dollars]
+    introduction: &line_separator [{lit: [',', and], consume_skipped: true, generation_literal: and}]
     introduction_constraints: &after_price [{preceding_verb_category: {slot: count, cat: price_verb}}]
-    subject: *counted_purchase_item
-    quote: *relative_price_clause
+    subject: &second_item
+      constraints: []
+      item: '{count}'
+      qualifier: '{count.qualifier}'
+      tokens:
+      - {slot: count, cat: purchase_item, counted: true, generation_forms: [2 pencils, 4 pencils]}
+    quote: &second_cost
+    - {lit: that}
+    - {slot: cost, cat: price_verb, finite_form: true, generation_forms: [cost]}
     quote_constraints: *relative_price_agreement
     satisfaction: *relative_price_roles
 - id: arithmetic/coordinated-relative-price-item-total
   template: itemized-price-quote
   arguments:
+    generation: contextual
+    context: *group_line
+    prices: [4 dollars, 6 dollars]
     introduction: *line_separator
     introduction_constraints: *after_price
-    subject: *counted_purchase_item
-    quote: *relative_price_clause
+    subject: *second_item
+    quote: *second_cost
     quote_constraints: *relative_price_agreement
     ending: *whole_line
     pricing: *line_price
@@ -871,10 +944,12 @@ variants:
         counted: true
         value_min: 1
         value_max: 1
+        generation_forms: [1 cup]
         slot: count
       - lit: of
       - cat: purchase_item
         slot: item
+        generation_forms: [coffee, tea]
         uncounted: true
 - id: arithmetic/itemized-marked-price-serving-single
   template: itemized-price-quote
@@ -907,7 +982,9 @@ variants:
   arguments:
     ending: []
     pricing: *line_price
-    quote: *relative_price_clause
+    quote:
+    - {lit: that}
+    - {slot: cost, cat: price_verb, finite_form: true, generation_forms: [costs]}
     quote_constraints: *relative_price_agreement
     satisfaction: {cost: [subject]}
     subject: *singular_serving

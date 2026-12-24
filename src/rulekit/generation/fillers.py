@@ -21,6 +21,7 @@ from ruamel.yaml import YAML
 
 from ..numeric import scaled_fraction
 from ..data.project import Project
+from ..kernel.text_evidence import prefix_remainder
 from ..data.registry import Registry, generation_counts
 from ..data.schemas import (
     AdverbVerbCompatibilityPredicate,
@@ -357,7 +358,7 @@ def _load_fixtures_revision(
     raw_structural_values = raw.get("structural_values", {})
     if not isinstance(raw_structural_values, dict):
         raise GenerationError(f"{path}: structural_values must be a mapping")
-    supported_structural_types = {"date", "point", "formula", "ordinal", "scale_label"}
+    supported_structural_types = {"date", "point", "formula", "ordinal", "scale_label", "name_tail"}
     unknown_structural_types = (
         set(raw_structural_values) - supported_structural_types
     )
@@ -375,7 +376,7 @@ def _load_fixtures_revision(
                 not isinstance(value, str)
                 or not value
                 or value.strip() != value
-                or any(ch.isspace() for ch in value)
+                or slot_type != "name_tail" and any(ch.isspace() for ch in value)
                 for value in values
             )
         ):
@@ -387,6 +388,9 @@ def _load_fixtures_revision(
             raise GenerationError(
                 f"{path}: structural_values.{slot_type} must be unique"
             )
+        if slot_type == "name_tail" and not all(
+                prefix_remainder(f"{names[0]} {v}", names[0], "capitalized-tail") for v in values):
+            raise GenerationError(f"{path}: invalid name tail spelling")
         if slot_type == "ordinal" and not all(map(is_positive_ordinal_form, values)):
             raise GenerationError(f"{path}: expected positive digit ordinals")
         if slot_type == "scale_label" and not all(
@@ -475,7 +479,7 @@ def _token_blockers(token: MatchToken, reg: Registry) -> list[str]:
         for child in token.opt:
             blockers.extend(_token_blockers(child, reg))
         return blockers
-    if token.span and not (token.elapsed_time or token.generation_name_pair or token.generation_enumeration or token.generation_phrase):
+    if token.span and not (token.elapsed_time or token.generation_name_tail or token.generation_name_pair or token.generation_enumeration or token.generation_phrase):
         blockers.append("span capture has no current realizer")
     if token.slot is not None and token.type is not None:
         if token.type not in _SUPPORTED_SLOT_TYPES:
@@ -518,6 +522,10 @@ def _where_blocker(rule: PatternRule) -> list[str]:
     for pred in _generation_predicates(rule):
         if (
             (pred.preceding_verb_category and rule.generation_context and rule.generation_context.host)
+            or (pred.text_prefix_split and any(
+                t.slot == pred.text_prefix_split.text and t.generation_name_tail
+                for t in _flat_sentence(rule) or ()
+            ))
             or pred.distinct is not None
             or pred.category_nonoverlap is not None
             or pred.category_contains is not None
@@ -834,8 +842,9 @@ def _elapsed_time_fillers(reg: Registry) -> list[_Filler]:
 
 def _possessed_fillers(
     reg: Registry, fixtures: _Fixtures, *, category: str | None = None,
+    counted_owners: list[str] | None = None,
 ) -> list[_Filler]:
-    """Compose declared proper-name owners with declared noun surfaces."""
+    """Inflect the possessed head independently of the owner's count."""
 
     possessive = reg.lexicon.get("'s")
     contractions = dict(reg.contractions)
@@ -859,14 +868,23 @@ def _possessed_fillers(
         plural = reg.singular_to_plural.get(singular)
         if plural and _is_atomic_noun_surface(plural, reg):
             heads[plural] = singular
+    owners = [_Filler(name, name.casefold()) for name in fixtures.names]
+    if counted_owners:
+        owners = []
+        for surface in counted_owners:
+            units = analyze(surface, reg, tracing=False).units
+            if (len(units) == 1 and units[0].features.get("value_kind") == "count"
+                    and units[0].features.get("value", 0) > 0):
+                owners.append(_Filler(surface, _lemma_of(units[0]), value=units[0].features["value"]))
     return [
         _Filler(
-            surface=f"{owner}'s {head}",
+            surface=f"{owner.surface}'s {head}",
             identity=singular,
-            owner=owner.casefold(),
+            owner=owner.identity,
+            value=owner.value,
             number="singular" if head == singular else "plural",
         )
-        for owner in fixtures.names
+        for owner in owners
         for head, singular in sorted(heads.items())
     ]
 
@@ -1155,7 +1173,8 @@ def _enumeration_domain(token: MatchToken, reg: Registry, fixtures: _Fixtures) -
                 units, token.enumeration_cat, reg, counted=token.enumeration_counted,
                 qualified=token.enumeration_qualified, shared_unit=token.enumeration_shared_unit,
             )
-            if not names or len(names) != spec.size:
+            if not names or len(names) != spec.size or (
+                    token.enumeration_distinct_heads and len(set(names)) != len(names)):
                 continue
             if not spec.shared_unit:
                 identities = {
@@ -1184,6 +1203,11 @@ def _raw_domain(
         return _elapsed_time_fillers(reg)
     if token.generation_enumeration:
         return _enumeration_domain(token, reg, fixtures)
+    if token.generation_name_tail:
+        return [
+            _Filler(f"{owner} {tail}", f"{owner} {tail}".casefold(), owner=owner.casefold())
+            for owner in fixtures.names for tail in fixtures.values_for("name_tail")
+        ]
     if token.generation_name_pair:
         return [
             _Filler(surface, surface.casefold(), number="plural")
@@ -1218,7 +1242,7 @@ def _raw_domain(
         if token.counted:
             return _counted_fillers(reg, category=token.cat)
         if token.possessed:
-            return _possessed_fillers(reg, fixtures, category=token.cat)
+            return _possessed_fillers(reg, fixtures, category=token.cat, counted_owners=token.generation_counted_owners)
         if token.qualified:
             return _qualified_fillers(
                 reg, head_category=token.cat, modifier_category=token.generation_qualifier_cat or token.qualifier_cat,

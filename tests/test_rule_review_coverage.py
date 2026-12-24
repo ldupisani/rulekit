@@ -48,7 +48,7 @@ def test_empty_history_starts_from_the_registry_and_keeps_non_generators(project
         assert not coverage["examples"] and not coverage["former_rules"]
         assert not coverage["summary"]["with_evidence"]
     rules = report["premise_coverage"]
-    assert target(rules, "arithmetic/group-total-trailing")["status"] == "reader_only"
+    assert target(rules, "arithmetic/group-total-trailing")["status"] == "unvalidated"
     for id_ in ["arithmetic/dangling-comparative-relation", "arithmetic/dangling-comparative-safety"]:
         assert target(rules, id_)["status"] == "intentional_diagnostic"
     # Empty emits alone does not imply an intentional decline.
