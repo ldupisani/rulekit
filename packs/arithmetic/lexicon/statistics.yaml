@@ -4,7 +4,7 @@ format: rulekit/lexicon@1
 # sub-categories in categories/statistics.yaml, membership only needs the word in
 # the lexicon). These are the missing ones, as nouns.
 entries:
-  mean: {senses: [noun]}
+  mean: {senses: [noun, verb, adjective], verb: {lemma: mean, number: plural}}
   median: {senses: [noun]}
   mode: {senses: [noun]}
   # NOT 'max'/'min': the abbreviations collide with the NAME "Max" (a common

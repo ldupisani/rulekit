@@ -425,6 +425,7 @@ def _nominal_pass(reading: Reading, reg: Registry) -> bool:
         # A class operator scopes the assertion, never the noun identity.
         if (a.sense() == "adjective" and b.sense() == "noun"
                 and not reg.word_in_category(a.features.get("lemma", ""), "characteristic_modifier")
+                and not reg.word_in_category(a.features.get("lemma", ""), "possessive_emphatic_adjective")
                 and not (reg.word_in_category(a.features.get("lemma", ""), "valuation_descriptor")
                          and b.features.get("currency_unit"))):
             attrs = list(b.features.get("attributes", []))
@@ -510,6 +511,37 @@ def _nominal_pass(reading: Reading, reg: Registry) -> bool:
                     # otherwise report a stale, misleading "needs a
                     # refers" deficiency; resolution is tracked purely via
                     # `antecedent_lemma`, never this obligation)
+                    "obligations": [],
+                },
+            )
+            return True
+        if (
+            i >= 1
+            and units[i - 1].sense() == "article"
+            and reg.word_in_category(units[i - 1].features.get("fold", ""), "indefinite_article")
+            and a.sense() == "adjective"
+            and reg.word_in_category(a.features.get("lemma", a.features.get("fold", "")), "color_attribute")
+            and b.sense() == "value"
+            and b.features.get("value_kind") == "count"
+            and b.features.get("value") == 1
+            and not b.surface.isdecimal()
+        ):
+            attrs = list(b.features.get("attributes", []))
+            attrs.append(a.features.get("lemma", a.features["fold"]))
+            qualifier = a.features.get("qualifier") or a.features.get(
+                "lemma", a.features["fold"]
+            )
+            _merge(
+                reading, i, b, "merge-singular-measure-anaphor",
+                f"{a.surface!r} qualifies singular anaphoric head {b.surface!r}",
+                {
+                    "attributes": attrs,
+                    "qualifier": qualifier,
+                    "senses": ["noun"],
+                    "value": 1,
+                    "value_kind": "count",
+                    "number": "singular",
+                    "measure_anaphor": True,
                     "obligations": [],
                 },
             )

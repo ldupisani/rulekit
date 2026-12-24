@@ -150,6 +150,7 @@ def test_heading_conflict_and_explicit_evidence(reg):
     question = "How much did Mira spend on clothing?"
     r = solve(WARDROBE + question, ambiguous)
     assert not r.answer.committed and r.answer.clarification and not r.answer.clarification.options
+    assert "[expense-competing]" in r.answer.reason
     text = "Mira spent $24 on clothing. " + question
     explicit = solve(text, ambiguous)
     assert explicit.value == 24 and not explicit.answer.assumptions
@@ -175,3 +176,190 @@ def test_repeated_payment_needs_an_independent_occurrence(reg):
     observed = solve("Nora spent $10 on rent. How much did she spend on rent?", reg)
     assert observed.value == 10 and not observed.answer.assumptions
     assert observed.answer.proof.steps[0].rule == "inference/stated-value"
+
+
+@pytest.mark.parametrize("story,issue", [
+    ("Mira bought a ticket for $7.", "missing"),
+    ("Mira bought a toy ticket for $7.", "modifier"),
+    ("Mira bought a coat.", "evidence"),
+    ("Mira bought a coat for $7. Mira spent $20 on clothing.", "overlap"),
+    ("Mira bought a coat for $7. Mira paid $8 for the coat.", "settlement"),
+    ("Mira bought a coat for $7. Mira bought a hat for 2 euros.", "scope"),
+])
+def test_designer_reports_expense_boundary(reg, story, issue):
+    result = solve(story + " How much did Mira spend on clothing?", reg)
+    assert not result.answer.committed
+    assert f"[expense-{issue}]" in result.answer.reason
+
+
+@pytest.mark.parametrize("other", [
+    "bought a hat.", "bought a hat for $12 on Monday.", "bought a hat for $12 at the store.",
+    "spent $8 on a movie ticket.", "bought a hat for 7 euros.",
+])
+def test_separate_participant_does_not_need_a_closed_ledger(reg, other):
+    story = "Mira bought a coat for $25. Nora " + other
+    question = " How much did Mira spend on clothing?"
+    result = solve(story + question, reg)
+    assert result.value == 25, result.answer
+    step = next(s for s in result.answer.proof.steps if s.rule == "scope/other-buyers")
+    assert all(f.provenance.sentence == 1 for f in step.evidence)
+    assert all(s.participant == "mira" for a in result.answer.assumptions for s in a.scope.sources)
+    if not other.startswith("spent"):
+        assert not solve(story.replace("Nora", "Mira") + question, reg).answer.committed
+
+
+@pytest.mark.parametrize("story,heading,amount", [
+    ("Mira bought a train ticket for $6.", "transport", 6),
+    ("Mira paid $6 for a train ticket.", "transport", 6),
+    ("Mira spent $6 on a train ticket.", "transport", 6),
+    ("Mira spent $14 on two concert tickets.", "entertainment", 14),
+    ("Mira bought a train ticket for $6. Mira paid $6 for the train ticket.", "transport", 6),
+    ("Mira bought a bottle of soda for $4.", "food", 4),
+    ("Mira bought 3 bottles of soda for $4.", "food", 4),
+    ("Mira bought 3 bottles of soda for $4 each.", "food", 12),
+    ("Mira spent $4 on 3 bottles of soda.", "food", 4),
+    ("Mira bought a sandwich for $8. Mira paid $4 for a bottle of soda.", "food", 12),
+    ("Mira bought 3 apples for $4.", "food", 4),
+    ("Mira paid $6 for Nora's train ticket.", "transport", None),
+    ("Mira bought a train ticket for $6. Mira paid $6 for two train tickets.", "transport", None),
+    ("Mira bought a bottle of soda for $4. Mira paid $4 for the soda.", "food", None),
+    ("Mira bought a bottle of soda for $4. Mira paid $4 for the bottle.", "food", None),
+    ("Mira bought a bottle of soda for $4 on Monday.", "food", None),
+])
+def test_event_target_and_lot_operands(reg, story, heading, amount):
+    result = solve(story + f" How much did Mira spend on {heading}?", reg)
+    assert result.value == amount, result.answer
+    if amount is not None:
+        assert result.answer.assumptions and result.answer.proof and not result.deficiencies()
+        assert result.log.consumed_expenditure_keys == {e.key() for e in result.store.by_kind(Expenditure)}
+
+
+@pytest.mark.parametrize("item,heading", [
+    ("toy apple", "food"), ("toy cake", "food"), ("photo album", "entertainment"),
+    ("school video", "entertainment"), ("toy mango", "food"),
+])
+@pytest.mark.parametrize("frame", ["bought a {} for $8", "paid $8 for a {}"])
+def test_changed_or_unknown_sense_never_inherits_a_bare_heading(reg, item, heading, frame):
+    r = solve(f"Mira {frame.format(item)}. How much did Mira spend on {heading}?", reg)
+    assert not r.answer.committed
+    assert not r.answer.assumptions
+
+
+@pytest.mark.parametrize("item,heading", [("red apple", "food"), ("blue shirt", "clothing")])
+def test_explicit_modifier_preserves_the_product_reading(reg, item, heading):
+    r = solve(f"Mira paid $8 for a {item}. How much did Mira spend on {heading}?", reg)
+    assert r.value == 8
+    assert r.answer.assumptions[0].scope.sources[0].details == (item, heading)
+
+
+@pytest.mark.parametrize("story,heading,amount", [
+    ("Mira bought a sandwich for $8. Mira bought a mango for $2.", "food", 10),
+    ("Mira paid $3 for a peach.", "food", 3),
+    ("Mira paid $3 for lemonade.", "food", 3),
+    ("Mira bought a bottle of milk for $4.", "food", 4),
+    ("Mira bought 3 pounds of rice for $4 each.", "food", 12),
+    ("Mira bought a pair of shoes for $60.", "clothing", 60),
+    ("Mira bought a new jacket for $20.", "clothing", 20),
+    ("Mira paid $25 for a pair of socks.", "clothing", 25),
+    ("Mira paid $4 for a subway ticket.", "transport", 4),
+    ("Mira bought a plane ticket for $40.", "transport", 40),
+    ("Mira paid $12 for a taxi fare.", "transport", 12),
+    ("Mira bought a music video for $4.", "entertainment", 4),
+    ("Mira bought a theater ticket for $7.", "entertainment", 7),
+    ("Mira paid $85 for a hotel room.", "accommodation", 85),
+    ("Mira paid $100 for a house rental.", "rent", 100),
+    ("Mira paid $100 for apartment rent.", "rent", 100),
+    ("Mira paid $30 for tuition fees.", "tuition", 30),
+    ("Mira paid $20 for a lesson.", "tuition", 20),
+])
+def test_spending_conventions_need_supported_product_or_service(reg, story, heading, amount):
+    question = f" How much did Mira spend on {heading}?"
+    r = solve(story + question, reg)
+    assert r.value == amount, r.answer
+    assert r.answer.assumptions and r.answer.proof
+    assert not solve(story + question, reg.without_ask(ASK)).answer.committed
+
+
+@pytest.mark.parametrize("item,heading", [
+    ("a chicken", "food"), ("water", "food"), ("a car", "transport"),
+    ("a computer", "entertainment"), ("a textbook", "tuition"), ("school fees", "tuition"),
+    ("a room", "accommodation"), ("an apartment", "rent"), ("a ticket", "transport"),
+])
+def test_product_does_not_establish_an_intention(reg, item, heading):
+    for story in (f"Mira bought {item} for $9.", f"Mira paid $9 for {item}."):
+        assert not solve(story + f" How much did Mira spend on {heading}?", reg).answer.committed
+
+
+def test_service_gate_does_not_transfer_to_ownership(reg):
+    result = solve("Mira bought a hotel room for $90. How much did Mira spend on accommodation?", reg)
+    assert not result.answer.committed
+
+
+@pytest.mark.parametrize("product", ["pen", "blue pencil", "book"])
+def test_exclusion_is_question_relative_and_proven(reg, product):
+    story = f"Mira bought a banana for $2. Mira bought a {product} for $3."
+    result = solve(story + " How much did Mira spend on food?", reg)
+    assert result.value == 2
+    step = next(s for s in result.answer.proof.steps if s.rule == "scope/purpose-exclusion")
+    fields = dict(step.conclusion.fields)
+    assert fields["purpose"] == "food" and fields["excluded_by"] and not fields["heading"]
+    assert result.answer.assumptions[0].scope.sources[-1].details[1:3] == ("exclude", "food")
+    assert len(result.log.excluded_expenditure_keys) == 1
+    unknown = solve(story.replace("banana", "coat") + " How much did Mira spend on clothing?", reg)
+    assert not unknown.answer.committed and unknown.answer.clarification
+    assert not solve(f"Mira bought a {product} for $3. How much did Mira spend on food?", reg).answer.committed
+
+
+def test_clarification_identifies_the_unresolved_line(reg):
+    story = "Mira bought a hat for $7. Mira bought a ticket for $12."
+    r = solve(story + " How much did Mira spend on clothing?", reg)
+    assert not r.answer.committed
+    assert all(word in r.answer.clarification.prompt for word in (
+        "Mira", "ticket", "12 dollars", "clothing", "sentence 2"))
+    assert not r.answer.clarification.options
+
+
+def test_exclusion_cannot_override_a_conflicting_convention(reg):
+    frame = next(f for f in reg.expenditure_classes if f.effect == "exclude" and f.item == "writing_implement")
+    conflicting = replace(reg, expenditure_classes=(*reg.expenditure_classes,
+                                                     frame.model_copy(update={"effect": "include"})))
+    r = solve("Mira bought a sandwich for $8. Mira bought a pen for $2. How much did Mira spend on food?",
+              conflicting)
+    assert not r.answer.committed and "[expense-competing]" in r.answer.reason
+
+
+def test_exclusion_confirmation_is_bound_to_the_whole_reading(reg):
+    ordinary = replace(reg, assumption_reading="ordinary")
+    text = "Mira bought a mango for $3. Mira bought a pen for $4. How much did Mira spend on food?"
+    choice, = solve(text, ordinary).answer.clarification.options
+    assert solve(text, ordinary, interpretation=choice.id).value == 3
+    for old, new in [("pen", "pencil"), ("$4", "$5"), ("Mira", "Nora"), ("food", "clothing"),
+                     ("$3.", "$3 on Monday."), ("$3.", "$3 at the cafe."), ("$3", "3 euros")]:
+        assert not solve(text.replace(old, new), ordinary, interpretation=choice.id).answer.committed
+
+
+@pytest.mark.parametrize("second", [12, 25])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_identical_products_keep_their_buyers_and_prices(reg, second, reverse):
+    lines = ["Mira bought a hat for $25.", f"Nora bought a hat for ${second}."]
+    if reverse:
+        lines.reverse()
+    for buyer, cost in (("Mira", 25), ("Nora", second)):
+        result = solve(" ".join(lines) + f" How much did {buyer} spend on clothing?", reg)
+        assert result.value == cost and not result.store.collisions
+        assert result.answer.assumptions[0].scope.sources[0].participant == buyer.lower()
+        assert len(result.log.excluded_price_keys) == 1
+    same = solve(" ".join(lines).replace("Nora", "Mira") + " How much did Mira spend on clothing?", reg)
+    assert not same.answer.committed
+
+
+@pytest.mark.parametrize("story", [
+    "Mira bought a toy bottle of milk for $4.",
+    "Mira paid $4 for a bottle of toy milk.",
+    "Mira bought two apples for $5. Mira paid $5 for an apple.",
+    "Mira bought a banana for $2. Nora bought a cake for $4 from their account.",
+    "Mira bought a banana for $2. Nora bought a cake for $4 with Mira.",
+    "Mira bought a banana for $2. She bought an apple.",
+])
+def test_unresolved_scope_is_not_an_independent_expense(reg, story):
+    assert not solve(story + " How much did Mira spend on food?", reg).answer.committed

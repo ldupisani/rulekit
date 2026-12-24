@@ -7,6 +7,7 @@ templates:
       item: ''
       basis: ''
       unit: ''
+      where: []
       satisfies: {}
       disambiguates: []
     rule:
@@ -15,6 +16,7 @@ templates:
         - {parameter: head}
         - {parameter: tail}
         - {lit: '?', consume_skipped: true}
+      where: {parameter: where}
       satisfies: {parameter: satisfies}
       disambiguates: {parameter: disambiguates}
       resolves:
@@ -428,12 +430,14 @@ ask_variants:
     - {lit: many}
     - {slot: item, cat: ownable_quantity_object, uncounted: true, bare: true, number: plural}
     tail:
-    - {slot: aux, cat: singular_auxiliary}
+    - {slot: aux, cat: do_support_auxiliary}
     - {slot: each, cat: distributive_quantifier}
     - {slot: group, cat: allocation_recipient, uncounted: true, number: singular, bare: true}
     - {slot: receive, cat: allocation_receipt_verb, bare_form: true}
     item: '{item}'
     basis: count
+    where:
+    - number_compatible: [group, aux]
     satisfies:
       each:
       - collection
@@ -448,12 +452,14 @@ ask_variants:
     - {slot: amount_word, cat: mass_amount_interrogative}
     - {slot: item, cat: material_resource, uncounted: true, bare: true}
     tail:
-    - {slot: aux, cat: singular_auxiliary}
+    - {slot: aux, cat: do_support_auxiliary}
     - {slot: each, cat: distributive_quantifier}
     - {slot: group, cat: allocation_recipient, uncounted: true, number: singular, bare: true}
     - {slot: receive, cat: allocation_receipt_verb, bare_form: true}
     item: '{item}'
     basis: ''
+    where:
+    - number_compatible: [group, aux]
     satisfies:
       each:
       - collection
@@ -478,12 +484,14 @@ ask_variants:
     - {slot: amount_word, cat: mass_amount_interrogative}
     - {slot: money, generation_forms: [money, cash], cat: mass_currency_noun, uncounted: true, bare: true}
     tail:
-    - {slot: aux, cat: singular_auxiliary}
+    - {slot: aux, cat: do_support_auxiliary}
     - {slot: each, cat: distributive_quantifier}
     - {slot: group, generation_forms: [student, person, account], cat: allocation_recipient, uncounted: true, number: singular, bare: true}
     - {slot: receive, cat: allocation_receipt_verb, bare_form: true}
     item: ''
     basis: currency
+    where:
+    - number_compatible: [group, aux]
     satisfies:
       each:
       - collection
@@ -501,13 +509,15 @@ ask_variants:
     - {lit: of}
     - {slot: item, cat: material_resource, uncounted: true, bare: true}
     tail:
-    - {slot: aux, cat: singular_auxiliary}
+    - {slot: aux, cat: do_support_auxiliary}
     - {slot: each, cat: distributive_quantifier}
     - {slot: group, cat: allocation_recipient, uncounted: true, number: singular, bare: true}
     - {slot: receive, cat: allocation_receipt_verb, bare_form: true}
     item: '{item}'
     basis: volume
     unit: '{unit}'
+    where:
+    - number_compatible: [group, aux]
     satisfies:
       each:
       - collection
@@ -523,13 +533,15 @@ ask_variants:
     - {lit: of}
     - {slot: item, cat: material_resource, uncounted: true, bare: true}
     tail:
-    - {slot: aux, cat: singular_auxiliary}
+    - {slot: aux, cat: do_support_auxiliary}
     - {slot: each, cat: distributive_quantifier}
     - {slot: group, cat: allocation_recipient, uncounted: true, number: singular, bare: true}
     - {slot: receive, cat: allocation_receipt_verb, bare_form: true}
     item: '{item}'
     basis: mass
     unit: '{unit}'
+    where:
+    - number_compatible: [group, aux]
     satisfies:
       each:
       - collection
@@ -545,13 +557,15 @@ ask_variants:
     - {lit: of}
     - {slot: item, cat: material_resource, uncounted: true, bare: true}
     tail:
-    - {slot: aux, cat: singular_auxiliary}
+    - {slot: aux, cat: do_support_auxiliary}
     - {slot: each, cat: distributive_quantifier}
     - {slot: group, cat: allocation_recipient, uncounted: true, number: singular, bare: true}
     - {slot: receive, cat: allocation_receipt_verb, bare_form: true}
     item: '{item}'
     basis: length
     unit: '{unit}'
+    where:
+    - number_compatible: [group, aux]
     satisfies:
       each:
       - collection

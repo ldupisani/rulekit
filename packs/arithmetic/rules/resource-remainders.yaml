@@ -89,6 +89,7 @@ rules:
       - {number_compatible: [who, spend]}
       - bound_requires_category: {bound: spend, bound_cat: spend_action_verb, slot: prep, cat: spend_on_prep}
     consumes: [spend, fraction]
+    satisfies: {reference: [refers]}
     emits:
       - {fact: batch_evidence, kind: resource-fraction, entity: '{who}', measure: '', value: fraction, marker: opening, container: '{item}', verb: '{spend}', position: '{fraction.span_start}'}
   - id: arithmetic/coordinated-fraction-of-remainder-transfer

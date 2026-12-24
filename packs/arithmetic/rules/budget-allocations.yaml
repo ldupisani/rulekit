@@ -274,12 +274,22 @@ asks:
       names: [buyer]
       domains: {price: [8, 9, 10, 11, 12, 14, 15, 16, 18, 19, 20]}
       variants:
-        - [{product: hat, heading: clothing}, {product: shirt, heading: clothing},
-           {product: cake, heading: food}, {product: sandwich, heading: food}]
+        - [{verb: paid, prep: for}, {verb: spent, prep: 'on'}]
+        - - {product: a hat, heading: clothing}
+          - {product: a blue shirt, heading: clothing}
+          - {product: a sandwich, heading: food}
+          - {product: a mango, heading: food}
+          - {product: a bottle of milk, heading: food}
+          - {product: a train ticket, heading: transport}
+          - {product: a taxi fare, heading: transport}
+          - {product: a concert ticket, heading: entertainment}
+          - {product: a hotel room, heading: accommodation}
+          - {product: apartment rent, heading: rent}
+          - {product: a lesson, heading: tuition}
       question: {aux: did, who: '@buyer', spend: spend, on: 'on', purpose: '@heading'}
       steps:
-        - rule: arithmetic/fixed-purchase-line
-          slots: {buyer: '@buyer', buy: bought, item: 'a @product', price: '$@price'}
+        - fold: ['@buyer', '@verb', '$@price', '@prep', '@product']
+          facts: [Quantity]
   # A total quantifies only the selected destination, in either position.
   match:
     question:
@@ -294,7 +304,7 @@ asks:
       - {slot: before, cat: prepositional_group_total_marker}
     - {slot: on, cat: spend_target_prep, generation_forms: ["on"]}
     - {slot: purpose, cat: budget_purpose, uncounted: true, unpossessed: true,
-       generation_forms: [food, rent, tuition, entertainment, clothing]}
+       generation_forms: [food, rent, tuition, entertainment, clothing, transport, accommodation]}
     - opt:
       - opt: [{slot: after_prep, cat: group_total_preposition}]
       - {slot: after, cat: group_total_marker, generation_forms: [total]}

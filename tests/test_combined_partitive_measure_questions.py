@@ -165,17 +165,15 @@ def test_difference_declines_on_mismatched_substance(full_registry):
 
 
 def test_single_holder_partitive_stays_out_of_scope(full_registry):
-    # ask/how-many-entity deliberately did NOT get a partitive sibling
-    # (see core.yaml's own comment at that scope point for the two
-    # confident wrongs that ruled it out during development) — a
-    # partitive-measure question in the "does WHO have" shape must still
-    # decline exactly as before this candidate.
+    # Measured mass openings ("8 kilograms of rice") emit RegionEvidence rather
+    # than a flat Quantity, so the exact-unit single-holder partitive ask still
+    # declines cleanly rather than mis-combining or losing unit/substance scope.
     r = solve(
         "Tom has 8 kilograms of rice. How many kilograms of rice does Tom have?",
         full_registry,
     )
     assert not r.answer.committed
-    assert r.answer.reason == "no ask shape recognizes this question"
+    assert r.answer.reason == "no unambiguous 'rice' facts known for measure 'kilogram'"
 
 
 def test_bare_combined_ask_is_unaffected(full_registry):

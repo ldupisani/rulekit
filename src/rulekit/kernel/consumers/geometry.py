@@ -13,6 +13,19 @@ from ...data.properties import PropertyError
 @consumer("geometry")
 def geometry(ctx: ConsumerContext):
     shape, quantity = ctx.query.get("shape"), ctx.query.get("quantity")
+    if ctx.query.get("from_premises") == "true" and quantity == "area":
+        from ..model import BatchEvidence
+        from ..evaluate import evaluate
+        rows = [
+            r for r in ctx.store.by_kind(BatchEvidence)
+            if r.kind == "rectangle-area" and r.entity == shape
+        ]
+        if len(rows) == 1:
+            row = rows[0]
+            ctx.log.consumed_batch_keys.add(row.key())
+            val = evaluate(f"{row.value}", {}, ctx.log, source="geometry-rectangle-area")
+            return Answer("number", round(val, 2), f"geometry: area of {shape} = {val:g}")
+        return Answer("decline", None, f"no unique stated dimensions for {shape!r}")
     definition = ctx.reg.derived_attribute(shape or "", quantity or "")
     legacy = ctx.reg.geometry_formulas.get((shape, quantity))
     if definition is None and legacy is None:

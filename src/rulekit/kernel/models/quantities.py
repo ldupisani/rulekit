@@ -761,9 +761,17 @@ class Price(Fact):
 
     def key(self) -> tuple:
         if self.per or self.measure:
-            return ("price", self.item, self.qualifier, self.per, self.measure,
-                    self.verb, self.occurrence)
-        return ("price", self.item, self.verb, self.occurrence)
+            key = ("price", self.item, self.qualifier, self.per, self.measure,
+                   self.verb, self.occurrence)
+        else:
+            key = ("price", self.item, self.verb, self.occurrence)
+        # A whole-item price explicitly attributed to a buyer is local to
+        # that buyer, even when no occurrence index was emitted. Quotes
+        # and competing prices for the same buyer retain collision checks.
+        event = self.provenance.attribution
+        if self.occurrence is None and not self.per and event and event.actor and event.actor.resolved:
+            return (*key, event.actor.key())
+        return key
 
     def value_part(self) -> Any:
         return self.value

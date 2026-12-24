@@ -770,6 +770,181 @@ targets:
         evidence: "proof"
         variations:
           - {premise: "Mira gave 5 books to Nora. Mira gave 5 books to Tova.", expect: null}
+    arithmetic/transfer-from-source:
+      - ask: ask/how-many-entity
+        premise: "Mira had 9 books. Nora took 4 books from Mira."
+        question: "How many books does Mira have left?"
+        expect: 5
+        variations:
+          - {question: "How many books does Nora have?", expect: 4}
+          - {question: "How many books does Tova have?", expect: null}
+    arithmetic/same-number-as:
+      - ask: ask/how-many-entity
+        premise: "Mira has 6 books. Nora has the same number of books as Mira."
+        question: "How many books does Nora have?"
+        expect: 6
+        variations:
+          - {question: "How many books does Tova have?", expect: null}
+    arithmetic/zero-quantity-holding:
+      - ask: ask/how-many-entity
+        premise: "Mira has no books."
+        question: "How many books does Mira have?"
+        expect: 0
+        variations:
+          - {question: "How many books does Nora have?", expect: null}
+    arithmetic/negated-any-holding:
+      - ask: ask/how-many-entity
+        premise: "Mira does not have any books."
+        question: "How many books does Mira have?"
+        expect: 0
+        variations:
+          - {question: "How many books does Nora have?", expect: null}
+    arithmetic/joint-pair-both-holding:
+      - ask: ask/how-many-combined-named-list
+        premise: "Mira and Nora both have 4 books."
+        question: "How many books do Mira and Nora have together?"
+        expect: 8
+        variations:
+          - {question: "How many pencils do Mira and Nora have together?", expect: null}
+      - ask: ask/how-many-entity
+        premise: "Mira and Nora both have 4 books."
+        question: "How many books does Mira have?"
+        expect: 4
+        variations:
+          - {question: "How many books does Nora have?", expect: 4}
+    arithmetic/counted-containers-with-each:
+      - ask: ask/how-many-entity
+        premise: "Mira has 4 bags with 5 books each."
+        question: "How many books does Mira have?"
+        expect: 20
+        variations:
+          - {question: "How many bags does Mira have?", expect: 4}
+    arithmetic/place-counted-in-container:
+      - ask: ask/how-many-in-place
+        premise: "Mira put 6 books in the basket."
+        question: "How many books are in the basket?"
+        expect: 6
+        variations:
+          - {question: "How many books are in the box?", expect: null}
+    logic/passive-dobj-definite-patient-named-agent-past:
+      - ask: ask/effect-actor
+        premise: "The city museum was built by Mary."
+        question: "Who built the city museum?"
+        expect: "Mary"
+        variations:
+          - {question: "Who designed the city museum?", expect: null}
+    logic/causal-because:
+      - ask: ask/why-did
+        premise: "Tom stayed home because it rained."
+        question: "Why did Tom stay home?"
+        expect: "it rained"
+        variations:
+          - {question: "Why did Mary stay home?", expect: null}
+    logic/ground-copular-and-not:
+      - ask: ask/is-membership
+        premise: "All workers are writers or teachers. Tom is a worker and Tom is not a writer."
+        question: "Is Tom a teacher?"
+        expect: "yes"
+        variations:
+          - {question: "Is Mary a teacher?", expect: null}
+    arithmetic/attributed-possession-claim:
+      - ask: ask/according-to-how-many-entity
+        premise: "Mira said that Nora has 6 books."
+        question: "According to Mira, how many books does Nora have?"
+        expect: 6
+        variations:
+          - {question: "According to Cato, how many books does Nora have?", expect: null}
+    arithmetic/attributed-speech-claim-to-listener:
+      - ask: ask/according-to-how-many-entity
+        premise: "Mira told Cato that Nora has 5 books."
+        question: "According to Mira, how many books does Nora have?"
+        expect: 5
+        variations:
+          - {question: "According to Cato, how many books does Nora have?", expect: null}
+    arithmetic/expletive-it-took-duration:
+      - ask: ask/how-long-did-it-take
+        premise: "It took Mira 3 hours to paint the fence."
+        question: "How long did it take Mira to paint the fence?"
+        expect: 3
+        variations:
+          - {question: "How long did it take Nora to paint the fence?", expect: null}
+    arithmetic/transitive-do-task-count:
+      - ask: ask/how-many-did-entity-do
+        premise: "Mira did 5 chores."
+        question: "How many chores did Mira do?"
+        expect: 5
+        variations:
+          - {question: "How many chores did Nora do?", expect: null}
+    arithmetic/all-except-but-count:
+      - ask: ask/how-many-entity
+        premise: "Mira had 10 cookies. She ate all the cookies but 3."
+        question: "How many cookies did Mira eat?"
+        expect: 7
+        variations:
+          - {question: "How many cookies does Mira have?", expect: 3}
+    arithmetic/remaining-holding-still:
+      - ask: ask/how-many-entity
+        premise: "Mira had 10 books. She still has 4 books."
+        question: "How many books did Mira lose?"
+        expect: 6
+        variations:
+          - {question: "How many books does Mira have?", expect: 4}
+    arithmetic/bare-transfer-away-and-kept-rest:
+      - ask: ask/how-many-entity
+        premise: "Mira had 10 books. She gave 6 away and kept the rest."
+        question: "How many books did Mira keep?"
+        expect: 4
+        variations:
+          - {question: "How many books did Nora keep?", expect: null}
+    arithmetic/bare-partition-and-other-attribute:
+      - ask: ask/how-many-entity
+        premise: "Mira has 10 marbles. 4 are red and the other marbles are blue."
+        question: "How many blue marbles does Mira have?"
+        expect: 6
+        variations:
+          - {question: "How many red marbles does Mira have?", expect: 4}
+    arithmetic/coordinated-timed-event-counts:
+      - ask: ask/how-many-entity
+        premise: "Mira played 4 games on Monday and 5 games on Tuesday."
+        question: "How many games did Mira play?"
+        expect: 9
+        variations:
+          - {question: "How many games did Nora play?", expect: null}
+    arithmetic/rate-over-explicit-duration:
+      - ask: ask/how-many-entity
+        premise: "Mira works 8 hours a day for 5 days."
+        question: "How many hours does Mira work?"
+        expect: 40
+        variations:
+          - {question: "How many hours does Nora work?", expect: null}
+    arithmetic/cut-length-into-equal-pieces:
+      - ask: ask/how-long-is-each-piece
+        premise: "Mira cut a 12-meter rope into 4 equal pieces."
+        question: "How long is each piece?"
+        expect: 3
+        variations:
+          - {question: "How long is each slice?", expect: null}
+    arithmetic/possessed-metric-increase:
+      - ask: ask/how-many-entity
+        premise: "Mira had 10 points. Her score increased by 5 points."
+        question: "How many points does Mira have?"
+        expect: 15
+        variations:
+          - {question: "How many points does Nora have?", expect: null}
+    arithmetic/stated-rectangle-dimensions:
+      - ask: ask/what-is-shape-area
+        premise: "The rectangle is 4 meters by 6 meters."
+        question: "What is the area of the rectangle?"
+        expect: 24
+        variations:
+          - {premise: "The rectangle is 4 meters by 6 feet.", expect: null}
+    arithmetic/stated-value-list:
+      - ask: ask/what-is-the-statistic
+        premise: "Mira scored 10, 20, and 30 points."
+        question: "What is the mean?"
+        expect: 20
+        variations:
+          - {question: "What is the median?", expect: 20}
     arithmetic/bounded-completed-service:
       - ask: ask/how-many-entity-common-noun
         premise: "The previous month the wife shovelled 1 driveway."

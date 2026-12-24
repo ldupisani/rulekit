@@ -123,6 +123,11 @@ categories:
   definite_only_qualifier: {parent: adjective}
   equal_amount_attribute:
     parent: adjective
+  equal_partition_attribute:
+    parent: equal_amount_attribute
+    notes: >
+      Equality modifiers grammatical directly after a cardinal count on plural
+      partitioned parts ("4 equal pieces", never "4 same pieces").
 members:
   definite_only_qualifier: [same]
   container_fit_verb: [fit, fits]
@@ -260,6 +265,7 @@ members:
   - lost
   equal_amount_attribute:
   - same
+  equal_partition_attribute:
   - equal
 attribute_compatibility:
   collection_location_modifier: [quantity_container]

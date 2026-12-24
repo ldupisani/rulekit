@@ -157,3 +157,36 @@ asks:
     - {lit: '?', consume_skipped: true}
   resolves: {consumer: container-content-state, mode: event-count, content: '{content}', actor: '{actor}', predicate: '{action}'}
   satisfies: {action: [subject, dobj]}
+- id: ask/where-copular-participle
+  match:
+    question:
+    - {lit: where, at_start: true}
+    - {slot: be, cat: singular_copula}
+    - {slot: subj, type: name}
+    - {slot: v, cat: origin_participle}
+    - {lit: '?', consume_skipped: true}
+  satisfies: {be: [subject]}
+  resolves: {consumer: wh-query, wh_kind: where_participle, entity: '{subj}', verb: '{v}'}
+- id: ask/where-does-verbal
+  match:
+    question:
+    - {lit: where, at_start: true}
+    - {slot: aux, cat: do_support_auxiliary}
+    - {slot: subj, type: name}
+    - {slot: v, cat: verb, bare_form: true}
+    - {lit: '?', consume_skipped: true}
+  where:
+  - number_compatible: [subj, aux]
+  resolves: {consumer: wh-query, wh_kind: where_verbal, entity: '{subj}', verb: '{v}'}
+- id: ask/why-did
+  match:
+    question:
+    - {lit: why, at_start: true}
+    - {slot: aux, cat: do_support_auxiliary}
+    - {slot: subj, type: name}
+    - {slot: v, type: nonstate_verb, bare_form: true}
+    - {slot: rest, span: true, span_blocks: [conjunction, verb, negation], generation_phrase: {parts: [{forms: [home]}]}}
+    - {lit: '?', consume_skipped: true}
+  where:
+  - number_compatible: [subj, aux]
+  resolves: {consumer: wh-query, wh_kind: why_verbal, entity: '{subj}', verb: '{v}', obj: '{rest}'}

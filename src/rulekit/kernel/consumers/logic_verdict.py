@@ -165,6 +165,66 @@ def logic_verdict(ctx: ConsumerContext):
     # definite-description question.
     if q_defcom or refused_role:
         return Answer("verdict", "undetermined", "no logic fact decides it")
+    # Direct verbal yes/no ask ("Does Mary live in Rome?", "Does Mary work in Rome?"):
+    # check explicit VerbalRelation and source-verified Predication facts only when
+    # the ask explicitly opted in via `direct_verb`.
+    direct_verb = ctx.query.get("direct_verb")
+    if direct_verb:
+        from ..model import Predication, VerbalRelation
+
+        direct_obj = (ctx.query.get("direct_obj") or "").strip()
+        target_phrase = f"{direct_verb} {direct_obj}".strip()
+        # Habitual/frequency verbal denial ("Tom never eats meat. Does Tom eat meat?")
+        for atom in ctx.store.by_kind(Atom):
+            if atom.entity == entity and isinstance(atom.pred, VerbalPredicate) and atom.pred.phrase == target_phrase and not atom.polarity:
+                verdict = "no" if pol else "yes"
+                qn = SemanticNode("VerbalQuery", (("entity", entity), ("verb", direct_verb), ("obj", direct_obj)))
+                return Answer(
+                    "verdict", verdict,
+                    f"verbal denial {atom.entity!r} {atom.pred.phrase} via {atom.provenance.source}",
+                    AnswerProof(qn, (ProofStep("verbal-denial", qn, (atom,), "stated verbal denial"),)),
+                )
+        for vr in ctx.store.by_kind(VerbalRelation):
+            if vr.entity != entity or vr.verb != direct_verb:
+                continue
+            combined_obj = f"{vr.prep} {vr.obj}".strip() if vr.prep else vr.obj
+            if combined_obj == direct_obj or vr.obj == direct_obj:
+                verdict = "yes" if vr.polarity == pol else "no"
+                qn = SemanticNode("VerbalQuery", (("entity", entity), ("verb", direct_verb), ("obj", direct_obj)))
+                return Answer(
+                    "verdict", verdict,
+                    f"verbal relation {vr.entity!r} {vr.verb} {combined_obj} via {vr.provenance.source}",
+                    AnswerProof(qn, (ProofStep("verbal-entailment", qn, (vr,), "stated verbal relation"),)),
+                )
+        q_prep, _, q_tail = direct_obj.partition(" ")
+        has_q_prep = bool(q_tail) and ctx.reg.word_in_category(q_prep, "preposition")
+        for pr in ctx.store.by_kind(Predication):
+            if pr.subject != entity or pr.verb != direct_verb or not pr.dobj:
+                continue
+            if has_q_prep:
+                if pr.dobj != q_tail:
+                    continue
+                reading = next((r for r in ctx.premises if r.sentence_index == pr.provenance.sentence), None)
+                if reading is None or not any(
+                    u.sense() == "preposition"
+                    and u.features.get("fold", "") == q_prep
+                    and any(
+                        ob.need == "object" and ob.met and ob.target is not None
+                        and ob.target.features.get("lemma", ob.target.features.get("fold", "")) == pr.dobj
+                        for ob in u.obligations()
+                    )
+                    for u in reading.units
+                ):
+                    continue
+            elif pr.dobj != direct_obj:
+                continue
+            verdict = "yes" if pr.polarity == pol else "no"
+            qn = SemanticNode("VerbalQuery", (("entity", entity), ("verb", direct_verb), ("obj", direct_obj)))
+            return Answer(
+                "verdict", verdict,
+                f"predication {pr.subject!r} {pr.verb} {direct_obj} via {pr.provenance.source}",
+                AnswerProof(qn, (ProofStep("predication-entailment", qn, (pr,), "stated predication"),)),
+            )
     # Stage 9i: reductio ad absurdum, tried only when no stored fact
     # decides the atom. Assume the queried atom each way in a THROWAWAY
     # copy of the store and re-saturate: a hypothesis whose closure

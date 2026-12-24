@@ -235,8 +235,9 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
     situated_roles = {"rev-41429e3497e141a7", "rev-f8d554b6b8814ae2"}
     measured_actors = {"rev-3f95fa78efea4c56"}
     participant_total = "rev-ed39eaa97a40489e"
+    fraction_pool_ref = "rev-5e54d8af687f4808"
     changed_evidence = renamed_activity | situated_roles | measured_actors | {
-        population_review, participant_total,
+        population_review, participant_total, fraction_pool_ref,
     }
     # Replay old binary products against their exact rational values. Keep
     # the strict comparison for every other value, binding and source.
@@ -352,6 +353,12 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
             if review_id == population_review and fact["type"] == "Quantity" and fact["sentence"] == 0:
                 assert fact["source"] == "fold"
                 fact["source"] = "arithmetic/location-contains-population"
+            if review_id == fraction_pool_ref and fact["type"] == "FractionQuantity":
+                # Satisfying `ref: [refers]` stops pool pronoun "it" from
+                # mis-binding to animate subject "bira" while keeping the
+                # derived synth/fraction quantity identical.
+                assert fact["fields"]["measure"] == "bira"
+                fact["fields"]["measure"] = "it"
             if review_id in measured_actors and (
                 fact["type"] == "RegionEvidence"
                 or fact["fields"].get("kind") == "fractional-resource-use"

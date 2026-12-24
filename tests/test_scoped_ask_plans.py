@@ -64,7 +64,7 @@ CASES = {
     ),
     "ask/budget-purpose-amount": (
         lambda n, text: n[0],
-        -1, r"on (food|clothing)\?", "on rent?",
+        -1, r"on (food|clothing|transport|entertainment|accommodation|rent|tuition)\?", "on books?",
     ),
     "ask/complete-process-duration": (
         lambda n, text: n[2] / n[1] + (n[0] - n[2]) / n[3],
@@ -337,3 +337,29 @@ def test_owner_link_requires_a_bound_premise_participant(curated):
                     compile_registry(packs)
                 return
     pytest.fail("missing a compiled ownership example")
+
+
+def test_generated_spending_has_product_evidence_and_survives_only_independent_distractors(curated):
+    from rulekit.kernel.model import Expenditure
+
+    headings = set()
+    for seed in range(1, 33):
+        scenario = generate_ask_scenario(
+            curated, ask_id="ask/budget-purpose-amount", scenario_mode="answerable", seed=seed,
+            reference_year=2026,
+        )
+        assert scenario.minimal and scenario.search_attempts == 1
+        heading = scenario.query["purpose"]
+        headings.add(heading)
+        result = solve(scenario.text, curated.registry)
+        row, = result.store.by_kind(Expenditure)
+        assert row.basis == "payment" and result.value == row.value
+        assert result.answer.assumptions[0].scope.sources[0].item == row.item
+        assert not solve(scenario.question, curated.registry).answer.committed
+        # Keep these contrasts outside the removal-minimal generated document.
+        extra = "Nora bought a hat." if row.entity != "nora" else "Mira bought a hat."
+        story = scenario.premises[0]["sentence"]
+        assert solve(f"{story} {extra} {scenario.question}", curated.registry).value == row.value
+        unresolved = f"{row.entity.capitalize()} bought a ticket for $3."
+        assert not solve(f"{story} {unresolved} {scenario.question}", curated.registry).answer.committed
+    assert headings == set(curated.registry.category_members["spending_purpose"])

@@ -1,7 +1,45 @@
 format: rulekit/rules@1
 # The difg list_statistic domain: "What is the AVERAGE of 4, 8, 15, 16, and 42?"
-rules: []
+rules:
+  - id: arithmetic/stated-value-list
+    phase: read
+    independent_clause: true
+    description: >
+      "Tom scored 10, 20, and 30 points." — records a comma-separated list of
+      counted numeric observations so a subsequent statistic question ("What is
+      the mean?") can aggregate them.
+    match:
+      sentence:
+        - {slot: who, type: name, at_start: true}
+        - {slot: verb, cat: earning_quantity_verb, finite_form: true}
+        - {slot: operands, span: true, enumeration_cat: earnable_quantity_object, enumeration_min_members: 2, enumeration_counted: true, enumeration_shared_unit: true, generation_enumeration: {members: ['10', '20', '30', '40'], size: 3, shared_unit: points}}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+    consumes: [operands]
+    emits:
+      - fact: batch_evidence
+        kind: value-list
+        entity: "{who}"
+        measure: "{operands.shared_unit}"
+        value: 0
+        marker: "{operands.numeric_csv}"
+        position: "{operands.span_start}"
 asks:
+  - id: ask/what-is-the-statistic
+    match:
+      question:
+        - {lit: what, at_start: true}
+        - {slot: be, cat: singular_copula}
+        - {lit: the, consume_skipped: true}
+        - {slot: stat, cat: statistic, bare: true}
+        - {lit: '?', consume_skipped: true}
+    satisfies: {be: [subject]}
+    resolves:
+      consumer: list-statistic
+      from_premises: "true"
+      stat: "{stat}"
+
   - id: ask/list-statistic
     # `bare: true` — a compound noun keeps its HEAD's lemma, so without it this
     # gate reads "the DOT PRODUCT of (1, 2, 3) and (4, 5, 6)" as "the product of

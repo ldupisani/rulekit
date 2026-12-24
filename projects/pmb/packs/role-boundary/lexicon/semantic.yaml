@@ -8,7 +8,6 @@ entries:
   neris: {senses: [noun]}
   sita: {senses: [noun]}
   tom: {senses: [noun]}
-  me: {senses: [pronoun]}
   accelerated: {senses: [verb], verb: {lemma: accelerate}}
   apologized: {senses: [verb], verb: {lemma: apologize}}
   applauded: {senses: [verb], verb: {lemma: applaud}}
@@ -55,7 +54,6 @@ entries:
   glimmered: {senses: [verb], verb: {lemma: glimmer}}
   chuckled: {senses: [verb], verb: {lemma: chuckle}}
   lies: {senses: [verb], verb: {lemma: lie}}
-  tried: {senses: [verb], verb: {lemma: try}}
   quarreled: {senses: [verb], verb: {lemma: quarrel}}
   relaxed: {senses: [verb], verb: {lemma: relax}}
   phoned: {senses: [verb], verb: {lemma: phone}}

@@ -43,6 +43,7 @@ from .model import (
     Relation,
     LocationConstraint,
     LocationConstraintViolation,
+    Word,
     LocationEvent,
     Obligation,
     PATTERN,
@@ -376,9 +377,14 @@ def _discourse_candidates(
 
 
 def _only_geographic_location_mentions(identity, readings, upto, reg):
-    """Semantic location typing requires a locative use at every mention."""
-    if not reg.word_in_category(identity.head, "geographic_area"):
-        return False
+    """Semantic location typing requires a locative use at every mention.
+
+    Declared `geographic_area` names qualify under any `spatial_location_preposition`.
+    Unregistered capitalized proper names ("Rome" in "works in Rome") qualify
+    under the narrower interior locative `quantity_location_preposition` ("in",
+    "inside", "within") when they never appear as a clause subject.
+    """
+    is_declared_geo = reg.word_in_category(identity.head, "geographic_area")
     mentions = [
         (r, u)
         for r in readings
@@ -386,10 +392,18 @@ def _only_geographic_location_mentions(identity, readings, upto, reg):
         for u in r.units
         if u.sense() == "name" and reference_from_unit(u) == identity
     ]
-    return bool(mentions) and all(
+    if not mentions:
+        return False
+    if is_declared_geo:
+        prep_cat = "spatial_location_preposition"
+    elif identity.head not in reg.lexicon:
+        prep_cat = "quantity_location_preposition"
+    else:
+        return False
+    return all(
         any(
             reg.word_in_category(
-                p.features.get("lemma", ""), "spatial_location_preposition"
+                p.features.get("lemma", ""), prep_cat
             )
             and any(ob.need == "object" and ob.target is u for ob in p.obligations())
             for p in r.units
@@ -401,6 +415,172 @@ def _only_geographic_location_mentions(identity, readings, upto, reg):
         )
         for r, u in mentions
     )
+
+
+def _intra_sentence_clause_candidates(
+    reading: Reading, pronoun: Unit, reg: Registry | None
+) -> dict[ReferenceIdentity, tuple[int, Unit]]:
+    """Named participants in an earlier coordinated/subordinated clause of
+    the same sentence ("Tom bought 10 apples, but he lost 3 apples",
+    "Tom lost 3 apples, so he bought 5 more apples",
+    "Mary said that she has 6 apples").
+
+    Requires both a clause-separating conjunction or complementizer strictly
+    before `pronoun` and a finite verb strictly before that boundary, so
+    same-clause coordinations ("Tom and he") and same-clause objects
+    ("Tom saw him") never enter the candidate pool. Restricted to animate
+    pronouns so dummy/inanimate "it" never resolves to a person name.
+    Still arbitrated by strict uniqueness via `deixis.resolve`.
+    """
+    if reg is not None:
+        fold = pronoun.features.get("lemma", pronoun.features.get("fold", ""))
+        if not any(
+            reg.word_in_category(fold, cat)
+            for cat in ("animate_pronoun", "animate_object_pronoun", "third_person_animate_possessive_determiner")
+        ):
+            return {}
+    units = reading.units
+    try:
+        p_idx = units.index(pronoun)
+    except ValueError:
+        return {}
+    conj_idx = None
+    for i in range(p_idx - 1, -1, -1):
+        if units[i].sense() in ("conjunction", "complementizer"):
+            conj_idx = i
+            break
+        if units[i].sense() == "verb":
+            # Pronoun is an object/complement after its own clause's verb;
+            # keep looking back in case a conjunction preceded that verb.
+            continue
+    if conj_idx is None:
+        return {}
+    # Require a verb strictly before the conjunction (confirming an earlier
+    # full clause, not a coordinated NP like "Tom and he").
+    if not any(u.sense() == "verb" for u in units[:conj_idx]):
+        return {}
+    out: dict[ReferenceIdentity, tuple[int, Unit]] = {}
+    for u in units[:conj_idx]:
+        if u.features.get("local_binder") or u.features.get("class_location"):
+            continue
+        if u.sense() == "name" or u.features.get("discourse_participant"):
+            out[reference_from_unit(u)] = (reading.sentence_index, u)
+    return out
+
+
+_ORIGO_UNITS: dict[str, Unit] = {
+    "speaker": Unit(
+        -101,
+        (Word("i", -1),),
+        {"senses": ["name"], "fold": "i", "lemma": "i", "origo_role": "speaker"},
+    ),
+    "speaker_group": Unit(
+        -102,
+        (Word("we", -1),),
+        {"senses": ["name"], "fold": "we", "lemma": "we", "origo_role": "speaker_group", "number": "plural"},
+    ),
+    "addressee": Unit(
+        -103,
+        (Word("you", -1),),
+        {"senses": ["name"], "fold": "you", "lemma": "you", "origo_role": "addressee"},
+    ),
+}
+
+
+def _origo_role_for_pronoun(unit: Unit, reg: Registry | None) -> str | None:
+    """Return the Bühler PERSON origo role for direct 1st/2nd-person pronouns."""
+    if reg is None or unit.sense() != "pronoun":
+        return None
+    fold = unit.features.get("fold", "")
+    if reg.word_in_category(fold, "first_person_singular_pronoun"):
+        return "speaker"
+    if reg.word_in_category(fold, "first_person_plural_pronoun") or reg.word_in_category(
+        fold, "first_person_plural_object_pronoun"
+    ):
+        return "speaker_group"
+    if reg.word_in_category(fold, "second_person_pronoun"):
+        return "addressee"
+    return None
+
+
+def origo_roles_in_text(text: str | None, reg: Registry) -> frozenset[str] | None:
+    """Return the direct 1st/2nd-person origo roles appearing in `text`, or None."""
+    if text is None:
+        return None
+    from .tokenize import tokenize
+    roles: set[str] = set()
+    for unit in tokenize(text).units:
+        fold = unit.surface.casefold()
+        if reg.word_in_category(fold, "first_person_singular_pronoun"):
+            roles.add("speaker")
+        elif reg.word_in_category(fold, "first_person_plural_pronoun") or reg.word_in_category(
+            fold, "first_person_plural_object_pronoun"
+        ):
+            roles.add("speaker_group")
+        elif reg.word_in_category(fold, "second_person_pronoun"):
+            roles.add("addressee")
+    return frozenset(roles)
+
+
+def _in_reported_or_quoted_speech(reading: Reading, unit: Unit, reg: Registry | None) -> bool:
+    """Suppress direct 1st/2nd-person origo binding inside quoted speech or
+    clausal-attitude complements where speaker perspective can shift."""
+    if any(ch in reading.text for ch in ('"', "\u201c", "\u201d")):
+        return True
+    if reg is None:
+        return False
+    try:
+        idx = reading.units.index(unit)
+    except ValueError:
+        return False
+    comp_idx = None
+    for i in range(idx - 1, -1, -1):
+        if reading.units[i].sense() == "complementizer":
+            comp_idx = i
+            break
+    if comp_idx is None:
+        return False
+    return any(
+        u.sense() == "verb"
+        and reg.word_in_category(u.features.get("fold", ""), "clausal_attitude_verb")
+        for u in reading.units[:comp_idx]
+    )
+
+
+def _intra_sentence_plural_clause_candidates(
+    reading: Reading, pronoun: Unit, reg: Registry | None
+) -> dict[ReferenceIdentity, tuple[int, Unit]]:
+    """Plural inanimate/counted NP antecedent in an earlier clause of the
+    same sentence across a causal subordinator ("Tom threw away 3 apples
+    because they were rotten")."""
+    if reg is None:
+        return {}
+    units = reading.units
+    try:
+        p_idx = units.index(pronoun)
+    except ValueError:
+        return {}
+    conj_idx = None
+    for i in range(p_idx - 1, -1, -1):
+        u = units[i]
+        if u.sense() == "conjunction" and reg.word_in_category(
+            u.features.get("lemma", u.features.get("fold", "")),
+            "causal_conjunction",
+        ):
+            conj_idx = i
+            break
+    if conj_idx is None or not any(u.sense() == "verb" for u in units[:conj_idx]):
+        return {}
+    out: dict[ReferenceIdentity, tuple[int, Unit]] = {}
+    for u in units[:conj_idx]:
+        if u.sense() != "noun":
+            continue
+        is_plural = u.features.get("number") == "plural" or (
+            u.features.get("value_kind") == "count" and u.features.get("value") != 1
+        )
+        if is_plural:
+            out[reference_from_unit(u)] = (reading.sentence_index, u)
+    return out
 
 
 def _named_possessor_candidates(
@@ -765,11 +945,23 @@ def _local_possessive_subject_candidates(
     determiner_lemma = determiner.features.get(
         "lemma", determiner.features.get("fold", "")
     )
+    idx = reading.units.index(determiner)
+    emphatic_own = (
+        idx + 1 < len(reading.units)
+        and reading.units[idx + 1].sense() == "adjective"
+        and reg.word_in_category(
+            reading.units[idx + 1].features.get("lemma", reading.units[idx + 1].features.get("fold", "")),
+            "possessive_emphatic_adjective",
+        )
+    )
     if not reg.word_in_category(
         determiner_lemma, "clause_subject_possessive_determiner"
-    ) or not any(
-        unit.features.get("owner_ref_uid") == determiner.uid
-        for unit in reading.units
+    ) or not (
+        emphatic_own
+        or any(
+            unit.features.get("owner_ref_uid") == determiner.uid
+            for unit in reading.units
+        )
     ):
         return {}
     candidates: dict[ReferenceIdentity, tuple[int, Unit]] = {}
@@ -802,6 +994,11 @@ def _local_possessive_subject_candidates(
                 if referent is None:
                     break
                 target = referent
+            # Third-person clause-subject possessives (his/her/its/their)
+            # cannot co-refer with a 1st/2nd-person direct utterance origo
+            # (I/we/you).
+            if target.features.get("origo_role") is not None:
+                continue
             lemma = target.features.get(
                 "lemma", target.features.get("fold", "")
             )
@@ -1235,6 +1432,7 @@ def _bind_discourse(
     group_entities: frozenset[str] = frozenset(),
     relation_sentences: frozenset[int] = frozenset(),
     group_scopes: tuple = (),
+    allowed_origo_roles: frozenset[str] | None = None,
 ) -> set[int]:
     """Bind unmet pronoun `refers` obligations to a unique prior name, or —
     inside a question-local assumption context — to one strictly nearest name.
@@ -1385,12 +1583,62 @@ def _bind_discourse(
                     continue
                 if pair:
                     continue
+            # Direct 1st/2nd-person origo binding (Bühler's PERSON dimension):
+            # I/me -> speaker, we/us -> speaker_group, you -> addressee.
+            # Suppressed inside quoted/reported speech where speaker shifts.
+            # In questions, bind only when the same origo role already appeared
+            # in a premise reading (leaving rhetorical "can we safely say"
+            # questions untouched).
+            origo_role = _origo_role_for_pronoun(unit, reg)
+            if origo_role is not None:
+                if (
+                    (allowed_origo_roles is None or origo_role in allowed_origo_roles)
+                    and not _in_reported_or_quoted_speech(reading, unit, reg)
+                ):
+                    is_question = reading.text.rstrip().endswith("?")
+                    origo_target = _ORIGO_UNITS[origo_role]
+                    role_in_premises = (not is_question) or any(
+                        not r.text.rstrip().endswith("?")
+                        and any(
+                            _origo_role_for_pronoun(u, reg) == origo_role
+                            and any(ob.need == "refers" and ob.target is origo_target for ob in u.obligations())
+                            for u in r.units
+                        )
+                        for r in readings
+                    )
+                    if role_in_premises:
+                        obligations = unit.obligations()
+                        new_obs = list(obligations)
+                        bound_origo = False
+                        for oi, ob in enumerate(obligations):
+                            if ob.need == "refers" and not ob.met:
+                                new_obs[oi] = Obligation(ob.role, ob.need, target=origo_target, optional=ob.optional)
+                                bound_origo = True
+                        if bound_origo:
+                            reading.record(
+                                "bind-origo",
+                                unit,
+                                {"obligations": new_obs},
+                                f"{unit.surface!r} -> {origo_role!r} (direct utterance origo participant)",
+                            )
+                            changed.add(reading.sentence_index)
+                # Direct 1st/2nd-person pronouns (I/me/we/us/you) never fall
+                # through to 3rd-person textual antecedent binding ("Tom ... I").
+                continue
             # A direct plural pronoun cannot fall back to one singular
             # antecedent. A possessive `their` has singular agreement on its
             # governed noun in the current representation, so when no group is
             # available it retains the established ordinary-owner path below.
+            # Exception: a plural subject pronoun inside a same-sentence
+            # causal clause ("threw away 3 apples because they were rotten")
+            # may resolve to a unique plural NP in the main clause.
+            plural_causal_candidates = None
             if partitive is None and unit.features.get("number") == "plural":
-                continue
+                plural_causal_candidates = _intra_sentence_plural_clause_candidates(
+                    reading, unit, reg
+                )
+                if not plural_causal_candidates:
+                    continue
             obligations = unit.obligations()
             for i, ob in enumerate(obligations):
                 if ob.need != "refers" or ob.met:
@@ -1410,7 +1658,10 @@ def _bind_discourse(
                 measured_object_candidates = _measured_object_candidates(readings, reading, reg, unit)
                 sale_candidates = _relative_sale_candidates(readings, reading, unit, reg, document)
                 dimension = deixis.PERSON
-                if partitive is not None:
+                if plural_causal_candidates:
+                    candidates = plural_causal_candidates
+                    dimension = deixis.DISCOURSE
+                elif partitive is not None:
                     candidates = partitive
                     dimension = deixis.DISCOURSE
                 elif sale_candidates is not None:
@@ -1437,12 +1688,18 @@ def _bind_discourse(
                     )
                     if prior_owner is None:
                         continue
+                    prior_discourse = _discourse_candidates(
+                        readings, reading.sentence_index, reg
+                    )
+                    # Same-sentence clause fallback: runs only when no prior-sentence
+                    # name candidate exists, preserving every existing multi-sentence
+                    # binding while resolving single-sentence coordinated clauses
+                    # ("Tom bought 10 apples, but he lost 3 apples").
                     candidates = (
                         local_subjects
                         or prior_owner
-                        or _discourse_candidates(
-                            readings, reading.sentence_index, reg
-                        )
+                        or prior_discourse
+                        or _intra_sentence_clause_candidates(reading, unit, reg)
                     )
                 # THE ZERO-NAME FALLBACK. Common nouns are considered ONLY
                 # when no name candidate exists, which is provably
@@ -1647,6 +1904,7 @@ def _bind_measure_anaphor(
 def run_document(
     premises: list[Reading], reg: Registry, journal: deixis.Journal | None = None,
     *, premise_readings: dict[str, str] | None = None, reference_date=None,
+    allowed_origo_roles: frozenset[str] | None = None,
 ) -> Document:
     log = ArithmeticLog()
     # The journal rides on the log because the log is already threaded everywhere the
@@ -1804,7 +2062,13 @@ def run_document(
         doc.rounds = round_no
         if journal is not None:
             journal.round = round_no
-        changed = _bind_discourse(premises, journal=journal, reg=reg, document=doc)
+        changed = _bind_discourse(
+            premises,
+            journal=journal,
+            reg=reg,
+            document=doc,
+            allowed_origo_roles=allowed_origo_roles,
+        )
         changed |= _bind_measure_anaphor(premises, journal=journal)
         if not changed:
             break

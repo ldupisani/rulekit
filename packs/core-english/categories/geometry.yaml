@@ -2,6 +2,13 @@ format: rulekit/categories@1
 categories:
   area_quantity: {parent: geometry_quantity}
   rectangular_costing_shape: {parent: rectangle_geometry}
+  rectangular_area_holder:
+    parent: noun
+    includes: [rectangular_shape, costing_surface_site, area_comparison_holder]
+    notes: >
+      Flat rectangular shapes and everyday rectangular sites (rectangles,
+      gardens, rooms, fields, yards, floors, plots) whose orthogonal linear
+      dimensions determine their area.
   priced_geometry_quantity: {parent: geometry_quantity}
   costing_surface_site: {parent: noun}
   geometry_dimension: {parent: noun}

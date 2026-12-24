@@ -418,4 +418,5 @@ from . import (  # noqa: E402,F401  (import registers each handler)
     trigonometry as _trigonometry,
     unit_convert as _unit_convert,
     vector as _vector,
+    wh_query as _wh_query,
 )

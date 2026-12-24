@@ -194,6 +194,7 @@ def test_generated_source_links_explain_included_measure_holder(project):
     {"purpose": "unlisted", "item": "product"},
     {"purpose": "leisure", "item": "unknown"},
     {"purpose": "leisure", "item": "product", "qualifier": "unknown"},
+    {"purpose": "leisure", "item": "product", "preserving_qualifier": "unknown"},
 ])
 def test_expenditure_class_validates_each_category_role(frame):
     from rulekit.data.schemas import ExpenditureClass
@@ -202,3 +203,9 @@ def test_expenditure_class_validates_each_category_role(frame):
     local.categories[0].expenditure_classes.append(ExpenditureClass(**frame))
     with pytest.raises(CompileError, match="spending purpose|expenditure category"):
         compile_registry([local])
+
+
+def test_expenditure_modifier_contract():
+    from rulekit.data.schemas import ExpenditureClass
+    with pytest.raises(ValueError, match="both required and optional"):
+        ExpenditureClass(purpose="leisure", item="product", qualifier="type", preserving_qualifier="color")

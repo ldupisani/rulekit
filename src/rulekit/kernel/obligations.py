@@ -89,17 +89,56 @@ def _gapped_subject_antecedent(reading: Reading, verb: Unit) -> Unit | None:
 
 
 def _conjoined_sibling(reading: Reading, unit: Unit, reg: Registry) -> Unit | None:
-    """Another name conjoined to `unit`: '<name> and <name>' or a comma
-    list '<name>, <name>, and <name>' — a comma between names IS the list
-    marker. Returns any one sibling (non-uniqueness is all the caller needs)."""
+    """Another participant conjoined to `unit`: '<name> and <name>',
+    '<name>, <name>, and <name>', or '<pronoun/name> and <poss/det> <noun>'
+    (e.g. 'He and his cousin have ...', 'Tom and his brother have ...').
+    Returns any one sibling (non-uniqueness is all the caller needs)."""
     units = reading.units
     try:
         i = units.index(unit)
     except ValueError:
         return None
+    # A possessive determiner attached to a following noun ("his sister") is
+    # not an independent conjunct; coordination is checked on its head noun.
+    if (
+        unit.sense() == "pronoun"
+        and reg.word_in_category(unit.features.get("fold", ""), "possessive_determiner")
+        and any(u.features.get("owner_ref_uid") == unit.uid for u in units)
+    ):
+        return None
+
+    def _bound_as_earlier_object(cand: Unit, limit: int) -> bool:
+        return any(
+            (
+                v.sense() == "verb"
+                and any(ob.need == "dobj" and ob.met and ob.target is cand for ob in v.obligations())
+            )
+            or (
+                v.sense() == "preposition"
+                and any(ob.need == "object" and ob.met and ob.target is cand for ob in v.obligations())
+            )
+            for v in units[:limit]
+        )
 
     def _linked(j: int, step: int) -> Unit | None:
         k = j + step
+        # For a leftward scan from an owned/determined noun ("He and his
+        # cousin", "Tom and his brother"), step past the single attached
+        # possessive determiner or article to inspect the explicit additive
+        # coordinator (never a bare comma, which can separate a fronted
+        # clause from the main subject).
+        skipped_det = False
+        if (
+            step == -1
+            and unit.sense() == "noun"
+            and 0 <= k < len(units)
+            and (
+                unit.features.get("owner_ref_uid") == units[k].uid
+                or units[k].sense() == "article"
+            )
+        ):
+            skipped_det = True
+            k += step
         # one linker: a conjunction, or a comma directly between names
         if not (0 <= k < len(units)):
             return None
@@ -110,7 +149,25 @@ def _conjoined_sibling(reading: Reading, unit: Unit, reg: Registry) -> Unit | No
             # The comma ends a complete fronted interval. Its unit cannot be
             # a second subject coordinated with the name after the comma.
             return None
+        is_additive_conj = (
+            linker.sense() == "conjunction"
+            and reg.word_in_category(
+                linker.features.get("lemma", linker.features.get("fold", "")),
+                "holder_list_conjunction",
+            )
+        )
+        if skipped_det and not is_additive_conj:
+            return None
         if linker.sense() == "conjunction" or linker.surface == ",":
+            # A common noun already bound as the direct object of a preceding
+            # verb ("Tom is a worker and Tom is not a writer") cannot be
+            # conjoined as a sibling subject with the next clause's name.
+            if step == 1 and unit.sense() != "name" and any(
+                v.sense() == "verb"
+                and any(ob.need == "dobj" and ob.met and ob.target is unit for ob in v.obligations())
+                for v in units[:i]
+            ):
+                return None
             k += step
             if 0 <= k < len(units):
                 nxt = units[k]
@@ -118,8 +175,33 @@ def _conjoined_sibling(reading: Reading, unit: Unit, reg: Registry) -> Unit | No
                 if linker.surface == "," and nxt.sense() == "conjunction":
                     k += step
                     nxt = units[k] if 0 <= k < len(units) else None
-                if nxt is not None and nxt.sense() == "name":
-                    return nxt
+                if nxt is not None:
+                    if skipped_det:
+                        # Only a clause-level name or non-possessive pronoun
+                        # (not an earlier verb/preposition object) can be the
+                        # left conjunct of "<X> and <det> <noun>".
+                        is_non_poss_pronoun = (
+                            nxt.sense() == "pronoun"
+                            and not reg.word_in_category(
+                                nxt.features.get("fold", ""),
+                                "possessive_determiner",
+                            )
+                        )
+                        if (nxt.sense() == "name" or is_non_poss_pronoun) and not _bound_as_earlier_object(nxt, k):
+                            return nxt
+                    elif nxt.sense() == "name":
+                        return nxt
+                    elif (
+                        step == -1
+                        and is_additive_conj
+                        and nxt.sense() == "pronoun"
+                        and not reg.word_in_category(
+                            nxt.features.get("fold", ""),
+                            "possessive_determiner",
+                        )
+                        and not _bound_as_earlier_object(nxt, k)
+                    ):
+                        return nxt
         return None
 
     return _linked(i, +1) or _linked(i, -1)
@@ -183,8 +265,27 @@ def attach_obligations(reading: Reading, reg: Registry) -> Reading:
         role = reg.role_obligations.get(sense)
         if role is None:
             continue
+        indefinite_pronoun = (
+            sense == "pronoun"
+            and reg.word_in_category(unit.features.get("fold", ""), "indefinite_pronoun")
+        )
+        u_idx = reading.units.index(unit)
+        weather_expletive = (
+            sense == "pronoun"
+            and reg.word_in_category(unit.features.get("fold", ""), "expletive_pronoun")
+            and u_idx + 1 < len(reading.units)
+            and reading.units[u_idx + 1].sense() == "verb"
+            and reg.word_in_category(
+                reading.units[u_idx + 1].features.get("fold", ""), "weather_verb"
+            )
+        )
         obligations = [
-            Obligation(role=sense, need=need, optional=need in role.optional)
+            Obligation(
+                role=sense,
+                need=need,
+                optional=(need in role.optional)
+                or ((indefinite_pronoun or weather_expletive) and need == "refers"),
+            )
             for need in role.needs
         ]
         reading.record(
@@ -245,18 +346,79 @@ def _candidates(reading: Reading, holder: Unit, ob: Obligation, reg: Registry) -
         ):
             return [following[0]]
 
+    # Do-support and modal negation ("does not have", "did not buy", "will
+    # not give"): when an auxiliary or modal stands immediately to the left
+    # of the negator (crossing only adverbs), `not` scopes the immediately
+    # following main verb to its right rather than searching left across an
+    # earlier clause. Copular negation ("is not") has a verb on the left and
+    # retains the ordinary leftward scan below.
+    if ob.need == "negates":
+        idx = reading.units.index(holder)
+        left_idx = idx - 1
+        while left_idx >= 0 and reading.units[left_idx].sense() == "adverb":
+            left_idx -= 1
+        if left_idx >= 0 and reading.units[left_idx].sense() in ("auxiliary", "modal"):
+            right_idx = idx + 1
+            while right_idx < len(reading.units) and reading.units[right_idx].sense() == "adverb":
+                right_idx += 1
+            if right_idx < len(reading.units) and reading.units[right_idx].sense() == "verb":
+                return [reading.units[right_idx]]
+
     # `quantifies` is strictly LOCAL: a count quantifies the noun it can
     # reach crossing only nominal material (articles, adjectives, punct-free
-    # nouns). Any other sense in between ("5 LESS THAN half as many coconut
-    # trees") means the value does NOT count that noun — leave it unmet and
-    # let the deficiency/guard machinery decline, never mis-bind.
+    # nouns), or a single additive marker ("5 more apples") when no
+    # comparative standard marker ("than"/"as") follows the noun. Any other
+    # sense in between ("5 LESS THAN half as many coconut trees") means the
+    # value does NOT count that noun — leave it unmet and let the
+    # deficiency/guard machinery decline, never mis-bind.
     if ob.need == "quantifies":
         idx = reading.units.index(holder)
-        for unit in reading.units[idx + 1 :]:
+        crossed_additive = False
+        for offset, unit in enumerate(reading.units[idx + 1 :], start=idx + 1):
             sense = unit.sense()
             if sense in ("article", "adjective"):
                 continue
+            if (
+                not crossed_additive
+                and sense == "comparative"
+                and reg.word_in_category(
+                    unit.features.get("lemma", unit.features.get("fold", "")),
+                    "batch_additional_marker",
+                )
+            ):
+                # Additive quantification ("got 5 more apples") applies only to
+                # non-state event verbs; state verbs ("All hands have 16 more
+                # drinks") without "than" are elided comparatives, not additive
+                # events.
+                prev_verb = next(
+                    (
+                        u for u in reversed(reading.units[:idx])
+                        if u.sense() == "verb"
+                    ),
+                    None,
+                )
+                if prev_verb is not None and reg.word_in_category(
+                    prev_verb.features.get("lemma", prev_verb.features.get("fold", "")),
+                    "state",
+                ):
+                    return []
+                crossed_additive = True
+                continue
             if sense == "noun":
+                if crossed_additive:
+                    # Reject additive quantification if a comparative standard
+                    # marker ("than"/"as") appears later in the same clause
+                    # ("4 more items on the trail than Clara").
+                    for tail in reading.units[offset + 1 :]:
+                        t_sense = tail.sense()
+                        if t_sense in ("verb", "conjunction", "complementizer") or tail.surface in (".", "?", "!", ";"):
+                            break
+                        if t_sense == "particle":
+                            t_lemma = tail.features.get("lemma", tail.features.get("fold", ""))
+                            if reg.word_in_category(t_lemma, "relational_marker") or reg.word_in_category(
+                                t_lemma, "equative_marker"
+                            ):
+                                return []
                 return [unit]
             return []
         return []
@@ -332,6 +494,22 @@ def _candidates(reading: Reading, holder: Unit, ob: Obligation, reg: Registry) -
             # fixpoint in bind() discharges the earlier clause's subject before
             # this one, so the antecedent is already resolved when this fires.
             return [antecedent]
+    if ob.need == "subject" and not out:
+        # Standalone demonstrative determiner immediately preceding a verb
+        # ("This is a good book", "These are good books", "Those cost $5").
+        idx = reading.units.index(holder) - 1
+        while idx >= 0 and reading.units[idx].sense() == "adverb":
+            idx -= 1
+        if (
+            idx >= 0
+            and reading.units[idx].senses() == ["article"]
+            and (idx == 0 or reading.units[idx - 1].sense() != "preposition")
+            and reg.word_in_category(
+                reading.units[idx].features.get("fold", ""),
+                "demonstrative_determiner",
+            )
+        ):
+            return [reading.units[idx]]
     # A conjoined name ("Frankie AND Carla played…") is not a lone subject —
     # the subject is the GROUP. Keep both conjuncts in play and FORBID
     # adjacency from arbitrating between them: the binding stays non-unique
@@ -505,9 +683,17 @@ def _article_licenses_noun(reading: Reading, unit: Unit, reg: Registry | None = 
         # even when the head is also a verb ("from her budget"). This does
         # not force object-pronoun + verb complements such as "saw her dress".
         previous_index = reading.units.index(prev)
-        if (reg is not None and previous_index > 0
-                and reg.word_in_category(prev.features.get("fold", ""), "possessive_determiner")
-                and reading.units[previous_index - 1].sense() == "preposition"):
+        prev_fold = prev.features.get("fold", "")
+        if (reg is not None
+                and reg.word_in_category(prev_fold, "possessive_determiner")
+                and (
+                    (
+                        reg.word_in_category(prev_fold, "animate_possessive_determiner")
+                        and not reg.word_in_category(prev_fold, "animate_object_pronoun")
+                    )
+                    or previous_index == 0
+                    or reading.units[previous_index - 1].sense() == "preposition"
+                )):
             return True
         return sense == "article" or (
             reg is not None and sense == "quantifier" and crossed_modifier
@@ -1084,17 +1270,28 @@ def _auxiliary_licenses_bare_verb(reading: Reading, unit: Unit, reg: Registry) -
     if index < 0:
         return False
     previous = reading.units[index]
-    if previous.sense() in {"auxiliary", "modal"}:
+    if previous.sense() in {"auxiliary", "modal"} or "auxiliary" in previous.senses():
         # Direct adjacency is declarative only with an overt subject on the
         # left. In an inverted question the next noun may BE the subject.
         return index > 0 and reading.units[index - 1].sense() in {"name", "noun", "pronoun"}
+    if (previous.sense() == "article"
+            and index > 0
+            and (reading.units[index - 1].sense() in {"auxiliary", "modal"} or "auxiliary" in reading.units[index - 1].senses())
+            and reg.word_in_category(previous.features.get("fold", ""), "demonstrative_determiner")):
+        # Standalone demonstrative inverted subject after an auxiliary ("What
+        # does this mean?", "Will those work?"): the following bare form is the
+        # main verb, not a noun determined by the demonstrative.
+        return True
     if (previous.sense() not in {"name", "noun", "pronoun"}
             or reg.word_in_category(previous.features.get("fold", ""), "possessive_determiner")):
         return False
     index -= 1
     while index >= 0 and reading.units[index].sense() in {"article", "adjective"}:
         index -= 1
-    return index >= 0 and reading.units[index].sense() in {"auxiliary", "modal"}
+    return index >= 0 and (
+        reading.units[index].sense() in {"auxiliary", "modal"}
+        or "auxiliary" in reading.units[index].senses()
+    )
 
 
 def disambiguate(reading: Reading, reg: Registry) -> Reading:
@@ -1201,6 +1398,74 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
             ):
                 options.append(["adverb"])
                 continue
+        if ("adjective" in senses
+                and reg.word_in_category(u.features.get("fold", ""), "possessive_emphatic_adjective")):
+            # Emphatic possessive modifier ("his own", "Tom's own") is adjectival
+            # ONLY immediately after a possessive determiner or possessive clitic;
+            # elsewhere ("do Cato, Fia, and Mary own together?") it is a verb.
+            if index > 0 and (
+                reading.units[index - 1].sense() == "possessive"
+                or reg.word_in_category(
+                    reading.units[index - 1].features.get("fold", ""),
+                    "possessive_determiner",
+                )
+            ):
+                options.append(["adjective"])
+                continue
+            if "verb" in senses:
+                options.append(["verb"])
+                continue
+        if ("noun" in senses and "adverb" in senses and "adjective" in senses):
+            prev_u = reading.units[index - 1] if index > 0 else None
+            next_u = reading.units[index + 1] if index + 1 < len(reading.units) else None
+            # Prenominal adjective ("the back door", "back seat") stays adjective.
+            if next_u is not None and "noun" in next_u.senses() and not _adposition_licenses_noun(reading, next_u, reg):
+                options.append(["adjective"])
+                continue
+            if _nominal_position_licenses_noun(reading, u, reg):
+                options.append(["noun"])
+                continue
+            if prev_u is not None and (
+                prev_u.sense() == "verb"
+                and reg.word_in_category(prev_u.features.get("fold", ""), "copula")
+            ):
+                options.append(["adjective"])
+                continue
+            if (prev_u is not None and prev_u.sense() == "adverb") or any(
+                p.sense() == "verb"
+                and not reg.word_in_category(p.features.get("fold", ""), "copula")
+                for p in reading.units[:index]
+            ):
+                options.append(["adverb"])
+                continue
+        if (senses == ["noun", "adverb"] or senses == ["adverb", "noun"]):
+            if _nominal_position_licenses_noun(reading, u, reg) or (
+                index > 0 and reading.units[index - 1].sense() == "preposition"
+            ):
+                options.append(["noun"])
+                continue
+            if any(p.sense() == "verb" for p in reading.units[:index]):
+                options.append(["adverb"])
+                continue
+        if (
+            (senses == ["adjective", "adverb"] or senses == ["adverb", "adjective"])
+            and reg.word_in_category(u.features.get("fold", ""), "manner_timing_adverb")
+        ):
+            prev_u = reading.units[index - 1] if index > 0 else None
+            next_u = reading.units[index + 1] if index + 1 < len(reading.units) else None
+            if next_u is not None and "noun" in next_u.senses() and not _adposition_licenses_noun(reading, next_u, reg):
+                options.append(["adjective"])
+                continue
+            if prev_u is not None and prev_u.sense() == "verb" and reg.word_in_category(prev_u.features.get("fold", ""), "copula"):
+                options.append(["adjective"])
+                continue
+            if (next_u is not None and next_u.sense() in {"adverb", "preposition", "time"}) or any(
+                p.sense() == "verb"
+                and not reg.word_in_category(p.features.get("fold", ""), "copula")
+                for p in reading.units[:index]
+            ):
+                options.append(["adverb"])
+                continue
         if "noun" in senses and "verb" in senses and _auxiliary_licenses_bare_verb(reading, u, reg):
             options.append(["verb"])
             continue
@@ -1221,8 +1486,20 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
         ):
             options.append(["verb"])
             continue
-        if "noun" in senses and "verb" in senses and _nominal_position_licenses_noun(reading, u, reg):
-            options.append(["noun"])
+        if (
+            "noun" in senses
+            and "verb" in senses
+            and _nominal_position_licenses_noun(reading, u, reg)
+        ):
+            if (
+                "adjective" in senses
+                and index + 1 < len(reading.units)
+                and "noun" in reading.units[index + 1].senses()
+                and not _adposition_licenses_noun(reading, reading.units[index + 1], reg)
+            ):
+                options.append(["adjective"])
+            else:
+                options.append(["noun"])
             continue
         if ("modal" in senses and "noun" in senses and index >= 2
                 and reading.units[index - 1].words[0].before == "-"

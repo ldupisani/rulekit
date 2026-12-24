@@ -11,6 +11,7 @@ templates:
     parameters:
       extra_generation_profiles: []
       extra_generation_quantities: []
+      giver: {slot: giver, type: entity, common_noun_cat: animate, referential: true}
       complements:
         - {slot: recipient, type: entity, common_noun_cat: allocation_recipient,
             referential: true}
@@ -25,7 +26,7 @@ templates:
           - opt:
             - {slot: delay, span: true, elapsed_time: true, at_start: true}
             - opt: [{lit: ',', consume_skipped: true}]
-          - {slot: giver, type: name}
+          - {parameter: giver}
           - {slot: verb, cat: transfer_out, finite_form: true}
           - {parameter: complements}
       where:
@@ -67,11 +68,56 @@ variants:
         - {slots: {item: writing_implement, recipient: group_participant}}
       extra_generation_quantities:
         - {slot: item, min: 2, max: 6}
+      giver: {slot: giver, type: name}
       complements:
         - {slot: item, type: counted}
         - {lit: to}
         - {slot: recipient, type: entity, common_noun_cat: allocation_recipient,
             referential: true}
+
+rules:
+
+  - id: arithmetic/transfer-from-source
+    generation_profiles:
+      - slots: {item: writing_implement, source: person}
+    generation_quantities:
+      - {slot: item, min: 2, max: 6}
+    phase: read
+    independent_clause: true
+    description: >-
+      "Mary took 3 apples from Tom" / "Mary borrowed 2 books from Tom" —
+      inbound source-ablative transfer where the subject gains the counted
+      items and the referential source loses them.
+    match:
+      sentence:
+        - {slot: recipient, type: entity, common_noun_cat: animate, referential: true}
+        - {slot: verb, cat: transfer_in_from_source, finite_form: true}
+        - {slot: item, type: counted}
+        - {slot: source_prep, cat: from_source_preposition}
+        - {slot: source, type: entity, common_noun_cat: allocation_recipient, referential: true}
+    where:
+      - {distinct: [recipient, source]}
+      - {number_compatible: [recipient, verb]}
+      - verb_roles_compatible:
+          verb: verb
+          roles: {actor: [recipient], theme: [item]}
+          frame_categories: [transfer_in_from_source]
+          allow_proper_name: [recipient]
+    consumes: [item]
+    emits:
+      - fact: quantity
+        entity: '{recipient}'
+        measure: '{item}'
+        value: item
+        verb: receive
+        attribution: &source_transfer_event {predicate: verb, actor: recipient, subject: item, recipient: recipient,
+          event_kind: recipient-transfer}
+      - fact: quantity
+        entity: '{source}'
+        measure: '{item}'
+        value: item
+        verb: lose
+        attribution: *source_transfer_event
 
 asks:
   - id: ask/transfer-count-to-recipient

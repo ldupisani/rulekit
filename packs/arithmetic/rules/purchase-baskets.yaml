@@ -68,6 +68,7 @@ rules:
   - price
   emits:
   - fact: expenditure
+    attribution: &purchase_event {predicate: buy, actor: buyer}
     entity: '{buyer}'
     item: '{item}'
     qualifier: '{item.qualifier}'
@@ -78,6 +79,7 @@ rules:
     event: '{buy.uid}'
     basis: purchase
   - fact: quantity
+    attribution: *purchase_event
     entity: '{buyer}'
     measure: '{item}'
     value: 1
@@ -85,6 +87,7 @@ rules:
     measure_qualifier: '{item.qualifier}'
     owner: '{buyer.owner}'
   - fact: price
+    attribution: *purchase_event
     item: '{item}'
     value: price
     verb: '{buy}'

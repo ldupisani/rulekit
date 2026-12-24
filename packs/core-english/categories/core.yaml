@@ -347,14 +347,63 @@ categories:
     notes: >
       Markers requesting only an amount directly warranted by
       lower-bound evidence.
-  epistemic_report_verb:
+  clausal_attitude_verb:
     parent: verb
+    notes: >
+      Matrix predicates that introduce a reported or believed clausal
+      complement ("Mary said that...", "Tom thinks that..."). Embedded
+      clauses governed by these predicates do not assert unattributed
+      ground quantities in the generic fold.
+  epistemic_report_verb:
+    parent: clausal_attitude_verb
     notes: Predicates introducing a conservatively warranted claim.
+  speech_report_verb:
+    parent: clausal_attitude_verb
+    notes: Speech-reporting predicates introducing an attributed claim ("told Mary that...").
+  possessive_emphatic_adjective:
+    parent: adjective
+    notes: Emphatic possessive modifier ("his own", "of her own") reinforcing ownership.
+  demonstrative_determiner:
+    parent: article
+    notes: Demonstrative determiners ("this", "these", "those") that can also stand alone as subjects or anaphors.
+  manner_timing_adverb:
+    parent: adverb
+    notes: Dual adjective/adverb words ("right", "late") that serve as prenominal/copular adjectives or post-verbal/pre-adverbial adverbs without disturbing frequency adverbs like "daily".
+  countable_do_task_noun:
+    parent: noun
+    includes: [service_task_noun]
+    notes: Countable tasks, chores, puzzles, and exercises that take transitive main-verb "do/does/did" without giving the closed-class auxiliary a second sense.
+  epistemic_belief_verb:
+    parent: clausal_attitude_verb
+    notes: Propositional-attitude predicates expressing belief or thought rather than asserted fact.
   first_person_plural_pronoun:
     parent: pronoun
     notes: >
       Speaker-inclusive pronouns whose deictic reference can be
       satisfied by ask grammar rather than prior story discourse.
+  first_person_singular_pronoun:
+    parent: pronoun
+    notes: Direct 1st-person singular speaker pronouns ("I", "me") anchored to the utterance speaker origo.
+  first_person_plural_object_pronoun:
+    parent: pronoun
+    notes: Objective 1st-person plural speaker-group pronoun ("us") anchored to the utterance speaker_group origo.
+  second_person_pronoun:
+    parent: pronoun
+    notes: Direct 2nd-person addressee pronoun ("you") anchored to the utterance addressee origo.
+  weather_verb:
+    parent: verb
+    notes: Meteorological predicates ("rain", "rained", "rains") whose subject "it" is a dummy weather expletive requiring no discourse antecedent.
+  indefinite_pronoun:
+    parent: pronoun
+    notes: >
+      Indefinite pronouns ("something") whose reference is self-contained
+      and does not require a prior discourse antecedent.
+  zero_quantifier:
+    parent: quantifier
+    notes: Quantifier expressing zero holding ("has no apples").
+  metric_total_noun:
+    parent: noun
+    notes: Possessed scalar total nouns whose change alters the owner's holding ("His score increased by 5 points").
   quantity_location_preposition:
     parent: preposition
     notes: >
@@ -1515,6 +1564,21 @@ categories:
       to Kim") form. Loss, consumption, dropping, and spending remain in
       `lose` but do not acquire a recipient merely because "to NAME"
       follows them.
+  transfer_in_from_source:
+    parent: verb
+    explicit_frame_only: true
+    selectional_roles:
+      actor: quantity_event_participant
+      theme: transferable_quantity_object
+    notes: >
+      Inbound transfer verbs that transfer a counted item from a
+      referential source to the subject ("Mary took 3 apples from Tom",
+      "Mary borrowed 2 books from Tom"). Marked explicit_frame_only so
+      its transferable-object theme does not leak onto duration uses of
+      "take" ("takes 10 hours more than..."). Deliberately untagged for
+      blanket polarity so bare uses without a source are not misread as
+      stock gains; the paired source-transfer rule signs both sides and
+      the generic fold withholds one-sided source transfers.
   unit_recipient_transfer_verb:
     parent: transfer_out
     selectional_roles:
@@ -2314,6 +2378,21 @@ categories:
       their dedicated goal constructions may consume a quantity, but an
       ordinary event/comparison reader must not reinterpret that target
       as an actual holding or quantity-changing event.
+  nonactual_infinitival_governor:
+    parent: verb
+    notes: >
+      Matrix predicates whose `to`-infinitive complement expresses an
+      obligation, plan, or attempt rather than a completed event ("has to
+      read 6 chapters", "tried to sell 4 books", "planned to buy 5 pens").
+      Plain non-infinitival uses of the same verbs ("has 6 chapters")
+      remain unaffected.
+  prospective_infinitival_governor:
+    parent: nonactual_infinitival_governor
+    surface_only: true
+    notes: >
+      Surface-restricted progressive prospective marker ("is going to buy
+      5 apples"). Kept surface-only so past motion + purpose ("went to buy")
+      is not conflated with prospective "going to".
   finite_infinitival_goal_predicate:
     parent: goal_predicate
     notes: >
@@ -2963,7 +3042,7 @@ members:
   animate_object_verb: [meet, meets, met, taught, teach, teaches]
   encounter_quantity_verb: [meet, meets, met]
   culinary_preparation_verb: [bake, baked, bakes, baking, cook, cooks]
-  animate_possessive_determiner: [her, his, my, their, your]
+  animate_possessive_determiner: [her, his, my, our, their, your]
   animate_pronoun: [he, she]
   animate_subject_verb: [book, booked, booking, books, cough, coughed, coughs, enroll, enrolled, enrolling, 
       enrolls, figure, knew, know, knowing, knows, own, owns, take, takes, taste, taught, teach, teaches, tell,
@@ -3277,14 +3356,29 @@ members:
   enrollment_quantity_object: [course, student]
   enrollment_quantity_verb: [enroll, enrolled, enrolling, enrolls]
   epistemic_report_verb: [said, say, saying, says]
+  speech_report_verb: [report, reported, reporting, reports, tell, telling, tells, told]
+  possessive_emphatic_adjective: [own]
+  demonstrative_determiner: [these, this, those]
+  manner_timing_adverb: [late, right]
+  countable_do_task_noun: [assignment, errand, exercise, problem, puzzle, task]
+  epistemic_belief_verb: [seem, seemed, seeming, seems, think, thinking, thinks, thought]
+  nonactual_infinitival_governor: [had, has, have, plan, planned, planning, plans, tried, tries, try, trying]
+  prospective_infinitival_governor: [going]
+  indefinite_pronoun: [something]
+  zero_quantifier: [no]
+  metric_total_noun: [balance, rating, score]
   event_repetition_adverb: [again, once again]
   existential_incompatible_noun: [time]
-  externally_deictic_possessive_determiner: [my, your]
+  externally_deictic_possessive_determiner: [my, our, your]
   final_measurement_attribute: [final]
   find_quantity_verb: [find, finds, found]
   finishable_quantity_object: [course, homework, project, puzzle, task, test, tutorial]
   finite_infinitival_goal_predicate: [hope, hoped, hopes, intend, intended, intends, want, wanted, wants]
   first_person_plural_pronoun: [we]
+  first_person_singular_pronoun: [i, me]
+  first_person_plural_object_pronoun: [us]
+  second_person_pronoun: [you]
+  weather_verb: [rain, rained, rains]
   food_addition_quantity_verb: [add, added, adding, adds]
   frame_head_preposition: [in, to]
   frame_prepositional_verb: [threw, throw, throws, travel, traveled, travels]
@@ -3706,7 +3800,7 @@ members:
   pool_pronoun: [it, them, those]
   possession_state: [had, has, have]
   singular_possession_state: [had, has]
-  possessive_determiner: [her, his, its, my, their, your]
+  possessive_determiner: [her, his, its, my, our, their, your]
   postpositive_distributive_quantifier: [each]
   predeterminer_multiplier: [double, triple, quadruple]
   bare_pre_determiner_fraction: [half]
@@ -3880,6 +3974,7 @@ members:
       sunday, thursday, tuesday, vacation, wednesday, week, weekday, weekend, workweek, year]
   topical_quantity_host: [book, course, text, textbook, tutorial, video]
   transfer_out: [gave, give, gives, sell, sells, sold]
+  transfer_in_from_source: [borrow, borrowed, borrows, steal, steals, stole, take, takes, took]
   transferable_quantity_object: [alpaca, animal, bird, cat, dog, fish, hamster, rabbit]
   inanimate_transferable_object: [bar, belt, box, can, clay, clothes, coat, course, dollar, flower, gnome, hat,
     kite, litter, money, number, orange, page, pants, paper, piñata, sand, seashell, shell, shirt, shorts, 

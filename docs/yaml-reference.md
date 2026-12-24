@@ -361,7 +361,7 @@ These are fields on a `rulekit/categories@1` document:
 | `adverb_verb_compatibility` | Adverb category → verb categories |
 | `measure_holder_compatibility` | Measure category → holder categories |
 | `partitive_measure_compatibility` | Partitive measure category → substance categories |
-| `expenditure_classes` | Item category and optional modifier category → conventional spending heading |
+| `expenditure_classes` | Product, modifier and transaction evidence for inclusion in or exclusion from a spending heading |
 | `adposition_roles` | Role name → one frame or alternative verb-hosted (`verb_category`) or nominal-hosted (`host_category`) preposition frames |
 | `subject_role_derivations` | Verb lemma → role and preserved prepositions |
 | `context_synonyms` | Named gated surface equivalences |
@@ -376,18 +376,44 @@ These are fields on a `rulekit/categories@1` document:
 
 ### Spending classifications
 
-A declaration such as `{purpose: transport, item: admission_product, qualifier: passenger_transport}`
-requires both the product and its own modifier. The purpose must be a
-`spending_purpose` member. Omit `qualifier` only when the product category
-alone supports the classification. Explore shows the relation and its source
-under each participating category.
+Each entry in `expenditure_classes` applies to one charge. The `purpose`
+must belong to `spending_purpose` and `item` must be a noun category.
+Explore shows each relationship and its declaration under the participating
+categories.
 
-A stated expense heading takes precedence. Otherwise a scoped answer can
-use the [expenditure classification convention](assumptions.md) when each
-relevant purchase has one supported heading. Missing or competing headings
-require clarification. A purpose total sums only charges in that heading.
-Classification established for one calculation never asserts an intention
-or changes general item membership.
+| Field | Evidence required |
+|---|---|
+| Neither modifier field | The item has no modifier. |
+| `qualifier` | This modifier category must be present on the item. |
+| `preserving_qualifier` | The item is bare or carries a modifier in this category. |
+| `basis` | Restrict the relation to `purchase` or `payment`. Omission permits both. |
+| `effect` | `include` by default. Use `exclude` to establish exclusion from this purpose alone. |
+
+The two modifier fields are mutually exclusive. A qualifying modifier
+can change the product sense. For instance, `train ticket` and `concert
+ticket` support different headings. A bare ticket leaves the purpose open.
+A color can preserve the food reading of an apple while a toy modifier
+blocks it.
+
+```yaml
+expenditure_classes:
+  - {purpose: transport, item: admission_product, qualifier: passenger_service}
+  - {purpose: accommodation, item: lodging_unit, qualifier: lodging_site, basis: payment}
+  - {purpose: food, item: writing_implement, preserving_qualifier: color_attribute, effect: exclude}
+```
+
+A stated heading takes precedence. For a derived total, first establish the
+buyer and reconcile the payment with any corresponding charge. Each relevant
+line needs a supported decision for the requested purpose. A declared
+exclusion can settle that question while leaving the product's actual
+heading open. For instance, a pen may be excluded from a food total without
+deciding whether it is a school or office expense. Missing membership alone
+cannot justify an exclusion or a zero total. Conflicts, unidentified charges
+and possible subtotals require clarification.
+
+The [classification convention](assumptions.md) belongs to the calculation.
+Its proof records the participating charges, price basis and exclusions.
+It leaves the buyer's intentions and general category memberships unchanged.
 
 ### Scalar and derived category properties
 

@@ -21,6 +21,7 @@ from .document import (
     Document,
     _bind_discourse,
     _satisfy_pattern_obligations,
+    origo_roles_in_text,
     run_document,
 )
 from .evaluate import ArithmeticLog
@@ -949,8 +950,9 @@ def solve(
         for i, (sentence, assumption) in enumerate(expanded_premises)
     ]
     journal = deixis.Journal() if tracing else None
+    allowed_origo_roles = origo_roles_in_text(question_text, reg)
     doc = run_document(premises, reg, journal=journal, premise_readings=premise_readings,
-                       reference_date=reference_date)
+                       reference_date=reference_date, allowed_origo_roles=allowed_origo_roles)
 
     if question_text is None:
         result = Result(
@@ -994,6 +996,7 @@ def solve(
         structural_pronouns=structural_pronouns,
         journal=journal,
         reg=reg,
+        allowed_origo_roles=allowed_origo_roles,
         plural_group_sentence=question.sentence_index,
         group_scopes=tuple(doc.group_readings.values()),
         group_entities=frozenset(

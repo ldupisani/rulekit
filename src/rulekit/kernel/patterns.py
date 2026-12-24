@@ -1374,8 +1374,18 @@ def _try_match_at(
                 elif token.span_blocks_values and any(u.features.get("value_kind") for u in captured):
                     continue
                 if token.span_blocks_counted and any(
-                    u.sense() == "noun" and (
-                        "value" in u.features or str(u.features.get("label", "")).isdecimal()
+                    (
+                        u.sense() == "noun" and (
+                            "value" in u.features or str(u.features.get("label", "")).isdecimal()
+                        )
+                    )
+                    or (
+                        u.sense() == "value"
+                        and u.features.get("value_kind") == "count"
+                        and any(
+                            ob.need == "quantifies" and ob.met and isinstance(ob.target, Unit)
+                            for ob in u.obligations()
+                        )
                     )
                     for u in captured
                 ):
@@ -2722,7 +2732,13 @@ def _numeric_sequence(span, kind, reg):
     count = 0
     comma = joined = False
     for unit in span:
-        if unit.sense() == "value" and unit.features.get("value_kind") == "count":
+        is_final_counted = (
+            kind == "counted_list"
+            and unit is span[-1]
+            and unit.sense() == "noun"
+            and unit.features.get("value_kind") == "count"
+        )
+        if (unit.sense() == "value" and unit.features.get("value_kind") == "count") or is_final_counted:
             if unit.features.get("currency") or (count and not comma and not joined):
                 return False
             count += 1
@@ -2731,11 +2747,13 @@ def _numeric_sequence(span, kind, reg):
                 return False
         elif unit.surface == "," and count and not comma and not joined:
             comma = True
-        elif (kind == "list" and count and not joined and unit.sense() == "conjunction"
+        elif (kind in ("list", "counted_list") and count and not joined and unit.sense() == "conjunction"
               and _unit_in_category(unit, "holder_list_conjunction", reg)):
             joined = True
         else:
             return False
+    if kind == "counted_list":
+        return count >= 2 and span[-1].sense() == "noun" and span[-1].features.get("value_kind") == "count" and not comma
     return count >= 2 and span[-1].sense() == "value" and not comma
 
 
@@ -3017,6 +3035,12 @@ def _slot_value(unit: Unit, attr: str | None) -> str:
     if isinstance(unit, tuple):
         if attr == "shared_unit":
             return _lemma_of(unit[-1])
+        if attr == "numeric_csv":
+            return ",".join(
+                str(u.features["value"])
+                for u in unit
+                if u.features.get("value_kind") == "count" and "value" in u.features
+            )
         # a span slot (MatchToken.span) binds a RUN of units; its rendering
         # is the canonical phrase — `.singular` additionally folds unknown-
         # word plurals (the plural-agreeing-construction attr, see

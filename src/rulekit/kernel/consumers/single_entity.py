@@ -69,7 +69,162 @@ def single_entity(ctx: ConsumerContext):
         from .class_measures import uniform_measure
         return uniform_measure(ctx)
 
+    second_measure = ctx.query.get("second_measure")
+    if second_measure:
+        m1 = ctx.reg.plural_to_singular.get(measure, measure)
+        m2 = ctx.reg.plural_to_singular.get(second_measure, second_measure)
+        if m1 == m2:
+            return Answer("decline", None, "coordinated item ask requires distinct measures")
+        v1 = _entity_total(ctx.store, ctx.reg, entity, m1, ctx.log)
+        v2 = _entity_total(ctx.store, ctx.reg, entity, m2, ctx.log)
+        if v1 is None or v2 is None:
+            return Answer("decline", None, f"missing quantity for {entity!r} of {m1!r} or {m2!r}")
+        total = evaluate(f"{v1} + {v2}", {}, ctx.log, source="coordinated-pair-total")
+        return Answer("number", total, f"sum of {entity!r}'s {m1!r} ({v1}) and {m2!r} ({v2})")
+
     if ctx.store.by_kind(BatchEvidence):
+        batches = ctx.store.by_kind(BatchEvidence)
+        # Attributed claim ("Mary said that Tom has 6 apples. According to Mary, how many apples does Tom have?")
+        attributed_speaker = ctx.query.get("attributed_speaker")
+        if attributed_speaker:
+            singular_m = ctx.reg.plural_to_singular.get(measure, measure)
+            claims = [
+                r for r in batches
+                if r.kind == "attributed-claim"
+                and r.container == attributed_speaker
+                and r.entity == entity
+                and r.measure == singular_m
+            ]
+            if len(claims) == 1:
+                row = claims[0]
+                ctx.log.consumed_batch_keys.add(row.key())
+                val = evaluate(f"{row.value}", {}, ctx.log, source="attributed-claim")
+                return Answer("number", val, f"claim attributed to {attributed_speaker!r}: {entity!r} has {val} {singular_m!r}")
+            return Answer("decline", None, f"no unique claim attributed to {attributed_speaker!r} for {entity!r}/{singular_m!r}")
+        # Expletive elapsed duration ("It took Tom 3 hours to paint the fence.")
+        if ctx.query.get("elapsed_action_duration") == "true":
+            ask_v = ctx.query.get("verb", "")
+            durs = [
+                r for r in batches
+                if r.kind == "elapsed-action-duration"
+                and r.entity == entity
+                and r.verb == ask_v
+                and r.container == measure
+            ]
+            if len(durs) == 1:
+                row = durs[0]
+                ctx.log.consumed_batch_keys.add(row.key())
+                val = evaluate(f"{row.value}", {}, ctx.log, source="elapsed-action-duration")
+                return Answer("number", val, f"stated duration {val} {row.measure!r} for {entity!r} to {ask_v} {measure}")
+            return Answer("decline", None, f"no unique elapsed duration for {entity!r} to {ask_v} {measure!r}")
+        # Equal piece length ("Tom cut a 12-meter rope into 4 equal pieces.")
+        if ctx.query.get("equal_piece_length") == "true":
+            pieces = [
+                r for r in batches
+                if r.kind == "equal-piece-length" and r.entity == entity
+            ]
+            if len(pieces) == 1:
+                row = pieces[0]
+                ctx.log.consumed_batch_keys.add(row.key())
+                val = evaluate(f"{row.value}", {}, ctx.log, source="equal-piece-length")
+                return Answer("number", val, f"equal length per {entity!r} in {row.measure!r}")
+            return Answer("decline", None, "no unique equal piece length found")
+        # Remaining-state anchor ("Tom had 10 apples. He still has 4 apples.")
+        singular_m = ctx.reg.plural_to_singular.get(measure, measure)
+        rem_rows = [
+            r for r in batches
+            if r.kind == "remaining-state" and r.entity == entity and r.measure == singular_m
+        ]
+        if len(rem_rows) == 1:
+            row = rem_rows[0]
+            ask_v = ctx.query.get("verb", "")
+            openings = [
+                q for q in ctx.store.by_kind(Quantity)
+                if q.entity == entity and q.measure == singular_m and q.is_state
+                and q.provenance.sentence < row.provenance.sentence
+            ]
+            if ctx.reg.word_in_category(ask_v, "lose") and len(openings) == 1:
+                if openings[0].value >= row.value:
+                    ctx.log.consumed_batch_keys.add(row.key())
+                    diff = evaluate(f"{openings[0].value} - {row.value}", {}, ctx.log, source="remaining-state-loss")
+                    return Answer("number", diff, f"opening {openings[0].value} minus remaining {row.value}")
+                return Answer("decline", None, "remaining balance exceeds opening holding")
+            if ctx.reg.word_in_category(ask_v, "state"):
+                ctx.log.consumed_batch_keys.add(row.key())
+                val = evaluate(f"{row.value}", {}, ctx.log, source="remaining-state")
+                return Answer("number", val, f"stated remaining holding of {singular_m!r}")
+        # Exceptive all-but ("Tom had 10 cookies. He ate all the cookies but 3.")
+        except_rows = [
+            r for r in batches
+            if r.kind == "all-but-remainder" and r.entity == entity and r.measure == singular_m
+        ]
+        if len(except_rows) == 1:
+            row = except_rows[0]
+            ask_v = ctx.query.get("verb", "")
+            openings = [
+                q for q in ctx.store.by_kind(Quantity)
+                if q.entity == entity and q.measure == singular_m and q.is_state
+                and q.provenance.sentence < row.provenance.sentence
+            ]
+            if len(openings) == 1 and openings[0].value >= row.value:
+                if ask_v == row.verb or ctx.reg.word_in_category(ask_v, "lose"):
+                    ctx.log.consumed_batch_keys.add(row.key())
+                    consumed = evaluate(f"{openings[0].value} - {row.value}", {}, ctx.log, source="all-but-consumed")
+                    return Answer("number", consumed, f"opening {openings[0].value} minus {row.value} excepted")
+                if ctx.reg.word_in_category(ask_v, "state"):
+                    ctx.log.consumed_batch_keys.add(row.key())
+                    rem = evaluate(f"{row.value}", {}, ctx.log, source="all-but-remainder")
+                    return Answer("number", rem, f"stated {row.value} remaining after all-but exception")
+        # Bare transfer away + kept the rest ("He gave 6 away and kept the rest.")
+        kept_rows = [
+            r for r in batches
+            if r.kind == "away-kept-rest" and r.entity == entity
+        ]
+        if len(kept_rows) == 1:
+            row = kept_rows[0]
+            ask_v = ctx.query.get("verb", "")
+            openings = [
+                q for q in ctx.store.by_kind(Quantity)
+                if q.entity == entity and q.measure == singular_m and q.is_state
+                and q.provenance.sentence < row.provenance.sentence
+            ]
+            if len(openings) == 1 and openings[0].value >= row.value and (
+                ctx.reg.word_in_category(ask_v, "retention_verb")
+                or ctx.reg.word_in_category(ask_v, "state")
+            ):
+                ctx.log.consumed_batch_keys.add(row.key())
+                rem = evaluate(f"{openings[0].value} - {row.value}", {}, ctx.log, source="away-kept-rest")
+                return Answer("number", rem, f"opening {openings[0].value} minus {row.value} given away")
+        # Contrastive remainder ("4 are red and the other marbles are blue.")
+        mq = ctx.query.get("measure_qualifier") or ""
+        comp_rows = [
+            r for r in batches
+            if r.kind == "partition-other-complement" and r.measure == singular_m and r.attribute == mq
+        ]
+        if len(comp_rows) == 1 and mq:
+            row = comp_rows[0]
+            openings = [
+                q for q in ctx.store.by_kind(Quantity)
+                if q.entity == entity and q.measure == singular_m and not q.measure_qualifier
+            ]
+            if len(openings) == 1 and openings[0].value >= row.value:
+                ctx.log.consumed_batch_keys.add(row.key())
+                rem = evaluate(f"{openings[0].value} - {row.value}", {}, ctx.log, source="partition-other-complement")
+                return Answer("number", rem, f"total {openings[0].value} minus {row.value} {row.marker}")
+        direct_part_rows = [
+            r for r in batches
+            if r.kind == "partition-other-complement" and r.measure == singular_m and r.marker == mq
+        ]
+        if len(direct_part_rows) == 1 and mq:
+            row = direct_part_rows[0]
+            openings = [
+                q for q in ctx.store.by_kind(Quantity)
+                if q.entity == entity and q.measure == singular_m and not q.measure_qualifier
+            ]
+            if len(openings) == 1 and openings[0].value >= row.value:
+                ctx.log.consumed_batch_keys.add(row.key())
+                val = evaluate(f"{row.value}", {}, ctx.log, source="partition-direct-subset")
+                return Answer("number", val, f"stated {row.value} {row.marker} of {entity!r}'s {singular_m!r}")
         from .stated_context import explicit_batch_amount
         amount = explicit_batch_amount(ctx)
         if amount is not None:
@@ -332,6 +487,38 @@ def single_entity(ctx: ConsumerContext):
             if q.qualifier is None or q.qualifier == qualifier
         ])
     def qualified_total(*, invert_events=False):
+        # Guarded exact unit+substance partitive queries ("how many cups of
+        # flour does Mary have left?"): require exact (entity, unit, substance)
+        # evidence with zero bare-measure fallback and zero rival units for
+        # the same substance, so unconverted unit mixes always decline.
+        if ctx.query.get("exact_unit_substance") == "true":
+            matching = [
+                q for q in ctx.store.by_kind(Quantity)
+                if q.entity == entity
+                and q.measure == singular
+                and q.measure_qualifier == measure_qualifier
+            ]
+            rival_units = {
+                q.measure for q in ctx.store.by_kind(Quantity)
+                if q.entity == entity
+                and q.measure_qualifier == measure_qualifier
+                and q.measure != singular
+            }
+            if not matching or rival_units:
+                return Answer(
+                    "decline",
+                    None,
+                    "partitive unit query requires exact unit+substance evidence with no rival units",
+                )
+            unit_store = FactStore(facts=matching)
+            total = _entity_total(
+                unit_store, ctx.reg, entity, singular, ctx.log, invert_events=invert_events
+            )
+            return (
+                Answer("number", total, f"exact partitive total of {singular!r} of {measure_qualifier!r}")
+                if total is not None
+                else Answer("decline", None, "partitive unit query has no resolvable total")
+            )
         # An explicit ask modifier is a constraint, never its own evidence.
         # Share the comparison projection, including bare-extra-event safety.
         from ..reference_identity import ReferenceIdentity
@@ -341,6 +528,22 @@ def single_entity(ctx: ConsumerContext):
         projected = _item_evidence(ctx.store, reference, singular, ask_verb,
                                    measure_qualifier, (reference,), ctx.reg, ctx.log)
         if projected is None:
+            # Partition fallback: if a unique positive PartitionQuantity names
+            # this exact (collection, attribute) and `entity` is the unique
+            # holder of that collection in the store, return the partition count.
+            if is_state_ask and measure_qualifier:
+                from ..model import PartitionQuantity
+                parts = [
+                    p for p in ctx.store.by_kind(PartitionQuantity)
+                    if p.collection == singular and p.attribute == measure_qualifier and p.polarity
+                ]
+                holders = {
+                    q.entity for q in ctx.store.by_kind(Quantity)
+                    if q.measure == singular and not q.measure_qualifier
+                }
+                if len(parts) == 1 and holders == {entity}:
+                    val = evaluate(f"{parts[0].value}", {}, ctx.log, source="partition-subset")
+                    return Answer("number", val, f"partition subset {measure_qualifier!r} of {singular!r}")
             return Answer("decline", None, "qualified item needs compatible subset evidence")
         evidence, _, selected_measure = projected
         total = (_entity_total(evidence, ctx.reg, reference.head, selected_measure, ctx.log,

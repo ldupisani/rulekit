@@ -640,6 +640,26 @@ GOLDEN += [
      "budget-item-cost", "decline", None, "a spending heading requires purpose-scoped accounting"[:52]),
     ("curated", "Nora produces 2 liters. How many liters does Nora produce per kilogram of clay?",
      "single-entity", "decline", None, "an event total does not establish the requested rate"),
+    ("curated", "What is the area of the yard?",
+     "geometry", "decline", None, "no unique stated dimensions for 'yard'"),
+    ("curated", "What is the mean?",
+     "list-statistic", "decline", None, "no unique stated value list for 'mean'"),
+    ("curated", "Mary has 4 apples. How many apples and oranges does Mary have?",
+     "single-entity", "decline", None, "missing quantity for 'mary' of 'apple' or 'orange'"),
+    ("curated", "Mary said that Tom has 6 apples. According to Sue, how many apples does Tom have?",
+     "single-entity", "decline", None, "no unique claim attributed to 'sue' for 'tom'/'apple"),
+    ("curated", "It took Tom 3 hours to paint the fence. How long did it take Mary to paint the fence?",
+     "single-entity", "decline", None, "no unique elapsed duration for 'mary' to paint 'fenc"),
+    ("curated", "Tom cut a 12-meter rope into 4 equal pieces. How long is each slice?",
+     "single-entity", "decline", None, "no unique equal piece length found"),
+    ("curated", "Tom had 4 apples. He still has 10 apples. How many apples did Tom lose?",
+     "single-entity", "decline", None, "remaining balance exceeds opening holding"),
+    ("curated", "Tom stayed home because it rained. Why did Mary stay home?",
+     "wh-query", "decline", None, "no unique causal reason for 'mary' ('stay')"),
+    ("curated", "Mary was born in Rome. Where was Tom born?",
+     "wh-query", "decline", None, "no unique stated location for 'tom' ('born')"),
+    ("curated", "Mary lives in Rome. Where does Tom live?",
+     "wh-query", "decline", None, "no unique verbal location for 'tom' ('live')"),
 ]
 
 
@@ -926,6 +946,15 @@ _COVERED_BY_UNIT_TEST = {
     ("measurement-reading", "a measured addition leaves no positive c"),
     ("measurement-content-amount", "no known"),
     ("measurement-content-amount", "no known conversion from"),
+    # Defensive restatements probed directly in tests/test_top_200_english_usages.py:
+    # distinct measures are enforced by `where: distinct`, wh_kind is an ask
+    # literal, conflicting WH stores are blocked upstream, and partitive asks
+    # bind unit+substance through required category-gated slots.
+    ("single-entity", "coordinated item ask requires distinct m"),
+    ("single-entity", "partitive unit query has no resolvable t"),
+    ("single-entity", "partitive unit query requires exact unit"),
+    ("wh-query", "conflicting facts prevent answering WH q"),
+    ("wh-query", "unsupported wh_kind"),
 }
 
 

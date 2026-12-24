@@ -159,7 +159,7 @@ variants:
       actor_number: '{who.number}'
       guards: &fractional_use_actor_guards [{number_compatible: [who, use]}]
       predicates: [use]
-      satisfaction: {use: [subject]}
+      satisfaction: {use: [subject], pool: [refers]}
   - id: arithmetic/fractional-resource-use-continuation
     template: fractional-resource-use
     arguments:
@@ -189,6 +189,7 @@ variants:
       products: [cake]
       bare_product: true
       reference: [{lit: of}, {slot: pool, cat: pool_pronoun, generation_forms: [it]}]
+      satisfaction: {pool: [refers]}
   - id: arithmetic/fractional-resource-remainder-use
     template: fractional-resource-use
     arguments:

@@ -2037,7 +2037,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
     for frame in expenditure_classes:
         if frame.purpose not in deep_members.get("spending_purpose", set()):
             raise CompileError(f"unknown spending purpose {frame.purpose!r}")
-        for category in (frame.item, frame.qualifier):
+        for category in (frame.item, frame.qualifier, frame.preserving_qualifier):
             if category is None:
                 continue
             roots = {"noun"} if category == frame.item else {"noun", "adjective"}
@@ -2560,7 +2560,13 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                 )
             for raw in emit.fields.values():
                 shared = re.fullmatch(r"\{(\w+)\.shared_unit\}", raw) if isinstance(raw, str) else None
-                if shared and (shared[1] not in slots or not slots[shared[1]].enumeration_shared_unit):
+                if shared and (
+                    shared[1] not in slots
+                    or not (
+                        slots[shared[1]].enumeration_shared_unit
+                        or slots[shared[1]].numeric_sequence == "counted_list"
+                    )
+                ):
                     raise CompileError(f"rule {rule.id!r}: shared unit emission needs a shared-unit enumeration")
                 members = re.fullmatch(r"\{(\w+)\.members\}", raw) if isinstance(raw, str) else None
                 if members is not None:

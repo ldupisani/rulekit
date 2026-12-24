@@ -461,8 +461,13 @@ class ExploreIndex:
             participants = [("purpose", "spending_purpose"), ("item", frame.item)]
             if frame.qualifier:
                 participants.append(("qualifier", frame.qualifier))
-            edge("expenditure_class", participants=participants, role=frame.purpose,
-                 source=index.expenditure_classes.get((frame.purpose, frame.item, frame.qualifier)))
+            if frame.preserving_qualifier:
+                participants.append(("preserving_qualifier", frame.preserving_qualifier))
+            role = frame.purpose if not frame.basis else f"{frame.purpose} ({frame.basis})"
+            if frame.effect == "exclude":
+                role = f"exclude from {role}"
+            edge("expenditure_class", participants=participants, role=role,
+                 source=index.expenditure_classes.get(frame))
 
         for table in _COMPATIBILITY_TABLES:
             sources = getattr(index, table)

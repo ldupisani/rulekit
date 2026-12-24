@@ -28,7 +28,6 @@ entries:
   enlarged: {senses: [verb], verb: {lemma: enlarge}}
   floated: {senses: [verb], verb: {lemma: float}}
   froze: {senses: [verb], verb: {lemma: freeze}}
-  heard: {senses: [verb], verb: {lemma: hear, past_participle: true}}
   hunted: {senses: [verb], verb: {lemma: hunt}}
   improved: {senses: [verb], verb: {lemma: improve}}
   loved: {senses: [verb], verb: {lemma: love}}
@@ -68,7 +67,6 @@ entries:
   snoozed: {senses: [verb], verb: {lemma: snooze}}
   snored: {senses: [verb], verb: {lemma: snore}}
   stuttered: {senses: [verb], verb: {lemma: stutter}}
-  talked: {senses: [verb], verb: {lemma: talk}}
 
   # Phase B increment 3: missing finite forms for the licensed bare-name
   # intransitive-theme construction.

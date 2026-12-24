@@ -131,6 +131,38 @@ templates:
           standard_qualifier: {parameter: layout.standard_qualifier}
 
 rules:
+  - id: arithmetic/same-number-as
+    phase: read
+    description: >
+      "Mary has the same number of apples as Tom" — states an equality
+      relation (factor 1, offset 0) between the subject's and standard's
+      holdings of the named item.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: possession_state, finite_form: true}
+        - {lit: the, consume_skipped: true}
+        - {slot: same_num, cat: countable_aggregate_noun, qualified: true, qualifier_cat: identity_descriptor, number: singular}
+        - {lit: of}
+        - {slot: item, type: plural}
+        - {lit: as}
+        - {slot: std, type: entity, common_noun_cat: animate, referential: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - distinct: [who, std]
+      - category_nonoverlap: [who, std]
+      - slot_not_category: {slot: item, cat: many_incompatible_noun}
+    emits:
+      - fact: relation
+        subject: "{who}"
+        standard: "{std}"
+        measure: "{item}"
+        measure_qualifier: "{item.qualifier}"
+        factor: 1
+        offset: 0
+        verb: "{verb}"
+
   - id: arithmetic/affine-count-before-multiplicative-standard
     generation_profiles:
       - {slots: {who: group_participant, std: group_participant, item: writing_implement}}

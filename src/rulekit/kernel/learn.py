@@ -41,6 +41,190 @@ def _bound(unit: Unit, need: str) -> Unit | None:
     return None
 
 
+def _is_nonactual_infinitival_governor(unit: Unit, reg: Registry) -> bool:
+    """Whether ``unit`` governs a non-actual ``to``-infinitive complement."""
+    fold = unit.features.get("fold", "")
+    lemma = _lemma(unit)
+    if reg.word_in_category(fold, "prospective_infinitival_governor"):
+        return True
+    if reg.word_in_category(lemma, "goal_predicate"):
+        return True
+    # Avoid matching the surface-only prospective child by lemma ("went").
+    return (
+        reg.word_in_category(fold, "nonactual_infinitival_governor")
+        or (
+            reg.word_in_category(lemma, "nonactual_infinitival_governor")
+            and not reg.word_in_category(lemma, "motion")
+        )
+    )
+
+
+def _governs_nonactual_infinitive(
+    reading: Reading, verb_idx: int, reg: Registry
+) -> bool:
+    """'Tom HAS to read 6 chapters' / 'Tom is GOING to buy 5 apples' —
+    when a non-actual governor is immediately followed by `to <verb>`, the
+    matrix verb must not reach across the infinitive and fold the embedded
+    counted object as a realized holding or event."""
+    units = reading.units
+    if not _is_nonactual_infinitival_governor(units[verb_idx], reg):
+        return False
+    j = verb_idx + 1
+    while j < len(units) and units[j].sense() in {"adverb", "negator"}:
+        j += 1
+    if j >= len(units) or not reg.word_in_category(_lemma(units[j]), "infinitival_marker"):
+        return False
+    k = j + 1
+    while k < len(units) and units[k].sense() in {"adverb", "negator"}:
+        k += 1
+    return k < len(units) and units[k].sense() == "verb"
+
+
+def _governed_by_nonactual_infinitive(
+    reading: Reading, verb_idx: int, reg: Registry
+) -> bool:
+    """'wants to sell 9 apples' / 'has to read 6 chapters' / 'is going to
+    buy 5 apples' — an infinitival verb governed by a goal, obligation,
+    prospective, or conative predicate is unrealized and must not fold as a
+    completed event."""
+    units = reading.units
+    j = verb_idx - 1
+    while j >= 0 and units[j].sense() in {"adverb", "negator"}:
+        j -= 1
+    if j < 1 or not reg.word_in_category(_lemma(units[j]), "infinitival_marker"):
+        return False
+    k = j - 1
+    while k >= 0 and units[k].sense() in {"adverb", "negator"}:
+        k -= 1
+    return k >= 0 and _is_nonactual_infinitival_governor(units[k], reg)
+
+
+def _has_transfer_source_complement(
+    reading: Reading, verb: Unit, dobj: Unit | None, reg: Registry
+) -> bool:
+    """'Mary took 3 apples FROM Tom' — an unconsumed inbound transfer with a
+    referential source PP must not fold one-sidedly for the recipient while
+    silently leaving the source undebited."""
+    if dobj is None or not reg.word_in_category(_lemma(verb), "transfer_in_from_source"):
+        return False
+    for unit in reading.units:
+        if unit.sense() != "preposition":
+            continue
+        if not reg.word_in_category(_lemma(unit), "from_source_preposition"):
+            continue
+        if _crosses_clause_boundary(reading, verb, unit):
+            continue
+        anchor = _bound(unit, "anchor")
+        obj = _bound(unit, "object")
+        if anchor not in (verb, dobj) or obj is None:
+            continue
+        if obj.sense() in {"name", "pronoun"} or (
+            obj.sense() == "noun" and reg.word_in_category(_lemma(obj), "allocation_recipient")
+        ):
+            return True
+    return False
+
+
+_SCALAR_THRESHOLD_MEASURE_CATS = (
+    "duration_measure",
+    "length_measure",
+    "length_unit",
+    "mass_measure",
+    "mass_unit",
+    "volume_unit",
+    "currency_unit",
+)
+
+
+def _preceded_by_nonexact_modifier(
+    reading: Reading, verb: Unit, target: Unit, reg: Registry
+) -> bool:
+    """'ran OVER 5 miles' / 'has ABOUT 10 apples' — inequality and
+    approximation premodifiers before a counted noun express bounds or
+    estimates, never exact quantities. Preserves literal spatial-path
+    prepositions over discrete physical obstacles ('jumped over 5 fences')."""
+    units = reading.units
+    try:
+        idx = units.index(target)
+    except ValueError:
+        return False
+    if idx == 0:
+        return False
+    prev = units[idx - 1]
+    prev_lemma = _lemma(prev)
+    if reg.word_in_category(prev_lemma, "approximation_marker"):
+        return True
+    verb_lemma = _lemma(verb)
+    is_spatial_motion = (
+        reg.word_in_category(verb_lemma, "spatial_motion_verb")
+        or reg.word_in_category(verb_lemma, "motion")
+        or reg.word_in_category(verb_lemma, "manner_compatible_verb")
+    )
+    if (
+        reg.word_in_category(prev_lemma, "temporal_approximate_preposition")
+        and not is_spatial_motion
+    ):
+        return True
+    if reg.word_in_category(prev_lemma, "threshold_operator"):
+        if not is_spatial_motion:
+            return True
+        target_lemma = _lemma(target)
+        if any(
+            reg.word_in_category(target_lemma, cat)
+            for cat in _SCALAR_THRESHOLD_MEASURE_CATS
+        ):
+            return True
+    return False
+
+
+def _separated_by_additional_marker(
+    reading: Reading, value_unit: Unit, target: Unit, reg: Registry
+) -> bool:
+    """Whether a `batch_additional_marker` ("more") lies between `value_unit`
+    and `target` ("5 more apples"). Event verbs with declared polarity
+    ("got 5 more apples", "bought 5 more apples") legitimately fold that
+    count as an additive event; state verbs ("Mary has 5 more apples")
+    describe an elided comparison standard and must not fold 5 as a total."""
+    units = reading.units
+    try:
+        lo = units.index(value_unit)
+        hi = units.index(target)
+    except ValueError:
+        return False
+    return any(
+        u.sense() == "comparative"
+        and reg.word_in_category(_lemma(u), "batch_additional_marker")
+        for u in units[lo + 1 : hi]
+    )
+
+
+def _in_attitude_complement(
+    reading: Reading, verb_idx: int, reg: Registry
+) -> bool:
+    """'Mary said THAT Tom has 6 apples' — an embedded clause introduced by
+    a complementizer governed by a clausal-attitude predicate expresses an
+    attributed claim rather than an unattributed world fact."""
+    units = reading.units
+    comp_idx = None
+    for i in range(verb_idx - 1, -1, -1):
+        if units[i].sense() == "complementizer":
+            comp_idx = i
+            break
+        if units[i].surface in (".", "?", "!", ";"):
+            return False
+    if comp_idx is None or comp_idx == 0:
+        return False
+    # Scan back inside the matrix clause preceding the complementizer for its
+    # governing verb (crossing an indirect object like "told Mary that...").
+    for i in range(comp_idx - 1, -1, -1):
+        u = units[i]
+        if u.surface in (".", "?", "!", ";", ","):
+            return False
+        if u.sense() == "verb":
+            return reg.word_in_category(_lemma(u), "clausal_attitude_verb")
+    return False
+
+
 def _followed_by_comparative(reading: Reading, noun: Unit, reg: Registry) -> bool:
     """'7 years OLDER than Jessica' — a counted measure immediately followed by a
     DIMENSION or AGE comparative ('older'/'younger'/'taller'/'longer'/...) is a
@@ -1874,20 +2058,16 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                         or not any(reg.word_in_category(attr, "refining_modifier")
                                    for attr in dobj.features.get("fold", "").split()[:1])):
                     continue
-        # An infinitival verb governed by a goal predicate ("wants to sell 9
-        # apples", "needs to lose 5 pounds") is unrealized/non-factual. If no
-        # explicit Goal rule consumed it, the generic SVO fold must not turn
-        # that desired action into an actual completed event or holding.
+        # An infinitival verb governed by a goal, obligation, prospective, or
+        # conative predicate ("wants to sell 9 apples", "has to read 6
+        # chapters", "is going to buy 5 apples") is unrealized/non-factual.
+        # The embedded infinitive never folds as a completed event; the matrix
+        # governor still preserves plain uncounted Predications ("had to sell
+        # boxes") while withholding counted Quantities below.
         verb_idx = reading.units.index(verb)
-        if (
-            verb_idx >= 2
-            and reg.word_in_category(
-                _lemma(reading.units[verb_idx - 1]), "infinitival_marker"
-            )
-            and reg.word_in_category(
-                _lemma(reading.units[verb_idx - 2]), "goal_predicate"
-            )
-        ):
+        if _governed_by_nonactual_infinitive(reading, verb_idx, reg):
+            continue
+        if _in_attitude_complement(reading, verb_idx, reg):
             continue
         if reg.word_in_category(verb_lemma, "interpersonal_encounter"):
             i = reading.units.index(verb)
@@ -2326,6 +2506,23 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
             # absolute holding. Emit nothing here; the comparative rules own the
             # Relation, and where they don't fire this stays a safe decline.
             pass
+        elif dobj_is_count and (
+            _governs_nonactual_infinitive(reading, verb_idx, reg)
+            or any(
+                reg.word_in_category(_lemma(m), "capacity_modal")
+                and not reg.word_in_category(_lemma(m), "ability_modal")
+                for m in modals
+            )
+            or _has_transfer_source_complement(reading, verb, dobj, reg)
+            or _preceded_by_nonexact_modifier(reading, verb, dobj, reg)
+        ):
+            # Matrix non-actual infinitival governors ("has to read 6 chapters",
+            # "is going to buy 5 apples"), deontic/epistemic modals ("must read
+            # 4 books"), unconsumed inbound transfers from a referential source
+            # ("took 3 apples from Tom"), and non-exact quantity premodifiers
+            # ("ran over 5 miles", "has about 10 apples") must not fold into
+            # flat exact Quantities.
+            pass
         elif dobj_is_count and not has_unrecoverable_bare_conjunct:
             # condensed counted noun ("3 apples") — a negated clause ("Tom
             # does NOT have 5 apples") declines this contribution entirely
@@ -2566,9 +2763,28 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                         )
         elif dobj is not None and dobj.uid in quantifies:
             # a value bound to dobj via a separate value unit ("has 5 of
-            # them") — same negated-clause decline as the two branches above.
-            if not negated_clause:
-                value_unit = quantifies[dobj.uid]
+            # them", "got 5 more apples") — same negated-clause decline as
+            # the two branches above. An additive "more" between value and
+            # noun ("5 more apples") is only folded on polarity-tagged event
+            # verbs (never state verbs, where "has 5 more apples" is an
+            # elided comparison standard).
+            value_unit = quantifies[dobj.uid]
+            additive_event_ok = (
+                not _separated_by_additional_marker(reading, value_unit, dobj, reg)
+                or (not is_state and has_event_polarity)
+            )
+            if (
+                not negated_clause
+                and additive_event_ok
+                and not _governs_nonactual_infinitive(reading, verb_idx, reg)
+                and not any(
+                    reg.word_in_category(_lemma(m), "capacity_modal")
+                    and not reg.word_in_category(_lemma(m), "ability_modal")
+                    for m in modals
+                )
+                and not _has_transfer_source_complement(reading, verb, dobj, reg)
+                and not _preceded_by_nonexact_modifier(reading, verb, value_unit, reg)
+            ):
                 facts.append(
                     Quantity(
                         provenance=prov,

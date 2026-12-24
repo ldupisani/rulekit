@@ -18,7 +18,11 @@ categories:
       root rather than widening either category's semantics or adding a
       second sense to either word. engine.py ORs membership across both
       categories to recognize a leading temporal-clause marker.
+  causal_conjunction:
+    parent: conjunction
+    notes: Subordinating causal conjunctions introducing a reason clause ("because").
 members:
   question_assumption_introducer: [assuming, given that]
   clause_marker: [when]
   clause_marker_prep: [after]
+  causal_conjunction: [because]

@@ -2105,6 +2105,20 @@ rules:
     emits:
       - {fact: verbal_relation, entity: "{agent}", verb: "{v}", obj: "{patient}", polarity: true, temporal_perspective: present}
 
+  - id: logic/passive-dobj-definite-patient-named-agent-past
+    phase: read
+    match:
+      sentence:
+        - {lit: the, at_start: true, consume_skipped: true}
+        - {slot: patient, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, preposition, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true, generation_phrase: *genInstitution}
+        - {lit: was}
+        - {slot: v, type: nonstate_verb, single_word: true, past_participle: true, generation_forms: [built, designed]}
+        - {lit: by}
+        - {slot: agent, type: name, generation_names: person}
+        - {lit: ".", consume_skipped: true}
+    emits:
+      - {fact: verbal_relation, entity: "{agent}", verb: "{v}", obj: "{patient}", polarity: true, temporal_perspective: past}
+
   # Phase B reader 32: PP-restricted negative verbal universals —
   # "None of the CLSs PREPOSITION R V the P" means every member of the
   # exact restricted class fails to V(P). The bare-plural head and bare-form
@@ -2544,6 +2558,49 @@ rules:
   # falls back to the flat atom alone — whole-construction-or-nothing, so
   # a mis-segmented object can never exist. Segmentation by match tokens,
   # never key surgery (§2.1).
+  - id: logic/ground-copular-and-not
+    phase: read
+    description: >
+      "Tom is a worker and Tom is not a writer." — coordinated affirmative
+      and negated copular class assertions about the same named entity,
+      feeding disjunctive syllogism.
+    match:
+      sentence:
+        - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
+        - {slot: be1, cat: singular_copula, finite_form: true, generation_forms: [is]}
+        - {lit: [a, an], consume_skipped: true}
+        - {slot: pos, cat: person, uncounted: true, number: singular, bare: true, generation_forms: [teacher, doctor, artist, worker, writer]}
+        - {lit: and}
+        - {slot: subj2, type: name, generation_names: person}
+        - {slot: be2, cat: singular_copula, finite_form: true, generation_forms: [is]}
+        - {lit: not}
+        - {lit: [a, an], consume_skipped: true}
+        - {slot: neg, cat: person, uncounted: true, number: singular, bare: true, generation_forms: [teacher, doctor, artist, worker, writer]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - same_lemma: [subj, subj2]
+      - same_surface: [be1, be2]
+      - distinct: [pos, neg]
+    emits:
+      - {fact: atom, entity: "{subj}", pred: "{pos}", polarity: true, indef_obj: true, temporal_perspective: "{be1.surface}"}
+      - {fact: atom, entity: "{subj}", pred: "{neg}", polarity: false, indef_obj: true, temporal_perspective: "{be2.surface}"}
+
+  - id: logic/causal-because
+    phase: read
+    description: >
+      "Tom stayed home because it rained." — records an explicit causal
+      explanation attached to a named agent's event.
+    match:
+      sentence:
+        - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
+        - {slot: v, type: nonstate_verb, singular_finite: true, generation_forms: [stayed, left]}
+        - {slot: rest, span: true, span_blocks: [conjunction, verb, negation, disjunctive_marker], span_blocks_counted: true, generation_phrase: {parts: [{forms: [home]}]}}
+        - {slot: conj, cat: causal_conjunction}
+        - {slot: reason, span: true, span_blocks: [disjunctive_marker], span_blocks_values: true, span_blocks_counted: true, generation_phrase: {parts: [{forms: [it]}, {forms: [rained]}]}}
+        - {lit: ".", consume_skipped: true}
+    emits:
+      - {fact: verbal_relation, entity: "{subj}", verb: "{v}", obj: "{rest}", prep: "{conj}", role: "{reason.written}", polarity: true, temporal_perspective: "{v.surface}"}
+
   - id: logic/verbal-relation-dobj
     phase: read
     match:
@@ -3515,6 +3572,58 @@ asks:
       consumer: logic-verdict
       evidence_temporal_perspective: "{copula.surface}"
       entity: "{subj}"
+      pred: "{pred}"
+      polarity: "true"
+
+  - id: ask/logic-does-verbal
+    match:
+      question:
+        - {slot: aux, cat: present_do_support, at_start: true}
+        - {slot: subj, type: name, blocks_skipped: indefinite_article, generation_names: person}
+        - {slot: v, cat: verb, bare_form: true, single_word: true, generation_forms: [visit, inspect]}
+        - {slot: pred, span: true, span_blocks_infinitive_after: former_habit_auxiliary, span_blocks: [characteristic_adverb, characteristic_modifier, negation, disjunctive_marker, practice_frequency, repeated_weekday, frequency_quantifier], span_blocks_counted: true, span_blocks_values: operators, generation_phrase: *genDestinations}
+        - {lit: '?', consume_skipped: true}
+    where:
+      - number_compatible: [subj, aux]
+    generation:
+      evidence_plans:
+        - steps:
+            - {rule: logic/ground-verbal, bindings: {subj: subj, v: v, p: pred}}
+        - steps:
+            - {rule: logic/ground-verbal-does-not, bindings: {subj: subj, v: v, pred: pred}}
+    resolves:
+      consumer: logic-verdict
+      evidence_temporal_perspective: present
+      entity: "{subj}"
+      pred: "{v} {pred}"
+      direct_verb: "{v}"
+      direct_obj: "{pred}"
+      polarity: "true"
+
+  - id: ask/logic-is-every
+    match:
+      question:
+        - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
+        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {lit: 'true'}
+        - {lit: that}
+        - {lit: every}
+        - &directUniversalEveryIsCls {slot: cls, span: true, span_head_number: singular, span_requires_noun: true, blocks_skipped: named_subject_article, span_blocks_counted: true, span_blocks: [indefinite_article, negation, quantifier, verb, conjunction, disjunctive_marker], generation_phrase: *genOccupation}
+        - {lit: is}
+        - &directUniversalEveryIsPred {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: *genAemployment}
+    alternate_forms:
+      direct:
+        question: [{lit: is, at_start: true, slot: copula, capture_role: verb}, {lit: every}, *directUniversalEveryIsCls, *directUniversalEveryIsPred]
+        satisfies: {copula: [subject]}
+    satisfies: *impersonalQuestion
+    generation:
+      evidence_plans:
+        - steps:
+            - {rule: logic/universal-copular-every-is, bindings: {cls: cls, pred: pred}}
+    resolves:
+      consumer: universal-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls}"
       pred: "{pred}"
       polarity: "true"
 

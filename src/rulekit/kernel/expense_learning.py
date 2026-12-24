@@ -201,6 +201,27 @@ def _transaction_tail(reading, verb, index, reg, *, priced=False, counted=None):
     return index, fields
 
 
+def purchase_target(reading, head, reg):
+    """Share the governed content and original lot operands across acquisition and payment."""
+    from .learn import _bound, _lemma
+
+    end = reading.units.index(head) + 1
+    pair = reg.word_in_category(_lemma(head), "partitive_pair_measure")
+    if (not pair and not reg.word_in_category(_lemma(head), "purchase_lot_measure")
+            or end >= len(reading.units) or not reg.unit_in_category(reading.units[end], "partitive")):
+        return None if pair else (head, end, {})
+    content = _bound(reading.units[end], "object")
+    if (content is None or content.sense() != "noun" or content.features.get("value_kind")
+            or content.features.get("owner")
+            or pair and not reg.partitive_applies_to(_lemma(head), _lemma(content))):
+        return None
+    counted = head.features.get("value_kind") == "count"
+    return content, reading.units.index(content) + 1, dict(
+        lot_measure=_lemma(head), lot_quantity=float(head.features["value"]) if counted else None,
+        lot_position=head.uid if counted else -1,
+    )
+
+
 def learn_expenditures(reading: Reading, reg: Registry) -> list[Expenditure]:
     from .learn import _bound, _clause_negated, _lemma, _scoped_amount
     from .obligations import _crosses_clause_boundary
@@ -244,32 +265,10 @@ def learn_expenditures(reading: Reading, reg: Registry) -> list[Expenditure]:
                 if target.sense() != "noun" or target.features.get("value_kind") not in (None, "count"):
                     break
                 counted = target if target.features.get("value_kind") == "count" else None
-                j = i + 1
-                lot = {}
-                if (reg.word_in_category(_lemma(target), "purchase_lot_measure")
-                        and j < len(units) and reg.word_in_category(_lemma(units[j]), "partitive")):
-                    head = target
-                    complement = _bound(units[j], "object")
-                    if (complement is None or complement.sense() != "noun"
-                            or complement.features.get("value_kind") or complement.features.get("owner")):
-                        break
-                    target = complement
-                    j = units.index(target) + 1
-                    lot = dict(lot_measure=_lemma(head),
-                               lot_quantity=float(head.features["value"]) if counted else None,
-                               lot_position=head.uid if counted else -1)
-                if reg.word_in_category(_lemma(target), "partitive_pair_measure"):
-                    head = target
-                    if j >= len(units) or not reg.word_in_category(_lemma(units[j]), "partitive"):
-                        break
-                    complement = _bound(units[j], "object")
-                    if complement is None or not reg.partitive_applies_to(_lemma(target), _lemma(complement)):
-                        break
-                    target = complement
-                    j = units.index(target) + 1
-                    if counted is not None:
-                        lot = dict(lot_measure=_lemma(head), lot_quantity=float(head.features["value"]),
-                                   lot_position=head.uid)
+                product = purchase_target(reading, target, reg)
+                if product is None:
+                    break
+                target, j, lot = product
                 relative = _relative_purchase_price(reading, j, reg)
                 if relative:
                     j, relative_fields = relative
@@ -349,15 +348,26 @@ def learn_expenditures(reading: Reading, reg: Registry) -> list[Expenditure]:
             prep = units[i + 1]
             if prep.sense() != "preposition" or not reg.word_in_category(_lemma(prep), "spend_target_prep"):
                 break
-            target = _bound(prep, "object")
-            if target is None or target.sense() != "noun" or target.features.get("value_kind"):
+            head = _bound(prep, "object")
+            if (head is None or head.sense() != "noun"
+                    or head.features.get("value_kind") not in (None, "count")):
                 break
-            j = units.index(target)
+            j = units.index(head)
             if j <= i + 1 or any(u.sense() != "article" for u in units[i + 2:j]):
                 break
-            # A following complement changes the item or cost relation. It
-            # must not be dropped while accepting just the prefix noun.
-            tail = _transaction_tail(reading, verb, j + 1, reg, priced=True)
+            product = purchase_target(reading, head, reg)
+            if product is None:
+                break
+            target, j, lot = product
+            if not lot and head.features.get("value_kind") == "count":
+                if not (reg.unit_in_category(head, "purchase_item")
+                        or any(reg.unit_in_category(head, frame.item) for frame in reg.expenditure_classes
+                               if frame.basis == "payment")):
+                    break
+                lot = dict(lot_measure=_lemma(head), lot_quantity=float(head.features["value"]),
+                           lot_position=head.uid)
+            # A further complement may change the item or cost relation.
+            tail = _transaction_tail(reading, verb, j, reg, priced=True)
             if tail is None:
                 break
             end, fields = tail
@@ -371,7 +381,7 @@ def learn_expenditures(reading: Reading, reg: Registry) -> list[Expenditure]:
                     entity=_lemma(subject), item=_lemma(target), verb=_lemma(verb),
                     qualifier=target.features.get("qualifier") or "",
                     value=float(amount.features["value"]), measure=_lemma(amount), position=amount.uid, event=verb.uid,
-                    basis="payment", supplier=supplier, supplier_qualifier=supplier_qualifier, **fields,
+                    basis="payment", supplier=supplier, supplier_qualifier=supplier_qualifier, **lot, **fields,
                 ))
             i = end
             separator = False

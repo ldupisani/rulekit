@@ -208,6 +208,10 @@ EXPECTED_OCCURRENCES = {
     "arithmetic/two-per-member-daily-rates": ((6,), "each2"),
     "arithmetic/two-per-member-fronted-period-rates": ((7,), "each2"),
     "arithmetic/two-per-member-shared-period-rates": ((5,), "each2"),
+    "arithmetic/all-except-but-count": ((2,), "all"),
+    "arithmetic/counted-containers-with-each": ((5,), "each"),
+    "arithmetic/joint-pair-both-holding": ((3,), "both"),
+    "arithmetic/zero-quantity-holding": ((2,), "zero"),
 }
 EXPECTED_FILLERS = {
     "least",
@@ -366,9 +370,9 @@ def test_non_distributive_quantifiers_cannot_fill_the_container_slot(
 
 
 def test_exploration_exposes_quantifiers_only_on_compatible_rules(curated_fillers) -> None:
-    # These quantifiers previously appeared only as subjects of leading
-    # totals. A lexical entry alone does not license a generator placement.
-    unplaced = {"no", "several"}
+    # `several` previously appeared only as subject of leading totals.
+    # A lexical entry alone does not license a generator placement.
+    unplaced = {"several"}
     assert EXPECTED_FILLERS - set(curated_fillers) == unplaced
     for quantifier in EXPECTED_FILLERS - unplaced:
         placements = {

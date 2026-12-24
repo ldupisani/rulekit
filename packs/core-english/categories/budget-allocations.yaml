@@ -8,6 +8,24 @@ categories:
   performance_admission:
     parent: entry_event
     notes: A performance or screening named as the admission, excluding unspecified events.
+  food_purchase:
+    parent: noun
+    includes: [inanimate_edible_object, ingredient, grocery, prepared_beverage, prepared_food_mass]
+    notes: Culinary products for a spending calculation. A live animal or an unspecified utility is ambiguous.
+  passenger_service:
+    parent: noun
+    includes: [passenger_transport]
+    notes: Identifies a journey when modifying a ticket or fare, without classifying the vehicle itself.
+  passenger_fare: {parent: noun}
+  entertainment_admission: {parent: noun, includes: [performance_admission]}
+  recorded_music_modifier: {parent: noun}
+  lodging_site: {parent: noun}
+  lodging_unit: {parent: noun}
+  residential_property: {parent: noun}
+  rental_payment: {parent: noun}
+  instructional_service: {parent: noun}
+  instructional_fee_modifier: {parent: noun, includes: [instructional_service]}
+  service_fee: {parent: noun}
   game_product: {parent: noun}
   game_medium: {parent: noun}
   budget_action:
@@ -16,6 +34,18 @@ members:
   budget_purpose: [book, material]
   spending_purpose: [accommodation, clothing, entertainment, food, rent, transport, tuition]
   performance_admission: [concert, movie, show]
+  food_purchase: [bacon, beef, meat, pork]
+  passenger_service: [airplane, flight, plane, subway]
+  passenger_fare: [fare]
+  entertainment_admission: [theater]
+  recorded_music_modifier: [music]
+  lodging_site: [hotel]
+  lodging_unit: [room]
+  residential_property: [apartment, condo, house]
+  rental_payment: [rent, rental]
+  instructional_service: [lesson]
+  instructional_fee_modifier: [tuition]
+  service_fee: [fee]
   game_product: [game]
   game_medium: [board, computer, video]
   budget_action:
@@ -23,13 +53,26 @@ members:
 # One conventional heading per purchase for this calculation only. Absence
 # and competing headings are both unknown. A ticket needs its modifier.
 expenditure_classes:
-  - {purpose: clothing, item: clothes}
-  - {purpose: food, item: inanimate_edible_object}
-  - {purpose: transport, item: admission_product, qualifier: passenger_transport}
-  - {purpose: entertainment, item: admission_product, qualifier: performance_admission}
+  - {purpose: clothing, item: clothes, preserving_qualifier: color_attribute}
+  - {purpose: clothing, item: clothes, qualifier: new_purchase_condition}
+  - {purpose: food, item: food_purchase, preserving_qualifier: color_attribute}
+  - {purpose: transport, item: admission_product, qualifier: passenger_service}
+  - {purpose: transport, item: passenger_fare, qualifier: passenger_service, basis: payment}
+  - {purpose: transport, item: passenger_fare, basis: payment}
+  - {purpose: entertainment, item: admission_product, qualifier: entertainment_admission}
   - {purpose: entertainment, item: game_product, qualifier: game_medium}
   - {purpose: entertainment, item: audiovisual_product}
   - {purpose: entertainment, item: audio_product}
+  - {purpose: entertainment, item: audiovisual_product, qualifier: recorded_music_modifier}
+  - {purpose: entertainment, item: audio_product, qualifier: recorded_music_modifier}
+  # Require evidence of payment for a service. Ownership does not establish a service.
+  - {purpose: accommodation, item: lodging_unit, qualifier: lodging_site, basis: payment}
+  - {purpose: rent, item: rental_payment, qualifier: residential_property, basis: payment}
+  - {purpose: tuition, item: instructional_service, basis: payment}
+  - {purpose: tuition, item: service_fee, qualifier: instructional_fee_modifier, basis: payment}
+  # Narrow exclusions answer a membership question without inventing a budget for the product.
+  - {purpose: food, item: writing_implement, preserving_qualifier: color_attribute, effect: exclude}
+  - {purpose: food, item: book, effect: exclude}
 attribute_compatibility:
   budget_purpose:
   - resource_budget_noun

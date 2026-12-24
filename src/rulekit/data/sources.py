@@ -13,6 +13,7 @@ from typing import Any
 
 from .schemas import (
     CategoriesDoc,
+    ExpenditureClass,
     ContractionsDoc,
     LexiconDoc,
     NumbersDoc,
@@ -79,7 +80,7 @@ class SourceIndex:
     subject_role_derivations: dict[tuple[str, str], SourceRef] = field(
         default_factory=dict
     )
-    expenditure_classes: dict[tuple[str, str, str | None], SourceRef] = field(default_factory=dict)
+    expenditure_classes: dict[ExpenditureClass, SourceRef] = field(default_factory=dict)
     adposition_roles: dict[str, SourceRef] = field(default_factory=dict)
     temporal_offsets: dict[str, SourceRef] = field(default_factory=dict)
     properties: dict[tuple[str, str, str], SourceRef] = field(default_factory=dict)
@@ -449,7 +450,7 @@ def _index_categories(
 
     declarations = raw.get("expenditure_classes", [])
     for i, frame in enumerate(doc.expenditure_classes):
-        index.expenditure_classes[frame.purpose, frame.item, frame.qualifier] = _ref(
+        index.expenditure_classes[frame] = _ref(
             path, declarations, kind="expenditure-class", label=frame.purpose, item=i,
         )
 

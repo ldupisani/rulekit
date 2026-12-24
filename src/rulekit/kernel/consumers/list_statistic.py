@@ -11,6 +11,15 @@ def list_statistic(ctx: ConsumerContext):
     from ..answer import Answer
 
     stat = ctx.query.get("stat", "")
+    if ctx.query.get("from_premises") == "true":
+        from ..model import BatchEvidence
+        rows = [r for r in ctx.store.by_kind(BatchEvidence) if r.kind == "value-list" and r.marker]
+        if len(rows) != 1:
+            return Answer("decline", None, f"no unique stated value list for {stat!r}")
+        row = rows[0]
+        ctx.log.consumed_batch_keys.add(row.key())
+        nums = [float(v) for v in row.marker.split(",") if v]
+        return statistic(ctx, stat, nums)
     nums = [float(value) for value in ctx.query.get("operands", ())]
     if not nums:
         return Answer("decline", None, f"no numbers to take the {stat!r} of")

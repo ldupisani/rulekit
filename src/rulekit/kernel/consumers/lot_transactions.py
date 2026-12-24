@@ -21,7 +21,10 @@ def purchase_lines(a, ctx, kinds):
         for row in a.select(kind, "value")
     ]
     for row in ctx.store.by_kind(Quantity):
-        if ctx.reg.word_in_category(row.verb, "purchase_transaction_verb"):
+        if (
+            ctx.reg.word_in_category(row.verb, "purchase_transaction_verb")
+            and not ctx.reg.word_in_category(row.entity, "addressee_pronoun")
+        ):
             reading = next(r for r in ctx.premises if r.sentence_index == row.provenance.sentence)
             units = partitive_quantity_source_units(reading, row, ctx.reg)
             require(units, "A package purchase needs explicitly identified buyer, package and contents.")

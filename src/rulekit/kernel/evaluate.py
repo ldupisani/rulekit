@@ -113,6 +113,8 @@ class ArithmeticLog:
     # Item selection can prove that other priced lines are outside its
     # target. Their operands are accounted for, never spent or converted.
     excluded_expenditure_keys: set[tuple] = field(default_factory=set)
+    # An attributed purchase price outside the requested participant's scope.
+    excluded_price_keys: set[tuple] = field(default_factory=set)
     consumed_quoted_price_keys: set[tuple] = field(default_factory=set)
     consumed_purchase_total_keys: set[tuple] = field(default_factory=set)
     # Source quantity facts that an explicit totality event consumed to

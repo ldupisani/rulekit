@@ -36,19 +36,32 @@ class PurchaseLedger:
         ))
 
 
-def explicit_payment_event(reading, expense, quantity, reg, *, target_category="purchase_item"):
+def explicit_payment_event(reading, expense, quantity, reg, *, for_classification=False):
     """Verify one complete payment and its co-emitted count at the same token."""
     if (expense.basis != "payment" or not expense.complete or expense.value is None
-            or expense.qualifier or expense.supplier or expense.channel or expense.account
+            or (not for_classification and (expense.qualifier or expense.lot_measure))
+            or expense.supplier or expense.channel or expense.account
             or (quantity.entity, quantity.verb, quantity.measure, quantity.value, quantity.segment)
             != (expense.entity, expense.verb, expense.measure, expense.value, expense.position)):
         return None
     units = list(uncovered_units(reading))
-    if len(units) == 6 and reg.word_in_category(units[1].surface.casefold(), "additive_discourse_adverb"):
+    if len(units) >= 6 and reg.word_in_category(units[1].surface.casefold(), "additive_discourse_adverb"):
         units.pop(1)
-    if len(units) != 5:
+    if len(units) < 5:
         return None
-    subject, verb, amount, prep, target = units
+    subject, verb, amount, prep, head = units[:5]
+    target = head
+    if expense.lot_measure and expense.lot_measure != expense.item:
+        from .expense_learning import purchase_target
+
+        product = purchase_target(reading, head, reg)
+        if (len(units) != 7 or not product or product[0] is not units[-1]
+                or product[2].get("lot_measure") != expense.lot_measure
+                or reference_from_unit(head).described):
+            return None
+        target = product[0]
+    elif len(units) != 5:
+        return None
     payer = reference_from_unit(subject)
     number = subject.features.get("number")
     if subject.sense() == "pronoun":
@@ -60,8 +73,11 @@ def explicit_payment_event(reading, expense, quantity, reg, *, target_category="
     if (not payer.resolved or payer != quantity.entity_ref or payer.described
             or verb.uid != expense.event or amount.uid != expense.position
             or not reg.word_in_category(prep.surface.casefold(), "spend_target_prep")
-            or product.described or product.head != expense.item
-            or not reg.word_in_category(expense.item, target_category)):
+            or not product.resolved or product.owner or product.label or product.head != expense.item
+            or product.qualifiers != ((expense.qualifier,) if expense.qualifier else ())
+            or not (reg.word_in_category(expense.item, "purchase_item") or for_classification and (
+                reg.word_in_category(expense.item, "spending_purpose")
+                or any(reg.word_in_category(expense.item, frame.item) for frame in reg.expenditure_classes)))):
         return None
     return payer, verb.surface
 

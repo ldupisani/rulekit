@@ -1,7 +1,32 @@
 format: rulekit/rules@1
 # The optional right-angle ask preserves its explicit compound boundary.
 # General shape-property questions belong to the shared arithmetic grammar.
-rules: []
+rules:
+- id: arithmetic/stated-rectangle-dimensions
+  phase: read
+  independent_clause: true
+  description: >
+    "The rectangle is 4 meters by 6 meters." — states the two orthogonal
+    dimensions of a rectangular shape in a shared length unit.
+  match:
+    sentence:
+    - {lit: the, at_start: true, consume_skipped: true}
+    - {slot: shape, cat: rectangular_area_holder, uncounted: true, number: singular, bare: true}
+    - {slot: be, cat: singular_copula, finite_form: true}
+    - {slot: w, cat: length_unit, counted: true, bare: true, value_min: 1}
+    - {lit: by}
+    - {slot: h, cat: length_unit, counted: true, bare: true, value_min: 1}
+    - {lit: '.', consume_skipped: true}
+  where:
+  - same_lemma: [w, h]
+  consumes: [w, h]
+  emits:
+  - fact: batch_evidence
+    kind: rectangle-area
+    entity: '{shape}'
+    measure: '{w}'
+    value: 'w * h'
+    position: '{w.span_start}'
 asks:
 - id: ask/geometry-hypotenuse
   match:
@@ -25,3 +50,20 @@ asks:
     val1: '{a.value}'
     dim2: leg2
     val2: '{b.value}'
+- id: ask/what-is-shape-area
+  match:
+    question:
+    - {lit: what}
+    - {slot: be, cat: singular_copula}
+    - {lit: the, consume_skipped: true}
+    - {lit: area}
+    - {lit: of}
+    - {lit: the, consume_skipped: true}
+    - {slot: shape, cat: rectangular_area_holder, uncounted: true, number: singular, bare: true}
+    - {lit: '?', consume_skipped: true}
+  satisfies: {be: [subject]}
+  resolves:
+    consumer: geometry
+    shape: '{shape}'
+    quantity: area
+    from_premises: 'true'

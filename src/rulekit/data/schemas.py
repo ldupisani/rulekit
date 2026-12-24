@@ -314,7 +314,16 @@ class ExpenditureClass(StrictModel, frozen=True):
 
     purpose: str = Field(min_length=1)
     item: str = Field(min_length=1)
-    qualifier: str | None = Field(default=None, min_length=1)
+    qualifier: str | None = Field(default=None, min_length=1, description="Required meaning-bearing modifier category.")
+    preserving_qualifier: str | None = Field(default=None, min_length=1, description="Optional modifier category preserving the bare classification.")
+    basis: Literal["purchase", "payment"] | None = None
+    effect: Literal["include", "exclude"] = Field(default="include", description="Explicit exclusion applies only to this spending heading.")
+
+    @model_validator(mode="after")
+    def _modifier_contract(self):
+        if self.qualifier and self.preserving_qualifier:
+            raise ValueError("a modifier cannot be both required and optional")
+        return self
 
 
 class CategoriesDoc(StrictModel):
@@ -648,8 +657,8 @@ class MatchToken(StrictModel):
     class_only: bool = Field(default=False, description="Allow an attribute modifier on a noun but forbid possessive owners and instance labels.")
     uncounted: bool = Field(default=False, description="Require the noun to carry no attached numeric count or measured extent.")
     span: bool = Field(default=False, description="Capture a greedy-longest contiguous run of units as a canonical phrase instead of a single unit.")
-    numeric_sequence: Literal["list", "components"] | None = Field(
-        default=None, description="A complete, delimited numeric span. Only lists allow a final coordinating conjunction.",
+    numeric_sequence: Literal["list", "components", "counted_list"] | None = Field(
+        default=None, description="A complete, delimited numeric span. Lists and counted lists allow a final coordinating conjunction.",
     )
     enumeration_cat: str | None = Field(default=None, description="Span-only: require every item in a singleton or conjunctive enumeration to belong to this category.")
     enumeration_min_members: int = Field(default=1, ge=1, description="Minimum number of enumerated members required on an enumeration span slot.")

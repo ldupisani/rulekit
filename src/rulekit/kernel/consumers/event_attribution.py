@@ -32,7 +32,6 @@ def consume(ctx):
         return _count_events(ctx)
     if (
         ctx.store.collisions or ctx.store.quarantined
-        or uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed)
         or any(r.unknown_words() for r in (*ctx.premises, ctx.question))
     ):
         return decline("the relevant events need a complete, unambiguous reading")
@@ -40,6 +39,49 @@ def consume(ctx):
     requested = ctx.query_reference("subject")
     requested_actor = ctx.query_reference("actor")
     requested_recipient = ctx.query_reference("recipient")
+    predicate = ctx.query.get("predicate")
+    if (
+        ctx.query["role"] == "actor"
+        and predicate
+        and not requested_actor
+        and not requested_recipient
+        and not ctx.query.get("holder")
+        and not any(f.provenance.attribution is not None for f in ctx.store.facts)
+    ):
+        from ..model import VerbalRelation
+        from ..patterns import _canonical_phrase
+
+        subj_unit = ctx.match.slots.get("subject")
+        subj_phrase = _canonical_phrase((subj_unit,)) if isinstance(subj_unit, Unit) else (
+            ctx.query.get("subject") or ""
+        )
+        subj_head = ctx.query.get("subject") or ""
+        matches = [
+            vr for vr in ctx.store.by_kind(VerbalRelation)
+            if vr.polarity
+            and not vr.prep
+            and vr.verb == predicate
+            and (vr.obj == subj_phrase or vr.obj == subj_head)
+        ]
+        agents = {vr.entity for vr in matches}
+        if len(agents) == 1:
+            vr = matches[0]
+            reading = next((r for r in ctx.premises if r.sentence_index == vr.provenance.sentence), None)
+            written = vr.entity.title()
+            if reading is not None:
+                for u in reading.units:
+                    if u.features.get("fold", u.surface.casefold()) == vr.entity:
+                        written = u.surface
+                        break
+            query_node = SemanticNode("event-attribution", (("role", "actor"), ("predicate", predicate)))
+            conclusion = SemanticNode("stated-attribution", (("value", written),))
+            detail = f"The actor is stated in sentence {vr.provenance.sentence + 1}."
+            return Answer("text", written, detail, AnswerProof(query_node, (ProofStep(
+                "inference/verbal-relation-actor", conclusion, (vr,), detail,
+            ),)))
+
+    if uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed):
+        return decline("the relevant events need a complete, unambiguous reading")
     occurrences = {}
     holder = ctx.query.get("holder")
     destination = ctx.reg.word_in_category(ctx.query.get("holder_marker", ""),

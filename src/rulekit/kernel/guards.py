@@ -448,6 +448,7 @@ def _check_number(
         from .monetary import canonical_currency
         if any(p.measure and not p.per and p.measure != canonical_currency(reg)
                and p.key() not in log.consumed_currency_price_keys
+               and (p.provenance.sentence, p.key()) not in log.excluded_price_keys
                for p in store.by_kind(Price)):
             return GuardVeto("answer-accounting", "a concrete price denomination was not converted")
         if any(p.per and p.key() not in log.consumed_quoted_price_keys
@@ -518,7 +519,8 @@ def _check_number(
                 if isinstance(fact, Rate):
                     amounts.extend((fact.numerator, fact.denominator))
                 for amount in amounts:
-                    if amount is not None and log.uses_value(float(amount)):
+                    if amount is not None and (log.uses_value(float(amount)) or (
+                            isinstance(fact, Price) and (fact.provenance.sentence, fact.key()) in log.excluded_price_keys)):
                         fact_values.setdefault(fact.provenance.sentence, Counter())[float(amount)] += 1
         # A consumer that reads the WHOLE question number list by construction
         # (list-statistic: "the average of 4, 8, 15, 16, and 42"; vector: "the dot
