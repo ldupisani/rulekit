@@ -155,11 +155,25 @@ steps. Only the ordinary reader can supply facts, bind the question and
 commit an answer. Keep question measurements and assumptions local. A
 contextual step requires a separate check before independent reuse.
 
+When a scenario uses a premise from an optional pack, declare that pack in
+`generation.scenario.requires_pack`. Check the question with and without
+the pack. The extra premise can support generation only in a project that
+loads it. The question’s recognition and meaning must stay the same.
+
+Check each source independently before combining it. For instance, a
+holding and a unit valuation establish worth, while a transaction price
+belongs to its purchase. A capacity applies to the stated population.
+Preserve separate observations on different dates so a question can select
+one or aggregate them. For direct recall, test the same words with a
+different tense or modality. For a projected balance, check the opening
+state and the intervening changes separately.
+
 Run `uv run python -m rulekit.validation.generation_coverage --project projects/curated --scenarios --json`
 to inspect every constructive plan at the fixed seeds. The report includes
 budget use, premise count, assumptions and any alternate winning reader.
 It measures reproducibility and replay. Verify correctness independently
-in [the scenario tests](../tests/test_scoped_ask_plans.py). Calculate from
+in [the scenario tests](../tests/test_scoped_ask_plans.py) and
+[scope checks](../tests/test_curated_validation_scope.py). Calculate from
 the generated operands, require variation, perturb a relevant restriction
 and remove the target reader on both positive and negative examples.
 Require a decline without supporting context when appropriate. For a

@@ -51,6 +51,13 @@ asks:
     dim2: leg2
     val2: '{b.value}'
 - id: ask/what-is-shape-area
+  generation:
+    scenario:
+      domains: {shape: [rectangle, garden], w: [3, 4, 5], h: [6, 7, 8]}
+      question: {be: is, shape: '@shape'}
+      steps:
+        - rule: arithmetic/stated-rectangle-dimensions
+          slots: {shape: '@shape', be: is, w: '@w meters', h: '@h meters'}
   match:
     question:
     - {lit: what}

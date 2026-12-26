@@ -49,6 +49,11 @@ def wh_query(ctx: ConsumerContext):
             return Answer("text", written, detail, AnswerProof(qn, (ProofStep("wh-location", cn, (fact,), detail),)))
         return Answer("decline", None, f"no unique stated location for {entity!r} ({verb!r})")
 
+    from ..temporal import finite_source_agrees
+
+    def dated(row):
+        return finite_source_agrees(ctx, row, ctx.query.get("evidence_temporal_perspective"))
+
     if wh_kind == "where_verbal":
         # "Mary lives in Rome. Where does Mary live?"
         # "Mary is a doctor who works in Rome. Where does Mary work?"
@@ -57,6 +62,7 @@ def wh_query(ctx: ConsumerContext):
             if (
                 vr.entity == entity
                 and vr.verb == verb
+                and dated(vr)
                 and vr.polarity
                 and vr.obj
                 and vr.prep
@@ -65,7 +71,7 @@ def wh_query(ctx: ConsumerContext):
                 places[vr.obj] = (vr.provenance.sentence, vr)
         if not places:
             for pred in ctx.store.by_kind(Predication):
-                if pred.subject == entity and pred.verb == verb and pred.polarity and pred.dobj:
+                if pred.subject == entity and pred.verb == verb and pred.polarity and pred.dobj and dated(pred):
                     # Verify a spatial location preposition governs pred.dobj in the source sentence.
                     reading = next((r for r in ctx.premises if r.sentence_index == pred.provenance.sentence), None)
                     if reading is None:
@@ -99,6 +105,7 @@ def wh_query(ctx: ConsumerContext):
             if (
                 vr.entity == entity
                 and vr.verb == verb
+                and dated(vr)
                 and vr.polarity
                 and vr.prep
                 and ctx.reg.word_in_category(vr.prep, "causal_conjunction")

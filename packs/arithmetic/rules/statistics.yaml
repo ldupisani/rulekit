@@ -27,6 +27,14 @@ rules:
         position: "{operands.span_start}"
 asks:
   - id: ask/what-is-the-statistic
+    generation:
+      scenario:
+        names: [actor]
+        domains: {stat: [mean, median], a: [4, 7, 10], b: [13, 16, 19], c: [37, 40, 43]}
+        question: {be: is, stat: '@stat'}
+        steps:
+          - rule: arithmetic/stated-value-list
+            slots: {who: '@actor', verb: scored, operands: '@a, @b, and @c points'}
     match:
       question:
         - {lit: what, at_start: true}

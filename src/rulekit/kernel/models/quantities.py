@@ -758,6 +758,9 @@ class Price(Fact):
     # Empty fields preserve the older item-price contract.
     measure: str | None = None
     per: str | None = None
+    # Only an explicit per-item valuation licenses a worth question.
+    # Legacy cost quotes and transaction prices do not assert a value.
+    basis: str | None = None
 
     def key(self) -> tuple:
         if self.per or self.measure:
@@ -765,6 +768,8 @@ class Price(Fact):
                    self.verb, self.occurrence)
         else:
             key = ("price", self.item, self.verb, self.occurrence)
+        if self.basis:
+            key += (self.basis,)
         # A whole-item price explicitly attributed to a buyer is local to
         # that buyer, even when no occurrence index was emitted. Quotes
         # and competing prices for the same buyer retain collision checks.

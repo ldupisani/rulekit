@@ -20,35 +20,49 @@ def item_cost(ctx: ConsumerContext):
     from ..model import BatchEvidence, Price, Quantity
 
     item = ctx.reg.plural_to_singular.get(ctx.query["item"], ctx.query["item"])
-    prices = [p for p in ctx.store.by_kind(Price) if p.item == item]
-    price = resolve_unit_quotes(prices, ctx.reg, ctx.log)
+    owner = ctx.query.get("entity")
+    basis = "valuation" if owner else None
+    if owner:
+        holdings = [q for q in ctx.store.by_kind(Quantity)
+                    if q.entity_ref == ctx.query_reference() and q.measure == item]
+        if (len(holdings) != 1 or not holdings[0].is_state
+                or not ctx.reg.word_in_category(holdings[0].verb, "possession_state")
+                or holdings[0].measure_qualifier or holdings[0].provenance.modal
+                or holdings[0].provenance.assumption):
+            return Answer("decline", None,
+                          f"possessed item valuation needs one holding of {item!r} for {owner!r}")
+    prices = [p for p in ctx.store.by_kind(Price) if p.item == item
+              and p.basis == basis]
+    if owner:
+        from ..temporal import finite_source_agrees
+
+        perspective = ctx.query.get("evidence_temporal_perspective")
+        if not finite_source_agrees(ctx, holdings[0], perspective):
+            return Answer("decline", None, "the holding does not establish the requested valuation time")
+        prices = [p for p in prices if not p.qualifier and not p.provenance.modal
+                  and not p.provenance.assumption and finite_source_agrees(ctx, p, perspective)]
+    price = resolve_unit_quotes(prices, ctx.reg, ctx.log, basis=basis)
     if price is None:
         return Answer(
             "decline", None,
             f"{len(prices)} price facts known for {item!r} — an "
             "item-cost ask needs exactly one",
         )
-    # Optional entity scoping for possessed valuation asks ("How much are Tom's
-    # coins worth?"). Require an actual held quantity for that entity rather
-    # than falling back to a bare unit quote.
-    owner_entity = ctx.query.get("entity")
-    if owner_entity:
-        owner_qs = [
-            q for q in ctx.store.by_kind(Quantity)
-            if q.entity == owner_entity and q.measure == item
-        ]
-        if len(owner_qs) != 1:
-            return Answer(
-                "decline", None,
-                f"possessed item valuation needs one holding of {item!r} for {owner_entity!r}",
-            )
+    # A cost and an explicit valuation for this item can coexist.
+    # Account for the other basis without treating it as an operand.
+    ctx.log.excluded_price_keys.update(
+        (p.provenance.sentence, p.key()) for p in ctx.store.by_kind(Price)
+        if p.item == item and p.basis != basis and not p.per
+    )
+    if owner:
         consume_unit_quotes(prices, ctx.log)
+        ctx.log.consumed_valuation_keys.update(p.key() for p in prices)
         total = evaluate(
-            f"{owner_qs[0].value} * {price.value}", {}, ctx.log, source="item-valuation"
+            f"{holdings[0].value} * {price.value}", {}, ctx.log, source="item-valuation"
         )
         return Answer(
             "number", total,
-            f"{owner_qs[0].value} * {price.value} — valuation of {owner_entity!r}'s {item!r}",
+            f"{holdings[0].value} * {price.value} — valuation of {item!r} held by {owner!r}",
         )
     # Optional percentage sales tax ("A coat costs 50 dollars. The tax is 10
     # percent. How much does the coat cost in total?").

@@ -51,6 +51,61 @@ def _restricted_recall(ctx):
     return stated(ctx, row, row.value, role, unit=row.measure)
 
 
+def _recall_scope_agrees(ctx):
+    """Check dated observations before conversions or totals can erase scope."""
+    from ..model import Quantity
+    from ..temporal import PRESENT, PAST, factual_perspective, finite_source_agrees
+
+    query, reg = ctx.query, ctx.reg
+    if query.get("profit_ask") == "true":
+        return True  # dated against the transaction itself
+    requested = query.get("evidence_temporal_perspective")
+    if requested and factual_perspective(requested, reg) not in (PRESENT, PAST):
+        return False
+    auxiliary = ctx.match.slots.get("aux") if ctx.match else None
+    if not requested and not auxiliary:
+        return True
+
+    measure, material = query["measure"], query.get("measure_substance")
+    operands = {measure, query.get("second_measure")}
+    length = requested and reg.word_in_category(measure, "length_measure")
+
+    def relevant(row):
+        if row.entity != query["entity"]:
+            return False
+        if material:
+            return row.measure_qualifier == material
+        return row.measure in operands or (length and reg.word_in_category(row.measure, "length_measure"))
+
+    rows = [row for row in ctx.store.by_kind(Quantity) if relevant(row)]
+    # A present remainder is a projection from an opening amount and
+    # completed changes. Its changes need not be present-tense assertions.
+    if (material and factual_perspective(requested, reg) == PRESENT
+            and any(reg.unit_in_category(u, "remnant_adj") for u in ctx.question.units)
+            and any(not r.is_state for r in rows)):
+        from ..model import RegionEvidence
+
+        opening = any(r.is_state for r in rows) or any(
+            r.entity == query["entity"] and r.stage == "opening" and r.material == material
+            for r in ctx.store.by_kind(RegionEvidence)
+        )
+        if opening:
+            return all(not r.provenance.modal for r in rows)
+    for row in rows:
+        perspective = requested
+        if not perspective and auxiliary and row.provenance.temporal_perspective:
+            # Calendar anchors date observations. Reporting periods alone
+            # (e.g. parts of a recurring cycle) do not date a projected total.
+            dated = row.time and any(reg.word_in_category(row.time, category) for category in (
+                "named_weekday", "named_month", "day_deictic_marker"
+            ))
+            if dated or reg.word_in_category(row.provenance.temporal_perspective, "do_support_auxiliary"):
+                perspective = auxiliary.surface
+        if perspective and not finite_source_agrees(ctx, row, perspective):
+            return False
+    return True
+
+
 @consumer("single-entity", time_scoped=True)
 def single_entity(ctx: ConsumerContext):
     from ..answer import Answer
@@ -75,6 +130,8 @@ def single_entity(ctx: ConsumerContext):
         return _restricted_recall(ctx)
 
     measure = ctx.query["measure"]
+    if not _recall_scope_agrees(ctx):
+        return Answer("decline", None, "the count does not establish the requested time or modality")
     if any(event.entity == entity for event in ctx.store.by_kind(TotalityEvent)):
         from ..reference_bindings import referenced_forms_agree
         if not referenced_forms_agree((*ctx.premises, ctx.question), ctx.query_reference(), ctx.reg):
@@ -579,6 +636,11 @@ def single_entity(ctx: ConsumerContext):
                 )
             ):
                 row = mat_regions[0]
+                from ..temporal import finite_source_agrees
+
+                perspective = ctx.query.get("evidence_temporal_perspective")
+                if perspective and not finite_source_agrees(ctx, row, perspective):
+                    return Answer("decline", None, "the measured resource has a different time")
                 if row.unit != singular:
                     factor = conversion_factor(ctx.reg, row.unit, singular)
                     if factor is not None:

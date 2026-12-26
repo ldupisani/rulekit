@@ -58,6 +58,12 @@ def registries():
 
 # (registry, question, expected consumer, kind, value, reason prefix)
 GOLDEN = [
+    ("curated", "Mary had 4 pens. Each pen is worth 3 dollars. How much are Mary's pens worth?",
+     "item-cost", "decline", None, "the holding does not establish the requested valuati"),
+    ("curated", "Mira does 5 chores. How many chores did Mira do?",
+     "single-entity", "decline", None, "the count does not establish the requested time or m"),
+    ("curated", "Tom has 3 feet of rope. How many inches of rope did Tom have?",
+     "single-entity", "decline", None, "the measured resource has a different time"),
     ("curated", "Mira will donate 3 books. How many books did Mira donate?",
      "single-entity", "decline", None, "a modal quantity requires a compatible projection"),
     ("curated", "Mary was president at a studio in Chicago. Mary was not president. "
@@ -738,7 +744,7 @@ def test_the_guards_are_the_bulk_of_the_coverage():
 
 # --- the coverage of this file, measured and enforced ----------------------
 
-_GUARD_FLOOR = 166  # guards WITH a probe: raise as probes are added, never lower
+_GUARD_FLOOR = 169  # guards WITH a probe: raise as probes are added, never lower
 _GAP_CEILING = 0    # guards WITHOUT one: lower as probes are added, never raise
 
 # The denominator is 91, and it was 92 until the boundary bug above was fixed:

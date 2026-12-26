@@ -1226,6 +1226,22 @@ def _validate_text_prefix_split(predicate, slots, rule_id: str) -> None:
         raise CompileError(f"rule {rule_id!r} text split owner cannot come from a span")
 
 
+def _available_scenarios(ask: AskRule, loaded: set[str]) -> AskRule:
+    """Keep recognition independent of optional premise packs, including on alternate forms."""
+    def available(form):
+        if form.generation and (plan := form.generation.scenario):
+            if plan.requires_pack and plan.requires_pack not in loaded:
+                generation = form.generation.model_copy(update={"scenario": None})
+                return form.model_copy(update={"generation": generation})
+        return form
+
+    ask = available(ask)
+    if ask.alternate_forms:
+        forms = {name: available(form) for name, form in ask.alternate_forms.items()}
+        return ask.model_copy(update={"alternate_forms": forms})
+    return ask
+
+
 def compile_registry(packs: list[LoadedPack]) -> Registry:
     lexicon: dict[str, LexiconEntry] = {}
     lexicon_pack: dict[str, str] = {}
@@ -2317,6 +2333,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
     requirement_shapes: list[RequirementShape] = []
     guard_config: dict[str, dict[str, object]] = {}
     rule_ids: set[str] = set()
+    loaded = {p.name for p in packs}
     for pack in packs:
         if pack.manifest.activation != {"always": True}:
             raise CompileError(
@@ -2344,7 +2361,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                 if ask.id in rule_ids:
                     raise CompileError(f"ask id {ask.id!r} defined twice")
                 rule_ids.add(ask.id)
-                asks.append(ask)
+                asks.append(_available_scenarios(ask, loaded))
         for doc in pack.synth:
             synth_rules.extend(doc.rules)
         for doc in pack.requirements:

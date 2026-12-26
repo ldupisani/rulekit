@@ -4,7 +4,7 @@ import math
 from dataclasses import replace
 
 
-def resolve_unit_quotes(prices, reg, log, *, per=None):
+def resolve_unit_quotes(prices, reg, log, *, per=None, basis=None):
     """Agreeing restatements of one item, qualifier and pricing basis.
 
     Denominations may differ only through declared monetary conversions.
@@ -13,7 +13,7 @@ def resolve_unit_quotes(prices, reg, log, *, per=None):
     from .monetary import canonical_currency, convert_money
 
     prices = list(prices)
-    if not prices:
+    if not prices or any(price.basis != basis for price in prices):
         return None
     first = prices[0]
     unit = first.measure or canonical_currency(reg)

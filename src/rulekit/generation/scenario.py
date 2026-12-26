@@ -188,7 +188,8 @@ def construct_scenario(project, ask, locks, rng, max_attempts, budget, reference
             requested = {k: _fill(v, values) for k, v in plan.question.items()}
             words = list(_tokens(ask.match["question"], requested, include=plan.include))
             words.extend(_fill(t, values) for t in plan.operands)
-            question = _sentence(words, "." if plan.operands else "?")
+            terminal = "." if plan.operands or words[-1] == "." else "?"
+            question = _sentence(words, terminal)
             rows = _premises(plan, rules, values)
             solved = _try_solve_text(project, rows, question, reference_year=reference_year,
                                      interpretation=interpretation)

@@ -2198,6 +2198,8 @@ class ScenarioStep(StrictModel):
 class ScenarioPlan(StrictModel):
     """Finite, correlated slot domains. Contains no query or answer data."""
 
+    # A cross-pack production is available only with the named premise pack.
+    requires_pack: str | None = Field(default=None, min_length=1)
     names: list[str] = Field(default_factory=list, max_length=8)
     domains: dict[str, list[str | int]] = Field(default_factory=dict)
     variants: list[list[dict[str, str]]] = Field(default_factory=list)
@@ -2210,6 +2212,10 @@ class ScenarioPlan(StrictModel):
 
     @model_validator(mode="after")
     def _bounded(self) -> "ScenarioPlan":
+        if self.requires_pack and not any(
+            step.rule and step.rule.startswith(self.requires_pack + "/") for step in self.steps
+        ):
+            raise ValueError("a scenario pack dependency must supply a premise step")
         if bool(self.steps) == bool(self.operands):
             raise ValueError("choose generated premises or question-local operands")
         if self.steps and self.steps[0].continuation:

@@ -442,7 +442,7 @@ def _purchase_total(
     ):
         return None
     from .monetary import canonical_currency, price_in_currency, price_terms, priced_purchase
-    quotes = store.by_kind(Price)
+    quotes = [p for p in store.by_kind(Price) if not p.basis]
     prices = {p.item: p for p in quotes}
     if any(len({price_terms(p, reg) for p in quotes if p.item == item}) != 1
            for item in prices):
@@ -608,7 +608,7 @@ def _revenue_total(
         return None
     if any(r.entity == entity for r in store.by_kind(Rate)):
         return None
-    prices = {p.item: p for p in store.by_kind(Price)}
+    prices = {p.item: p for p in store.by_kind(Price) if not p.basis}
     parts: list[str] = []
     for q in sales:
         price = prices.get(q.measure)

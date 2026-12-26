@@ -463,6 +463,12 @@ def _check_number(
     if _enabled(reg, "answer-accounting") and store is not None:
         from .model import Price
         from .monetary import canonical_currency
+        # Worth is never evidence of spending, even if a purchase has
+        # the same item, amount and currency. Require explicit use.
+        if any(p.basis and p.key() not in log.consumed_valuation_keys
+               and (p.provenance.sentence, p.key()) not in log.excluded_price_keys
+               for p in store.by_kind(Price)):
+            return GuardVeto("answer-accounting", "a valuation cannot supply a transaction price")
         if any(p.measure and not p.per and p.measure != canonical_currency(reg)
                and p.key() not in log.consumed_currency_price_keys
                and (p.provenance.sentence, p.key()) not in log.excluded_price_keys

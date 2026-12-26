@@ -102,3 +102,35 @@ def supported_by_auxiliary(fact: Fact, auxiliary: object, reg: Registry) -> bool
     support = {PAST: "past_factual_auxiliary", PRESENT: "present_do_support"}.get(tense)
     return bool(support and auxiliary and not fact.provenance.modal
                 and reg.word_in_category(str(auxiliary).casefold(), support))
+
+
+def factual_perspective(surface, reg):
+    """A factual auxiliary or copula dates recall. A modal cannot establish it."""
+    form = str(surface or "").casefold()
+    if reg.word_in_category(form, "present_do_support"):
+        return PRESENT
+    if reg.word_in_category(form, "past_factual_auxiliary"):
+        return PAST
+    return normalize_perspective(form, reg)
+
+
+def finite_source_agrees(ctx, fact, requested):
+    """Match direct recall to a dated assertion or its unique source predicate.
+
+    Folded statements can lack an explicit perspective. Recover only the
+    predicate that emitted the fact, never an adjacent clause or sentence.
+    """
+    source = fact.provenance
+    wanted = factual_perspective(requested, ctx.reg)
+    if source.modal or wanted not in (PRESENT, PAST):
+        return False
+    if source.temporal_perspective:
+        raw = source.temporal_perspective
+        return (factual_perspective(raw, ctx.reg) or logic_perspective(raw, ctx.reg)) == wanted
+    from .learn import _lemma
+
+    verb = getattr(fact, "verb", None)
+    heads = [unit for reading in ctx.premises if reading.sentence_index == source.sentence
+             for unit in reading.units if unit.sense() == "verb" and (not verb or _lemma(unit) == verb)
+             and (not source.attribution or source.attribution.position == unit.span[0])]
+    return len(heads) == 1 and logic_perspective(heads[0].surface, ctx.reg) == wanted

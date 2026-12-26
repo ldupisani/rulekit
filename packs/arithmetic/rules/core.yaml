@@ -6235,6 +6235,7 @@ rules:
       neg: [negates]
     emits:
       - fact: quantity
+        temporal_perspective: "{aux.surface}"
         entity: "{who}"
         measure: "{item}"
         value: 0
@@ -6378,6 +6379,7 @@ rules:
     consumes: [item]
     emits:
       - fact: quantity
+        temporal_perspective: "{act.surface}"
         entity: "{who}"
         measure: "{item}"
         value: item
@@ -6566,7 +6568,7 @@ rules:
       - {slot: first, values: [2, 3, 4, 5]}
       - {slot: second, values: [2, 3, 4, 5]}
     description: >
-      "Tom played 4 games on Monday and 5 games on Tuesday." — sums paired
+      "Tom played 4 games on Monday and 5 games on Tuesday." — retains paired
       counted occurrences of the same event across two distinct named times.
     match:
       sentence:
@@ -6590,8 +6592,21 @@ rules:
       - fact: quantity
         entity: "{who}"
         measure: "{first}"
-        value: "first + second"
+        value: first
         verb: "{verb}"
+        time: "{time1}"
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who}
+        segment: 0
+      - fact: quantity
+        entity: "{who}"
+        measure: "{second}"
+        value: second
+        verb: "{verb}"
+        time: "{time2}"
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who}
+        segment: 1
 
   - id: arithmetic/rate-over-explicit-duration
     phase: read
@@ -7057,7 +7072,7 @@ rules:
       - slots: {item: writing_implement}
     description: >
       "Each coin is worth 5 dollars." — states a per-item monetary valuation
-      as an ordinary unit Price fact.
+      independently of any purchase or sale.
     match:
       sentence:
         - {slot: each, cat: distributive_quantifier, at_start: true}
@@ -7070,6 +7085,8 @@ rules:
       each: [collection]
     emits:
       - fact: price
+        basis: valuation
+        temporal_perspective: "{be.surface}"
         item: "{item}"
         value: amount
         measure: "{amount}"
@@ -9875,6 +9892,14 @@ asks:
     # drive?" — single-entity motion distance ask for a singular common-noun
     # motion participant (vehicle or animate).
     generation:
+      scenario:
+        domains: {actor: [teacher, baker, clerk], unit: [miles, kilometers], n: [2, 3, 5]}
+        variants:
+          - [{verb: walk, past: walked}, {verb: travel, past: traveled}]
+        question: {item: '@unit', aux: did, who: 'the @actor', verb: '@verb'}
+        steps:
+          - fold: [the, '@actor', '@past', '@n', '@unit']
+            facts: [Quantity]
       slot_categories: {item: journey_distance_measure, who: paid_occupation}
     match:
       question:
@@ -9889,6 +9914,7 @@ asks:
       - number_compatible: [who, aux]
       - bound_requires_category: {bound: who, slot: who, cat: motion_participant}
     resolves:
+      evidence_temporal_perspective: "{aux.surface}"
       consumer: single-entity
       entity: "{who}"
       measure: "{item}"
@@ -9974,6 +10000,13 @@ asks:
 
   - id: ask/how-many-unit-of-substance-entity
     generation:
+      scenario:
+        names: [actor]
+        domains: {pack: [boxes, bags], goods: [berries, marbles, nails], n: [2, 4, 6]}
+        question: {item: '@pack', substance: '@goods', aux: does, who: '@actor', verb: have}
+        steps:
+          - fold: ['@actor', has, '@n', '@pack', of, '@goods']
+            facts: [Quantity]
       slot_categories: {item: dry_goods_package, substance: small_container_item}
     match:
       question:
@@ -9990,6 +10023,7 @@ asks:
       - slot_not_category: {slot: item, cat: many_incompatible_noun}
       - partitive_compatible: {measure: item, substance: substance}
     resolves:
+      evidence_temporal_perspective: "{aux.surface}"
       consumer: single-entity
       entity: "{who}"
       measure: "{item}"
@@ -10075,6 +10109,14 @@ asks:
       elapsed_action_duration: "true"
 
   - id: ask/how-many-did-entity-do
+    generation:
+      scenario:
+        names: [actor]
+        domains: {tasks: [chores, assignments], n: [2, 3, 5]}
+        question: {item: '@tasks', aux: did, who: '@actor', act: do}
+        steps:
+          - rule: arithmetic/transitive-do-task-count
+            slots: {who: '@actor', act: did, item: '@n @tasks'}
     match:
       question:
         - {lit: how, at_start: true}
@@ -10087,6 +10129,7 @@ asks:
     where:
       - number_compatible: [who, aux]
     resolves:
+      evidence_temporal_perspective: "{aux.surface}"
       consumer: single-entity
       entity: "{who}"
       measure: "{item}"
@@ -10094,6 +10137,15 @@ asks:
 
   - id: ask/how-many-coordinated-pair-entity
     generation:
+      scenario:
+        names: [actor]
+        domains: {n: [2, 4, 6], m: [3, 5, 7]}
+        variants:
+          - [{first: pens, second: pencils}, {first: pencils, second: crayons}, {first: crayons, second: pens}]
+        question: {item: '@first', second_item: '@second', aux: does, who: '@actor', verb: have}
+        steps:
+          - fold: ['@actor', has, '@n', '@first', and, '@m', '@second']
+            facts: [Quantity, Quantity]
       slot_categories: {item: writing_implement, second_item: writing_implement}
     match:
       question:
@@ -10116,6 +10168,7 @@ asks:
       - slot_not_category: {slot: item, cat: many_incompatible_noun}
       - slot_not_category: {slot: second_item, cat: many_incompatible_noun}
     resolves:
+      evidence_temporal_perspective: "{aux.surface}"
       consumer: single-entity
       entity: "{who}"
       measure: "{item}"
@@ -10123,6 +10176,14 @@ asks:
       verb: "{verb}"
 
   - id: ask/how-long-is-each-piece
+    generation:
+      scenario:
+        names: [actor]
+        domains: {length: [12, 24, 36], material: [rope, ribbon, cable], count: [2, 3, 6]}
+        question: {be: is, piece: piece}
+        steps:
+          - rule: arithmetic/cut-length-into-equal-pieces
+            slots: {who: '@actor', verb: cut, whole: '@length-meter @material', pieces: '@count equal pieces'}
     match:
       question:
         - {lit: how}
@@ -10140,6 +10201,18 @@ asks:
       equal_piece_length: "true"
 
   - id: ask/who-has-superlative-quantity
+    generation:
+      scenario:
+        names: [a, b]
+        domains: {item: [apples, books, marbles], sup: [most, fewest]}
+        variants:
+          - [{n: '2', m: '6'}, {n: '7', m: '4'}, {n: '3', m: '9'}]
+        question: {verb: has, sup: '@sup', item: '@item'}
+        steps:
+          - rule: arithmetic/stated-count-holding
+            slots: {who: '@a', verb: has, amount: '@n @item'}
+          - rule: arithmetic/stated-count-holding
+            slots: {who: '@b', verb: has, amount: '@m @item'}
     match:
       question:
         - {lit: who, at_start: true}
@@ -10158,6 +10231,18 @@ asks:
       measure: "{item}"
 
   - id: ask/who-is-superlative-dimension
+    generation:
+      scenario:
+        names: [a, b]
+        domains: {sup: [oldest, youngest]}
+        variants:
+          - [{n: '12', m: '16'}, {n: '17', m: '14'}, {n: '13', m: '19'}]
+        question: {be: is, sup: '@sup'}
+        steps:
+          - rule: arithmetic/stated-age
+            slots: {who: '@a', verb: is, n: '@n years'}
+          - rule: arithmetic/stated-age
+            slots: {who: '@b', verb: is, n: '@m years'}
     match:
       question:
         - {lit: who, at_start: true}
@@ -10175,13 +10260,22 @@ asks:
   - id: ask/how-much-item-cost-in-total
     # "How much does the coat cost in total?" — standalone item price plus
     # stated percentage tax rate.
+    generation:
+      scenario:
+        domains: {item: [coat, book], n: [20, 40, 60], rate: [5, 10, 15]}
+        question: {aux: does, item: '@item', cost: cost, in_prep: in, tot: total}
+        steps:
+          - fold: [a, '@item', costs, '@n', dollars]
+            facts: [Price]
+          - rule: arithmetic/stated-tax-rate
+            slots: {tax: tax, be: is, pct: '@rate percent'}
     match:
       question:
         - {lit: how, at_start: true}
         - {lit: much}
         - {slot: aux, cat: do_support_auxiliary}
         - {lit: the, consume_skipped: true}
-        - {slot: item, cat: ownable_quantity_object, uncounted: true, number: singular, bare: true}
+        - {slot: item, cat: ownable_quantity_object, uncounted: true, number: singular, bare: true, generation_forms: [coat, book]}
         - {slot: cost, cat: price_verb, bare_form: true}
         - {lit: in, slot: in_prep, capture_role: preposition}
         - {slot: tot, cat: prepositional_group_total_marker}
@@ -10198,6 +10292,15 @@ asks:
   - id: ask/what-was-entity-profit
     # "What was Tom's profit?" — net resale minus purchase price from an
     # explicit buy-and-sell transaction.
+    generation:
+      scenario:
+        names: [actor]
+        domains: {item: [bike, chair, table], buy: [30, 40, 50], sell: [70, 80, 90]}
+        question: {be: was, metric: "@actor's profit"}
+        owner_links: {metric: [0, who]}
+        steps:
+          - rule: arithmetic/buy-and-sell-same-item
+            slots: {who: '@actor', buy: bought, item: '@item', buy_price: '@buy dollars', sell: sold, pron: it, sell_price: '@sell dollars'}
     match:
       question:
         - {lit: what, at_start: true}
@@ -10216,6 +10319,19 @@ asks:
   - id: ask/how-much-are-possessed-items-worth
     # "How much are Tom's coins worth?" — entity's held item count times
     # declared per-item monetary valuation.
+    generation:
+      scenario:
+        names: [actor]
+        domains: {n: [3, 4, 5], value: [2, 5, 10]}
+        variants:
+          - [{unit: coin, items: coins}, {unit: pen, items: pens}, {unit: book, items: books}]
+        question: {be: are, item: "@actor's @items", worth: worth}
+        owner_links: {item: [0, who]}
+        steps:
+          - rule: arithmetic/stated-count-holding
+            slots: {who: '@actor', verb: has, amount: '@n @items'}
+          - rule: arithmetic/each-item-is-worth
+            slots: {each: each, item: '@unit', be: is, amount: 'worth @value dollars'}
     match:
       question:
         - {lit: how, at_start: true}
@@ -10227,6 +10343,7 @@ asks:
     satisfies:
       be: [subject]
     resolves:
+      evidence_temporal_perspective: "{be.surface}"
       consumer: item-cost
       item: "{item}"
       entity: "{item.owner}"
@@ -10234,6 +10351,16 @@ asks:
   - id: ask/calculate-total-number-of-item
     # "Calculate the total number of apples." — imperative total ask reusing
     # the combined-holders consumer.
+    generation:
+      scenario:
+        names: [a, b]
+        domains: {item: [apples, books, marbles], n: [2, 4, 6], m: [3, 5, 7]}
+        question: {calc: calculate, total: total, agg: number, item: '@item'}
+        steps:
+          - rule: arithmetic/stated-count-holding
+            slots: {who: '@a', verb: has, amount: '@n @item'}
+          - rule: arithmetic/stated-count-holding
+            slots: {who: '@b', verb: has, amount: '@m @item'}
     match:
       question:
         - {slot: calc, cat: calculation_imperative, at_start: true}

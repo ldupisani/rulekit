@@ -158,29 +158,59 @@ asks:
   resolves: {consumer: container-content-state, mode: event-count, content: '{content}', actor: '{actor}', predicate: '{action}'}
   satisfies: {action: [subject, dobj]}
 - id: ask/where-copular-participle
+  generation:
+    scenario:
+      requires_pack: logic
+      names: [actor]
+      domains: {city: [Rome, Lima, Oslo]}
+      question: {be: was, subj: '@actor', v: born}
+      steps:
+        - rule: logic/historical-origin
+          slots: {subj: '@actor', origin: born, place: '@city'}
   match:
     question:
     - {lit: where, at_start: true}
     - {slot: be, cat: singular_copula, generation_forms: [was]}
     - {slot: subj, type: name}
-    - {slot: v, cat: origin_participle}
+    - {slot: v, cat: origin_participle, generation_forms: [born]}
     - {lit: '?', consume_skipped: true}
   where:
   - bound_requires_category: {bound: v, slot: be, cat: past_copula}
   satisfies: {be: [subject]}
   resolves: {consumer: wh-query, wh_kind: where_participle, entity: '{subj}', verb: '{v}'}
 - id: ask/where-does-verbal
+  generation:
+    scenario:
+      names: [actor]
+      domains: {city: [Rome, Lima, Oslo]}
+      question: {aux: does, subj: '@actor', v: live}
+      steps:
+        - fold: ['@actor', lives, in, '@city']
+          facts: [Predication]
   match:
     question:
     - {lit: where, at_start: true}
     - {slot: aux, cat: do_support_auxiliary}
     - {slot: subj, type: name}
-    - {slot: v, cat: verb, bare_form: true}
+    - {slot: v, cat: verb, bare_form: true, generation_forms: [live, work]}
     - {lit: '?', consume_skipped: true}
   where:
   - number_compatible: [subj, aux]
-  resolves: {consumer: wh-query, wh_kind: where_verbal, entity: '{subj}', verb: '{v}'}
+  resolves: {consumer: wh-query, wh_kind: where_verbal, evidence_temporal_perspective: '{aux.surface}', entity: '{subj}', verb: '{v}'}
 - id: ask/why-did
+  generation:
+    scenario:
+      requires_pack: logic
+      names: [actor]
+      variants:
+        - - {verb: stay, past: stayed, cause: school was closed}
+          - {verb: stay, past: stayed, cause: it rained}
+          - {verb: run, past: ran, cause: practice ended}
+          - {verb: run, past: ran, cause: it rained}
+      question: {aux: did, subj: '@actor', v: '@verb', rest: home}
+      steps:
+        - rule: logic/causal-because
+          slots: {subj: '@actor', v: '@past', rest: home, conj: because, reason: '@cause'}
   match:
     question:
     - {lit: why, at_start: true}
@@ -191,12 +221,21 @@ asks:
     - {lit: '?', consume_skipped: true}
   where:
   - number_compatible: [subj, aux]
-  resolves: {consumer: wh-query, wh_kind: why_verbal, entity: '{subj}', verb: '{v}', obj: '{rest}'}
+  resolves: {consumer: wh-query, wh_kind: why_verbal, evidence_temporal_perspective: '{aux.surface}', entity: '{subj}', verb: '{v}', obj: '{rest}'}
 - id: ask/whose-item-is-attribute
+  generation:
+    scenario:
+      requires_pack: logic
+      names: [actor]
+      domains: {item: [car, house], color: [red, blue, green]}
+      question: {owner_wh: whose, item: '@item', be: is, attr: '@color'}
+      steps:
+        - rule: logic/ground-named-has-indefinite
+          slots: {subj: '@actor', pred: '@color @item'}
   match:
     question:
     - {lit: whose, at_start: true, slot: owner_wh, capture_role: pronoun}
-    - {slot: item, type: noun, uncounted: true, number: singular, bare: true, generation_forms: [car, house, bike]}
+    - {slot: item, type: noun, uncounted: true, number: singular, bare: true, generation_forms: [car, house]}
     - {slot: be, cat: singular_copula, finite_form: true, generation_forms: [is]}
     - {slot: attr, type: adjective, generation_forms: [red, blue, green]}
     - {lit: '?', consume_skipped: true}
