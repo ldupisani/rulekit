@@ -165,6 +165,13 @@ def _governed_by_nonactual_infinitive(
             and reg.word_in_category(_lemma(units[p]), "aspectual_interruption_verb")
         ):
             return True
+        # Partial-completion progress ("Tom is halfway through reading 10 books")
+        if (
+            p >= 1
+            and units[p].sense() == "preposition"
+            and reg.word_in_category(_lemma(units[p - 1]), "partial_progress_adverb")
+        ):
+            return True
         # Transitive preventative ("Mary stopped/kept/prevented Tom from buying 5 apples")
         if p >= 2 and reg.word_in_category(_lemma(units[p]), "from_source_preposition"):
             q = p - 1
@@ -761,6 +768,18 @@ def _clause_negated(reading: Reading, verb: Unit, reg: Registry) -> bool:
     return False
 
 
+def _is_conditional_subordinator_unit(units: list[Unit], idx: int, reg: Registry) -> bool:
+    u = units[idx]
+    fold = u.features.get("fold", "")
+    if reg.word_in_category(_lemma(u), "conditional_subordinator"):
+        return True
+    if not (fold and reg.word_in_category(fold, "conditional_subordinator")):
+        return False
+    if u.sense() == "conjunction":
+        return True
+    return idx + 1 < len(units) and units[idx + 1].sense() == "complementizer"
+
+
 def _is_unconsumed_conditional_clause(reading: Reading, reg: Registry) -> bool:
     """An unassumed conditional sentence ('only if Mary pays', 'even if Tom
     buys 5 apples', 'unless Tom buys 3 apples') expresses a hypothetical
@@ -771,7 +790,7 @@ def _is_unconsumed_conditional_clause(reading: Reading, reg: Registry) -> bool:
         return False
     units = reading.units
     for idx, u in enumerate(units):
-        if not reg.word_in_category(_lemma(u), "conditional_subordinator"):
+        if not _is_conditional_subordinator_unit(units, idx, reg):
             continue
         saw_subject = False
         for tail in units[idx + 1 :]:
@@ -783,6 +802,17 @@ def _is_unconsumed_conditional_clause(reading: Reading, reg: Registry) -> bool:
             elif sense == "verb" and saw_subject:
                 return True
     return False
+
+
+def _has_exclusion_adjunct(reading: Reading, reg: Registry) -> bool:
+    """An unconsumed exclusion marker ('Tom has 10 books, excluding 3 novels')
+    makes an unqualified holding total ambiguous between inclusive and exclusive
+    totals; decline rather than silently ignore the exclusion."""
+    return any(
+        reg.word_in_category(_lemma(u), "exclusion_scope_marker")
+        or reg.word_in_category(u.features.get("fold", ""), "exclusion_scope_marker")
+        for u in reading.units
+    )
 
 
 def _has_non_episodic_adverb(reading: Reading, verb: Unit, reg: Registry) -> bool:
@@ -2754,6 +2784,7 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
             or _preceded_by_nonexact_modifier(reading, verb, dobj, reg)
             or _is_unconsumed_conditional_clause(reading, reg)
             or _has_non_episodic_adverb(reading, verb, reg)
+            or _has_exclusion_adjunct(reading, reg)
         ):
             # Matrix non-actual infinitival governors ("has to read 6 chapters",
             # "is going to buy 5 apples"), deontic/epistemic modals ("must read
@@ -3025,6 +3056,7 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                 and not _preceded_by_nonexact_modifier(reading, verb, value_unit, reg)
                 and not _is_unconsumed_conditional_clause(reading, reg)
                 and not _has_non_episodic_adverb(reading, verb, reg)
+                and not _has_exclusion_adjunct(reading, reg)
             ):
                 facts.append(
                     Quantity(

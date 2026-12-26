@@ -435,7 +435,12 @@ def _intra_sentence_clause_candidates(
         fold = pronoun.features.get("lemma", pronoun.features.get("fold", ""))
         if not any(
             reg.word_in_category(fold, cat)
-            for cat in ("animate_pronoun", "animate_object_pronoun", "third_person_animate_possessive_determiner")
+            for cat in (
+                "animate_pronoun",
+                "animate_object_pronoun",
+                "third_person_animate_possessive_determiner",
+                "standalone_possessive_pronoun",
+            )
         ):
             return {}
     units = reading.units
@@ -1551,8 +1556,11 @@ def _bind_discourse(
             # a resolved entity slot and let a prefix rule ignore its noun.
             if (
                 reg is not None
-                and reg.word_in_category(
-                    lemma, "externally_deictic_possessive_determiner"
+                and (
+                    reg.word_in_category(
+                        lemma, "externally_deictic_possessive_determiner"
+                    )
+                    or reg.word_in_category(lemma, "deictic_possessive_pronoun")
                 )
             ):
                 obligations = unit.obligations()
@@ -1785,7 +1793,8 @@ def _bind_discourse(
                 if not candidates and reg is not None and any(reg.word_in_category(
                     unit.features.get("lemma", unit.features["fold"]), category)
                     for category in ("animate_pronoun", "animate_object_pronoun",
-                                     "third_person_animate_possessive_determiner")):
+                                     "third_person_animate_possessive_determiner",
+                                     "standalone_possessive_pronoun")):
                     candidates = _animate_candidates(
                         readings, reading.sentence_index, reg, unit
                     )
@@ -1894,6 +1903,22 @@ def _bind_discourse(
                             f"{unit.surface!r} to {lemma!r}",
                         )
                         owner_bound = True
+                    changed.add(reading.sentence_index)
+                elif (
+                    not ob.optional
+                    and not candidates
+                    and reg is not None
+                    and reg.word_in_category(lemma, "standalone_possessive_pronoun")
+                    and not reading.text.rstrip().endswith("?")
+                ):
+                    new = list(obligations)
+                    new[i] = Obligation(ob.role, ob.need, target=None, optional=True)
+                    reading.record(
+                        "bind-standalone-possessive",
+                        unit,
+                        {"obligations": new},
+                        f"{unit.surface!r} is an unanchored standalone possessive in a declarative clause",
+                    )
                     changed.add(reading.sentence_index)
     return changed
 

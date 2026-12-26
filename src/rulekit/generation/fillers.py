@@ -664,8 +664,12 @@ def _lexical_fillers(
         identity = (
             reg.plural_to_singular.get(surface, surface)
             if sense == "noun"
-            else reg.plural_to_singular.get(
-                surface, reg.verb_lemmas.get(surface, surface)
+            else (
+                surface
+                if sense in ("adjective", "adverb", "preposition")
+                else reg.plural_to_singular.get(
+                    surface, reg.verb_lemmas.get(surface, surface)
+                )
             )
         )
         if bare_form and not is_bare_verb_form(surface, identity):
@@ -1390,7 +1394,11 @@ def _raw_domain(
             and not reg.word_in_category(filler.identity, "non_event_verb")
         ]
     if slot_type == "adjective":
-        return _lexical_fillers(reg, sense="adjective")
+        return [
+            filler
+            for filler in _lexical_fillers(reg, sense="adjective")
+            if not reg.word_in_category(filler.identity, "attributive_only_adjective")
+        ]
     if slot_type == "preposition":
         return _lexical_fillers(reg, sense="preposition")
     if slot_type == "word":

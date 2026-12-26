@@ -3,6 +3,21 @@ conversions:
 - from: cent
   to: dollar
   factor: 0.01
+- from: penny
+  to: cent
+  factor: 1
+- from: nickel
+  to: cent
+  factor: 5
+- from: dime
+  to: cent
+  factor: 10
+- from: decade
+  to: year
+  factor: 10
+- from: century
+  to: year
+  factor: 100
 - from: year
   to: month
   factor: 12
@@ -66,6 +81,9 @@ conversions:
 - from: pound
   to: ounce
   factor: 16
+- from: ton
+  to: pound
+  factor: 2000
 - from: pound
   to: kilogram
   factor: 0.45359237

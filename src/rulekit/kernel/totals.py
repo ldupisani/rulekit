@@ -57,14 +57,21 @@ def _sign(verb: str, reg: Registry, strict: bool = False, measure: str | None = 
             and reg.word_in_category(base_measure, "raw_ingredient_noun")
         ):
             return None if strict else 0
-    if reg.word_in_category(verb, "replacement_neutral_verb"):
+    if (
+        reg.word_in_category(verb, "replacement_neutral_verb")
+        or reg.word_in_category(verb, "ambiguous_duplication_verb")
+        or reg.word_in_category(verb, "non_loss_damage_verb")
+    ):
         return None if strict else 0
     for tag in reg.word_categories.get(verb, ()):
         chain = reg.cat_ancestors(tag)
         for cat in chain:
             if cat in reg.category_polarity:
                 return reg.category_polarity[cat]
-    if reg.word_in_category(verb, "holding_preserving_action"):
+    if reg.word_in_category(verb, "holding_preserving_action") or any(
+        lem == verb and reg.word_in_category(surface, "holding_preserving_action")
+        for surface, lem in reg.verb_lemmas.items()
+    ):
         if (
             measure is not None
             and reg.word_in_category(verb, "measurement_mass_verb")
@@ -786,6 +793,44 @@ def _entity_total(
             for vr in store.by_kind(VerbalRelation)
         ):
             return None
+    # Unconsumed intransitive uncounted quantity changes ("Tom's balance
+    # increased.", "His apples multiplied.", "His savings shrank.") alter a
+    # possessed holding or metric without emitting a counted change on that
+    # sentence; decline rather than returning a stale opening balance.
+    counted_sentences = (
+        {q.provenance.sentence for q in store.by_kind(Quantity) if q.entity == entity}
+        | {pc.provenance.sentence for pc in store.by_kind(PercentChange) if pc.entity == entity}
+        | {
+            b.provenance.sentence
+            for b in store.by_kind(BatchEvidence)
+            if b.entity == entity or b.kind == "multiplicative-holding-scale"
+        }
+    )
+    if any(
+        p.polarity
+        and p.dobj is None
+        and p.provenance.sentence not in counted_sentences
+        and (
+            reg.word_in_category(p.verb, "uncounted_quantity_change_verb")
+            or reg.word_in_category(p.verb, "multiplicative_state_mutation_verb")
+        )
+        and p.subject_ref is not None
+        and p.subject_ref.owner is not None
+        and p.subject_ref.owner.head == entity
+        and (
+            p.subject == base_measure
+            or (
+                reg.word_in_category(p.subject, "uncounted_metric_currency_noun")
+                and reg.word_in_category(base_measure, "currency_unit")
+            )
+            or (
+                reg.word_in_category(p.subject, "uncounted_collection_holder_noun")
+                and reg.word_in_category(base_measure, "ownable_quantity_object")
+            )
+        )
+        for p in store.by_kind(Predication)
+    ):
+        return None
     if any(q.provenance.outside_event_frames for q in events):
         # Dropping an unsupported event would silently return a stale anchor.
         return None

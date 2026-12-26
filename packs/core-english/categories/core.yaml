@@ -108,6 +108,12 @@ categories:
       speech situation rather than a prior textual antecedent. They keep
       their explicit surface owner on the governed noun but do not
       report a missing discourse referent.
+  standalone_possessive_pronoun:
+    parent: pronoun
+    notes: Standalone possessive pronouns ('mine', 'yours', 'hers', 'ours', 'theirs').
+  deictic_possessive_pronoun:
+    parent: standalone_possessive_pronoun
+    notes: First-/second-person standalone possessive pronouns anchored by the speech situation.
   plural_possessive_determiner:
     parent: possessive_determiner
     notes: >
@@ -2513,11 +2519,55 @@ categories:
   halve_scale_verb:
     parent: multiplicative_state_mutation_verb
     attrs: {scale_factor: 0.5}
+  quadruple_scale_verb:
+    parent: multiplicative_state_mutation_verb
+    attrs: {scale_factor: 4}
+  uncounted_quantity_change_verb:
+    parent: verb
+    notes: >
+      Intransitive or bare quantity-change verbs ("increase", "decrease",
+      "multiply", "shrink", "expand", "grow", "drop") whose uncounted mention
+      on a possessed holding or financial metric ("Tom's balance increased.",
+      "His apples multiplied.") invalidates a stale opening balance.
+  uncounted_metric_currency_noun:
+    parent: noun
+    includes: [mass_currency_noun]
+    notes: >
+      Financial account/holding nouns ("balance", "savings", "money", "cash",
+      "earnings") whose uncounted change invalidates a stale currency balance.
+  uncounted_collection_holder_noun:
+    parent: noun
+    notes: >
+      Collective holding nouns ("collection") whose uncounted change
+      ("His collection expanded.") invalidates a stale countable holding.
+  partial_progress_adverb:
+    parent: adverb
+    notes: >
+      Partial-completion adverbs ("halfway", "partly") preceding a
+      prepositional progress complement ("halfway through reading 10 books")
+      so the incomplete event does not fold as a completed count.
+  exclusion_scope_marker:
+    parent: verb
+    notes: >
+      Exclusion scope markers ("excluding") qualifying a stated count
+      ("10 books, excluding 3 novels") so an unqualified holding total is not
+      committed ambiguously.
+  ambiguous_duplication_verb:
+    parent: verb
+    notes: >
+      Duplication verbs ("copy") whose effect on an existing item count is
+      ambiguous between preserving the originals and adding new copies.
+  non_loss_damage_verb:
+    parent: verb
+    notes: >
+      Damage verbs ("damage") that harm items without unambiguously removing
+      them from an entity's holding.
   periodic_frequency_adverb:
     parent: adverb
     notes: >
       Adverbs expressing a regular per-period recurrence ("daily", "weekly",
       "monthly", "yearly") paired with matching duration spans.
+  hourly_period_adverb: {parent: periodic_frequency_adverb}
   daily_period_adverb:
     parent: periodic_frequency_adverb
   weekly_period_adverb:
@@ -3181,6 +3231,28 @@ categories:
       'comparative'/'multiplier' to recognize a comparative/ratio clause
       structurally — the SAME "test a category, never enumerate the word
       in Python" shape as 'clause_marker_prep' below.
+  circle_shape_noun:
+    parent: noun
+    notes: Circular geometric shapes with radial measures.
+  circle_radial_measure:
+    parent: noun
+    notes: Radial linear attributes of a circle (diameter, radius).
+  circle_diameter_noun:
+    parent: circle_radial_measure
+  circle_radius_noun:
+    parent: circle_radial_measure
+  general_acquisition_ask_verb:
+    parent: verb
+    notes: Generic receipt inquiry verbs (get) that can summarize pure acquisition totals across earnings and bonuses.
+  flat_coupon_noun:
+    parent: noun
+    notes: Fixed-amount purchase discount voucher.
+  flat_tip_noun:
+    parent: noun
+    notes: Fixed-amount gratuity added to a purchase total.
+  leave_tip_verb:
+    parent: verb
+    notes: Verbs introducing a gratuity left on a purchase.
 adposition_roles:
   # A receipt may accompany the rest of a collection. The remnant is
   # neither an independently measured operand nor a site.
@@ -3311,9 +3383,11 @@ members:
   accompaniment_compatible_verb: [help, helped, helps, jump, jumped, ran, run, taught, teach, teaches, travel, traveled, 
       travels, walk, walked, work, worked, works]
   accompaniment_preposition: [with, without]
-  acquire: [add, added, adds, bought, bring, brings, brought, buy, buys, catch, catches, caught, collect, collected, 
-      collects, earn, earned, earns, find, finds, found, gather, get, gets, getting, got, order, ordered, orders, pick, 
-      picked, picks, purchase, purchased, purchases, receive, received, receives, start, started, starts, win, wins, won]
+  acquire: [acquire, acquired, acquires, acquiring, add, added, adds, bought, bring, brings, brought, buy, buys, catch, 
+      catches, caught, collect, collected, collects, earn, earned, earns, find, finds, found, gather, get, gets, getting,
+    got, harvest, harvested, harvesting, harvests, inherit, inherited, inheriting, inherits, order, ordered, orders, 
+      pick, picked, picks, purchase, purchased, purchases, receive, received, receives, retrieve, retrieved, retrieves, 
+      retrieving, start, started, starts, win, wins, won]
   activity_duration_verb: [did]
   age_comparative: [older, younger]
   age_measure:
@@ -3335,7 +3409,7 @@ members:
   animate_object_pronoun: [her, him, them]
   animate_object_verb: [meet, meets, met, taught, teach, teaches]
   encounter_quantity_verb: [meet, meets, met]
-  culinary_preparation_verb: [bake, baked, bakes, baking, cook, cooked, cooks]
+  culinary_preparation_verb: [bake, baked, bakes, baking, cook, cooked, cooks, fried, fries, fry, frying]
   animate_possessive_determiner: [her, his, my, our, their, your]
   animate_pronoun: [he, she]
   animate_subject_verb: [book, booked, booking, books, cough, coughed, coughs, enroll, enrolled, enrolling, enrolls, 
@@ -3367,7 +3441,7 @@ members:
   clause_subject_possessive_determiner: [her, his, its, their]
   collection_addition_quantity_verb: [add, added, adding, adds]
   ripeness_attribute: [ripe, unripe]
-  color_attribute: [beige, black, black-and-white, blue, brown, gold, gray, green, grey, orange, pink, purple, red,
+  color_attribute: [beige, black, black-and-white, blue, brown, gold, gray, green, grey, orange, pink, purple, red, 
       silver, turquoise, violet, white, yellow]
   colorable_noun:
   - alpaca
@@ -3487,11 +3561,7 @@ members:
   standalone_count_predicate: [have, sell, earn, make, begin, find, play, eat]
   cultivation_quantity_verb: [plant, planted, planting, plants]
   currency: [buck#currency, dollar, euro, money, pound#currency]
-  currency_unit:
-  - cent
-  - dollar
-  - euro
-  - pound sterling
+  currency_unit: [cent, dime, dollar, euro, nickel, penny, pound sterling]
   canonical_currency_unit: [dollar]
   currency_measure: [cost, earnings]
   currency_quantity_verb: [bought, buy, buys, find, finds, found, get, gets, got, had, has, have, lose, loses, lost, own,
@@ -3653,24 +3723,46 @@ members:
   demonstrative_determiner: [these, this, those]
   manner_timing_adverb: [late, likely, monthly, nearby, right, weekly, yearly]
   countable_do_task_noun: [assignment, errand, exercise, problem, puzzle, task]
-  clausal_attitude_verb: [assume, assumed, assumes, assuming, claim, claimed, claiming, claims, denied, denies, deny, 
-      doubt, doubted, doubting, doubts, estimate, estimated, estimates, estimating, imagine, imagined, imagines, 
-      imagining, suppose, supposed, supposes, supposing, worried, worries, worry, worrying]
+  clausal_attitude_verb: [allege, alleged, alleges, alleging, assert, asserted, asserting, asserts, assume, assumed, 
+      assumes, assuming, assure, assured, assures, assuring, bet, bets, betting, claim, claimed, claiming, claims, 
+      complain, complained, complaining, complains, conclude, concluded, concludes, concluding, confess, confessed, 
+      confesses, confessing, convince, convinced, convinces, convincing, declare, declared, declares, declaring, denied, 
+      denies, deny, dispute, disputed, disputes, disputing, doubt, doubted, doubting, doubts, estimate, estimated, 
+      estimates, estimating, fear, feared, fearing, fears, forecast, forecasting, forecasts, guarantee, guaranteed, 
+      guaranteeing, guarantees, guess, guessed, guesses, imagine, imagined, imagines, imagining, implied, implies, imply,
+    implying, indicate, indicated, indicates, indicating, infer, inferred, inferring, infers, inform, informed, 
+      informing, informs, insist, insisted, insisting, insists, predict, predicted, predicting, predicts, pretend, 
+      pretended, pretending, pretends, recall, recalled, recalling, recalls, recommend, recommended, recommending, 
+      recommends, remind, reminded, reminding, reminds, speculate, speculated, speculates, speculating, suppose, 
+      supposed, supposes, supposing, swear, swearing, swears, swore, sworn, worried, worries, worry, worrying]
   epistemic_belief_verb: [believe, believed, believes, believing, expect, expected, expecting, expects, seem, seemed, 
       seeming, seems, think, thinking, thinks, thought, understand, understanding, understands, understood]
   nonactual_infinitival_governor: [agree, agreed, agreeing, agrees, attempt, attempted, attempting, attempts, began, 
-      begin, begins, begun, continue, continued, continues, continuing, decide, decided, decides, deciding, expect, 
-      expected, expecting, expects, fail, failed, fails, forget, forgets, forgetting, forgot, had, has, have, mean, 
-      means, meant, offer, offered, offers, permit, permits, permitted, permitting, plan, planned, planning, plans, 
-      prefer, preferred, preferring, prefers, prepare, prepared, prepares, promise, promised, promises, promising, 
-      refuse, refused, refuses, refusing, request, requested, requesting, requests, tend, tended, tending, tends, tried, 
-      tries, try, trying, warn, warned, warning, warns, wish, wished, wishes, wishing]
+      begin, begins, begun, continue, continued, continues, continuing, dare, dared, dares, daring, decide, decided, 
+      decides, deciding, decline, declined, declines, declining, demand, demanded, demanding, demands, deserve, deserved,
+    deserves, deserving, desire, desired, desires, desiring, expect, expected, expecting, expects, fail, failed, fails, 
+      forget, forgets, forgetting, forgot, had, has, have, hesitate, hesitated, hesitates, hesitating, mean, means, 
+      meant, offer, offered, offers, permit, permits, permitted, permitting, plan, planned, planning, plans, prefer, 
+      preferred, preferring, prefers, prepare, prepared, prepares, pretend, pretended, pretending, pretends, promise, 
+      promised, promises, promising, propose, proposed, proposes, proposing, refuse, refused, refuses, refusing, request,
+    requested, requesting, requests, tend, tended, tending, tends, threaten, threatened, threatening, threatens, tried, 
+      tries, try, trying, vow, vowed, vowing, vows, warn, warned, warning, warns, wish, wished, wishes, wishing]
   prospective_infinitival_governor: [going, supposed]
   former_habit_auxiliary: [used]
-  aspectual_interruption_verb: [avoid, avoided, avoiding, avoids, quit, quits, quitting, stop, stopped, stopping, stops]
-  preventative_from_verb: [keep, keeps, kept, prevent, prevented, preventing, prevents, stop, stopped, stops]
-  object_control_nonactual_verb: [allow, allowed, allowing, allows, permit, permits, permitted, permitting, request, 
-      requested, requesting, requests, require, required, requires, requiring, warn, warned, warning, warns]
+  aspectual_interruption_verb: [abandon, abandoned, abandoning, abandons, anticipate, anticipated, anticipates, 
+      anticipating, avoid, avoided, avoiding, avoids, cease, ceased, ceases, ceasing, delay, delayed, delaying, delays, 
+      postpone, postponed, postpones, postponing, propose, proposed, proposes, proposing, quit, quits, quitting, 
+      recommend, recommended, recommending, recommends, resist, resisted, resisting, resists, stop, stopped, stopping, 
+      stops]
+  preventative_from_verb: [discourage, discouraged, discourages, discouraging, forbade, forbid, forbidden, forbidding, 
+      forbids, keep, keeps, kept, prevent, prevented, preventing, prevents, prohibit, prohibited, prohibiting, prohibits,
+    stop, stopped, stops]
+  object_control_nonactual_verb: [advise, advised, advises, advising, allow, allowed, allowing, allows, beg, begged, 
+      begging, begs, command, commanded, commanding, commands, encourage, encouraged, encourages, encouraging, forbade, 
+      forbid, forbidden, forbidding, forbids, instruct, instructed, instructing, instructs, invite, invited, invites, 
+      inviting, permit, permits, permitted, permitting, persuade, persuaded, persuades, persuading, remind, reminded, 
+      reminding, reminds, request, requested, requesting, requests, require, required, requires, requiring, urge, urged, 
+      urges, urging, warn, warned, warning, warns]
   counterfactual_discourse_adverb: [otherwise]
   prospective_preposition: [about]
   ceased_state_comparative: [longer]
@@ -3681,32 +3773,47 @@ members:
   quantity_bound_comparative: [fewer, less, more]
   upper_bound_particle: [up]
   batch_iteration_unit: [time]
-  non_episodic_quantity_adverb: [barely, frequently, generally, hardly, likely, maybe, mostly, normally, often, perhaps, 
-      possibly, probably, rarely, regularly, seldom, sometimes, usually]
-  non_episodic_quantity_modifier: [likely]
-  approximation_adverb: [almost, approximately, barely, hardly, nearly, roughly]
+  non_episodic_quantity_adverb: [allegedly, alternatively, apparently, arguably, barely, constantly, continuously, 
+      evidently, formerly, frequently, generally, hardly, hopefully, ideally, likely, maybe, mostly, normally, 
+      occasionally, often, perhaps, possibly, potentially, practically, presumably, probably, rarely, regularly, 
+      repeatedly, seemingly, seldom, sometimes, supposedly, typically, usually]
+  non_episodic_quantity_modifier: [approximate, likely, probable]
+  approximation_adverb: [almost, approximately, barely, hardly, nearly, practically, roughly]
   concessive_conjunction: [although, though]
   interrogative_complementizer: [whether]
-  holding_preserving_action: [check, checked, checking, checks, clean, cleaned, cleaning, cleans, examine, examined,
-      examines, examining, fix, fixed, fixes, fixing, lift, lifted, lifting, lifts, measure, measured, measures,
-      measuring, pack, packed, packing, packs, repair, repaired, repairing, repairs, sign, signed, signing, signs, sort,
-      sorted, sorting, sorts, touch, touched, touches, touching, wash, washed, washes, washing, weigh, weighed, weighing,
-      weighs]
+  holding_preserving_action: [check, checked, checking, checks, clean, cleaned, cleaning, cleans, decorate, decorated, 
+      decorates, decorating, display, displaying, displays, edit, edited, editing, edits, examine, examined, examines, 
+      examining, fix, fixed, fixes, fixing, fold, folded, folding, folds, freeze, freezes, freezing, froze, frozen, hid, 
+      hidden, hide, hides, hiding, inspect, inspected, inspecting, inspects, lift, lifted, lifting, lifts, load, loaded, 
+      loading, loads, measure, measured, measures, measuring, organize, organized, organizes, organizing, pack, packed, 
+      packing, packs, repair, repaired, repairing, repairs, sign, signed, signing, signs, slice, sliced, slices, slicing,
+    sort, sorted, sorting, sorts, stored, storing, touch, touched, touches, touching, wash, washed, washes, washing, 
+      weigh, weighed, weighing, weighs, wrap, wrapped, wrapping, wraps]
   double_scale_verb: [double, doubled, doubles]
   triple_scale_verb: [triple, tripled, triples]
   halve_scale_verb: [halve, halved, halves]
+  quadruple_scale_verb: [quadruple, quadrupled, quadruples]
+  uncounted_quantity_change_verb: [decline, declined, declines, declining, decrease, decreased, decreases, decreasing, 
+      drop, dropped, drops, expand, expanded, expanding, expands, grew, grow, grows, increase, increased, increases, 
+      multiplied, multiplies, multiply, multiplying, shrank, shrink, shrinking, shrinks, shrunk]
+  uncounted_metric_currency_noun: [savings]
+  uncounted_collection_holder_noun: [collection]
+  partial_progress_adverb: [halfway, partly]
+  exclusion_scope_marker: [excluding]
+  ambiguous_duplication_verb: [copied, copies, copy, copying]
+  non_loss_damage_verb: [damage, damaged, damages, damaging]
   daily_period_adverb: [daily]
   weekly_period_adverb: [weekly]
   monthly_period_adverb: [monthly]
-  yearly_period_adverb: [yearly]
+  yearly_period_adverb: [annually, yearly]
   surface_recoating_verb: [paint, painted, painting, paints, repaint]
   non_creative_paint_target: [door, fence, house, roof, wall]
   raw_ingredient_noun: [apple, bean, carrot, chicken, egg, fish, meat, onion, potato, tomato]
   privative_absence_verb: [lack, lacked, lacking, lacks]
   replacement_neutral_verb: [replace, replaced, replaces, replacing]
   bare_infinitive_governor: [help, helped, helping, helps, let, lets]
-  bilateral_exchange_verb: [exchange, exchanged, exchanges, trade, traded, trades]
-  determiner_relative_pronoun: [whatever]
+  bilateral_exchange_verb: [exchange, exchanged, exchanges, swap, swapped, swapping, swaps, trade, traded, trades]
+  determiner_relative_pronoun: [whatever, whichever]
   zero_partitive_pronoun: [none]
   negative_indefinite_object: [nothing]
   motion_hypernym_verb: [travel, traveled, traveling, travels]
@@ -3726,9 +3833,9 @@ members:
   calculation_imperative: [calculate, compute]
   reflexive_pronoun: [herself, himself, itself, myself, ourselves, themselves, yourself, yourselves]
   indefinite_pronoun: [anybody, anyone, anything, everybody, everyone, everything, nobody, none, nothing, somebody, 
-      someone, something, whatever, whoever]
+      someone, something, whatever, whichever, whoever]
   zero_quantifier: [no]
-  metric_total_noun: [balance, rating, score]
+  metric_total_noun: [balance, budget, rating, score]
   event_repetition_adverb: [again, once again]
   existential_incompatible_noun: [time]
   externally_deictic_possessive_determiner: [my, our, your]
@@ -3757,14 +3864,14 @@ members:
   singular_causation_verb: [causes, caused]
   progressive_contents_verb: [holding]
   removal_particle: [out]
-  small_change_coin: [penny]
+  small_change_coin: [dime, nickel, penny]
   competitive_group: [team]
   domestic_animal: [rabbit, goat, chicken, duck]
   animal_housing: [cage, house]
   serving_time: [morning, afternoon, evening]
   completed_stock_reduction: [discarded, lost, sold, used]
   pourable_ingredient: [milk, juice, water, sugar, flour, rice]
-  digital_document: [file, song]
+  digital_document: [article, email, file, message, song]
   divisible_stock: [rice, sugar, flour]
   packaged_produce: [apple, orange, berry]
   competitive_fixture: [game, match]
@@ -3804,9 +3911,11 @@ members:
   location_terminating_past_verb: [left]
   location_terminating_verb: [leave, leaves, leaving, left]
   drinking_quantity_verb: [drank, drink, drinks]
-  lose: [ate, break, breaks, broke, burn, burned, burns, burnt, destroy, destroyed, destroys, donate, drop, dropped,
+  lose: [ate, break, breaks, broke, burn, burned, burns, burnt, deduct, deducted, deducting, deducts,
+      destroy, destroyed, destroys, discard, discarded, discarding, discards, donate, drop, dropped,
       drops, eat, eats, gave, give, gives, lose, loses, lost, paid, pay, pays, return, returned, returns, sell, sells,
-      sold, spend, spends, spent, threw, throw, throws, use, used, uses, waste, wasted, wastes]
+      sold, spend, spends, spent, spill, spilled, spilling, spills, threw, throw, throws, use, used, uses, waste, wasted,
+    wastes, withdraw, withdrawing, withdrawn, withdraws, withdrew]
   magnitude_noun: [area, litter]
   manner_compatible_verb: [jump, jumped, ran, run, travel, traveled, travels, walk, walked, work, worked, works]
   manner_preposition: [in, with, without]
@@ -3830,7 +3939,7 @@ members:
       tin, toast, traffic, trail mix, trash, tuition, vanilla, vinegar, water, wax, wheat, windfall, winnings, wire, 
       wood, wool, yarn, yield, yoghurt, yogurt]
   scalar_mass_quantity_noun: [cash, money, rest, tuition, windfall, yield]
-  mass_unit: [gram, kilogram, ounce, pound#mass]
+  mass_unit: [gram, kilogram, ounce, pound#mass, ton]
   material_addition_quantity_verb: [add, added, adding, adds]
   means_compatible_verb: [jump, jumped, ran, run, travel, traveled, travels, walk, walked]
   means_preposition: [aboard, by, via]
@@ -4295,7 +4404,7 @@ members:
   budget_spend_verb: [spend, spends, spent]
   start_marker_verb: [begin, start]
   start_marker_preposition: [with]
-  state: [are, had, has, have, is, own, owns, was, were]
+  state: [are, had, has, have, is, own, owns, possess, possessed, possesses, possessing, was, were]
   student_quantity_measure: [student]
   task_completion_duration_coordinator: [while]
   task_completion_faster: [faster]
@@ -4322,20 +4431,25 @@ members:
   temporal_start_preposition: [from, since]
   third_person_animate_possessive_determiner: [her, his]
   time_measure: [age]
-  time_unit: [day, fortnight, hour, minute, month, second, week, year]
+  time_unit: [century, day, decade, fortnight, hour, minute, month, second, week, year]
   timeperiod: [afternoon, april, august, day, decade, december, evening, february, fortnight, friday, january, july, 
       june, march, may, monday, month, morning, night, november, october, saturday, season, semester, september, sunday, 
       thursday, tuesday, vacation, wednesday, week, weekday, weekend, workweek, year]
   topical_quantity_host: [book, course, text, textbook, tutorial, video]
-  transfer_out: [deliver, delivered, delivers, gave, give, gives, lend, lends, lent, sell, sells, send, sends, sent,
-      sold, supplied, supplies, supply, transfer, transferred, transfers]
-  transfer_in_from_source: [accept, accepted, accepts, borrow, borrowed, borrows, bought, buy, buys, collect, collected, 
-      collects, get, gets, got, gotten, obtain, obtained, obtains, purchase, purchased, purchases, receive, received, 
-      receives, remove, removed, removes, rent, rented, rents, steal, steals, stole, take, takes, took]
+  transfer_out: [award, awarded, awarding, awards, contribute, contributed, contributes, contributing, deliver, 
+      delivered, delivers, gave, give, gives, grant, granted, granting, grants, lend, lends, lent, mail, mailed, mailing,
+    mails, refund, refunded, refunding, refunds, reimburse, reimbursed, reimburses, reimbursing, repaid, repay, repaying,
+    repays, sell, sells, send, sends, sent, ship, shipped, shipping, sold, supplied, supplies, supply, tip, tipped, 
+      tipping, tips, transfer, transferred, transfers]
+  transfer_in_from_source: [accept, accepted, accepts, acquire, acquired, acquires, acquiring, borrow, borrowed, borrows,
+    bought, buy, buys, collect, collected, collects, gather, gathered, gathering, gathers, get, gets, got, gotten, grab, 
+      grabbed, grabbing, grabs, inherit, inherited, inheriting, inherits, obtain, obtained, obtains, purchase, purchased,
+    purchases, receive, received, receives, remove, removed, removes, rent, rented, rents, retrieve, retrieved, 
+      retrieves, retrieving, steal, steals, stole, take, takes, took]
   transferable_quantity_object: [alpaca, animal, bird, cat, dog, fish, hamster, rabbit]
-  inanimate_transferable_object: [bar, belt, box, can, clay, clothes, coat, course, dollar, flower, gnome, hat, kite, 
-      litter, money, number, orange, page, pants, paper, piñata, sand, seashell, shell, shirt, shorts, sock, sugar, suit,
-    tennis ball, ticket, top, tree, vinegar, water, wool]
+  inanimate_transferable_object: [bar, belt, box, can, cent, clay, clothes, coat, course, dollar, euro, flower, gnome, hat, kite,
+      litter, medal, money, number, orange, page, pants, paper, piñata, ring, sand, seashell, shell, shirt, shorts, sock,
+    sugar, suit, tennis ball, ticket, top, tree, vinegar, water, wool]
   tree_borne_quantity: [apple, apricot, pear, plum]
   tree_quantity_surface_location: [tree]
   unit_recipient_output_product: [letter]
@@ -4356,13 +4470,14 @@ members:
   winnable_quantity_object: [dollar, money]
   written_production_verb: [write, writes, wrote]
   quantity_comparison_verb: [cover, covered, covers, held, hold, holds]
-  decrease_verb: [decrease, decreased, decreases, fall, fell]
+  decrease_verb: [decrease, decreased, decreases, fall, fell, reduce, reduced, reduces, reducing]
   flexible_holding_anchor_adverb: [already, also, always, initially, later, originally, recently, still, then]
   shuckable_item: [corn, ear, oyster, peas]
   child: [daughter, son]
   contribute: [contribute, contributed, paid, pay, pays]
-  produce: [bake, baked, bakes, brew, build, builds, built, cook, cooks, craft, create, created, creates, knit, made, 
-      make, makes, paint, painted, paints, sew, sews, write, writes, wrote]
+  produce: [assemble, assembled, assembles, assembling, bake, baked, bakes, brew, build, builds, built, cook, cooks, 
+      craft, create, created, creates, knit, made, make, makes, manufacture, manufactured, manufactures, manufacturing, 
+      paint, painted, paints, print, printed, prints, sew, sewed, sewing, sewn, sews, write, writes, wrote]
   means_noun: [boat, bus, car, taxi, train, transport, tricycle, van, vehicle, wagon, wheelchair]
   cause_noun: [accident, rain, wind, leak, heat, sunlight]
   event_cause_noun: [damage, delay, effort, failure, holiday, storm, work]
@@ -4372,7 +4487,7 @@ members:
   accompany: [bring, brings, brought, had, has, have, invite, invited, invites, take, takes, took]
   mass_unit_dimension_adjective: [heavy]
   receive: [get, gets, given, got, had, has, have, receive, received, receives]
-  retain: [keep, keeping, keeps, kept]
+  retain: [keep, keeping, keeps, kept, retain, retained, retaining, retains]
   shucking_verb: [shuck, shucked, shucking, shucks]
   toy: [car, soldier]
   dimension_adjective: [short]
@@ -4387,6 +4502,16 @@ members:
   verb_particle: [away, off, out, up]
   ratio_particle_verb: [threw, throw, throws]
   content_progress_object: [text, textbook]
+  hourly_period_adverb: [hourly]
+  standalone_possessive_pronoun: [hers, theirs]
+  deictic_possessive_pronoun: [mine, ours, yours]
+  circle_shape_noun: [circle]
+  circle_diameter_noun: [diameter]
+  circle_radius_noun: [radius]
+  general_acquisition_ask_verb: [get, gets, got]
+  flat_coupon_noun: [coupon]
+  flat_tip_noun: [tip]
+  leave_tip_verb: [leave, leaves, left]
 attribute_compatibility:
   carrier_location_preposition: [vehicle]
   length_unit: [rectangular_shape]

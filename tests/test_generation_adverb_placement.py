@@ -75,6 +75,7 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
     }
 
     assert occurrences == {
+        "arithmetic/periodic-adverb-accumulation-rate": ((3,), 'freq', ()),
         "arithmetic/periodic-adverb-rate-over-duration": ((3,), 'freq', ()),
         "logic/activity-all-frequency": ((2,), 'freq', ()),
         "logic/activity-all-frequency-weekday": ((2,), 'freq', ()),
@@ -298,6 +299,16 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
         "hardly", "likely", "meanwhile", "merely", "monthly", "moreover", "mostly", "nearby", "nevertheless",
         "obviously", "partly", "possibly", "previously", "roughly", "seldom", "slightly", "suddenly",
         "therefore", "thus", "totally", "weekly", "yearly",
+        "abroad", "accidentally", "accordingly", "accurately", "additionally", "allegedly", "alternatively",
+        "annually", "anywhere", "apart", "apparently", "arguably", "aside", "badly", "basically", "briefly",
+        "closely", "collectively", "consequently", "considerably", "consistently", "constantly",
+        "deeply", "definitely", "deliberately", "downstairs", "dramatically", "effectively", "essentially",
+        "everywhere", "evidently", "exclusively", "extremely", "fairly", "formerly", "fortunately", "freely",
+        "gradually", "greatly", "heavily", "hence", "highly", "hopefully", "hourly", "ideally", "indoors",
+        "instantly", "largely", "likewise", "literally", "mainly", "naturally", "nonetheless", "nowhere",
+        "occasionally", "outdoors", "overall", "particularly", "personally", "potentially", "practically",
+        "precisely", "presumably", "primarily", "properly", "quietly", "rapidly", "relatively", "repeatedly",
+        "seemingly", "significantly", "similarly", "somewhat", "somewhere", "supposedly",
     ])
 
 
@@ -416,7 +427,7 @@ def test_combined_project_exposes_only_declared_holding_anchor_adverbs() -> None
         for item in exploration_status(project)["fillers"]
     }
 
-    assert len(adverbs) == 128
+    assert len(adverbs) == 205
     assert project.registry.word_in_category("often", "frequency_interrogative_adverb")
     assert "evenly" in adverbs
     holding_anchor_adverbs = {

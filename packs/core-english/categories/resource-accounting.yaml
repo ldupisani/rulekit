@@ -5,7 +5,8 @@ categories:
   assessed_charge: {parent: noun}
   bare_assessed_charge:
     parent: assessed_charge
-    notes: Uncountable charge nouns ('tax') licensed bare after 'for' ('for tax'), unlike singular count charges ('for processing fee').
+    notes: Uncountable charge nouns ('tax') licensed bare after 'for' ('for tax'), unlike singular count charges ('for 
+      processing fee').
   monetary_amount_head:
     parent: noun
     includes: [resource_budget_noun]
@@ -46,7 +47,8 @@ categories:
   tangible_plan_member:
     parent: per_item_plan_member
     includes: [tangible_inventory_item, dispatchable_document, vehicle]
-    notes: Physical items or documents that can require physical supplies or containers (excludes abstract information units).
+    notes: Physical items or documents that can require physical supplies or containers (excludes abstract information 
+      units).
   per_item_plan_resource: {parent: noun, includes: [inventory_item, per_document_resource]}
   document_resource_application: {parent: verb}
   document_purpose_object: {parent: noun}
@@ -158,6 +160,7 @@ members:
   - earns
   - charge
   - charges
+  monetary_amount_head: [bonus, coupon, tip]
 attribute_compatibility:
   document_delivery_qualifier: [dispatchable_document]
   bill_service_descriptor: [charge_record_noun]

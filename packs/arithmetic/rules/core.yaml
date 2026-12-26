@@ -6608,6 +6608,62 @@ rules:
         attribution: {predicate: verb, actor: who}
         segment: 1
 
+  - id: arithmetic/coordinated-timed-content-counts
+    phase: read
+    independent_clause: true
+    generation_profiles:
+      - slots: {who: person, verb: text_reading_action, first: written_work, second: written_work}
+      - slots: {who: person, verb: media_viewing_action, first: audiovisual_work, second: audiovisual_work}
+    generation_quantities:
+      - {slot: first, values: [2, 3, 4, 5]}
+      - {slot: second, values: [2, 3, 4, 5]}
+    description: >
+      "Tom read 5 books on Monday and 6 books on Friday." — retains paired
+      counted occurrences of a declared content-consumption event across two
+      distinct named weekdays.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: content_consumption_action, finite_form: true}
+        - {slot: first, cat: sectioned_work, counted: true, bare: true, value_min: 1}
+        - {slot: prep1, cat: temporal_on_point_preposition}
+        - {slot: time1, cat: named_weekday, blocks_skipped: definite_article}
+        - {lit: and}
+        - {slot: second, cat: sectioned_work, counted: true, bare: true, value_min: 1}
+        - {slot: prep2, cat: temporal_on_point_preposition}
+        - {slot: time2, cat: named_weekday, blocks_skipped: definite_article}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - same_lemma: [first, second]
+      - same_surface: [prep1, prep2]
+      - distinct: [time1, time2]
+      - verb_roles_compatible:
+          verb: verb
+          roles: {work: [first, second]}
+          frame_categories: [text_reading_action, media_viewing_action]
+          require_declared_frame: true
+    consumes: [first, second]
+    emits:
+      - fact: quantity
+        entity: "{who}"
+        measure: "{first}"
+        value: first
+        verb: "{verb}"
+        time: "{time1}"
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who}
+        segment: 0
+      - fact: quantity
+        entity: "{who}"
+        measure: "{second}"
+        value: second
+        verb: "{verb}"
+        time: "{time2}"
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who}
+        segment: 1
+
   - id: arithmetic/rate-over-explicit-duration
     phase: read
     independent_clause: true
@@ -6623,6 +6679,38 @@ rules:
         - {slot: per, cat: calendar_day_unit, uncounted: true, number: singular, bare: true}
         - {lit: for}
         - {slot: span, cat: calendar_day_unit, counted: true, bare: true, value_min: 2}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - same_lemma: [per, span]
+    consumes: [amount, span]
+    emits:
+      - fact: quantity
+        entity: "{who}"
+        measure: "{amount}"
+        value: "amount * span"
+        verb: "{verb}"
+
+  - id: arithmetic/currency-rate-over-explicit-duration
+    phase: read
+    independent_clause: true
+    generation_profiles:
+      - slots: {who: person, verb: wage_verb, amount: canonical_currency_unit, per: clock_hour_unit, span: clock_hour_unit}
+    generation_quantities:
+      - {slot: amount, values: [8, 10, 12, 15]}
+      - {slot: span, values: [3, 4, 5, 6]}
+    description: >
+      "Tom earns 8 dollars an hour for 5 hours." — multiplies an explicit
+      per-period currency wage rate by a stated duration span of the same unit.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: wage_verb, finite_form: true}
+        - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1}
+        - {lit: [a, an], consume_skipped: true}
+        - {slot: per, cat: duration_measure, uncounted: true, number: singular, bare: true}
+        - {lit: for}
+        - {slot: span, cat: duration_measure, counted: true, bare: true, value_min: 2}
         - {lit: ".", consume_skipped: true}
     where:
       - number_compatible: [who, verb]
@@ -6882,11 +6970,12 @@ rules:
     phase: read
     independent_clause: true
     generation_profiles:
-      - slots: {verb: text_reading_action, amount: content_progress_measure}
+      - slots: {verb: text_reading_action, amount: content_progress_measure, freq: daily_period_adverb, span: calendar_day_unit}
     description: >
-      "Tom reads 3 pages daily for 7 days." / "Tom reads 3 pages weekly for 4
-      weeks." — multiplies an explicit periodic-adverb rate by a stated duration
-      span of the matching period unit.
+      "Tom reads 3 pages daily for 7 days." / "Tom earns 8 dollars hourly for 5
+      hours." / "Tom saves 1000 dollars annually for 3 years." — multiplies an
+      explicit periodic-adverb rate by a stated duration span of the matching
+      period unit.
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
@@ -6898,11 +6987,48 @@ rules:
         - {lit: ".", consume_skipped: true}
     where:
       - number_compatible: [who, verb]
+      - bound_requires_category: {bound: freq, bound_cat: hourly_period_adverb, slot: span, cat: clock_hour_unit}
       - bound_requires_category: {bound: freq, bound_cat: daily_period_adverb, slot: span, cat: calendar_day_unit}
       - bound_requires_category: {bound: freq, bound_cat: weekly_period_adverb, slot: span, cat: calendar_week_unit}
       - bound_requires_category: {bound: freq, bound_cat: monthly_period_adverb, slot: span, cat: calendar_month_unit}
       - bound_requires_category: {bound: freq, bound_cat: yearly_period_adverb, slot: span, cat: calendar_year_unit}
       - slot_not_category: {slot: amount, cat: many_incompatible_noun}
+    consumes: [amount, span]
+    emits:
+      - fact: quantity
+        entity: "{who}"
+        measure: "{amount}"
+        value: "amount * span"
+        verb: "{verb}"
+
+  - id: arithmetic/periodic-adverb-accumulation-rate
+    phase: read
+    independent_clause: true
+    generation_profiles:
+      - slots: {who: person, verb: resource_accumulation_verb, amount: canonical_currency_unit, freq: yearly_period_adverb, span: calendar_year_unit}
+    generation_quantities:
+      - {slot: amount, values: [20, 50, 100]}
+      - {slot: span, values: [2, 3, 4]}
+    description: >
+      "Tom saves 1000 dollars annually for 3 years." — multiplies an explicit
+      periodic-adverb savings/accumulation rate by a stated duration span of the
+      matching period unit.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: resource_accumulation_verb, finite_form: true}
+        - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1}
+        - {slot: freq, cat: periodic_frequency_adverb}
+        - {lit: for}
+        - {slot: span, cat: duration_measure, counted: true, bare: true, value_min: 2}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - bound_requires_category: {bound: freq, bound_cat: hourly_period_adverb, slot: span, cat: clock_hour_unit}
+      - bound_requires_category: {bound: freq, bound_cat: daily_period_adverb, slot: span, cat: calendar_day_unit}
+      - bound_requires_category: {bound: freq, bound_cat: weekly_period_adverb, slot: span, cat: calendar_week_unit}
+      - bound_requires_category: {bound: freq, bound_cat: monthly_period_adverb, slot: span, cat: calendar_month_unit}
+      - bound_requires_category: {bound: freq, bound_cat: yearly_period_adverb, slot: span, cat: calendar_year_unit}
     consumes: [amount, span]
     emits:
       - fact: quantity
@@ -7018,6 +7144,59 @@ rules:
         measure: ""
         value: pct
         position: "{pct.span_start}"
+
+  - id: arithmetic/stated-flat-coupon
+    phase: read
+    independent_clause: true
+    generation_profiles:
+      - slots: {who: person, verb: possession_state, coupon: flat_coupon_noun}
+    description: >
+      "Tom has a 5 dollar coupon." — records a fixed-amount coupon held by the
+      actor for deduction from a single standalone priced item.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [has, had]}
+        - {lit: [a, an], consume_skipped: true}
+        - {slot: coupon, cat: flat_coupon_noun, counted: true, qualified: true, qualifier_cat: currency_unit, number: singular, value_min: 1, generation_forms: [5 dollar coupon, 10 dollar coupon]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+    consumes: [coupon]
+    emits:
+      - fact: batch_evidence
+        kind: flat-coupon
+        entity: "{who}"
+        measure: "{coupon.qualifier}"
+        value: coupon
+        position: "{coupon.span_start}"
+
+  - id: arithmetic/stated-flat-tip
+    phase: read
+    independent_clause: true
+    generation_profiles:
+      - slots: {who: person, verb: leave_tip_verb, amount: currency_unit, tip: flat_tip_noun}
+    description: >
+      "Tom left a 4 dollar tip." — records a fixed-amount gratuity left by the
+      actor for addition to a single standalone priced item total.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: leave_tip_verb, finite_form: true}
+        - {lit: [a, an], consume_skipped: true}
+        - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1, generation_forms: [4 dollar, 5 dollar]}
+        - {slot: tip, cat: flat_tip_noun, uncounted: true, bare: true, number: singular}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+    consumes: [amount, tip]
+    emits:
+      - fact: batch_evidence
+        kind: flat-tip
+        entity: "{who}"
+        measure: "{amount}"
+        value: amount
+        position: "{amount.span_start}"
 
   - id: arithmetic/buy-and-sell-same-item
     phase: read
@@ -7184,6 +7363,83 @@ rules:
         measure: "{delta}"
         value: delta
         verb: add
+
+  - id: arithmetic/possessed-metric-decrease
+    phase: read
+    generation: contextual
+    generation_quantities:
+      - {slot: delta, values: [2, 5, 10]}
+    generation_context:
+      before:
+        - sentence:
+            - {slot: opening_who, type: name, at_start: true}
+            - {slot: opening_have, cat: plain_have_state, generation_forms: [had]}
+            - {slot: opening_pts, cat: earnable_quantity_object, counted: true, value_min: 20, value_max: 50}
+            - {lit: ".", consume_skipped: true}
+      target_identity_links: {opening_pts: delta}
+      required_fact_counts: {quantity: 1}
+    independent_clause: true
+    description: >
+      "His balance decreased by 20 dollars." — a possessed scalar total metric
+      decreasing by a counted delta deducts that delta from the owner's holding.
+    match:
+      sentence:
+        - {slot: metric, cat: metric_total_noun, possessed: true, number: singular, at_start: true}
+        - {slot: verb, cat: decrease_verb, finite_form: true}
+        - {lit: by}
+        - {slot: delta, cat: earnable_quantity_object, counted: true, bare: true, value_min: 1}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [metric, verb]
+    consumes: [delta]
+    emits:
+      - fact: quantity
+        entity: "{metric.owner}"
+        measure: "{delta}"
+        value: delta
+        verb: deduct
+
+  - id: arithmetic/actor-metric-decrease
+    phase: read
+    generation: contextual
+    generation_quantities:
+      - {slot: delta, values: [5, 10, 20]}
+    generation_context:
+      before:
+        - sentence:
+            - {slot: opening_who, type: name, at_start: true}
+            - {slot: opening_have, cat: plain_have_state, generation_forms: [had]}
+            - {slot: opening_amt, cat: canonical_currency_unit, counted: true, value_min: 40, value_max: 100}
+            - {lit: ".", consume_skipped: true}
+      target_identity_links: {opening_amt: delta}
+      required_fact_counts: {quantity: 1}
+    independent_clause: true
+    description: >
+      "He decreased/reduced his budget by 20 dollars." — an actor reducing
+      their own scalar total metric by a counted currency delta deducts that
+      delta from their holding.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: decrease_verb, finite_form: true}
+        - {slot: poss, cat: third_person_animate_possessive_determiner}
+        - {slot: metric, cat: metric_total_noun, uncounted: true, number: singular}
+        - {lit: by}
+        - {slot: delta, cat: currency_unit, counted: true, bare: true, value_min: 1}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+    references:
+      poss: who
+    consumes: [verb, metric, delta]
+    satisfies:
+      verb: [subject, dobj]
+    emits:
+      - fact: quantity
+        entity: "{who}"
+        measure: "{delta}"
+        value: delta
+        verb: deduct
 
   - id: arithmetic/joint-pair-both-holding
     phase: read
@@ -9671,6 +9927,34 @@ asks:
            earning_quantity_verb, enrollment_quantity_verb,
            find_quantity_verb, production_quantity_verb,
            teaching_quantity_verb, initiation_quantity_verb, transfer_out]
+
+  - id: ask/how-many-are-possessive-pronoun
+    match:
+      question:
+        - {lit: how}
+        - {lit: many}
+        - {slot: item, type: plural}
+        - {slot: be, cat: plural_copula}
+        - {slot: who, cat: standalone_possessive_pronoun}
+    where:
+      - slot_not_category: {slot: item, cat: many_incompatible_noun}
+    resolves:
+      consumer: single-entity
+      entity: "{who}"
+      measure: "{item}"
+      measure_qualifier: "{item.qualifier}"
+      sum_measure_variants: "true"
+    generation:
+      slot_categories:
+        item: [ownable_quantity_object]
+        who: [standalone_possessive_pronoun]
+      scenario:
+        names: [a]
+        domains: {item: [apples, books, coins], n: [4, 7, 9]}
+        question: {item: '@item', be: are, who: hers}
+        steps:
+          - fold: ['@a', bought, '@n', '@item']
+            facts: [Quantity]
 
   - id: ask/calculate-entity-count
     match:

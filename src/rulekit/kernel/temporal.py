@@ -114,6 +114,27 @@ def factual_perspective(surface, reg):
     return normalize_perspective(form, reg)
 
 
+def _fact_subject_is_singular(ctx, fact) -> bool:
+    """True when the fact's entity subject is an unambiguously singular
+    referent (proper name or singular common noun), licensing invariant-past
+    verbs like 'Tom read' as past rather than plural present."""
+    if getattr(fact, "entity_number", None) == "plural":
+        return False
+    ref = getattr(fact, "entity_ref", None)
+    if ref is None:
+        return False
+    source = fact.provenance
+    for reading in ctx.premises:
+        if reading.sentence_index != source.sentence:
+            continue
+        for u in reading.units:
+            if u.sense() == "name" and u.features.get("fold") == ref.head:
+                return True
+            if u.sense() == "noun" and u.features.get("lemma") == ref.head:
+                return u.features.get("number") != "plural"
+    return False
+
+
 def finite_source_agrees(ctx, fact, requested):
     """Match direct recall to a dated assertion or its unique source predicate.
 
@@ -124,13 +145,17 @@ def finite_source_agrees(ctx, fact, requested):
     wanted = factual_perspective(requested, ctx.reg)
     if source.modal or wanted not in (PRESENT, PAST):
         return False
+    singular = _fact_subject_is_singular(ctx, fact)
     if source.temporal_perspective:
         raw = source.temporal_perspective
-        return (factual_perspective(raw, ctx.reg) or logic_perspective(raw, ctx.reg)) == wanted
+        return (
+            factual_perspective(raw, ctx.reg)
+            or logic_perspective(raw, ctx.reg, singular=singular)
+        ) == wanted
     from .learn import _lemma
 
     verb = getattr(fact, "verb", None)
     heads = [unit for reading in ctx.premises if reading.sentence_index == source.sentence
              for unit in reading.units if unit.sense() == "verb" and (not verb or _lemma(unit) == verb)
              and (not source.attribution or source.attribution.position == unit.span[0])]
-    return len(heads) == 1 and logic_perspective(heads[0].surface, ctx.reg) == wanted
+    return len(heads) == 1 and logic_perspective(heads[0].surface, ctx.reg, singular=singular) == wanted

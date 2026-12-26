@@ -18,13 +18,25 @@ entries:
     senses:
     - conjunction
   a: {senses: [article]}
+  abandon: {senses: [verb], number: plural, verb: {lemma: abandon, number: plural}}
+  abandoned: {senses: [verb], verb: {lemma: abandon, past_participle: true}}
+  abandoning: {senses: [verb], verb: {lemma: abandon}}
+  abandons: {senses: [verb], number: singular, verb: {lemma: abandon, number: singular}}
+  ability: {senses: [noun], plural: abilities}
   able: {senses: [adjective]}
   aboard: {senses: [preposition]}
   about: {senses: [preposition]}
   above: {senses: [preposition]}
+  abroad: {senses: [adverb]}
+  absence: {senses: [noun], plural: absences}
   absent:
     senses:
     - adjective
+  absolute: {senses: [adjective]}
+  absorb: {senses: [verb], number: plural, verb: {lemma: absorb, number: plural}}
+  absorbed: {senses: [verb], verb: {lemma: absorb, past_participle: true}}
+  absorbing: {senses: [verb], verb: {lemma: absorb}}
+  absorbs: {senses: [verb], number: singular, verb: {lemma: absorb, number: singular}}
   academic:
     senses:
     - adjective
@@ -32,6 +44,7 @@ entries:
     senses:
     - verb
     number: plural
+  acceptable: {senses: [adjective]}
   accepted:
     senses:
     - verb
@@ -52,6 +65,7 @@ entries:
     senses:
     - noun
     plural: accidents
+  accidentally: {senses: [adverb]}
   accommodate:
     senses:
     - verb
@@ -59,13 +73,28 @@ entries:
     senses:
     - noun
   according to: {senses: [preposition]}
+  accordingly: {senses: [adverb]}
   account: {senses: [noun], plural: accounts}
   accounted: {senses: [verb], verb: {lemma: account}}
+  accurate: {senses: [adjective]}
+  accurately: {senses: [adverb]}
+  accuse: {senses: [verb], number: plural, verb: {lemma: accuse, number: plural}}
+  accused: {senses: [verb], verb: {lemma: accuse, past_participle: true}}
+  accuses: {senses: [verb], number: singular, verb: {lemma: accuse, number: singular}}
+  accusing: {senses: [verb], verb: {lemma: accuse}}
   achieve: {senses: [verb], verb: {lemma: achieve, number: plural}}
   achieved: {senses: [verb], verb: {lemma: achieve}}
   achieves: {senses: [verb], verb: {lemma: achieve, number: singular}}
   achieving: {senses: [verb], verb: {lemma: achieve}}
+  acknowledge: {senses: [verb], number: plural, verb: {lemma: acknowledge, number: plural}}
+  acknowledged: {senses: [verb], verb: {lemma: acknowledge, past_participle: true}}
+  acknowledges: {senses: [verb], number: singular, verb: {lemma: acknowledge, number: singular}}
+  acknowledging: {senses: [verb], verb: {lemma: acknowledge}}
   acorn: {senses: [noun], plural: acorns}
+  acquire: {senses: [verb], number: plural, verb: {lemma: acquire, number: plural}}
+  acquired: {senses: [verb], verb: {lemma: acquire, past_participle: true}}
+  acquires: {senses: [verb], number: singular, verb: {lemma: acquire, number: singular}}
+  acquiring: {senses: [verb], verb: {lemma: acquire}}
   across: {senses: [preposition]}
   act: {senses: [noun, verb], plural: acts, verb: {lemma: act, number: plural}}
   acted: {senses: [verb], verb: {lemma: act}}
@@ -76,19 +105,38 @@ entries:
   activity:
     senses:
     - noun
+    plural: activities
   acts: {senses: [noun, verb], verb: {lemma: act, number: singular}}
+  actual: {senses: [adjective]}
   actually: {senses: [adverb]}
+  adapt: {senses: [verb], number: plural, verb: {lemma: adapt, number: plural}}
+  adapted: {senses: [verb], verb: {lemma: adapt, past_participle: true}}
+  adapting: {senses: [verb], verb: {lemma: adapt}}
+  adapts: {senses: [verb], number: singular, verb: {lemma: adapt, number: singular}}
   add: {senses: [verb], number: plural}
   added: {senses: [verb], verb: {lemma: add}}
   adding: {senses: [verb], verb: {lemma: add}}
+  addition: {senses: [noun], plural: additions}
   additional: {senses: [adjective]}
+  additionally: {senses: [adverb]}
   additive:
     senses:
     - adjective
+  address: {senses: [noun], plural: addresses}
   adds: {senses: [verb], number: singular, verb: {lemma: add}}
+  adequate: {senses: [adjective]}
+  adjacent: {senses: [adjective]}
+  adjust: {senses: [verb], number: plural, verb: {lemma: adjust, number: plural}}
+  adjusted: {senses: [verb], verb: {lemma: adjust, past_participle: true}}
+  adjusting: {senses: [verb], verb: {lemma: adjust}}
+  adjusts: {senses: [verb], number: singular, verb: {lemma: adjust, number: singular}}
   administration:
     senses:
     - noun
+  admire: {senses: [verb], number: plural, verb: {lemma: admire, number: plural}}
+  admired: {senses: [verb], verb: {lemma: admire, past_participle: true}}
+  admires: {senses: [verb], number: singular, verb: {lemma: admire, number: singular}}
+  admiring: {senses: [verb], verb: {lemma: admire}}
   admission:
     senses:
     - noun
@@ -108,10 +156,16 @@ entries:
   adoption:
     senses:
     - noun
+  adopts: {senses: [verb], number: singular, verb: {lemma: adopt, number: singular}}
   adult:
     senses:
     - noun
     plural: adults
+  advance: {senses: [verb], number: plural, verb: {lemma: advance, number: plural}}
+  advanced: {senses: [verb, adjective], verb: {lemma: advance, past_participle: true}}
+  advances: {senses: [verb], number: singular, verb: {lemma: advance, number: singular}}
+  advancing: {senses: [verb], verb: {lemma: advance}}
+  advantage: {senses: [noun], plural: advantages}
   advertisement:
     senses:
     - noun
@@ -119,11 +173,17 @@ entries:
   advertising:
     senses:
     - noun
+  advice: {senses: [noun]}
+  advise: {senses: [verb], number: plural, verb: {lemma: advise, number: plural}}
+  advised: {senses: [verb], verb: {lemma: advise, past_participle: true}}
+  advises: {senses: [verb], number: singular, verb: {lemma: advise, number: singular}}
+  advising: {senses: [verb], verb: {lemma: advise}}
   affect: {senses: [verb], verb: {lemma: affect, number: plural}}
   affected: {senses: [verb], verb: {lemma: affect}}
   affecting: {senses: [verb], verb: {lemma: affect}}
   affects: {senses: [verb], verb: {lemma: affect, number: singular}}
   afford: {senses: [verb], number: plural}
+  affordable: {senses: [adjective]}
   afforded: {senses: [verb], verb: {lemma: afford}}
   affording: {senses: [verb], verb: {lemma: afford}}
   affords:
@@ -147,6 +207,8 @@ entries:
   again: {senses: [adverb]}
   against: {senses: [preposition]}
   age: {senses: [noun], plural: ages}
+  agency: {senses: [noun], plural: agencies}
+  agent: {senses: [noun], plural: agents}
   ago: {senses: [adverb]}
   agree:
     senses:
@@ -173,9 +235,11 @@ entries:
     senses:
     - noun
     plural: airplanes
+  airport: {senses: [noun], plural: airports}
   aisle:
     senses:
     - noun
+  albeit: {senses: [conjunction]}
   album: {senses: [noun], plural: albums}
   alien:
     senses:
@@ -186,6 +250,11 @@ entries:
   all-around:
     senses:
     - adverb
+  allege: {senses: [verb], number: plural, verb: {lemma: allege, number: plural}}
+  alleged: {senses: [verb], verb: {lemma: allege, past_participle: true}}
+  allegedly: {senses: [adverb]}
+  alleges: {senses: [verb], number: singular, verb: {lemma: allege, number: singular}}
+  alleging: {senses: [verb], verb: {lemma: allege}}
   alley:
     senses:
     - noun
@@ -211,6 +280,7 @@ entries:
     number: singular
     verb:
       lemma: allocate
+  allocating: {senses: [verb], verb: {lemma: allocate}}
   allotment:
     senses:
     - noun
@@ -233,6 +303,12 @@ entries:
   also:
     senses:
     - adverb
+  alter: {senses: [verb], number: plural, verb: {lemma: alter, number: plural}}
+  altered: {senses: [verb], verb: {lemma: alter, past_participle: true}}
+  altering: {senses: [verb], verb: {lemma: alter}}
+  alternative: {senses: [adjective]}
+  alternatively: {senses: [adverb]}
+  alters: {senses: [verb], number: singular, verb: {lemma: alter, number: singular}}
   although: {senses: [conjunction]}
   altogether: {senses: [aggregate]}
   aluminum:
@@ -269,6 +345,12 @@ entries:
   amusement: {senses: [noun]}
   amusement park: {senses: [noun], plural: amusement parks, lexical_phrase: true}
   an: {senses: [article]}
+  analysis: {senses: [noun], plural: analyses}
+  analyze: {senses: [verb], number: plural, verb: {lemma: analyze, number: plural}}
+  analyzed: {senses: [verb], verb: {lemma: analyze, past_participle: true}}
+  analyzes: {senses: [verb], number: singular, verb: {lemma: analyze, number: singular}}
+  analyzing: {senses: [verb], verb: {lemma: analyze}}
+  ancient: {senses: [adjective]}
   and: {senses: [conjunction]}
   andrena:
     senses:
@@ -281,13 +363,15 @@ entries:
     senses:
     - noun
     plural: angles
+  angrier: {senses: [comparative]}
+  angriest: {senses: [adjective]}
+  angry: {senses: [adjective]}
   animal: {senses: [noun], plural: animals}
   annual:
     senses:
     - adjective
   annually:
-    senses:
-    - noun
+    senses: [adverb]
   another: {senses: [article]}
   answer: {senses: [noun, verb], plural: answers, verb: {lemma: answer, number: plural}}
   answered:
@@ -302,6 +386,10 @@ entries:
     senses:
     - noun
     plural: anthills
+  anticipate: {senses: [verb], number: plural, verb: {lemma: anticipate, number: plural}}
+  anticipated: {senses: [verb], verb: {lemma: anticipate, past_participle: true}}
+  anticipates: {senses: [verb], number: singular, verb: {lemma: anticipate, number: singular}}
+  anticipating: {senses: [verb], verb: {lemma: anticipate}}
   any:
     senses:
     - article
@@ -309,11 +397,19 @@ entries:
   anymore: {senses: [adverb]}
   anyone: {senses: [pronoun]}
   anything: {senses: [pronoun]}
+  anywhere: {senses: [adverb]}
+  apart: {senses: [adverb]}
   apart from: {senses: [preposition]}
   apartment:
     senses:
     - noun
     plural: apartments
+  apparent: {senses: [adjective]}
+  apparently: {senses: [adverb]}
+  appeal: {senses: [verb], number: plural, verb: {lemma: appeal, number: plural}}
+  appealed: {senses: [verb], verb: {lemma: appeal, past_participle: true}}
+  appealing: {senses: [verb], verb: {lemma: appeal}}
+  appeals: {senses: [verb], number: singular, verb: {lemma: appeal, number: singular}}
   appear: {senses: [verb], number: plural, verb: {lemma: appear}}
   appeared: {senses: [verb], verb: {lemma: appear}}
   appearing: {senses: [verb], verb: {lemma: appear}}
@@ -331,9 +427,19 @@ entries:
   applies: {senses: [verb], verb: {lemma: apply, number: singular}}
   apply: {senses: [verb], verb: {lemma: apply, number: plural}}
   applying: {senses: [verb], verb: {lemma: apply}}
+  appreciate: {senses: [verb], number: plural, verb: {lemma: appreciate, number: plural}}
+  appreciated: {senses: [verb], verb: {lemma: appreciate, past_participle: true}}
+  appreciates: {senses: [verb], number: singular, verb: {lemma: appreciate, number: singular}}
+  appreciating: {senses: [verb], verb: {lemma: appreciate}}
   appreciative:
     senses:
     - adjective
+  appropriate: {senses: [adjective]}
+  approve: {senses: [verb], number: plural, verb: {lemma: approve, number: plural}}
+  approved: {senses: [verb], verb: {lemma: approve, past_participle: true}}
+  approves: {senses: [verb], number: singular, verb: {lemma: approve, number: singular}}
+  approving: {senses: [verb], verb: {lemma: approve}}
+  approximate: {senses: [adjective]}
   approximately: {senses: [adverb]}
   apricot: {senses: [noun], plural: apricots}
   april: {senses: [noun]}
@@ -350,29 +456,43 @@ entries:
     senses:
     - noun
     plural: arenas
+  arguably: {senses: [adverb]}
   argument:
     senses:
     - noun
+  arise: {senses: [verb], number: plural, verb: {lemma: arise, number: plural}}
+  arisen: {senses: [verb], verb: {lemma: arise, finite: false, past_participle: true}}
+  arises: {senses: [verb], number: singular, verb: {lemma: arise, number: singular}}
+  arising: {senses: [verb], verb: {lemma: arise}}
   arm:
     senses:
     - noun
     plural: arms
+  army: {senses: [noun], plural: armies}
+  arose: {senses: [verb], verb: {lemma: arise}}
   around: {senses: [preposition]}
   arrange:
     senses:
     - verb
     number: plural
   arranged: {senses: [verb], verb: {lemma: arrange}}
+  arrest: {senses: [verb], number: plural, verb: {lemma: arrest, number: plural}}
+  arrested: {senses: [verb], verb: {lemma: arrest, past_participle: true}}
+  arresting: {senses: [verb], verb: {lemma: arrest}}
+  arrests: {senses: [verb], number: singular, verb: {lemma: arrest, number: singular}}
   arrive: {senses: [verb], number: plural}
   arrived: {senses: [verb], verb: {lemma: arrive}}
   arrives: {senses: [verb], number: singular, verb: {lemma: arrive}}
   arriving: {senses: [verb], verb: {lemma: arrive}}
   art: {senses: [noun]}
+  article: {senses: [noun], plural: articles}
+  artificial: {senses: [adjective]}
   artist:
     senses:
     - noun
     plural: artists
   as: {senses: [particle]}
+  aside: {senses: [adverb]}
   ask:
     senses:
     - verb
@@ -413,6 +533,16 @@ entries:
     number: singular
     verb:
       lemma: assemble
+  assembling: {senses: [verb], verb: {lemma: assemble}}
+  assert: {senses: [verb], number: plural, verb: {lemma: assert, number: plural}}
+  asserted: {senses: [verb], verb: {lemma: assert, past_participle: true}}
+  asserting: {senses: [verb], verb: {lemma: assert}}
+  asserts: {senses: [verb], number: singular, verb: {lemma: assert, number: singular}}
+  assess: {senses: [verb], number: plural, verb: {lemma: assess, number: plural}}
+  assessed: {senses: [verb], verb: {lemma: assess, past_participle: true}}
+  assesses: {senses: [verb], number: singular, verb: {lemma: assess, number: singular}}
+  assessing: {senses: [verb], verb: {lemma: assess}}
+  asset: {senses: [noun], plural: assets}
   assign:
     senses:
     - verb
@@ -424,6 +554,7 @@ entries:
     - verb
     verb:
       lemma: assign
+  assigning: {senses: [verb], verb: {lemma: assign}}
   assignment:
     senses:
     - noun
@@ -434,6 +565,11 @@ entries:
     number: singular
     verb:
       lemma: assign
+  assist: {senses: [verb], number: plural, verb: {lemma: assist, number: plural}}
+  assistant: {senses: [noun], plural: assistants}
+  assisted: {senses: [verb], verb: {lemma: assist, past_participle: true}}
+  assisting: {senses: [verb], verb: {lemma: assist}}
+  assists: {senses: [verb], number: singular, verb: {lemma: assist, number: singular}}
   assume:
     senses:
     - verb
@@ -443,6 +579,10 @@ entries:
   assuming:
     senses:
     - verb
+  assure: {senses: [verb], number: plural, verb: {lemma: assure, number: plural}}
+  assured: {senses: [verb], verb: {lemma: assure, past_participle: true}}
+  assures: {senses: [verb], number: singular, verb: {lemma: assure, number: singular}}
+  assuring: {senses: [verb], verb: {lemma: assure}}
   at: {senses: [preposition]}
   ate: {senses: [verb], verb: {lemma: eat}}
   athlete:
@@ -453,6 +593,7 @@ entries:
   attach: {senses: [verb], verb: {lemma: attach, number: plural}}
   attached: {senses: [verb], verb: {lemma: attach}}
   attaches: {senses: [verb], verb: {lemma: attach, number: singular}}
+  attaching: {senses: [verb], verb: {lemma: attach}}
   attempt: {senses: [verb], verb: {lemma: attempt, number: plural}}
   attempted:
     senses:
@@ -480,6 +621,12 @@ entries:
     number: singular
     verb:
       lemma: attend
+  attention: {senses: [noun]}
+  attitude: {senses: [noun], plural: attitudes}
+  attract: {senses: [verb], number: plural, verb: {lemma: attract, number: plural}}
+  attracted: {senses: [verb], verb: {lemma: attract, past_participle: true}}
+  attracting: {senses: [verb], verb: {lemma: attract}}
+  attracts: {senses: [verb], number: singular, verb: {lemma: attract, number: singular}}
   attributable: {senses: [adjective]}
   audiobook: {senses: [noun], plural: audiobooks}
   auditorium:
@@ -490,6 +637,8 @@ entries:
     senses:
     - noun
     plural: aunts
+  authority: {senses: [noun], plural: authorities}
+  automatic: {senses: [adjective]}
   autumn: {senses: [noun]}
   available:
     senses:
@@ -516,9 +665,14 @@ entries:
   avoided: {senses: [verb], verb: {lemma: avoid}}
   avoiding: {senses: [verb], verb: {lemma: avoid}}
   avoids: {senses: [verb], verb: {lemma: avoid, number: singular}}
+  award: {senses: [verb], number: plural, verb: {lemma: award, number: plural}}
   awarded:
     senses:
     - verb
+    verb: {lemma: award, past_participle: true}
+  awarding: {senses: [verb], verb: {lemma: award}}
+  awards: {senses: [verb], number: singular, verb: {lemma: award, number: singular}}
+  aware: {senses: [adjective]}
   away: {senses: [adverb]}
   baby:
     senses:
@@ -563,6 +717,7 @@ entries:
     senses:
     - noun
     plural: badges
+  badly: {senses: [adverb]}
   bag: {senses: [noun], plural: bags}
   bagel:
     senses:
@@ -584,6 +739,7 @@ entries:
     - noun
     - name
     plural: bakers
+  bakery: {senses: [noun], plural: bakeries}
   bakes:
     senses:
     - verb
@@ -610,6 +766,7 @@ entries:
   bamboo:
     senses:
     - noun
+  ban: {senses: [noun, verb], plural: bans, verb: {lemma: ban, number: plural}}
   banana:
     senses:
     - noun
@@ -628,6 +785,9 @@ entries:
     plural: bank accounts
     lexical_phrase: true
   banknote: {senses: [noun], plural: banknotes}
+  banned: {senses: [verb], verb: {lemma: ban, past_participle: true}}
+  banning: {senses: [verb], verb: {lemma: ban}}
+  bans: {senses: [noun, verb], number: plural, verb: {lemma: ban, number: singular}}
   bar:
     senses:
     - noun
@@ -635,7 +795,10 @@ entries:
   barbecue:
     senses:
     - noun
+  bare: {senses: [adjective]}
   barely: {senses: [adverb]}
+  barer: {senses: [comparative]}
+  barest: {senses: [adjective]}
   bark:
     senses:
     - verb
@@ -649,11 +812,13 @@ entries:
   base:
     senses:
     - noun
+    plural: bases
   baseball: {"senses": ["noun"], "plural": "baseballs"}
   based:
     senses:
     - verb
   basic: {senses: [adjective]}
+  basically: {senses: [adverb]}
   basil:
     senses:
     - noun
@@ -710,9 +875,11 @@ entries:
     - noun
     plural: beanies
   bear:
-    senses:
-    - noun
+    senses: [noun, verb]
     plural: bears
+    verb: {lemma: bear, number: plural}
+  bearing: {senses: [verb], verb: {lemma: bear}}
+  bears: {senses: [noun, verb], number: plural, verb: {lemma: bear, number: singular}}
   beat:
     senses:
     - verb
@@ -751,11 +918,19 @@ entries:
     - noun
   beetle: {senses: [noun], plural: beetles}
   before: {senses: [preposition]}
+  beg: {senses: [verb], number: plural, verb: {lemma: beg, number: plural}}
   began: {senses: [verb], verb: {lemma: begin}}
+  begged: {senses: [verb], verb: {lemma: beg, past_participle: true}}
+  begging: {senses: [verb], verb: {lemma: beg}}
   begin: {senses: [verb], number: plural}
   beginning: {senses: [noun, verb], verb: {lemma: begin}}
   begins: {senses: [verb], number: singular, verb: {lemma: begin}}
+  begs: {senses: [verb], number: singular, verb: {lemma: beg, number: singular}}
   begun: {senses: [verb], verb: {lemma: begin}}
+  behave: {senses: [verb], number: plural, verb: {lemma: behave, number: plural}}
+  behaved: {senses: [verb], verb: {lemma: behave, past_participle: true}}
+  behaves: {senses: [verb], number: singular, verb: {lemma: behave, number: singular}}
+  behaving: {senses: [verb], verb: {lemma: behave}}
   behind: {senses: [preposition]}
   beige: {senses: [adjective]}
   beignet:
@@ -765,10 +940,12 @@ entries:
   being:
     senses:
     - verb
+  belief: {senses: [noun], plural: beliefs}
   believe: {senses: [verb], number: plural, verb: {lemma: believe}}
   believed: {senses: [verb], verb: {lemma: believe}}
   believes: {senses: [verb], number: singular, verb: {lemma: believe}}
   believing: {senses: [verb], verb: {lemma: believe}}
+  bell: {senses: [noun], plural: bells}
   belong: {senses: [verb], verb: {lemma: belong, number: plural}}
   belonged: {senses: [verb], verb: {lemma: belong}}
   belonging: {senses: [verb], verb: {lemma: belong}}
@@ -779,8 +956,12 @@ entries:
     - noun
     plural: belts
   bench: {senses: [noun], plural: benches}
+  bend: {senses: [verb], number: plural, verb: {lemma: bend, number: plural}}
+  bending: {senses: [verb], verb: {lemma: bend}}
+  bends: {senses: [verb], number: singular, verb: {lemma: bend, number: singular}}
   beneath: {senses: [preposition]}
-  bent: {senses: [adjective]}
+  benefit: {senses: [noun], plural: benefits}
+  bent: {senses: [adjective, verb], verb: {lemma: bend, past_participle: true}}
   berry:
     senses:
     - noun
@@ -790,15 +971,21 @@ entries:
   best:
     senses:
     - adjective
+  bet: {senses: [verb], verb: {lemma: bet, past_participle: true}}
+  bets: {senses: [verb], number: singular, verb: {lemma: bet, number: singular}}
   better:
     senses:
     - adjective
+  betting: {senses: [verb], verb: {lemma: bet}}
   between: {senses: [preposition]}
   beyond: {senses: [preposition]}
   bicycle:
     senses:
     - noun
     plural: bicycles
+  bid: {senses: [verb], verb: {lemma: bid, past_participle: true}}
+  bidding: {senses: [verb], verb: {lemma: bid}}
+  bids: {senses: [verb], number: singular, verb: {lemma: bid, number: singular}}
   big:
     senses:
     - adjective
@@ -814,6 +1001,8 @@ entries:
   bikes: {senses: [noun, verb], verb: {lemma: bike, number: singular}}
   biking: {senses: [verb], verb: {lemma: bike}}
   bill: {"senses": ["noun"], "plural": "bills"}
+  billed: {senses: [verb], verb: {lemma: bill, past_participle: true}}
+  billing: {senses: [verb], verb: {lemma: bill}}
   billion:
     senses:
     - value
@@ -821,10 +1010,13 @@ entries:
     senses:
     - noun
     plural: bins
+  bind: {senses: [verb], number: plural, verb: {lemma: bind, number: plural}}
   binder:
     senses:
     - noun
     plural: binders
+  binding: {senses: [verb], verb: {lemma: bind}}
+  binds: {senses: [verb], number: singular, verb: {lemma: bind, number: singular}}
   bingo:
     senses:
     - noun
@@ -841,9 +1033,15 @@ entries:
     senses:
     - noun
     plural: birthdays
+  bit: {senses: [verb], verb: {lemma: bite}}
+  bite: {senses: [verb], number: plural, verb: {lemma: bite, number: plural}}
   bite-size:
     senses:
     - adjective
+  bites: {senses: [verb], number: singular, verb: {lemma: bite, number: singular}}
+  biting: {senses: [verb], verb: {lemma: bite}}
+  bitten: {senses: [verb], verb: {lemma: bite, finite: false, past_participle: true}}
+  bitter: {senses: [adjective]}
   black:
     senses:
     - adjective
@@ -861,6 +1059,11 @@ entries:
     senses:
     - noun
     plural: blades
+  blame: {senses: [verb], number: plural, verb: {lemma: blame, number: plural}}
+  blamed: {senses: [verb], verb: {lemma: blame, past_participle: true}}
+  blames: {senses: [verb], number: singular, verb: {lemma: blame, number: singular}}
+  blaming: {senses: [verb], verb: {lemma: blame}}
+  blank: {senses: [adjective]}
   blanket:
     senses:
     - noun
@@ -868,13 +1071,18 @@ entries:
   blending:
     senses:
     - noun
+  blew: {senses: [verb], verb: {lemma: blow}}
+  blind: {senses: [adjective]}
   blizzard:
     senses:
     - noun
   block:
-    senses:
-    - noun
+    senses: [noun, verb]
     plural: blocks
+    verb: {lemma: block, number: plural}
+  blocked: {senses: [verb], verb: {lemma: block, past_participle: true}}
+  blocking: {senses: [verb], verb: {lemma: block}}
+  blocks: {senses: [noun, verb], number: plural, verb: {lemma: block, number: singular}}
   blood:
     senses:
     - noun
@@ -882,7 +1090,11 @@ entries:
     senses:
     - verb
   blouse: {senses: [noun], plural: blouses}
+  blow: {senses: [verb], number: plural, verb: {lemma: blow, number: plural}}
   blowfish: {senses: [noun], plural: blowfish}
+  blowing: {senses: [verb], verb: {lemma: blow}}
+  blown: {senses: [verb], verb: {lemma: blow, finite: false, past_participle: true}}
+  blows: {senses: [verb], number: singular, verb: {lemma: blow, number: singular}}
   blue: {senses: [adjective]}
   blue-gill:
     senses:
@@ -908,6 +1120,13 @@ entries:
     senses:
     - noun
     plural: bodyguards
+  boil: {senses: [verb], number: plural, verb: {lemma: boil, number: plural}}
+  boiled: {senses: [verb], verb: {lemma: boil, past_participle: true}}
+  boiling: {senses: [verb], verb: {lemma: boil}}
+  boils: {senses: [verb], number: singular, verb: {lemma: boil, number: singular}}
+  bold: {senses: [adjective]}
+  bolder: {senses: [comparative]}
+  boldest: {senses: [adjective]}
   bolt: {"senses": ["noun"], "plural": "bolts"}
   bonsai:
     senses:
@@ -941,16 +1160,22 @@ entries:
   bookstore:
     senses:
     - noun
+  boost: {senses: [verb], number: plural, verb: {lemma: boost, number: plural}}
+  boosted: {senses: [verb], verb: {lemma: boost, past_participle: true}}
+  boosting: {senses: [verb], verb: {lemma: boost}}
+  boosts: {senses: [verb], number: singular, verb: {lemma: boost, number: singular}}
   boot:
     senses:
     - noun
     plural: boots
+  bore: {senses: [verb], verb: {lemma: bear}}
   bored:
     senses:
     - verb
   born:
     senses:
     - verb
+  borne: {senses: [verb], verb: {lemma: bear, finite: false, past_participle: true}}
   borrow:
     senses:
     - verb
@@ -981,16 +1206,22 @@ entries:
     senses:
     - adjective
   both: {senses: [quantifier]}
+  bother: {senses: [verb], number: plural, verb: {lemma: bother, number: plural}}
+  bothered: {senses: [verb], verb: {lemma: bother, past_participle: true}}
+  bothering: {senses: [verb], verb: {lemma: bother}}
+  bothers: {senses: [verb], number: singular, verb: {lemma: bother, number: singular}}
   bottle: {senses: [noun], plural: bottles}
   bottom:
     senses:
     - noun
     - adjective
+    plural: bottoms
   bought: {senses: [verb], verb: {lemma: buy, past_participle: true}}
   boulevard:
     senses:
     - noun
     plural: boulevards
+  bound: {senses: [verb], verb: {lemma: bind, past_participle: true}}
   bouquet:
     senses:
     - noun
@@ -1014,9 +1245,13 @@ entries:
     senses:
     - noun
     plural: bracelets
+  branch: {senses: [noun], plural: branches}
   brand:
     senses:
     - noun
+  brave: {senses: [adjective]}
+  braver: {senses: [comparative]}
+  bravest: {senses: [adjective]}
   bread:
     senses:
     - noun
@@ -1024,25 +1259,41 @@ entries:
   breakfast:
     senses:
     - noun
+    plural: breakfasts
   breaking: {senses: [verb], verb: {lemma: break}}
   breaks: {senses: [noun, verb], number: plural, verb: {lemma: break, number: singular}}
+  breathe: {senses: [verb], number: plural, verb: {lemma: breathe, number: plural}}
+  breathed: {senses: [verb], verb: {lemma: breathe, past_participle: true}}
+  breathes: {senses: [verb], number: singular, verb: {lemma: breathe, number: singular}}
+  breathing: {senses: [verb], verb: {lemma: breathe}}
   breeding:
     senses:
     - adjective
   brew: {senses: [verb], verb: {lemma: brew, number: plural}}
   brewed: {senses: [verb], verb: {lemma: brew}}
   brews: {senses: [verb], verb: {lemma: brew, number: singular}}
+  brick: {senses: [noun], plural: bricks}
+  bridge: {senses: [noun], plural: bridges}
+  brief: {senses: [adjective]}
+  briefer: {senses: [comparative]}
+  briefest: {senses: [adjective]}
+  briefly: {senses: [adverb]}
   bright: {senses: [adjective]}
+  brighter: {senses: [comparative]}
+  brightest: {senses: [adjective]}
   brine: {senses: [noun]}
   bring: {senses: [verb], number: plural}
   bringing: {senses: [verb], verb: {lemma: bring}}
   brings: {senses: [verb], number: singular, verb: {lemma: bring}}
+  broad: {senses: [adjective]}
+  broader: {senses: [comparative]}
+  broadest: {senses: [adjective]}
   brochure:
     senses:
     - noun
     plural: brochures
   broke: {senses: [verb], verb: {lemma: break}}
-  broken: {senses: [verb], verb: {lemma: break, past_participle: true}}
+  broken: {senses: [verb, adjective], verb: {lemma: break, past_participle: true}}
   bronze:
     senses:
     - noun
@@ -1111,6 +1362,8 @@ entries:
     senses:
     - noun
     plural: burgers
+  buried: {senses: [verb], verb: {lemma: bury, past_participle: true}}
+  buries: {senses: [verb], number: singular, verb: {lemma: bury, number: singular}}
   burn:
     senses:
     - verb
@@ -1141,6 +1394,8 @@ entries:
     senses:
     - noun
     number: plural
+  bury: {senses: [verb], number: plural, verb: {lemma: bury, number: plural}}
+  burying: {senses: [verb], verb: {lemma: bury}}
   bus:
     senses:
     - noun
@@ -1219,6 +1474,7 @@ entries:
     senses:
     - verb
     verb: {lemma: calculate}
+  calendar: {senses: [noun], plural: calendars}
   call:
     senses:
     - verb
@@ -1236,6 +1492,9 @@ entries:
   calls:
     senses:
     - verb
+  calm: {senses: [adjective]}
+  calmer: {senses: [comparative]}
+  calmest: {senses: [adjective]}
   calorie:
     senses:
     - noun
@@ -1249,10 +1508,12 @@ entries:
     senses:
     - noun
     plural: camels
+  camera: {senses: [noun], plural: cameras}
   camp:
     senses:
     - noun
     plural: camps
+  campaign: {senses: [noun], plural: campaigns}
   camper:
     senses:
     - noun
@@ -1263,8 +1524,10 @@ entries:
   can: {senses: [modal, noun], plural: cans}
   cancel: {senses: [verb], number: plural}
   canceled: {senses: [verb], verb: {lemma: cancel}}
+  canceling: {senses: [verb], verb: {lemma: cancel}}
   cancelled: {senses: [verb], verb: {lemma: cancel}}
   cancels: {senses: [verb], number: singular, verb: {lemma: cancel}}
+  candidate: {senses: [noun], plural: candidates}
   candied:
     senses:
     - adjective
@@ -1286,11 +1549,17 @@ entries:
     senses:
     - noun
     plural: caps
+  capable: {senses: [adjective]}
   capacity: {senses: [noun], plural: capacities}
+  capital: {senses: [noun], plural: capitals}
   captain:
     senses:
     - noun
     plural: captains
+  capture: {senses: [verb], number: plural, verb: {lemma: capture, number: plural}}
+  captured: {senses: [verb], verb: {lemma: capture, past_participle: true}}
+  captures: {senses: [verb], number: singular, verb: {lemma: capture, number: singular}}
+  capturing: {senses: [verb], verb: {lemma: capture}}
   car:
     senses:
     - noun
@@ -1315,10 +1584,15 @@ entries:
     senses:
     - verb
   care package: {senses: [noun], plural: care packages, lexical_phrase: true}
+  cared: {senses: [verb], verb: {lemma: care, past_participle: true}}
+  career: {senses: [noun], plural: careers}
+  careful: {senses: [adjective]}
   carefully: {senses: [adverb]}
+  cares: {senses: [verb], number: singular, verb: {lemma: care, number: singular}}
   cargo:
     senses:
     - noun
+  caring: {senses: [verb], verb: {lemma: care}}
   carousel:
     senses:
     - noun
@@ -1359,10 +1633,13 @@ entries:
     - noun
     - name
   cashier: {senses: [noun], plural: cashiers}
+  cast: {senses: [verb], verb: {lemma: cast, past_participle: true}}
+  casting: {senses: [verb], verb: {lemma: cast}}
   castle:
     senses:
     - noun
     plural: castles
+  casts: {senses: [verb], number: singular, verb: {lemma: cast, number: singular}}
   cat: {senses: [noun], plural: cats}
   catch:
     senses:
@@ -1382,6 +1659,7 @@ entries:
   categorize: {senses: [verb], number: plural, verb: {lemma: categorize}}
   categorized: {senses: [verb], verb: {lemma: categorize}}
   categorizes: {senses: [verb], number: singular, verb: {lemma: categorize}}
+  category: {senses: [noun], plural: categories}
   catering:
     senses:
     - verb
@@ -1400,16 +1678,24 @@ entries:
   causes: {senses: [verb], number: singular, verb: {lemma: cause}}
   causing: {senses: [verb], verb: {lemma: cause}}
   cd: {senses: [noun], plural: cds}
+  cease: {senses: [verb], number: plural, verb: {lemma: cease, number: plural}}
+  ceased: {senses: [verb], verb: {lemma: cease, past_participle: true}}
+  ceases: {senses: [verb], number: singular, verb: {lemma: cease, number: singular}}
+  ceasing: {senses: [verb], verb: {lemma: cease}}
   ceiling:
     senses:
     - noun
     plural: ceilings
+  celebrate: {senses: [verb], number: plural, verb: {lemma: celebrate, number: plural}}
+  celebrated: {senses: [verb], verb: {lemma: celebrate, past_participle: true}}
+  celebrates: {senses: [verb], number: singular, verb: {lemma: celebrate, number: singular}}
+  celebrating: {senses: [verb], verb: {lemma: celebrate}}
   celebration:
     senses:
     - noun
   cell:
-    senses:
-    - adjective
+    senses: [noun, adjective]
+    plural: cells
   cellphone:
     senses:
     - noun
@@ -1433,6 +1719,7 @@ entries:
   century:
     senses:
     - noun
+    plural: centuries
   cereal:
     senses:
     - noun
@@ -1450,9 +1737,12 @@ entries:
     - noun
     plural: chalkboards
   challenge:
-    senses:
-    - noun
+    senses: [noun, verb]
     plural: challenges
+    verb: {lemma: challenge, number: plural}
+  challenged: {senses: [verb], verb: {lemma: challenge, past_participle: true}}
+  challenges: {senses: [noun, verb], number: plural, verb: {lemma: challenge, number: singular}}
+  challenging: {senses: [verb], verb: {lemma: challenge}}
   change: {senses: [noun, verb], verb: {lemma: change, number: plural}}
   changed:
     senses:
@@ -1469,6 +1759,7 @@ entries:
     senses:
     - noun
     plural: chapters
+  character: {senses: [noun], plural: characters}
   charcoal:
     senses:
     - noun
@@ -1481,6 +1772,11 @@ entries:
     senses:
     - noun
     plural: charms
+  chart: {senses: [noun], plural: charts}
+  chase: {senses: [verb], number: plural, verb: {lemma: chase, number: plural}}
+  chased: {senses: [verb], verb: {lemma: chase, past_participle: true}}
+  chases: {senses: [verb], number: singular, verb: {lemma: chase, number: singular}}
+  chasing: {senses: [verb], verb: {lemma: chase}}
   cheap:
     senses:
     - adjective
@@ -1495,11 +1791,12 @@ entries:
   checking: {senses: [verb], verb: {lemma: check}}
   checks: {senses: [noun, verb], number: plural, verb: {lemma: check, number: singular}}
   cheddar cheese: {senses: [noun], lexical_phrase: true}
-  cheese: {senses: [noun]}
+  cheese: {senses: [noun], plural: cheeses}
   chef:
     senses:
     - noun
     plural: chefs
+  chemical: {senses: [adjective, noun], plural: chemicals}
   chemist: {senses: [noun], plural: chemists}
   chemistry:
     senses:
@@ -1561,9 +1858,13 @@ entries:
   choose: {senses: [verb]}
   chooses: {senses: [verb], number: singular, verb: {lemma: choose}}
   choosing: {senses: [verb], verb: {lemma: choose}}
+  chop: {senses: [verb], number: plural, verb: {lemma: chop, number: plural}}
   chopped:
     senses:
     - verb
+    verb: {lemma: chop, past_participle: true}
+  chopping: {senses: [verb], verb: {lemma: chop}}
+  chops: {senses: [verb], number: singular, verb: {lemma: chop, number: singular}}
   chore: {"senses": ["noun"], "plural": "chores"}
   chose: {senses: [verb], verb: {lemma: choose}}
   chosen:
@@ -1593,6 +1894,7 @@ entries:
     senses:
     - noun
     plural: cities
+  civil: {senses: [adjective]}
   claim: {senses: [verb], verb: {lemma: claim, number: plural}}
   claimed: {senses: [verb], verb: {lemma: claim}}
   claiming: {senses: [verb], verb: {lemma: claim}}
@@ -1605,6 +1907,7 @@ entries:
     senses:
     - noun
     plural: classes
+  classic: {senses: [adjective]}
   classical:
     senses:
     - adjective
@@ -1643,29 +1946,38 @@ entries:
     senses:
     - noun
     plural: clerks
+  clever: {senses: [adjective]}
+  cleverer: {senses: [comparative]}
+  cleverest: {senses: [adjective]}
   client: {senses: [noun], plural: clients}
+  climb: {senses: [verb], number: plural, verb: {lemma: climb, number: plural}}
   climbed:
     senses:
     - verb
+    verb: {lemma: climb, past_participle: true}
   climbing:
     senses:
     - verb
+    verb: {lemma: climb}
+  climbs: {senses: [verb], number: singular, verb: {lemma: climb, number: singular}}
   clip: {senses: [noun], plural: clips}
   clock: {senses: [noun, verb], plural: clocks}
   clocked: {senses: [verb], verb: {lemma: clock}}
   close: {senses: [verb], number: plural, verb: {lemma: close}}
   closed: {senses: [adjective, verb], verb: {lemma: close}}
+  closely: {senses: [adverb]}
   closes: {senses: [verb], number: singular, verb: {lemma: close}}
   closet:
     senses:
     - noun
   closing: {senses: [verb], verb: {lemma: close}}
-  cloth: {"senses": ["noun"]}
+  cloth: {"senses": ["noun"], plural: cloths}
   clothes:
     senses:
     - noun
     number: plural
   clothing: {senses: [noun]}
+  cloud: {senses: [noun], plural: clouds}
   clown: {senses: [noun], plural: clowns}
   clownfish: {senses: [noun], plural: clownfish}
   club:
@@ -1676,6 +1988,7 @@ entries:
     senses:
     - noun
     plural: coaches
+  coast: {senses: [noun], plural: coasts}
   coat:
     senses:
     - noun
@@ -1684,6 +1997,7 @@ entries:
     senses:
     - noun
   coconut: {senses: [noun], plural: coconuts}
+  code: {senses: [noun], plural: codes}
   coffee: {"senses": ["noun"]}
   coin: {senses: [noun], plural: coins}
   cold: {senses: [adjective]}
@@ -1699,9 +2013,10 @@ entries:
     - verb
     verb:
       lemma: collapse
+  collapses: {senses: [verb], number: singular, verb: {lemma: collapse, number: singular}}
   collapsing:
-    senses:
-    - adjective
+    senses: [adjective, verb]
+    verb: {lemma: collapse}
   collect:
     senses:
     - verb
@@ -1720,6 +2035,7 @@ entries:
     senses:
     - noun
     plural: collections
+  collectively: {senses: [adverb]}
   collector:
     senses:
     - noun
@@ -1733,6 +2049,7 @@ entries:
   college:
     senses:
     - noun
+    plural: colleges
   color: {senses: [noun], plural: colors}
   colored:
     senses:
@@ -1766,30 +2083,42 @@ entries:
     number: singular
     verb:
       lemma: come
+  comfortable: {senses: [adjective]}
   coming:
     senses:
     - verb
     verb:
       lemma: come
+  command: {senses: [verb], number: plural, verb: {lemma: command, number: plural}}
+  commanded: {senses: [verb], verb: {lemma: command, past_participle: true}}
+  commanding: {senses: [verb], verb: {lemma: command}}
+  commands: {senses: [verb], number: singular, verb: {lemma: command, number: singular}}
   commercial:
-    senses:
-    - noun
+    senses: [adjective, noun]
     plural: commercials
   commission:
     senses:
     - noun
+    plural: commissions
   commissions:
     senses:
     - verb
+  commit: {senses: [verb], number: plural, verb: {lemma: commit, number: plural}}
   commitment:
     senses:
     - noun
+  commits: {senses: [verb], number: singular, verb: {lemma: commit, number: singular}}
   committed:
     senses:
     - verb
     verb:
       lemma: commit
+  committing: {senses: [verb], verb: {lemma: commit}}
   common: {senses: [adjective]}
+  communicate: {senses: [verb], number: plural, verb: {lemma: communicate, number: plural}}
+  communicated: {senses: [verb], verb: {lemma: communicate, past_participle: true}}
+  communicates: {senses: [verb], number: singular, verb: {lemma: communicate, number: singular}}
+  communicating: {senses: [verb], verb: {lemma: communicate}}
   community: {senses: [noun], plural: communities}
   commute: {senses: [noun], plural: commutes}
   commuting:
@@ -1854,6 +2183,11 @@ entries:
     senses:
     - noun
     number: plural
+  competitive: {senses: [adjective]}
+  complain: {senses: [verb], number: plural, verb: {lemma: complain, number: plural}}
+  complained: {senses: [verb], verb: {lemma: complain, past_participle: true}}
+  complaining: {senses: [verb], verb: {lemma: complain}}
+  complains: {senses: [verb], number: singular, verb: {lemma: complain, number: singular}}
   complete: {senses: [verb, adjective], verb: {lemma: complete, number: plural}}
   completed:
     senses:
@@ -1872,11 +2206,20 @@ entries:
     senses:
     - verb
   complex: {senses: [adjective]}
-  compute: {senses: [imperative]}
+  complicated: {senses: [adjective]}
+  compose: {senses: [verb], number: plural, verb: {lemma: compose, number: plural}}
+  composed: {senses: [verb], verb: {lemma: compose, past_participle: true}}
+  composes: {senses: [verb], number: singular, verb: {lemma: compose, number: singular}}
+  composing: {senses: [verb], verb: {lemma: compose}}
+  compute: {senses: [verb, imperative], number: plural, verb: {lemma: compute, number: plural}}
+  computed: {senses: [verb], verb: {lemma: compute, past_participle: true}}
   computer:
     senses:
     - noun
     plural: computers
+  computes: {senses: [verb], number: singular, verb: {lemma: compute, number: singular}}
+  computing: {senses: [verb], verb: {lemma: compute}}
+  concept: {senses: [noun], plural: concepts}
   concerning: {senses: [preposition]}
   concert:
     senses:
@@ -1894,9 +2237,14 @@ entries:
       food:
         base_sense: noun
         notes: Conch meat as a culinary food.
+  conclude: {senses: [verb], number: plural, verb: {lemma: conclude, number: plural}}
+  concluded: {senses: [verb], verb: {lemma: conclude, past_participle: true}}
+  concludes: {senses: [verb], number: singular, verb: {lemma: conclude, number: singular}}
+  concluding: {senses: [verb], verb: {lemma: conclude}}
   concrete:
     senses:
     - adjective
+  condition: {senses: [noun], plural: conditions}
   conditioner:
     senses:
     - noun
@@ -1910,14 +2258,28 @@ entries:
     - noun
     plural: cones
   conference: {senses: [noun], plural: conferences}
+  confess: {senses: [verb], number: plural, verb: {lemma: confess, number: plural}}
+  confessed: {senses: [verb], verb: {lemma: confess, past_participle: true}}
+  confesses: {senses: [verb], number: singular, verb: {lemma: confess, number: singular}}
+  confessing: {senses: [verb], verb: {lemma: confess}}
+  confident: {senses: [adjective]}
   confirm: {senses: [verb], number: plural, verb: {lemma: confirm}}
   confirmed: {senses: [verb], verb: {lemma: confirm}}
   confirming: {senses: [verb], verb: {lemma: confirm}}
   confirms: {senses: [verb], number: singular, verb: {lemma: confirm}}
+  connect: {senses: [verb], number: plural, verb: {lemma: connect, number: plural}}
+  connected: {senses: [verb, adjective], verb: {lemma: connect, past_participle: true}}
+  connecting: {senses: [verb], verb: {lemma: connect}}
+  connection: {senses: [noun], plural: connections}
   connects:
     senses:
     - verb
+    verb: {lemma: connect, number: singular}
+  consecutive: {senses: [adjective]}
+  consequently: {senses: [adverb]}
   consider: {senses: [verb], number: plural, verb: {lemma: consider}}
+  considerable: {senses: [adjective]}
+  considerably: {senses: [adverb]}
   considered: {senses: [verb], verb: {lemma: consider}}
   considering:
     senses:
@@ -1925,6 +2287,8 @@ entries:
   considers: {senses: [verb], number: singular, verb: {lemma: consider}}
   consist: {senses: [verb], verb: {number: plural}}
   consisted: {senses: [verb], verb: {lemma: consist}}
+  consistent: {senses: [adjective]}
+  consistently: {senses: [adverb]}
   consisting: {senses: [verb], verb: {lemma: consist}}
   consists: {senses: [verb], verb: {lemma: consist, number: singular}}
   console:
@@ -1934,9 +2298,18 @@ entries:
   constant:
     senses:
     - adjective
+  constantly: {senses: [adverb]}
+  construct: {senses: [verb], number: plural, verb: {lemma: construct, number: plural}}
+  constructed: {senses: [verb], verb: {lemma: construct, past_participle: true}}
+  constructing: {senses: [verb], verb: {lemma: construct}}
   construction:
     senses:
     - noun
+  constructs: {senses: [verb], number: singular, verb: {lemma: construct, number: singular}}
+  consult: {senses: [verb], number: plural, verb: {lemma: consult, number: plural}}
+  consulted: {senses: [verb], verb: {lemma: consult, past_participle: true}}
+  consulting: {senses: [verb], verb: {lemma: consult}}
+  consults: {senses: [verb], number: singular, verb: {lemma: consult, number: singular}}
   consume: {senses: [verb], verb: {lemma: consume, number: plural}}
   consumed: {senses: [verb], verb: {lemma: consume}}
   consumes: {senses: [verb], number: singular, verb: {lemma: consume}}
@@ -1945,13 +2318,17 @@ entries:
     senses:
     - noun
   contact:
-    senses:
-    - noun
+    senses: [noun, verb]
+    verb: {lemma: contact, number: plural}
+  contacted: {senses: [verb], verb: {lemma: contact, past_participle: true}}
+  contacting: {senses: [verb], verb: {lemma: contact}}
+  contacts: {senses: [verb], number: singular, verb: {lemma: contact, number: singular}}
   contain: {senses: [verb], number: plural}
   contained: {senses: [verb], verb: {lemma: contain}}
   container: {senses: [noun], plural: containers}
   containing: {senses: [verb], verb: {lemma: contain}}
   contains: {senses: [verb], number: singular, verb: {lemma: contain}}
+  contemporary: {senses: [adjective]}
   content: {senses: [noun], plural: contents}
   contest:
     senses:
@@ -1961,6 +2338,7 @@ entries:
     senses:
     - noun
     plural: contestants
+  context: {senses: [noun], plural: contexts}
   continue:
     senses:
     - verb
@@ -1970,12 +2348,14 @@ entries:
   continued: {senses: [verb], verb: {lemma: continue}}
   continues: {senses: [verb], verb: {lemma: continue, number: singular}}
   continuing: {senses: [verb], verb: {lemma: continue}}
+  continuous: {senses: [adjective]}
   continuously:
     senses:
     - adverb
   contract:
     senses:
     - noun
+    plural: contracts
   contracted:
     senses:
     - verb
@@ -1985,6 +2365,7 @@ entries:
     number: plural
   contributed: {senses: [verb], verb: {lemma: contribute}}
   contributes: {senses: [verb], verb: {lemma: contribute, number: singular}}
+  contributing: {senses: [verb], verb: {lemma: contribute}}
   contribution:
     senses:
     - noun
@@ -2016,6 +2397,7 @@ entries:
     # reach TEST unmeasured; 'evaluate'/'solve' appear only in SciBench, which
     # must hold at 0 commits. Each needs its own increment and its own gate.
     - imperative
+  converted: {senses: [verb], verb: {lemma: convert, past_participle: true}}
   convertible:
     senses:
     - noun
@@ -2024,7 +2406,13 @@ entries:
     senses:
     - noun
     number: plural
+  converting: {senses: [verb], verb: {lemma: convert}}
+  converts: {senses: [verb], number: singular, verb: {lemma: convert, number: singular}}
   conveyor: {senses: [noun], plural: conveyors}
+  convince: {senses: [verb], number: plural, verb: {lemma: convince, number: plural}}
+  convinced: {senses: [verb], verb: {lemma: convince, past_participle: true}}
+  convinces: {senses: [verb], number: singular, verb: {lemma: convince, number: singular}}
+  convincing: {senses: [verb], verb: {lemma: convince}}
   cook:
     senses:
     - verb
@@ -2043,17 +2431,22 @@ entries:
     verb:
       lemma: cook
       number: singular
+  cool: {senses: [adjective]}
   cooler:
     senses:
     - noun
     plural: coolers
+  coolest: {senses: [adjective]}
+  copied: {senses: [verb], verb: {lemma: copy, past_participle: true}}
+  copies: {senses: [noun, verb], number: plural, verb: {lemma: copy, number: singular}}
   copper:
     senses:
     - noun
   copy:
-    senses:
-    - noun
+    senses: [noun, verb]
     plural: copies
+    verb: {lemma: copy, number: plural}
+  copying: {senses: [verb], verb: {lemma: copy}}
   cordless:
     senses:
     - adjective
@@ -2063,10 +2456,12 @@ entries:
   corner:
     senses:
     - noun
+    plural: corners
   coronavirus:
     senses:
     - noun
     plural: coronaviruses
+  corporate: {senses: [adjective]}
   correct: {senses: [adjective]}
   correctly:
     senses:
@@ -2100,6 +2495,7 @@ entries:
     senses:
     - verb
   could: {senses: [modal]}
+  council: {senses: [noun], plural: councils}
   count:
     senses:
     - verb
@@ -2121,6 +2517,7 @@ entries:
     - verb
     verb:
       lemma: count
+  countless: {senses: [quantifier]}
   country:
     senses:
     - noun
@@ -2131,6 +2528,7 @@ entries:
     verb:
       lemma: count
       number: singular
+  county: {senses: [noun], plural: counties}
   coupe:
     senses:
     - noun
@@ -2148,6 +2546,7 @@ entries:
   coursework:
     senses:
     - noun
+  court: {senses: [noun], plural: courts}
   cousin:
     senses:
     - noun
@@ -2212,6 +2611,7 @@ entries:
   created: {senses: [verb], verb: {lemma: create}}
   creates: {senses: [verb], verb: {lemma: create, number: singular}}
   creating: {senses: [verb], verb: {lemma: create}}
+  creative: {senses: [adjective]}
   credential: {senses: [noun], plural: credentials}
   credit: {senses: [noun], plural: credits}
   credit card:
@@ -2230,10 +2630,18 @@ entries:
   cricket:
     senses:
     - noun
+  cried: {senses: [verb], verb: {lemma: cry, past_participle: true}}
+  cries: {senses: [verb], number: singular, verb: {lemma: cry, number: singular}}
+  crime: {senses: [noun], plural: crimes}
+  critical: {senses: [adjective]}
   crocheting:
     senses:
     - noun
+  cross: {senses: [verb], number: plural, verb: {lemma: cross, number: plural}}
   cross-sectional: {senses: [adjective]}
+  crossed: {senses: [verb], verb: {lemma: cross, past_participle: true}}
+  crosses: {senses: [verb], number: singular, verb: {lemma: cross, number: singular}}
+  crossing: {senses: [verb], verb: {lemma: cross}}
   crossword:
     senses:
     - noun
@@ -2244,10 +2652,14 @@ entries:
   crowd:
     senses:
     - noun
+    plural: crowds
   crown:
     senses:
     - noun
     plural: crowns
+  crucial: {senses: [adjective]}
+  cry: {senses: [verb], number: plural, verb: {lemma: cry, number: plural}}
+  crying: {senses: [verb], verb: {lemma: cry}}
   cube: {senses: [noun], plural: cubes}
   cubic:
     senses:
@@ -2260,6 +2672,7 @@ entries:
     senses:
     - noun
     plural: cucumbers
+  cultural: {senses: [adjective]}
   cup:
     senses:
     - noun
@@ -2269,6 +2682,8 @@ entries:
     senses:
     - noun
     plural: cupcakes
+  curious: {senses: [adjective]}
+  currency: {senses: [noun], plural: currencies}
   current:
     senses:
     - adjective
@@ -2311,15 +2726,26 @@ entries:
     - noun
     - name
     plural: daisies
-  damage: {senses: [noun]}
+  damage: {senses: [noun, verb], verb: {lemma: damage, number: plural}}
+  damaged: {senses: [verb], verb: {lemma: damage, past_participle: true}}
+  damages: {senses: [verb], number: singular, verb: {lemma: damage, number: singular}}
+  damaging: {senses: [verb], verb: {lemma: damage}}
   dance:
-    senses:
-    - noun
+    senses: [noun, verb]
     plural: dances
+    verb: {lemma: dance, number: plural}
+  danced: {senses: [verb], verb: {lemma: dance, past_participle: true}}
   dancer:
     senses:
     - noun
     plural: dancers
+  dances: {senses: [noun, verb], number: plural, verb: {lemma: dance, number: singular}}
+  dancing: {senses: [verb], verb: {lemma: dance}}
+  dangerous: {senses: [adjective]}
+  dare: {senses: [verb], number: plural, verb: {lemma: dare, number: plural}}
+  dared: {senses: [verb], verb: {lemma: dare, past_participle: true}}
+  dares: {senses: [verb], number: singular, verb: {lemma: dare, number: singular}}
+  daring: {senses: [verb], verb: {lemma: dare}}
   dark: {senses: [adjective]}
   darker: {senses: [comparative]}
   darkest: {senses: [adjective]}
@@ -2338,7 +2764,15 @@ entries:
     senses:
     - preposition
   dead: {senses: [adjective]}
-  deal: {senses: [noun], plural: deals}
+  deaf: {senses: [adjective]}
+  deal: {senses: [noun, verb], plural: deals, verb: {lemma: deal, number: plural}}
+  dealing: {senses: [verb], verb: {lemma: deal}}
+  deals: {senses: [noun, verb], number: plural, verb: {lemma: deal, number: singular}}
+  dealt: {senses: [verb], verb: {lemma: deal, past_participle: true}}
+  debate: {senses: [verb], number: plural, verb: {lemma: debate, number: plural}}
+  debated: {senses: [verb], verb: {lemma: debate, past_participle: true}}
+  debates: {senses: [verb], number: singular, verb: {lemma: debate, number: singular}}
+  debating: {senses: [verb], verb: {lemma: debate}}
   debit:
     senses:
     - adjective
@@ -2350,6 +2784,7 @@ entries:
   decade:
     senses:
     - noun
+    plural: decades
   december: {senses: [noun]}
   decide: {senses: [verb], number: plural}
   decided: {senses: [verb], verb: {lemma: decide}}
@@ -2360,9 +2795,20 @@ entries:
     senses:
     - noun
     plural: decks
+  declare: {senses: [verb], number: plural, verb: {lemma: declare, number: plural}}
+  declared: {senses: [verb], verb: {lemma: declare, past_participle: true}}
+  declares: {senses: [verb], number: singular, verb: {lemma: declare, number: singular}}
+  declaring: {senses: [verb], verb: {lemma: declare}}
+  decline: {senses: [verb], number: plural, verb: {lemma: decline, number: plural}}
+  declined: {senses: [verb], verb: {lemma: decline, past_participle: true}}
+  declines: {senses: [verb], number: singular, verb: {lemma: decline, number: singular}}
+  declining: {senses: [verb], verb: {lemma: decline}}
+  decorate: {senses: [verb], number: plural, verb: {lemma: decorate, number: plural}}
   decorated:
-    senses:
-    - adjective
+    senses: [adjective, verb]
+    verb: {lemma: decorate, past_participle: true}
+  decorates: {senses: [verb], number: singular, verb: {lemma: decorate, number: singular}}
+  decorating: {senses: [verb], verb: {lemma: decorate}}
   decrease:
     senses:
     - verb
@@ -2380,16 +2826,36 @@ entries:
     verb:
       lemma: decrease
       number: singular
+  decreasing: {senses: [verb], verb: {lemma: decrease}}
+  deduct: {senses: [verb], number: plural, verb: {lemma: deduct, number: plural}}
   deducted:
     senses:
     - verb
+    verb: {lemma: deduct, past_participle: true}
+  deducting: {senses: [verb], verb: {lemma: deduct}}
+  deducts: {senses: [verb], number: singular, verb: {lemma: deduct, number: singular}}
   deep: {senses: [adjective]}
   deep-sea: {senses: [adjective]}
   deeper: {senses: [comparative]}
   deepest: {senses: [adjective]}
+  deeply: {senses: [adverb]}
   deer: {senses: [noun], plural: deer}
+  defeat: {senses: [verb], number: plural, verb: {lemma: defeat, number: plural}}
+  defeated: {senses: [verb], verb: {lemma: defeat, past_participle: true}}
+  defeating: {senses: [verb], verb: {lemma: defeat}}
+  defeats: {senses: [verb], number: singular, verb: {lemma: defeat, number: singular}}
   defect: {senses: [noun], plural: defects}
   defective: {senses: [adjective]}
+  defend: {senses: [verb], number: plural, verb: {lemma: defend, number: plural}}
+  defended: {senses: [verb], verb: {lemma: defend, past_participle: true}}
+  defending: {senses: [verb], verb: {lemma: defend}}
+  defends: {senses: [verb], number: singular, verb: {lemma: defend, number: singular}}
+  define: {senses: [verb], number: plural, verb: {lemma: define, number: plural}}
+  defined: {senses: [verb], verb: {lemma: define, past_participle: true}}
+  defines: {senses: [verb], number: singular, verb: {lemma: define, number: singular}}
+  defining: {senses: [verb], verb: {lemma: define}}
+  definite: {senses: [adjective]}
+  definitely: {senses: [adverb]}
   degree:
     senses:
     - noun
@@ -2406,6 +2872,7 @@ entries:
     number: plural
   delay: {senses: [noun, verb], plural: delays, verb: {lemma: delay, number: plural}}
   delayed: {senses: [verb], verb: {lemma: delay}}
+  delaying: {senses: [verb], verb: {lemma: delay}}
   delays: {senses: [verb], verb: {lemma: delay, number: singular}}
   delegate: {senses: [noun], plural: delegates}
   delete:
@@ -2428,6 +2895,7 @@ entries:
     - verb
     verb:
       lemma: delete
+  deliberately: {senses: [adverb]}
   delicious:
     senses:
     - adjective
@@ -2436,19 +2904,35 @@ entries:
   delivering: {senses: [verb], verb: {lemma: deliver}}
   delivers: {senses: [verb], number: singular, verb: {lemma: deliver}}
   delivery: {senses: [noun], plural: deliveries}
+  demand: {senses: [verb], number: plural, verb: {lemma: demand, number: plural}}
+  demanded: {senses: [verb], verb: {lemma: demand, past_participle: true}}
+  demanding: {senses: [verb], verb: {lemma: demand}}
+  demands: {senses: [verb], number: singular, verb: {lemma: demand, number: singular}}
+  demonstrate: {senses: [verb], number: plural, verb: {lemma: demonstrate, number: plural}}
+  demonstrated: {senses: [verb], verb: {lemma: demonstrate, past_participle: true}}
+  demonstrates: {senses: [verb], number: singular, verb: {lemma: demonstrate, number: singular}}
+  demonstrating: {senses: [verb], verb: {lemma: demonstrate}}
   denied: {senses: [verb], verb: {lemma: deny}}
   denies: {senses: [verb], number: singular, verb: {lemma: deny}}
   denomination:
     senses:
     - noun
     plural: denominations
+  dense: {senses: [adjective]}
+  denser: {senses: [comparative]}
+  densest: {senses: [adjective]}
   deny: {senses: [verb], number: plural, verb: {lemma: deny}}
   denying: {senses: [verb], verb: {lemma: deny}}
+  depart: {senses: [verb], number: plural, verb: {lemma: depart, number: plural}}
+  departed: {senses: [verb], verb: {lemma: depart, past_participle: true}}
+  departing: {senses: [verb], verb: {lemma: depart}}
   department:
     senses:
     - noun
+  departs: {senses: [verb], number: singular, verb: {lemma: depart, number: singular}}
   depend: {senses: [verb], verb: {lemma: depend, number: plural}}
   depended: {senses: [verb], verb: {lemma: depend}}
+  dependent: {senses: [adjective]}
   depending: {senses: [verb], verb: {lemma: depend}}
   depends:
     senses:
@@ -2466,25 +2950,44 @@ entries:
     - verb
     verb:
       lemma: deposit
+  depositing: {senses: [verb], verb: {lemma: deposit}}
   deposits:
     senses:
     - verb
     verb:
       lemma: deposit
     number: singular
+  depth: {senses: [noun], plural: depths}
+  derive: {senses: [verb], number: plural, verb: {lemma: derive, number: plural}}
+  derived: {senses: [verb], verb: {lemma: derive, past_participle: true}}
+  derives: {senses: [verb], number: singular, verb: {lemma: derive, number: singular}}
+  deriving: {senses: [verb], verb: {lemma: derive}}
   descending:
     senses:
     - verb
+  describe: {senses: [verb], number: plural, verb: {lemma: describe, number: plural}}
+  described: {senses: [verb], verb: {lemma: describe, past_participle: true}}
+  describes: {senses: [verb], number: singular, verb: {lemma: describe, number: singular}}
+  describing: {senses: [verb], verb: {lemma: describe}}
   desert:
     senses:
     - noun
     plural: deserts
+  deserve: {senses: [verb], number: plural, verb: {lemma: deserve, number: plural}}
+  deserved: {senses: [verb], verb: {lemma: deserve, past_participle: true}}
+  deserves: {senses: [verb], number: singular, verb: {lemma: deserve, number: singular}}
+  deserving: {senses: [verb], verb: {lemma: deserve}}
   design: {senses: [noun, verb], plural: designs, verb: {lemma: design, number: plural}}
   designate: {senses: [verb], number: plural, verb: {lemma: designate}}
   designated: {senses: [verb], verb: {lemma: designate}}
   designates: {senses: [verb], number: singular, verb: {lemma: designate}}
   designed: {senses: [verb], verb: {lemma: design}}
+  designing: {senses: [verb], verb: {lemma: design}}
   designs: {senses: [noun, verb], verb: {lemma: design, number: singular}}
+  desire: {senses: [verb], number: plural, verb: {lemma: desire, number: plural}}
+  desired: {senses: [verb], verb: {lemma: desire, past_participle: true}}
+  desires: {senses: [verb], number: singular, verb: {lemma: desire, number: singular}}
+  desiring: {senses: [verb], verb: {lemma: desire}}
   desk:
     senses:
     - noun
@@ -2507,6 +3010,11 @@ entries:
   destroying: {senses: [verb], verb: {lemma: destroy}}
   destroys: {senses: [verb], verb: {lemma: destroy, number: singular}}
   destruction: {senses: [noun]}
+  detail: {senses: [noun], plural: details}
+  detect: {senses: [verb], number: plural, verb: {lemma: detect, number: plural}}
+  detected: {senses: [verb], verb: {lemma: detect, past_participle: true}}
+  detecting: {senses: [verb], verb: {lemma: detect}}
+  detects: {senses: [verb], number: singular, verb: {lemma: detect, number: singular}}
   determine:
     senses:
     - verb
@@ -2522,10 +3030,12 @@ entries:
   developed: {senses: [verb], verb: {lemma: develop}}
   developing: {senses: [verb], verb: {lemma: develop}}
   develops: {senses: [verb], number: singular, verb: {lemma: develop}}
+  device: {senses: [noun], plural: devices}
   devour: {senses: [verb], number: plural}
   devoured: {senses: [verb], verb: {lemma: devour}}
   devours: {senses: [verb], number: singular, verb: {lemma: devour}}
   diagonal: {senses: [noun], plural: diagonals}
+  diameter: {senses: [noun], plural: diameters}
   diary:
     senses:
     - noun
@@ -2542,6 +3052,8 @@ entries:
     senses:
     - noun
   dietary: {senses: [adjective]}
+  differ: {senses: [verb], number: plural, verb: {lemma: differ, number: plural}}
+  differed: {senses: [verb], verb: {lemma: differ, past_participle: true}}
   difference:
     senses:
     - noun
@@ -2550,8 +3062,14 @@ entries:
   differently:
     senses:
     - noun
+  differing: {senses: [verb], verb: {lemma: differ}}
+  differs: {senses: [verb], number: singular, verb: {lemma: differ, number: singular}}
   difficult: {senses: [adjective]}
+  dig: {senses: [verb], number: plural, verb: {lemma: dig, number: plural}}
+  digging: {senses: [verb], verb: {lemma: dig}}
   digit: {senses: [noun], plural: digits}
+  digital: {senses: [adjective]}
+  digs: {senses: [verb], number: singular, verb: {lemma: dig, number: singular}}
   dim: {senses: [adjective]}
   dime:
     senses:
@@ -2563,7 +3081,20 @@ entries:
     - noun
     plural: dinosaurs
   direct: {senses: [adjective]}
+  direction: {senses: [noun], plural: directions}
   directly: {senses: [adverb]}
+  director: {senses: [noun], plural: directors}
+  dirtier: {senses: [comparative]}
+  dirtiest: {senses: [adjective]}
+  dirty: {senses: [adjective]}
+  disagree: {senses: [verb], number: plural, verb: {lemma: disagree, number: plural}}
+  disagreed: {senses: [verb], verb: {lemma: disagree, past_participle: true}}
+  disagreeing: {senses: [verb], verb: {lemma: disagree}}
+  disagrees: {senses: [verb], number: singular, verb: {lemma: disagree, number: singular}}
+  disappear: {senses: [verb], number: plural, verb: {lemma: disappear, number: plural}}
+  disappeared: {senses: [verb], verb: {lemma: disappear, past_participle: true}}
+  disappearing: {senses: [verb], verb: {lemma: disappear}}
+  disappears: {senses: [verb], number: singular, verb: {lemma: disappear, number: singular}}
   discard:
     senses:
     - verb
@@ -2585,6 +3116,10 @@ entries:
     verb:
       lemma: discard
   discount: {senses: [noun], plural: discounts}
+  discourage: {senses: [verb], number: plural, verb: {lemma: discourage, number: plural}}
+  discouraged: {senses: [verb], verb: {lemma: discourage, past_participle: true}}
+  discourages: {senses: [verb], number: singular, verb: {lemma: discourage, number: singular}}
+  discouraging: {senses: [verb], verb: {lemma: discourage}}
   discover:
     senses:
     - verb
@@ -2603,6 +3138,10 @@ entries:
     number: singular
     verb:
       lemma: discover
+  discuss: {senses: [verb], number: plural, verb: {lemma: discuss, number: plural}}
+  discussed: {senses: [verb], verb: {lemma: discuss, past_participle: true}}
+  discusses: {senses: [verb], number: singular, verb: {lemma: discuss, number: singular}}
+  discussing: {senses: [verb], verb: {lemma: discuss}}
   disease:
     senses:
     - noun
@@ -2610,14 +3149,25 @@ entries:
     senses:
     - noun
     plural: dishes
+  dismiss: {senses: [verb], number: plural, verb: {lemma: dismiss, number: plural}}
+  dismissed: {senses: [verb], verb: {lemma: dismiss, past_participle: true}}
+  dismisses: {senses: [verb], number: singular, verb: {lemma: dismiss, number: singular}}
+  dismissing: {senses: [verb], verb: {lemma: dismiss}}
   display:
-    senses:
-    - noun
+    senses: [noun, verb]
+    verb: {lemma: display, number: plural}
+  displaying: {senses: [verb], verb: {lemma: display}}
+  displays: {senses: [verb], number: singular, verb: {lemma: display, number: singular}}
+  dispute: {senses: [verb], number: plural, verb: {lemma: dispute, number: plural}}
+  disputed: {senses: [verb], verb: {lemma: dispute, past_participle: true}}
+  disputes: {senses: [verb], number: singular, verb: {lemma: dispute, number: singular}}
+  disputing: {senses: [verb], verb: {lemma: dispute}}
   distance:
     senses:
     - noun
     plural: distances
   distant: {senses: [adjective]}
+  distinct: {senses: [adjective]}
   distribute:
     senses:
     - verb
@@ -2640,6 +3190,8 @@ entries:
     - verb
     verb:
       lemma: distribute
+  district: {senses: [noun], plural: districts}
+  diverse: {senses: [adjective]}
   divide: {senses: [verb], verb: {lemma: divide, number: plural}}
   divided:
     senses:
@@ -2691,12 +3243,14 @@ entries:
     senses:
     - noun
     plural: dolphins
+  domestic: {senses: [adjective]}
+  dominant: {senses: [adjective]}
   donate: {senses: [verb], verb: {lemma: donate, number: plural}}
   donated: {senses: [verb], verb: {lemma: donate}}
   donates: {senses: [verb], verb: {lemma: donate, number: singular}}
   donating:
-    senses:
-    - noun
+    senses: [noun, verb]
+    verb: {lemma: donate}
   donation:
     senses:
     - noun
@@ -2782,8 +3336,7 @@ entries:
     senses:
     - noun
   downstairs:
-    senses:
-    - noun
+    senses: [adverb]
   dozen:
     senses:
     - noun
@@ -2791,7 +3344,16 @@ entries:
   dr:
     senses:
     - title
+  drag: {senses: [verb], number: plural, verb: {lemma: drag, number: plural}}
+  dragged: {senses: [verb], verb: {lemma: drag, past_participle: true}}
+  dragging: {senses: [verb], verb: {lemma: drag}}
   dragon: {senses: [noun], plural: dragons}
+  drags: {senses: [verb], number: singular, verb: {lemma: drag, number: singular}}
+  drain: {senses: [verb], number: plural, verb: {lemma: drain, number: plural}}
+  drained: {senses: [verb], verb: {lemma: drain, past_participle: true}}
+  draining: {senses: [verb], verb: {lemma: drain}}
+  drains: {senses: [verb], number: singular, verb: {lemma: drain, number: singular}}
+  dramatically: {senses: [adverb]}
   drank:
     senses:
     - verb
@@ -2806,13 +3368,20 @@ entries:
   drawn: {senses: [verb], verb: {lemma: draw, past_participle: true}}
   draws: {senses: [verb], verb: {lemma: draw, number: singular}}
   dream:
-    senses:
-    - noun
+    senses: [noun, verb]
     plural: dreams
+    verb: {lemma: dream, number: plural}
+  dreamed: {senses: [verb], verb: {lemma: dream, past_participle: true}}
+  dreaming: {senses: [verb], verb: {lemma: dream}}
+  dreams: {senses: [noun, verb], number: plural, verb: {lemma: dream, number: singular}}
+  dreamt: {senses: [verb], verb: {lemma: dream, past_participle: true}}
   dress:
-    senses:
-    - noun
+    senses: [noun, verb]
     plural: dresses
+    verb: {lemma: dress, number: plural}
+  dressed: {senses: [verb], verb: {lemma: dress, past_participle: true}}
+  dresses: {senses: [noun, verb], number: plural, verb: {lemma: dress, number: singular}}
+  dressing: {senses: [verb], verb: {lemma: dress}}
   drew: {senses: [name, verb], verb: {lemma: draw}}
   drier: {senses: [comparative]}
   driest: {senses: [adjective]}
@@ -2871,6 +3440,7 @@ entries:
     - verb
     verb:
       lemma: drive
+  drug: {senses: [noun], plural: drugs}
   drum: {senses: [noun], plural: drums}
   drunk:
     senses:
@@ -2879,20 +3449,27 @@ entries:
   dry-clean:
     senses:
     - verb
+  dual: {senses: [adjective]}
   duck: {senses: [noun], plural: ducks}
   due:
     senses:
     - adjective
   due to: {senses: [preposition]}
+  dug: {senses: [verb], verb: {lemma: dig, past_participle: true}}
+  dull: {senses: [adjective]}
+  duller: {senses: [comparative]}
+  dullest: {senses: [adjective]}
   dump:
     senses:
     - noun
   duo: {senses: [noun], plural: duos}
   during: {senses: [preposition]}
   dusk: {senses: [noun]}
+  duty: {senses: [noun], plural: duties}
   dvd: {senses: [noun], plural: dvds}
   dying: {senses: [verb], verb: {lemma: die}}
   each: {senses: [quantifier], number: singular, notes: distributive; singular agreement}
+  eager: {senses: [adjective]}
   ear:
     senses:
     - noun
@@ -2923,6 +3500,7 @@ entries:
   east:
     senses:
     - noun
+  eastern: {senses: [adjective]}
   easy: {senses: [adjective]}
   eat: {senses: [verb], number: plural, verb: {lemma: eat}}
   eaten: {senses: [verb], verb: {lemma: eat, finite: false, past_participle: true}}
@@ -2937,8 +3515,20 @@ entries:
     - adjective
   economic: {senses: [adjective]}
   economy: {senses: [noun], plural: economies}
+  edge: {senses: [noun], plural: edges}
+  edit: {senses: [verb], number: plural, verb: {lemma: edit, number: plural}}
+  edited: {senses: [verb], verb: {lemma: edit, past_participle: true}}
+  editing: {senses: [verb], verb: {lemma: edit}}
+  edits: {senses: [verb], number: singular, verb: {lemma: edit, number: singular}}
+  educate: {senses: [verb], number: plural, verb: {lemma: educate, number: plural}}
+  educated: {senses: [verb], verb: {lemma: educate, past_participle: true}}
+  educates: {senses: [verb], number: singular, verb: {lemma: educate, number: singular}}
+  educating: {senses: [verb], verb: {lemma: educate}}
+  educational: {senses: [adjective]}
   effect: {senses: [noun], plural: effects}
-  effective: {senses: [preposition]}
+  effective: {senses: [adjective, preposition]}
+  effectively: {senses: [adverb]}
+  efficient: {senses: [adjective]}
   effort:
     senses:
     - noun
@@ -2956,6 +3546,8 @@ entries:
   eighteen:
     senses:
     - value
+  eighteenth: {senses: [adjective]}
+  eightieth: {senses: [adjective]}
   eighty:
     senses:
     - value
@@ -2963,6 +3555,10 @@ entries:
   elder:
     senses:
     - adjective
+  elect: {senses: [verb], number: plural, verb: {lemma: elect, number: plural}}
+  elected: {senses: [verb], verb: {lemma: elect, past_participle: true}}
+  electing: {senses: [verb], verb: {lemma: elect}}
+  election: {senses: [noun], plural: elections}
   electric:
     senses:
     - adjective
@@ -2977,12 +3573,15 @@ entries:
     senses:
     - noun
     plural: electrons
+  electronic: {senses: [adjective]}
   electronvolt:
     senses:
     - noun
     plural:
     - ev
     - electronvolts
+  elects: {senses: [verb], number: singular, verb: {lemma: elect, number: singular}}
+  element: {senses: [noun], plural: elements}
   elementary:
     senses:
     - adjective
@@ -2997,11 +3596,19 @@ entries:
   eleven:
     senses:
     - value
+  eleventh: {senses: [adjective]}
   eligible: {senses: [adjective]}
   eliminate: {senses: [verb], number: plural, verb: {lemma: eliminate}}
   eliminated: {senses: [verb], verb: {lemma: eliminate}}
   eliminates: {senses: [verb], number: singular, verb: {lemma: eliminate}}
+  eliminating: {senses: [verb], verb: {lemma: eliminate}}
   else: {senses: [adverb]}
+  email: {senses: [noun], plural: emails}
+  emerge: {senses: [verb], number: plural, verb: {lemma: emerge, number: plural}}
+  emerged: {senses: [verb], verb: {lemma: emerge, past_participle: true}}
+  emergency: {senses: [noun], plural: emergencies}
+  emerges: {senses: [verb], number: singular, verb: {lemma: emerge, number: singular}}
+  emerging: {senses: [verb], verb: {lemma: emerge}}
   emit:
     senses:
     - verb
@@ -3014,22 +3621,36 @@ entries:
     verb:
       lemma: emit
       number: singular
+  emotional: {senses: [adjective]}
   empire: {senses: [noun], plural: empires}
+  employ: {senses: [verb], number: plural, verb: {lemma: employ, number: plural}}
   employed:
     senses:
     - verb
+    verb: {lemma: employ, past_participle: true}
   employee:
     senses:
     - noun
     plural: employees
+  employer: {senses: [noun], plural: employers}
+  employing: {senses: [verb], verb: {lemma: employ}}
+  employs: {senses: [verb], number: singular, verb: {lemma: employ, number: singular}}
   emptier: {senses: [comparative]}
   emptiest: {senses: [adjective]}
   empty:
     senses:
     - adjective
+  enable: {senses: [verb], number: plural, verb: {lemma: enable, number: plural}}
+  enabled: {senses: [verb], verb: {lemma: enable, past_participle: true}}
+  enables: {senses: [verb], number: singular, verb: {lemma: enable, number: singular}}
+  enabling: {senses: [verb], verb: {lemma: enable}}
   encore:
     senses:
     - noun
+  encourage: {senses: [verb], number: plural, verb: {lemma: encourage, number: plural}}
+  encouraged: {senses: [verb], verb: {lemma: encourage, past_participle: true}}
+  encourages: {senses: [verb], number: singular, verb: {lemma: encourage, number: singular}}
+  encouraging: {senses: [verb], verb: {lemma: encourage}}
   end:
     senses:
     - noun
@@ -3042,13 +3663,26 @@ entries:
     senses:
     - verb
   energy: {senses: [noun]}
+  enforce: {senses: [verb], number: plural, verb: {lemma: enforce, number: plural}}
+  enforced: {senses: [verb], verb: {lemma: enforce, past_participle: true}}
+  enforces: {senses: [verb], number: singular, verb: {lemma: enforce, number: singular}}
+  enforcing: {senses: [verb], verb: {lemma: enforce}}
+  engage: {senses: [verb], number: plural, verb: {lemma: engage, number: plural}}
+  engaged: {senses: [verb], verb: {lemma: engage, past_participle: true}}
+  engages: {senses: [verb], number: singular, verb: {lemma: engage, number: singular}}
+  engaging: {senses: [verb], verb: {lemma: engage}}
   engine:
     senses:
     - noun
     plural: engines
+  engineer: {senses: [noun], plural: engineers}
   engineering:
     senses:
     - adjective
+  enhance: {senses: [verb], number: plural, verb: {lemma: enhance, number: plural}}
+  enhanced: {senses: [verb], verb: {lemma: enhance, past_participle: true}}
+  enhances: {senses: [verb], number: singular, verb: {lemma: enhance, number: singular}}
+  enhancing: {senses: [verb], verb: {lemma: enhance}}
   enjoy: {senses: [verb], verb: {lemma: enjoy, number: plural}}
   enjoyed: {senses: [verb], verb: {lemma: enjoy}}
   enjoying: {senses: [verb], verb: {lemma: enjoy}}
@@ -3056,11 +3690,16 @@ entries:
   enlarge:
     senses:
     - verb
+  enormous: {senses: [adjective]}
   enough: {senses: [adjective]}
   enroll: {senses: [verb], number: plural}
   enrolled: {senses: [verb], verb: {lemma: enroll}}
   enrolling: {senses: [verb], verb: {lemma: enroll}}
   enrolls: {senses: [verb], number: singular, verb: {lemma: enroll}}
+  ensure: {senses: [verb], number: plural, verb: {lemma: ensure, number: plural}}
+  ensured: {senses: [verb], verb: {lemma: ensure, past_participle: true}}
+  ensures: {senses: [verb], number: singular, verb: {lemma: ensure, number: singular}}
+  ensuring: {senses: [verb], verb: {lemma: ensure}}
   enter: {senses: [verb], verb: {lemma: enter, number: plural}}
   entered:
     senses:
@@ -3087,6 +3726,7 @@ entries:
     - noun
     plural: entropies
   envelope: {senses: [noun], plural: envelopes}
+  environmental: {senses: [adjective]}
   episode:
     senses:
     - noun
@@ -3110,17 +3750,33 @@ entries:
   equals:
     senses:
     - verb
+  equation: {senses: [noun], plural: equations}
+  equipment: {senses: [noun]}
+  equivalent: {senses: [adjective]}
   erase: {senses: [verb]}
   erased: {senses: [verb], verb: {lemma: erase}}
   eraser:
     senses:
     - noun
     plural: erasers
+  erases: {senses: [verb], number: singular, verb: {lemma: erase, number: singular}}
+  erasing: {senses: [verb], verb: {lemma: erase}}
   errand:
     senses:
     - noun
     plural: errands
+  escape: {senses: [verb], number: plural, verb: {lemma: escape, number: plural}}
+  escaped: {senses: [verb], verb: {lemma: escape, past_participle: true}}
+  escapes: {senses: [verb], number: singular, verb: {lemma: escape, number: singular}}
+  escaping: {senses: [verb], verb: {lemma: escape}}
   especially: {senses: [adverb]}
+  essay: {senses: [noun], plural: essays}
+  essential: {senses: [adjective]}
+  essentially: {senses: [adverb]}
+  establish: {senses: [verb], number: plural, verb: {lemma: establish, number: plural}}
+  established: {senses: [verb], verb: {lemma: establish, past_participle: true}}
+  establishes: {senses: [verb], number: singular, verb: {lemma: establish, number: singular}}
+  establishing: {senses: [verb], verb: {lemma: establish}}
   estimate:
     senses:
     - verb
@@ -3131,9 +3787,13 @@ entries:
     senses:
     - noun
   euro: {senses: [noun], plural: euros}
+  evaluate: {senses: [verb], number: plural, verb: {lemma: evaluate, number: plural}}
+  evaluated: {senses: [verb], verb: {lemma: evaluate, past_participle: true}}
+  evaluates: {senses: [verb], number: singular, verb: {lemma: evaluate, number: singular}}
   evaluating:
     senses:
     - verb
+    verb: {lemma: evaluate}
   evaporate: {senses: [verb], number: plural}
   evaporated: {senses: [verb], verb: {lemma: evaporate}}
   evaporates: {senses: [verb], number: singular, verb: {lemma: evaporate}}
@@ -3157,6 +3817,9 @@ entries:
   everybody: {senses: [pronoun]}
   everyone: {senses: [pronoun]}
   everything: {senses: [pronoun]}
+  everywhere: {senses: [adverb]}
+  evident: {senses: [adjective]}
+  evidently: {senses: [adverb]}
   exact:
     senses:
     - adjective
@@ -3178,6 +3841,7 @@ entries:
     verb:
       lemma: exceed
       number: plural
+  exceeded: {senses: [verb], verb: {lemma: exceed, past_participle: true}}
   exceeding:
     senses:
     - verb
@@ -3189,11 +3853,13 @@ entries:
     verb:
       lemma: exceed
       number: singular
+  excellent: {senses: [adjective]}
   except: {senses: [preposition]}
   excepting: {senses: [preposition]}
   exception:
     senses:
     - noun
+  excessive: {senses: [adjective]}
   exchange:
     senses:
     - verb
@@ -3213,9 +3879,14 @@ entries:
       lemma: exchange
       number: singular
   exchanging: {senses: [verb], verb: {lemma: exchange}}
+  exclude: {senses: [verb], number: plural, verb: {lemma: exclude, number: plural}}
+  excluded: {senses: [verb], verb: {lemma: exclude, past_participle: true}}
+  excludes: {senses: [verb], number: singular, verb: {lemma: exclude, number: singular}}
   excluding:
-    senses:
-    - verb
+    senses: [verb]
+    verb: {lemma: exclude}
+  exclusive: {senses: [adjective]}
+  exclusively: {senses: [adverb]}
   exercise:
     senses:
     - noun
@@ -3240,7 +3911,7 @@ entries:
     plural: exhibits
   exist: {senses: [verb], verb: {lemma: exist, number: plural}}
   existed: {senses: [verb], verb: {lemma: exist}}
-  existing: {senses: [verb], verb: {lemma: exist}}
+  existing: {senses: [verb, adjective], verb: {lemma: exist}}
   exists: {senses: [verb], verb: {lemma: exist, number: singular}}
   exit:
     senses:
@@ -3254,6 +3925,10 @@ entries:
     number: singular
     verb:
       lemma: exit
+  expand: {senses: [verb], number: plural, verb: {lemma: expand, number: plural}}
+  expanded: {senses: [verb], verb: {lemma: expand, past_participle: true}}
+  expanding: {senses: [verb], verb: {lemma: expand}}
+  expands: {senses: [verb], number: singular, verb: {lemma: expand, number: singular}}
   expect: {senses: [verb], number: plural, verb: {lemma: expect}}
   expected: {senses: [verb], verb: {lemma: expect}}
   expecting: {senses: [verb], verb: {lemma: expect}}
@@ -3281,18 +3956,41 @@ entries:
   explained: {senses: [verb], verb: {lemma: explain}}
   explaining: {senses: [verb], verb: {lemma: explain}}
   explains: {senses: [verb], number: singular, verb: {lemma: explain}}
+  explore: {senses: [verb], number: plural, verb: {lemma: explore, number: plural}}
+  explored: {senses: [verb], verb: {lemma: explore, past_participle: true}}
+  explores: {senses: [verb], number: singular, verb: {lemma: explore, number: singular}}
+  exploring: {senses: [verb], verb: {lemma: explore}}
+  export: {senses: [verb], number: plural, verb: {lemma: export, number: plural}}
+  exported: {senses: [verb], verb: {lemma: export, past_participle: true}}
+  exporting: {senses: [verb], verb: {lemma: export}}
+  exports: {senses: [verb], number: singular, verb: {lemma: export, number: singular}}
+  expose: {senses: [verb], number: plural, verb: {lemma: expose, number: plural}}
+  exposed: {senses: [verb], verb: {lemma: expose, past_participle: true}}
+  exposes: {senses: [verb], number: singular, verb: {lemma: expose, number: singular}}
+  exposing: {senses: [verb], verb: {lemma: expose}}
+  express: {senses: [verb], number: plural, verb: {lemma: express, number: plural}}
+  expressed: {senses: [verb], verb: {lemma: express, past_participle: true}}
+  expresses: {senses: [verb], number: singular, verb: {lemma: express, number: singular}}
+  expressing: {senses: [verb], verb: {lemma: express}}
+  extend: {senses: [verb], number: plural, verb: {lemma: extend, number: plural}}
   extended:
     senses:
     - verb
+    verb: {lemma: extend, past_participle: true}
   extending:
     senses:
     - verb
+    verb: {lemma: extend}
+  extends: {senses: [verb], number: singular, verb: {lemma: extend, number: singular}}
+  external: {senses: [adjective]}
   extra:
     senses:
     - adjective
   extra-large:
     senses:
     - adjective
+  extreme: {senses: [adjective]}
+  extremely: {senses: [adverb]}
   eye: {senses: [noun], plural: eyes}
   fabric: {"senses": ["noun"]}
   face: {senses: [noun], plural: faces}
@@ -3326,6 +4024,7 @@ entries:
     - adjective
   fairer: {senses: [comparative]}
   fairest: {senses: [adjective]}
+  fairly: {senses: [adverb]}
   fall:
     senses:
     - verb
@@ -3335,7 +4034,10 @@ entries:
     senses:
     - verb
   falls: {senses: [verb], number: singular, verb: {lemma: fall}}
+  'false': {senses: [adjective]}
+  familiar: {senses: [adjective]}
   family: {senses: [noun], plural: families}
+  famous: {senses: [adjective]}
   fan:
     senses:
     - noun
@@ -3362,15 +4064,22 @@ entries:
   fastest:
     senses:
     - adjective
+  fat: {senses: [adjective]}
   father:
     senses:
     - noun
     plural: fathers
+  fatter: {senses: [comparative]}
+  fattest: {senses: [adjective]}
   fault:
     senses:
     - noun
   favorite: {senses: [adjective]}
   favourite: {senses: [adjective]}
+  fear: {senses: [verb], number: plural, verb: {lemma: fear, number: plural}}
+  feared: {senses: [verb], verb: {lemma: fear, past_participle: true}}
+  fearing: {senses: [verb], verb: {lemma: fear}}
+  fears: {senses: [verb], number: singular, verb: {lemma: fear, number: singular}}
   feast: {senses: [verb], number: plural}
   feasted: {senses: [verb], verb: {lemma: feast}}
   feasts: {senses: [verb], number: singular, verb: {lemma: feast}}
@@ -3380,6 +4089,7 @@ entries:
     - verb
     verb:
       lemma: feed
+  federal: {senses: [adjective]}
   fee: {senses: [noun], plural: fees}
   feed:
     senses:
@@ -3414,8 +4124,7 @@ entries:
       lemma: fall
   felt: {senses: [verb], verb: {lemma: feel, past_participle: true}}
   female:
-    senses:
-    - noun
+    senses: [adjective, noun]
     plural: females
   fence:
     senses:
@@ -3439,9 +4148,11 @@ entries:
   fifteen:
     senses:
     - value
+  fifteenth: {senses: [adjective]}
   fifth:
     senses:
     - adjective
+  fiftieth: {senses: [adjective]}
   fifty:
     senses:
     - value
@@ -3453,6 +4164,8 @@ entries:
     number: singular
     verb:
       number: plural
+  fighting: {senses: [verb], verb: {lemma: fight}}
+  fights: {senses: [noun, verb], number: plural, verb: {lemma: fight, number: singular}}
   figure:
     senses:
     - verb
@@ -3480,6 +4193,7 @@ entries:
   fine: {senses: [adjective]}
   finer: {senses: [comparative]}
   finest: {senses: [adjective]}
+  finger: {senses: [noun], plural: fingers}
   finish: {senses: [noun, verb], number: plural}
   finished: {senses: [verb], verb: {lemma: finish}}
   finishes: {senses: [verb], number: singular, verb: {lemma: finish}}
@@ -3487,6 +4201,9 @@ entries:
   fire:
     senses:
     - noun
+  firm: {senses: [adjective]}
+  firmer: {senses: [comparative]}
+  firmest: {senses: [adjective]}
   first: {senses: [adjective]}
   first name: {senses: [noun], plural: first names, lexical_phrase: true}
   fish:
@@ -3521,21 +4238,30 @@ entries:
     senses:
     - adjective
   fix: {senses: [verb], verb: {lemma: fix, number: plural}}
-  fixed: {senses: [verb], verb: {lemma: fix}}
+  fixed: {senses: [verb, adjective], verb: {lemma: fix}}
   fixes: {senses: [verb], verb: {lemma: fix, number: singular}}
   fixing: {senses: [verb], verb: {lemma: fix}}
+  flag: {senses: [noun], plural: flags}
   flask: {senses: [noun], plural: flasks}
+  flat: {senses: [adjective]}
+  flatter: {senses: [comparative]}
+  flattest: {senses: [adjective]}
   flavored: {senses: [adjective]}
   flavoured: {senses: [adjective]}
   flea:
     senses:
     - noun
     plural: fleas
+  fled: {senses: [verb], verb: {lemma: flee, past_participle: true}}
+  flee: {senses: [verb], number: plural, verb: {lemma: flee, number: plural}}
+  fleeing: {senses: [verb], verb: {lemma: flee}}
+  flees: {senses: [verb], number: singular, verb: {lemma: flee, number: singular}}
   flew:
     senses:
     - verb
     verb:
       lemma: fly
+  flexible: {senses: [adjective]}
   flies: {senses: [noun, verb], verb: {lemma: fly, number: singular}}
   flight:
     senses:
@@ -3548,6 +4274,10 @@ entries:
   flipped:
     senses:
     - verb
+  float: {senses: [verb], number: plural, verb: {lemma: float, number: plural}}
+  floated: {senses: [verb], verb: {lemma: float, past_participle: true}}
+  floating: {senses: [verb], verb: {lemma: float}}
+  floats: {senses: [verb], number: singular, verb: {lemma: float, number: singular}}
   floor:
     senses:
     - noun
@@ -3555,6 +4285,8 @@ entries:
   flour:
     senses:
     - noun
+  flow: {senses: [verb], number: plural, verb: {lemma: flow, number: plural}}
+  flowed: {senses: [verb], verb: {lemma: flow, past_participle: true}}
   flower: {senses: [noun], plural: flowers}
   flowerbed:
     senses:
@@ -3562,7 +4294,9 @@ entries:
   flowering:
     senses:
     - adjective
+  flowing: {senses: [verb], verb: {lemma: flow}}
   flown: {senses: [verb], verb: {lemma: fly, past_participle: true}}
+  flows: {senses: [verb], number: singular, verb: {lemma: flow, number: singular}}
   fluid:
     senses:
     - noun
@@ -3574,10 +4308,18 @@ entries:
   foam:
     senses:
     - noun
+  focus: {senses: [verb], number: plural, verb: {lemma: focus, number: plural}}
+  focused: {senses: [verb], verb: {lemma: focus, past_participle: true}}
+  focuses: {senses: [verb], number: singular, verb: {lemma: focus, number: singular}}
+  focusing: {senses: [verb], verb: {lemma: focus}}
+  fold: {senses: [verb], number: plural, verb: {lemma: fold, number: plural}}
+  folded: {senses: [verb], verb: {lemma: fold, past_participle: true}}
   folder:
     senses:
     - noun
     plural: folders
+  folding: {senses: [verb], verb: {lemma: fold}}
+  folds: {senses: [verb], number: singular, verb: {lemma: fold, number: singular}}
   follow: {senses: [verb], number: plural}
   followed: {senses: [verb], verb: {lemma: follow}}
   following: {senses: [adjective, preposition, verb], verb: {lemma: follow}}
@@ -3598,7 +4340,15 @@ entries:
     senses:
     - noun
   for: {senses: [preposition]}
+  forbade: {senses: [verb], verb: {lemma: forbid}}
+  forbid: {senses: [verb], number: plural, verb: {lemma: forbid, number: plural}}
+  forbidden: {senses: [verb], verb: {lemma: forbid, finite: false, past_participle: true}}
+  forbidding: {senses: [verb], verb: {lemma: forbid}}
+  forbids: {senses: [verb], number: singular, verb: {lemma: forbid, number: singular}}
   force: {senses: [noun], plural: forces}
+  forecast: {senses: [verb], verb: {lemma: forecast, past_participle: true}}
+  forecasting: {senses: [verb], verb: {lemma: forecast}}
+  forecasts: {senses: [verb], number: singular, verb: {lemma: forecast, number: singular}}
   foreign:
     senses:
     - adjective
@@ -3606,9 +4356,14 @@ entries:
   forever:
     senses:
     - adverb
+  forgave: {senses: [verb], verb: {lemma: forgive}}
   forget: {senses: [verb], number: plural, verb: {lemma: forget}}
   forgets: {senses: [verb], number: singular, verb: {lemma: forget}}
   forgetting: {senses: [verb], verb: {lemma: forget}}
+  forgive: {senses: [verb], number: plural, verb: {lemma: forgive, number: plural}}
+  forgiven: {senses: [verb], verb: {lemma: forgive, finite: false, past_participle: true}}
+  forgives: {senses: [verb], number: singular, verb: {lemma: forgive, number: singular}}
+  forgiving: {senses: [verb], verb: {lemma: forgive}}
   forgot: {senses: [verb], verb: {lemma: forget}}
   forgotten: {senses: [verb], verb: {lemma: forget, past_participle: true}}
   fork:
@@ -3616,18 +4371,22 @@ entries:
     - noun
     plural: forks
   form: {senses: [noun, verb], plural: forms, verb: {lemma: form, number: plural}}
+  formal: {senses: [adjective]}
   formed:
     senses:
     - verb
     verb:
       lemma: form
   former: {senses: [adjective]}
+  formerly: {senses: [adverb]}
   forming: {senses: [verb], verb: {lemma: form}}
   formula: {senses: [noun], plural: formulas}
   forth:
     senses:
     - adverb
+  fortieth: {senses: [adjective]}
   fortnight: {senses: [noun], plural: fortnights}
+  fortunately: {senses: [adverb]}
   forty:
     senses:
     - value
@@ -3641,6 +4400,7 @@ entries:
   fosters:
     senses:
     - verb
+  fought: {senses: [verb], verb: {lemma: fight, past_participle: true}}
   found: {senses: [verb], verb: {lemma: find, past_participle: true}}
   foundation:
     senses:
@@ -3663,6 +4423,7 @@ entries:
   fourteen:
     senses:
     - value
+  fourteenth: {senses: [adjective]}
   fourth:
     senses:
     - adjective
@@ -3678,11 +4439,17 @@ entries:
   freed:
     senses:
     - verb
+  freedom: {senses: [noun]}
+  freely: {senses: [adverb]}
+  freeze: {senses: [verb], number: plural, verb: {lemma: freeze, number: plural}}
+  freezes: {senses: [verb], number: singular, verb: {lemma: freeze, number: singular}}
+  freezing: {senses: [verb], verb: {lemma: freeze}}
   french: {"senses": ["adjective"]}
   frequency:
     senses:
     - noun
     plural: frequencies
+  frequent: {senses: [adjective]}
   frequently: {senses: [adverb]}
   fresh:
     senses:
@@ -3691,8 +4458,12 @@ entries:
   freshest: {senses: [adjective]}
   friday: {senses: [noun], plural: fridays}
   fridge: {senses: [noun], plural: fridges}
+  fried: {senses: [verb], verb: {lemma: fry, past_participle: true}}
   friend: {senses: [noun], plural: friends}
-  fries: {"senses": ["noun"], "number": "plural"}
+  friendlier: {senses: [comparative]}
+  friendliest: {senses: [adjective]}
+  friendly: {senses: [adjective]}
+  fries: {"senses": ["noun", verb], "number": "plural", verb: {lemma: fry, number: singular}}
   frisbee:
     senses:
     - noun
@@ -3706,16 +4477,19 @@ entries:
   frosting:
     senses:
     - noun
+  froze: {senses: [verb], verb: {lemma: freeze}}
+  frozen: {senses: [verb, adjective], verb: {lemma: freeze, finite: false, past_participle: true}}
   frozen yoghurt: {"senses": ["noun"], "lexical_phrase": true}
   frozen yogurt: {"senses": ["noun"], "lexical_phrase": true}
   fruit: {senses: [noun], plural: fruits}
   fry:
     senses:
     - verb
+  frying: {senses: [verb], verb: {lemma: fry}}
   fudge:
     senses:
     - noun
-  fuel: {senses: [noun]}
+  fuel: {senses: [noun], plural: fuels}
   full: {senses: [adjective]}
   full name: {senses: [noun], plural: full names, lexical_phrase: true}
   full-size:
@@ -3725,17 +4499,22 @@ entries:
   fullest: {senses: [adjective]}
   fully: {senses: [adverb]}
   fund: {senses: [noun, verb], plural: funds, verb: {lemma: fund, number: plural}}
+  fundamental: {senses: [adjective]}
   fundraiser:
     senses:
     - noun
     plural: fundraisers
   funds: {senses: [noun, verb], verb: {lemma: fund, number: singular}}
+  funnier: {senses: [comparative]}
+  funniest: {senses: [adjective]}
+  funny: {senses: [adjective]}
   fur:
     senses:
     - noun
   furnish:
     senses:
     - verb
+  furniture: {senses: [noun]}
   further:
     senses:
     - adjective
@@ -3793,6 +4572,7 @@ entries:
   gate: {senses: [noun], plural: gates}
   gather: {senses: [verb], verb: {lemma: gather, number: plural}}
   gathered: {senses: [verb], verb: {lemma: gather}}
+  gathering: {senses: [verb], verb: {lemma: gather}}
   gathers: {senses: [verb], verb: {lemma: gather, number: singular}}
   gave: {senses: [verb], verb: {lemma: give}}
   gecko:
@@ -3813,9 +4593,18 @@ entries:
     plural: gemstones
   general: {senses: [adjective]}
   generally: {senses: [adverb]}
+  generate: {senses: [verb], number: plural, verb: {lemma: generate, number: plural}}
+  generated: {senses: [verb], verb: {lemma: generate, past_participle: true}}
   generates:
     senses:
     - verb
+    verb: {lemma: generate, number: singular}
+  generating: {senses: [verb], verb: {lemma: generate}}
+  generous: {senses: [adjective]}
+  gentle: {senses: [adjective]}
+  gentler: {senses: [comparative]}
+  gentlest: {senses: [adjective]}
+  genuine: {senses: [adjective]}
   germ: {senses: [noun], plural: germs}
   get: {senses: [verb], number: plural, verb: {lemma: get}}
   gets: {senses: [verb], number: singular, verb: {lemma: get}}
@@ -3856,6 +4645,9 @@ entries:
   giving:
     senses:
     - verb
+  glad: {senses: [adjective]}
+  gladder: {senses: [comparative]}
+  gladdest: {senses: [adjective]}
   glass:
     senses:
     - noun
@@ -3865,6 +4657,7 @@ entries:
     - noun
     plural: glass beads
     lexical_phrase: true
+  global: {senses: [adjective]}
   gloss: {senses: [noun]}
   gluten:
     senses:
@@ -3894,6 +4687,7 @@ entries:
   gold:
     senses:
     - adjective
+  golden: {senses: [adjective]}
   goldfish:
     senses:
     - noun
@@ -3911,6 +4705,7 @@ entries:
   government: {senses: [noun], plural: governments}
   grab: {senses: [verb], verb: {lemma: grab, number: plural}}
   grabbed: {senses: [verb], verb: {lemma: grab}}
+  grabbing: {senses: [verb], verb: {lemma: grab}}
   grabs: {senses: [verb], verb: {lemma: grab, number: singular}}
   grade: {"senses": ["noun"], "plural": "grades"}
   grader:
@@ -3920,15 +4715,19 @@ entries:
   grading:
     senses:
     - verb
+  gradually: {senses: [adverb]}
   graduated:
     senses:
     - verb
   gram: {senses: [noun], plural: grams}
+  grand: {senses: [adjective]}
   grandchild: {senses: [noun], plural: grandchildren}
   granddaughter:
     senses:
     - noun
     plural: granddaughters
+  grander: {senses: [comparative]}
+  grandest: {senses: [adjective]}
   grandfather:
     senses:
     - noun
@@ -3947,7 +4746,10 @@ entries:
     - noun
     plural: grandpas
   grandparent: {senses: [noun], plural: grandparents}
-  grant: {senses: [noun], plural: grants}
+  grant: {senses: [noun, verb], plural: grants, verb: {lemma: grant, number: plural}}
+  granted: {senses: [verb], verb: {lemma: grant, past_participle: true}}
+  granting: {senses: [verb], verb: {lemma: grant}}
+  grants: {senses: [noun, verb], number: plural, verb: {lemma: grant, number: singular}}
   grape: {senses: [noun], plural: grapes}
   grapes:
     senses:
@@ -3970,6 +4772,7 @@ entries:
   great: {senses: [adjective]}
   greater: {senses: [comparative]}
   greatest: {senses: [adjective]}
+  greatly: {senses: [adverb]}
   green: {senses: [adjective]}
   grew:
     senses:
@@ -3980,9 +4783,11 @@ entries:
     senses:
     - adjective
   grocery: {senses: [noun], plural: groceries}
+  gross: {senses: [adjective]}
   ground:
     senses:
     - noun
+    plural: grounds
   grounded:
     senses:
     - verb
@@ -4016,17 +4821,33 @@ entries:
   guacamole:
     senses:
     - noun
+  guarantee: {senses: [verb], number: plural, verb: {lemma: guarantee, number: plural}}
+  guaranteed: {senses: [verb], verb: {lemma: guarantee, past_participle: true}}
+  guaranteeing: {senses: [verb], verb: {lemma: guarantee}}
+  guarantees: {senses: [verb], number: singular, verb: {lemma: guarantee, number: singular}}
+  guard: {senses: [verb], number: plural, verb: {lemma: guard, number: plural}}
+  guarded: {senses: [verb], verb: {lemma: guard, past_participle: true}}
   guardian: {senses: [noun], plural: guardians}
+  guarding: {senses: [verb], verb: {lemma: guard}}
+  guards: {senses: [verb], number: singular, verb: {lemma: guard, number: singular}}
+  guess: {senses: [verb], number: plural, verb: {lemma: guess, number: plural}}
+  guessed: {senses: [verb], verb: {lemma: guess, past_participle: true}}
+  guesses: {senses: [verb], number: singular, verb: {lemma: guess, number: singular}}
   guessing:
-    senses:
-    - noun
+    senses: [noun, verb]
+    verb: {lemma: guess}
   guest:
     senses:
     - noun
     plural: guests
+  guide: {senses: [verb], number: plural, verb: {lemma: guide, number: plural}}
+  guided: {senses: [verb], verb: {lemma: guide, past_participle: true}}
+  guides: {senses: [verb], number: singular, verb: {lemma: guide, number: singular}}
+  guiding: {senses: [verb], verb: {lemma: guide}}
   guilt:
     senses:
     - noun
+  guilty: {senses: [adjective]}
   guitar: {senses: [noun], plural: guitars}
   gum:
     senses:
@@ -4055,6 +4876,7 @@ entries:
   haggle:
     senses:
     - verb
+  hair: {senses: [noun]}
   half:
     senses:
     - multiplier
@@ -4071,6 +4893,7 @@ entries:
   halve: {senses: [verb], verb: {lemma: halve, number: plural}}
   halved: {senses: [verb], verb: {lemma: halve}}
   halves: {senses: [noun, verb], verb: {lemma: halve, number: singular}}
+  halving: {senses: [verb], verb: {lemma: halve}}
   hamburger: {"senses": ["noun"], "plural": "hamburgers"}
   hamster: {senses: [noun], plural: hamsters}
   hand:
@@ -4087,13 +4910,20 @@ entries:
   hand-written:
     senses:
     - adjective
+  handle: {senses: [verb], number: plural, verb: {lemma: handle, number: plural}}
   handlebar:
     senses:
     - noun
     plural: handlebars
+  handled: {senses: [verb], verb: {lemma: handle, past_participle: true}}
+  handles: {senses: [verb], number: singular, verb: {lemma: handle, number: singular}}
+  handling: {senses: [verb], verb: {lemma: handle}}
   handmade:
     senses:
     - adjective
+  hang: {senses: [verb], number: plural, verb: {lemma: hang, number: plural}}
+  hanging: {senses: [verb], verb: {lemma: hang}}
+  hangs: {senses: [verb], number: singular, verb: {lemma: hang, number: singular}}
   happen: {senses: [verb], number: plural, verb: {lemma: happen}}
   happened: {senses: [verb], verb: {lemma: happen}}
   happening: {senses: [verb], verb: {lemma: happen}}
@@ -4109,21 +4939,36 @@ entries:
   hardest: {senses: [adjective]}
   hardly: {senses: [adverb]}
   hare: {senses: [noun], plural: hares}
+  harm: {senses: [verb], number: plural, verb: {lemma: harm, number: plural}}
+  harmed: {senses: [verb], verb: {lemma: harm, past_participle: true}}
+  harming: {senses: [verb], verb: {lemma: harm}}
+  harms: {senses: [verb], number: singular, verb: {lemma: harm, number: singular}}
   harvest:
-    senses:
-    - noun
+    senses: [noun, verb]
+    verb: {lemma: harvest, number: plural}
+  harvested: {senses: [verb], verb: {lemma: harvest, past_participle: true}}
+  harvesting: {senses: [verb], verb: {lemma: harvest}}
+  harvests: {senses: [verb], number: singular, verb: {lemma: harvest, number: singular}}
   has: {senses: [verb], number: singular, verb: {lemma: have}}
   has been: {senses: [verb], number: singular, verb: {lemma: be}}
   hat:
     senses:
     - noun
     plural: hats
+  hate: {senses: [verb], number: plural, verb: {lemma: hate, number: plural}}
+  hated: {senses: [verb], verb: {lemma: hate, past_participle: true}}
+  hates: {senses: [verb], number: singular, verb: {lemma: hate, number: singular}}
+  hating: {senses: [verb], verb: {lemma: hate}}
   have: {senses: [verb], number: plural, verb: {lemma: have}}
   have been: {senses: [verb], number: plural, verb: {lemma: be}}
   having: {senses: [verb], verb: {lemma: have}}
   he: {senses: [pronoun], number: singular, anaphoric_form: &masculine {paradigm: third-person-masculine, 
         referent_numbers: [singular]}}
   head: {senses: [noun], plural: heads}
+  heal: {senses: [verb], number: plural, verb: {lemma: heal, number: plural}}
+  healed: {senses: [verb], verb: {lemma: heal, past_participle: true}}
+  healing: {senses: [verb], verb: {lemma: heal}}
+  heals: {senses: [verb], number: singular, verb: {lemma: heal, number: singular}}
   health: {senses: [noun]}
   healthy:
     senses:
@@ -4135,6 +4980,7 @@ entries:
   heart:
     senses:
     - noun
+    plural: hearts
   hearts:
     senses:
     - noun
@@ -4149,6 +4995,7 @@ entries:
     - adjective
   heavier: {senses: [comparative]}
   heaviest: {senses: [adjective]}
+  heavily: {senses: [adverb]}
   heavy:
     senses:
     - adjective
@@ -4195,18 +5042,28 @@ entries:
       lemma: help
       number: singular
   hen: {senses: [noun], plural: hens}
+  hence: {senses: [adverb]}
   her: {senses: [pronoun], anaphoric_form: &feminine {paradigm: third-person-feminine, referent_numbers: [singular]}}
   herb:
     senses:
     - noun
     - name
   here: {senses: [adverb]}
+  hers: {senses: [pronoun], anaphoric_form: {paradigm: third-person-feminine, referent_numbers: [singular]}}
   herself: {senses: [pronoun], anaphoric_form: *feminine}
+  hesitate: {senses: [verb], number: plural, verb: {lemma: hesitate, number: plural}}
+  hesitated: {senses: [verb], verb: {lemma: hesitate, past_participle: true}}
+  hesitates: {senses: [verb], number: singular, verb: {lemma: hesitate, number: singular}}
+  hesitating: {senses: [verb], verb: {lemma: hesitate}}
   hibernate: {senses: [verb]}
-  hidden: {senses: [adjective]}
+  hid: {senses: [verb], verb: {lemma: hide}}
+  hidden: {senses: [adjective, verb], verb: {lemma: hide, finite: false, past_participle: true}}
+  hide: {senses: [verb], number: plural, verb: {lemma: hide, number: plural}}
   hides:
     senses:
     - verb
+    verb: {lemma: hide, number: singular}
+  hiding: {senses: [verb], verb: {lemma: hide}}
   high:
     senses:
     - adjective
@@ -4219,6 +5076,7 @@ entries:
     senses:
     - noun
     plural: highlighters
+  highly: {senses: [adverb]}
   highway:
     senses:
     - noun
@@ -4240,6 +5098,7 @@ entries:
   hires:
     senses:
     - verb
+  hiring: {senses: [verb], verb: {lemma: hire}}
   his: {senses: [pronoun], anaphoric_form: *masculine}
   historical:
     senses:
@@ -4291,12 +5150,15 @@ entries:
   homogeneous:
     senses:
     - adjective
+  honest: {senses: [adjective]}
+  honey: {senses: [noun]}
   hoop:
     senses:
     - noun
     plural: hoops
   hope: {senses: [verb], number: plural}
   hoped: {senses: [verb], verb: {lemma: hope}}
+  hopefully: {senses: [adverb]}
   hopes: {senses: [verb], number: singular, verb: {lemma: hope}}
   hoping: {senses: [verb], verb: {lemma: hope}}
   hopping:
@@ -4306,6 +5168,7 @@ entries:
     senses:
     - noun
   horizon: {senses: [noun], plural: horizons}
+  horizontal: {senses: [adjective]}
   horse:
     senses:
     - noun
@@ -4314,6 +5177,7 @@ entries:
     senses:
     - noun
     plural: hoses
+  hospital: {senses: [noun], plural: hospitals}
   hosting:
     senses:
     - verb
@@ -4325,7 +5189,7 @@ entries:
   hotter: {senses: [comparative]}
   hottest: {senses: [adjective]}
   hour: {senses: [noun], plural: hours}
-  hourly: {senses: [adjective]}
+  hourly: {senses: [adjective, adverb]}
   house:
     senses:
     - noun
@@ -4351,14 +5215,19 @@ entries:
   hundred:
     senses:
     - value
+  hundredth: {senses: [adjective]}
+  hung: {senses: [verb], verb: {lemma: hang, past_participle: true}}
   hunger: {senses: [noun]}
+  hungrier: {senses: [comparative]}
+  hungriest: {senses: [adjective]}
   hungry:
     senses:
     - adjective
   hunt:
-    senses:
-    - noun
+    senses: [noun, verb]
     plural: hunts
+    verb: {lemma: hunt, number: plural}
+  hunted: {senses: [verb], verb: {lemma: hunt, past_participle: true}}
   hunter:
     senses:
     - noun
@@ -4367,9 +5236,13 @@ entries:
   hunting:
     senses:
     - verb
+  hunts: {senses: [noun, verb], number: plural, verb: {lemma: hunt, number: singular}}
+  hurt: {senses: [verb], verb: {lemma: hurt, past_participle: true}}
+  hurting: {senses: [verb], verb: {lemma: hurt}}
   hurts:
     senses:
     - verb
+    verb: {lemma: hurt, number: singular}
   husband: {senses: [noun], plural: husbands}
   hypotenuse: {senses: [noun], plural: hypotenuses}
   i:
@@ -4390,18 +5263,26 @@ entries:
   ice cream: {"senses": ["noun"], "lexical_phrase": true}
   id: {senses: [noun], plural: ids}
   idea: {senses: [noun], plural: ideas}
+  ideal: {senses: [adjective]}
+  ideally: {senses: [adverb]}
   identical:
     senses:
     - adjective
   identified: {senses: [verb], verb: {lemma: identify}}
   identifies: {senses: [verb], number: singular, verb: {lemma: identify}}
   identify: {senses: [verb], number: plural, verb: {lemma: identify}}
+  identifying: {senses: [verb], verb: {lemma: identify}}
   if: {senses: [conjunction]}
+  ignore: {senses: [verb], number: plural, verb: {lemma: ignore, number: plural}}
+  ignored: {senses: [verb], verb: {lemma: ignore, past_participle: true}}
+  ignores: {senses: [verb], number: singular, verb: {lemma: ignore, number: singular}}
+  ignoring: {senses: [verb], verb: {lemma: ignore}}
   iguana:
     senses:
     - noun
     plural: iguanas
   ill: {senses: [adjective]}
+  illegal: {senses: [adjective]}
   image:
     senses:
     - noun
@@ -4410,9 +5291,18 @@ entries:
   imagined: {senses: [verb], verb: {lemma: imagine}}
   imagines: {senses: [verb], verb: {lemma: imagine, number: singular}}
   imagining: {senses: [verb], verb: {lemma: imagine}}
+  immediate: {senses: [adjective]}
   immediately:
     senses:
     - adverb
+  implement: {senses: [verb], number: plural, verb: {lemma: implement, number: plural}}
+  implemented: {senses: [verb], verb: {lemma: implement, past_participle: true}}
+  implementing: {senses: [verb], verb: {lemma: implement}}
+  implements: {senses: [verb], number: singular, verb: {lemma: implement, number: singular}}
+  implied: {senses: [verb], verb: {lemma: imply, past_participle: true}}
+  implies: {senses: [verb], number: singular, verb: {lemma: imply, number: singular}}
+  imply: {senses: [verb], number: plural, verb: {lemma: imply, number: plural}}
+  implying: {senses: [verb], verb: {lemma: imply}}
   import:
     senses:
     - verb
@@ -4420,6 +5310,10 @@ entries:
     senses:
     - noun
   important: {senses: [adjective]}
+  impose: {senses: [verb], number: plural, verb: {lemma: impose, number: plural}}
+  imposed: {senses: [verb], verb: {lemma: impose, past_participle: true}}
+  imposes: {senses: [verb], number: singular, verb: {lemma: impose, number: singular}}
+  imposing: {senses: [verb], verb: {lemma: impose}}
   impossible: {senses: [adjective]}
   improve:
     senses:
@@ -4470,9 +5364,14 @@ entries:
   incurred:
     senses:
     - verb
+  independent: {senses: [adjective]}
   index:
     senses:
     - adjective
+  indicate: {senses: [verb], number: plural, verb: {lemma: indicate, number: plural}}
+  indicated: {senses: [verb], verb: {lemma: indicate, past_participle: true}}
+  indicates: {senses: [verb], number: singular, verb: {lemma: indicate, number: singular}}
+  indicating: {senses: [verb], verb: {lemma: indicate}}
   individual:
     senses:
     - adjective
@@ -4480,14 +5379,30 @@ entries:
   indoor:
     senses:
     - adjective
+  indoors: {senses: [adverb]}
+  industrial: {senses: [adjective]}
+  industry: {senses: [noun], plural: industries}
+  infer: {senses: [verb], number: plural, verb: {lemma: infer, number: plural}}
+  inferred: {senses: [verb], verb: {lemma: infer, past_participle: true}}
+  inferring: {senses: [verb], verb: {lemma: infer}}
+  infers: {senses: [verb], number: singular, verb: {lemma: infer, number: singular}}
+  infinite: {senses: [adjective]}
   inflate:
     senses:
     - verb
   inflating:
     senses:
     - verb
+  inform: {senses: [verb], number: plural, verb: {lemma: inform, number: plural}}
   information: {senses: [noun]}
+  informed: {senses: [verb], verb: {lemma: inform, past_participle: true}}
+  informing: {senses: [verb], verb: {lemma: inform}}
+  informs: {senses: [verb], number: singular, verb: {lemma: inform, number: singular}}
   ingredient: {senses: [noun], plural: ingredients}
+  inherit: {senses: [verb], number: plural, verb: {lemma: inherit, number: plural}}
+  inherited: {senses: [verb], verb: {lemma: inherit, past_participle: true}}
+  inheriting: {senses: [verb], verb: {lemma: inherit}}
+  inherits: {senses: [verb], number: singular, verb: {lemma: inherit, number: singular}}
   initial:
     senses:
     - adjective
@@ -4495,11 +5410,20 @@ entries:
   initially:
     senses:
     - adverb
+  injure: {senses: [verb], number: plural, verb: {lemma: injure, number: plural}}
   injured:
-    senses:
-    - adjective
+    senses: [adjective, verb]
+    verb: {lemma: injure, past_participle: true}
+  injures: {senses: [verb], number: singular, verb: {lemma: injure, number: singular}}
+  injuring: {senses: [verb], verb: {lemma: injure}}
+  inner: {senses: [adjective]}
+  innocent: {senses: [adjective]}
   insect: {senses: [noun], plural: insects}
   inside: {senses: [preposition]}
+  insist: {senses: [verb], number: plural, verb: {lemma: insist, number: plural}}
+  insisted: {senses: [verb], verb: {lemma: insist, past_participle: true}}
+  insisting: {senses: [verb], verb: {lemma: insist}}
+  insists: {senses: [verb], number: singular, verb: {lemma: insist, number: singular}}
   inspect: {senses: [verb], verb: {lemma: inspect, number: plural}}
   inspected: {senses: [verb], verb: {lemma: inspect}}
   inspecting: {senses: [verb], verb: {lemma: inspect}}
@@ -4509,6 +5433,7 @@ entries:
   install:
     senses:
     - verb
+  installed: {senses: [verb], verb: {lemma: install, past_participle: true}}
   installing:
     senses:
     - verb
@@ -4523,13 +5448,18 @@ entries:
     senses:
     - noun
     plural: instalments
+  instantly: {senses: [adverb]}
   instead:
     senses:
     - adverb
   instead of: {senses: [preposition]}
+  instruct: {senses: [verb], number: plural, verb: {lemma: instruct, number: plural}}
   instructed:
     senses:
     - verb
+    verb: {lemma: instruct, past_participle: true}
+  instructing: {senses: [verb], verb: {lemma: instruct}}
+  instructs: {senses: [verb], number: singular, verb: {lemma: instruct, number: singular}}
   instrument: {senses: [noun], plural: instruments}
   insurance:
     senses:
@@ -4537,22 +5467,48 @@ entries:
   intake:
     senses:
     - noun
+  integer: {senses: [noun], plural: integers}
+  intelligent: {senses: [adjective]}
   intend: {senses: [verb], number: plural}
   intended: {senses: [verb], verb: {lemma: intend}}
   intending: {senses: [verb], verb: {lemma: intend}}
   intends: {senses: [verb], number: singular, verb: {lemma: intend}}
+  intense: {senses: [adjective]}
   interest:
     senses:
     - noun
   interesting: {senses: [adjective]}
+  internal: {senses: [adjective]}
+  international: {senses: [adjective]}
   internet:
     senses:
     - noun
+  interpret: {senses: [verb], number: plural, verb: {lemma: interpret, number: plural}}
+  interpreted: {senses: [verb], verb: {lemma: interpret, past_participle: true}}
+  interpreting: {senses: [verb], verb: {lemma: interpret}}
+  interprets: {senses: [verb], number: singular, verb: {lemma: interpret, number: singular}}
+  interrupt: {senses: [verb], number: plural, verb: {lemma: interrupt, number: plural}}
+  interrupted: {senses: [verb], verb: {lemma: interrupt, past_participle: true}}
+  interrupting: {senses: [verb], verb: {lemma: interrupt}}
+  interrupts: {senses: [verb], number: singular, verb: {lemma: interrupt, number: singular}}
   interview: {senses: [noun], plural: interviews}
   into: {senses: [preposition]}
-  inventory: {senses: [noun]}
+  introduce: {senses: [verb], number: plural, verb: {lemma: introduce, number: plural}}
+  introduced: {senses: [verb], verb: {lemma: introduce, past_participle: true}}
+  introduces: {senses: [verb], number: singular, verb: {lemma: introduce, number: singular}}
+  introducing: {senses: [verb], verb: {lemma: introduce}}
+  invalid: {senses: [adjective]}
+  invent: {senses: [verb], number: plural, verb: {lemma: invent, number: plural}}
+  invented: {senses: [verb], verb: {lemma: invent, past_participle: true}}
+  inventing: {senses: [verb], verb: {lemma: invent}}
+  inventory: {senses: [noun], plural: inventories}
+  invents: {senses: [verb], number: singular, verb: {lemma: invent, number: singular}}
   invest: {senses: [verb], verb: {lemma: invest, number: plural}}
   invested: {senses: [verb], verb: {lemma: invest}}
+  investigate: {senses: [verb], number: plural, verb: {lemma: investigate, number: plural}}
+  investigated: {senses: [verb], verb: {lemma: investigate, past_participle: true}}
+  investigates: {senses: [verb], number: singular, verb: {lemma: investigate, number: singular}}
+  investigating: {senses: [verb], verb: {lemma: investigate}}
   investing: {senses: [verb], verb: {lemma: invest}}
   invests:
     senses:
@@ -4561,10 +5517,15 @@ entries:
   invite: {senses: [verb], number: plural, verb: {lemma: invite}}
   invited: {senses: [verb], verb: {lemma: invite}}
   invites: {senses: [verb], number: singular, verb: {lemma: invite}}
+  inviting: {senses: [verb], verb: {lemma: invite}}
   invoice: {senses: [noun], plural: invoices}
+  involve: {senses: [verb], number: plural, verb: {lemma: involve, number: plural}}
+  involved: {senses: [verb], verb: {lemma: involve, past_participle: true}}
   involves:
     senses:
     - verb
+    verb: {lemma: involve, number: singular}
+  involving: {senses: [verb], verb: {lemma: involve}}
   ipod:
     senses:
     - noun
@@ -4662,10 +5623,15 @@ entries:
   joined: {senses: [verb], verb: {lemma: join}}
   joining: {senses: [verb], verb: {lemma: join}}
   joins: {senses: [verb], number: singular, verb: {lemma: join}}
+  jointly: {senses: [adverb]}
   journey:
     senses:
     - noun
     plural: journeys
+  judge: {senses: [verb, noun], plural: judges, verb: {lemma: judge, number: plural}}
+  judged: {senses: [verb], verb: {lemma: judge, past_participle: true}}
+  judges: {senses: [noun, verb], number: plural, verb: {lemma: judge, number: singular}}
+  judging: {senses: [verb], verb: {lemma: judge}}
   jug: {senses: [noun], plural: jugs}
   juggle:
     senses:
@@ -4690,8 +5656,8 @@ entries:
       number: plural
   jumped: {senses: [verb], verb: {lemma: jump}}
   jumping:
-    senses:
-    - adjective
+    senses: [adjective, verb]
+    verb: {lemma: jump}
   jumps:
     senses:
     - verb
@@ -4722,9 +5688,13 @@ entries:
     - kelvins
   kept: {"senses": ["verb"], "verb": {"lemma": "keep", "past_participle": true}}
   key: {senses: [noun], plural: keys}
+  kick: {senses: [verb], number: plural, verb: {lemma: kick, number: plural}}
   kickball:
     senses:
     - noun
+  kicked: {senses: [verb], verb: {lemma: kick, past_participle: true}}
+  kicking: {senses: [verb], verb: {lemma: kick}}
+  kicks: {senses: [verb], number: singular, verb: {lemma: kick, number: singular}}
   kid:
     senses:
     - noun
@@ -4803,6 +5773,7 @@ entries:
   knit: {senses: [verb], verb: {lemma: knit, past_participle: true}}
   knits: {senses: [verb], verb: {lemma: knit, number: singular}}
   knitted: {senses: [verb], verb: {lemma: knit}}
+  knitting: {senses: [verb], verb: {lemma: knit}}
   knock:
     senses:
     - verb
@@ -4843,6 +5814,7 @@ entries:
     senses:
     - noun
     plural: ladies
+  laid: {senses: [verb], verb: {lemma: lay, past_participle: true}}
   lake:
     senses:
     - noun
@@ -4854,6 +5826,7 @@ entries:
     sub_senses:
       animal: {base_sense: noun, countability: count}
       food: {base_sense: noun, countability: mass}
+  lamp: {senses: [noun], plural: lamps}
   land:
     senses:
     - noun
@@ -4876,6 +5849,7 @@ entries:
     - noun
     plural: laptops
   large: {senses: [adjective]}
+  largely: {senses: [adverb]}
   larger: {senses: [comparative]}
   largest:
     senses:
@@ -4910,6 +5884,14 @@ entries:
     senses:
     - adverb
   latest: {senses: [adjective]}
+  laugh: {senses: [verb], number: plural, verb: {lemma: laugh, number: plural}}
+  laughed: {senses: [verb], verb: {lemma: laugh, past_participle: true}}
+  laughing: {senses: [verb], verb: {lemma: laugh}}
+  laughs: {senses: [verb], number: singular, verb: {lemma: laugh, number: singular}}
+  launch: {senses: [verb], number: plural, verb: {lemma: launch, number: plural}}
+  launched: {senses: [verb], verb: {lemma: launch, past_participle: true}}
+  launches: {senses: [verb], number: singular, verb: {lemma: launch, number: singular}}
+  launching: {senses: [verb], verb: {lemma: launch}}
   laundry:
     senses:
     - noun
@@ -4919,6 +5901,7 @@ entries:
     senses:
     - noun
     plural: lawnmowers
+  lawyer: {senses: [noun], plural: lawyers}
   lay:
     senses:
     - verb
@@ -4926,9 +5909,13 @@ entries:
     senses:
     - noun
     plural: layers
+  laying: {senses: [verb], verb: {lemma: lay}}
   lays:
     senses:
     - verb
+  lazier: {senses: [comparative]}
+  laziest: {senses: [adjective]}
+  lazy: {senses: [adjective]}
   lb:
     senses:
     - noun
@@ -5022,6 +6009,7 @@ entries:
     senses:
     - noun
     plural: lessons
+  lest: {senses: [conjunction]}
   let:
     senses:
     - verb
@@ -5077,6 +6065,7 @@ entries:
     verb:
       lemma: like
       number: singular
+  likewise: {senses: [adverb]}
   lilac:
     senses:
     - noun
@@ -5118,6 +6107,7 @@ entries:
     - noun
     number: plural
   liter: {senses: [noun], plural: [liters, litres]}
+  literally: {senses: [adverb]}
   litter: {senses: [noun], plural: litter}
   little:
     senses:
@@ -5142,6 +6132,7 @@ entries:
   local:
     senses:
     - adjective
+  location: {senses: [noun], plural: locations}
   locker:
     senses:
     - noun
@@ -5153,6 +6144,7 @@ entries:
     verb:
       lemma: log
       number: plural
+  logical: {senses: [adjective]}
   logs:
     senses:
     - noun
@@ -5185,6 +6177,8 @@ entries:
   loose:
     senses:
     - adjective
+  looser: {senses: [comparative]}
+  loosest: {senses: [adjective]}
   lose: {senses: [verb], number: plural, verb: {lemma: lose}}
   loses: {senses: [verb], number: singular, verb: {lemma: lose}}
   losing:
@@ -5202,6 +6196,9 @@ entries:
     - noun
     number: plural
   lottery: {senses: [noun], plural: lotteries}
+  loud: {senses: [adjective]}
+  louder: {senses: [comparative]}
+  loudest: {senses: [adjective]}
   love: {senses: [verb], number: plural, verb: {lemma: love}}
   loved: {senses: [verb], verb: {lemma: love}}
   loves: {senses: [verb], number: singular, verb: {lemma: love}}
@@ -5212,6 +6209,9 @@ entries:
     - comparative
     - adjective
   lowest: {senses: [noun]}
+  luckier: {senses: [comparative]}
+  luckiest: {senses: [adjective]}
+  lucky: {senses: [adjective]}
   lunch:
     senses:
     - noun
@@ -5238,9 +6238,12 @@ entries:
     - noun
     number: plural
   machine: {senses: [noun], plural: machines}
+  mad: {senses: [adjective]}
   madam:
     senses:
     - title
+  madder: {senses: [comparative]}
+  maddest: {senses: [adjective]}
   made: {senses: [verb], verb: {lemma: make, past_participle: true}}
   made up: {senses: [verb], verb: {lemma: make up}}
   magazine:
@@ -5254,9 +6257,13 @@ entries:
     plural: magicians
   mail: {senses: [verb]}
   mail-in: {senses: [adjective]}
+  mailed: {senses: [verb], verb: {lemma: mail, past_participle: true}}
+  mailing: {senses: [verb], verb: {lemma: mail}}
+  mails: {senses: [verb], number: singular, verb: {lemma: mail, number: singular}}
   main:
     senses:
     - adjective
+  mainly: {senses: [adverb]}
   maintain: {senses: [verb], verb: {lemma: maintain, number: plural}}
   maintained: {senses: [verb], verb: {lemma: maintain}}
   maintaining: {senses: [verb], verb: {lemma: maintain}}
@@ -5299,10 +6306,14 @@ entries:
   managing: {senses: [verb], verb: {lemma: manage}}
   mango: {senses: [noun], plural: [mangoes, mangos]}
   mansion: {senses: [noun], plural: mansions}
+  manufacture: {senses: [verb], number: plural, verb: {lemma: manufacture, number: plural}}
+  manufactured: {senses: [verb], verb: {lemma: manufacture, past_participle: true}}
+  manufactures: {senses: [verb], number: singular, verb: {lemma: manufacture, number: singular}}
   manufacturing:
-    senses:
-    - noun
+    senses: [noun, verb]
+    verb: {lemma: manufacture}
   many: {senses: [interrogative]}
+  map: {senses: [noun], plural: maps}
   marathon:
     senses:
     - noun
@@ -5325,8 +6336,11 @@ entries:
     - noun
     plural: markets
   married:
-    senses:
-    - adjective
+    senses: [adjective, verb]
+    verb: {lemma: marry, past_participle: true}
+  marries: {senses: [verb], number: singular, verb: {lemma: marry, number: singular}}
+  marry: {senses: [verb], number: plural, verb: {lemma: marry, number: plural}}
+  marrying: {senses: [verb], verb: {lemma: marry}}
   masking:
     senses:
     - adjective
@@ -5335,7 +6349,7 @@ entries:
     - noun
     - name
     plural: masons
-  mass: {senses: [noun]}
+  mass: {senses: [noun], plural: masses}
   massive:
     senses:
     - adjective
@@ -5361,6 +6375,7 @@ entries:
     senses:
     - noun
     plural: materials
+  math: {senses: [noun]}
   maximum:
     senses:
     - adjective
@@ -5388,7 +6403,11 @@ entries:
     senses:
     - noun
     plural: meatballs
+  medal: {senses: [noun], plural: medals}
   media: {senses: [adjective]}
+  median: {senses: [noun], plural: medians}
+  medical: {senses: [adjective]}
+  medicine: {senses: [noun]}
   meditating:
     senses:
     - verb
@@ -5418,12 +6437,16 @@ entries:
     verb:
       lemma: meet
   megabyte: {senses: [noun], plural: megabytes}
+  melt: {senses: [verb], number: plural, verb: {lemma: melt, number: plural}}
+  melted: {senses: [verb], verb: {lemma: melt, past_participle: true}}
   melting:
     senses:
     - verb
+    verb: {lemma: melt}
   melts:
     senses:
     - verb
+    verb: {lemma: melt, number: singular}
   member:
     senses:
     - noun
@@ -5436,9 +6459,11 @@ entries:
   memorized: {senses: [verb], verb: {lemma: memorize}}
   memorizes: {senses: [verb], verb: {lemma: memorize, number: singular}}
   memorizing: {senses: [verb], verb: {lemma: memorize}}
+  memory: {senses: [noun], plural: memories}
   mend:
     senses:
     - verb
+  mental: {senses: [adjective]}
   mention: {senses: [verb], verb: {lemma: mention, number: plural}}
   mentioned:
     senses:
@@ -5454,10 +6479,16 @@ entries:
     senses:
     - noun
     plural: merchandisers
+  mere: {senses: [adjective]}
   merely: {senses: [adverb]}
+  merge: {senses: [verb], number: plural, verb: {lemma: merge, number: plural}}
+  merged: {senses: [verb], verb: {lemma: merge, past_participle: true}}
+  merges: {senses: [verb], number: singular, verb: {lemma: merge, number: singular}}
+  merging: {senses: [verb], verb: {lemma: merge}}
   merry-go-round:
     senses:
     - noun
+  message: {senses: [noun], plural: messages}
   met:
     senses:
     - verb
@@ -5467,6 +6498,7 @@ entries:
   metal:
     senses:
     - noun
+    plural: metals
   meter:
     senses:
     - noun
@@ -5486,6 +6518,9 @@ entries:
   migrated:
     senses:
     - verb
+  mild: {senses: [adjective]}
+  milder: {senses: [comparative]}
+  mildest: {senses: [adjective]}
   mile: {senses: [noun], plural: miles}
   mileage:
     senses:
@@ -5507,6 +6542,7 @@ entries:
     senses:
     - noun
     plural: millions
+  mine: {senses: [pronoun]}
   mini:
     senses:
     - adjective
@@ -5522,6 +6558,7 @@ entries:
     senses:
     - noun
     plural: minivans
+  minor: {senses: [adjective]}
   mint: {senses: [noun], plural: mints}
   minus:
     senses:
@@ -5535,7 +6572,7 @@ entries:
     senses:
     - verb
   misses: {senses: [verb], verb: {lemma: miss, number: singular}}
-  missing: {senses: [verb], verb: {lemma: miss}}
+  missing: {senses: [verb, adjective], verb: {lemma: miss}}
   mission:
     senses:
     - noun
@@ -5565,8 +6602,7 @@ entries:
       lemma: mix
       number: plural
   mixed:
-    senses:
-    - verb
+    senses: [verb, adjective]
     verb:
       lemma: mix
   mixes:
@@ -5590,6 +6626,7 @@ entries:
   ml:
     senses:
     - noun
+  mode: {senses: [noun], plural: modes}
   model:
     senses:
     - noun
@@ -5604,12 +6641,18 @@ entries:
     senses:
     - noun
     number: plural
+  moderate: {senses: [adjective]}
   modern: {senses: [adjective]}
+  modified: {senses: [verb], verb: {lemma: modify, past_participle: true}}
+  modifies: {senses: [verb], number: singular, verb: {lemma: modify, number: singular}}
+  modify: {senses: [verb], number: plural, verb: {lemma: modify, number: plural}}
+  modifying: {senses: [verb], verb: {lemma: modify}}
   moles: {senses: [noun], plural: moles}
   mom: {"senses": ["noun"], "plural": "moms"}
   moment:
     senses:
     - noun
+    plural: moments
   monday: {senses: [noun], plural: mondays}
   money: {senses: [noun]}
   monitor:
@@ -5640,6 +6683,7 @@ entries:
   mountain:
     senses:
     - noun
+    plural: mountains
   mounts:
     senses:
     - verb
@@ -5698,6 +6742,7 @@ entries:
     verb:
       lemma: multiply
       number: plural
+  multiplying: {senses: [verb], verb: {lemma: multiply}}
   mum:
     senses:
     - noun
@@ -5748,16 +6793,23 @@ entries:
     senses:
     - noun
     plural: naps
+  narrow: {senses: [adjective]}
+  narrower: {senses: [comparative]}
+  narrowest: {senses: [adjective]}
+  nation: {senses: [noun], plural: nations}
   national: {senses: [adjective]}
   natural: {senses: [adjective]}
+  naturally: {senses: [adverb]}
   near: {senses: [preposition]}
   nearby: {senses: [adjective, adverb]}
   nearer: {senses: [comparative]}
   nearest: {senses: [adjective]}
   nearly: {senses: [adverb]}
+  neat: {senses: [adjective]}
   neater:
     senses:
     - adjective
+  neatest: {senses: [adjective]}
   necessary: {senses: [adjective]}
   necklace:
     senses:
@@ -5771,6 +6823,11 @@ entries:
     verb:
       lemma: need
   needs: {senses: [verb], verb: {lemma: need, number: singular}}
+  negative: {senses: [adjective]}
+  negotiate: {senses: [verb], number: plural, verb: {lemma: negotiate, number: plural}}
+  negotiated: {senses: [verb], verb: {lemma: negotiate, past_participle: true}}
+  negotiates: {senses: [verb], number: singular, verb: {lemma: negotiate, number: singular}}
+  negotiating: {senses: [verb], verb: {lemma: negotiate}}
   neighbor:
     senses:
     - noun
@@ -5791,6 +6848,8 @@ entries:
     senses:
     - noun
     plural: netbooks
+  network: {senses: [noun], plural: networks}
+  neutral: {senses: [adjective]}
   never:
     senses:
     - negator
@@ -5822,6 +6881,8 @@ entries:
   nineteen:
     senses:
     - value
+  nineteenth: {senses: [adjective]}
+  ninetieth: {senses: [adjective]}
   ninety:
     senses:
     - value
@@ -5830,10 +6891,14 @@ entries:
     - noun
   no: {senses: [quantifier]}
   nobody: {senses: [pronoun]}
+  noisier: {senses: [comparative]}
+  noisiest: {senses: [adjective]}
+  noisy: {senses: [adjective]}
   non-vegan:
     senses:
     - adjective
   none: {senses: [pronoun]}
+  nonetheless: {senses: [adverb]}
   noon:
     senses:
     - noun
@@ -5846,6 +6911,8 @@ entries:
   normally:
     senses:
     - adverb
+  north: {senses: [noun]}
+  northern: {senses: [adjective]}
   nose:
     senses:
     - noun
@@ -5881,8 +6948,10 @@ entries:
     plural: novels
   november: {senses: [noun]}
   now: {senses: [time]}
+  nowhere: {senses: [adverb]}
   nugget: {senses: [noun], plural: nuggets}
   number: {senses: [noun], plural: numbers}
+  numerous: {senses: [quantifier]}
   nurse:
     senses:
     - noun
@@ -5898,6 +6967,10 @@ entries:
   oatmeal:
     senses:
     - noun
+  obey: {senses: [verb], number: plural, verb: {lemma: obey, number: plural}}
+  obeyed: {senses: [verb], verb: {lemma: obey, past_participle: true}}
+  obeying: {senses: [verb], verb: {lemma: obey}}
+  obeys: {senses: [verb], number: singular, verb: {lemma: obey, number: singular}}
   object: {senses: [noun], plural: objects}
   observe: {senses: [verb], number: plural}
   observed: {senses: [verb], verb: {lemma: observe}}
@@ -5909,12 +6982,16 @@ entries:
   obtains: {senses: [verb], verb: {lemma: obtain, number: singular}}
   obvious: {senses: [adjective]}
   obviously: {senses: [adverb]}
+  occasionally: {senses: [adverb]}
   occasions:
     senses:
     - noun
   occupied:
-    senses:
-    - adjective
+    senses: [adjective, verb]
+    verb: {lemma: occupy, past_participle: true}
+  occupies: {senses: [verb], number: singular, verb: {lemma: occupy, number: singular}}
+  occupy: {senses: [verb], number: plural, verb: {lemma: occupy, number: plural}}
+  occupying: {senses: [verb], verb: {lemma: occupy}}
   occur: {senses: [verb], verb: {lemma: occur, number: plural}}
   occurred: {senses: [verb], verb: {lemma: occur}}
   occurring: {senses: [verb], verb: {lemma: occur}}
@@ -5922,8 +6999,11 @@ entries:
   ocean:
     senses:
     - noun
+    plural: oceans
   october: {senses: [noun]}
   odd: {"senses": ["adjective"]}
+  odder: {senses: [comparative]}
+  oddest: {senses: [adjective]}
   of: {senses: [preposition]}
   off: {senses: [adverb, preposition]}
   offer:
@@ -5949,6 +7029,7 @@ entries:
       lemma: offer
       number: singular
   office: {senses: [noun], plural: offices}
+  officer: {senses: [noun], plural: officers}
   often: {senses: [adverb]}
   oil:
     senses:
@@ -6013,6 +7094,7 @@ entries:
     senses:
     - adjective
   ones: {senses: [pronoun]}
+  oneself: {senses: [pronoun]}
   onion:
     senses:
     - noun
@@ -6040,7 +7122,12 @@ entries:
     number: singular
     verb: {lemma: operate}
   operating: {senses: [verb], verb: {lemma: operate}}
+  opinion: {senses: [noun], plural: opinions}
   opportunity: {senses: [noun], plural: opportunities}
+  oppose: {senses: [verb], number: plural, verb: {lemma: oppose, number: plural}}
+  opposed: {senses: [verb], verb: {lemma: oppose, past_participle: true}}
+  opposes: {senses: [verb], number: singular, verb: {lemma: oppose, number: singular}}
+  opposing: {senses: [verb], verb: {lemma: oppose}}
   opposite: {senses: [adjective, preposition]}
   optical:
     senses:
@@ -6051,6 +7138,8 @@ entries:
   option:
     senses:
     - noun
+    plural: options
+  optional: {senses: [adjective]}
   or: {senses: [conjunction]}
   orange: {senses: [adjective, noun], plural: oranges}
   orchard:
@@ -6060,6 +7149,7 @@ entries:
   ordered: {senses: [verb], verb: {lemma: order}}
   ordering: {senses: [verb], verb: {lemma: order}}
   orders: {senses: [verb], number: singular, verb: {lemma: order}}
+  ordinary: {senses: [adjective]}
   oregano:
     senses:
     - noun
@@ -6071,6 +7161,10 @@ entries:
     - noun
     plural: organisms
   organization: {senses: [noun], plural: organizations}
+  organize: {senses: [verb], number: plural, verb: {lemma: organize, number: plural}}
+  organized: {senses: [verb], verb: {lemma: organize, past_participle: true}}
+  organizes: {senses: [verb], number: singular, verb: {lemma: organize, number: singular}}
+  organizing: {senses: [verb], verb: {lemma: organize}}
   original:
     senses:
     - adjective
@@ -6088,6 +7182,7 @@ entries:
     - adverb
   ounce: {"senses": ["noun"], "plural": ["ounces", "oz"]}
   our: {senses: [pronoun], number: plural}
+  ours: {senses: [pronoun]}
   ourselves: {senses: [pronoun]}
   out: {senses: [adverb]}
   out of: {senses: [preposition]}
@@ -6097,6 +7192,8 @@ entries:
   outdoor:
     senses:
     - adjective
+  outdoors: {senses: [adverb]}
+  outer: {senses: [adjective]}
   outfit:
     senses:
     - noun
@@ -6105,7 +7202,13 @@ entries:
     senses:
     - verb
   outside: {senses: [adverb, preposition]}
+  oven: {senses: [noun], plural: ovens}
   over: {senses: [preposition]}
+  overall: {senses: [adverb]}
+  overcame: {senses: [verb], verb: {lemma: overcome}}
+  overcome: {senses: [verb], verb: {lemma: overcome, past_participle: true}}
+  overcomes: {senses: [verb], number: singular, verb: {lemma: overcome, number: singular}}
+  overcoming: {senses: [verb], verb: {lemma: overcome}}
   overnight: {senses: [adjective]}
   oversized:
     senses:
@@ -6209,6 +7312,9 @@ entries:
     senses:
     - noun
     plural: pals
+  pale: {senses: [adjective]}
+  paler: {senses: [comparative]}
+  palest: {senses: [adjective]}
   palm:
     senses:
     - noun
@@ -6240,6 +7346,7 @@ entries:
     number: plural
   paper: {senses: [noun], plural: papers}
   paperback: {senses: [noun], plural: paperbacks}
+  parallel: {senses: [adjective]}
   parcel: {senses: [noun], plural: parcels}
   parent: {senses: [noun], plural: parents}
   park:
@@ -6257,6 +7364,7 @@ entries:
     senses:
     - noun
     plural: parts
+  partial: {senses: [adjective]}
   participant: {senses: [noun], plural: participants}
   participate:
     senses:
@@ -6271,6 +7379,7 @@ entries:
   participating: {senses: [verb], verb: {lemma: participate}}
   particle: {senses: [noun], plural: particles}
   particular: {senses: [adjective]}
+  particularly: {senses: [adverb]}
   partition: {senses: [noun, verb], plural: partitions, verb: {lemma: partition, number: plural}}
   partitioned: {senses: [verb], verb: {lemma: partition}}
   partitions: {senses: [noun, verb], number: plural, verb: {lemma: partition, number: singular}}
@@ -6297,6 +7406,8 @@ entries:
     senses:
     - noun
     plural: pastries
+  path: {senses: [noun], plural: paths}
+  patient: {senses: [noun], plural: patients}
   patio:
     senses:
     - noun
@@ -6387,10 +7498,12 @@ entries:
   perimeter:
     senses:
     - noun
+    plural: perimeters
   period:
     senses:
     - noun
     plural: periods
+  permanent: {senses: [adjective]}
   permit: {senses: [noun, verb], plural: permits, verb: {lemma: permit, number: plural}}
   permits: {senses: [noun, verb], verb: {lemma: permit, number: singular}}
   permitted: {senses: [verb], verb: {lemma: permit}}
@@ -6402,6 +7515,11 @@ entries:
   personalized:
     senses:
     - adjective
+  personally: {senses: [adverb]}
+  persuade: {senses: [verb], number: plural, verb: {lemma: persuade, number: plural}}
+  persuaded: {senses: [verb], verb: {lemma: persuade, past_participle: true}}
+  persuades: {senses: [verb], number: singular, verb: {lemma: persuade, number: singular}}
+  persuading: {senses: [verb], verb: {lemma: persuade}}
   pet:
     senses:
     - noun
@@ -6567,6 +7685,7 @@ entries:
   planted: {senses: [verb], verb: {lemma: plant}}
   planting: {senses: [verb], verb: {lemma: plant}}
   plants: {senses: [noun, verb], verb: {lemma: plant, number: singular}}
+  plastic: {senses: [noun]}
   plastic bead:
     senses:
     - noun
@@ -6589,6 +7708,7 @@ entries:
     - noun
     plural: playlists
   plays: {senses: [verb], number: singular, verb: {lemma: play}}
+  pleasant: {senses: [adjective]}
   plenty: {senses: [quantifier]}
   plot:
     senses:
@@ -6631,11 +7751,15 @@ entries:
   polar:
     senses:
     - adjective
+  police: {senses: [noun]}
   policy: {senses: [noun], plural: policies}
   polish:
     senses:
     - noun
     plural: polishes
+  polite: {senses: [adjective]}
+  politer: {senses: [comparative]}
+  politest: {senses: [adjective]}
   political: {senses: [adjective]}
   polka:
     senses:
@@ -6661,6 +7785,7 @@ entries:
   popcorn:
     senses:
     - noun
+  popular: {senses: [adjective]}
   population: {senses: [noun], plural: populations}
   porcelain:
     senses:
@@ -6675,6 +7800,10 @@ entries:
     number: plural
   position: {senses: [noun], plural: positions}
   positive: {senses: [adjective]}
+  possess: {senses: [verb], number: plural, verb: {lemma: possess, number: plural}}
+  possessed: {senses: [verb], verb: {lemma: possess, past_participle: true}}
+  possesses: {senses: [verb], number: singular, verb: {lemma: possess, number: singular}}
+  possessing: {senses: [verb], verb: {lemma: possess}}
   possible:
     senses:
     - adjective
@@ -6683,6 +7812,10 @@ entries:
     senses:
     - noun
   post office: {senses: [noun], plural: post offices, lexical_phrase: true}
+  postpone: {senses: [verb], number: plural, verb: {lemma: postpone, number: plural}}
+  postponed: {senses: [verb], verb: {lemma: postpone, past_participle: true}}
+  postpones: {senses: [verb], number: singular, verb: {lemma: postpone, number: singular}}
+  postponing: {senses: [verb], verb: {lemma: postpone}}
   pot:
     senses:
     - noun
@@ -6691,6 +7824,7 @@ entries:
     senses:
     - noun
     plural: potatoes
+  potentially: {senses: [adverb]}
   pouch:
     senses:
     - noun
@@ -6718,6 +7852,9 @@ entries:
   pouring: {senses: [verb], verb: {lemma: pour}}
   pours: {senses: [verb], number: singular, verb: {lemma: pour}}
   power: {senses: [noun], plural: powers}
+  powerful: {senses: [adjective]}
+  practical: {senses: [adjective]}
+  practically: {senses: [adverb]}
   practice: {senses: [noun, verb], plural: practices, verb: {lemma: practice, number: plural}}
   practices: {senses: [noun, verb], number: singular, verb: {lemma: practice}}
   practicing: {senses: [verb], verb: {lemma: practice}}
@@ -6733,6 +7870,8 @@ entries:
   pre-sliced:
     senses:
     - adjective
+  precise: {senses: [adjective]}
+  precisely: {senses: [adverb]}
   predict:
     senses:
     - verb
@@ -6742,6 +7881,7 @@ entries:
     - verb
     verb:
       lemma: predict
+  predicting: {senses: [verb], verb: {lemma: predict}}
   predicts:
     senses:
     - verb
@@ -6779,7 +7919,20 @@ entries:
     - noun
     - adjective
     plural: presents
+  preserve: {senses: [verb], number: plural, verb: {lemma: preserve, number: plural}}
+  preserved: {senses: [verb], verb: {lemma: preserve, past_participle: true}}
+  preserves: {senses: [verb], number: singular, verb: {lemma: preserve, number: singular}}
+  preserving: {senses: [verb], verb: {lemma: preserve}}
   president: {senses: [noun], plural: presidents}
+  pressure: {senses: [noun]}
+  presumably: {senses: [adverb]}
+  pretend: {senses: [verb], number: plural, verb: {lemma: pretend, number: plural}}
+  pretended: {senses: [verb], verb: {lemma: pretend, past_participle: true}}
+  pretending: {senses: [verb], verb: {lemma: pretend}}
+  pretends: {senses: [verb], number: singular, verb: {lemma: pretend, number: singular}}
+  prettier: {senses: [comparative]}
+  prettiest: {senses: [adjective]}
+  pretty: {senses: [adjective]}
   pretzel:
     senses:
     - noun
@@ -6792,6 +7945,7 @@ entries:
   previously: {senses: [adverb]}
   price: {senses: [noun], plural: prices}
   priced: {senses: [verb], verb: {lemma: price}}
+  primarily: {senses: [adverb]}
   primary:
     senses:
     - adjective
@@ -6823,10 +7977,12 @@ entries:
     verb:
       lemma: print
       number: singular
+  prior: {senses: [adjective]}
   private:
     senses:
     - adjective
   prize: {senses: [noun], plural: prizes}
+  probable: {senses: [adjective]}
   probably: {senses: [adverb]}
   problem: {senses: [noun], plural: problems}
   procedure: {senses: [noun], plural: procedures}
@@ -6870,6 +8026,7 @@ entries:
     senses:
     - title
   profit: {senses: [noun], plural: profits}
+  profitable: {senses: [adjective]}
   profits:
     senses:
     - noun
@@ -6878,6 +8035,11 @@ entries:
     senses:
     - noun
     plural: programs
+  progress: {senses: [noun]}
+  prohibit: {senses: [verb], number: plural, verb: {lemma: prohibit, number: plural}}
+  prohibited: {senses: [verb], verb: {lemma: prohibit, past_participle: true}}
+  prohibiting: {senses: [verb], verb: {lemma: prohibit}}
+  prohibits: {senses: [verb], number: singular, verb: {lemma: prohibit, number: singular}}
   project:
     senses:
     - noun
@@ -6886,9 +8048,16 @@ entries:
   promised: {senses: [verb], verb: {lemma: promise}}
   promises: {senses: [verb], number: singular, verb: {lemma: promise}}
   promising: {senses: [verb], verb: {lemma: promise}}
+  promote: {senses: [verb], number: plural, verb: {lemma: promote, number: plural}}
+  promoted: {senses: [verb], verb: {lemma: promote, past_participle: true}}
+  promotes: {senses: [verb], number: singular, verb: {lemma: promote, number: singular}}
+  promoting: {senses: [verb], verb: {lemma: promote}}
   promotion:
     senses:
     - noun
+  proof: {senses: [noun], plural: proofs}
+  proper: {senses: [adjective]}
+  properly: {senses: [adverb]}
   property: {senses: [noun], plural: properties}
   proportional:
     senses:
@@ -6896,6 +8065,10 @@ entries:
   proportionally:
     senses:
     - manner
+  propose: {senses: [verb], number: plural, verb: {lemma: propose, number: plural}}
+  proposed: {senses: [verb], verb: {lemma: propose, past_participle: true}}
+  proposes: {senses: [verb], number: singular, verb: {lemma: propose, number: singular}}
+  proposing: {senses: [verb], verb: {lemma: propose}}
   protect: {senses: [verb], verb: {lemma: protect, number: plural}}
   protected: {senses: [verb], verb: {lemma: protect}}
   protecting: {senses: [verb], verb: {lemma: protect}}
@@ -6906,6 +8079,9 @@ entries:
   protesting:
     senses:
     - verb
+  proud: {senses: [adjective]}
+  prouder: {senses: [comparative]}
+  proudest: {senses: [adjective]}
   prove: {senses: [verb], verb: {lemma: prove, number: plural}}
   proved: {senses: [verb], verb: {lemma: prove}}
   proven: {senses: [adjective]}
@@ -6939,6 +8115,10 @@ entries:
     - noun
     number: plural
   public: {senses: [adjective]}
+  publish: {senses: [verb], number: plural, verb: {lemma: publish, number: plural}}
+  published: {senses: [verb], verb: {lemma: publish, past_participle: true}}
+  publishes: {senses: [verb], number: singular, verb: {lemma: publish, number: singular}}
+  publishing: {senses: [verb], verb: {lemma: publish}}
   puff:
     senses:
     - noun
@@ -6993,9 +8173,15 @@ entries:
   pure:
     senses:
     - adjective
+  purer: {senses: [comparative]}
+  purest: {senses: [adjective]}
   purple: {senses: [adjective]}
   purpose: {senses: [noun], plural: purposes}
   purse: {senses: [noun], plural: purses}
+  pursue: {senses: [verb], number: plural, verb: {lemma: pursue, number: plural}}
+  pursued: {senses: [verb], verb: {lemma: pursue, past_participle: true}}
+  pursues: {senses: [verb], number: singular, verb: {lemma: pursue, number: singular}}
+  pursuing: {senses: [verb], verb: {lemma: pursue}}
   push: {senses: [verb], number: plural, verb: {lemma: push}}
   pushed: {senses: [verb], verb: {lemma: push}}
   pushes: {senses: [verb], number: singular, verb: {lemma: push}}
@@ -7023,6 +8209,10 @@ entries:
       number: plural
   quadrupled: {senses: [verb], verb: {lemma: quadruple}}
   quadruples: {senses: [verb], verb: {lemma: quadruple, number: singular}}
+  qualified: {senses: [verb], verb: {lemma: qualify, past_participle: true}}
+  qualifies: {senses: [verb], number: singular, verb: {lemma: qualify, number: singular}}
+  qualify: {senses: [verb], number: plural, verb: {lemma: qualify, number: plural}}
+  qualifying: {senses: [verb], verb: {lemma: qualify}}
   quality: {senses: [noun], plural: qualities}
   quantity:
     senses:
@@ -7052,6 +8242,7 @@ entries:
   quiet: {senses: [adjective]}
   quieter: {senses: [comparative]}
   quietest: {senses: [adjective]}
+  quietly: {senses: [adverb]}
   quilt:
     senses:
     - noun
@@ -7144,10 +8335,13 @@ entries:
     senses:
     - noun
     plural: ranches
+  random: {senses: [adjective]}
   randomly:
     senses:
     - manner
   range: {senses: [noun], plural: ranges}
+  rapid: {senses: [adjective]}
+  rapidly: {senses: [adverb]}
   rare: {senses: [adjective]}
   rarely: {senses: [adverb]}
   rarer: {senses: [comparative]}
@@ -7167,6 +8361,9 @@ entries:
   rather: {senses: [adverb]}
   rating: {"senses": ["noun"], "plural": "ratings"}
   ratio: {senses: [noun], plural: ratios}
+  raw: {senses: [adjective]}
+  rawer: {senses: [comparative]}
+  rawest: {senses: [adjective]}
   reach:
     senses:
     - verb
@@ -7177,6 +8374,10 @@ entries:
     senses:
     - verb
   reaching: {senses: [verb], verb: {lemma: reach}}
+  react: {senses: [verb], number: plural, verb: {lemma: react, number: plural}}
+  reacted: {senses: [verb], verb: {lemma: react, past_participle: true}}
+  reacting: {senses: [verb], verb: {lemma: react}}
+  reacts: {senses: [verb], number: singular, verb: {lemma: react, number: singular}}
   read: {senses: [verb]}
   reader:
     senses:
@@ -7211,8 +8412,13 @@ entries:
   realizing: {senses: [verb], verb: {lemma: realize}}
   really: {senses: [adverb]}
   reason: {senses: [noun, verb], plural: reasons, verb: {lemma: reason}}
+  reasonable: {senses: [adjective]}
   rebate: {senses: [noun], plural: rebates}
   reboot: {senses: [noun], plural: reboots}
+  recall: {senses: [verb], number: plural, verb: {lemma: recall, number: plural}}
+  recalled: {senses: [verb], verb: {lemma: recall, past_participle: true}}
+  recalling: {senses: [verb], verb: {lemma: recall}}
+  recalls: {senses: [verb], number: singular, verb: {lemma: recall, number: singular}}
   receipt: {senses: [noun], plural: receipts}
   receive: {senses: [verb], number: plural, verb: {lemma: receive}}
   received: {senses: [verb], verb: {lemma: receive}}
@@ -7244,6 +8450,8 @@ entries:
   recommended:
     senses:
     - verb
+  recommending: {senses: [verb], verb: {lemma: recommend}}
+  recommends: {senses: [verb], number: singular, verb: {lemma: recommend, number: singular}}
   record:
     senses:
     - noun
@@ -7259,10 +8467,18 @@ entries:
     senses:
     - noun
     - verb
+  recover: {senses: [verb], number: plural, verb: {lemma: recover, number: plural}}
+  recovered: {senses: [verb], verb: {lemma: recover, past_participle: true}}
+  recovering: {senses: [verb], verb: {lemma: recover}}
+  recovers: {senses: [verb], number: singular, verb: {lemma: recover, number: singular}}
   rectangle: {"senses": ["noun"], "plural": "rectangles"}
   rectangular:
     senses:
     - adjective
+  recycle: {senses: [verb], number: plural, verb: {lemma: recycle, number: plural}}
+  recycled: {senses: [verb], verb: {lemma: recycle, past_participle: true}}
+  recycles: {senses: [verb], number: singular, verb: {lemma: recycle, number: singular}}
+  recycling: {senses: [verb], verb: {lemma: recycle}}
   red: {senses: [adjective]}
   redistributed:
     senses:
@@ -7289,13 +8505,23 @@ entries:
   reference:
     senses:
     - noun
+  referred: {senses: [verb], verb: {lemma: refer, past_participle: true}}
+  referring: {senses: [verb], verb: {lemma: refer}}
+  refers: {senses: [verb], number: singular, verb: {lemma: refer, number: singular}}
   refill:
     senses:
     - verb
+  reflect: {senses: [verb], number: plural, verb: {lemma: reflect, number: plural}}
+  reflected: {senses: [verb], verb: {lemma: reflect, past_participle: true}}
+  reflecting: {senses: [verb], verb: {lemma: reflect}}
+  reflects: {senses: [verb], number: singular, verb: {lemma: reflect, number: singular}}
   refuel:
     senses:
     - verb
-  refund: {senses: [noun], plural: refunds}
+  refund: {senses: [noun, verb], plural: refunds, verb: {lemma: refund, number: plural}}
+  refunded: {senses: [verb], verb: {lemma: refund, past_participle: true}}
+  refunding: {senses: [verb], verb: {lemma: refund}}
+  refunds: {senses: [noun, verb], number: plural, verb: {lemma: refund, number: singular}}
   refuse: {senses: [verb], number: plural, verb: {lemma: refuse}}
   refused: {senses: [verb], verb: {lemma: refuse}}
   refuses: {senses: [verb], number: singular, verb: {lemma: refuse}}
@@ -7308,10 +8534,18 @@ entries:
   register:
     senses:
     - noun
+  regret: {senses: [verb], number: plural, verb: {lemma: regret, number: plural}}
+  regrets: {senses: [verb], number: singular, verb: {lemma: regret, number: singular}}
+  regretted: {senses: [verb], verb: {lemma: regret, past_participle: true}}
+  regretting: {senses: [verb], verb: {lemma: regret}}
   regular:
     senses:
     - adjective
   regularly: {senses: [adverb]}
+  reimburse: {senses: [verb], number: plural, verb: {lemma: reimburse, number: plural}}
+  reimbursed: {senses: [verb], verb: {lemma: reimburse, past_participle: true}}
+  reimburses: {senses: [verb], number: singular, verb: {lemma: reimburse, number: singular}}
+  reimbursing: {senses: [verb], verb: {lemma: reimburse}}
   reject:
     senses:
     - verb
@@ -7332,7 +8566,12 @@ entries:
     number: singular
     verb:
       lemma: reject
+  relate: {senses: [verb], number: plural, verb: {lemma: relate, number: plural}}
+  related: {senses: [verb, adjective], verb: {lemma: relate, past_participle: true}}
+  relates: {senses: [verb], number: singular, verb: {lemma: relate, number: singular}}
+  relating: {senses: [verb], verb: {lemma: relate}}
   relationship: {senses: [noun], plural: relationships}
+  relatively: {senses: [adverb]}
   relatives:
     senses:
     - noun
@@ -7345,8 +8584,13 @@ entries:
   relevant:
     senses:
     - adjective
+  reliable: {senses: [adjective]}
+  relied: {senses: [verb], verb: {lemma: rely, past_participle: true}}
+  relies: {senses: [verb], number: singular, verb: {lemma: rely, number: singular}}
+  rely: {senses: [verb], number: plural, verb: {lemma: rely, number: plural}}
+  relying: {senses: [verb], verb: {lemma: rely}}
   remain: {senses: [verb], number: plural}
-  remainder: {senses: [noun]}
+  remainder: {senses: [noun], plural: remainders}
   remained: {senses: [verb], verb: {lemma: remain}}
   remaining: {senses: [adjective]}
   remains: {senses: [verb], number: singular, verb: {lemma: remain}}
@@ -7356,6 +8600,10 @@ entries:
   remembered: {senses: [verb], verb: {lemma: remember}}
   remembering: {senses: [verb], verb: {lemma: remember}}
   remembers: {senses: [verb], number: singular, verb: {lemma: remember}}
+  remind: {senses: [verb], number: plural, verb: {lemma: remind, number: plural}}
+  reminded: {senses: [verb], verb: {lemma: remind, past_participle: true}}
+  reminding: {senses: [verb], verb: {lemma: remind}}
+  reminds: {senses: [verb], number: singular, verb: {lemma: remind, number: singular}}
   remove: {senses: [verb], number: plural}
   removed: {senses: [verb], verb: {lemma: remove}}
   removes: {senses: [verb], number: singular, verb: {lemma: remove}}
@@ -7422,9 +8670,11 @@ entries:
   repay: {senses: [verb], verb: {lemma: repay, number: plural}}
   repaying: {senses: [verb], verb: {lemma: repay}}
   repays: {senses: [verb], verb: {lemma: repay, number: singular}}
-  repeat:
-    senses:
-    - noun
+  repeat: {senses: [verb, noun], plural: repeats, verb: {lemma: repeat, number: plural}}
+  repeated: {senses: [verb], verb: {lemma: repeat, past_participle: true}}
+  repeatedly: {senses: [adverb]}
+  repeating: {senses: [verb], verb: {lemma: repeat}}
+  repeats: {senses: [noun, verb], number: plural, verb: {lemma: repeat, number: singular}}
   repertoire:
     senses:
     - noun
@@ -7511,6 +8761,10 @@ entries:
     verb:
       lemma: research
   resident: {senses: [noun], plural: residents}
+  resign: {senses: [verb], number: plural, verb: {lemma: resign, number: plural}}
+  resigned: {senses: [verb], verb: {lemma: resign, past_participle: true}}
+  resigning: {senses: [verb], verb: {lemma: resign}}
+  resigns: {senses: [verb], number: singular, verb: {lemma: resign, number: singular}}
   resin:
     senses:
     - noun
@@ -7518,6 +8772,14 @@ entries:
     senses:
     - noun
     lexical_phrase: true
+  resist: {senses: [verb], number: plural, verb: {lemma: resist, number: plural}}
+  resisted: {senses: [verb], verb: {lemma: resist, past_participle: true}}
+  resisting: {senses: [verb], verb: {lemma: resist}}
+  resists: {senses: [verb], number: singular, verb: {lemma: resist, number: singular}}
+  resolve: {senses: [verb], number: plural, verb: {lemma: resolve, number: plural}}
+  resolved: {senses: [verb], verb: {lemma: resolve, past_participle: true}}
+  resolves: {senses: [verb], number: singular, verb: {lemma: resolve, number: singular}}
+  resolving: {senses: [verb], verb: {lemma: resolve}}
   resource: {senses: [noun], plural: resources}
   respecting: {senses: [preposition]}
   respective:
@@ -7530,8 +8792,13 @@ entries:
   responds:
     senses:
     - verb
+  responsible: {senses: [adjective]}
   rest: {senses: [noun]}
   restaurant: {"senses": ["noun"], "plural": "restaurants"}
+  restore: {senses: [verb], number: plural, verb: {lemma: restore, number: plural}}
+  restored: {senses: [verb], verb: {lemma: restore, past_participle: true}}
+  restores: {senses: [verb], number: singular, verb: {lemma: restore, number: singular}}
+  restoring: {senses: [verb], verb: {lemma: restore}}
   restrict: {senses: [verb], verb: {lemma: restrict, number: plural}}
   restricted: {senses: [verb], verb: {lemma: restrict}}
   restricting: {senses: [verb], verb: {lemma: restrict}}
@@ -7552,6 +8819,7 @@ entries:
   resume: {senses: [verb], verb: {lemma: resume, number: plural}}
   resumed: {senses: [verb], verb: {lemma: resume}}
   resumes: {senses: [verb], verb: {lemma: resume, number: singular}}
+  resuming: {senses: [verb], verb: {lemma: resume}}
   retailer: {senses: [noun], plural: retailers}
   retain:
     senses:
@@ -7564,12 +8832,21 @@ entries:
     - verb
     verb:
       lemma: retain
+  retaining: {senses: [verb], verb: {lemma: retain}}
   retains:
     senses:
     - verb
     number: singular
     verb:
       lemma: retain
+  retire: {senses: [verb], number: plural, verb: {lemma: retire, number: plural}}
+  retired: {senses: [verb], verb: {lemma: retire, past_participle: true}}
+  retires: {senses: [verb], number: singular, verb: {lemma: retire, number: singular}}
+  retiring: {senses: [verb], verb: {lemma: retire}}
+  retrieve: {senses: [verb], number: plural, verb: {lemma: retrieve, number: plural}}
+  retrieved: {senses: [verb], verb: {lemma: retrieve, past_participle: true}}
+  retrieves: {senses: [verb], number: singular, verb: {lemma: retrieve, number: singular}}
+  retrieving: {senses: [verb], verb: {lemma: retrieve}}
   return: {senses: [verb], verb: {lemma: return, number: plural}}
   returned: {senses: [verb], verb: {lemma: return}}
   returning: {senses: [verb], verb: {lemma: return}}
@@ -7633,6 +8910,7 @@ entries:
     senses:
     - noun
     - name
+    plural: rivers
   road:
     senses:
     - noun
@@ -7698,23 +8976,17 @@ entries:
     - noun
   round: {senses: [adjective, noun], plural: rounds}
   route:
-    senses:
-    - verb
+    senses: [noun, verb]
     number: plural
-    verb:
-      lemma: route
+    verb: {lemma: route, number: plural}
+    plural: routes
   routed:
     senses:
     - verb
     verb:
       lemma: route
   router: {senses: [noun], plural: routers}
-  routes:
-    senses:
-    - verb
-    number: singular
-    verb:
-      lemma: route
+  routes: {senses: [noun, verb], number: plural, verb: {lemma: route, number: singular}}
   row: {senses: [noun, verb], plural: rows, verb: {lemma: row, number: plural}}
   rowed: {senses: [verb], verb: {lemma: row}}
   rows: {senses: [noun, verb], verb: {lemma: row, number: singular}}
@@ -7770,6 +9042,7 @@ entries:
   salad:
     senses:
     - noun
+    plural: salads
   salary:
     senses:
     - noun
@@ -7919,6 +9192,7 @@ entries:
     - noun
     plural: scrapbooks
   scratched: {senses: [adjective]}
+  screen: {senses: [noun], plural: screens}
   sculpture: {senses: [noun], plural: sculptures}
   sea: {senses: [noun], plural: seas}
   sea star:
@@ -7985,6 +9259,7 @@ entries:
   seem: {senses: [verb], number: plural, verb: {lemma: seem}}
   seemed: {senses: [verb], verb: {lemma: seem}}
   seeming: {senses: [verb], verb: {lemma: seem}}
+  seemingly: {senses: [adverb]}
   seems: {senses: [verb], number: singular, verb: {lemma: seem}}
   seen: {senses: [verb], verb: {lemma: see, past_participle: true, finite: false}}
   sees: {senses: [verb], number: singular, verb: {lemma: see}}
@@ -8055,6 +9330,8 @@ entries:
   seventeen:
     senses:
     - value
+  seventeenth: {senses: [adjective]}
+  seventieth: {senses: [adjective]}
   seventy:
     senses:
     - value
@@ -8069,6 +9346,8 @@ entries:
   sewer:
     senses:
     - noun
+  sewing: {senses: [verb], verb: {lemma: sew}}
+  sewn: {senses: [verb], verb: {lemma: sew, finite: false, past_participle: true}}
   sews:
     senses:
     - verb
@@ -8157,6 +9436,8 @@ entries:
     - noun
   shift: {senses: [noun], plural: shifts}
   ship: {senses: [noun, verb], plural: ships}
+  shipped: {senses: [verb], verb: {lemma: ship, past_participle: true}}
+  shipping: {senses: [verb], verb: {lemma: ship}}
   shirt:
     senses:
     - noun
@@ -8217,10 +9498,15 @@ entries:
     verb:
       lemma: show
       number: singular
+  shrank: {senses: [verb], verb: {lemma: shrink}}
   shred: {"senses": ["verb"], "number": "plural"}
   shredded: {"senses": ["verb"], "verb": {"lemma": "shred"}}
   shredding: {"senses": ["verb"], "verb": {"lemma": "shred"}}
   shreds: {"senses": ["verb"], "number": "singular", "verb": {"lemma": "shred"}}
+  shrink: {senses: [verb], number: plural, verb: {lemma: shrink, number: plural}}
+  shrinking: {senses: [verb], verb: {lemma: shrink}}
+  shrinks: {senses: [verb], number: singular, verb: {lemma: shrink, number: singular}}
+  shrunk: {senses: [verb], verb: {lemma: shrink, finite: false, past_participle: true}}
   shuck:
     senses:
     - verb
@@ -8271,15 +9557,16 @@ entries:
     - verb
     verb:
       lemma: sign
+  significantly: {senses: [adverb]}
   signing: {senses: [verb], verb: {lemma: sign}}
   signs: {senses: [noun, verb], verb: {lemma: sign, number: singular}}
   silk:
     senses:
     - noun
   silver:
-    senses:
-    - adjective
+    senses: [adjective]
   similar: {senses: [adjective]}
+  similarly: {senses: [adverb]}
   simple:
     senses:
     - adjective
@@ -8325,6 +9612,7 @@ entries:
   sixteen:
     senses:
     - value
+  sixteenth: {senses: [adjective]}
   sixth:
     senses:
     - adjective
@@ -8334,6 +9622,7 @@ entries:
   sixths:
     senses:
     - noun
+  sixtieth: {senses: [adjective]}
   sixty:
     senses:
     - value
@@ -8349,6 +9638,7 @@ entries:
     senses:
     - noun
   skill: {senses: [noun], plural: skills}
+  skin: {senses: [noun]}
   skip:
     senses:
     - noun
@@ -8400,6 +9690,7 @@ entries:
   slice: {senses: [noun, verb], plural: slices, verb: {lemma: slice, number: plural}}
   sliced: {senses: [verb], verb: {lemma: slice}}
   slices: {senses: [noun, verb], number: plural, verb: {lemma: slice, number: singular}}
+  slicing: {senses: [verb], verb: {lemma: slice}}
   slightly: {senses: [adverb]}
   slow: {senses: [adjective]}
   slower: {senses: [comparative]}
@@ -8425,6 +9716,7 @@ entries:
   smelled:
     senses:
     - verb
+  smile: {senses: [noun], plural: smiles}
   smoothie:
     senses:
     - noun
@@ -8465,6 +9757,7 @@ entries:
     plural: softballs
   softer: {senses: [comparative]}
   softest: {senses: [adjective]}
+  soil: {senses: [noun]}
   sold:
     senses:
     - verb
@@ -8491,6 +9784,8 @@ entries:
     senses:
     - pronoun
   sometimes: {senses: [adverb]}
+  somewhat: {senses: [adverb]}
+  somewhere: {senses: [adverb]}
   son:
     senses:
     - noun
@@ -8532,6 +9827,7 @@ entries:
   sour:
     senses:
     - adjective
+  source: {senses: [noun], plural: sources}
   south: {senses: [noun]}
   space:
     senses:
@@ -8564,6 +9860,10 @@ entries:
     senses:
     - noun
     number: plural
+  speculate: {senses: [verb], number: plural, verb: {lemma: speculate, number: plural}}
+  speculated: {senses: [verb], verb: {lemma: speculate, past_participle: true}}
+  speculates: {senses: [verb], number: singular, verb: {lemma: speculate, number: singular}}
+  speculating: {senses: [verb], verb: {lemma: speculate}}
   speech:
     senses:
     - noun
@@ -8639,6 +9939,7 @@ entries:
   spot:
     senses:
     - noun
+    plural: spots
   spots:
     senses:
     - noun
@@ -8684,6 +9985,8 @@ entries:
   stadium:
     senses:
     - noun
+  staff: {senses: [noun], plural: staffs}
+  stage: {senses: [noun], plural: stages}
   staircase: {senses: [noun], plural: staircases}
   stairs:
     senses:
@@ -8761,6 +10064,7 @@ entries:
   steal: {senses: [verb], number: plural}
   stealing: {senses: [verb], verb: {lemma: steal}}
   steals: {senses: [verb], number: singular, verb: {lemma: steal}}
+  steel: {senses: [noun]}
   step:
     senses:
     - noun
@@ -8788,10 +10092,11 @@ entries:
     senses:
     - noun
   store:
-    senses:
-    - noun
+    senses: [noun]
     plural: stores
+  stored: {senses: [verb], verb: {lemma: store, past_participle: true}}
   storeroom: {senses: [noun], plural: storerooms}
+  storing: {senses: [verb], verb: {lemma: store}}
   storm:
     senses:
     - noun
@@ -8807,6 +10112,7 @@ entries:
     senses:
     - noun
     plural: strawberries
+  stream: {senses: [noun], plural: streams}
   street:
     senses:
     - noun
@@ -8820,6 +10126,7 @@ entries:
   string:
     senses:
     - noun
+    plural: strings
   strip:
     senses:
     - noun
@@ -8832,6 +10139,7 @@ entries:
   stronger: {senses: [comparative]}
   strongest: {senses: [adjective]}
   struck: {senses: [verb], verb: {lemma: strike, past_participle: true}}
+  structure: {senses: [noun], plural: structures}
   stuck: {senses: [verb], verb: {lemma: stick, past_participle: true}}
   student: {senses: [noun], plural: students}
   studied: {senses: [verb], verb: {lemma: study}}
@@ -8949,6 +10257,7 @@ entries:
   supposed:
     senses:
     - verb
+  supposedly: {senses: [adverb]}
   supposes: {senses: [verb], verb: {lemma: suppose, number: singular}}
   supposing: {senses: [verb], verb: {lemma: suppose}}
   sure:
@@ -8956,6 +10265,7 @@ entries:
     - adjective
   surface: {senses: [noun], plural: surfaces}
   surname: {senses: [noun], plural: surnames}
+  surplus: {senses: [noun], plural: surpluses}
   survey:
     senses:
     - noun
@@ -9008,12 +10318,16 @@ entries:
     verb:
       lemma: swap
       past_participle: true
+  swapping: {senses: [verb], verb: {lemma: swap}}
   swaps:
     senses:
     - verb
     verb:
       lemma: swap
       number: singular
+  swear: {senses: [verb], number: plural, verb: {lemma: swear, number: plural}}
+  swearing: {senses: [verb], verb: {lemma: swear}}
+  swears: {senses: [verb], number: singular, verb: {lemma: swear, number: singular}}
   sweater:
     senses:
     - noun
@@ -9043,6 +10357,8 @@ entries:
     senses:
     - noun
     plural: swordfish
+  swore: {senses: [verb], verb: {lemma: swear}}
+  sworn: {senses: [verb], verb: {lemma: swear, finite: false, past_participle: true}}
   swum: {senses: [verb], verb: {lemma: swim, past_participle: true}}
   system: {senses: [noun], plural: systems}
   t-shirt:
@@ -9054,6 +10370,7 @@ entries:
     senses:
     - noun
     plural: tables
+  tablet: {senses: [noun], plural: tablets}
   tadpole:
     senses:
     - noun
@@ -9143,6 +10460,7 @@ entries:
     senses:
     - noun
     plural: tees
+  telephone: {senses: [noun], plural: telephones}
   telethon:
     senses:
     - noun
@@ -9176,6 +10494,7 @@ entries:
   tends: {senses: [verb], verb: {lemma: tend, number: singular}}
   tennis: {senses: [noun]}
   tennis ball: {senses: [noun], plural: tennis balls, lexical_phrase: true}
+  tent: {senses: [noun], plural: tents}
   term:
     senses: [noun]
     plural: terms
@@ -9260,6 +10579,8 @@ entries:
   thirteen:
     senses:
     - value
+  thirteenth: {senses: [adjective]}
+  thirtieth: {senses: [adjective]}
   thirty:
     senses:
     - value
@@ -9276,6 +10597,11 @@ entries:
   thousand:
     senses:
     - value
+  thousandth: {senses: [adjective]}
+  threaten: {senses: [verb], number: plural, verb: {lemma: threaten, number: plural}}
+  threatened: {senses: [verb], verb: {lemma: threaten, past_participle: true}}
+  threatening: {senses: [verb], verb: {lemma: threaten}}
+  threatens: {senses: [verb], number: singular, verb: {lemma: threaten, number: singular}}
   three:
     senses:
     - value
@@ -9363,6 +10689,7 @@ entries:
     senses:
     - noun
     plural: tiles
+  till: {senses: [preposition]}
   time: {senses: [noun], plural: times}
   tin:
     senses:
@@ -9372,9 +10699,12 @@ entries:
   tiniest: {senses: [adjective]}
   tiny: {senses: [adjective]}
   tip:
-    senses:
-    - noun
+    senses: [noun, verb]
     plural: tips
+    verb: {lemma: tip, number: plural}
+  tipped: {senses: [verb], verb: {lemma: tip, past_participle: true}}
+  tipping: {senses: [verb], verb: {lemma: tip}}
+  tips: {senses: [noun, verb], number: plural, verb: {lemma: tip, number: singular}}
   tire:
     senses:
     - noun
@@ -9401,6 +10731,7 @@ entries:
   told: {senses: [verb], verb: {lemma: tell}}
   tomato: {senses: [noun], plural: tomatoes}
   tomorrow: {senses: [time]}
+  ton: {senses: [noun], plural: tons}
   tonight:
     senses:
     - time
@@ -9622,6 +10953,7 @@ entries:
     verb:
       lemma: triple
       number: singular
+  trouble: {senses: [noun]}
   truck: {senses: [noun], plural: trucks}
   'true': {senses: [adjective]}
   trust: {senses: [verb], verb: {lemma: trust, number: plural}}
@@ -9692,12 +11024,14 @@ entries:
     plural: tutorials
   tutoring: {senses: [noun]}
   tv: {senses: [noun], plural: tvs}
+  twelfth: {senses: [adjective]}
   twelve:
     senses:
     - value
   twelve-pound:
     senses:
     - adjective
+  twentieth: {senses: [adjective]}
   twenty:
     senses:
     - value
@@ -9742,6 +11076,7 @@ entries:
     verb:
       lemma: type
       number: singular
+  typically: {senses: [adverb]}
   typing: {senses: [verb], verb: {lemma: type}}
   umbrella:
     senses:
@@ -9789,6 +11124,7 @@ entries:
   uniformly:
     senses:
     - manner
+  union: {senses: [noun], plural: unions}
   unit:
     senses:
     - noun
@@ -9811,6 +11147,7 @@ entries:
     - adjective
   unripe: {senses: [adjective]}
   until: {senses: [preposition]}
+  unto: {senses: [preposition]}
   unusual:
     senses:
     - adjective
@@ -9830,6 +11167,10 @@ entries:
     senses:
     - noun
     - adverb
+  urge: {senses: [verb], number: plural, verb: {lemma: urge, number: plural}}
+  urged: {senses: [verb], verb: {lemma: urge, past_participle: true}}
+  urges: {senses: [verb], number: singular, verb: {lemma: urge, number: singular}}
+  urging: {senses: [verb], verb: {lemma: urge}}
   us: {senses: [pronoun], number: plural}
   use: {senses: [verb], number: plural, verb: {number: plural}}
   used: {senses: [verb], verb: {lemma: use}}
@@ -9869,6 +11210,8 @@ entries:
     - verb
     verb:
       lemma: vacuum
+  valid: {senses: [adjective]}
+  valley: {senses: [noun], plural: valleys}
   valuable:
     senses:
     - adjective
@@ -9998,6 +11341,10 @@ entries:
   votes: {senses: [verb], verb: {lemma: vote, number: singular}}
   voting: {senses: [verb], verb: {lemma: vote}}
   voucher: {senses: [noun], plural: vouchers}
+  vow: {senses: [verb], number: plural, verb: {lemma: vow, number: plural}}
+  vowed: {senses: [verb], verb: {lemma: vow, past_participle: true}}
+  vowing: {senses: [verb], verb: {lemma: vow}}
+  vows: {senses: [verb], number: singular, verb: {lemma: vow, number: singular}}
   vs: {senses: [preposition]}
   wage: {senses: [noun], plural: wages}
   wagon:
@@ -10101,6 +11448,7 @@ entries:
     senses:
     - noun
     plural: watts
+  wave: {senses: [noun], plural: waves}
   wavelength:
     senses:
     - noun
@@ -10114,10 +11462,12 @@ entries:
   weak: {senses: [adjective]}
   weaker: {senses: [comparative]}
   weakest: {senses: [adjective]}
+  wealth: {senses: [noun]}
   wear: {senses: [verb], verb: {lemma: wear, number: plural}}
   wearing: {senses: [verb], verb: {lemma: wear}}
   wears: {senses: [verb], verb: {lemma: wear, number: singular}}
   weather: {senses: [noun]}
+  website: {senses: [noun], plural: websites}
   wedding:
     senses:
     - noun
@@ -10175,7 +11525,9 @@ entries:
   wherever: {senses: [conjunction]}
   whether: {senses: [conjunction]}
   which: {senses: [wh_which]}
+  whichever: {senses: [pronoun]}
   while: {senses: [conjunction]}
+  whilst: {senses: [conjunction]}
   whisker:
     senses:
     - noun
@@ -10277,6 +11629,8 @@ entries:
     verb:
       lemma: withdraw
       number: plural
+  withdrawing: {senses: [verb], verb: {lemma: withdraw}}
+  withdrawn: {senses: [verb], verb: {lemma: withdraw, finite: false, past_participle: true}}
   withdraws:
     senses:
     - verb
@@ -10290,6 +11644,7 @@ entries:
       lemma: withdraw
   within: {senses: [preposition]}
   without: {senses: [preposition]}
+  witness: {senses: [noun], plural: witnesses}
   woke: {senses: [verb], verb: {lemma: wake}}
   woken: {senses: [verb], verb: {lemma: wake, past_participle: true}}
   wolf: {senses: [noun], plural: wolves}
@@ -10359,11 +11714,13 @@ entries:
     - verb
     verb:
       lemma: wrap
+  wrapped: {senses: [verb], verb: {lemma: wrap, past_participle: true}}
   wrapping:
     senses:
     - verb
     verb:
       lemma: wrap
+  wraps: {senses: [verb], number: singular, verb: {lemma: wrap, number: singular}}
   write: {senses: [verb], number: plural, verb: {lemma: write}}
   writer:
     senses:
@@ -10398,6 +11755,7 @@ entries:
   yield:
     senses:
     - noun
+    plural: yields
   yoga:
     senses:
     - adjective
@@ -10411,6 +11769,7 @@ entries:
     senses:
     - adjective
   your: {senses: [pronoun]}
+  yours: {senses: [pronoun]}
   yourself: {senses: [pronoun]}
   yourselves: {senses: [pronoun]}
   zebra: {senses: [noun], plural: zebras}
@@ -10418,6 +11777,7 @@ entries:
     senses:
     - noun
     plural: zits
+  zone: {senses: [noun], plural: zones}
   zoo:
     senses:
     - noun

@@ -49,6 +49,8 @@ def statistic(ctx, stat, nums):
         result = 1.0
         for x in nums:
             result *= x
+    elif ctx.reg.word_in_category(stat, "stat_sum"):
+        result = sum(nums)
     elif ctx.reg.word_in_category(stat, "stat_mode"):
         from collections import Counter
 

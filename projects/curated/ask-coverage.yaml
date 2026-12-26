@@ -965,6 +965,13 @@ targets:
         expect: 9
         variations:
           - {question: "How many games did Nora play?", expect: null}
+    arithmetic/coordinated-timed-content-counts:
+      - ask: ask/how-many-entity
+        premise: "Mira read 4 books on Monday and 5 books on Friday."
+        question: "How many books did Mira read?"
+        expect: 9
+        variations:
+          - {question: "How many books did Nora read?", expect: null}
     arithmetic/rate-over-explicit-duration:
       - ask: ask/how-many-entity
         premise: "Mira works 8 hours a day for 5 days."
@@ -972,6 +979,56 @@ targets:
         expect: 40
         variations:
           - {question: "How many hours does Nora work?", expect: null}
+    arithmetic/currency-rate-over-explicit-duration:
+      - ask: ask/how-many-entity
+        premise: "Mira earns 8 dollars an hour for 5 hours."
+        question: "How many dollars does Mira earn?"
+        expect: 40
+        variations:
+          - {question: "How many dollars does Nora earn?", expect: null}
+    arithmetic/periodic-adverb-accumulation-rate:
+      - ask: ask/how-many-entity
+        premise: "Mira saves 1000 dollars annually for 3 years."
+        question: "How many dollars does Mira save?"
+        expect: 3000
+        variations:
+          - {question: "How many dollars does Nora save?", expect: null}
+    arithmetic/possessed-metric-decrease:
+      - ask: ask/how-many-entity
+        premise: "Mira had 100 dollars. Her balance decreased by 20 dollars."
+        question: "How many dollars does Mira have?"
+        expect: 80
+        variations:
+          - {question: "How many dollars does Nora have?", expect: null}
+    arithmetic/actor-metric-decrease:
+      - ask: ask/how-many-entity
+        premise: "Mira had 100 dollars. She decreased her budget by 20 dollars."
+        question: "How many dollars does Mira have?"
+        expect: 80
+        variations:
+          - {question: "How many dollars does Nora have?", expect: null}
+    arithmetic/stated-circle-measure:
+      - ask: ask/what-is-circle-measure
+        premise: "A circle has a diameter of 10 inches."
+        question: "What is the radius of the circle?"
+        expect: 5
+        variations:
+          - {premise: "A circle has a radius of 5 inches.", question: "What is the diameter of the circle?", expect: 10}
+          - {premise: "The rectangle is 4 meters by 6 meters.", question: "What is the radius of the circle?", expect: null}
+    arithmetic/stated-flat-coupon:
+      - ask: ask/how-much-pay-for-item
+        premise: "A shirt costs 20 dollars. Mira has a 5 dollar coupon."
+        question: "How much did Mira pay for the shirt?"
+        expect: 15
+        variations:
+          - {question: "How much did Nora pay for the shirt?", expect: null}
+    arithmetic/stated-flat-tip:
+      - ask: ask/how-much-bare-entity
+        premise: "A meal costs 20 dollars. Mira left a 4 dollar tip."
+        question: "How much did Mira pay in total?"
+        expect: 24
+        variations:
+          - {question: "How much did Nora pay in total?", expect: null}
     arithmetic/cut-length-into-equal-pieces:
       - ask: ask/how-long-is-each-piece
         premise: "Mira cut a 12-meter rope into 4 equal pieces."

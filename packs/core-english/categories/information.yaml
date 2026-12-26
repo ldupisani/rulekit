@@ -22,6 +22,7 @@ categories:
       theme: information_quantity_object
   information_deletion_verb:
     parent: quantity_comparison_verb
+    polarity: -1
     selectional_roles:
       actor: information_operator
       theme: information_quantity_object
@@ -30,7 +31,7 @@ members:
       memorising]
   physical_information_object: [brochure, copy, diary, document, drawing, folder, magazine, newspaper, notebook,
       notepad, novel, photo, photograph, record, report, scrapbook, textbook]
-  abstract_information_unit: [advertisement, digit, file, image, mixtape, playlist, poem, program, song,
+  abstract_information_unit: [advertisement, article, digit, email, essay, file, image, message, mixtape, playlist, poem, program, song,
       story, text, tutorial, version, video, word]
   computing_device: [computer, desktop, laptop, netbook, server, smartphone]
   information_deletion_verb:

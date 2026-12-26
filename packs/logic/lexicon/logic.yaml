@@ -13,10 +13,7 @@ format: rulekit/lexicon@1
 entries:
   committee: {senses: [noun]}
   majority: {senses: [noun]}
-  jointly: {senses: [adverb]}
   typical: {senses: [adjective]}
-  typically: {senses: [adverb]}
-  friendly: {senses: [adjective]}
   habitually: {senses: [adverb]}
   known: {senses: [verb], verb: {lemma: know, finite: false, past_participle: true}}
   # Stage 9f: the appointive passive ("was APPOINTED as X"). Admitted for
@@ -35,18 +32,12 @@ entries:
   # Phase B reader 48 buyer morphology: plural class plus bare intransitive
   # event. Pack-scoped so it cannot alter any standard benchmark registry.
   sophist: {senses: [noun], plural: sophists}
-  # Phase B reader 49: overt productive passive morphology for the measured
-  # past-passive existential. Bare `establish` remains outside this form claim.
-  established: {senses: [verb], verb: {lemma: establish}}
   # Phase B reader 50: productive passive form for the second modal-passive
   # buyer. Bare `spot` remains noun-only; only the overt participle is verbal.
   spotted: {senses: [verb], verb: {lemma: spot}}
   # Stage 6 ground-verbal activation: overt regular-past forms preserve the
   # tense-normalized predicate keys without admitting the bare lemmas here.
   supported: {senses: [verb], verb: {lemma: support}}
-  # Phase B reader 51: overt regular form for the finite main event. The
-  # fronted `being ADJECTIVE` adjunct needs no new lexical claim.
-  retired: {senses: [verb], verb: {lemma: retire}}
   # Stage 6 ground-verbal activation: the finite controller and bare
   # infinitive preserve one exact controlled-event predicate.
   plots: {senses: [verb], verb: {lemma: plot}}
@@ -58,11 +49,6 @@ entries:
   # PP-restricted singular `No` universal. Bare/plural `struggle` remains a
   # separate surface and cannot satisfy the reader's category gate.
   struggles: {senses: [verb], verb: {lemma: struggle}}
-  # Phase B lexical activation after reader 62: the existing unrestricted
-  # `All CLSs V P` reader already covers the company-device universal. These
-  # pack-scoped form facts make its plural class and bare event head reachable
-  # without changing shared benchmark vocabulary or universal semantics.
-  device: {senses: [noun], plural: devices}
   logo: {senses: [noun], plural: logos}
   # Phase B lexical activation: the existing copular universal reader can
   # already preserve an attributive league modifier. All-caps tokens do not
@@ -85,9 +71,6 @@ entries:
   # class keys. The existing universal and conditional readers already retain
   # the preposition and object; this entry only removes the unknown-unit veto.
   mixer: {senses: [noun]}
-  # Phase B lexical activation: an adjectival consequence/property shared by
-  # an existing restricted generic conditional and a ground conditional.
-  famous: {senses: [adjective]}
   # Phase B lexical activation: an adjectival consequence in an existing
   # long PP/appositive-qualified universal. Its eight-row buyer is isolated.
   refillable: {senses: [adjective]}
@@ -98,7 +81,6 @@ entries:
   # hyphenated `center-backs` sibling remains blocked because global `back` is
   # adverb-only and is deliberately not widened here.
   centerback: {senses: [noun], plural: centerbacks}
-  connected: {senses: [adjective]}
   # Phase B lexical activation: negative adjectival consequence for the
   # existing restricted-someone conditional.
   scared: {senses: [adjective]}

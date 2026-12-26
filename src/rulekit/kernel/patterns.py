@@ -1194,7 +1194,14 @@ def _try_match_at(
             return None
         if (token.elapsed_time and 0 < i < len(units)
                 and reg.word_in_category(_lemma_of(units[i]), "conditional_consequent_marker")
-                and any(reg.word_in_category(_lemma_of(u), "conditional_subordinator") for u in units[:i])):
+                and any(
+                    reg.word_in_category(_lemma_of(u), "conditional_subordinator")
+                    or (
+                        u.sense() == "conjunction"
+                        and reg.word_in_category(u.features.get("fold", ""), "conditional_subordinator")
+                    )
+                    for u in units[:i]
+                )):
             # The consequent of a condition supplies no chronological link.
             return None
         while i < len(units) and not (token.elapsed_time or token.temporal_adjunct or token.calendar_role) and units[i].sense() in SKIPPABLE_SENSES:

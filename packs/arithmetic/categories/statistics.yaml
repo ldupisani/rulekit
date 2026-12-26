@@ -9,6 +9,7 @@ categories:
   stat_mean: {parent: statistic}
   stat_median: {parent: statistic}
   stat_product: {parent: statistic}
+  stat_sum: {parent: statistic}
   stat_mode: {parent: statistic}
 attribute_compatibility:
   stat_mean: [countable_aggregate_noun]
@@ -20,4 +21,5 @@ members:
   stat_max: [highest]
   stat_min: [lowest]
   stat_product: [product]
+  stat_sum: [sum]
   stat_mode: [mode]

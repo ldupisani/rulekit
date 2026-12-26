@@ -3640,6 +3640,33 @@ asks:
       pred: "{pred}"
       polarity: "true"
 
+  - id: ask/logic-is-class-a-class
+    match:
+      question:
+        - {lit: is, at_start: true, slot: copula, capture_role: verb}
+        - {lit: [a, an], generation_literal: a, consume_skipped: true}
+        - {slot: cls, type: noun, uncounted: true, bare: true, generation_forms: [teacher, doctor]}
+        - {lit: [a, an], generation_literal: a, consume_skipped: true}
+        - {slot: pred, type: noun, uncounted: true, bare: true, generation_forms: [worker]}
+        - {lit: '?', consume_skipped: true}
+    where:
+      - distinct: [cls, pred]
+    satisfies:
+      copula: [subject]
+    generation:
+      evidence_plans:
+        - steps:
+            - {rule: logic/universal-indefinite-copular, bindings: {cls: cls, pred: pred}}
+        - steps:
+            - {rule: logic/universal-indefinite-copular-not, bindings: {cls: cls, pred: pred}}
+    resolves:
+      consumer: universal-verdict
+      evidence_temporal_perspective: present
+      cls: "{cls}"
+      pred: "{pred}"
+      polarity: "true"
+      class_inclusion: "true"
+
   - id: ask/logic-embedded-copular-not
     match:
       question:

@@ -3,9 +3,7 @@ format: rulekit/lexicon@1
 # 'aggregate' word; maximum/minimum are adjectives — all reused via the statistic
 # sub-categories in categories/statistics.yaml, membership only needs the word in
 # the lexicon). These are the missing ones, as nouns.
-entries:
-  median: {senses: [noun]}
-  mode: {senses: [noun]}
+entries: {}
   # NOT 'max'/'min': the abbreviations collide with the NAME "Max" (a common
   # GSM8K/word-problem person), which broke "Max sold 24 candy bars" (dev-train
   # b307b7dbc3c0). difg uses 'highest'/'minimum' anyway.

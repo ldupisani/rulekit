@@ -138,8 +138,8 @@ def test_wrapper_reference_is_structural_only_on_a_matching_ask(project):
             result = solve(prefix + question, project.registry)
             unit = result.question.units[1]
             if not any(t.slot == "expletive" for t in ask.match["question"]):
-                # Direct inversion has a real named subject at this position.
-                assert unit.sense() == "name" and unit.features.get("local_binder") is not True, ask.id
+                # Direct inversion has a real subject (named or generic article-led) at this position.
+                assert unit.sense() in {"name", "article"} and unit.features.get("local_binder") is not True, ask.id
                 continue
             assert any(ob.target is PATTERN for ob in unit.obligations()), ask.id
             assert not any(

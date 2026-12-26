@@ -64,6 +64,23 @@ def universal_verdict(ctx: ConsumerContext):
                     ),
                 )),
             )
+        if (
+            ctx.query.get("class_inclusion") == "true"
+            and f.cls == cls_p
+            and predicate_supports(f.pred, pred, f.polarity)
+            and f.polarity == (not pol)
+        ):
+            return Answer(
+                "verdict", "no",
+                f"universal exclusion {cls_p!r}/{predicate_text(pred)} "
+                f"({'+' if f.polarity else '-'}) via {f.provenance.source}",
+                AnswerProof(query_node, (
+                    ProofStep(
+                        "universal-exclusion", query_node, (f,),
+                        "the scoped store entails that no member of the class holds the predicate",
+                    ),
+                )),
+            )
     # Phase 0: an indefinite-premise atom is no counterexample to a
     # definite-description pred (composition-design.md)
     from ..patterns import field_definite_common

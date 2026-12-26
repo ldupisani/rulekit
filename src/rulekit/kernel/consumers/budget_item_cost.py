@@ -166,8 +166,42 @@ def budget_item_cost(ctx: ConsumerContext):
     # prices/discounts exist.
     if not has_resource_account(ctx.store):
         from ..evaluate import evaluate
-        from ..model import Discount, Expenditure, Price, Quantity
+        from ..model import BatchEvidence, Discount, Expenditure, Price, Quantity
         from ..pricing import consume_unit_quotes, resolve_unit_quotes
+
+        coupons = [
+            b for b in ctx.store.by_kind(BatchEvidence)
+            if b.kind == "flat-coupon" and b.entity == ctx.query["entity"]
+        ]
+        if (
+            len(coupons) == 1
+            and not ctx.store.by_kind(Discount)
+            and not ctx.store.by_kind(Quantity)
+            and not ctx.store.by_kind(Expenditure)
+        ):
+            item_s = ctx.reg.plural_to_singular.get(item, item)
+            prices = [p for p in ctx.store.by_kind(Price) if p.item == item_s]
+            price = resolve_unit_quotes(prices, ctx.reg, ctx.log)
+            coupon = coupons[0]
+            if (
+                price is not None
+                and len(prices) == len(ctx.store.by_kind(Price))
+                and (not price.measure or not coupon.measure or price.measure == coupon.measure)
+                and 0 < coupon.value <= price.value
+            ):
+                net = evaluate(
+                    f"{price.value} - {coupon.value}",
+                    {},
+                    ctx.log,
+                    source="coupon-item-price",
+                )
+                consume_unit_quotes(prices, ctx.log)
+                ctx.log.consumed_batch_keys.add(coupon.key())
+                return Answer(
+                    "number",
+                    net,
+                    f"price {price.value} minus {coupon.value} coupon on {item_s!r}",
+                )
 
         discounts = list(ctx.store.by_kind(Discount))
         if (

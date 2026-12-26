@@ -14,6 +14,23 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
+def _has_unaccounted_rate_duration(store, reg, entity: str) -> bool:
+    """True when the store carries a duration-denominator Rate plus a matching
+    output count for the same entity (implying rate-derived time expenditure
+    not captured by direct duration 'spend' events alone)."""
+    from ..model import Quantity, Rate
+
+    for r in store.by_kind(Rate):
+        if r.entity != entity or not reg.word_in_category(r.per, "duration_measure"):
+            continue
+        if any(
+            q.entity == entity and q.measure == r.measure and not q.is_state
+            for q in store.by_kind(Quantity)
+        ):
+            return True
+    return False
+
+
 def _restricted_recall(ctx):
     """Bind the finite assertion first. An ordinary count cannot fill either role."""
     from ..answer import Answer
@@ -446,6 +463,34 @@ def single_entity(ctx: ConsumerContext):
         if any(r.kind == "item-relation" for r in ctx.store.by_kind(BatchEvidence)):
             from .relative_item_total import consume as relative_inventory
             return relative_inventory(ctx)
+        tip_rows = [
+            b for b in ctx.store.by_kind(BatchEvidence)
+            if b.kind == "flat-tip" and b.entity == entity
+        ]
+        if (
+            len(tip_rows) == 1
+            and len(tip_rows) == len(ctx.store.by_kind(BatchEvidence))
+            and ctx.reg.word_in_category(ctx.query.get("verb", ""), "spend_verb")
+            and (measure == "currency" or ctx.reg.word_in_category(measure, "currency"))
+            and not ctx.store.by_kind(Quantity)
+        ):
+            from ..model import Price
+            from ..pricing import consume_unit_quotes, resolve_unit_quotes
+
+            all_prices = list(ctx.store.by_kind(Price))
+            price = resolve_unit_quotes(all_prices, ctx.reg, ctx.log)
+            tip = tip_rows[0]
+            if (
+                price is not None
+                and tip.value > 0
+                and (not price.measure or not tip.measure or price.measure == tip.measure)
+            ):
+                paid = evaluate(f"{price.value} + {tip.value}", {}, ctx.log, source="price-plus-tip")
+                consume_unit_quotes(all_prices, ctx.log)
+                ctx.log.consumed_batch_keys.add(tip.key())
+                return Answer(
+                    "number", paid, f"price {price.value} plus {tip.value} tip for {entity!r}"
+                )
         from dataclasses import replace
         from .batch_outcomes import ACQUIRED_BATCH_KINDS, consume
         if (all(r.kind in ACQUIRED_BATCH_KINDS
@@ -844,7 +889,13 @@ def single_entity(ctx: ConsumerContext):
                 else ctx.store
             )
             total = _verb_total(scoped, entity, singular, ask_verb, ctx.log, evidence=events)
-        if total is not None:
+        is_duration_ask = ctx.reg.word_in_category(singular, "duration_measure")
+        has_rate_duration = (
+            is_duration_ask
+            and ctx.reg.word_in_category(ask_verb, "spend_verb")
+            and _has_unaccounted_rate_duration(ctx.store, ctx.reg, entity)
+        )
+        if total is not None and not has_rate_duration:
             from .event_period_total import event_total_answer
             return event_total_answer(
                 total, f"Σ {ask_verb!r} events of {entity!r}/{singular!r}",
@@ -872,6 +923,37 @@ def single_entity(ctx: ConsumerContext):
                     ),))
                 return Answer(
                     "number", total, f"Σ price × qty over {entity!r}'s purchases", proof=proof
+                )
+        # Generic acquisition summary ("Tom earned 500 dollars and received a
+        # 50 dollar bonus. How many dollars did Tom get?") when the entity has
+        # purely positive acquisition events of the requested measure and no
+        # state/loss conflicts.
+        if (
+            not has_rate_duration
+            and ctx.reg.word_in_category(ask_verb, "general_acquisition_ask_verb")
+        ):
+            scoped_acq = owner_store if owner else qualifier_store if qualifier else ctx.store
+            ent_qs = [
+                q for q in scoped_acq.by_kind(Quantity)
+                if q.entity == entity
+                and q.measure == singular
+                and not q.measure_qualifier
+                and not q.provenance.modal
+                and not q.provenance.assumption
+            ]
+            if (
+                len(ent_qs) >= 2
+                and all(not q.is_state and ctx.reg.word_in_category(q.verb, "acquire") for q in ent_qs)
+                and len({q.verb for q in ent_qs}) >= 2
+            ):
+                acq_total = evaluate(
+                    " + ".join(str(q.value) for q in ent_qs),
+                    {},
+                    ctx.log,
+                    source="acquisition-total",
+                )
+                return Answer(
+                    "number", acq_total, f"Σ acquisition events of {entity!r}/{singular!r}"
                 )
         # "how much money does WHO make/earn?" over priced sales ("5
         # cakes at $3 each") is likewise a DERIVED total — gated to the
@@ -933,7 +1015,7 @@ def single_entity(ctx: ConsumerContext):
         target_families = [
             fam for fam in _UNIT_FAMILIES if ctx.reg.word_in_category(singular, fam)
         ]
-        if target_families:
+        if target_families and not has_rate_duration and not ctx.reg.word_in_category(singular, "small_change_coin"):
             scoped = owner_store if owner else qualifier_store if qualifier else ctx.store
             family_qs = [
                 q for q in scoped.by_kind(Quantity)
@@ -1203,7 +1285,7 @@ def single_entity(ctx: ConsumerContext):
             fam for fam in _STATE_UNIT_FAMILIES if ctx.reg.word_in_category(singular, fam)
         ]
         scoped_conv = owner_store if owner else qualifier_store if qualifier else ctx.store
-        if state_target_families:
+        if state_target_families and not ctx.reg.word_in_category(singular, "small_change_coin"):
             fam_qs = [
                 q for q in scoped_conv.by_kind(Quantity)
                 if q.entity == entity

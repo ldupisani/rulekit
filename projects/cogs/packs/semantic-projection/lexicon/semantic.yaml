@@ -3,29 +3,19 @@ entries:
   # Missing nominal-attachment preposition for Phase C increment 1.
 
   # Missing matrix forms for the first depth-1 ccomp construction.
-  confessed: {senses: [verb], verb: {lemma: confess}}
-  dreamed: {senses: [verb], verb: {lemma: dream}}
 
   # Missing infinitival forms for the first subject-control xcomp class.
   dust: {senses: [verb]}
   giggle: {senses: [verb]}
-  investigate: {senses: [verb]}
   sketch: {senses: [verb]}
   smirk: {senses: [verb]}
   sneeze: {senses: [verb]}
-
-  # Missing overt event forms used by the licensed construction.
-  admired: {senses: [verb], verb: {lemma: admire}}
   adored: {senses: [verb], verb: {lemma: adore}}
-  appreciated: {senses: [verb], verb: {lemma: appreciate}}
   crumpled: {senses: [verb], verb: {lemma: crumple}}
   decomposed: {senses: [verb], verb: {lemma: decompose}}
   disintegrated: {senses: [verb], verb: {lemma: disintegrate}}
   dusted: {senses: [verb], verb: {lemma: dust}}
   enlarged: {senses: [verb], verb: {lemma: enlarge}}
-  floated: {senses: [verb], verb: {lemma: float}}
-  froze: {senses: [verb], verb: {lemma: freeze}}
-  hunted: {senses: [verb], verb: {lemma: hunt}}
   nursed: {senses: [verb], verb: {lemma: nurse}}
   pierced: {senses: [verb], verb: {lemma: pierce}}
   poked: {senses: [verb], verb: {lemma: poke}}
@@ -40,17 +30,10 @@ entries:
   tossed: {senses: [verb], verb: {lemma: toss}}
   valued: {senses: [verb], verb: {lemma: value}}
   worshipped: {senses: [verb], verb: {lemma: worship}}
-
-  # Phase B increment 2: missing finite forms for the licensed bare-name
-  # intransitive-agent construction.
-  cried: {senses: [verb], verb: {lemma: cry}}
-  danced: {senses: [verb], verb: {lemma: dance}}
   frowned: {senses: [verb], verb: {lemma: frown}}
   gasped: {senses: [verb], verb: {lemma: gasp}}
   giggled: {senses: [verb], verb: {lemma: giggle}}
-  investigated: {senses: [verb], verb: {lemma: investigate}}
   juggled: {senses: [verb], verb: {lemma: juggle}}
-  laughed: {senses: [verb], verb: {lemma: laugh}}
   napped: {senses: [verb], verb: {lemma: nap}}
   scoffed: {senses: [verb], verb: {lemma: scoff}}
   screamed: {senses: [verb], verb: {lemma: scream}}
@@ -66,20 +49,11 @@ entries:
   inflated: {senses: [verb], verb: {lemma: inflate}}
   reddened: {senses: [verb], verb: {lemma: redden}}
   shattered: {senses: [verb], verb: {lemma: shatter}}
-
-  # Missing nominal type facts used by the same complete construction buyer.
-  bell: {senses: [noun]}
-  chemical: {senses: [noun]}
-  cloud: {senses: [noun]}
-  director: {senses: [noun]}
   duke: {senses: [noun]}
-  flag: {senses: [noun]}
   hammer: {senses: [noun]}
-  judge: {senses: [noun]}
   liver: {senses: [noun]}
   melon: {senses: [noun]}
   needle: {senses: [noun]}
-  patient: {senses: [noun]}
   pillow: {senses: [noun]}
   prince: {senses: [noun]}
   princess: {senses: [noun]}

@@ -217,9 +217,11 @@ EXPECTED_OCCURRENCES = {
     "arithmetic/each-item-is-worth": ((0,), "each"),
 }
 EXPECTED_FILLERS = {
+    "countless",
     "fewest",
     "least",
     "most",
+    "numerous",
     "plenty",
     "all",
     "both",
@@ -379,7 +381,7 @@ def test_exploration_exposes_quantifiers_only_on_compatible_rules(curated_filler
     # `fewest` appears only in superlative asks rather than premise rules, and
     # `plenty` is a lexical quantifier without a premise-rule generator slot.
     # A lexical entry alone does not license a generator placement.
-    unplaced = {"fewest", "plenty", "several"}
+    unplaced = {"countless", "fewest", "numerous", "plenty", "several"}
     assert EXPECTED_FILLERS - set(curated_fillers) == unplaced
     for quantifier in EXPECTED_FILLERS - unplaced:
         placements = {

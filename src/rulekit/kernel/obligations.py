@@ -701,7 +701,13 @@ def _article_licenses_noun(reading: Reading, unit: Unit, reg: Registry | None = 
     or modal can head one."""
     idx = reading.units.index(unit)
     crossed_modifier = False
-    for prev in reversed(reading.units[:idx]):
+    crossed_comparative = False
+    is_monetary_head = (
+        reg is not None
+        and reg.word_in_category(unit.features.get("lemma", ""), "monetary_amount_head")
+    )
+    for offset, prev in enumerate(reversed(reading.units[:idx]), start=1):
+        prev_idx = idx - offset
         sense = prev.sense()
         nominal_modifier = (
             reg is not None and "noun" in prev.senses()
@@ -711,23 +717,63 @@ def _article_licenses_noun(reading: Reading, unit: Unit, reg: Registry | None = 
                 reg.plural_to_singular.get(unit.features.get("fold", ""), unit.features.get("fold", "")),
             )
         )
-        if (reg is not None and prev.features.get("value_kind") == "count"
-                and reg.word_in_category(prev.features.get("lemma", ""), "currency_measure")
-                and reg.word_in_category(unit.features.get("lemma", ""), "monetary_amount_head")):
+        if (is_monetary_head and prev.features.get("value_kind") == "count"
+                and (
+                    reg.word_in_category(prev.features.get("lemma", ""), "currency_measure")
+                    or reg.word_in_category(prev.features.get("lemma", ""), "currency_unit")
+                )):
             # A declared monetary head can retain its amount modifier while
             # seeking the article/possessive that licenses this nominal use.
             crossed_modifier = True
             continue
-        if sense in {"adjective", "ordinal"} or (
-            reg is not None and "adjective" in prev.senses()
-            and (
-                reg.attribute_applies_to(
-                    prev.features.get("lemma", prev.features.get("fold", "")),
-                    unit.features.get("lemma", unit.features.get("fold", "")),
-                )
-                or reg.word_in_category(prev.features.get("fold", ""), "manner_timing_adverb")
+        if (
+            is_monetary_head
+            and sense == "noun"
+            and prev.features.get("number") != "plural"
+            and reg.word_in_category(prev.features.get("lemma", ""), "currency_unit")
+            and prev_idx > 0
+            and reading.units[prev_idx - 1].sense() == "value"
+            and reading.units[prev_idx - 1].features.get("value_kind") == "count"
+        ):
+            # Before count condensation merges `<count> <currency_unit>`, walk
+            # past the singular currency unit and its preceding count value.
+            crossed_modifier = True
+            continue
+        if (
+            is_monetary_head
+            and sense == "value"
+            and prev.features.get("value_kind") == "count"
+            and prev_idx + 1 < idx
+            and reading.units[prev_idx + 1].sense() == "noun"
+            and reading.units[prev_idx + 1].features.get("number") != "plural"
+            and reg.word_in_category(reading.units[prev_idx + 1].features.get("lemma", ""), "currency_unit")
+        ):
+            crossed_modifier = True
+            continue
+        if (
+            sense == "comparative"
+            and not (
+                reg is not None
+                and reg.word_in_category(prev.features.get("fold", ""), "quantity_delta")
             )
-        ) or nominal_modifier:
+        ):
+            crossed_modifier = True
+            crossed_comparative = True
+            continue
+        if (
+            sense in {"adjective", "ordinal"}
+            or (
+                reg is not None and "adjective" in prev.senses()
+                and (
+                    reg.attribute_applies_to(
+                        prev.features.get("lemma", prev.features.get("fold", "")),
+                        unit.features.get("lemma", unit.features.get("fold", "")),
+                    )
+                    or reg.word_in_category(prev.features.get("fold", ""), "manner_timing_adverb")
+                )
+            )
+            or nominal_modifier
+        ):
             crossed_modifier = True
             continue
         # A bare quantifier can itself be a subject ("toys that each cost
@@ -754,10 +800,22 @@ def _article_licenses_noun(reading: Reading, unit: Unit, reg: Registry | None = 
                     or unit.features.get("fold", "") in reg.plural_to_singular
                     or previous_index == 0
                     or reading.units[previous_index - 1].sense() in ("preposition", "conjunction", "time", "punct")
+                    or (
+                        reg.word_in_category(unit.features.get("lemma", ""), "monetary_amount_head")
+                        and previous_index > 0
+                        and reading.units[previous_index - 1].sense() == "verb"
+                        and reg.word_in_category(
+                            reading.units[previous_index - 1].features.get("lemma", ""),
+                            "directional_change_verb",
+                        )
+                    )
                 )):
             return True
         return sense == "article" or (
-            reg is not None and sense == "quantifier" and crossed_modifier
+            reg is not None
+            and sense == "quantifier"
+            and crossed_modifier
+            and not crossed_comparative
         )
     return False
 
@@ -826,6 +884,20 @@ def _quantity_licenses_noun(reading: Reading, unit: Unit, reg: Registry) -> bool
         return False
     previous = reading.units[index - 1]
     if reg.word_in_category(previous.features.get("fold", ""), "adnominal_quantity_word"):
+        return True
+    if (
+        previous.sense() == "adjective"
+        and index >= 2
+        and (
+            reg.word_in_category(
+                reading.units[index - 2].features.get("fold", ""), "adnominal_quantity_word"
+            )
+            or (
+                reading.units[index - 2].sense() == "value"
+                and reading.units[index - 2].features.get("value_kind") == "count"
+            )
+        )
+    ):
         return True
     fold = unit.features.get("fold", "")
     if (reg.word_in_category(previous.features.get("fold", ""), "group_total_quantifier")
@@ -988,10 +1060,38 @@ def _adposition_licenses_noun(reading: Reading, unit: Unit, reg: Registry) -> bo
     from .patterns import is_finite_verb_form
 
     idx = reading.units.index(unit)
+    next_u = reading.units[idx + 1] if idx + 1 < len(reading.units) else None
+    unit_fold = unit.features.get("fold", "")
+    unit_noun_lemma = reg.plural_to_singular.get(unit_fold, unit_fold)
+    unit_noun_number = "plural" if unit_fold in reg.plural_to_singular else unit.features.get("number")
     crossed_possessive = False
-    for prev in reversed(reading.units[:idx]):
+    crossed_coord = False
+    for offset, prev in enumerate(reversed(reading.units[:idx]), start=1):
+        prev_idx = idx - offset
         sense = prev.sense()
         if sense in ("article", "adjective"):
+            continue
+        if (
+            not crossed_coord
+            and sense == "conjunction"
+            and set(unit.senses()) == {"noun", "verb"}
+            and (next_u is None or next_u.sense() in ("punct", "preposition"))
+            and prev_idx > 0
+            and reading.units[prev_idx - 1].sense() == "noun"
+            and reading.units[prev_idx - 1].features.get("number") == unit_noun_number
+        ):
+            conj_noun = reading.units[prev_idx - 1]
+            conj_lemma = conj_noun.features.get("lemma", conj_noun.features.get("fold", ""))
+            shared_noun_cats = (
+                set(reg.word_categories.get(conj_lemma, ()))
+                & set(reg.word_categories.get(unit_noun_lemma, ()))
+            )
+            if any(reg.root_sense(cat) == "noun" and cat != "noun" for cat in shared_noun_cats):
+                crossed_coord = True
+                continue
+        if crossed_coord and sense == "noun":
+            # Step across the coordinated nominal head that matched above.
+            crossed_coord = False
             continue
         if sense == "noun" and reg.attribute_applies_to(
             prev.features.get("lemma", prev.features.get("fold", "")),
@@ -1536,7 +1636,10 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
                 continue
         if (
             (senses == ["adjective", "adverb"] or senses == ["adverb", "adjective"])
-            and reg.word_in_category(u.features.get("fold", ""), "daily_frequency_adverb")
+            and (
+                reg.word_in_category(u.features.get("fold", ""), "daily_frequency_adverb")
+                or reg.word_in_category(u.features.get("fold", ""), "periodic_frequency_adverb")
+            )
         ):
             next_u = reading.units[index + 1] if index + 1 < len(reading.units) else None
             if (
@@ -1637,10 +1740,24 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
                 set(senses) == {"adjective", "verb"}
                 and next_u is not None
                 and "noun" in next_u.senses()
-                and (prev_u is None or prev_u.sense() != "preposition")
+                and (
+                    prev_u is None
+                    or prev_u.sense() != "preposition"
+                    or reg.word_in_category(prev_u.features.get("fold", ""), "partitive")
+                )
             ):
+                from .patterns import is_past_participle_form
+
                 fold = u.features.get("fold", "")
-                if fold.endswith("ing") and reg.verb_lemmas.get(fold, fold) != fold:
+                lemma = reg.verb_lemmas.get(fold, fold)
+                if fold.endswith("ing") and lemma != fold:
+                    options.append(["adjective"])
+                    continue
+                if (
+                    prev_u is not None
+                    and reg.word_in_category(prev_u.features.get("fold", ""), "adnominal_quantity_word")
+                    and is_past_participle_form(fold, lemma, reg)
+                ):
                     options.append(["adjective"])
                     continue
             if set(senses) == {"adjective", "verb"}:
@@ -1649,16 +1766,58 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
                 fold = u.features.get("fold", "")
                 lemma = reg.verb_lemmas.get(fold, fold)
                 # A bare non-participle verb/adjective homograph ("clean",
-                # "complete", "separate") following a copula is strictly
-                # predicative adjective, never a bare verb complement.
-                if is_bare_verb_form(fold, lemma) and not is_past_participle_form(fold, lemma, reg):
+                # "complete", "separate"), a participle carrying a declared
+                # adjectival property category at a clause boundary ("6 are
+                # bent,", "Was the star hidden?"), or a stative past-participle
+                # adjective before a goal preposition ("are connected to X")
+                # following a copula is predicative adjective rather than a
+                # bare or passive verb complement.
+                has_adj_cat = any(
+                    reg.root_sense(cat) == "adjective"
+                    for cat in reg.word_categories.get(fold, ())
+                )
+                has_verb_cat = any(
+                    reg.root_sense(cat) == "verb"
+                    for cat in reg.word_categories.get(fold, ())
+                )
+                at_clause_end = next_u is None or next_u.sense() in ("punct", "conjunction")
+                is_pp = is_past_participle_form(fold, lemma, reg)
+                stative_goal_pp = (
+                    is_pp
+                    and not has_verb_cat
+                    and next_u is not None
+                    and next_u.sense() == "preposition"
+                    and reg.word_in_category(next_u.features.get("fold", ""), "locative_goal_preposition")
+                )
+                if (
+                    (is_bare_verb_form(fold, lemma) and not is_pp)
+                    or (has_adj_cat and at_clause_end)
+                    or stative_goal_pp
+                ):
                     cursor = index - 1
-                    while cursor >= 0 and reading.units[cursor].sense() in ("adverb", "negator"):
+                    while cursor >= 0 and (
+                        reading.units[cursor].sense() in ("adverb", "negator")
+                        or reg.word_in_category(reading.units[cursor].features.get("fold", ""), "either_marker")
+                    ):
                         cursor -= 1
+                    inverted_copula = (
+                        has_adj_cat
+                        and at_clause_end
+                        and is_pp
+                        and index > 0
+                        and reading.units[0].sense() == "verb"
+                        and reg.word_in_category(reading.units[0].features.get("fold", ""), "copula")
+                        and not any(
+                            mid.sense() == "verb" for mid in reading.units[1:index]
+                        )
+                    )
                     if (
-                        cursor >= 0
-                        and reading.units[cursor].sense() == "verb"
-                        and reg.word_in_category(reading.units[cursor].features.get("fold", ""), "copula")
+                        (
+                            cursor >= 0
+                            and reading.units[cursor].sense() == "verb"
+                            and reg.word_in_category(reading.units[cursor].features.get("fold", ""), "copula")
+                        )
+                        or inverted_copula
                     ):
                         options.append(["adjective"])
                         continue
@@ -1809,12 +1968,13 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
                          if _temporal_participle_with_object(reading, i, reg)), -1)
         for unit, choices in zip(ambiguous, options):
             # An unrelated tie cannot erase a noun selected by its own
-            # cardinal or governing adposition. Never decide an open tie.
+            # cardinal, governing adposition, or article. Never decide an open tie.
             index = reading.units.index(unit)
             nominal_head = choices == ["noun"] and (
                 (index > 0 and reading.units[index - 1].sense() == "value"
                  and reading.units[index - 1].features.get("value_kind") == "count")
                 or _adposition_licenses_noun(reading, unit, reg)
+                or _article_licenses_noun(reading, unit, reg)
             )
             prenominal_modifier = (
                 choices == ["adjective"]

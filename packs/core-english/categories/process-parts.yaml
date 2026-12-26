@@ -36,7 +36,7 @@ categories:
   process_partition_verb: {parent: whole_partition_verb}
   completion_ability_descriptor: {parent: adjective}
 members:
-  written_work: [novel, report, textbook]
+  written_work: [article, essay, novel, report, textbook]
   written_section_extent: [sentence, word]
   audiovisual_work: [series]
   audio_work: [album, audiobook, podcast, recording, series]

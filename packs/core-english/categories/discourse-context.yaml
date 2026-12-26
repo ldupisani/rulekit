@@ -63,7 +63,7 @@ members:
   contracted_copula_clitic:
   - "'s"
   additive_discourse_adverb: [also]
-  conditional_subordinator: [if, unless, whenever, wherever]
+  conditional_subordinator: [if, provided, unless, whenever, wherever]
   conditional_consequent_marker: [then]
   contrastive_conjunction: [but]
   factive_observation_verb: [confirm, confirmed, confirms, determine, determined, determines, discover, discovered, 

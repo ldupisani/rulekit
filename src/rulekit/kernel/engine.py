@@ -500,12 +500,16 @@ def _has_finite_verb(text: str, reg: Registry) -> bool:
     clause boundary there at all, only a conjoined SUBJECT). Scans every
     word (not just a leading window) because the head can be arbitrarily
     long by the time later boundaries are considered."""
+    from .patterns import is_finite_verb_form
+
     for word in text.split():
         fold = word.lower().rstrip(",.;:")
         entry = reg.lexicon.get(fold)
         if entry is None or "verb" not in entry.senses:
             continue
         lemma = reg.verb_lemmas.get(fold, fold)
+        if not is_finite_verb_form(fold, lemma, reg):
+            continue
         if reg.word_in_category(lemma, "state") or _has_event_polarity(lemma, reg):
             return True
     return False
@@ -645,6 +649,9 @@ def _split_conjoined_clauses(sentence: str, reg: Registry) -> list[str]:
     why this fold is scoped to plain quantity statements only."""
     body = sentence.strip()
     if not body:
+        return [sentence]
+    first_tok = body.split(None, 1)[0].strip("\"'(").lower()
+    if first_tok and reg.word_in_category(first_tok, "conditional_subordinator"):
         return [sentence]
     trailing = ""
     if body.endswith("."):

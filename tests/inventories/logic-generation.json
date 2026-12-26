@@ -100,6 +100,7 @@
   "ask/logic-group-property": ["verdict", 1],
   "ask/logic-indefinite-former": ["verdict", 2],
   "ask/logic-indefinite-progressive": ["verdict", 2],
+  "ask/logic-is-class-a-class": ["verdict", 1],
   "ask/logic-is-every": ["verdict", 1],
   "ask/logic-named-past-event": ["verdict", 1],
   "ask/logic-named-usual-property": ["verdict", 1],

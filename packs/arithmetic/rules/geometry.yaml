@@ -27,6 +27,37 @@ rules:
     measure: '{w}'
     value: 'w * h'
     position: '{w.span_start}'
+- id: arithmetic/stated-circle-measure
+  phase: read
+  independent_clause: true
+  generation_profiles:
+  - slots: {shape: circle_shape_noun, dim: circle_radial_measure, amount: length_unit}
+  generation_quantities:
+  - {slot: amount, values: [4, 6, 10, 12]}
+  description: >
+    "A circle has a diameter/radius of 10 inches." — states the diameter or
+    radius of a circular shape in a length unit.
+  match:
+    sentence:
+    - {lit: [a, the], at_start: true, consume_skipped: true}
+    - {slot: shape, cat: circle_shape_noun, uncounted: true, number: singular, bare: true}
+    - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [has, had]}
+    - {lit: a, consume_skipped: true}
+    - {slot: dim, cat: circle_radial_measure, uncounted: true, number: singular, bare: true}
+    - {lit: of}
+    - {slot: amount, cat: length_unit, counted: true, bare: true, value_min: 1}
+    - {lit: '.', consume_skipped: true}
+  where:
+  - number_compatible: [shape, verb]
+  consumes: [amount]
+  emits:
+  - fact: batch_evidence
+    kind: circle-measure
+    entity: '{shape}'
+    measure: '{amount}'
+    value: amount
+    marker: '{dim}'
+    position: '{amount.span_start}'
 asks:
 - id: ask/geometry-hypotenuse
   match:
@@ -73,4 +104,54 @@ asks:
     consumer: geometry
     shape: '{shape}'
     quantity: area
+    from_premises: 'true'
+- id: ask/what-is-shape-perimeter
+  generation:
+    scenario:
+      domains: {shape: [rectangle, garden], w: [3, 4, 5], h: [6, 7, 8]}
+      question: {be: is, shape: '@shape'}
+      steps:
+        - rule: arithmetic/stated-rectangle-dimensions
+          slots: {shape: '@shape', be: is, w: '@w meters', h: '@h meters'}
+  match:
+    question:
+    - {lit: what}
+    - {slot: be, cat: singular_copula}
+    - {lit: the, consume_skipped: true}
+    - {lit: perimeter}
+    - {lit: of}
+    - {lit: the, consume_skipped: true}
+    - {slot: shape, cat: rectangular_area_holder, uncounted: true, number: singular, bare: true}
+    - {lit: '?', consume_skipped: true}
+  satisfies: {be: [subject]}
+  resolves:
+    consumer: geometry
+    shape: '{shape}'
+    quantity: perimeter
+    from_premises: 'true'
+- id: ask/what-is-circle-measure
+  generation:
+    scenario:
+      domains: {n: [6, 8, 10, 12]}
+      variants:
+        - [{stated: diameter, asked: radius}, {stated: radius, asked: diameter}]
+      question: {be: is, dim: '@asked', shape: circle}
+      steps:
+        - rule: arithmetic/stated-circle-measure
+          slots: {shape: circle, verb: has, dim: '@stated', amount: '@n inches'}
+  match:
+    question:
+    - {lit: what}
+    - {slot: be, cat: singular_copula}
+    - {lit: the, consume_skipped: true}
+    - {slot: dim, cat: circle_radial_measure, uncounted: true, number: singular, bare: true}
+    - {lit: of}
+    - {lit: the, consume_skipped: true}
+    - {slot: shape, cat: circle_shape_noun, uncounted: true, number: singular, bare: true}
+    - {lit: '?', consume_skipped: true}
+  satisfies: {be: [subject]}
+  resolves:
+    consumer: geometry
+    shape: '{shape}'
+    quantity: '{dim}'
     from_premises: 'true'

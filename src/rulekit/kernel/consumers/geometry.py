@@ -1,7 +1,7 @@
 """Shape properties use the shared typed-property resolver and arithmetic log."""
 from __future__ import annotations
 
-from math import isfinite
+from math import isclose, isfinite
 
 from . import ConsumerContext, consumer
 from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
@@ -10,22 +10,79 @@ from ..evaluate import EvaluationError
 from ...data.properties import PropertyError
 
 
+def _rectangle_sides(ctx: ConsumerContext, row) -> tuple[float, float] | None:
+    if row.per_member > 0 and row.content_count > 0:
+        return float(row.per_member), float(row.content_count)
+    if 0 <= row.provenance.sentence < len(ctx.premises):
+        sent = ctx.premises[row.provenance.sentence]
+        counted = [
+            u for u in sent.units
+            if u.features.get("value_kind") == "count"
+            and u.features.get("lemma") == row.measure
+            and isinstance(u.features.get("value"), (int, float))
+        ]
+        if len(counted) == 2 and counted[0].span[0] == row.position:
+            a = float(counted[0].features["value"])
+            b = float(counted[1].features["value"])
+            if a > 0 and b > 0 and isclose(a * b, row.value):
+                return a, b
+    return None
+
+
 @consumer("geometry")
 def geometry(ctx: ConsumerContext):
     shape, quantity = ctx.query.get("shape"), ctx.query.get("quantity")
-    if ctx.query.get("from_premises") == "true" and quantity == "area":
+    if ctx.query.get("from_premises") == "true":
         from ..model import BatchEvidence
         from ..evaluate import evaluate
-        rows = [
-            r for r in ctx.store.by_kind(BatchEvidence)
-            if r.kind == "rectangle-area" and r.entity == shape
-        ]
-        if len(rows) == 1:
-            row = rows[0]
-            ctx.log.consumed_batch_keys.add(row.key())
-            val = evaluate(f"{row.value}", {}, ctx.log, source="geometry-rectangle-area")
-            return Answer("number", round(val, 2), f"geometry: area of {shape} = {val:g}")
-        return Answer("decline", None, f"no unique stated dimensions for {shape!r}")
+        if quantity in ("area", "perimeter"):
+            rows = [
+                r for r in ctx.store.by_kind(BatchEvidence)
+                if r.kind == "rectangle-area" and r.entity == shape
+            ]
+            if len(rows) == 1:
+                row = rows[0]
+                if quantity == "area":
+                    ctx.log.consumed_batch_keys.add(row.key())
+                    val = evaluate(f"{row.value}", {}, ctx.log, source="geometry-rectangle-area")
+                else:
+                    sides = _rectangle_sides(ctx, row)
+                    if sides is None:
+                        return Answer("decline", None, f"no unique stated dimensions for {shape!r}")
+                    ctx.log.consumed_batch_keys.add(row.key())
+                    val = evaluate(
+                        f"2 * ({sides[0]} + {sides[1]})",
+                        {},
+                        ctx.log,
+                        source="geometry-rectangle-perimeter",
+                    )
+                return Answer("number", round(val, 2), f"geometry: {quantity} of {shape} = {val:g}")
+            return Answer("decline", None, f"no unique stated dimensions for {shape!r}")
+        if quantity and ctx.reg.word_in_category(quantity, "circle_radial_measure"):
+            rows = [
+                r for r in ctx.store.by_kind(BatchEvidence)
+                if r.kind == "circle-measure" and r.entity == shape
+            ]
+            if len(rows) == 1:
+                row = rows[0]
+                if row.marker == quantity:
+                    expr = f"{row.value}"
+                elif (
+                    ctx.reg.word_in_category(row.marker, "circle_diameter_noun")
+                    and ctx.reg.word_in_category(quantity, "circle_radius_noun")
+                ):
+                    expr = f"{row.value} / 2"
+                elif (
+                    ctx.reg.word_in_category(row.marker, "circle_radius_noun")
+                    and ctx.reg.word_in_category(quantity, "circle_diameter_noun")
+                ):
+                    expr = f"{row.value} * 2"
+                else:
+                    return Answer("decline", None, f"no unique stated dimensions for {shape!r}")
+                ctx.log.consumed_batch_keys.add(row.key())
+                val = evaluate(expr, {}, ctx.log, source="geometry-circle-measure")
+                return Answer("number", round(val, 2), f"geometry: {quantity} of {shape} = {val:g}")
+            return Answer("decline", None, f"no unique stated dimensions for {shape!r}")
     definition = ctx.reg.derived_attribute(shape or "", quantity or "")
     legacy = ctx.reg.geometry_formulas.get((shape, quantity))
     if definition is None and legacy is None:

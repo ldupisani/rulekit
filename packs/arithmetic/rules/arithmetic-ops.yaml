@@ -90,6 +90,18 @@ asks:
     satisfies: {be: [subject], operator: [subject], x: [quantifies], y: [quantifies]}
     resolves: {consumer: arithmetic, op: divide, x: "{x.value}", y: "{y.value}"}
 
+  - id: ask/arith-multiplied-by
+    match:
+      question:
+        - {lit: what}
+        - {lit: is, slot: be, capture_role: verb}
+        - {slot: x, type: number}
+        - {lit: multiplied, slot: operator, capture_role: verb}
+        - {lit: by}
+        - {slot: y, type: number}
+    satisfies: {be: [subject], operator: [subject], x: [quantifies], y: [quantifies]}
+    resolves: {consumer: arithmetic, op: multiply, x: "{x.value}", y: "{y.value}"}
+
   - id: ask/arith-power
     # "2 to the power of 10" — the article 'the' is an auto-skipped sense
     # (SKIPPABLE_SENSES), so it is NOT a literal here; 'to'/'of' (prepositions)
