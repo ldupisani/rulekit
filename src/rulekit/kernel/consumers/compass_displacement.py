@@ -31,7 +31,11 @@ def compass_displacement(ctx: ConsumerContext):
 
     all_batches = list(ctx.store.by_kind(BatchEvidence))
     legs = [b for b in all_batches if b.kind == "compass-leg" and b.entity == entity]
-    if not legs or len(legs) != len(all_batches):
+    from ..temporal import finite_source_agrees
+
+    perspective = ctx.query.get("evidence_temporal_perspective")
+    if (not legs or len(legs) != len(all_batches)
+            or perspective and any(not finite_source_agrees(ctx, leg, perspective) for leg in legs)):
         return Answer("decline", None, f"no unique compass legs known for {entity!r}")
 
     hypernym = ctx.reg.word_in_category(ask_verb, "motion_hypernym_verb")

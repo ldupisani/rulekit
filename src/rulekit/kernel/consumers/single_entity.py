@@ -95,6 +95,27 @@ def _recall_scope_agrees(ctx):
         return row.measure in operands or (length and reg.word_in_category(row.measure, "length_measure"))
 
     rows = [row for row in ctx.store.by_kind(Quantity) if relevant(row)]
+    # A change to a monetary balance cannot be converted implicitly or
+    # projected into a different tense without an anchored opening.
+    if reg.word_in_category(query.get("verb", ""), "possession_state") and auxiliary:
+        changes = [q for q in ctx.store.by_kind(Quantity) if q.entity == query["entity"] and q.metric
+                   and (q.measure == measure or reg.word_in_category(q.measure, "currency_unit")
+                        and reg.word_in_category(measure, "currency_unit"))]
+        if changes and not query.get("start_state") and (
+                factual_perspective(auxiliary.surface, reg) != PRESENT
+                or any(q.measure != measure or q.provenance.modal for q in changes)):
+            return False
+    # A qualified duration may be recalled as a reported work event. It
+    # cannot establish a different activity or an exhaustive work schedule.
+    activity = [q for q in rows if q.verb == query.get("verb")]
+    qualifiers = [u for u in ctx.question.units if reg.unit_in_category(u, "overtime_activity_adverb")]
+    if qualifiers and (not activity or any(
+            q.activity_modifier != qualifiers[0].features.get("lemma") for q in activity)):
+        return False
+    if (not qualifiers and any(q.activity_modifier for q in activity)
+            and (any(not q.activity_modifier for q in activity)
+                 or any(reg.unit_in_category(u, "group_total_marker") for u in ctx.question.units))):
+        return False
     # A present remainder is a projection from an opening amount and
     # completed changes. Its changes need not be present-tense assertions.
     if (material and factual_perspective(requested, reg) == PRESENT
@@ -116,7 +137,8 @@ def _recall_scope_agrees(ctx):
             dated = row.time and any(reg.word_in_category(row.time, category) for category in (
                 "named_weekday", "named_month", "day_deictic_marker"
             ))
-            if dated or reg.word_in_category(row.provenance.temporal_perspective, "do_support_auxiliary"):
+            if (dated or row.activity_modifier or row.period_unit
+                    or reg.word_in_category(row.provenance.temporal_perspective, "do_support_auxiliary")):
                 perspective = auxiliary.surface
         if perspective and not finite_source_agrees(ctx, row, perspective):
             return False
@@ -151,13 +173,20 @@ def _resolve_flat_pay_adjustment(ctx: ConsumerContext, entity: str, measure: str
         q for q in entity_qs
         if ctx.reg.word_in_category(q.verb, "wage_verb")
         and ctx.reg.word_in_category(q.measure, "currency")
-        and q.provenance.sentence < adj.provenance.sentence
+        and ctx.log.narrative_position(q) < ctx.log.narrative_position(adj)
     ]
     if len(bases) != 1 or len(entity_qs) != 1:
         return Answer("decline", None, f"pay adjustment needs one base earning for {entity!r}")
     base = bases[0]
     if adj.measure and base.measure != adj.measure:
         return Answer("decline", None, "base earning and pay adjustment use different currencies")
+    from ..temporal import PAST, PRESENT, factual_perspective, finite_source_agrees
+
+    aux = ctx.match.slots.get("aux")
+    if (base.period_unit or not aux or factual_perspective(aux.surface, ctx.reg) != PRESENT
+            or not finite_source_agrees(ctx, base, PRESENT)
+            or not finite_source_agrees(ctx, adj, PAST)):
+        return Answer("decline", None, f"pay adjustment needs one base earning for {entity!r}")
     op = "+" if adj.sign > 0 else "-"
     net = evaluate(f"{base.value} {op} {adj.value}", {}, ctx.log, source="flat-pay-adjustment")
     if net < 0:
@@ -207,6 +236,26 @@ def single_entity(ctx: ConsumerContext):
         return _restricted_recall(ctx)
 
     measure = ctx.query["measure"]
+    who = ctx.match.slots.get("who") if ctx.match else None
+    if who and ctx.reg.unit_in_category(who, "standalone_possessive_pronoun"):
+        from ..reference_bindings import referent_number, referenced_forms_agree
+        from ..temporal import finite_source_agrees
+
+        number = referent_number(who)
+        holder = ctx.query_reference()
+        states = [q for q in ctx.store.by_kind(Quantity)
+                  if q.entity_ref == holder and q.measure == measure and q.is_state]
+        copula = ctx.match.slots.get("be")
+        if (not number or not copula or not states
+                or not referenced_forms_agree((*ctx.premises, ctx.question), holder, ctx.reg, number,
+                                               additional=(who.surface,), antecedent=who)
+                or not all(finite_source_agrees(ctx, q, copula.surface) for q in states)):
+            return Answer("decline", None, "the activity references do not identify one participant")
+    from ..event_scope import bounded_period_answer
+
+    period = bounded_period_answer(ctx, entity, measure, ctx.query.get("verb"))
+    if period is not None:
+        return period
     if not _recall_scope_agrees(ctx):
         return Answer("decline", None, "the count does not establish the requested time or modality")
     if any(event.entity == entity for event in ctx.store.by_kind(TotalityEvent)):
@@ -278,6 +327,17 @@ def single_entity(ctx: ConsumerContext):
         batches = ctx.store.by_kind(BatchEvidence)
         if all(r.kind == "compass-leg" for r in batches):
             from dataclasses import replace
+            from ..temporal import finite_source_agrees
+
+            aux = ctx.match.slots.get("aux") if ctx.match else None
+            action = ctx.query.get("verb")
+            if (not aux or not action or any(
+                r.entity_ref != ctx.query_reference()
+                or not finite_source_agrees(ctx, r, aux.surface)
+                or (action != r.verb and not ctx.reg.word_in_category(action, "motion_hypernym_verb"))
+                for r in batches
+            )):
+                return Answer("decline", None, "the count does not establish the requested time or modality")
             remaining = [
                 f for f in ctx.store.facts
                 if not (isinstance(f, BatchEvidence) and f.kind == "compass-leg")
@@ -312,6 +372,26 @@ def single_entity(ctx: ConsumerContext):
             if not state_ask or len(matching) != 1 or len(batches) != 1:
                 return Answer("decline", None, "container zeroing does not match queried container")
             z = matching[0]
+            from ..temporal import PAST, PRESENT, finite_source_agrees, normalize_perspective
+
+            # An indefinite introduces another possible container. A definite
+            # reference cannot select among multiple matching prior mentions.
+            mentions = [(reading, idx) for reading in ctx.premises
+                        for idx, u in enumerate(reading.units)
+                        if u.sense() == "noun" and u.features.get("lemma") == z.container]
+            copula = ctx.match.slots.get("verb") if ctx.match else None
+            place = ctx.match.slots.get("place") if ctx.match else None
+            place_index = ctx.question.units.index(place) if place else 0
+            if len(mentions) < 2:
+                return Answer("decline", None, "container zeroing needs prior contents and no later additions")
+            if (not place_index or not ctx.reg.unit_in_category(ctx.question.units[place_index-1], "definite_article")
+                    or len(mentions) != 2 or mentions[1][0].sentence_index != z.provenance.sentence
+                    or not mentions[1][1] or not ctx.reg.unit_in_category(
+                        mentions[1][0].units[mentions[1][1]-1], "definite_article")
+                    or not finite_source_agrees(ctx, z, PAST)
+                    or not copula or normalize_perspective(copula.surface, ctx.reg) != PRESENT
+                    or ctx.match.slots.get("start_marker")):
+                return Answer("decline", None, "container zeroing does not match queried container")
             prior_qs = []
             later_qs = []
             for q in ctx.store.by_kind(Quantity):
@@ -322,7 +402,7 @@ def single_entity(ctx: ConsumerContext):
                     located = _reading_locates_in_container(ctx.premises[q.provenance.sentence], z.container, ctx.reg)
                 if not located:
                     continue
-                if q.provenance.sentence < z.provenance.sentence:
+                if ctx.log.narrative_position(q) < ctx.log.narrative_position(z):
                     prior_qs.append(q)
                 else:
                     later_qs.append(q)
@@ -580,34 +660,29 @@ def single_entity(ctx: ConsumerContext):
         if any(r.kind == "item-relation" for r in ctx.store.by_kind(BatchEvidence)):
             from .relative_item_total import consume as relative_inventory
             return relative_inventory(ctx)
-        tip_rows = [
-            b for b in ctx.store.by_kind(BatchEvidence)
-            if b.kind in ("flat-tip", "flat-surcharge") and b.entity == entity
-        ]
-        if (
-            len(tip_rows) == 1
-            and len(tip_rows) == len(ctx.store.by_kind(BatchEvidence))
-            and ctx.reg.word_in_category(ctx.query.get("verb", ""), "spend_verb")
-            and (measure == "currency" or ctx.reg.word_in_category(measure, "currency"))
-            and not ctx.store.by_kind(Quantity)
-        ):
-            from ..model import Price
-            from ..pricing import consume_unit_quotes, resolve_unit_quotes
+        charges = [b for b in ctx.store.by_kind(BatchEvidence)
+                   if b.kind in ("flat-tip", "flat-surcharge") and b.entity_ref == ctx.query_reference()]
+        if (charges and ctx.reg.word_in_category(ctx.query.get("verb", ""), "spend_verb")
+                and (measure == "currency" or ctx.reg.word_in_category(measure, "currency"))):
+            from ..model import Expenditure
+            from ..temporal import finite_source_agrees
 
-            all_prices = list(ctx.store.by_kind(Price))
-            price = resolve_unit_quotes(all_prices, ctx.reg, ctx.log)
-            tip = tip_rows[0]
-            if (
-                price is not None
-                and tip.value > 0
-                and (not price.measure or not tip.measure or price.measure == tip.measure)
-            ):
-                paid = evaluate(f"{price.value} + {tip.value}", {}, ctx.log, source="price-plus-tip")
-                consume_unit_quotes(all_prices, ctx.log)
-                ctx.log.consumed_batch_keys.add(tip.key())
-                return Answer(
-                    "number", paid, f"price {price.value} plus {tip.value} tip for {entity!r}"
-                )
+            # Only sum independently stated payments by this payer. An offer
+            # cannot supply a missing expenditure, even at a unique price.
+            paid = [e for e in ctx.store.by_kind(Expenditure) if e.entity == entity]
+            aux = ctx.match.slots.get("aux")
+            if (len(charges) == len(paid) == 1 and aux
+                    and any(ctx.reg.unit_in_category(u, "group_total_marker") for u in ctx.question.units)
+                    and paid[0].complete and paid[0].value is not None and paid[0].basis in ("payment", "purchase")
+                    and paid[0].measure == charges[0].measure and measure in ("currency", paid[0].measure)
+                    and all(finite_source_agrees(ctx, row, aux.surface) for row in (*paid, *charges))
+                    and not any(q.entity == entity and q.provenance.sentence != paid[0].provenance.sentence
+                                and ctx.reg.word_in_category(q.verb, "spend_verb")
+                                for q in ctx.store.by_kind(Quantity))):
+                ctx.log.consumed_expenditure_keys.add(paid[0].key())
+                ctx.log.consumed_batch_keys.add(charges[0].key())
+                total = evaluate(f"{paid[0].value} + {charges[0].value}", {}, ctx.log, source="paid-plus-charge")
+                return Answer("number", total, f"payment plus stated charge for {entity!r}")
         from dataclasses import replace
         from .batch_outcomes import ACQUIRED_BATCH_KINDS, consume
         if (all(r.kind in ACQUIRED_BATCH_KINDS
@@ -1235,6 +1310,15 @@ def single_entity(ctx: ConsumerContext):
             if q.entity == entity and q.measure == singular
             and ctx.reg.word_in_category(q.verb, "initial_state_verb")
         ]
+        # A named scale change applied to an earlier observed holding
+        # does not turn that holding into a closing balance to invert.
+        ledger = [q for q in ctx.store.by_kind(Quantity)
+                  if q.entity_ref == ctx.query_reference() and q.measure == singular]
+        changes = [q for q in ledger if not q.is_state]
+        if not openings and changes and all(q.metric for q in changes):
+            position = ctx.log.narrative_position
+            first_change = min(map(position, changes))
+            openings = [q for q in ledger if q.is_state and position(q) < first_change]
         if openings:
             row = select(ctx, openings, "opening")
             if (not row or unscoped(ctx)

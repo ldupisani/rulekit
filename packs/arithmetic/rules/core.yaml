@@ -6721,6 +6721,11 @@ rules:
         entity: "{who}"
         measure: "{amount}"
         value: "amount * span"
+        period_amount: amount
+        period_count: span
+        period_unit: "{span}"
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who}
         verb: "{verb}"
 
   - id: arithmetic/cut-length-into-equal-pieces
@@ -6999,6 +7004,11 @@ rules:
         entity: "{who}"
         measure: "{amount}"
         value: "amount * span"
+        period_amount: amount
+        period_count: span
+        period_unit: "{span}"
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who}
         verb: "{verb}"
 
   - id: arithmetic/periodic-adverb-accumulation-rate
@@ -7035,6 +7045,11 @@ rules:
         entity: "{who}"
         measure: "{amount}"
         value: "amount * span"
+        period_amount: amount
+        period_count: span
+        period_unit: "{span}"
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who}
         verb: "{verb}"
 
   - id: arithmetic/four-ordinal-period-event-counts
@@ -7150,22 +7165,31 @@ rules:
     independent_clause: true
     generation_profiles:
       - slots: {who: person, verb: possession_state, coupon: flat_coupon_noun}
+      - slots: {who: person, verb: coupon_redemption, coupon: flat_coupon_noun, item: clothes}
     description: >
       "Tom has a 5 dollar coupon." — records a fixed-amount coupon held by the
-      actor for deduction from a single standalone priced item.
+      actor. Only an application to a named item licenses a deduction.
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
-        - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [has, had]}
+        - {slot: verb, cat: coupon_action, finite_form: true, generation_forms: [has, had, used]}
         - {lit: [a, an], consume_skipped: true}
         - {slot: coupon, cat: flat_coupon_noun, counted: true, qualified: true, qualifier_cat: currency_unit, number: singular, value_min: 1, generation_forms: [5 dollar coupon, 10 dollar coupon]}
+        - opt:
+            - {lit: "on", consume_skipped: true}
+            - {lit: the, consume_skipped: true}
+            - {slot: item, cat: priced_offering, uncounted: true, bare: true, number: singular}
         - {lit: ".", consume_skipped: true}
     where:
       - number_compatible: [who, verb]
+      - bound_requires_category: {bound: item, slot: verb, cat: coupon_redemption}
     consumes: [coupon]
     emits:
       - fact: batch_evidence
         kind: flat-coupon
+        verb: "{verb}"
+        temporal_perspective: "{verb.surface}"
+        container: "{item.optional}"
         entity: "{who}"
         measure: "{coupon.qualifier}"
         value: coupon
@@ -7178,7 +7202,7 @@ rules:
       - slots: {who: person, verb: leave_tip_verb, amount: currency_unit, tip: flat_tip_noun}
     description: >
       "Tom left a 4 dollar tip." — records a fixed-amount gratuity left by the
-      actor for addition to a single standalone priced item total.
+      actor. It cannot establish a purchase or the value of the bill.
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
@@ -7193,6 +7217,8 @@ rules:
     emits:
       - fact: batch_evidence
         kind: flat-tip
+        verb: "{verb}"
+        temporal_perspective: "{verb.surface}"
         entity: "{who}"
         measure: "{amount}"
         value: amount
@@ -7342,6 +7368,7 @@ rules:
             - {slot: opening_pts, cat: earnable_quantity_object, counted: true, value_min: 5, value_max: 20}
             - {lit: ".", consume_skipped: true}
       target_identity_links: {opening_pts: delta}
+      target_owner_links: {opening_who: metric}
       required_fact_counts: {quantity: 1}
     independent_clause: true
     description: >
@@ -7349,18 +7376,22 @@ rules:
       increasing by a counted delta adds that delta to the owner's holding.
     match:
       sentence:
-        - {slot: metric, cat: metric_total_noun, possessed: true, number: singular, at_start: true}
+        - {slot: metric, cat: holding_metric, possessed: true, number: singular, at_start: true}
         - {slot: verb, cat: increase_verb, finite_form: true}
         - {lit: by}
         - {slot: delta, cat: earnable_quantity_object, counted: true, bare: true, value_min: 1}
         - {lit: ".", consume_skipped: true}
     where:
       - number_compatible: [metric, verb]
+      - bound_requires_category: {bound: metric, bound_cat: monetary_holding_metric, slot: delta, cat: currency_unit}
+      - bound_requires_category: {bound: metric, bound_cat: point_holding_metric, slot: delta, cat: score_unit}
     consumes: [delta]
     emits:
       - fact: quantity
         entity: "{metric.owner}"
         measure: "{delta}"
+        metric: "{metric}"
+        temporal_perspective: "{verb.surface}"
         value: delta
         verb: add
 
@@ -7377,6 +7408,7 @@ rules:
             - {slot: opening_pts, cat: earnable_quantity_object, counted: true, value_min: 20, value_max: 50}
             - {lit: ".", consume_skipped: true}
       target_identity_links: {opening_pts: delta}
+      target_owner_links: {opening_who: metric}
       required_fact_counts: {quantity: 1}
     independent_clause: true
     description: >
@@ -7384,18 +7416,22 @@ rules:
       decreasing by a counted delta deducts that delta from the owner's holding.
     match:
       sentence:
-        - {slot: metric, cat: metric_total_noun, possessed: true, number: singular, at_start: true}
-        - {slot: verb, cat: decrease_verb, finite_form: true}
+        - {slot: metric, cat: holding_metric, possessed: true, number: singular, at_start: true}
+        - {slot: verb, cat: intransitive_decrease, finite_form: true, generation_forms: [decreased, fell]}
         - {lit: by}
         - {slot: delta, cat: earnable_quantity_object, counted: true, bare: true, value_min: 1}
         - {lit: ".", consume_skipped: true}
     where:
       - number_compatible: [metric, verb]
+      - bound_requires_category: {bound: metric, bound_cat: monetary_holding_metric, slot: delta, cat: currency_unit}
+      - bound_requires_category: {bound: metric, bound_cat: point_holding_metric, slot: delta, cat: score_unit}
     consumes: [delta]
     emits:
       - fact: quantity
         entity: "{metric.owner}"
         measure: "{delta}"
+        metric: "{metric}"
+        temporal_perspective: "{verb.surface}"
         value: delta
         verb: deduct
 
@@ -7412,18 +7448,18 @@ rules:
             - {slot: opening_amt, cat: canonical_currency_unit, counted: true, value_min: 40, value_max: 100}
             - {lit: ".", consume_skipped: true}
       target_identity_links: {opening_amt: delta}
+      target_surface_links: {opening_who: who}
       required_fact_counts: {quantity: 1}
     independent_clause: true
     description: >
-      "He decreased/reduced his budget by 20 dollars." — an actor reducing
-      their own scalar total metric by a counted currency delta deducts that
-      delta from their holding.
+      A participant reducing their own monetary balance changes the
+      corresponding holding. Budgets and ratings are independent metrics.
     match:
       sentence:
-        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
-        - {slot: verb, cat: decrease_verb, finite_form: true}
-        - {slot: poss, cat: third_person_animate_possessive_determiner}
-        - {slot: metric, cat: metric_total_noun, uncounted: true, number: singular}
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, generation_names: person, at_start: true}
+        - {slot: verb, cat: transitive_decrease, finite_form: true, generation_forms: [decreased, reduced]}
+        - {slot: poss, cat: third_person_animate_possessive_determiner, generation_forms: [his, her]}
+        - {slot: metric, cat: monetary_holding_metric, uncounted: true, number: singular}
         - {lit: by}
         - {slot: delta, cat: currency_unit, counted: true, bare: true, value_min: 1}
         - {lit: ".", consume_skipped: true}
@@ -7438,6 +7474,8 @@ rules:
       - fact: quantity
         entity: "{who}"
         measure: "{delta}"
+        metric: "{metric}"
+        temporal_perspective: "{verb.surface}"
         value: delta
         verb: deduct
 
@@ -9949,11 +9987,12 @@ asks:
         item: [ownable_quantity_object]
         who: [standalone_possessive_pronoun]
       scenario:
-        names: [a]
         domains: {item: [apples, books, coins], n: [4, 7, 9]}
-        question: {item: '@item', be: are, who: hers}
+        variants:
+          - [{owner: woman, state: has, pronoun: hers}, {owner: girls, state: have, pronoun: theirs}]
+        question: {item: '@item', be: are, who: '@pronoun'}
         steps:
-          - fold: ['@a', bought, '@n', '@item']
+          - fold: [the, '@owner', '@state', '@n', '@item']
             facts: [Quantity]
 
   - id: ask/calculate-entity-count

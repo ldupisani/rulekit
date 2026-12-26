@@ -47,10 +47,10 @@ def reg(curated_project):
         ("Veda earns 500 dollars. Veda got a 600 dollar cut. How much does Veda earn?", None),
         ("Veda earns 500 dollars. Veda got a 50 euro raise. How much does Veda earn?", None),
         # Generalized flat surcharges (fine, charge, fee, tax)
-        ("A ticket costs 40 dollars. Veda paid a 10 dollar fine. How much did Veda pay in total?", 50),
-        ("A pass costs 35 dollars. Taro paid a 15 dollar charge. How much did Taro pay in total?", 50),
-        ("A permit costs 25 dollars. Yara paid a 5 dollar fee. How much did Yara pay in total?", 30),
-        ("A notebook costs 18 dollars. Bram paid a 2 dollar tax. How much did Bram pay in total?", 20),
+        ("Veda paid 40 dollars for a ticket. Veda paid a 10 dollar fine. How much did Veda pay in total?", 50),
+        ("Taro paid 35 dollars for a pass. Taro paid a 15 dollar charge. How much did Taro pay in total?", 50),
+        ("Yara paid 25 dollars for a permit. Yara paid a 5 dollar fee. How much did Yara pay in total?", 30),
+        ("Bram paid 18 dollars for a notebook. Bram paid a 2 dollar tax. How much did Bram pay in total?", 20),
         # Decline boundaries for surcharges
         ("A ticket costs 40 dollars. Taro paid a 10 dollar fine. How much did Veda pay in total?", None),
         ("Veda paid a 10 dollar fine. How much did Veda pay in total?", None),
@@ -74,9 +74,9 @@ def test_pay_adjustments_and_flat_surcharges(reg, text: str, expected: float | N
     ("text", "expected"),
     [
         ("A coat costs 60 dollars. The store discounted the coat by 10 dollars. How much does the coat cost?", 50),
-        ("A coat costs 60 dollars. The store discounted the coat by 10 dollars. How much did Veda pay for the coat?", 50),
+        ("A coat costs 60 dollars. The store discounted the coat by 10 dollars. How much did Veda pay for the coat?", None),
         ("A fan costs 85 dollars. The shop discounted the fan by 15 dollars. How much does the fan cost?", 70),
-        ("A bike costs 200 dollars. Taro discounted the bike by 30 dollars. How much did Yara pay for the bike?", 170),
+        ("A bike costs 200 dollars. Taro discounted the bike by 30 dollars. How much did Yara pay for the bike?", None),
         ("The store priced the lamp at 35 dollars. How much does the lamp cost?", 35),
         ("The shop priced the desk at 120 dollars. How much does the desk cost?", 120),
         (
@@ -87,7 +87,7 @@ def test_pay_adjustments_and_flat_surcharges(reg, text: str, expected: float | N
         (
             "The company priced the jacket at 40 dollars. The company discounted the jacket by 8 dollars. "
             "How much did Bram pay for the jacket?",
-            32,
+            None,
         ),
         # Decline boundaries: uncounted discount, discount > price, wrong item
         ("A coat costs 60 dollars. The store discounted the coat. How much does the coat cost?", None),

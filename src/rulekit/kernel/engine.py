@@ -149,10 +149,15 @@ class Result:
         return events
 
 
-def _probe_unresolved_references(reading: Reading) -> None:
+def _probe_unresolved_references(reading: Reading, *, subject_only: bool = False) -> None:
     """Disposable grammatical targets for routing, never solving evidence."""
     for unit in reading.units:
         if unit.sense() != "pronoun":
+            continue
+        if subject_only and not any(
+            ob.need == "subject" and ob.target is unit
+            for head in reading.units for ob in head.obligations()
+        ):
             continue
         probe_antecedent = Unit(-1, unit.words, {
             "fold": unit.features.get("fold", unit.surface.casefold()),
@@ -563,6 +568,11 @@ def _complete_declared_fact_clause(text: str, reg: Registry) -> bool:
     # a fabricated identity must not conflict with a grammar-declared binding.
     if complete():
         return True
+    # Let a locally bound possessive follow its subject before assigning
+    # independent placeholders to the remaining external pronouns.
+    _probe_unresolved_references(reading, subject_only=True)
+    if complete():
+        return True
     _probe_unresolved_references(reading)
     return complete()
 
@@ -588,7 +598,9 @@ def _split_declared_coordinate_clauses(sentence: str, reg: Registry) -> list[str
             cache[body] = [body + '.']
             return cache[body]
         cache[body] = None
-        for boundary in _DECLARED_CLAUSE_BOUNDARY.finditer(body):
+        # Prefer the longest complete grammar, including any locally
+        # governed partitive, promotion or purpose clause.
+        for boundary in reversed(list(_DECLARED_CLAUSE_BOUNDARY.finditer(body))):
             word = boundary.group('word')
             if word is not None and not reg.word_in_category(word.casefold(), 'holder_list_conjunction'):
                 continue
@@ -620,7 +632,10 @@ def _split_leading_temporal_premise(sentence: str, reg: Registry) -> list[str]:
     if len(parts) < 2:
         return [sentence]
     first_word = parts[0].strip("\"'(")
-    if not reg.word_in_category(first_word.lower(), "temporal_subordinator_conjunction"):
+    if not reg.word_in_category(first_word.lower(), "temporal_subordinator_conjunction") or not any(
+        reg.word_in_category(first_word.lower(), category)
+        for category in ("temporal_before_preposition", "temporal_after_conjunction")
+    ):
         return [sentence]
     whole = analyze(sentence, reg, tracing=False)
     if not whole.units or whole.units[0].sense() != "conjunction":
@@ -638,7 +653,8 @@ def _split_leading_temporal_premise(sentence: str, reg: Registry) -> list[str]:
     right = body[comma_idx + 1:].strip()
     if not left or not right:
         return [sentence]
-    if not any(ch.isdigit() for ch in left) or not any(ch.isdigit() for ch in right):
+    if not all(any(u.features.get("value_kind") == "count" for u in analyze(
+            side, reg, tracing=False).units) for side in (left, right)):
         return [sentence]
     right_first = right.split(None, 1)[0]
     if _is_conjunction_word(right_first, reg) or _has_ask_cue_sense(right_first, reg):
@@ -748,7 +764,8 @@ def _split_conjoined_clauses(sentence: str, reg: Registry) -> list[str]:
     # promotes a new subject and loses the source of a partitive.
     if _complete_declared_fact_clause(body, reg):
         return [sentence]
-    return [c + trailing for c in clauses]
+    declared = _split_declared_coordinate_clauses(sentence, reg)
+    return declared if len(declared) > 1 else [c + trailing for c in clauses]
 
 
 def _split_fused_premise_question(
@@ -998,12 +1015,23 @@ def solve(
     scoped_premises, question_text = _split_question_scoped(text, reg)
     premise_texts = [text for text, _assumption in scoped_premises]
     expanded_premises: list[tuple[str, bool]] = []
+    ordering = []
     for premise_text, assumption in scoped_premises:
-        for temporal_clause in _split_leading_temporal_premise(premise_text, reg):
+        parts = _split_leading_temporal_premise(premise_text, reg)
+        start = len(expanded_premises)
+        for temporal_clause in parts:
             expanded_premises.extend(
                 (clause, assumption)
                 for clause in _split_conjoined_clauses(temporal_clause, reg)
             )
+        if len(parts) == 2:
+            if len(expanded_premises) != start + 2:
+                # An ambiguous attachment cannot order additional conjuncts.
+                expanded_premises[start:] = [(premise_text, assumption)]
+                continue
+            marker = premise_text.split()[0].strip("\"'(").casefold()
+            reverse = reg.word_in_category(marker, "temporal_before_preposition")
+            ordering.append((start + int(reverse), start + int(not reverse), marker))
     expanded_premise_texts = [text for text, _assumption in expanded_premises]
     premises = [
         analyze(
@@ -1019,6 +1047,24 @@ def solve(
     allowed_origo_roles = origo_roles_in_text(question_text, reg)
     doc = run_document(premises, reg, journal=journal, premise_readings=premise_readings,
                        reference_date=reference_date, allowed_origo_roles=allowed_origo_roles)
+
+    if ordering:
+        # Keep textual indices for anaphora, provenance and the original
+        # subject. Only projections use the narrated chronological order.
+        from .event_evidence import event_id
+        from .model import Before, Provenance
+
+        doc.log.clause_order = tuple((a, b) for a, b, _ in ordering)
+        for earlier, later in doc.log.clause_order:
+            indices = (earlier, later)
+            predicates = [[u for u in premises[i].units if u.sense() == "verb"] for i in indices]
+            if all(len(heads) == 1 for heads in predicates):
+                doc.store.admit(Before(
+                    provenance=Provenance(source="inference/clause-order", sentence=later,
+                                          assumption=premises[later].assumption),
+                    earlier=event_id(earlier, predicates[0][0].uid),
+                    later=event_id(later, predicates[1][0].uid),
+                ))
 
     if question_text is None:
         result = Result(
@@ -1118,6 +1164,8 @@ def solve(
                     f"value consumed by ask {matched_ask[0].id}",
                 )
     doc.log.reading_context = (reference_year, str(reference_date), sorted((premise_readings or {}).items()))
+    if ordering:
+        doc.log.reading_context += (tuple(ordering),)
     # The preliminary pronoun match is never eligible. If obligations or
     # accounting changed the reading, bind again before answer and guards.
     if not bound.current(question, reg, doc.store):

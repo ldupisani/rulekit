@@ -924,9 +924,18 @@ def _entity_total(
             for p in store.by_kind(Predication)
         ):
             return None
+    order = log.narrative_position
+    if log.clause_order:
+        # Calendar dates and the explicit ordering of two predicates are
+        # independent constraints. Equal day offsets allow intra-day order.
+        times = {q.provenance.sentence: log.event_times.get(q.key(), ()) for q in state + events}
+        for earlier, later in log.clause_order:
+            if any(a.offset > b.offset for a in times.get(earlier, ()) for b in times.get(later, ())):
+                return None
+
     if state and events:
-        earliest_event = min(q.provenance.sentence for q in events)
-        if any(q.provenance.sentence > earliest_event for q in state):
+        earliest_event = min(map(order, events))
+        if any(order(q) > earliest_event for q in state):
             # A state Quantity narrated AFTER a prior event for the same
             # entity/measure is structurally ambiguous: it may be an
             # independent additional holding (sum, the anchor-then-event
@@ -944,7 +953,7 @@ def _entity_total(
         # A derived event may have no token offset. Keep the reading's
         # original order for those sentences instead of sorting it first.
         incomplete = {q.provenance.sentence for q in events if q.event_position is None}
-        events.sort(key=lambda q: (q.provenance.sentence, () if q.provenance.sentence in incomplete
+        events.sort(key=lambda q: (order(q), () if q.provenance.sentence in incomplete
                                     else q.event_position, q.segment or 0))
         if any(_esign(q.verb, q.measure) < 0 for q in events):
             # The order in the text is a fallback for an undated episode.

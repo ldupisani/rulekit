@@ -3248,6 +3248,7 @@ def _resolve_field(
 
 
 _NUMERIC_FIELDS = {
+    "period_amount", "period_count",
     "unit_price", "lot_quantity", "per_member", "content_count", "subtotal", "output_value", "output_count", "population", "boundary_value",
     "group_size",
     "value", "year", "factor", "offset", "fraction", "numerator", "denominator",

@@ -198,7 +198,10 @@ def container_capacity(ctx):
     row = select(ctx, (r for r in ctx.store.by_kind(BatchEvidence)
                        if r.kind == "container-capacity" and r.entity_ref == ctx.query_reference()
                        and r.measure == q["measure"]), "container-capacity")
-    if not row or not float(row.value).is_integer():
+    if (not row or not float(row.value).is_integer()
+            or q.get("verb") and (row.verb != q["verb"]
+                                  or logic_perspective(row.provenance.temporal_perspective, ctx.reg,
+                                                       singular=row.entity_number == "singular") != PRESENT)):
         return decline("no unique capacity for that container and content")
     if q.get("per_container") == "true":
         if row.marker != "distributive":

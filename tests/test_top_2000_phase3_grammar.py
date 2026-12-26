@@ -7,7 +7,7 @@ import pytest
 
 from rulekit.data.project import load_project
 from rulekit.generation import generate_ask_scenario, generate_candidate
-from rulekit.kernel.engine import analyze, solve
+from rulekit.kernel.engine import solve
 
 CURATED = Path("projects/curated")
 

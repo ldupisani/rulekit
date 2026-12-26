@@ -169,75 +169,33 @@ def budget_item_cost(ctx: ConsumerContext):
         from ..model import BatchEvidence, Discount, Expenditure, Price, Quantity
         from ..pricing import consume_unit_quotes, resolve_unit_quotes
 
-        vdiscs = [
-            b for b in ctx.store.by_kind(BatchEvidence)
-            if b.kind == "verbal-item-discount"
-            and b.container == ctx.reg.plural_to_singular.get(item, item)
-        ]
-        if (
-            len(vdiscs) == 1
-            and len(vdiscs) == len(ctx.store.by_kind(BatchEvidence))
-            and not ctx.store.by_kind(Discount)
-            and not ctx.store.by_kind(Quantity)
-            and not ctx.store.by_kind(Expenditure)
-        ):
-            item_s = ctx.reg.plural_to_singular.get(item, item)
-            prices = [p for p in ctx.store.by_kind(Price) if p.item == item_s]
-            price = resolve_unit_quotes(prices, ctx.reg, ctx.log)
-            disc = vdiscs[0]
-            if (
-                price is not None
-                and len(prices) == len(ctx.store.by_kind(Price))
-                and (not price.measure or not disc.measure or price.measure == disc.measure)
-                and 0 < disc.value <= price.value
-            ):
-                net = evaluate(
-                    f"{price.value} - {disc.value}",
-                    {},
-                    ctx.log,
-                    source="verbal-discount-item-price",
-                )
-                consume_unit_quotes(prices, ctx.log)
-                ctx.log.consumed_batch_keys.add(disc.key())
-                return Answer(
-                    "number",
-                    net,
-                    f"price {price.value} minus {disc.value} verbal discount on {item_s!r}",
-                )
+        # A supplier's reduced quote is not evidence of a buyer or a payment.
+        # Application must name both the holder and the single priced item.
+        from ..monetary import canonical_currency
+        from ..temporal import finite_source_agrees
 
-        coupons = [
-            b for b in ctx.store.by_kind(BatchEvidence)
-            if b.kind == "flat-coupon" and b.entity == ctx.query["entity"]
-        ]
-        if (
-            len(coupons) == 1
-            and not ctx.store.by_kind(Discount)
-            and not ctx.store.by_kind(Quantity)
-            and not ctx.store.by_kind(Expenditure)
-        ):
-            item_s = ctx.reg.plural_to_singular.get(item, item)
-            prices = [p for p in ctx.store.by_kind(Price) if p.item == item_s]
-            price = resolve_unit_quotes(prices, ctx.reg, ctx.log)
+        item_s = ctx.reg.plural_to_singular.get(item, item)
+        coupons = [b for b in ctx.store.by_kind(BatchEvidence)
+                   if b.kind == "flat-coupon" and b.entity_ref == ctx.query_reference()
+                   and b.container == item_s and ctx.reg.word_in_category(b.verb, "coupon_redemption")]
+        if len(coupons) == 1 and not ctx.store.by_kind(Discount):
             coupon = coupons[0]
-            if (
-                price is not None
-                and len(prices) == len(ctx.store.by_kind(Price))
-                and (not price.measure or not coupon.measure or price.measure == coupon.measure)
-                and 0 < coupon.value <= price.value
-            ):
-                net = evaluate(
-                    f"{price.value} - {coupon.value}",
-                    {},
-                    ctx.log,
-                    source="coupon-item-price",
-                )
-                consume_unit_quotes(prices, ctx.log)
-                ctx.log.consumed_batch_keys.add(coupon.key())
-                return Answer(
-                    "number",
-                    net,
-                    f"price {price.value} minus {coupon.value} coupon on {item_s!r}",
-                )
+            prices = [p for p in ctx.store.by_kind(Price) if p.item == item_s and not p.qualifier]
+            aux = ctx.match.slots.get("aux")
+            if (len(prices) == 1 and aux and finite_source_agrees(ctx, coupon, aux.surface)
+                    and not ctx.query.get("qualifier")
+                    and not any(b.kind == "verbal-item-discount" and b.container == item_s
+                                for b in ctx.store.by_kind(BatchEvidence))
+                    and not any(q.measure == item_s for q in ctx.store.by_kind(Quantity))
+                    and not ctx.store.by_kind(Expenditure)):
+                price = resolve_unit_quotes(prices, ctx.reg, ctx.log)
+                if (price and (price.measure or canonical_currency(ctx.reg)) == coupon.measure
+                        and 0 < coupon.value <= price.value):
+                    net = evaluate(f"{price.value} - {coupon.value}", {}, ctx.log, source="coupon-item-price")
+                    consume_unit_quotes(prices, ctx.log)
+                    ctx.log.consumed_batch_keys.add(coupon.key())
+                    return Answer("number", net,
+                                  f"price {price.value} minus {coupon.value} coupon applied to {item_s!r}")
 
         discounts = list(ctx.store.by_kind(Discount))
         if (

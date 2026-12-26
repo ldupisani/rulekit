@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from rulekit.data.project import load_project
-from rulekit.kernel.engine import analyze, solve
+from rulekit.kernel.engine import analyze
 
 CURATED = Path("projects/curated")
 

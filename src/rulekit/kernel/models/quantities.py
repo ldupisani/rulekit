@@ -102,6 +102,12 @@ class Quantity(Fact):
     content_ref: ReferenceIdentity | None = None
     # Preserve distinct dimensions of one holder measured in the same unit.
     measurement_axis: str | None = None
+    # Retain both operands of an explicit rate over a bounded interval.
+    period_amount: float | None = None
+    period_count: float | None = None
+    period_unit: str | None = None
+    activity_modifier: str | None = None
+    metric: str | None = None  # explicitly named scale of a holding change
     # Committed lexical sub-sense of `measure` when disambiguated (e.g. currency vs. mass).
     measure_sub_sense: str | None = field(default=None, metadata={"sub_sense_for": "measure"})
     entity_number: str | None = None
@@ -119,6 +125,12 @@ class Quantity(Fact):
         key = ("quantity", self.entity, self.measure, self.verb, self.time, self.occurrence)
         if self.provenance.scope and self.provenance.scope.site:
             key += (self.provenance.scope.key(),)
+        if self.activity_modifier:
+            key += ("activity", self.activity_modifier)
+        if self.period_unit:
+            key += ("period", self.period_unit, self.period_count)
+        if self.metric:
+            key += ("metric", self.metric)
         if self.measurement_axis:
             key += ("axis", self.measurement_axis)
         return key + ((self.entity_ref.key(),) if self.entity_ref.described else ())

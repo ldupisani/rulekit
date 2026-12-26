@@ -923,6 +923,11 @@ def _realize_context(
         i: sentence.sentence for i, sentence in enumerate([*context.before, *context.after, *([context.host] if context.host else [])])
     })
     qualifiers = {}
+    for name, target in context.target_owner_links.items():
+        units = analyze(target_bindings.get(target, ""), reg, tracing=False).units
+        owner = units[0].features.get("owner_antecedent") if len(units) == 1 else None
+        if not owner or context_locks.setdefault(name, owner.surface) != owner.surface:
+            raise GenerationError(f"missing or incompatible owner of {target!r} for {name!r}")
     for name, target in context.target_surface_links.items():
         surface = target_bindings.get(target)
         if not surface or name not in context_tokens or context_locks.setdefault(name, surface) != surface:

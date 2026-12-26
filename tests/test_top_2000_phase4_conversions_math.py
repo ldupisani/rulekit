@@ -42,8 +42,8 @@ def curated_reg(curated_proj):
         ("Tom earns 8 dollars an hour for 5 hours. How many dollars does Tom earn?", 40.0),
         # Possessed metric decreases (intransitive + transitive)
         ("Tom had 100 dollars. His balance decreased by 20 dollars. How many dollars does Tom have?", 80.0),
-        ("Tom had 100 dollars. He decreased his budget by 20 dollars. How many dollars does Tom have?", 80.0),
-        ("Tom had 100 dollars. He reduced his budget by 15 dollars. How many dollars does Tom have?", 85.0),
+        ("Tom had 100 dollars. He decreased his balance by 20 dollars. How many dollars does Tom have?", 80.0),
+        ("Tom had 100 dollars. He reduced his balance by 15 dollars. How many dollars does Tom have?", 85.0),
         # Inline math asks: sum & multiplied by
         ("What is the sum of 4, 5, and 6?", 15.0),
         ("What is 6 multiplied by 4?", 24.0),

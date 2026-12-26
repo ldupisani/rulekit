@@ -1790,6 +1790,7 @@ class GenerationContextDef(StrictModel):
     # to contextual counted `3 large bags`; a surface lock would be impossible,
     # but an identity lock preserves the shared package head generically.
     preserve_qualifiers: list[str] = Field(default_factory=list, description="Context slots whose identity links must also preserve the target noun modifier.")
+    target_owner_links: dict[str, str] = Field(default_factory=dict, description="Bind context slots to the explicit owner of a possessed target.")
     target_surface_links: dict[str, str] = Field(default_factory=dict, description="Repeat a complete target binding in context, including ordered lists.")
     target_identity_links: dict[str, str] = Field(default_factory=dict, description="Map {context_slot: target_slot} to share canonical lexical identity across sentences.")
     # Counted context slot -> fractional target slot. Sample a whole
@@ -2051,6 +2052,9 @@ class PatternRule(StrictModel):
                         raise ValueError("a list entry must start with a consumed delimiter")
             support = declared_match_tokens({i: item.sentence for i, item in enumerate(
                 [*context.before, *context.after, *([context.host] if context.host else [])])})
+            for name, target in context.target_owner_links.items():
+                if name not in support or target not in declared or not declared[target].possessed:
+                    raise ValueError("target_owner_links needs a context slot and a possessed target")
             for name, target in context.target_surface_links.items():
                 if name not in support or target not in declared:
                     raise ValueError("target_surface_links needs declared context and target slots")

@@ -1378,6 +1378,11 @@ the host's words a second time.
 The declared parts must cover the content in order without overlaps.
 A different match cannot fill a gap. `target_surface_links` maps a support slot to a
 target slot whose entire surface must recur, including list order.
+`target_owner_links` binds a support slot to the explicit possessor of
+a generated target. For example, `{opening_who: metric}` uses the owner of
+“Cato’s balance” as the subject of the opening statement. The target must
+be a declared possessed slot. A missing owner or a conflicting binding
+blocks generation. The ordinary reader still resolves all references.
 `target_identity_links` connects a context slot to
 the semantic identity of a target slot. Two entity slots also preserve the
 same surface, including grammatical number. List a linked context slot in

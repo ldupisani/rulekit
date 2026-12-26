@@ -367,6 +367,14 @@ def _candidates(reading: Reading, holder: Unit, ob: Obligation, reg: Registry) -
     role = reg.role_obligations.get(ob.role)
     direction = role.direction.get(ob.need, "either") if role else "either"
 
+    # A prepositional total is complete without an additional nominal object.
+    if (ob.need == "object" and ob.role == "preposition"
+            and reg.unit_in_category(holder, "group_total_preposition")):
+        following = reading.units[reading.units.index(holder)+1:]
+        if (following and following[0].sense() == "aggregate"
+                and reg.unit_in_category(following[0], "prepositional_group_total_marker")):
+            return [following[0]]
+
     if ob.need == "object" and ob.role == "preposition" and any(
         reg.word_in_category(holder.features.get("fold", ""), category)
         for category in ("temporal_before_preposition", "temporal_after_preposition")
@@ -3037,6 +3045,15 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
 
                 fold = u.features.get("fold", "")
                 lemma = reg.verb_lemmas.get(fold, fold)
+                # A finite predicate between a personal subject and a
+                # possessive noun phrase cannot be an attributive adjective.
+                if (prev_u and reg.unit_in_category(prev_u, "clause_subject_personal_pronoun")
+                        and next_u and reg.unit_in_category(next_u, "possessive_determiner")
+                        and index + 2 < len(reading.units) and "noun" in reading.units[index+2].senses()
+                        and is_past_participle_form(fold, lemma, reg)
+                        and reg.unit_in_category(u, "transitive_decrease")):
+                    _emit(["verb"], u)
+                    continue
                 if _auxiliary_licenses_bare_verb(reading, u, reg) or (
                     prev_u is not None
                     and reg.word_in_category(prev_u.features.get("lemma", ""), "infinitival_marker")

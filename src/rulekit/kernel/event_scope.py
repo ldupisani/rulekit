@@ -219,6 +219,58 @@ def shared_place(query, question, index, premises, store, reg, log):
     return len(sites) == 1 and winner is not None
 
 
+def bounded_period_answer(ctx, entity, measure, verb):
+    """Select the exact stated rate or its bounded product, never extrapolate."""
+    from .answer import Answer
+    from .model import Quantity
+    from .temporal import finite_source_agrees
+
+    reg = ctx.reg
+    rows = [q for q in ctx.store.by_kind(Quantity)
+            if q.entity == entity and q.verb == verb
+            and (q.measure == measure or measure == "currency" and reg.word_in_category(q.measure, "currency_unit"))]
+    if not any(q.period_unit for q in rows):
+        return None
+    slots = ctx.match.slots if ctx.match else {}
+    aux, predicate = slots.get("aux"), slots.get("verb")
+    decline = Answer("decline", None, "an event total does not establish the requested rate basis")
+    if (len(rows) != 1 or not predicate or not aux or rows[0].entity_ref != ctx.query_reference()
+            or not finite_source_agrees(ctx, rows[0], aux.surface)
+            or ctx.query.get("measure_qualifier") or ctx.query.get("second_measure")):
+        return decline
+    row = rows[0]
+    units = ctx.question.units
+    tail = [u for u in units[units.index(predicate)+1:] if u.sense() != "punct"]
+    if not tail or (len(tail) == 2 and reg.unit_in_category(tail[0], "group_total_preposition")
+                    and reg.unit_in_category(tail[1], "prepositional_group_total_marker")):
+        return Answer("number", row.value, f"{row.period_amount} per {row.period_unit} over {row.period_count} periods")
+    if len(tail) == 2:
+        marker, unit = tail
+        if (marker.sense() != "rate" and not reg.unit_in_category(marker, "distributive_quantifier")
+                or unit.features.get("lemma") != row.period_unit or "value" in unit.features):
+            return decline
+    elif len(tail) == 1:
+        if not any(reg.unit_in_category(tail[0], frequency) and reg.word_in_category(row.period_unit, unit)
+                   for frequency, unit in (("hourly_period_adverb", "clock_hour_unit"),
+                                           ("daily_period_adverb", "calendar_day_unit"),
+                                           ("weekly_period_adverb", "calendar_week_unit"),
+                                           ("monthly_period_adverb", "calendar_month_unit"),
+                                           ("yearly_period_adverb", "calendar_year_unit"))):
+            return decline
+    else:
+        return decline
+    from .evaluate import evaluate
+
+    # Cross-check the retained rate against the product so the ordinary
+    # arithmetic audit can account for the full quantity on a rate ask.
+    if row.period_amount is None or not row.period_count or row.period_count <= 0:
+        return decline
+    recovered = evaluate(f"{row.value} / {row.period_count}", {}, ctx.log, source="period-rate")
+    if abs(recovered - row.period_amount) > 1e-9:
+        return decline
+    return Answer("number", row.period_amount, f"stated amount per {row.period_unit}")
+
+
 def unclaimed_rate_basis(query, question, match, reg):
     """A bare event count cannot answer a question per period or per input.
 
@@ -234,9 +286,13 @@ def unclaimed_rate_basis(query, question, match, reg):
     for i, unit in enumerate(units[:-1]):
         if unit.uid in taken or i == 0 or units[i - 1] is not verb:
             continue
-        if reg.unit_in_category(unit, "goal_recurrence_descriptor"):
+        if (reg.unit_in_category(unit, "goal_recurrence_descriptor")
+                or reg.unit_in_category(unit, "periodic_frequency_adverb")):
             return True
         obj = units[_object_index(units, i)]
+        if (reg.unit_in_category(unit, "distributive_quantifier")
+                and reg.unit_in_category(obj, "duration_measure")):
+            return True
         if obj.uid in taken:
             continue
         source = reg.unit_in_category(unit, "from_source_preposition")

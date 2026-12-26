@@ -41,12 +41,12 @@ def folio_reg():
         ("The circle has a diameter of 12 meters. What is the radius of the circle?", 6.0),
         ("The circle has a radius of 4 centimeters. What is the diameter of the circle?", 8.0),
         # Standalone item + flat coupon
-        ("A shirt costs 20 dollars. Tom has a 5 dollar coupon. How much did Tom pay for the shirt?", 15.0),
-        ("A jacket costs 45 dollars. Ana has a 10 dollar coupon. How much did Ana pay for the jacket?", 35.0),
+        ("A shirt costs 20 dollars. Tom used a 5 dollar coupon on the shirt. How much did Tom pay for the shirt?", 15.0),
+        ("A jacket costs 45 dollars. Ana used a 10 dollar coupon on the jacket. How much did Ana pay for the jacket?", 35.0),
         # Standalone item + flat tip (word and symbol forms)
-        ("A meal costs 20 dollars. Tom left a 4 dollar tip. How much did Tom pay in total?", 24.0),
-        ("A meal costs 20 dollars. Tom left a $4 tip. How much did Tom pay in total?", 24.0),
-        ("A sandwich costs 12 dollars. Ana left a 3 dollar tip. How much did Ana pay in total?", 15.0),
+        ("Tom paid 20 dollars for a meal. Tom left a 4 dollar tip. How much did Tom pay in total?", 24.0),
+        ("Tom paid 20 dollars for a meal. Tom left a $4 tip. How much did Tom pay in total?", 24.0),
+        ("Ana paid 12 dollars for a sandwich. Ana left a 3 dollar tip. How much did Ana pay in total?", 15.0),
         # General acquisition summary (earned + received bonus) vs specific verb ask
         ("Tom earned 500 dollars and received a 50 dollar bonus. How many dollars did Tom get?", 550.0),
         ("Ana earned 300 dollars and received a 25 dollar bonus. How many dollars did Ana get?", 325.0),

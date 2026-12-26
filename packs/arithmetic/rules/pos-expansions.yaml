@@ -22,6 +22,8 @@ rules:
     emits:
       - fact: batch_evidence
         kind: flat-pay-adjustment
+        verb: "{verb}"
+        temporal_perspective: "{verb.surface}"
         entity: "{who}"
         measure: "{adj.qualifier}"
         value: adj
@@ -36,8 +38,7 @@ rules:
       - slots: {who: person, verb: payment_verb, surcharge: flat_surcharge_noun}
     description: >
       "Tom paid a 10 dollar fine." / "Maya paid a 5 dollar fee." — records a
-      fixed-amount transaction surcharge paid by the actor for addition to a
-      single standalone priced item total.
+      fixed-amount payment by the actor, independent of any quote.
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
@@ -51,6 +52,8 @@ rules:
     emits:
       - fact: batch_evidence
         kind: flat-surcharge
+        verb: "{verb}"
+        temporal_perspective: "{verb.surface}"
         entity: "{who}"
         measure: "{surcharge.qualifier}"
         value: surcharge
@@ -64,8 +67,7 @@ rules:
       - slots: {who: person, verb: payment_verb, amount: currency_unit, surcharge: assessed_charge}
     description: >
       "Tom paid a 5 dollar fee." / "Maya paid a 3 dollar tax." — records a
-      fixed-amount assessed charge paid by the actor for addition to a single
-      standalone priced item total.
+      fixed-amount assessed charge paid by the actor, independent of any quote.
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
@@ -80,6 +82,8 @@ rules:
     emits:
       - fact: batch_evidence
         kind: flat-surcharge
+        verb: "{verb}"
+        temporal_perspective: "{verb.surface}"
         entity: "{who}"
         measure: "{amount}"
         value: amount
@@ -110,6 +114,7 @@ rules:
     emits:
       - fact: batch_evidence
         kind: verbal-item-discount
+        attribution: {predicate: verb, actor: actor}
         entity: "{actor}"
         container: "{item}"
         measure: "{amount}"
@@ -141,6 +146,8 @@ rules:
     consumes: [amount]
     emits:
       - fact: price
+        attribution: {predicate: verb, actor: actor}
+        verb: "{verb}"
         item: "{item}"
         value: amount
         measure: "{amount}"
@@ -167,6 +174,7 @@ rules:
     emits:
       - fact: batch_evidence
         kind: container-capacity
+        temporal_perspective: "{verb.surface}"
         entity: "{holder}"
         entity_number: "{holder.number}"
         marker: definite
@@ -198,6 +206,7 @@ rules:
     emits:
       - fact: batch_evidence
         kind: container-capacity
+        temporal_perspective: "{verb.surface}"
         entity: "{holder}"
         entity_number: "{holder.number}"
         marker: distributive
@@ -228,6 +237,7 @@ rules:
     emits:
       - fact: batch_evidence
         kind: container-zeroed
+        temporal_perspective: "{verb.surface}"
         entity: "{who}"
         container: "{container}"
         measure: ""
@@ -260,6 +270,9 @@ rules:
         measure: "{dur}"
         value: dur
         verb: "{verb}"
+        activity_modifier: "{mod}"
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who}
 
   - id: arithmetic/stated-overtime-two-days
     phase: read
@@ -294,12 +307,18 @@ rules:
         measure: "{dur1}"
         value: dur1
         verb: "{verb}"
+        activity_modifier: "{mod}"
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who}
         time: "{day1}"
       - fact: quantity
         entity: "{who}"
         measure: "{dur2}"
         value: dur2
         verb: "{verb}"
+        activity_modifier: "{mod}"
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who}
         time: "{day2}"
 
   - id: arithmetic/stated-compass-motion-single
@@ -323,6 +342,8 @@ rules:
     emits:
       - fact: batch_evidence
         kind: compass-leg
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who}
         entity: "{who}"
         measure: "{dist}"
         marker: "{dir}"
@@ -355,6 +376,8 @@ rules:
     emits:
       - fact: batch_evidence
         kind: compass-leg
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who}
         entity: "{who}"
         measure: "{dist1}"
         marker: "{dir1}"
@@ -363,6 +386,8 @@ rules:
         position: "{dist1.span_start}"
       - fact: batch_evidence
         kind: compass-leg
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who}
         entity: "{who}"
         measure: "{dist2}"
         marker: "{dir2}"
@@ -382,6 +407,9 @@ asks:
           - rule: arithmetic/stated-definite-venue-capacity
             slots: {holder: '@unit', verb: '@finite', item: '@amount @occupants'}
       slot_categories: {item: venue_capacity_occupant}
+      where:
+        - bound_requires_category: {bound: verb, bound_cat: seating_capacity_verb, slot: container, cat: seating_venue}
+        - bound_requires_category: {bound: verb, bound_cat: lodging_capacity_verb, slot: container, cat: lodging_venue}
     match:
       question:
         - {lit: how, at_start: true}
@@ -394,6 +422,7 @@ asks:
         - {lit: "?", consume_skipped: true}
     resolves:
       consumer: container-capacity
+      verb: "{verb}"
       entity: "{container}"
       entity_number: "{container.number}"
       measure: "{item}"
@@ -409,6 +438,9 @@ asks:
           - rule: arithmetic/stated-distributive-venue-capacity
             slots: {each: each, holder: '@unit', verb: '@finite', item: '@amount @occupants'}
       slot_categories: {item: venue_capacity_occupant}
+      where:
+        - bound_requires_category: {bound: verb, bound_cat: seating_capacity_verb, slot: container, cat: seating_venue}
+        - bound_requires_category: {bound: verb, bound_cat: lodging_capacity_verb, slot: container, cat: lodging_venue}
     match:
       question:
         - {lit: how, at_start: true}
@@ -420,6 +452,7 @@ asks:
         - {lit: "?", consume_skipped: true}
     resolves:
       consumer: container-capacity
+      verb: "{verb}"
       entity: "{container}"
       entity_number: "{container.number}"
       measure: "{item}"
@@ -451,4 +484,5 @@ asks:
       consumer: compass-displacement
       entity: "{who}"
       direction: "{dir}"
+      evidence_temporal_perspective: "{aux.surface}"
       verb: "{verb}"

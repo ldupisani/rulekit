@@ -709,7 +709,7 @@ GOLDEN += [
      "single-entity", "decline", None, "pay adjustment currency does not match asked currenc"),
     ("curated", "Veda earned 185 euros. Veda got a 35 dollar raise. How many dollars did Veda earn?",
      "single-entity", "decline", None, "base earning and pay adjustment use different curren"),
-    ("curated", "Veda earned 185 dollars. Veda got a 215 dollar cut. How many dollars did Veda earn?",
+    ("curated", "Veda earns 185 dollars. Veda got a 215 dollar cut. How many dollars does Veda earn?",
      "single-entity", "decline", None, "pay adjustment would make earnings negative"),
     ("curated", "The basket had 13 marbles. Veda emptied the basket. How many marbles are in the bucket?",
      "single-entity", "decline", None, "container zeroing does not match queried container"),

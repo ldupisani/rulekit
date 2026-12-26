@@ -225,6 +225,23 @@ duplicate declarations and `uv run pytest tests/test_premise_ask_coverage.py`
 to replay the examples. The contract is authoring data and never participates
 in choosing an answer.
 
+### Verifying independent clauses
+
+Give every independent clause an explicit question contract in the
+curated ask inventory. For dependent clauses, remove the required
+antecedent or operand as a control. For a frame, vary the participant
+or boundary it supplies and check the resulting scope in a complete
+account. Keep assumptions visible on projections. If an ordinary fold
+can produce the same number after removing the reader, retain that
+example as a control and certify the reader with a separating case.
+
+The [clause checks](../tests/test_independent_clause_scope.py) compare
+the reviewed reading with the same clause joined to an unrelated event.
+Preserve both sources, the original participant, tense, and quantity
+basis. Test chronological order separately from the order of mentions.
+A declared rate, its duration and the resulting total answer different
+questions. Check the period as well as the arithmetic.
+
 ### Certifying conservation across activities
 
 A result count belongs to the activity that states it. Before transferring

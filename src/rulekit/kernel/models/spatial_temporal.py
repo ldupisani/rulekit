@@ -266,10 +266,9 @@ class ContainerCapacityObservation(Fact):
 class Before(Fact):
     """A strict ordering between two event identities.
 
-    Relative event-time markers are observed as :class:`EventTime` facts;
-    document inference emits this relation only when their pack-declared
-    offsets differ.  Equal offsets assert simultaneity only through their
-    shared coordinate and do not produce either direction.
+    Different pack-declared offsets establish calendar order. An explicit
+    temporal subordinator can also order two identified predicates within
+    the same calendar interval.
     """
 
     earlier: str

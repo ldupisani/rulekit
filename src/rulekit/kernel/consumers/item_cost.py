@@ -99,14 +99,20 @@ def item_cost(ctx: ConsumerContext):
     # Optional verbal flat item discount ("The store discounted the coat by 10
     # dollars. How much does the coat cost?").
     if vdiscs:
-        if len(vdiscs) != 1 or len(vdiscs) != len(ctx.store.by_kind(BatchEvidence)):
+        if len(vdiscs) != 1 or len(prices) != 1:
             return Answer("decline", None, f"verbal item discount on {item!r} must be unique")
+        from ..monetary import canonical_currency
+
         disc = vdiscs[0]
+        supplier = price.provenance.attribution
+        agent = disc.provenance.attribution
         if (
             disc.value <= 0
             or disc.value > price.value
-            or (price.measure and disc.measure and price.measure != disc.measure)
-            or ctx.store.by_kind(Quantity)
+            or (price.measure or canonical_currency(ctx.reg)) != disc.measure
+            or (supplier and (not agent or supplier.actor != agent.actor))
+            or ctx.log.narrative_position(disc) <= ctx.log.narrative_position(price)
+            or any(q.measure == item for q in ctx.store.by_kind(Quantity))
         ):
             return Answer(
                 "decline", None,

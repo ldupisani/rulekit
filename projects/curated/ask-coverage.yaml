@@ -970,6 +970,7 @@ targets:
         premise: "Mira read 4 books on Monday and 5 books on Friday."
         question: "How many books did Mira read?"
         expect: 9
+        verification: projection
         variations:
           - {question: "How many books did Nora read?", expect: null}
     arithmetic/rate-over-explicit-duration:
@@ -984,6 +985,7 @@ targets:
         premise: "Mira earns 8 dollars an hour for 5 hours."
         question: "How many dollars does Mira earn?"
         expect: 40
+        verification: projection
         variations:
           - {question: "How many dollars does Nora earn?", expect: null}
     arithmetic/periodic-adverb-accumulation-rate:
@@ -991,6 +993,7 @@ targets:
         premise: "Mira saves 1000 dollars annually for 3 years."
         question: "How many dollars does Mira save?"
         expect: 3000
+        verification: projection
         variations:
           - {question: "How many dollars does Nora save?", expect: null}
     arithmetic/possessed-metric-decrease:
@@ -998,13 +1001,15 @@ targets:
         premise: "Mira had 100 dollars. Her balance decreased by 20 dollars."
         question: "How many dollars does Mira have?"
         expect: 80
+        verification: projection
         variations:
           - {question: "How many dollars does Nora have?", expect: null}
     arithmetic/actor-metric-decrease:
       - ask: ask/how-many-entity
-        premise: "Mira had 100 dollars. She decreased her budget by 20 dollars."
+        premise: "Mira had 100 dollars. She decreased her balance by 20 dollars."
         question: "How many dollars does Mira have?"
         expect: 80
+        verification: projection
         variations:
           - {question: "How many dollars does Nora have?", expect: null}
     arithmetic/stated-circle-measure:
@@ -1012,21 +1017,24 @@ targets:
         premise: "A circle has a diameter of 10 inches."
         question: "What is the radius of the circle?"
         expect: 5
+        verification: projection
         variations:
           - {premise: "A circle has a radius of 5 inches.", question: "What is the diameter of the circle?", expect: 10}
           - {premise: "The rectangle is 4 meters by 6 meters.", question: "What is the radius of the circle?", expect: null}
     arithmetic/stated-flat-coupon:
       - ask: ask/how-much-pay-for-item
-        premise: "A shirt costs 20 dollars. Mira has a 5 dollar coupon."
+        premise: "A shirt costs 20 dollars. Mira used a 5 dollar coupon on the shirt."
         question: "How much did Mira pay for the shirt?"
         expect: 15
+        verification: projection
         variations:
           - {question: "How much did Nora pay for the shirt?", expect: null}
     arithmetic/stated-flat-tip:
       - ask: ask/how-much-bare-entity
-        premise: "A meal costs 20 dollars. Mira left a 4 dollar tip."
+        premise: "Mira paid 20 dollars for a meal. Mira left a 4 dollar tip."
         question: "How much did Mira pay in total?"
         expect: 24
+        verification: projection
         variations:
           - {question: "How much did Nora pay in total?", expect: null}
     arithmetic/stated-flat-pay-adjustment:
@@ -1034,22 +1042,27 @@ targets:
         premise: "Mira earns 500 dollars. Mira got a 50 dollar raise."
         question: "How much does Mira earn?"
         expect: 550
+        verification: projection
         variations:
           - {premise: "Mira earns 500 dollars. Mira got a 20 dollar cut.", expect: 480}
           - {question: "How much does Nora earn?", expect: null}
     arithmetic/stated-flat-surcharge:
       - ask: ask/how-much-bare-entity
-        premise: "A ticket costs 40 dollars. Mira paid a 10 dollar fine."
+        premise: "Mira paid 40 dollars for a ticket. Mira paid a 10 dollar fine."
         question: "How much did Mira pay in total?"
         expect: 50
+        verification: projection
         variations:
-          - {premise: "A ticket costs 40 dollars. Mira paid a 15 dollar charge.", expect: 55}
+          - {premise: "Mira paid 40 dollars for a ticket. Mira paid a 15 dollar charge.", expect: 55}
           - {question: "How much did Nora pay in total?", expect: null}
     arithmetic/stated-flat-fee-surcharge:
       - ask: ask/how-much-bare-entity
-        premise: "A ticket costs 40 dollars. Mira paid a 5 dollar fee."
+        # Two repetitions of “paid” admit the same total by ordinary folding.
+        # A fixed purchase and a separate fee isolate this reader's contribution.
+        premise: "Mira bought a ticket for 40 dollars. Mira paid a 5 dollar fee."
         question: "How much did Mira pay in total?"
         expect: 45
+        verification: projection
         variations:
           - {question: "How much did Nora pay in total?", expect: null}
     arithmetic/stated-verbal-item-discount:
@@ -1057,6 +1070,7 @@ targets:
         premise: "A coat costs 60 dollars. The store discounted the coat by 10 dollars."
         question: "How much does the coat cost?"
         expect: 50
+        verification: projection
         variations:
           - {premise: "A coat costs 60 dollars. The store discounted the coat by 70 dollars.", expect: null}
     arithmetic/stated-verbal-item-pricing:
@@ -1064,6 +1078,7 @@ targets:
         premise: "The store priced the lamp at 35 dollars."
         question: "How much does the lamp cost?"
         expect: 35
+        verification: recall
         variations:
           - {question: "How much does the coat cost?", expect: null}
     arithmetic/stated-definite-venue-capacity:
@@ -1071,6 +1086,7 @@ targets:
         premise: "The hall seats 20 people."
         question: "How many people can the hall seat?"
         expect: 20
+        verification: recall
         variations:
           - {question: "How many people can the room seat?", expect: null}
     arithmetic/stated-distributive-venue-capacity:
@@ -1078,6 +1094,7 @@ targets:
         premise: "Each room houses 4 guests."
         question: "How many guests can 5 rooms house?"
         expect: 20
+        verification: projection
         variations:
           - {premise: "Each room houses 4 guests. There are 3 rooms.", expect: null}
     arithmetic/stated-container-zeroing:
@@ -1085,6 +1102,7 @@ targets:
         premise: "Mira had 12 apples in a basket. She emptied the basket."
         question: "How many apples are in the basket?"
         expect: 0
+        verification: projection
         variations:
           - {premise: "Mira had 12 apples in a basket. She emptied a box.", expect: null}
     arithmetic/stated-overtime-duration:
@@ -1092,6 +1110,7 @@ targets:
         premise: "Mira worked overtime for 3 hours."
         question: "How many hours did Mira work?"
         expect: 3
+        verification: recall
         variations:
           - {question: "How many hours did Nora work?", expect: null}
     arithmetic/stated-overtime-two-days:
@@ -1099,6 +1118,7 @@ targets:
         premise: "Mira worked overtime for 3 hours on Monday and 4 hours on Tuesday."
         question: "How many hours did Mira work?"
         expect: 7
+        verification: projection
         variations:
           - {question: "How many hours did Nora work?", expect: null}
     arithmetic/stated-compass-motion-single:
@@ -1106,6 +1126,7 @@ targets:
         premise: "Mira walked 5 miles north."
         question: "How far north did Mira travel?"
         expect: 5
+        verification: projection
         variations:
           - {question: "How far east did Mira travel?", expect: null}
     arithmetic/stated-compass-motion-two-legs:
@@ -1113,6 +1134,7 @@ targets:
         premise: "Mira walked 8 miles north and 3 miles south."
         question: "How far north did Mira travel?"
         expect: 5
+        verification: projection
         variations:
           - {premise: "Mira walked 3 miles north and 8 miles south.", expect: null}
     arithmetic/cut-length-into-equal-pieces:
@@ -6317,6 +6339,149 @@ targets:
           - {premise: "Cato bought 14 flower cards and twice as many truck cards as rose cards.", expect: null}
           - {premise: "Cato bought 14 flower cards and twice as many truck cards as rose cards. Nora bought 10 rose cards.", expect: null}
   dependent:
+    arithmetic/accounted-remainder-contribution:
+      - ask: ask/source-contribution-remainder
+        premise: "Nora needs to earn 120 dollars. Nora receives money from donations and grants. Nora receives money from sales and fees. Nora earned a quarter of the money from donations. Nora earned twice that amount from sales. Fees accounted for half of the remaining money."
+        question: "How many dollars did Nora earn from grants?"
+        expect: 15
+        verification: projection
+        assumptions: [complete-source-partition]
+        variations:
+          - {premise: "Nora receives money from donations and grants. Nora receives money from sales and fees. Nora earned a quarter of the money from donations. Nora earned twice that amount from sales. Fees accounted for half of the remaining money.", expect: null}
+    arithmetic/additional-removal-share:
+      - ask: ask/remaining-after-combined-effects
+        premise: "One filter removes 50% of particles. Another filter removes 30% of particles. 10% of all particles are removed by both filters."
+        question: "What percentage of particles would be left after using both filters together?"
+        expect: 30
+        verification: projection
+        variations:
+          - {premise: "Another filter removes 30% of particles. 10% of all particles are removed by both filters.", expect: null}
+    arithmetic/attributed-remainder-contribution:
+      - ask: ask/source-contribution-remainder
+        premise: "Nora needs to earn 120 dollars. Nora receives money from donations and grants. Nora receives money from sales and fees. Nora earned a quarter of the money from donations. Nora earned twice that amount from sales. Fees made up half of the remaining money."
+        question: "How many dollars did Nora earn from grants?"
+        expect: 15
+        verification: projection
+        assumptions: [complete-source-partition]
+        variations:
+          - {premise: "Nora receives money from donations and grants. Nora receives money from sales and fees. Nora earned a quarter of the money from donations. Nora earned twice that amount from sales. Fees made up half of the remaining money.", expect: null}
+    arithmetic/attributed-remnant-contribution:
+      - ask: ask/source-consumption-contribution-remainder
+        premise: "A fox needs to gain 120 pounds. At the end of summer, the fox feasts on apples and small woodland birds. During autumn, it devours nuts and chicken. It gained a quarter of the weight it needed from apples during summer, and during autumn, it gained twice that amount from nuts. Chicken made up half of the rest."
+        question: "How many pounds did it gain eating small birds?"
+        expect: 15
+        verification: projection
+        assumptions: [complete-source-partition]
+        variations:
+          - {premise: "At the end of summer, the fox feasts on apples and small woodland birds. During autumn, it devours nuts and chicken. It gained a quarter of the weight it needed from apples during summer, and during autumn, it gained twice that amount from nuts. Chicken made up half of the rest.", expect: null}
+    arithmetic/coordinated-source-relative-contribution:
+      - ask: ask/source-consumption-contribution-remainder
+        premise: "A fox needs to gain 120 pounds. At the end of summer, the fox feasts on apples and small woodland birds. During autumn, it devours nuts and chicken. It gained a quarter of the weight it needed from apples during summer, and during autumn, it gained twice that amount from nuts. Chicken made up half of the remaining weight it had needed to gain."
+        question: "How many pounds did it gain eating small birds?"
+        expect: 15
+        verification: projection
+        assumptions: [complete-source-partition]
+        variations:
+          - {premise: "At the end of summer, the fox feasts on apples and small woodland birds. During autumn, it devours nuts and chicken. It gained a quarter of the weight it needed from apples during summer, and during autumn, it gained twice that amount from nuts. Chicken made up half of the remaining weight it had needed to gain.", expect: null}
+    arithmetic/counterpart-cohort-membership:
+      - ask: ask/stated-equal-bill-person
+        premise: "Two teams purchased the following: 6 tickets priced at $10 each. One team has 4 players. The other team has 6 players. The players split the invoice equally."
+        question: "How much does each player pay?"
+        expect: 6
+        verification: projection
+        variations:
+          - {premise: "Two teams purchased the following: 6 tickets priced at $10 each. The other team has 6 players. The players split the invoice equally.", expect: null}
+    arithmetic/fraction-of-owned-holding-spent:
+      - ask: ask/named-share-left-over
+        premise: "The ratio of coins that Paige has compared with Quinn is 2:3. They have 120 coins in total. Quinn spends half of Quinn's coins on toys."
+        question: "How many will Quinn have left over?"
+        expect: 36
+        verification: projection
+        variations:
+          - {premise: "Quinn spends half of Quinn's coins on toys.", expect: null}
+    arithmetic/located-remainder-of-population:
+      - ask: ask/located-present-subgroup-count
+        premise: "There are 24 students in a class. One quarter are absent. One third of the students who are present are in the classroom. The rest are in the library."
+        question: "How many students are in the library?"
+        expect: 12
+        verification: projection
+        variations:
+          - {premise: "There are 24 students in a class. One quarter are absent. The rest are in the library.", expect: null}
+    arithmetic/located-share-of-present-members:
+      - ask: ask/located-present-subgroup-count
+        premise: "There are 24 students in a class. One quarter are absent. One third of the present students are in the classroom. The rest are in the library."
+        question: "How many students are in the library?"
+        expect: 12
+        verification: projection
+        variations:
+          - {premise: "One quarter are absent. One third of the present students are in the classroom. The rest are in the library.", expect: null}
+    arithmetic/named-installment-duration:
+      - ask: ask/named-media-consumption-duration
+        premise: "Mira watched 3 episodes of Orion. Orion was 12 minutes long."
+        question: "How many minutes did Mira watch?"
+        expect: 36
+        verification: projection
+        variations:
+          - {premise: "Orion was 12 minutes long.", expect: null}
+    arithmetic/nominal-change-remainder-contribution:
+      - ask: ask/source-consumption-contribution-remainder
+        premise: "A fox needs to gain 120 pounds. At the end of summer, the fox feasts on apples and small woodland birds. During autumn, it devours nuts and chicken. It gained a quarter of the weight it needed from apples during summer, and during autumn, it gained twice that amount from nuts. Chicken made up half of the remaining weight gain."
+        question: "How many pounds did it gain eating small birds?"
+        expect: 15
+        verification: projection
+        assumptions: [complete-source-partition]
+        variations:
+          - {premise: "At the end of summer, the fox feasts on apples and small woodland birds. During autumn, it devours nuts and chicken. It gained a quarter of the weight it needed from apples during summer, and during autumn, it gained twice that amount from nuts. Chicken made up half of the remaining weight gain.", expect: null}
+    arithmetic/observed-remainder-contribution:
+      - ask: ask/source-consumption-contribution-remainder
+        premise: "A fox gained 240 pounds eating apples, small woodland birds, nuts and chicken. It gained a quarter of the weight from apples, and it gained twice that amount from nuts. Chicken made up half of the remaining weight it gained."
+        question: "How many pounds did it gain eating small birds?"
+        expect: 30
+        verification: projection
+        assumptions: [complete-source-partition]
+        variations:
+          - {premise: "It gained a quarter of the weight from apples, and it gained twice that amount from nuts. Chicken made up half of the remaining weight it gained.", expect: null}
+    arithmetic/population-membership-share:
+      - ask: ask/percentage-in-neither-group
+        premise: "Half of the students play soccer. A quarter play tennis. 5% play both sports."
+        question: "What percent of the students do not play either sport?"
+        expect: 30
+        verification: projection
+        variations:
+          - {premise: "A quarter play tennis. 5% play both sports.", expect: null}
+    arithmetic/qualified-stock-comparison-implicit:
+      - ask: ask/how-many-combined
+        premise: "Nora has 12 red pens and 4 blue pens. Iris has twice as many red pens."
+        question: "How many red pens do they have together?"
+        expect: 36
+        verification: projection
+        variations:
+          - {premise: "Iris has twice as many red pens.", expect: null}
+    arithmetic/skipped-indexed-section-remainder:
+      - ask: ask/completed-extent-question
+        premise: "Iris read 3 chapters of a book. Iris read 8 pages of the 4th chapter of the book. After 9 o'clock, Iris did not read the remaining pages of chapter four. Iris read 2 more chapters of the book. Each chapter in the book had 20 pages."
+        question: "How many pages did Iris read in total?"
+        expect: 108
+        verification: projection
+        variations:
+          - {premise: "Iris read 3 chapters of a book. After 9 o'clock, Iris did not read the remaining pages of chapter four. Iris read 2 more chapters of the book. Each chapter in the book had 20 pages.", expect: null}
+    arithmetic/skipped-indexed-section-remainder-unmarked:
+      - ask: ask/completed-extent-question
+        premise: "Iris read 3 chapters of a book. Iris read 8 pages of the 4th chapter of the book. Iris did not read the remaining pages of chapter four. Iris read 2 more chapters of the book. Each chapter in the book had 20 pages."
+        question: "How many pages did Iris read in total?"
+        expect: 108
+        verification: projection
+        variations:
+          - {premise: "Iris read 3 chapters of a book. Iris did not read the remaining pages of chapter four. Iris read 2 more chapters of the book. Each chapter in the book had 20 pages.", expect: null}
+    arithmetic/source-relative-amount:
+      - ask: ask/source-contribution-remainder
+        premise: "Nora needs to earn 120 dollars. Nora receives money from donations and grants. Nora receives money from sales and fees. Nora earned a quarter of the money from donations. Nora earned twice that amount from sales. Fees accounted for half of the remaining money."
+        question: "How many dollars did Nora earn from grants?"
+        expect: 15
+        verification: projection
+        assumptions: [complete-source-partition]
+        variations:
+          - {premise: "Nora needs to earn 120 dollars. Nora receives money from donations and grants. Nora receives money from sales and fees. Nora earned twice that amount from sales. Fees accounted for half of the remaining money.", expect: null}
     arithmetic/completed-equal-value-coin-exchange:
       - ask: ask/owned-exchanged-money-value
         premise: "Nora exchanged 8 quarters for nickels. 25% of the nickels are silver nickels worth $2 each."
@@ -6526,6 +6691,41 @@ targets:
           - {premise: "3 of them are red.", expect: null}
           - {premise: "There are 9 apples. 5 of them are red.", expect: 5}
   frame:
+    arithmetic/promotion-business-ownership:
+      - ask: ask/periodic-free-items-given
+        premise: "Nora owned a shop. Every fourth customer gets a free ticket. Tickets cost $4 each. Nora sold $36 worth of tickets."
+        question: "How many free tickets did Nora give away?"
+        expect: 3
+        verification: projection
+        assumptions: [one-item-per-customer, earned-free-item-delivered]
+        variations:
+          - {premise: "Iris owned a shop. Every fourth customer gets a free ticket. Tickets cost $4 each. Nora sold $36 worth of tickets.", expect: null}
+    arithmetic/promotion-ended-after-paying-customer:
+      - ask: ask/periodic-free-items-given
+        premise: "Nora owned a shop. Every fourth customer gets a free ticket. Tickets cost $4 each. Nora sold $36 worth of tickets. Nora stopped after the last customer paid."
+        question: "How many free tickets did Nora give away?"
+        expect: 2
+        verification: projection
+        assumptions: [one-item-per-customer]
+        variations:
+          - {premise: "Nora owned a shop. Every fourth customer gets a free ticket. Nora sold $36 worth of tickets. Nora stopped after the last customer paid.", expect: null}
+    arithmetic/promotion-ends-at-paid-sale:
+      - ask: ask/periodic-free-items-given
+        premise: "Nora owned a shop. Every fourth customer gets a free ticket. Tickets cost $4 each. Nora sold $36 worth of tickets. Nora stopped after the last sale."
+        question: "How many free tickets did Nora give away?"
+        expect: 2
+        verification: projection
+        assumptions: [one-item-per-customer]
+        variations:
+          - {premise: "Nora owned a shop. Every fourth customer gets a free ticket. Nora sold $36 worth of tickets. Nora stopped after the last sale.", expect: null}
+    arithmetic/qualified-material-model-context:
+      - ask: ask/total-graded-material-requirement
+        premise: "Nora makes clay models of birds. Large birds take 6 blocks of clay. Small birds take 2 blocks. Nora made twice as many small birds as large birds. Nora used 16 blocks of clay for small birds."
+        question: "How many blocks of clay did Nora use in total?"
+        expect: 40
+        verification: projection
+        variations:
+          - {premise: "Iris makes clay models of birds. Large birds take 6 blocks of clay. Small birds take 2 blocks. Nora made twice as many small birds as large birds. Nora used 16 blocks of clay for small birds.", expect: null}
     arithmetic/discourse-calendar:
       - ask: ask/joint-event-count
         premise: "Today is Monday. Mira and Leo collected shells together and took home 20 shells total yesterday."
@@ -6770,7 +6970,6 @@ unverified:
     - arithmetic/budget-purpose-remainder
     - arithmetic/elliptic-relative-day-quantities
     - arithmetic/joint-saving-policy
-    - arithmetic/counterpart-cohort-membership
     - arithmetic/elided-counterpart-membership
     - arithmetic/elided-counterpart-with-member
     - arithmetic/named-counterpart-elided-member
@@ -6835,7 +7034,6 @@ unverified:
     - arithmetic/fractional-resource-elided-use-continuation
     - arithmetic/fractional-resource-residual-use
     - arithmetic/fractional-resource-residual-use-continuation
-    - arithmetic/population-membership-share
     - arithmetic/indexed-additive-performance-comparison
     - arithmetic/indexed-fractional-performance-comparison
     - arithmetic/indexed-fraction-as-many-performances
@@ -6858,7 +7056,6 @@ unverified:
     - arithmetic/path-gap-and-exit-word-word-reference01
     - arithmetic/path-gap-and-exit-word-word-reference10
     - arithmetic/path-gap-and-exit-word-word-reference11
-    - arithmetic/named-installment-duration
     - arithmetic/itemized-participial-price-serving-unit
     - arithmetic/itemized-participial-price-serving-total
     - arithmetic/itemized-marked-price-serving-unit
@@ -6889,8 +7086,6 @@ unverified:
     - arithmetic/account-anaphoric-full-settlement
     - arithmetic/account-referenced-payment
     - arithmetic/account-full-draw
-    - arithmetic/located-remainder-of-population
-    - arithmetic/located-share-of-present-members
     - arithmetic/contextual-per-station-yield
     - arithmetic/elliptical-indexed-site-population
     - arithmetic/cut-measured-region-continuation
@@ -6905,7 +7100,6 @@ unverified:
     - arithmetic/measured-content-causative-multiply-total
     - arithmetic/addition-event-scales-aggregate
     - arithmetic/measured-content-add-quantity
-    - arithmetic/fraction-of-owned-holding-spent
     - arithmetic/nested-content-remainder
     - arithmetic/nested-content-generic-remainder
     - arithmetic/reported-visibility-partition
@@ -6914,7 +7108,6 @@ unverified:
     - arithmetic/reported-vertical-visibility-limit
     - arithmetic/reported-distance-visibility-limit
     - arithmetic/reported-vertical-visibility-limit-active
-    - arithmetic/additional-removal-share
     - arithmetic/relative-intersection-share
     - arithmetic/equal-remaining-participant-outcomes
     - arithmetic/periodic-resource-successive-gain
@@ -6931,7 +7124,6 @@ unverified:
     - arithmetic/coordinated-qualified-relative-stock-associated-fraction
     - arithmetic/coordinated-qualified-relative-stock-associated-multiplier
     - arithmetic/associated-stock-comparison-named-or-implicit
-    - arithmetic/qualified-stock-comparison-implicit
     - arithmetic/nested-subset-observed-elided-count
     - arithmetic/owned-output-scope-fraction-continuation
     - arithmetic/scoped-output-explicit-remainder
@@ -6952,17 +7144,8 @@ unverified:
     - arithmetic/coordinated-relative-activity-extent
     - arithmetic/coordinated-relative-activity-extent-as-much
     - arithmetic/coordinated-relative-activity-extent-amount
-    - arithmetic/skipped-indexed-section-remainder-unmarked
-    - arithmetic/skipped-indexed-section-remainder
     - arithmetic/complementary-section-classification
     - arithmetic/bounded-sequence-anaphoric-total
-    - arithmetic/source-relative-amount
-    - arithmetic/coordinated-source-relative-contribution
-    - arithmetic/attributed-remainder-contribution
-    - arithmetic/accounted-remainder-contribution
-    - arithmetic/attributed-remnant-contribution
-    - arithmetic/observed-remainder-contribution
-    - arithmetic/nominal-change-remainder-contribution
     - arithmetic/owned-text-count-comparison-elided
     - arithmetic/owned-text-length-comparison-elided
     - arithmetic/hypothetical-text-removal-ratio-elided
@@ -7012,7 +7195,6 @@ unverified:
     - arithmetic/inactive-period-saving-plan-explicit-copula
     - arithmetic/service-declaration
     - arithmetic/coordinated-service-declaration
-    - arithmetic/qualified-material-model-context
     - arithmetic/reservation-capacity-context
     - arithmetic/additive-purchase-target
     - arithmetic/progressive-purchase-target
@@ -7041,9 +7223,6 @@ unverified:
     - arithmetic/active-provision-of-item
     - arithmetic/active-provision-with-supply-choice
     - arithmetic/practiced-skill-context
-    - arithmetic/promotion-business-ownership
-    - arithmetic/promotion-ends-at-paid-sale
-    - arithmetic/promotion-ended-after-paying-customer
     - arithmetic/periodic-collection-duty
     - arithmetic/population-rate-attribution
     - arithmetic/population-rate-inquiry

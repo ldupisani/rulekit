@@ -11247,6 +11247,16 @@
   "counterfactual_discourse_adverb": [
     "otherwise"
   ],
+  "coupon_action": [
+    "had",
+    "has",
+    "have"
+  ],
+  "coupon_redemption": [
+    "use",
+    "used",
+    "uses"
+  ],
   "craft_predicate": [
     "craft"
   ],
@@ -18423,6 +18433,13 @@
     "working",
     "works"
   ],
+  "intransitive_decrease": [
+    "decrease",
+    "decreased",
+    "decreases",
+    "fall",
+    "fell"
+  ],
   "intransitive_process_verb": [
     "graduated",
     "rests"
@@ -20273,11 +20290,27 @@
   "locative_source_preposition": [
     "from"
   ],
+  "lodging_capacity_verb": [
+    "house",
+    "housed",
+    "houses",
+    "housing",
+    "sleep",
+    "sleeping",
+    "sleeps",
+    "slept"
+  ],
   "lodging_site": [
     "hotel"
   ],
   "lodging_unit": [
     "room"
+  ],
+  "lodging_venue": [
+    "hotel",
+    "house",
+    "room",
+    "tent"
   ],
   "logic_bare_event_verb": [
     "work"
@@ -22503,10 +22536,8 @@
     "tin"
   ],
   "metric_total_noun": [
-    "balance",
     "budget",
-    "rating",
-    "score"
+    "rating"
   ],
   "miles_per_hour_unit": [
     "mph"
@@ -22728,6 +22759,9 @@
     "cut",
     "decrease",
     "drop"
+  ],
+  "monetary_holding_metric": [
+    "balance"
   ],
   "monetary_increase_noun": [
     "boost",
@@ -30280,6 +30314,9 @@
   "plural_subject_quantifier": [
     "all",
     "both"
+  ],
+  "point_holding_metric": [
+    "score"
   ],
   "policy_condition_link": [
     "provided"
@@ -39069,6 +39106,9 @@
     "make",
     "makes"
   ],
+  "score_unit": [
+    "point"
+  ],
   "screening_activity": [
     "check",
     "checked",
@@ -39091,6 +39131,12 @@
     "arranged",
     "placed"
   ],
+  "seating_capacity_verb": [
+    "seat",
+    "seated",
+    "seating",
+    "seats"
+  ],
   "seating_furniture": [
     "bench",
     "chair",
@@ -39099,6 +39145,13 @@
   ],
   "seating_layout": [
     "row"
+  ],
+  "seating_venue": [
+    "bus",
+    "hall",
+    "room",
+    "theater",
+    "van"
   ],
   "second_person_pronoun": [
     "you"
@@ -45819,6 +45872,14 @@
     "woodblock",
     "wool"
   ],
+  "transitive_decrease": [
+    "decrease",
+    "decreased",
+    "decreases",
+    "reduce",
+    "reduced",
+    "reduces"
+  ],
   "transitive_location_flow_action": [
     "pass",
     "passed",
@@ -46729,36 +46790,12 @@
     "wagon",
     "wheelchair"
   ],
-  "venue_capacity_holder": [
-    "bus",
-    "hall",
-    "hotel",
-    "house",
-    "room",
-    "tent",
-    "theater",
-    "van"
-  ],
   "venue_capacity_occupant": [
     "guest",
     "passenger",
     "person",
     "student",
     "visitor"
-  ],
-  "venue_capacity_verb": [
-    "house",
-    "housed",
-    "houses",
-    "housing",
-    "seat",
-    "seated",
-    "seating",
-    "seats",
-    "sleep",
-    "sleeping",
-    "sleeps",
-    "slept"
   ],
   "verb_particle": [
     "away",

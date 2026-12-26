@@ -80,6 +80,7 @@ class ArithmeticLog:
     account_sites: dict[int, tuple] = field(default_factory=dict)
     # Dated predicates keep their own occurrence identity across filtered stores.
     event_times: dict[tuple, tuple] = field(default_factory=dict)
+    clause_order: tuple[tuple[int, int], ...] = ()
     reading_context: tuple = ()
 
     # mining candidate distributive-holder-enum: (entity, measure) keys of
@@ -131,6 +132,16 @@ class ArithmeticLog:
     derivation_links: list[tuple[Any, tuple[Any, ...], str]] = field(
         default_factory=list
     )
+
+    def narrative_position(self, fact) -> int:
+        """Apply explicit clause order without changing source coordinates."""
+        index = fact.provenance.sentence
+        for earlier, later in self.clause_order:
+            if index == earlier:
+                return min(earlier, later)
+            if index == later:
+                return max(earlier, later)
+        return index
 
     def record_derivation(
         self, derived: Any, inputs: tuple[Any, ...], source: str

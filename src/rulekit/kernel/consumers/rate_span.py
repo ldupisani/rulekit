@@ -28,6 +28,11 @@ def rate_span(ctx: ConsumerContext):
     # Structural evidence supplements the stable semantic query contract.
     # Existing reviewed asks can replay unchanged while number and ownership
     # are enforced from their freshly parsed surface on every execution.
+    from ..event_scope import bounded_period_answer
+
+    period = bounded_period_answer(ctx, ctx.query["entity"], ctx.query["measure"], ctx.query.get("evidence_verb"))
+    if period is not None:
+        return period
     ctx = normalize_rate_query(ctx)
 
     # Re-landing step 4 (docs/negative-results.md): conversion spans

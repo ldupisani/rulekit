@@ -307,10 +307,12 @@ rules:
            blocks_skipped: article}
         - {slot: matrix_event, cat: semantic_xcomp_matrix_verb,
            single_word: true}
-        - {lit: to}
+        - {lit: to, slot: marker, capture_role: preposition}
         - {slot: embedded_event, cat: semantic_xcomp_agent_verb,
-           single_word: true}
+           single_word: true, bare_form: true}
         - {lit: ".", consume_skipped: true}
+    # The infinitive completes the marker without a nominal object.
+    satisfies: {marker: [object]}
     emits:
       - {fact: semantic_graph_node, ref: "name:{controller}", kind: entity,
          span_start: "{controller.span_start}",
@@ -407,9 +409,10 @@ rules:
         - {slot: controller, type: proper_name, blocks_skipped: article}
         - {slot: matrix_event, cat: semantic_xcomp_matrix_verb,
            single_word: true}
-        - {lit: to}
+        - {lit: to, slot: marker, capture_role: preposition}
         - {slot: embedded_event, cat: semantic_xcomp_agent_verb,
-           single_word: true}
+           single_word: true, bare_form: true}
+    satisfies: {marker: [object]}
     emits:
       - {fact: semantic_graph_node, ref: "name:{controller}", kind: entity,
          span_start: "{controller.span_start}",

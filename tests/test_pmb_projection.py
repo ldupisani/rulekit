@@ -771,30 +771,70 @@ def test_pmb_past_transitive_categories_are_dormant_in_cogs() -> None:
 
 
 @pytest.mark.parametrize(
-    ("text", "agent_ref", "recipient_ref", "agent_type", "recipient_type"),
+    "category",
     [
-        ("Neris waved at Alice.", "const:neris", "const:alice", "male", "female"),
-        ("Neris apologized to her.", "const:neris", "x3", "male", "female"),
-        ("Neris nodded to me.", "const:neris", "x3", "male", "person"),
-        ("He smiled at her.", "x0", "x3", "male", "female"),
-        ("He apologized to me.", "x0", "x3", "male", "person"),
-        ("She waved at me.", "x0", "x3", "female", "person"),
-        ("Everyone waved at me.", "x0", "x3", "person", "person"),
+        "semantic_pmb_recipient_at_verb",
+        "semantic_pmb_recipient_to_verb",
+        "semantic_indefinite_common_agent_verb",
+        "semantic_pmb_finite_theme_common_noun_verb",
+        "semantic_pmb_agent_adverb_verb",
     ],
+)
+def test_pmb_exact_verb_forms_are_local_to_pmb(category: str) -> None:
+    pmb = load_project(Path("projects/pmb")).registry
+    cogs = load_project(Path("projects/cogs")).registry
+    assert category in pmb.surface_only_categories
+    assert pmb.category_members[category]
+    assert pmb.cat_members_deep(category) == sorted(pmb.category_members[category])
+    assert not cogs.cat_members_deep(category)
+
+
+def _recipient_pp_cases():
+    for verb, event in [
+        ("smiled", "smile"), ("snickered", "snicker"),
+        ("waved", "wave"), ("yelled", "yell"),
+    ]:
+        yield (f"Neris {verb} at Alice.", event, "const:neris", "const:alice",
+               "male", "female", "male-name-at-female-name")
+        yield (f"He {verb} at her.", event, "x0", "x3",
+               "male", "female", "male-pronoun-at-female-pronoun")
+        yield (f"She {verb} at me.", event, "x0", "x3",
+               "female", "person", "female-pronoun-at-person-pronoun")
+        yield (f"Everyone {verb} at me.", event, "x0", "x3",
+               "person", "person", "person-quantifier-at-person-pronoun")
+    for verb, event in [("apologized", "apologize"), ("nodded", "nod")]:
+        yield (f"Neris {verb} to her.", event, "const:neris", "x3",
+               "male", "female", "male-name-to-female-pronoun")
+        yield (f"Neris {verb} to me.", event, "const:neris", "x3",
+               "male", "person", "male-name-to-person-pronoun")
+        yield (f"He {verb} to me.", event, "x0", "x3",
+               "male", "person", "male-pronoun-to-person-pronoun")
+
+
+@pytest.mark.parametrize(
+    ("text", "event", "agent_ref", "recipient_ref", "agent_type", "recipient_type", "reader"),
+    list(_recipient_pp_cases()),
 )
 def test_pmb_recipient_pp_projects_complete_graph(
     text: str,
+    event: str,
     agent_ref: str,
     recipient_ref: str,
     agent_type: str,
     recipient_type: str,
+    reader: str,
 ) -> None:
     project = load_project(Path("projects/pmb"))
     result = solve(text, project.registry, tracing=False)
     graph = project_result(
         result, text, project.registry, allow_legacy_bridge=False
     )
-    event = project.registry.verb_lemmas[text.split()[1]]
+    assert graph.node_keys() == {
+        (agent_ref, "entity"),
+        ("x1", "event"),
+        (recipient_ref, "entity"),
+        ("x99", "entity"),
+    }
     assert graph.edge_keys() == {
         ("type", agent_ref, "", agent_type),
         ("event", "x1", "", event),
@@ -802,6 +842,17 @@ def test_pmb_recipient_pp_projects_complete_graph(
         ("type", "x99", "", "time"),
         ("role", "x1", agent_ref, "agent"),
         ("role", "x1", recipient_ref, "recipient"),
+    }
+    assert {edge.evidence_source for edge in graph.edges} == {
+        f"semantic/recipient-pp-{reader}"
+    }
+
+
+def test_pmb_recipient_roles_do_not_supply_missing_antecedents() -> None:
+    registry = load_project(Path("projects/pmb")).registry
+    result = solve("He smiled at her.", registry, tracing=False)
+    assert {(gap.surface, gap.need) for gap in result.premises[0].deficiency_details()} == {
+        ("He", "refers"), ("her", "refers"),
     }
 
 
@@ -813,11 +864,26 @@ def test_pmb_recipient_pp_projects_complete_graph(
         "Neris waved at a zephyrstone.",
         "Neris waved Alice.",
         "Neris waved to Alice.",
+        "Neris nodded at Alice.",
+        "He smiled to me.",
         "Neris danced at Alice.",
+        "Neris wave at Alice.",
         "Neris waves at Alice.",
+        "He smile at her.",
+        "He smiles at her.",
+        "Everyone waves at me.",
+        "Neris nods to me.",
+        "He apologize to me.",
         "Neris was waving at Alice.",
+        "She has smiled at me.",
+        "Neris had nodded to her.",
+        "He will apologize to me.",
         "Neris did not wave at Alice.",
+        "Neris did not nod to her.",
         "Neris waved at Alice yesterday.",
+        "Today Neris nodded to me.",
+        "He smiled at her before she waved at me.",
+        "Neris nodded to me every morning.",
         "Neris waved at Alice from a chair.",
         "Neris waved at Alice and smiled.",
         "Did Neris wave at Alice?",

@@ -132,6 +132,22 @@ asks:
     where:
       - slot_not_category: {slot: item, cat: mass_quantity_noun}
       - number_compatible: [who, aux]
+    alternate_forms:
+      at-first:
+        question:
+          - {lit: how}
+          - {lit: many}
+          - {slot: item, type: plural}
+          - {slot: aux, type: future_modal}
+          - {slot: who, type: name}
+          - {slot: verb, cat: possession_state, bare_form: true}
+          - {lit: at, slot: at_prep, capture_role: preposition}
+          - {lit: first}
+          - {lit: "?", consume_skipped: true}
+        where:
+          - slot_not_category: {slot: item, cat: mass_quantity_noun}
+          - number_compatible: [who, aux]
+        satisfies: {at_prep: [object]}
     resolves:
       consumer: single-entity
       entity: "{who}"

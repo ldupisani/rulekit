@@ -432,7 +432,13 @@ categories:
     notes: Quantifier expressing zero holding ("has no apples").
   metric_total_noun:
     parent: noun
-    notes: Possessed scalar total nouns whose change alters the owner's holding ("His score increased by 5 points").
+    notes: A named metric can change independently of an owner's holdings.
+  holding_metric: {parent: metric_total_noun}
+  monetary_holding_metric: {parent: holding_metric}
+  point_holding_metric: {parent: holding_metric}
+  score_unit: {parent: earnable_quantity_object}
+  transitive_decrease: {parent: decrease_verb}
+  intransitive_decrease: {parent: decrease_verb}
   quantity_location_preposition:
     parent: preposition
     notes: >
@@ -3257,6 +3263,8 @@ categories:
   general_acquisition_ask_verb:
     parent: verb
     notes: Generic receipt inquiry verbs (get) that can summarize pure acquisition totals across earnings and bonuses.
+  coupon_action: {parent: verb}
+  coupon_redemption: {parent: coupon_action}
   flat_coupon_noun:
     parent: noun
     notes: Fixed-amount purchase discount voucher.
@@ -3281,6 +3289,10 @@ categories:
   overtime_work_verb:
     parent: accumulated_activity_verb
     notes: Work predicates ('work') that combine with the overtime manner adverb for extra duration totals.
+  seating_capacity_verb: {parent: venue_capacity_verb}
+  lodging_capacity_verb: {parent: venue_capacity_verb}
+  seating_venue: {parent: venue_capacity_holder}
+  lodging_venue: {parent: venue_capacity_holder}
   venue_capacity_verb:
     parent: verb
     notes: Transitive accommodation predicates ('seat', 'house', 'sleep') expressing occupant capacity of a venue or vehicle.
@@ -4598,7 +4610,12 @@ members:
   indefinite_pronoun: [anybody, anyone, anything, everybody, everyone, everything, nobody, none, nothing, somebody, 
       someone, something, whatever, whichever, whoever]
   zero_quantifier: [no]
-  metric_total_noun: [balance, budget, rating, score]
+  metric_total_noun: [budget, rating]
+  monetary_holding_metric: [balance]
+  point_holding_metric: [score]
+  score_unit: [point]
+  transitive_decrease: [decrease, decreased, decreases, reduce, reduced, reduces]
+  intransitive_decrease: [decrease, decreased, decreases, fall, fell]
   event_repetition_adverb: [again, once again]
   existential_incompatible_noun: [time]
   externally_deictic_possessive_determiner: [my, our, your]
@@ -5333,6 +5350,8 @@ members:
   circle_diameter_noun: [diameter]
   circle_radius_noun: [radius]
   general_acquisition_ask_verb: [get, gets, got]
+  coupon_action: [have, has, had]
+  coupon_redemption: [use, used, uses]
   flat_coupon_noun: [coupon]
   flat_tip_noun: [tip]
   leave_tip_verb: [leave, leaves, left]
@@ -5370,28 +5389,10 @@ members:
   - worked
   - working
   - works
-  venue_capacity_verb:
-  - house
-  - housed
-  - houses
-  - housing
-  - seat
-  - seated
-  - seating
-  - seats
-  - sleep
-  - sleeping
-  - sleeps
-  - slept
-  venue_capacity_holder:
-  - bus
-  - hall
-  - hotel
-  - house
-  - room
-  - tent
-  - theater
-  - van
+  seating_capacity_verb: [seat, seated, seating, seats]
+  lodging_capacity_verb: [house, housed, houses, housing, sleep, sleeping, sleeps, slept]
+  seating_venue: [bus, hall, room, theater, van]
+  lodging_venue: [hotel, house, room, tent]
   venue_capacity_occupant:
   - guest
   - passenger

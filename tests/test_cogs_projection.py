@@ -26,7 +26,7 @@ from rulekit.harness.projection import (
 )
 from rulekit.harness.snapshot import diff
 from rulekit.kernel.engine import solve
-from rulekit.kernel.model import SemanticGraphEdge, SemanticGraphNode
+from rulekit.kernel.model import PATTERN, SemanticGraphEdge, SemanticGraphNode
 from rulekit.kernel.patterns import is_finite_verb_form, is_past_participle_form
 
 
@@ -592,6 +592,9 @@ def test_subject_control_xcomp_projects_explicit_shared_agent(
         "A pilot hoped to smirk.",
         "The pilot hoped to smirk.",
         "Neris hoped smirk.",
+        "Neris hoped to smirked.",
+        "Neris hoped to sleeps.",
+        "Neris hoped to ate.",
         "Neris hoped to redden.",
         "Neris hoped to admire a zephyrstone.",
         "Neris persuaded Mira to smirk.",
@@ -617,6 +620,45 @@ def test_subject_control_xcomp_declines_neighbouring_control_shapes(
         )
     }
     assert "semantic/xcomp-name-agent-shared-agent" not in semantic_sources
+
+
+@pytest.mark.parametrize("project_name", ["cogs", "pmb"])
+def test_nested_infinitive_keeps_the_inner_controller(project_name: str) -> None:
+    registry = load_project(Path("projects") / project_name).registry
+    text = "Mira hoped that Neris wanted to run."
+    result = solve(text, registry, tracing=False)
+    assert not result.premises[0].deficiencies()
+    graph = project_result(result, text, registry, allow_legacy_bridge=False)
+    assert ("complement", "x1", "x4", "ccomp") in graph.edge_keys()
+    assert ("complement", "x4", "x6", "xcomp") in graph.edge_keys()
+    assert ("event", "x6", "", "run") in graph.edge_keys()
+    assert {edge for edge in graph.edge_keys() if edge[0] == "role"} == {
+        ("role", "x1", "const:mira", "agent"),
+        ("role", "x4", "const:neris", "agent"),
+        ("role", "x6", "const:neris", "agent"),
+    }
+
+
+@pytest.mark.parametrize("project_name", ["cogs", "pmb"])
+@pytest.mark.parametrize("form", ["ran", "sleeps", "runs"])
+def test_finite_form_after_to_preserves_only_the_outer_clause(
+    project_name: str, form: str,
+) -> None:
+    registry = load_project(Path("projects") / project_name).registry
+    text = f"Mira hoped that Neris wanted to {form}."
+    result = solve(text, registry, tracing=False)
+    # A homograph like "runs" can supply a noun object independently.
+    # Only a licensed infinitive can satisfy the marker structurally.
+    marker = next(unit for unit in result.premises[0].units if unit.surface == "to")
+    assert next(ob for ob in marker.obligations() if ob.need == "object").target is not PATTERN
+    graph = project_result(result, text, registry, allow_legacy_bridge=False)
+    assert graph.edge_keys() == {
+        ("event", "x1", "", "hope"),
+        ("event", "x4", "", "want"),
+        ("role", "x1", "const:mira", "agent"),
+        ("role", "x4", "const:neris", "agent"),
+        ("complement", "x1", "x4", "ccomp"),
+    }
 
 
 @pytest.mark.parametrize("ccomp_depth", [1, 2, 3])
@@ -882,9 +924,11 @@ def test_passive_requires_participle_and_keeps_only_the_stated_agent(
     "semantic/passive-indefinite-theme-agent-omitted",
     "semantic/passive-definite-theme-agent-omitted",
     "semantic/passive-indefinite-theme-name-agent",
+    "semantic/xcomp-name-agent-shared-agent",
+    "semantic/z-complement-chain-xcomp-terminal",
 ])
 @pytest.mark.parametrize("seed", [0, 1, 2])
-def test_passive_round_trips_with_synthetic_names(cogs_project, tmp_path, reader, seed):
+def test_projection_round_trips_with_synthetic_names(cogs_project, tmp_path, reader, seed):
     # The projection manifests have no generation name inventory. Keep
     # authoring fixtures independent of any corpus and of runtime vocabulary.
     (tmp_path / "generation.yaml").write_text(
