@@ -85,7 +85,8 @@ categories:
     parent: preposition
   container_allocation_preposition:
     parent: allocation_target_preposition
-    notes: Container-entry preposition ('into') requiring a container/storage recipient rather than an animate recipient.
+    notes: Container-entry preposition ('into') requiring a container/storage recipient rather than an animate 
+      recipient.
   nonpersonal_resource_actor:
     parent: noun
     includes:
@@ -118,7 +119,7 @@ categories:
   recipient_receipt_preposition:
     parent: allocation_receipt_preposition
   residual_completion_particle:
-    parent: preposition
+    parent: adverb
   residual_complement_link:
     parent: preposition
   measured_outcome_predicate:
@@ -158,7 +159,8 @@ members:
   recipient_distribution_preposition: [into, across]
   coparticipant_preposition: [with]
   distribution_destination: [to]
-  directed_distribution_verb: [allocate, allocated, allocates, assign, assigned, assigns, distribute, distributed, distributes, send, sends, sent, transfer, transferred, transfers]
+  directed_distribution_verb: [allocate, allocated, allocates, assign, assigned, assigns, distribute, distributed, 
+      distributes, send, sends, sent, transfer, transferred, transfers]
   allocation_transfer_verb:
   - allocate
   - assign
@@ -201,7 +203,8 @@ members:
   - got
   - received
   - receives
-  container_entry_verb: [divide, divides, divided, distribute, distributes, distributed, transfer, transfers, transferred, route, routes, routed]
+  container_entry_verb: [divide, divides, divided, distribute, distributes, distributed, transfer, transfers, 
+      transferred, route, routes, routed]
   allocation_target_preposition:
   - to
   - among

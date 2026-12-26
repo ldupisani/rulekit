@@ -159,6 +159,24 @@ def annotate_senses(reading: Reading, reg: Registry) -> Reading:
                      and any(next_u.words[0].index == unit.words[-1].index + 1
                              and next_u.features.get("value_kind") == "count"
                              for next_u in reading.units))
+            # A common noun immediately followed by a productive single-letter
+            # uppercase index label ("Box A", "Jar B") stays nominal so
+            # condense.py merges it into a labelled holder rather than turning
+            # the head into a proper name mid-sentence.
+            and not (
+                "noun" in entry.senses
+                and any(
+                    next_u.words[0].index == unit.words[-1].index + 1
+                    and len(next_u.surface) == 1
+                    and next_u.surface.isupper()
+                    and next_u.surface.isalpha()
+                    and (
+                        (next_entry := reg.lexicon.get(next_u.features.get("fold"))) is None
+                        or "article" in next_entry.senses
+                    )
+                    for next_u in reading.units
+                )
+            )
             # a QUANTIFIER's capital is never a naming signal: an embedded
             # clause keeps its sentence-initial capital ("Is it true that No
             # plants are mushrooms?" — the FOLIO wrapper construction), and a
@@ -193,19 +211,34 @@ def annotate_senses(reading: Reading, reg: Registry) -> Reading:
         if entry is not None:
             # Explicit name homographs keep the written name as their identity.
             # Only the common-word reading inherits an inflection's lemma.
-            if set(entry.senses) in ({"noun", "name"}, {"verb", "name"}):
+            if "name" in entry.senses and len(entry.senses) >= 2:
                 prev = _previous_word_unit(reading, unit)
                 previous = reg.lexicon.get(prev.features.get("fold")) if prev else None
                 named = (surface[:1].isupper() and surface[1:].islower()
                          and not (previous and "article" in previous.senses)
                          and number == "singular")
-                common = "verb" if "verb" in entry.senses else "noun"
-                lemma = reg.verb_lemmas.get(fold, fold) if common == "verb" else singular
+                common_senses = [s for s in entry.senses if s != "name"]
+                if named or len(common_senses) == 1:
+                    common = common_senses[0]
+                    lemma = reg.verb_lemmas.get(fold, fold) if common == "verb" else singular
+                    reading.record(
+                        "annotate-sense", unit,
+                        {"senses": ["name" if named else common],
+                         "lemma": fold if named else lemma, "number": number},
+                        "declared name homograph resolved by capitalization and article",
+                    )
+                    continue
+                resolved_senses = [
+                    s for s in noun_form_senses(reg, fold, entry, inherited=implicit_plural)
+                    if s != "name"
+                ]
+                lemma = singular if singular != fold and "noun" in resolved_senses else (
+                    reg.verb_lemmas.get(fold, fold) if "verb" in resolved_senses else fold
+                )
                 reading.record(
                     "annotate-sense", unit,
-                    {"senses": ["name" if named else common],
-                     "lemma": fold if named else lemma, "number": number},
-                    "declared name homograph resolved by capitalization and article",
+                    {"senses": resolved_senses, "lemma": lemma, "number": number},
+                    f"lexicon entry {fold!r}",
                 )
                 continue
             if entry.number is not None and not implicit_plural:

@@ -27,7 +27,7 @@ members:
   percent_word: [percent, percentage]
   fraction_word: [fraction]
 attribute_compatibility:
-  percent_word: [price_discount_noun]
+  percent_word: [price_discount_noun, change_direction]
 context_synonyms:
   daily_interval:
     gate: duration_measure

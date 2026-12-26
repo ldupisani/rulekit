@@ -67,15 +67,12 @@ asks:
       question:
         - {lit: what}
         - {slot: be, cat: singular_copula}
-        - {slot: owner, type: name}
-        - {slot: poss, cat: possessive_clitic}
-        - {slot: account, cat: resource_budget_noun, uncounted: true}
+        - {slot: account, cat: resource_budget_noun, possessed: true, uncounted: true}
         - {lit: '?', consume_skipped: true}
-    satisfies: {be: [subject], poss: [owner, owned]}
-    disambiguates: [account]
+    satisfies: {be: [subject]}
     resolves:
       consumer: stated-budget
-      entity: '{owner}'
+      entity: '{account.owner}'
       account: '{account}'
       qualifier: '{account.qualifier}'
   - id: ask/stated-discount-percentage

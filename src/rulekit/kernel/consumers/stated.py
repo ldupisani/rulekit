@@ -205,6 +205,36 @@ def container_capacity(ctx):
             return decline("a capacity for the group or one instance does not establish a uniform capacity")
         ctx.log.consumed_batch_keys.add(row.key())
         return stated(ctx, row, row.value, row.kind, unit=row.measure)
+    if "requested_count" in q:
+        if row.marker != "distributive":
+            return decline("a definite single-venue capacity cannot be scaled to multiple units")
+        req = ctx.query_number("requested_count")
+        if req <= 0 or not float(req).is_integer():
+            return decline("requested container count must be a positive integer")
+        stock = capacity_population(ctx.store, row, ctx.reg)
+        if stock is not None:
+            if abs(stock.value - float(req)) > 1e-9:
+                return decline("requested container count conflicts with stated population")
+            source = next((r for r in ctx.premises if r.sentence_index == stock.provenance.sentence), None)
+            if source is None:
+                return decline("the stated population needs a recoverable source")
+            heads = [u for u in source.units if u.sense() == "verb"]
+            if len(heads) != 1 or logic_perspective(heads[0].surface, ctx.reg) != PRESENT:
+                return decline("the current container population must be established")
+            if uncovered_units(source, stock.provenance.footprint or quantity_source_units(source, stock, ctx.reg)):
+                return decline("the container population has an unresolved restriction")
+        val = evaluate(f"{req} * {row.value}", {}, ctx.log, source="requested-container-capacity")
+        ctx.log.consumed_batch_keys.add(row.key())
+        evidence = (stock, row) if stock is not None else (row,)
+        return Answer(
+            "number", val,
+            f"{req:g} {row.entity} × {row.value:g} {row.measure} per {row.entity}",
+            AnswerProof(SemanticNode("capacity", (("container", row.entity),)), (
+                ProofStep("inference/requested-capacity",
+                          SemanticNode("quantity", (("value", val), ("unit", row.measure))),
+                          evidence, "Multiply the requested container count by its per-container capacity"),
+            )),
+        )
     if row.marker == "definite" and row.entity_number == q["entity_number"]:
         ctx.log.consumed_batch_keys.add(row.key())
         return stated(ctx, row, row.value, row.kind, unit=row.measure)

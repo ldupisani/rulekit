@@ -3884,8 +3884,11 @@ def test_reviewed_morphology_shares_one_lemma_and_number() -> None:
 
     assert registry.singular_to_plural["million"] == "millions"
     assert registry.plural_to_singular["millions"] == "million"
-    assert registry.lexicon["measure"].number == "plural"
-    assert registry.lexicon["measures"].number == "singular"
+    assert registry.lexicon["measure"].verb is not None
+    assert registry.lexicon["measure"].verb.number == "plural"
+    assert registry.lexicon["measures"].verb is not None
+    assert registry.lexicon["measures"].verb.number == "singular"
+    assert registry.singular_to_plural["measure"] == "measures"
     assert registry.verb_lemmas["measures"] == "measure"
     assert registry.lexicon["afford"].number == "plural"
     assert registry.lexicon["affords"].number == "singular"
@@ -4507,7 +4510,7 @@ def test_reviewed_morphology_normalizes_inflected_event_verbs() -> None:
     assert registry.verb_lemmas["repainting"] == "repaint"
     assert registry.verb_lemmas["traded"] == "trade"
     assert registry.verb_lemmas["shucked"] == "shuck"
-    assert registry.lexicon["trade"].number == "plural"
-    assert registry.lexicon["trades"].number == "singular"
+    assert registry.lexicon["trade"].number_for_sense("verb") == "plural"
+    assert registry.lexicon["trades"].number_for_sense("verb") == "singular"
     assert registry.lexicon["shuck"].number == "plural"
     assert registry.lexicon["shucks"].number == "singular"

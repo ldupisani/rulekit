@@ -6,7 +6,8 @@ categories:
   recurring_activity_verb: {parent: verb}
   activity_engagement_verb:
     parent: verb
-    notes: Verbs denoting ongoing engagement in an activity, either transitive (playing, practicing, studying) or intransitive (working, competing).
+    notes: Verbs denoting ongoing engagement in an activity, either transitive (playing, practicing, studying) or 
+      intransitive (working, competing).
   intransitive_activity_engagement_verb:
     parent: activity_engagement_verb
     notes: Activity engagement verbs used without a direct object noun (e.g. working, competing).
@@ -53,7 +54,7 @@ categories:
   periodic_income_noun: {parent: noun}
   earned_periodic_income: {parent: periodic_income_noun}
   accumulation_particle: {parent: adverb}
-  accumulation_period_descriptor: {parent: preposition}
+  accumulation_period_descriptor: {parent: adjective}
   cash_remainder_noun: {parent: noun}
   supplemental_receipt_noun:
     parent: transaction_adjustment_noun
@@ -98,8 +99,8 @@ members:
   earned_periodic_income: [income, salary]
   periodic_income_verb: [earn, earned, earns, get, gets, got, receive, received, receives]
   resource_accumulation_verb: [save, saved, saves, saving]
-  service_activity_verb: [mow, mowed, mowing, mows, paint, painted, paints, rake, raking, rakes, raked, shovel,
-      shoveled, shovelled, shoveling, shovelling, shovels, wash, washed, washes, washing]
+  service_activity_verb: [mow, mowed, mowing, mows, paint, painted, paints, rake, raking, rakes, raked, shovel, shoveled,
+    shovelled, shoveling, shovelling, shovels, wash, washed, washes, washing]
   service_object: [car, driveway, gate, lawn, window]
   service_tariff_verb: [charge, charged, charges]
   surface_clearing_service: [shovel, shoveled, shovelled, shoveling, shovelling, shovels]
@@ -117,5 +118,6 @@ members:
   completed_income_receipt: [got, received, earned]
   service_client: [customer, client]
 attribute_compatibility:
+  accumulation_period_descriptor: [duration_measure]
   sports_activity_noun:
   - recurring_expense_target

@@ -124,5 +124,5 @@ def test_new_core_bare_verb_paradigms_carry_number_evidence(curated) -> None:
 
     assert lexicon["bring"].number == "plural"
     assert lexicon["brings"].number == "singular"
-    assert lexicon["conduct"].number == "plural"
-    assert lexicon["conducts"].number == "singular"
+    assert lexicon["conduct"].number_for_sense("verb") == "plural"
+    assert lexicon["conducts"].number_for_sense("verb") == "singular"

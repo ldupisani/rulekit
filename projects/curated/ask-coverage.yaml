@@ -1029,6 +1029,92 @@ targets:
         expect: 24
         variations:
           - {question: "How much did Nora pay in total?", expect: null}
+    arithmetic/stated-flat-pay-adjustment:
+      - ask: ask/earn-span
+        premise: "Mira earns 500 dollars. Mira got a 50 dollar raise."
+        question: "How much does Mira earn?"
+        expect: 550
+        variations:
+          - {premise: "Mira earns 500 dollars. Mira got a 20 dollar cut.", expect: 480}
+          - {question: "How much does Nora earn?", expect: null}
+    arithmetic/stated-flat-surcharge:
+      - ask: ask/how-much-bare-entity
+        premise: "A ticket costs 40 dollars. Mira paid a 10 dollar fine."
+        question: "How much did Mira pay in total?"
+        expect: 50
+        variations:
+          - {premise: "A ticket costs 40 dollars. Mira paid a 15 dollar charge.", expect: 55}
+          - {question: "How much did Nora pay in total?", expect: null}
+    arithmetic/stated-flat-fee-surcharge:
+      - ask: ask/how-much-bare-entity
+        premise: "A ticket costs 40 dollars. Mira paid a 5 dollar fee."
+        question: "How much did Mira pay in total?"
+        expect: 45
+        variations:
+          - {question: "How much did Nora pay in total?", expect: null}
+    arithmetic/stated-verbal-item-discount:
+      - ask: ask/how-much-item-cost
+        premise: "A coat costs 60 dollars. The store discounted the coat by 10 dollars."
+        question: "How much does the coat cost?"
+        expect: 50
+        variations:
+          - {premise: "A coat costs 60 dollars. The store discounted the coat by 70 dollars.", expect: null}
+    arithmetic/stated-verbal-item-pricing:
+      - ask: ask/how-much-item-cost
+        premise: "The store priced the lamp at 35 dollars."
+        question: "How much does the lamp cost?"
+        expect: 35
+        variations:
+          - {question: "How much does the coat cost?", expect: null}
+    arithmetic/stated-definite-venue-capacity:
+      - ask: ask/how-many-venue-can-accommodate
+        premise: "The hall seats 20 people."
+        question: "How many people can the hall seat?"
+        expect: 20
+        variations:
+          - {question: "How many people can the room seat?", expect: null}
+    arithmetic/stated-distributive-venue-capacity:
+      - ask: ask/how-many-counted-venues-can-accommodate
+        premise: "Each room houses 4 guests."
+        question: "How many guests can 5 rooms house?"
+        expect: 20
+        variations:
+          - {premise: "Each room houses 4 guests. There are 3 rooms.", expect: null}
+    arithmetic/stated-container-zeroing:
+      - ask: ask/how-many-in-place
+        premise: "Mira had 12 apples in a basket. She emptied the basket."
+        question: "How many apples are in the basket?"
+        expect: 0
+        variations:
+          - {premise: "Mira had 12 apples in a basket. She emptied a box.", expect: null}
+    arithmetic/stated-overtime-duration:
+      - ask: ask/how-many-entity
+        premise: "Mira worked overtime for 3 hours."
+        question: "How many hours did Mira work?"
+        expect: 3
+        variations:
+          - {question: "How many hours did Nora work?", expect: null}
+    arithmetic/stated-overtime-two-days:
+      - ask: ask/how-many-entity
+        premise: "Mira worked overtime for 3 hours on Monday and 4 hours on Tuesday."
+        question: "How many hours did Mira work?"
+        expect: 7
+        variations:
+          - {question: "How many hours did Nora work?", expect: null}
+    arithmetic/stated-compass-motion-single:
+      - ask: ask/how-far-direction
+        premise: "Mira walked 5 miles north."
+        question: "How far north did Mira travel?"
+        expect: 5
+        variations:
+          - {question: "How far east did Mira travel?", expect: null}
+    arithmetic/stated-compass-motion-two-legs:
+      - ask: ask/how-far-direction
+        premise: "Mira walked 8 miles north and 3 miles south."
+        question: "How far north did Mira travel?"
+        expect: 5
+        variations:
+          - {premise: "Mira walked 3 miles north and 8 miles south.", expect: null}
     arithmetic/cut-length-into-equal-pieces:
       - ask: ask/how-long-is-each-piece
         premise: "Mira cut a 12-meter rope into 4 equal pieces."

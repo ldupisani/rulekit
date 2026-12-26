@@ -167,6 +167,5 @@ asks:
     - {lit: '?', consume_skipped: true}
   satisfies:
     enter: [subject]
-    particle: [object]
   disambiguates: [group, enter, particle]
   resolves: {consumer: screened-cohort-total, measure: '{group}'}

@@ -170,7 +170,7 @@ CASES = {
         lambda n, text: n[0] / n[1],
         -1, r"seconds", "kilograms",
     ),
-    "ask/process-part-remainder-how-long-word-index": (
+    "ask/process-part-remainder-how-long": (
         lambda n, text: n[2] * 60 - n[0] - n[1],
         -1, r"did \w+", "did Iris",
     ),

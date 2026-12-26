@@ -173,7 +173,7 @@ rules:
     - &behind {slot: behind, cat: remainder_location_particle}
     - *stop
   where: *sameGoods
-  satisfies: {<<: *roles, leaving: [subject, dobj], local: [refers], behind: [object]}
+  satisfies: {<<: *roles, leaving: [subject, dobj], local: [refers]}
   consumes: [action, outcome, items, theme, leaving]
   emits:
   - {<<: *collection, completeness: exclusion, offset: theme}

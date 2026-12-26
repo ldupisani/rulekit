@@ -1,7 +1,7 @@
 format: rulekit/categories@1
 categories:
   entry_motion_action: {parent: verb}
-  entry_particle: {parent: preposition}
+  entry_particle: {parent: adverb}
   screening_document: {parent: noun}
   screening_activity: {parent: verb}
   entry_denial_action: {parent: verb}

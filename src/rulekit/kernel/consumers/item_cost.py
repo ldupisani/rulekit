@@ -64,6 +64,61 @@ def item_cost(ctx: ConsumerContext):
             "number", total,
             f"{holdings[0].value} * {price.value} — valuation of {item!r} held by {owner!r}",
         )
+    # Precision guard: an uncounted verbal item-discounting event ("The store
+    # discounted the coat.") mutates the item's price by an unstated amount.
+    vdiscs = [
+        b for b in ctx.store.by_kind(BatchEvidence)
+        if b.kind == "verbal-item-discount" and b.container == item
+    ]
+    vdisc_sentences = {b.provenance.sentence for b in vdiscs}
+    for reading in ctx.premises:
+        if reading.sentence_index in vdisc_sentences:
+            continue
+        for idx, u in enumerate(reading.units):
+            if u.sense() != "verb":
+                continue
+            if not ctx.reg.word_in_category(u.features.get("fold", ""), "verbal_item_discount_verb"):
+                continue
+            matched_obj = any(
+                ob.need == "dobj" and ob.met and ob.target is not None
+                and ob.target.features.get("lemma") == item
+                for ob in u.obligations()
+            )
+            if not matched_obj:
+                for tail in reading.units[idx + 1:]:
+                    if tail.sense() in ("punct", "conjunction"):
+                        break
+                    if tail.sense() == "noun" and tail.features.get("lemma") == item:
+                        matched_obj = True
+                        break
+            if matched_obj:
+                return Answer(
+                    "decline", None,
+                    f"uncounted discount applied to {item!r} — cannot use original price",
+                )
+    # Optional verbal flat item discount ("The store discounted the coat by 10
+    # dollars. How much does the coat cost?").
+    if vdiscs:
+        if len(vdiscs) != 1 or len(vdiscs) != len(ctx.store.by_kind(BatchEvidence)):
+            return Answer("decline", None, f"verbal item discount on {item!r} must be unique")
+        disc = vdiscs[0]
+        if (
+            disc.value <= 0
+            or disc.value > price.value
+            or (price.measure and disc.measure and price.measure != disc.measure)
+            or ctx.store.by_kind(Quantity)
+        ):
+            return Answer(
+                "decline", None,
+                f"verbal item discount {disc.value} cannot be applied safely to {item!r}",
+            )
+        net = evaluate(f"{price.value} - {disc.value}", {}, ctx.log, source="verbal-item-discount")
+        consume_unit_quotes(prices, ctx.log)
+        ctx.log.consumed_batch_keys.add(disc.key())
+        return Answer(
+            "number", net,
+            f"price {price.value} minus {disc.value} verbal discount on {item!r}",
+        )
     # Optional percentage sales tax ("A coat costs 50 dollars. The tax is 10
     # percent. How much does the coat cost in total?").
     tax_rows = [b for b in ctx.store.by_kind(BatchEvidence) if b.kind == "stated-tax-rate"]

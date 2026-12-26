@@ -418,8 +418,15 @@ categories:
   determiner_relative_pronoun:
     parent: pronoun
     notes: >
-      Free-relative pronouns ("whatever") that can also determine an immediately
-      following nominal head ("whatever book is cheap").
+      Free-relative and possessive-relative pronouns ("whatever", "whichever",
+      "whose") that determine an immediately following nominal head ("whatever
+      book is cheap", "whose number of members").
+  predicative_linking_verb:
+    parent: verb
+    notes: >
+      Non-copular linking verbs ("appear", "become", "feel", "grow", "look",
+      "remain", "seem", "smell", "sound", "stay", "taste", "turn") that may
+      take a bare predicative adjective complement rather than a direct object.
   zero_quantifier:
     parent: quantifier
     notes: Quantifier expressing zero holding ("has no apples").
@@ -2529,6 +2536,12 @@ categories:
       "multiply", "shrink", "expand", "grow", "drop") whose uncounted mention
       on a possessed holding or financial metric ("Tom's balance increased.",
       "His apples multiplied.") invalidates a stale opening balance.
+  container_clearing_verb:
+    parent: uncounted_quantity_change_verb
+    notes: >
+      Container-zeroing predicates ("empty", "clear") that remove all contents
+      from a stated container or invalidate an unlinked holding when applied to
+      an actor's container without a known containment relation.
   uncounted_metric_currency_noun:
     parent: noun
     includes: [mass_currency_noun]
@@ -3253,6 +3266,37 @@ categories:
   leave_tip_verb:
     parent: verb
     notes: Verbs introducing a gratuity left on a purchase.
+  perception_causative_verb:
+    parent: verb
+    notes: Perception and causative predicates (see, watch, hear, feel, make) that can govern a bare-infinitive verbal 
+      complement after an object NP ('saw the cat jump'), preventing compound-noun disambiguation from forcing that 
+      complement to a noun.
+  compass_direction_adverb:
+    parent: adverb
+    notes: Cardinal compass direction adverbs (north, south, east, west) used in directional travel predicates and net 
+      displacement asks.
+  overtime_activity_adverb:
+    parent: adverb
+    notes: Work-duration manner adverb ('overtime') modifying activity duration clauses.
+  overtime_work_verb:
+    parent: accumulated_activity_verb
+    notes: Work predicates ('work') that combine with the overtime manner adverb for extra duration totals.
+  venue_capacity_verb:
+    parent: verb
+    notes: Transitive accommodation predicates ('seat', 'house', 'sleep') expressing occupant capacity of a venue or vehicle.
+  venue_capacity_holder:
+    parent: noun
+    notes: Enclosed venues, rooms, and passenger vehicles whose occupant capacity can be stated directly.
+  venue_capacity_occupant:
+    parent: person
+    notes: Human occupants ('people', 'guests', 'passengers', 'students', 'visitors') accommodated by a venue or vehicle.
+  prior_period_adverb:
+    parent: adverb
+    notes: Postpositive temporal adverb ('before') in phrases like 'the year before.'
+  resource_exception_marker:
+    parent: conjunction
+    surface_only: true
+    notes: Exception marker ('but', 'except') introducing a surviving remainder in stored-resource loss.
 adposition_roles:
   # A receipt may accompany the rest of a collection. The remnant is
   # neither an independently measured operand nor a site.
@@ -3383,11 +3427,71 @@ members:
   accompaniment_compatible_verb: [help, helped, helps, jump, jumped, ran, run, taught, teach, teaches, travel, traveled, 
       travels, walk, walked, work, worked, works]
   accompaniment_preposition: [with, without]
-  acquire: [acquire, acquired, acquires, acquiring, add, added, adds, bought, bring, brings, brought, buy, buys, catch, 
-      catches, caught, collect, collected, collects, earn, earned, earns, find, finds, found, gather, get, gets, getting,
-    got, harvest, harvested, harvesting, harvests, inherit, inherited, inheriting, inherits, order, ordered, orders, 
-      pick, picked, picks, purchase, purchased, purchases, receive, received, receives, retrieve, retrieved, retrieves, 
-      retrieving, start, started, starts, win, wins, won]
+  acquire:
+  - acquire
+  - acquired
+  - acquires
+  - acquiring
+  - add
+  - added
+  - adds
+  - bought
+  - bring
+  - brings
+  - brought
+  - buy
+  - buys
+  - catch
+  - catches
+  - caught
+  - collect
+  - collected
+  - collects
+  - earn
+  - earned
+  - earns
+  - find
+  - finds
+  - found
+  - gather
+  - get
+  - gets
+  - getting
+  - got
+  - harvest
+  - harvested
+  - harvesting
+  - harvests
+  - inherit
+  - inherited
+  - inheriting
+  - inherits
+  - order
+  - ordered
+  - orders
+  - pick
+  - picked
+  - picks
+  - pocket
+  - pocketed
+  - pocketing
+  - pockets
+  - purchase
+  - purchased
+  - purchases
+  - receive
+  - received
+  - receives
+  - retrieve
+  - retrieved
+  - retrieves
+  - retrieving
+  - start
+  - started
+  - starts
+  - win
+  - wins
+  - won
   activity_duration_verb: [did]
   age_comparative: [older, younger]
   age_measure:
@@ -3723,46 +3827,390 @@ members:
   demonstrative_determiner: [these, this, those]
   manner_timing_adverb: [late, likely, monthly, nearby, right, weekly, yearly]
   countable_do_task_noun: [assignment, errand, exercise, problem, puzzle, task]
-  clausal_attitude_verb: [allege, alleged, alleges, alleging, assert, asserted, asserting, asserts, assume, assumed, 
-      assumes, assuming, assure, assured, assures, assuring, bet, bets, betting, claim, claimed, claiming, claims, 
-      complain, complained, complaining, complains, conclude, concluded, concludes, concluding, confess, confessed, 
-      confesses, confessing, convince, convinced, convinces, convincing, declare, declared, declares, declaring, denied, 
-      denies, deny, dispute, disputed, disputes, disputing, doubt, doubted, doubting, doubts, estimate, estimated, 
-      estimates, estimating, fear, feared, fearing, fears, forecast, forecasting, forecasts, guarantee, guaranteed, 
-      guaranteeing, guarantees, guess, guessed, guesses, imagine, imagined, imagines, imagining, implied, implies, imply,
-    implying, indicate, indicated, indicates, indicating, infer, inferred, inferring, infers, inform, informed, 
-      informing, informs, insist, insisted, insisting, insists, predict, predicted, predicting, predicts, pretend, 
-      pretended, pretending, pretends, recall, recalled, recalling, recalls, recommend, recommended, recommending, 
-      recommends, remind, reminded, reminding, reminds, speculate, speculated, speculates, speculating, suppose, 
-      supposed, supposes, supposing, swear, swearing, swears, swore, sworn, worried, worries, worry, worrying]
+  clausal_attitude_verb:
+  - allege
+  - alleged
+  - alleges
+  - alleging
+  - assert
+  - asserted
+  - asserting
+  - asserts
+  - assume
+  - assumed
+  - assumes
+  - assuming
+  - assure
+  - assured
+  - assures
+  - assuring
+  - bet
+  - bets
+  - betting
+  - claim
+  - claimed
+  - claiming
+  - claims
+  - complain
+  - complained
+  - complaining
+  - complains
+  - conclude
+  - concluded
+  - concludes
+  - concluding
+  - confess
+  - confessed
+  - confesses
+  - confessing
+  - convince
+  - convinced
+  - convinces
+  - convincing
+  - declare
+  - declared
+  - declares
+  - declaring
+  - denied
+  - denies
+  - deny
+  - detail
+  - detailed
+  - detailing
+  - details
+  - dispute
+  - disputed
+  - disputes
+  - disputing
+  - doubt
+  - doubted
+  - doubting
+  - doubts
+  - estimate
+  - estimated
+  - estimates
+  - estimating
+  - fear
+  - feared
+  - fearing
+  - fears
+  - forecast
+  - forecasting
+  - forecasts
+  - guarantee
+  - guaranteed
+  - guaranteeing
+  - guarantees
+  - guess
+  - guessed
+  - guesses
+  - imagine
+  - imagined
+  - imagines
+  - imagining
+  - implied
+  - implies
+  - imply
+  - implying
+  - indicate
+  - indicated
+  - indicates
+  - indicating
+  - infer
+  - inferred
+  - inferring
+  - infers
+  - inform
+  - informed
+  - informing
+  - informs
+  - insist
+  - insisted
+  - insisting
+  - insists
+  - note
+  - noted
+  - notes
+  - noting
+  - predict
+  - predicted
+  - predicting
+  - predicts
+  - pretend
+  - pretended
+  - pretending
+  - pretends
+  - project
+  - projected
+  - projecting
+  - projects
+  - question
+  - questioned
+  - questioning
+  - questions
+  - recall
+  - recalled
+  - recalling
+  - recalls
+  - recommend
+  - recommended
+  - recommending
+  - recommends
+  - remind
+  - reminded
+  - reminding
+  - reminds
+  - sense
+  - sensed
+  - senses
+  - sensing
+  - speculate
+  - speculated
+  - speculates
+  - speculating
+  - suppose
+  - supposed
+  - supposes
+  - supposing
+  - swear
+  - swearing
+  - swears
+  - swore
+  - sworn
+  - view
+  - viewed
+  - viewing
+  - views
+  - witness
+  - witnessed
+  - witnesses
+  - witnessing
+  - worried
+  - worries
+  - worry
+  - worrying
   epistemic_belief_verb: [believe, believed, believes, believing, expect, expected, expecting, expects, seem, seemed, 
       seeming, seems, think, thinking, thinks, thought, understand, understanding, understands, understood]
-  nonactual_infinitival_governor: [agree, agreed, agreeing, agrees, attempt, attempted, attempting, attempts, began, 
-      begin, begins, begun, continue, continued, continues, continuing, dare, dared, dares, daring, decide, decided, 
-      decides, deciding, decline, declined, declines, declining, demand, demanded, demanding, demands, deserve, deserved,
-    deserves, deserving, desire, desired, desires, desiring, expect, expected, expecting, expects, fail, failed, fails, 
-      forget, forgets, forgetting, forgot, had, has, have, hesitate, hesitated, hesitates, hesitating, mean, means, 
-      meant, offer, offered, offers, permit, permits, permitted, permitting, plan, planned, planning, plans, prefer, 
-      preferred, preferring, prefers, prepare, prepared, prepares, pretend, pretended, pretending, pretends, promise, 
-      promised, promises, promising, propose, proposed, proposes, proposing, refuse, refused, refuses, refusing, request,
-    requested, requesting, requests, tend, tended, tending, tends, threaten, threatened, threatening, threatens, tried, 
-      tries, try, trying, vow, vowed, vowing, vows, warn, warned, warning, warns, wish, wished, wishes, wishing]
+  nonactual_infinitival_governor:
+  - agree
+  - agreed
+  - agreeing
+  - agrees
+  - attempt
+  - attempted
+  - attempting
+  - attempts
+  - began
+  - begin
+  - begins
+  - begun
+  - campaign
+  - campaigned
+  - campaigning
+  - campaigns
+  - continue
+  - continued
+  - continues
+  - continuing
+  - dare
+  - dared
+  - dares
+  - daring
+  - decide
+  - decided
+  - decides
+  - deciding
+  - decline
+  - declined
+  - declines
+  - declining
+  - demand
+  - demanded
+  - demanding
+  - demands
+  - deserve
+  - deserved
+  - deserves
+  - deserving
+  - desire
+  - desired
+  - desires
+  - desiring
+  - expect
+  - expected
+  - expecting
+  - expects
+  - fail
+  - failed
+  - fails
+  - forget
+  - forgets
+  - forgetting
+  - forgot
+  - had
+  - has
+  - have
+  - hesitate
+  - hesitated
+  - hesitates
+  - hesitating
+  - mean
+  - means
+  - meant
+  - offer
+  - offered
+  - offers
+  - permit
+  - permits
+  - permitted
+  - permitting
+  - plan
+  - planned
+  - planning
+  - plans
+  - prefer
+  - preferred
+  - preferring
+  - prefers
+  - prepare
+  - prepared
+  - prepares
+  - pretend
+  - pretended
+  - pretending
+  - pretends
+  - promise
+  - promised
+  - promises
+  - promising
+  - propose
+  - proposed
+  - proposes
+  - proposing
+  - refuse
+  - refused
+  - refuses
+  - refusing
+  - request
+  - requested
+  - requesting
+  - requests
+  - risk
+  - risked
+  - risking
+  - risks
+  - schedule
+  - scheduled
+  - schedules
+  - scheduling
+  - target
+  - targeted
+  - targeting
+  - targets
+  - tend
+  - tended
+  - tending
+  - tends
+  - threaten
+  - threatened
+  - threatening
+  - threatens
+  - tried
+  - tries
+  - try
+  - trying
+  - vow
+  - vowed
+  - vowing
+  - vows
+  - warn
+  - warned
+  - warning
+  - warns
+  - wish
+  - wished
+  - wishes
+  - wishing
   prospective_infinitival_governor: [going, supposed]
   former_habit_auxiliary: [used]
   aspectual_interruption_verb: [abandon, abandoned, abandoning, abandons, anticipate, anticipated, anticipates, 
       anticipating, avoid, avoided, avoiding, avoids, cease, ceased, ceases, ceasing, delay, delayed, delaying, delays, 
       postpone, postponed, postpones, postponing, propose, proposed, proposes, proposing, quit, quits, quitting, 
-      recommend, recommended, recommending, recommends, resist, resisted, resisting, resists, stop, stopped, stopping, 
-      stops]
+      recommend, recommended, recommending, recommends, resist, resisted, resisting, resists, risk, risked, risking, 
+      risks, schedule, scheduled, schedules, scheduling, stop, stopped, stopping, stops]
   preventative_from_verb: [discourage, discouraged, discourages, discouraging, forbade, forbid, forbidden, forbidding, 
       forbids, keep, keeps, kept, prevent, prevented, preventing, prevents, prohibit, prohibited, prohibiting, prohibits,
     stop, stopped, stops]
-  object_control_nonactual_verb: [advise, advised, advises, advising, allow, allowed, allowing, allows, beg, begged, 
-      begging, begs, command, commanded, commanding, commands, encourage, encouraged, encourages, encouraging, forbade, 
-      forbid, forbidden, forbidding, forbids, instruct, instructed, instructing, instructs, invite, invited, invites, 
-      inviting, permit, permits, permitted, permitting, persuade, persuaded, persuades, persuading, remind, reminded, 
-      reminding, reminds, request, requested, requesting, requests, require, required, requires, requiring, urge, urged, 
-      urges, urging, warn, warned, warning, warns]
+  object_control_nonactual_verb:
+  - advise
+  - advised
+  - advises
+  - advising
+  - allow
+  - allowed
+  - allowing
+  - allows
+  - beg
+  - begged
+  - begging
+  - begs
+  - command
+  - commanded
+  - commanding
+  - commands
+  - encourage
+  - encouraged
+  - encourages
+  - encouraging
+  - forbade
+  - forbid
+  - forbidden
+  - forbidding
+  - forbids
+  - force
+  - forced
+  - forces
+  - forcing
+  - instruct
+  - instructed
+  - instructing
+  - instructs
+  - invite
+  - invited
+  - invites
+  - inviting
+  - permit
+  - permits
+  - permitted
+  - permitting
+  - persuade
+  - persuaded
+  - persuades
+  - persuading
+  - pressure
+  - pressured
+  - pressures
+  - pressuring
+  - remind
+  - reminded
+  - reminding
+  - reminds
+  - request
+  - requested
+  - requesting
+  - requests
+  - require
+  - required
+  - requires
+  - requiring
+  - urge
+  - urged
+  - urges
+  - urging
+  - warn
+  - warned
+  - warning
+  - warns
   counterfactual_discourse_adverb: [otherwise]
   prospective_preposition: [about]
   ceased_state_comparative: [longer]
@@ -3781,21 +4229,332 @@ members:
   approximation_adverb: [almost, approximately, barely, hardly, nearly, practically, roughly]
   concessive_conjunction: [although, though]
   interrogative_complementizer: [whether]
-  holding_preserving_action: [check, checked, checking, checks, clean, cleaned, cleaning, cleans, decorate, decorated, 
-      decorates, decorating, display, displaying, displays, edit, edited, editing, edits, examine, examined, examines, 
-      examining, fix, fixed, fixes, fixing, fold, folded, folding, folds, freeze, freezes, freezing, froze, frozen, hid, 
-      hidden, hide, hides, hiding, inspect, inspected, inspecting, inspects, lift, lifted, lifting, lifts, load, loaded, 
-      loading, loads, measure, measured, measures, measuring, organize, organized, organizes, organizing, pack, packed, 
-      packing, packs, repair, repaired, repairing, repairs, sign, signed, signing, signs, slice, sliced, slices, slicing,
-    sort, sorted, sorting, sorts, stored, storing, touch, touched, touches, touching, wash, washed, washes, washing, 
-      weigh, weighed, weighing, weighs, wrap, wrapped, wrapping, wraps]
+  holding_preserving_action:
+  - address
+  - addressed
+  - addresses
+  - addressing
+  - back
+  - backed
+  - backing
+  - backs
+  - bag
+  - bagged
+  - bagging
+  - bags
+  - blanket
+  - blanketed
+  - blanketing
+  - blankets
+  - board
+  - boarded
+  - boarding
+  - boards
+  - box
+  - boxed
+  - boxes
+  - boxing
+  - butter
+  - buttered
+  - buttering
+  - butters
+  - chain
+  - chained
+  - chaining
+  - chains
+  - chart
+  - charted
+  - charting
+  - charts
+  - check
+  - checked
+  - checking
+  - checks
+  - clean
+  - cleaned
+  - cleaning
+  - cleans
+  - code
+  - coded
+  - codes
+  - coding
+  - color
+  - colored
+  - coloring
+  - colors
+  - decorate
+  - decorated
+  - decorates
+  - decorating
+  - display
+  - displaying
+  - displays
+  - edit
+  - edited
+  - editing
+  - edits
+  - examine
+  - examined
+  - examines
+  - examining
+  - film
+  - filmed
+  - filming
+  - films
+  - fix
+  - fixed
+  - fixes
+  - fixing
+  - fold
+  - folded
+  - folding
+  - folds
+  - freeze
+  - freezes
+  - freezing
+  - froze
+  - frozen
+  - grade
+  - graded
+  - grades
+  - grading
+  - heat
+  - heated
+  - heating
+  - heats
+  - hid
+  - hidden
+  - hide
+  - hides
+  - hiding
+  - house
+  - housed
+  - houses
+  - housing
+  - inspect
+  - inspected
+  - inspecting
+  - inspects
+  - iron
+  - ironed
+  - ironing
+  - irons
+  - lift
+  - lifted
+  - lifting
+  - lifts
+  - light
+  - lighted
+  - lighting
+  - lights
+  - line
+  - lined
+  - lines
+  - lining
+  - list
+  - listed
+  - listing
+  - lists
+  - lit
+  - load
+  - loaded
+  - loading
+  - loads
+  - map
+  - mapped
+  - mapping
+  - maps
+  - measure
+  - measured
+  - measures
+  - measuring
+  - name
+  - named
+  - names
+  - naming
+  - number
+  - numbered
+  - numbering
+  - numbers
+  - oil
+  - oiled
+  - oiling
+  - oils
+  - organize
+  - organized
+  - organizes
+  - organizing
+  - pack
+  - package
+  - packaged
+  - packages
+  - packaging
+  - packed
+  - packing
+  - packs
+  - picture
+  - pictured
+  - pictures
+  - picturing
+  - pile
+  - piled
+  - piles
+  - piling
+  - program
+  - programmed
+  - programming
+  - programs
+  - rang
+  - repair
+  - repaired
+  - repairing
+  - repairs
+  - ring
+  - ringed
+  - ringing
+  - rings
+  - rung
+  - salt
+  - salted
+  - salting
+  - salts
+  - screen
+  - screened
+  - screening
+  - screens
+  - seat
+  - seated
+  - seating
+  - seats
+  - seed
+  - seeded
+  - seeding
+  - seeds
+  - shape
+  - shaped
+  - shapes
+  - shaping
+  - sign
+  - signed
+  - signing
+  - signs
+  - slice
+  - sliced
+  - slices
+  - slicing
+  - sort
+  - sorted
+  - sorting
+  - sorts
+  - stage
+  - staged
+  - stages
+  - staging
+  - store
+  - stored
+  - stores
+  - storing
+  - test
+  - tested
+  - testing
+  - tests
+  - top
+  - topped
+  - topping
+  - tops
+  - touch
+  - touched
+  - touches
+  - touching
+  - wash
+  - washed
+  - washes
+  - washing
+  - water
+  - watered
+  - watering
+  - waters
+  - weigh
+  - weighed
+  - weighing
+  - weighs
+  - wrap
+  - wrapped
+  - wrapping
+  - wraps
   double_scale_verb: [double, doubled, doubles]
   triple_scale_verb: [triple, tripled, triples]
   halve_scale_verb: [halve, halved, halves]
   quadruple_scale_verb: [quadruple, quadrupled, quadruples]
-  uncounted_quantity_change_verb: [decline, declined, declines, declining, decrease, decreased, decreases, decreasing, 
-      drop, dropped, drops, expand, expanded, expanding, expands, grew, grow, grows, increase, increased, increases, 
-      multiplied, multiplies, multiply, multiplying, shrank, shrink, shrinking, shrinks, shrunk]
+  uncounted_quantity_change_verb:
+  - balance
+  - balanced
+  - balances
+  - balancing
+  - bill
+  - billed
+  - billing
+  - bills
+  - credit
+  - credited
+  - crediting
+  - credits
+  - decline
+  - declined
+  - declines
+  - declining
+  - decrease
+  - decreased
+  - decreases
+  - decreasing
+  - drop
+  - dropped
+  - drops
+  - expand
+  - expanded
+  - expanding
+  - expands
+  - grew
+  - grow
+  - grows
+  - increase
+  - increased
+  - increases
+  - invoice
+  - invoiced
+  - invoices
+  - invoicing
+  - limit
+  - limited
+  - limiting
+  - limits
+  - multiplied
+  - multiplies
+  - multiply
+  - multiplying
+  - rate
+  - rated
+  - rates
+  - rating
+  - scale
+  - scaled
+  - scales
+  - scaling
+  - shrank
+  - shrink
+  - shrinking
+  - shrinks
+  - shrunk
+  - sped
+  - speed
+  - speeded
+  - speeding
+  - speeds
+  - tax
+  - taxed
+  - taxes
+  - taxing
+  container_clearing_verb: [clear, cleared, clearing, clears, emptied, empties, empty, emptying]
   uncounted_metric_currency_noun: [savings]
   uncounted_collection_holder_noun: [collection]
   partial_progress_adverb: [halfway, partly]
@@ -3813,7 +4572,11 @@ members:
   replacement_neutral_verb: [replace, replaced, replaces, replacing]
   bare_infinitive_governor: [help, helped, helping, helps, let, lets]
   bilateral_exchange_verb: [exchange, exchanged, exchanges, swap, swapped, swapping, swaps, trade, traded, trades]
-  determiner_relative_pronoun: [whatever, whichever]
+  determiner_relative_pronoun: [whatever, whichever, whose]
+  predicative_linking_verb: [appear, appeared, appearing, appears, became, become, becomes, becoming, feel, feeling, 
+      feels, felt, grew, grow, growing, grown, grows, look, looked, looking, looks, remain, remained, remains, seem, 
+      seemed, seeming, seems, smell, sound, sounded, sounding, sounds, stay, stayed, staying, stays, taste, turn, turned,
+    turning, turns]
   zero_partitive_pronoun: [none]
   negative_indefinite_object: [nothing]
   motion_hypernym_verb: [travel, traveled, traveling, travels]
@@ -3911,11 +4674,11 @@ members:
   location_terminating_past_verb: [left]
   location_terminating_verb: [leave, leaves, leaving, left]
   drinking_quantity_verb: [drank, drink, drinks]
-  lose: [ate, break, breaks, broke, burn, burned, burns, burnt, deduct, deducted, deducting, deducts,
-      destroy, destroyed, destroys, discard, discarded, discarding, discards, donate, drop, dropped,
-      drops, eat, eats, gave, give, gives, lose, loses, lost, paid, pay, pays, return, returned, returns, sell, sells,
-      sold, spend, spends, spent, spill, spilled, spilling, spills, threw, throw, throws, use, used, uses, waste, wasted,
-    wastes, withdraw, withdrawing, withdrawn, withdraws, withdrew]
+  lose: [ate, break, breaks, broke, burn, burned, burns, burnt, deduct, deducted, deducting, deducts, destroy, destroyed,
+    destroys, discard, discarded, discarding, discards, donate, drop, dropped, drops, eat, eats, gave, give, gives, lose,
+    loses, lost, paid, pay, pays, return, returned, returns, sell, sells, sold, spend, spends, spent, spill, spilled, 
+      spilling, spills, threw, throw, throws, use, used, uses, waste, wasted, wastes, withdraw, withdrawing, withdrawn, 
+      withdraws, withdrew]
   magnitude_noun: [area, litter]
   manner_compatible_verb: [jump, jumped, ran, run, travel, traveled, travels, walk, walked, work, worked, works]
   manner_preposition: [in, with, without]
@@ -4034,10 +4797,10 @@ members:
       liter, meter, mile, minute, money, month, mpg, nanometer, number, ounce, paper, pint, pound, price, quart, radian, 
       remainder, rest, sand, time, watt, week, wool, yard, year]
   intransitive_process_verb: [graduated, rests]
-  non_quantity_object_verb: [afford, affords, are, arrive, arrived, arrives, be, came, come, comes, cost, equals, is, 
-      measure, measured, measures, need, needed, needs, put, puts, putting, rise, rose, take, takes, tell, telling, 
-      think, thinking, thinks, thought, took, wait, waiting, want, wanted, wanting, wants, was, were, wilted, wish, 
-      wishes]
+  non_quantity_object_verb: [afford, affords, are, arrive, arrived, arrives, be, came, come, comes, cost, equal, equaled,
+    equaling, equals, is, measure, measured, measures, need, needed, needs, put, puts, putting, rise, rose, take, takes, 
+      tell, telling, think, thinking, thinks, thought, took, wait, waiting, want, wanted, wanting, wants, was, were, 
+      wilted, wish, wishes]
   output_quantity_measure: [page]
   output_quantity_verb: [write, writes, wrote]
   ownable_quantity_object:
@@ -4131,6 +4894,7 @@ members:
   - jewelry
   - kite
   - knife
+  - lamp
   - laptop
   - laser
   - lawnmower
@@ -4436,20 +5200,80 @@ members:
       june, march, may, monday, month, morning, night, november, october, saturday, season, semester, september, sunday, 
       thursday, tuesday, vacation, wednesday, week, weekday, weekend, workweek, year]
   topical_quantity_host: [book, course, text, textbook, tutorial, video]
-  transfer_out: [award, awarded, awarding, awards, contribute, contributed, contributes, contributing, deliver, 
-      delivered, delivers, gave, give, gives, grant, granted, granting, grants, lend, lends, lent, mail, mailed, mailing,
-    mails, refund, refunded, refunding, refunds, reimburse, reimbursed, reimburses, reimbursing, repaid, repay, repaying,
-    repays, sell, sells, send, sends, sent, ship, shipped, shipping, sold, supplied, supplies, supply, tip, tipped, 
-      tipping, tips, transfer, transferred, transfers]
+  transfer_out:
+  - award
+  - awarded
+  - awarding
+  - awards
+  - contribute
+  - contributed
+  - contributes
+  - contributing
+  - deliver
+  - delivered
+  - delivers
+  - gave
+  - gift
+  - gifted
+  - gifting
+  - gifts
+  - give
+  - gives
+  - grant
+  - granted
+  - granting
+  - grants
+  - lend
+  - lends
+  - lent
+  - loan
+  - loaned
+  - loaning
+  - loans
+  - mail
+  - mailed
+  - mailing
+  - mails
+  - refund
+  - refunded
+  - refunding
+  - refunds
+  - reimburse
+  - reimbursed
+  - reimburses
+  - reimbursing
+  - repaid
+  - repay
+  - repaying
+  - repays
+  - sell
+  - sells
+  - send
+  - sends
+  - sent
+  - ship
+  - shipped
+  - shipping
+  - sold
+  - supplied
+  - supplies
+  - supply
+  - tip
+  - tipped
+  - tipping
+  - tips
+  - transfer
+  - transferred
+  - transfers
   transfer_in_from_source: [accept, accepted, accepts, acquire, acquired, acquires, acquiring, borrow, borrowed, borrows,
     bought, buy, buys, collect, collected, collects, gather, gathered, gathering, gathers, get, gets, got, gotten, grab, 
       grabbed, grabbing, grabs, inherit, inherited, inheriting, inherits, obtain, obtained, obtains, purchase, purchased,
     purchases, receive, received, receives, remove, removed, removes, rent, rented, rents, retrieve, retrieved, 
       retrieves, retrieving, steal, steals, stole, take, takes, took]
   transferable_quantity_object: [alpaca, animal, bird, cat, dog, fish, hamster, rabbit]
-  inanimate_transferable_object: [bar, belt, box, can, cent, clay, clothes, coat, course, dollar, euro, flower, gnome, hat, kite,
-      litter, medal, money, number, orange, page, pants, paper, piñata, ring, sand, seashell, shell, shirt, shorts, sock,
-    sugar, suit, tennis ball, ticket, top, tree, vinegar, water, wool]
+  inanimate_transferable_object: [bar, belt, box, can, cent, clay, clothes, coat, course, dollar, euro, flower, gnome, 
+      hat, kite, litter, medal, money, number, orange, page, pants, paper, piñata, ring, sand, seashell, shell, shirt, 
+      shorts, sock, sugar, suit, tennis ball, ticket, top, tree, vinegar, water, wool]
   tree_borne_quantity: [apple, apricot, pear, plum]
   tree_quantity_surface_location: [tree]
   unit_recipient_output_product: [letter]
@@ -4512,6 +5336,71 @@ members:
   flat_coupon_noun: [coupon]
   flat_tip_noun: [tip]
   leave_tip_verb: [leave, leaves, left]
+  perception_causative_verb:
+  - feel
+  - feeling
+  - feels
+  - felt
+  - hear
+  - heard
+  - hearing
+  - hears
+  - made
+  - make
+  - makes
+  - making
+  - saw
+  - see
+  - seeing
+  - seen
+  - sees
+  - watch
+  - watched
+  - watches
+  - watching
+  compass_direction_adverb:
+  - east
+  - north
+  - south
+  - west
+  overtime_activity_adverb:
+  - overtime
+  overtime_work_verb:
+  - work
+  - worked
+  - working
+  - works
+  venue_capacity_verb:
+  - house
+  - housed
+  - houses
+  - housing
+  - seat
+  - seated
+  - seating
+  - seats
+  - sleep
+  - sleeping
+  - sleeps
+  - slept
+  venue_capacity_holder:
+  - bus
+  - hall
+  - hotel
+  - house
+  - room
+  - tent
+  - theater
+  - van
+  venue_capacity_occupant:
+  - guest
+  - passenger
+  - person
+  - student
+  - visitor
+  prior_period_adverb:
+  - before
+  resource_exception_marker: [but, except]
 attribute_compatibility:
   carrier_location_preposition: [vehicle]
   length_unit: [rectangular_shape]
@@ -4546,8 +5435,10 @@ attribute_compatibility:
   temporal_in_point_preposition: [temporal_in_point_object]
   temporal_on_point_preposition: [temporal_on_point_object]
 adverb_verb_compatibility:
+  compass_direction_adverb: [motion_comparison_verb]
   current_holding_anchor_adverb: [present_possession_state]
   flexible_holding_anchor_adverb: [possession_state]
+  overtime_activity_adverb: [overtime_work_verb]
 measure_holder_compatibility:
   age_measure: [bare_entity_reference, quantity_event_participant]
   component_quantity_measure: [assembled_component_bearer]

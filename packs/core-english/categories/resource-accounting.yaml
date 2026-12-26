@@ -11,6 +11,34 @@ categories:
     parent: noun
     includes: [resource_budget_noun]
     notes: A nominal amount may modify this head, as in an explicitly priced allocation.
+  monetary_increase_noun:
+    parent: monetary_amount_head
+    polarity: 1
+    notes: Nominalized upward monetary adjustments ('raise', 'boost', 'increase') that add to a base pay or amount.
+  monetary_decrease_noun:
+    parent: monetary_amount_head
+    polarity: -1
+    notes: Nominalized downward monetary adjustments ('cut', 'decrease', 'drop') that subtract from a base pay or amount.
+  monetary_adjustment_noun:
+    parent: monetary_amount_head
+    includes: [monetary_increase_noun, monetary_decrease_noun]
+    notes: Signed nominalized monetary adjustments ('raise', 'cut') carrying directional polarity via subcategories.
+  pay_adjustment_receipt_verb:
+    parent: verb
+    notes: Receipt predicates ('get', 'receive') introducing a nominalized monetary adjustment.
+  flat_surcharge_noun:
+    parent: monetary_amount_head
+    notes: Fixed-amount transaction surcharges ('fine', 'charge', 'fee') added to a base price total.
+  verbal_item_discount_verb:
+    parent: uncounted_quantity_change_verb
+    notes: Transitive verbal item-discounting predicates ('discount') reducing a stated item price by a fixed amount.
+  verbal_item_pricing_verb:
+    parent: verb
+    notes: Transitive verbal item-pricing predicates ('price') setting a unit price for an item.
+  commercial_pricing_actor:
+    parent: noun
+    includes: [transaction_supplier, organization]
+    notes: Commercial entities (stores, shops, suppliers, organizations) that price or discount items.
   resource_budget_noun:
     parent: noun
     notes: An explicitly bounded allocation, not an ordinary current holding.
@@ -160,7 +188,46 @@ members:
   - earns
   - charge
   - charges
-  monetary_amount_head: [bonus, coupon, tip]
+  monetary_amount_head:
+  - advance
+  - award
+  - bet
+  - bid
+  - bonus
+  - coupon
+  - refund
+  - tip
+  monetary_increase_noun:
+  - boost
+  - increase
+  - raise
+  monetary_decrease_noun:
+  - cut
+  - decrease
+  - drop
+  pay_adjustment_receipt_verb:
+  - get
+  - gets
+  - getting
+  - got
+  - gotten
+  - receive
+  - received
+  - receives
+  - receiving
+  flat_surcharge_noun:
+  - charge
+  - fine
+  verbal_item_discount_verb:
+  - discount
+  - discounted
+  - discounting
+  - discounts
+  verbal_item_pricing_verb:
+  - price
+  - priced
+  - prices
+  - pricing
 attribute_compatibility:
   document_delivery_qualifier: [dispatchable_document]
   bill_service_descriptor: [charge_record_noun]

@@ -62,7 +62,7 @@ members:
   currency_quantity_attribute: [money]
   remaining_quantity_descriptor: [remaining]
   component_representation_verb: [make up, made up, makes up]
-  component_accounting_verb: [accounted]
+  component_accounting_verb: [account, accounted, accounts]
   quantity_change_nominal:
   - gain
   contribution_origin_predicate:

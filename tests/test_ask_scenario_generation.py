@@ -93,7 +93,7 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
                if key.startswith("ask/stated-"))
     assert availability["ask/counted-observation-at-boundary"].supported
     assert availability["ask/how-many-each-container-can-hold"].supported
-    assert sum(item.supported for item in availability.values()) == 857
+    assert sum(item.supported for item in availability.values()) == 859
     assert "ask/exchanged-money-value" not in availability
     valuation = availability["ask/owned-exchanged-money-value"]
     assert valuation.supported and "answerable" in valuation.supported_modes
@@ -127,7 +127,7 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     assert availability["ask/measured-content-in-container-unit"].blockers == (
         "ask requires generated premise evidence; standalone realization is disabled",
     )
-    assert len(availability) == len(curated.registry.asks) == 874
+    assert len(availability) == len(curated.registry.asks) == 876
     assert {item.id for item in availability.values() if not item.supported} == {
         'ask/discourse-joint-event-count',
         'ask/where-discourse-joint-event',
@@ -218,15 +218,12 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     )
 
 
-@pytest.mark.parametrize("suffix", ["in-duration", "how-long", "how-long-word-index"])
-def test_process_duration_paraphrases_generate_the_shared_remainder_contract(curated, suffix):
-    part = "first" if suffix == "how-long" else "second"
+@pytest.mark.parametrize("suffix, part", [("in-duration", "second"), ("how-long", "first"), ("how-long", "second")])
+def test_process_duration_paraphrases_generate_the_shared_remainder_contract(curated, suffix, part):
     locks = {"who": "Cato", "aux": "did", "part": f"the {part} part", "whole": "project",
              "owner": "his", "unit": "minutes", "finish": "finish"}
     if suffix.startswith("how-long"):
         locks.update(long="long", take="take")
-    if suffix.endswith("word-index"):
-        locks.update(part="part", part_index=part)
     candidate = generate_ask_scenario(
         curated,
         ask_id=f"ask/process-part-remainder-{suffix}",

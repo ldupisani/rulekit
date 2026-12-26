@@ -574,8 +574,6 @@ asks:
     - subject
     who:
     - refers
-    particle:
-    - object
   where: []
 - id: ask/named-share-still-available
   match:

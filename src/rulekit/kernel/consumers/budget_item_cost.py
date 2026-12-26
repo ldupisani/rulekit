@@ -169,6 +169,42 @@ def budget_item_cost(ctx: ConsumerContext):
         from ..model import BatchEvidence, Discount, Expenditure, Price, Quantity
         from ..pricing import consume_unit_quotes, resolve_unit_quotes
 
+        vdiscs = [
+            b for b in ctx.store.by_kind(BatchEvidence)
+            if b.kind == "verbal-item-discount"
+            and b.container == ctx.reg.plural_to_singular.get(item, item)
+        ]
+        if (
+            len(vdiscs) == 1
+            and len(vdiscs) == len(ctx.store.by_kind(BatchEvidence))
+            and not ctx.store.by_kind(Discount)
+            and not ctx.store.by_kind(Quantity)
+            and not ctx.store.by_kind(Expenditure)
+        ):
+            item_s = ctx.reg.plural_to_singular.get(item, item)
+            prices = [p for p in ctx.store.by_kind(Price) if p.item == item_s]
+            price = resolve_unit_quotes(prices, ctx.reg, ctx.log)
+            disc = vdiscs[0]
+            if (
+                price is not None
+                and len(prices) == len(ctx.store.by_kind(Price))
+                and (not price.measure or not disc.measure or price.measure == disc.measure)
+                and 0 < disc.value <= price.value
+            ):
+                net = evaluate(
+                    f"{price.value} - {disc.value}",
+                    {},
+                    ctx.log,
+                    source="verbal-discount-item-price",
+                )
+                consume_unit_quotes(prices, ctx.log)
+                ctx.log.consumed_batch_keys.add(disc.key())
+                return Answer(
+                    "number",
+                    net,
+                    f"price {price.value} minus {disc.value} verbal discount on {item_s!r}",
+                )
+
         coupons = [
             b for b in ctx.store.by_kind(BatchEvidence)
             if b.kind == "flat-coupon" and b.entity == ctx.query["entity"]

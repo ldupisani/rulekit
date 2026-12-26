@@ -665,7 +665,10 @@ def _nominal_pass(reading: Reading, reg: Registry) -> bool:
                 i > 0
                 and units[i - 1].features.get("value_kind") == "count"
                 and reg.word_in_category(a.features.get("lemma", ""), "currency_unit")
-                and reg.word_in_category(b.features.get("lemma", ""), "transaction_adjustment_noun")
+                and (
+                    reg.word_in_category(b.features.get("lemma", ""), "transaction_adjustment_noun")
+                    or reg.word_in_category(b.features.get("lemma", ""), "resource_budget_noun")
+                )
             )
             # A qualified relative period is a temporal adjunct, not the
             # lexical head of the preceding object: ``toy cars last month``

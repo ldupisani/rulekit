@@ -186,11 +186,25 @@ def _satisfy_pattern_obligations(
         if not isinstance(unit, Unit) or root not in unit.senses():
             continue
         old_senses = set(unit.senses())
+        changes: dict[str, object] = {
+            "senses": [root],
+            "sense": root,
+            "ambiguous": False,
+            "obligations": [
+                ob for ob in unit.obligations()
+                if ob.role == root or ob.role not in old_senses
+            ],
+        }
+        fold = unit.features.get("fold", "")
+        if root == "noun" and "verb" in old_senses:
+            changes["lemma"] = reg.plural_to_singular.get(fold, fold)
+        elif root in ("adjective", "preposition", "adverb") and "verb" in old_senses:
+            changes["lemma"] = fold
+        elif root == "verb" and "noun" in old_senses:
+            changes["lemma"] = reg.verb_lemmas.get(fold, fold)
         reading.record(
             "pattern-select-sense", unit,
-            {"senses": [root], "sense": root, "ambiguous": False,
-             "obligations": [ob for ob in unit.obligations()
-                             if ob.role == root or ob.role not in old_senses]},
+            changes,
             f"category {token.cat} in selected construction {result.match.rule.id}",
             rule_id=result.match.rule.id,
         )

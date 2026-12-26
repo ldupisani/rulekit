@@ -123,6 +123,66 @@ def _recall_scope_agrees(ctx):
     return True
 
 
+def _resolve_flat_pay_adjustment(ctx: ConsumerContext, entity: str, measure: str, ask_verb: str):
+    """Apply a single signed fixed-amount pay adjustment to a unique base wage."""
+    from ..answer import Answer
+    from ..evaluate import evaluate
+    from ..model import BatchEvidence, Quantity, Rate
+
+    batches = list(ctx.store.by_kind(BatchEvidence))
+    if not batches or not all(b.kind == "flat-pay-adjustment" for b in batches):
+        return None
+    if ctx.store.by_kind(Rate):
+        return None
+    if not ctx.reg.word_in_category(ask_verb, "wage_verb"):
+        return Answer("decline", None, "pay adjustment requires a wage inquiry")
+    if measure != "currency" and not ctx.reg.word_in_category(measure, "currency"):
+        return Answer("decline", None, "pay adjustment requires a currency measure")
+    matching = [b for b in batches if b.entity == entity]
+    if len(matching) != 1 or len(matching) != len(batches):
+        return Answer("decline", None, f"pay adjustment does not uniquely match {entity!r}")
+    adj = matching[0]
+    if adj.sign not in (1, -1) or adj.value <= 0:
+        return Answer("decline", None, "pay adjustment requires a signed positive amount")
+    if measure != "currency" and adj.measure and adj.measure != measure:
+        return Answer("decline", None, "pay adjustment currency does not match asked currency")
+    entity_qs = [q for q in ctx.store.by_kind(Quantity) if q.entity == entity]
+    bases = [
+        q for q in entity_qs
+        if ctx.reg.word_in_category(q.verb, "wage_verb")
+        and ctx.reg.word_in_category(q.measure, "currency")
+        and q.provenance.sentence < adj.provenance.sentence
+    ]
+    if len(bases) != 1 or len(entity_qs) != 1:
+        return Answer("decline", None, f"pay adjustment needs one base earning for {entity!r}")
+    base = bases[0]
+    if adj.measure and base.measure != adj.measure:
+        return Answer("decline", None, "base earning and pay adjustment use different currencies")
+    op = "+" if adj.sign > 0 else "-"
+    net = evaluate(f"{base.value} {op} {adj.value}", {}, ctx.log, source="flat-pay-adjustment")
+    if net < 0:
+        return Answer("decline", None, "pay adjustment would make earnings negative")
+    ctx.log.consumed_batch_keys.add(adj.key())
+    return Answer(
+        "number", net,
+        f"base {base.value} {op} {adj.value} ({adj.marker}) for {entity!r}",
+    )
+
+
+def _reading_locates_in_container(reading, container: str, reg) -> bool:
+    """Whether a premise reading locates its quantity inside `container`."""
+    for u in reading.units:
+        if u.sense() != "preposition":
+            continue
+        if not reg.word_in_category(u.features.get("fold", ""), "spatial_location_preposition"):
+            continue
+        for ob in u.obligations():
+            if ob.need == "object" and ob.met and ob.target is not None:
+                if ob.target.features.get("lemma") == container:
+                    return True
+    return False
+
+
 @consumer("single-entity", time_scoped=True)
 def single_entity(ctx: ConsumerContext):
     from ..answer import Answer
@@ -216,6 +276,63 @@ def single_entity(ctx: ConsumerContext):
         return Answer("number", val, f"net profit on {row.container!r} for {entity!r}")
     if ctx.store.by_kind(BatchEvidence):
         batches = ctx.store.by_kind(BatchEvidence)
+        if all(r.kind == "compass-leg" for r in batches):
+            from dataclasses import replace
+            remaining = [
+                f for f in ctx.store.facts
+                if not (isinstance(f, BatchEvidence) and f.kind == "compass-leg")
+            ]
+            converted = [
+                Quantity(
+                    provenance=r.provenance,
+                    entity=r.entity,
+                    measure=r.measure,
+                    value=r.value,
+                    verb=r.verb,
+                    occurrence=-(idx + 1),
+                    entity_ref=r.entity_ref,
+                )
+                for idx, r in enumerate(batches)
+            ]
+            result = single_entity(replace(ctx, store=FactStore(facts=[*remaining, *converted])))
+            if result.committed:
+                ctx.log.consumed_batch_keys.update(r.key() for r in batches)
+            return result
+        if all(r.kind == "flat-pay-adjustment" for r in batches):
+            adjusted = _resolve_flat_pay_adjustment(
+                ctx, entity, measure, ctx.query.get("verb", ""),
+            )
+            if adjusted is not None:
+                return adjusted
+        if all(r.kind == "container-zeroed" for r in batches):
+            singular_m = ctx.reg.plural_to_singular.get(measure, measure)
+            ask_v = ctx.query.get("verb", "have")
+            state_ask = ask_v in ("have", "be") or ctx.reg.word_in_category(ask_v, "state")
+            matching = [r for r in batches if r.container == entity]
+            if not state_ask or len(matching) != 1 or len(batches) != 1:
+                return Answer("decline", None, "container zeroing does not match queried container")
+            z = matching[0]
+            prior_qs = []
+            later_qs = []
+            for q in ctx.store.by_kind(Quantity):
+                if q.measure != singular_m:
+                    continue
+                located = q.entity == z.container
+                if not located and q.entity in (z.entity, "world") and 0 <= q.provenance.sentence < len(ctx.premises):
+                    located = _reading_locates_in_container(ctx.premises[q.provenance.sentence], z.container, ctx.reg)
+                if not located:
+                    continue
+                if q.provenance.sentence < z.provenance.sentence:
+                    prior_qs.append(q)
+                else:
+                    later_qs.append(q)
+            if not prior_qs or later_qs:
+                return Answer("decline", None, "container zeroing needs prior contents and no later additions")
+            opening_expr = " + ".join(str(q.value) for q in prior_qs)
+            opening_total = evaluate(opening_expr, {}, ctx.log, source="container-zeroed-opening")
+            zero_val = evaluate(f"{opening_total} - {opening_total}", {}, ctx.log, source="container-zeroed")
+            ctx.log.consumed_batch_keys.add(z.key())
+            return Answer("number", zero_val, f"container {z.container!r} emptied of {singular_m!r}")
         from ..model import ActivityAccountEvidence, Rate
         if (
             all(
@@ -465,7 +582,7 @@ def single_entity(ctx: ConsumerContext):
             return relative_inventory(ctx)
         tip_rows = [
             b for b in ctx.store.by_kind(BatchEvidence)
-            if b.kind == "flat-tip" and b.entity == entity
+            if b.kind in ("flat-tip", "flat-surcharge") and b.entity == entity
         ]
         if (
             len(tip_rows) == 1

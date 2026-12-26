@@ -1412,13 +1412,25 @@ def _try_match_at(
                 # through; the fold is the folded SURFACE and survives
                 # resolution. (Every negation-block user has fold == lemma,
                 # so this widening changes nothing for them.)
-                # A root verb refusal follows the selected part of speech.
-                # A declared verbal homograph must not ban its noun reading;
-                # an unresolved unit with a verb candidate still fails closed.
+                # Root-sense and sense-typed category refusals follow the
+                # selected part of speech: a resolved preposition ('for', 'in',
+                # 'near') must not be rejected as a conjunction or verb
+                # particle, while an unresolved unit with a blocked candidate
+                # still fails closed.
+                def _blocked_by(unit: Unit, cat: str) -> bool:
+                    cat_root = reg.root_sense(cat)
+                    if cat_root == cat:
+                        return cat in unit.senses()
+                    u_sense = unit.sense()
+                    if u_sense is not None and cat_root is not None and u_sense != cat_root:
+                        return False
+                    return (
+                        reg.word_in_category(_lemma_of(unit), cat)
+                        or reg.word_in_category(unit.features.get("fold", ""), cat)
+                    )
+
                 if blocked_cats and any(
-                    ("verb" in u.senses() if c == "verb" else
-                     reg.word_in_category(_lemma_of(u), c)
-                     or reg.word_in_category(u.features.get("fold", ""), c))
+                    _blocked_by(u, c)
                     for u in captured for c in blocked_cats
                 ):
                     # a blocked word (e.g. a negation) may NEVER be swallowed
@@ -3708,6 +3720,37 @@ def run_rules(
             if narrowings is None:
                 continue
             m.sub_sense_narrowings = narrowings
+            if rule.disambiguates:
+                selected_slots = set(rule.disambiguates)
+                pending_tokens = [token for s in rule.match.values() for token in s]
+                while pending_tokens:
+                    tok = pending_tokens.pop()
+                    pending_tokens.extend(tok.opt or ())
+                    if tok.slot not in selected_slots or not tok.cat:
+                        continue
+                    bound_u = effective_slots.get(tok.slot)
+                    if not isinstance(bound_u, Unit) or len(bound_u.senses()) <= 1:
+                        continue
+                    root = reg.root_sense(tok.cat)
+                    old_senses = set(bound_u.senses())
+                    if root not in old_senses:
+                        continue
+                    fold = bound_u.features.get("fold", "")
+                    new_lemma = None
+                    if root == "noun" and "verb" in old_senses:
+                        new_lemma = reg.plural_to_singular.get(fold, fold)
+                    elif root in ("adjective", "preposition", "adverb") and "verb" in old_senses:
+                        new_lemma = fold
+                    elif root == "verb" and "noun" in old_senses:
+                        new_lemma = reg.verb_lemmas.get(fold, fold)
+                    if new_lemma is not None and new_lemma != bound_u.features.get("lemma"):
+                        projected = Unit(bound_u.uid, bound_u.words, dict(bound_u.features))
+                        projected.features["senses"] = [root]
+                        projected.features["sense"] = root
+                        projected.features["lemma"] = new_lemma
+                        projected.features["ambiguous"] = False
+                        effective_slots = dict(effective_slots)
+                        effective_slots[tok.slot] = projected
             provenance = Provenance(
                 source=rule.id,
                 sentence=reading.sentence_index,

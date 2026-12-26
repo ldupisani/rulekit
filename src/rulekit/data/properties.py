@@ -124,6 +124,13 @@ def compile_properties(*, lexicon, plurals, parents, word_categories, category_d
     def root(category):
         return ancestors(category)[-1]
 
+    noun_property_keys = {
+        key
+        for cat, keys in declarations.items()
+        if root(cat) == "noun"
+        for key in keys
+    }
+
     attrs, formulas, sources, bindings = {}, {}, {}, {}
     subjects = set(lexicon) | set(parents) | set(plurals) | set(word_attrs) | set(word_formulas) | set(word_bindings)
     for subject in sorted(subjects):
@@ -137,12 +144,41 @@ def compile_properties(*, lexicon, plurals, parents, word_categories, category_d
         properties = {key for cat in categories for key in declarations[cat]}
         binding_keys = {key for cat in categories for key in binding_declarations[cat]}
         # Legacy word-level grammatical metadata is not noun morphology.
-        # A mixed-sense lemma's ordinal/verb attributes must not leak to a noun plural.
-        lexical = lemma if lemma == subject or lexicon.get(lemma) and lexicon[lemma].senses == ["noun"] else subject
-        direct = dict(word_attrs.get(lexical, {}))
-        direct.update(word_formulas.get(lexical, {}))
+        # A mixed-sense lemma's ordinal/verb attributes must not leak to a noun plural,
+        # while word-level overrides of declared noun-category properties (e.g. wheels
+        # on a vehicle lemma that also has a verb sense) still inherit to its plural.
+        lemma_entry = lexicon.get(lemma)
+        pure_noun_lemma = lemma == subject or (lemma_entry is not None and lemma_entry.senses == ["noun"])
+        direct: dict[str, object] = {}
+        direct_owners: dict[str, str] = {}
+        if pure_noun_lemma:
+            for k, v in word_attrs.get(lemma, {}).items():
+                direct[k] = v
+                direct_owners[k] = lemma
+            for k, v in word_formulas.get(lemma, {}).items():
+                direct[k] = v
+                direct_owners[k] = lemma
+            binding_keys.update(word_bindings.get(lemma, {}))
+            lexical = lemma
+        else:
+            if lemma_entry is not None and "noun" in lemma_entry.senses:
+                for k, v in word_attrs.get(lemma, {}).items():
+                    if k in noun_property_keys:
+                        direct[k] = v
+                        direct_owners[k] = lemma
+                for k, v in word_formulas.get(lemma, {}).items():
+                    if k in noun_property_keys:
+                        direct[k] = v
+                        direct_owners[k] = lemma
+            for k, v in word_attrs.get(subject, {}).items():
+                direct[k] = v
+                direct_owners[k] = subject
+            for k, v in word_formulas.get(subject, {}).items():
+                direct[k] = v
+                direct_owners[k] = subject
+            binding_keys.update(word_bindings.get(subject, {}))
+            lexical = subject
         properties.update(direct)
-        binding_keys.update(word_bindings.get(lexical, {}))
 
         def select(key, tables):
             candidates = [cat for cat in categories if key in tables[cat]]
@@ -161,7 +197,8 @@ def compile_properties(*, lexicon, plurals, parents, word_categories, category_d
                 value = direct[key]
                 if isinstance(value, DerivedAttributeDef):
                     value = compile_formula(value, constants)
-                origins = (PropertyOrigin("word", lexical, word_origins.get((lexical, key), "")),)
+                owner = direct_owners[key]
+                origins = (PropertyOrigin("word", owner, word_origins.get((owner, key), "")),)
             else:
                 value, origins = select(key, declarations)
             if isinstance(value, DerivedAttribute):

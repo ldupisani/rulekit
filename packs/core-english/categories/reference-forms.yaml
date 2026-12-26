@@ -96,7 +96,7 @@ members:
   - weighs
   - weighed
   singular_animate_object_pronoun: [her, him]
-  precardinal_attribute: [next]
+  precardinal_attribute: [next, past]
   universal_item_reference: [everything]
   initial_sequence_ordinal:
   - first

@@ -361,8 +361,6 @@ asks:
     - subject
     check:
     - subject
-    entry:
-    - object
 - id: ask/available-grouped-units
   match:
     question:

@@ -21,8 +21,23 @@ categories:
   causal_conjunction:
     parent: conjunction
     notes: Subordinating causal conjunctions introducing a reason clause ("because").
+  temporal_after_conjunction:
+    parent: clause_marker
+    notes: Conjunction-sensed 'after' introducing a finite temporal clause.
+  temporal_subordinator_conjunction:
+    parent: conjunction
+    notes: Temporal subordinating conjunctions ('after', 'before', 'until', 'till', 'notwithstanding') that take a 
+      finite clause as conjunction and a nominal/gerund/time object as preposition.
 members:
   question_assumption_introducer: [assuming, given that]
   clause_marker: [when]
   clause_marker_prep: [after]
   causal_conjunction: [because]
+  temporal_after_conjunction:
+  - after
+  temporal_subordinator_conjunction:
+  - after
+  - before
+  - notwithstanding
+  - till
+  - until

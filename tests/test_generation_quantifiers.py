@@ -109,6 +109,7 @@ EXPECTED_OCCURRENCES = {
     'arithmetic/additional-ratio-acquisition': ((6,), 'every'),
     'arithmetic/fronted-additional-ratio-acquisition': ((7,), 'every'),
     'arithmetic/distributive-container-capacity': ((0,), 'each'),
+    'arithmetic/stated-distributive-venue-capacity': ((0,), 'each'),
     'arithmetic/distributive-object-unit-price': ((0,), 'each'),
     'arithmetic/fixed-block-with-excess-rate': ((15,), 'every'),
     'arithmetic/fixed-block-with-named-supplement': ((17,), 'every'),

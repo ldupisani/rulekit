@@ -683,6 +683,38 @@ GOLDEN += [
     ("curated", "Mira had 11 pens. Mira shared them evenly among 3 visitors. "
      "How many pens did each visitor receive?",
      "uniform-content-distribution", "decline", None, "the discrete pool does not divide into whole shares"),
+    # Phase 6 compass displacement, verbal item discount, flat pay adjustment, and container zeroing guards:
+    ("curated", "Veda hiked 7 miles north. How far north did Ciro hike?",
+     "compass-displacement", "decline", None, "no unique compass legs known for 'ciro'"),
+    ("curated", "Veda drove 7 miles north. How far north did Veda hike?",
+     "compass-displacement", "decline", None, "compass leg verb 'drive' does not match asked verb '"),
+    ("curated", "Veda hiked 7 miles east. How far north did Veda hike?",
+     "compass-displacement", "decline", None, "no travel legs lie along the 'north' axis"),
+    ("curated", "Veda hiked 3 miles north and 7 miles south. How far north did Veda hike?",
+     "compass-displacement", "decline", None, "net displacement (-4.0) points opposite to 'north'"),
+    ("curated", "A lamp costs 47 dollars. The shop discounted the lamp. How much does the lamp cost?",
+     "item-cost", "decline", None, "uncounted discount applied to 'lamp' — cannot use or"),
+    ("curated", "A lamp costs 47 dollars. The shop discounted the lamp by 11 dollars. "
+     "The shop discounted the lamp by 6 dollars. How much does the lamp cost?",
+     "item-cost", "decline", None, "verbal item discount on 'lamp' must be unique"),
+    ("curated", "A lamp costs 47 dollars. The shop discounted the lamp by 65 dollars. How much does the lamp cost?",
+     "item-cost", "decline", None, "verbal item discount 65.0 cannot be applied safely t"),
+    ("curated", "Veda earned 185 dollars. Veda got a 35 dollar raise. How many dollars does Veda have?",
+     "single-entity", "decline", None, "pay adjustment requires a wage inquiry"),
+    ("curated", "Veda earned 185 dollars. Veda got a 35 dollar raise. How many dollars did Ciro earn?",
+     "single-entity", "decline", None, "pay adjustment does not uniquely match 'ciro'"),
+    ("curated", "Veda got a 35 dollar raise. How many dollars did Veda earn?",
+     "single-entity", "decline", None, "pay adjustment needs one base earning for 'veda'"),
+    ("curated", "Veda earned 185 dollars. Veda got a 35 dollar raise. How many euros did Veda earn?",
+     "single-entity", "decline", None, "pay adjustment currency does not match asked currenc"),
+    ("curated", "Veda earned 185 euros. Veda got a 35 dollar raise. How many dollars did Veda earn?",
+     "single-entity", "decline", None, "base earning and pay adjustment use different curren"),
+    ("curated", "Veda earned 185 dollars. Veda got a 215 dollar cut. How many dollars did Veda earn?",
+     "single-entity", "decline", None, "pay adjustment would make earnings negative"),
+    ("curated", "The basket had 13 marbles. Veda emptied the basket. How many marbles are in the bucket?",
+     "single-entity", "decline", None, "container zeroing does not match queried container"),
+    ("curated", "Veda emptied the basket. How many marbles are in the basket?",
+     "single-entity", "decline", None, "container zeroing needs prior contents and no later "),
 ]
 
 
@@ -744,7 +776,7 @@ def test_the_guards_are_the_bulk_of_the_coverage():
 
 # --- the coverage of this file, measured and enforced ----------------------
 
-_GUARD_FLOOR = 169  # guards WITH a probe: raise as probes are added, never lower
+_GUARD_FLOOR = 189  # guards WITH a probe: raise as probes are added, never lower
 _GAP_CEILING = 0    # guards WITHOUT one: lower as probes are added, never raise
 
 # The denominator is 91, and it was 92 until the boundary bug above was fixed:
@@ -996,6 +1028,12 @@ _COVERED_BY_UNIT_TEST = {
     ("superlative", "superlative speed comparison needs at le"),
     ("superlative", "superlative speed comparison needs conve"),
     ("superlative", "superlative speed comparison is tied"),
+    # Defensive Phase 6 compass-displacement and flat-pay-adjustment guards probed directly in tests/test_pos_phase6_premises_asks.py:
+    ("compass-displacement", "no compass axis metadata declared for"),
+    ("compass-displacement", "missing compass axis metadata for"),
+    ("compass-displacement", "cannot convert"),
+    ("single-entity", "pay adjustment requires a currency measu"),
+    ("single-entity", "pay adjustment requires a signed positiv"),
 }
 
 

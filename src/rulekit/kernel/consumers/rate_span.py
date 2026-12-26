@@ -45,6 +45,13 @@ def rate_span(ctx: ConsumerContext):
     if scope_error:
         return Answer("decline", None, scope_error)
     rates = matching_rates(ctx, measure)
+    if len(rates) == 0 and "span_unit" not in ctx.query:
+        from .single_entity import _resolve_flat_pay_adjustment
+        adjusted = _resolve_flat_pay_adjustment(
+            ctx, entity, measure, ctx.query.get("evidence_verb", ""),
+        )
+        if adjusted is not None:
+            return adjusted
     if len(rates) != 1:
         return Answer(
             "decline", None,

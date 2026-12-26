@@ -35,14 +35,12 @@ entries:
   cracked: {senses: [verb], verb: {lemma: crack}}
   pressed: {senses: [verb], verb: {lemma: press}}
   reserved: {senses: [verb], verb: {lemma: reserve}}
-  waved: {senses: [verb], verb: {lemma: wave}}
   beer: {senses: [noun]}
   canoe: {senses: [noun]}
   joke: {senses: [noun]}
   somersault: {senses: [noun]}
   zephyrkin: {senses: [noun]}
   luminous: {senses: [adjective]}
-  aged: {senses: [adjective]}
   jesus: {senses: [noun]}
   pua: {senses: [noun]}
   holy: {senses: [noun]}

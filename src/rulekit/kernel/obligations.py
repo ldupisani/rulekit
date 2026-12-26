@@ -477,6 +477,20 @@ def _candidates(reading: Reading, holder: Unit, ob: Obligation, reg: Registry) -
                 and _relative_clause_subject_antecedent(reading, unit, holder, reg)
             ):
                 continue
+        # A verb cannot steal a direct object across a coordinated verbal
+        # conjunct ("Mary smiled and took 3 apples from Tom.").
+        if ob.need == "dobj" and holder.sense() == "verb":
+            seen_conj = False
+            crossed_coord_verb = False
+            for mid in reading.units:
+                if holder.span[0] < mid.span[0] < unit.span[0]:
+                    if mid.sense() == "conjunction":
+                        seen_conj = True
+                    elif seen_conj and mid.sense() == "verb":
+                        crossed_coord_verb = True
+                        break
+            if crossed_coord_verb:
+                continue
         out.append(unit)
     # A bare value competes for an argument slot only when nothing nominal
     # does ("Tom ate 3" is elliptical; "Tom ate 3 apples" condensed anyway).
@@ -678,8 +692,9 @@ def _coverage_score(reading: Reading, reg: Registry) -> tuple[int, int]:
 def _relative_marker_licenses_finite_verb(reading: Reading, unit: Unit, reg: Registry | None = None) -> bool:
     """An adjacent nominal relative antecedent supplies the finite subject.
 
-    Do not prefer an inflected noun homograph in ``a coat that costs ...``.
-    A subordinate clause with its own subject does not have this adjacency.
+    Do not prefer an inflected noun homograph in ``a coat that costs ...`` or
+    ``each of which holds ...``. A subordinate clause with its own subject
+    does not have this adjacency.
     """
     from .patterns import is_finite_verb_form
 
@@ -687,28 +702,81 @@ def _relative_marker_licenses_finite_verb(reading: Reading, unit: Unit, reg: Reg
     if index < 2:
         return False
     marker, antecedent = reading.units[index - 1], reading.units[index - 2]
-    return (marker.sense() == "complementizer"
-            and (antecedent.sense() == "noun" or reg is not None
-                 and _nominal_position_licenses_noun(reading, antecedent, reg))
-            and is_finite_verb_form(unit.features.get("fold", ""),
-                                    unit.features.get("lemma", ""), reg))
+    if not is_finite_verb_form(
+        unit.features.get("fold", ""), unit.features.get("lemma", ""), reg
+    ):
+        return False
+    if marker.sense() == "wh_which" and (
+        antecedent.sense() == "preposition" or antecedent.surface == ","
+    ):
+        if (
+            index + 1 < len(reading.units)
+            and reading.units[index + 1].sense() in ("auxiliary", "modal")
+        ):
+            return False
+        return True
+    if marker.sense() == "interrogative" and antecedent.sense() in ("noun", "name"):
+        return True
+    return marker.sense() == "complementizer" and (
+        antecedent.sense() == "noun"
+        or (reg is not None and _nominal_position_licenses_noun(reading, antecedent, reg))
+    )
 
 
-def _article_licenses_noun(reading: Reading, unit: Unit, reg: Registry | None = None) -> bool:
+def _eff_sense(unit: Unit, resolved: dict[int, str] | None = None) -> str | None:
+    if resolved is not None:
+        s = resolved.get(unit.uid)
+        if s is not None:
+            return s
+    return unit.sense()
+
+
+def _article_licenses_noun(
+    reading: Reading,
+    unit: Unit,
+    reg: Registry | None = None,
+    resolved: dict[int, str] | None = None,
+) -> bool:
     """An article to the left, across licensed modifiers, DETERMINES
     this unit: 'A can…'/'the can…' is a nominal, never an auxiliary or modal.
     Pure grammatical skeleton — articles introduce noun phrases; no auxiliary
     or modal can head one."""
     idx = reading.units.index(unit)
+    next_u = reading.units[idx + 1] if idx + 1 < len(reading.units) else None
     crossed_modifier = False
     crossed_comparative = False
+    crossed_compound_noun = False
     is_monetary_head = (
         reg is not None
         and reg.word_in_category(unit.features.get("lemma", ""), "monetary_amount_head")
     )
+    can_compound_head = (
+        reg is not None
+        and set(unit.senses()) == {"noun", "verb"}
+        and not unit.features.get("fold", "").endswith("ing")
+        and not (
+            (
+                next_u is None
+                or (
+                    _eff_sense(next_u, resolved) in ("punct", "preposition", "adverb")
+                    and "verb" not in next_u.senses()
+                )
+            )
+            and any(
+                _eff_sense(u, resolved) in ("auxiliary", "modal")
+                or "modal" in u.senses()
+                or "auxiliary" in u.senses()
+                for u in reading.units[:idx]
+            )
+            and not any(
+                (u.sense() == "verb" or (resolved is not None and resolved.get(u.uid) == "verb"))
+                for u in reading.units[:idx]
+            )
+        )
+    )
     for offset, prev in enumerate(reversed(reading.units[:idx]), start=1):
         prev_idx = idx - offset
-        sense = prev.sense()
+        sense = _eff_sense(prev, resolved)
         nominal_modifier = (
             reg is not None and "noun" in prev.senses()
             and prev.features.get("number") != "plural"
@@ -717,36 +785,51 @@ def _article_licenses_noun(reading: Reading, unit: Unit, reg: Registry | None = 
                 reg.plural_to_singular.get(unit.features.get("fold", ""), unit.features.get("fold", "")),
             )
         )
+        prev_lemma = prev.features.get("lemma", prev.features.get("fold", ""))
+        is_measure_unit = reg is not None and (
+            reg.word_in_category(prev_lemma, "currency_unit")
+            or any(reg.word_in_category(prev_lemma, d) for d in reg.dimension_categories)
+        )
         if (is_monetary_head and prev.features.get("value_kind") == "count"
                 and (
-                    reg.word_in_category(prev.features.get("lemma", ""), "currency_measure")
-                    or reg.word_in_category(prev.features.get("lemma", ""), "currency_unit")
+                    reg.word_in_category(prev_lemma, "currency_measure")
+                    or reg.word_in_category(prev_lemma, "currency_unit")
                 )):
             # A declared monetary head can retain its amount modifier while
             # seeking the article/possessive that licenses this nominal use.
             crossed_modifier = True
             continue
         if (
-            is_monetary_head
-            and sense == "noun"
-            and prev.features.get("number") != "plural"
-            and reg.word_in_category(prev.features.get("lemma", ""), "currency_unit")
+            sense == "noun"
+            and is_measure_unit
+            and (
+                prev.features.get("number") != "plural"
+                or any(reg.word_in_category(prev_lemma, d) for d in reg.dimension_categories)
+            )
             and prev_idx > 0
             and reading.units[prev_idx - 1].sense() == "value"
             and reading.units[prev_idx - 1].features.get("value_kind") == "count"
         ):
-            # Before count condensation merges `<count> <currency_unit>`, walk
-            # past the singular currency unit and its preceding count value.
+            # Before count condensation merges `<count> <unit>` ('A 3 kg
+            # object', 'a 10 dollar fine'), walk past the unit and its count.
             crossed_modifier = True
             continue
         if (
-            is_monetary_head
-            and sense == "value"
+            sense == "value"
             and prev.features.get("value_kind") == "count"
             and prev_idx + 1 < idx
             and reading.units[prev_idx + 1].sense() == "noun"
-            and reading.units[prev_idx + 1].features.get("number") != "plural"
-            and reg.word_in_category(reading.units[prev_idx + 1].features.get("lemma", ""), "currency_unit")
+            and reg is not None
+            and (
+                (
+                    reading.units[prev_idx + 1].features.get("number") != "plural"
+                    and reg.word_in_category(reading.units[prev_idx + 1].features.get("lemma", ""), "currency_unit")
+                )
+                or any(
+                    reg.word_in_category(reading.units[prev_idx + 1].features.get("lemma", ""), d)
+                    for d in reg.dimension_categories
+                )
+            )
         ):
             crossed_modifier = True
             continue
@@ -761,7 +844,11 @@ def _article_licenses_noun(reading: Reading, unit: Unit, reg: Registry | None = 
             crossed_comparative = True
             continue
         if (
-            sense in {"adjective", "ordinal"}
+            sense in {"adjective", "ordinal", "fraction"}
+            or (
+                reg is not None
+                and reg.word_in_category(prev.features.get("fold", ""), "prenominal_group_total_marker")
+            )
             or (
                 reg is not None and "adjective" in prev.senses()
                 and (
@@ -776,6 +863,16 @@ def _article_licenses_noun(reading: Reading, unit: Unit, reg: Registry | None = 
         ):
             crossed_modifier = True
             continue
+        if (
+            can_compound_head
+            and "noun" in prev.senses()
+            and prev.features.get("value_kind") != "count"
+        ):
+            # Allow walking across unverified compound noun modifiers ("at the
+            # home goods store", "the jewelry box is", "opened the jewelry box")
+            # only when structurally proved nominal at the determiner below.
+            crossed_compound_noun = True
+            continue
         # A bare quantifier can itself be a subject ("toys that each cost
         # ..."). Only its explicit adjective makes this a determined noun
         # phrase; do not turn the following finite predicate into a noun.
@@ -784,43 +881,143 @@ def _article_licenses_noun(reading: Reading, unit: Unit, reg: Registry | None = 
         # not force object-pronoun + verb complements such as "saw her dress".
         previous_index = reading.units.index(prev)
         prev_fold = prev.features.get("fold", "")
+
+        def _compound_head_proved() -> bool:
+            if not crossed_compound_noun:
+                return True
+            assert reg is not None
+            if next_u is not None and next_u.sense() in ("verb", "auxiliary", "modal"):
+                return True
+            if (
+                next_u is not None
+                and "verb" in next_u.senses()
+                and idx + 2 < len(reading.units)
+                and (unit_entry := reg.lexicon.get(unit.features.get("fold", ""))) is not None
+                and unit_entry.number_for_sense("verb") == "singular"
+                and (next_entry := reg.lexicon.get(next_u.features.get("fold", ""))) is not None
+                and next_entry.number_for_sense("verb") != "singular"
+                and (
+                    reading.units[idx + 2].sense() in ("value", "article")
+                    or "value" in reading.units[idx + 2].features
+                    or reg.word_in_category(
+                        reading.units[idx + 2].features.get("fold", ""),
+                        "possessive_determiner",
+                    )
+                )
+            ):
+                return True
+            if (
+                previous_index > 0
+                and _eff_sense(reading.units[previous_index - 1], resolved) == "preposition"
+                and not reg.word_in_category(
+                    reading.units[previous_index - 1].features.get("fold", ""),
+                    "partitive",
+                )
+            ):
+                return True
+            if (
+                (next_u is None or _eff_sense(next_u, resolved) in ("punct", "preposition", "conjunction"))
+                and reading.units[idx - 1].features.get("number") != "plural"
+                and (entry := reg.lexicon.get(unit.features.get("fold", ""))) is not None
+                and entry.number_for_sense("verb") == "plural"
+                and not (
+                    previous_index > 0
+                    and "verb" in reading.units[previous_index - 1].senses()
+                    and (
+                        reg.word_in_category(
+                            reading.units[previous_index - 1].features.get("lemma", ""),
+                            "bare_infinitive_governor",
+                        )
+                        or reg.word_in_category(
+                            reading.units[previous_index - 1].features.get("lemma", ""),
+                            "perception_causative_verb",
+                        )
+                        or reg.word_in_category(
+                            reading.units[previous_index - 1].features.get("lemma", ""),
+                            "possession_state",
+                        )
+                    )
+                )
+            ):
+                return True
+            return False
+
+        if sense == "possessive":
+            unit_fold = unit.features.get("fold", "")
+            unit_entry = reg.lexicon.get(unit_fold) if reg is not None else None
+            is_verbal_participle = (
+                "verb" in unit.senses()
+                and (
+                    unit_fold.endswith("ing")
+                    or bool(unit_entry and unit_entry.verb and unit_entry.verb.past_participle)
+                )
+            )
+            if is_verbal_participle:
+                return False
+            # Leave `<owner> 's <responsibility_role> to ...` unmerged for the
+            # explicit construction that disambiguates the clitic.
+            if (
+                reg is not None
+                and reg.word_in_category(unit.features.get("lemma", unit_fold), "responsibility_role")
+                and next_u is not None
+                and reg.word_in_category(next_u.features.get("lemma", ""), "infinitival_marker")
+            ):
+                return False
+            return _compound_head_proved()
+
         if (
             reg is not None
             and prev.sense() == "pronoun"
             and reg.word_in_category(prev_fold, "determiner_relative_pronoun")
         ):
-            return True
+            return _compound_head_proved()
         if (reg is not None
                 and reg.word_in_category(prev_fold, "possessive_determiner")
                 and (
                     (
-                        reg.word_in_category(prev_fold, "animate_possessive_determiner")
-                        and not reg.word_in_category(prev_fold, "animate_object_pronoun")
+                        not reg.word_in_category(prev_fold, "animate_object_pronoun")
                     )
                     or unit.features.get("fold", "") in reg.plural_to_singular
                     or previous_index == 0
-                    or reading.units[previous_index - 1].sense() in ("preposition", "conjunction", "time", "punct")
+                    or _eff_sense(reading.units[previous_index - 1], resolved) in (
+                        "preposition", "conjunction", "time", "punct", "auxiliary", "modal"
+                    )
                     or (
-                        reg.word_in_category(unit.features.get("lemma", ""), "monetary_amount_head")
-                        and previous_index > 0
-                        and reading.units[previous_index - 1].sense() == "verb"
-                        and reg.word_in_category(
+                        previous_index > 0
+                        and _eff_sense(reading.units[previous_index - 1], resolved) == "verb"
+                        and not reg.word_in_category(
                             reading.units[previous_index - 1].features.get("lemma", ""),
-                            "directional_change_verb",
+                            "bare_infinitive_governor",
+                        )
+                        and not reg.word_in_category(
+                            reading.units[previous_index - 1].features.get("lemma", ""),
+                            "perception_causative_verb",
+                        )
+                        and not reg.word_in_category(
+                            reading.units[previous_index - 1].features.get("lemma", ""),
+                            "object_control_nonactual_verb",
                         )
                     )
                 )):
-            return True
-        return sense == "article" or (
+            return _compound_head_proved()
+        if sense == "article":
+            return _compound_head_proved()
+        return (
             reg is not None
             and sense == "quantifier"
             and crossed_modifier
             and not crossed_comparative
+            and not crossed_compound_noun
         )
     return False
 
 
-def _counted_compound_licenses_noun(reading: Reading, unit: Unit, reg: Registry) -> bool:
+def _counted_compound_licenses_noun(
+    reading: Reading,
+    unit: Unit,
+    reg: Registry,
+    resolved: dict[int, str] | None = None,
+) -> bool:
     """A counted nominal compound cannot use its modifier as a finite verb.
 
     Select only an existing noun sense, with an unambiguous following noun
@@ -828,12 +1025,35 @@ def _counted_compound_licenses_noun(reading: Reading, unit: Unit, reg: Registry)
     change ordinary subject/verb sequences or invent lexical senses.
     """
     index = reading.units.index(unit)
-    if index == 0 or index + 1 >= len(reading.units):
+    if index == 0:
+        return False
+    previous = reading.units[index - 1]
+    if (
+        previous.sense() == "noun"
+        and reg.word_in_category(previous.features.get("lemma", previous.features.get("fold", "")), "percent_word")
+        and reg.word_in_category(
+            reg.plural_to_singular.get(unit.features.get("fold", ""), unit.features.get("fold", "")),
+            "change_direction",
+        )
+    ):
+        return True
+    if index + 1 >= len(reading.units):
         return False
     if reading.units[index + 1].senses() != ["noun"]:
         return False
-    previous = reading.units[index - 1]
     if previous.sense() == "value":
+        return True
+    # Inside a prepositional phrase, a singular noun modifier followed by a
+    # bare/plural verb homograph and an unambiguous head noun ("for peanut
+    # butter cookies") cannot be a subject + finite verb.
+    if (
+        previous.sense() == "noun"
+        and previous.features.get("number") != "plural"
+        and index >= 2
+        and _eff_sense(reading.units[index - 2], resolved) == "preposition"
+        and (entry := reg.lexicon.get(unit.features.get("fold", ""))) is not None
+        and entry.number_for_sense("verb") == "plural"
+    ):
         return True
     # In a comparison of classes the head noun is repeated on both
     # sides of the particle. A compatible modifier can be homographic
@@ -873,7 +1093,12 @@ def _compatible_modifier_licenses_noun(reading: Reading, unit: Unit, reg: Regist
     )
 
 
-def _quantity_licenses_noun(reading: Reading, unit: Unit, reg: Registry) -> bool:
+def _quantity_licenses_noun(
+    reading: Reading,
+    unit: Unit,
+    reg: Registry,
+    resolved: dict[int, str] | None = None,
+) -> bool:
     """An explicit cardinal or adnominal quantity word introduces a noun.
 
     An optional comparative delta stays inside the cardinal noun phrase.
@@ -886,7 +1111,19 @@ def _quantity_licenses_noun(reading: Reading, unit: Unit, reg: Registry) -> bool
     if reg.word_in_category(previous.features.get("fold", ""), "adnominal_quantity_word"):
         return True
     if (
-        previous.sense() == "adjective"
+        reg.word_in_category(previous.features.get("fold", ""), "indefinite_subset_quantifier")
+        and index >= 2
+        and _eff_sense(reading.units[index - 2], resolved) in ("verb", "preposition")
+    ):
+        return True
+    if (
+        previous.sense() == "fraction"
+        and index >= 2
+        and reading.units[index - 2].sense() in ("verb", "preposition", "article")
+    ):
+        return True
+    if (
+        "adjective" in previous.senses()
         and index >= 2
         and (
             reg.word_in_category(
@@ -900,6 +1137,34 @@ def _quantity_licenses_noun(reading: Reading, unit: Unit, reg: Registry) -> bool
     ):
         return True
     fold = unit.features.get("fold", "")
+    # Quantified compound noun head whose verb number disagrees with the
+    # cardinal/plural quantity ("15 rubber bands", "6 fewer rubber bands",
+    # "How many rubber bands", "in four pound packages", "1 rubber band").
+    if (
+        previous.sense() == "noun"
+        and previous.features.get("number") != "plural"
+        and previous.features.get("value_kind") != "count"
+        and index >= 2
+    ):
+        left_idx = index - 2
+        if (
+            reg.word_in_category(reading.units[left_idx].features.get("fold", ""), "quantity_delta")
+            and left_idx >= 1
+        ):
+            left_idx -= 1
+        left = reading.units[left_idx]
+        entry = reg.lexicon.get(fold)
+        verb_num = entry.number_for_sense("verb") if entry is not None else None
+        if (
+            reg.word_in_category(left.features.get("fold", ""), "adnominal_quantity_word")
+            and not reg.word_in_category(left.features.get("fold", ""), "mass_amount_interrogative")
+            and verb_num == "singular"
+        ):
+            return True
+        if left.sense() == "value" and left.features.get("value_kind") == "count":
+            val = left.features.get("value")
+            if (val != 1 and verb_num == "singular") or (val == 1 and verb_num == "plural"):
+                return True
     if (reg.word_in_category(previous.features.get("fold", ""), "group_total_quantifier")
             and reg.plural_to_singular.get(fold, fold) != fold):
         return True
@@ -920,6 +1185,8 @@ def _quantity_licenses_noun(reading: Reading, unit: Unit, reg: Registry) -> bool
         if index < 2:
             return False
         previous = reading.units[index - 2]
+        if previous.sense() == "fraction" or "value" in previous.features:
+            return True
     return previous.sense() == "value" and previous.features.get("value_kind") == "count"
 
 
@@ -948,6 +1215,8 @@ def _possessive_licenses_noun(reading: Reading, unit: Unit, reg: Registry) -> bo
     """A possessive selects a distinct noun inflection, preserving clitic ambiguity."""
     from .patterns import is_bare_verb_form, is_finite_verb_form, is_past_participle_form
 
+    if "verb" not in unit.senses():
+        return False
     index = reading.units.index(unit)
     fold = unit.features.get("fold", "")
     lemma = reg.verb_lemmas.get(fold, fold)
@@ -960,17 +1229,72 @@ def _possessive_licenses_noun(reading: Reading, unit: Unit, reg: Registry) -> bo
     )
 
 
-def _nominal_position_licenses_noun(reading: Reading, unit: Unit, reg: Registry) -> bool:
+def _monetary_amount_head_licenses_noun(
+    reading: Reading,
+    unit: Unit,
+    reg: Registry,
+) -> bool:
+    """`<count> <singular currency_unit> <monetary_amount_head>` ('50 dollar
+    raise', '10 dollar fine') unambiguously selects the nominal head even
+    without a preceding article."""
+    fold = unit.features.get("fold", "")
+    lemma = reg.plural_to_singular.get(fold, fold)
+    if not reg.word_in_category(lemma, "monetary_amount_head"):
+        return False
+    idx = reading.units.index(unit)
+    if idx < 2:
+        return False
+    prev = reading.units[idx - 1]
+    prev2 = reading.units[idx - 2]
+    return (
+        prev.sense() == "noun"
+        and prev.features.get("number") != "plural"
+        and reg.word_in_category(prev.features.get("lemma", ""), "currency_unit")
+        and prev2.sense() == "value"
+        and prev2.features.get("value_kind") == "count"
+    )
+
+
+def _quantifier_licenses_noun(
+    reading: Reading,
+    unit: Unit,
+    reg: Registry,
+) -> bool:
+    """A non-floating quantifier ('Each box', 'both bags', 'of both bags')
+    introduces a noun. Floating quantifiers after a subject or relative marker
+    ('candles that each cost', 'Nora and Iris each buy') stay verbal."""
+    idx = reading.units.index(unit)
+    if idx == 0:
+        return False
+    prev = reading.units[idx - 1]
+    if prev.sense() != "quantifier":
+        return False
+    if idx == 1:
+        return True
+    before = reading.units[idx - 2]
+    if before.sense() == "complementizer":
+        return not reg.word_in_category(prev.features.get("fold", ""), "distributive_quantifier")
+    return before.sense() in ("verb", "preposition", "conjunction", "punct", "interrogative")
+
+
+def _nominal_position_licenses_noun(
+    reading: Reading,
+    unit: Unit,
+    reg: Registry,
+    resolved_senses: dict[int, str] | None = None,
+) -> bool:
     """One shared license for a nominal head and predicates depending on it."""
     return "noun" in unit.senses() and (
-        _finite_verb_licenses_nonbare_noun_object(reading, unit, reg)
-        or _article_licenses_noun(reading, unit, reg)
-        or _counted_compound_licenses_noun(reading, unit, reg)
+        _finite_verb_licenses_nonbare_noun_object(reading, unit, reg, resolved_senses)
+        or _article_licenses_noun(reading, unit, reg, resolved_senses)
+        or _quantifier_licenses_noun(reading, unit, reg)
+        or _monetary_amount_head_licenses_noun(reading, unit, reg)
+        or _counted_compound_licenses_noun(reading, unit, reg, resolved_senses)
         or _compatible_modifier_licenses_noun(reading, unit, reg)
-        or _quantity_licenses_noun(reading, unit, reg)
+        or _quantity_licenses_noun(reading, unit, reg, resolved_senses)
         or _measured_modifier_licenses_noun(reading, unit, reg)
         or _possessive_licenses_noun(reading, unit, reg)
-        or _adposition_licenses_noun(reading, unit, reg)
+        or _adposition_licenses_noun(reading, unit, reg, resolved_senses)
     )
 
 
@@ -1047,7 +1371,12 @@ def _nominal_role_licenses_noun(reading: Reading, unit: Unit, reg: Registry) -> 
     return False
 
 
-def _adposition_licenses_noun(reading: Reading, unit: Unit, reg: Registry) -> bool:
+def _adposition_licenses_noun(
+    reading: Reading,
+    unit: Unit,
+    reg: Registry,
+    resolved: dict[int, str] | None = None,
+) -> bool:
     """A governed noun is nominal; infinitives and verbal gerunds stay distinct.
 
     In "joules of work", a noun/verb trial otherwise ties: the verb trial can
@@ -1057,28 +1386,37 @@ def _adposition_licenses_noun(reading: Reading, unit: Unit, reg: Registry) -> bo
     Articles/adjectives and one possessive determiner may intervene inside
     the governed noun phrase; a finite predicate cannot follow that partitive.
     """
-    from .patterns import is_finite_verb_form
+    from .patterns import is_finite_verb_form, is_past_participle_form
 
     idx = reading.units.index(unit)
     next_u = reading.units[idx + 1] if idx + 1 < len(reading.units) else None
+    next_s = _eff_sense(next_u, resolved) if next_u is not None else None
     unit_fold = unit.features.get("fold", "")
     unit_noun_lemma = reg.plural_to_singular.get(unit_fold, unit_fold)
     unit_noun_number = "plural" if unit_fold in reg.plural_to_singular else unit.features.get("number")
+    unit_entry = reg.lexicon.get(unit_fold)
     crossed_possessive = False
     crossed_coord = False
     for offset, prev in enumerate(reversed(reading.units[:idx]), start=1):
         prev_idx = idx - offset
-        sense = prev.sense()
+        sense = _eff_sense(prev, resolved)
         if sense in ("article", "adjective"):
             continue
         if (
             not crossed_coord
             and sense == "conjunction"
             and set(unit.senses()) == {"noun", "verb"}
-            and (next_u is None or next_u.sense() in ("punct", "preposition"))
+            and (next_u is None or next_s in ("punct", "preposition"))
             and prev_idx > 0
             and reading.units[prev_idx - 1].sense() == "noun"
-            and reading.units[prev_idx - 1].features.get("number") == unit_noun_number
+            and (
+                reading.units[prev_idx - 1].features.get("number") == unit_noun_number
+                or (
+                    unit_entry is not None
+                    and unit_entry.number_for_sense("verb") == "plural"
+                    and (next_u is None or next_s == "punct")
+                )
+            )
         ):
             conj_noun = reading.units[prev_idx - 1]
             conj_lemma = conj_noun.features.get("lemma", conj_noun.features.get("fold", ""))
@@ -1100,6 +1438,24 @@ def _adposition_licenses_noun(reading: Reading, unit: Unit, reg: Registry) -> bo
             # A declared nominal modifier remains inside the governed noun
             # phrase. Do not cross an arbitrary noun or a possible subject.
             continue
+        if (
+            sense == "noun"
+            and prev.features.get("number") != "plural"
+            and prev.features.get("value_kind") != "count"
+            and set(unit.senses()) == {"noun", "verb"}
+            and unit_entry is not None
+            and unit_entry.number_for_sense("verb") == "singular"
+            and prev_idx > 0
+            and _eff_sense(reading.units[prev_idx - 1], resolved) == "preposition"
+            and reg.word_in_category(reading.units[prev_idx - 1].features.get("fold", ""), "partitive")
+            and (next_u is None or next_s in (
+                "complementizer", "particle", "punct", "preposition", "conjunction", "verb"
+            ))
+            and any(_eff_sense(u, resolved) == "verb" for u in reading.units[:prev_idx - 1])
+        ):
+            # Inside a post-verbal partitive ("the number of candy bars that ..."),
+            # a bare singular modifier + plural noun / 3sg verb is a compound NP.
+            continue
         if sense == "quantifier":
             # A quantifier can itself finish the governed phrase. Cross it
             # only when the head's bare plural verb cannot agree with an
@@ -1115,45 +1471,162 @@ def _adposition_licenses_noun(reading: Reading, unit: Unit, reg: Registry) -> bo
             crossed_possessive = True
             continue
         word = prev.features.get("fold", "")
-        return sense in {"preposition", "rate"} and (
+        if (
+            sense == "particle"
+            and reg.word_in_category(word, "equative_marker")
+            and set(unit.senses()) == {"noun", "verb"}
+            and (next_u is None or next_s in ("preposition", "punct", "conjunction"))
+            and not unit_fold.endswith("ing")
+            and not is_past_participle_form(
+                unit_fold, reg.verb_lemmas.get(unit_fold, unit_fold), reg
+            )
+        ):
+            return True
+        return (
+            sense in {"preposition", "rate"}
+            or (sense is None and "preposition" in prev.senses() and "verb" not in prev.senses())
+        ) and (
             reg.word_in_category(word, "partitive")
-            or set(unit.senses()) == {"noun", "verb"}
-            and not reg.word_in_category(word, "infinitival_marker")
-            and is_finite_verb_form(
-                unit.features.get("fold", ""), unit.features.get("lemma", ""), reg
+            or (
+                set(unit.senses()) == {"noun", "verb"}
+                and not reg.word_in_category(word, "infinitival_marker")
+                and is_finite_verb_form(
+                    unit.features.get("fold", ""), unit.features.get("lemma", ""), reg
+                )
+            )
+            or (
+                set(unit.senses()) == {"adjective", "noun"}
+                and (next_u is None or "noun" not in next_u.senses())
+            )
+            or (
+                set(unit.senses()) == {"adjective", "noun", "verb"}
+                and not reg.word_in_category(word, "infinitival_marker")
+                and (next_u is None or next_s in ("punct", "conjunction", "preposition"))
+            )
+            or (
+                "modal" in unit.senses()
+                and "noun" in unit.senses()
+                and not reg.word_in_category(word, "infinitival_marker")
+                and (next_u is None or "verb" not in next_u.senses())
             )
         )
     return False
 
 
+_NON_DIRECT_OBJECT_GOVERNORS = (
+    "copula",
+    "plain_have_state",
+    "bare_infinitive_governor",
+    "perception_causative_verb",
+    "activity_continuation_action",
+    "aspectual_interruption_verb",
+    "clausal_attitude_verb",
+    "nonactual_infinitival_governor",
+    "object_control_nonactual_verb",
+    "predicative_linking_verb",
+)
+
+
 def _finite_verb_licenses_nonbare_noun_object(
-    reading: Reading, unit: Unit, reg: Registry | None = None
+    reading: Reading,
+    unit: Unit,
+    reg: Registry | None = None,
+    resolved_senses: dict[int, str] | None = None,
 ) -> bool:
-    """Select a noun reading after a complete finite predicate.
+    """Select a noun reading after a complete verbal predicate.
 
     English cannot place a second non-bare finite verb directly after a
-    finite verb (``she planted plants``). When that second surface is a
-    declared noun/verb homograph, its noun reading is therefore structural,
-    not a lexical preference. Bare complements remain untouched because
-    constructions such as ``help work`` can legitimately contain adjacent
-    verbs.
+    finite verb (``she planted plants``), nor a bare/plural noun homograph
+    directly after a non-governing transitive verb or gerund at a phrase
+    boundary (``cleaning houses.``, ``emits light at ...``, ``can sell water
+    for ...``, ``ordered ground beef,``, ``selling candy bars compared to ...``).
+    Bare verb-taking governors (``help``, ``let``, perception, copula,
+    linking, aspectual, attitude) remain untouched.
     """
 
-    from .patterns import is_bare_verb_form, is_finite_verb_form
+    from .patterns import is_bare_verb_form, is_finite_verb_form, is_past_participle_form
 
+    if "verb" not in unit.senses():
+        return False
     index = reading.units.index(unit)
     if index == 0:
         return False
     previous = reading.units[index - 1]
-    if previous.senses() != ["verb"]:
-        return False
+    next_u = reading.units[index + 1] if index + 1 < len(reading.units) else None
     current_fold = unit.features.get("fold", "")
     current_lemma = unit.features.get("lemma", current_fold)
-    if is_bare_verb_form(current_fold, current_lemma):
+    prev_is_verb = previous.senses() == ["verb"] or (
+        resolved_senses is not None and resolved_senses.get(previous.uid) == "verb"
+    )
+    if reg is not None:
+        # Parallel priced-item list ("bread for $2, butter for $3, ...").
+        prev_is_priced = (
+            "value" in previous.features
+            and reg.word_in_category(previous.features.get("lemma", ""), "currency_measure")
+        ) or (
+            previous.surface == ","
+            and index >= 2
+            and "value" in reading.units[index - 2].features
+            and reg.word_in_category(
+                reading.units[index - 2].features.get("lemma", ""), "currency_measure"
+            )
+        )
+        if (
+            prev_is_priced
+            and index + 2 < len(reading.units)
+            and _eff_sense(reading.units[index + 1], resolved_senses) == "preposition"
+            and "value" in reading.units[index + 2].features
+            and reg.word_in_category(
+                reading.units[index + 2].features.get("lemma", ""), "currency_measure"
+            )
+        ):
+            return True
+        # Compound object head after a non-clausal transitive verb ("selling
+        # candy bars compared to Marvin").
+        if (
+            previous.sense() == "noun"
+            and previous.features.get("number") != "plural"
+            and previous.features.get("value_kind") != "count"
+            and index >= 2
+            and (
+                reading.units[index - 2].senses() == ["verb"]
+                or (resolved_senses is not None and resolved_senses.get(reading.units[index - 2].uid) == "verb")
+            )
+            and (next_u is None or _eff_sense(next_u, resolved_senses) in ("preposition", "punct", "conjunction"))
+            and (entry := reg.lexicon.get(current_fold)) is not None
+            and entry.number_for_sense("verb") == "singular"
+        ):
+            gov_lemma = reading.units[index - 2].features.get(
+                "lemma", reading.units[index - 2].features.get("fold", "")
+            )
+            if not any(reg.word_in_category(gov_lemma, c) for c in _NON_DIRECT_OBJECT_GOVERNORS):
+                return True
+    if not prev_is_verb:
         return False
     previous_fold = previous.features.get("fold", "")
-    previous_lemma = previous.features.get("lemma", previous_fold)
-    return is_finite_verb_form(previous_fold, previous_lemma, reg)
+    previous_lemma = (
+        reg.verb_lemmas.get(previous_fold, previous.features.get("lemma", previous_fold))
+        if reg is not None
+        else previous.features.get("lemma", previous_fold)
+    )
+    if not is_bare_verb_form(current_fold, current_lemma) and is_finite_verb_form(
+        previous_fold, previous_lemma, reg
+    ):
+        return True
+    if reg is None:
+        return False
+    if any(
+        reg.word_in_category(w, c)
+        for w in (previous_fold, previous_lemma)
+        for c in _NON_DIRECT_OBJECT_GOVERNORS
+    ):
+        return False
+    verb_lemma = reg.verb_lemmas.get(current_fold, current_lemma)
+    if current_fold.endswith("ing") or is_past_participle_form(current_fold, verb_lemma, reg):
+        return False
+    if next_u is None or _eff_sense(next_u, resolved_senses) in ("punct", "preposition", "conjunction"):
+        return True
+    return next_u.senses() == ["noun"] and "adjective" not in unit.senses()
 
 
 def _compatible_head_licenses_adjective(
@@ -1178,13 +1651,32 @@ def _compatible_head_licenses_adjective(
     # condensation ("next 60 parcels"). Do not cross other modifiers,
     # punctuation or predicates to manufacture an adjective attachment.
     if head.features.get("value_kind") == "count" and head.sense() == "value":
+        # A verb/adjective homograph ("hidden 3 coins", "occupied 2 rooms")
+        # before a count is verbal unless licensed by an article/possessive
+        # ("the next 60 parcels").
+        if "verb" in unit.senses() and not (
+            index > 0
+            and (
+                reading.units[index - 1].sense() == "article"
+                or reg.word_in_category(
+                    reading.units[index - 1].features.get("fold", ""),
+                    "possessive_determiner",
+                )
+            )
+        ):
+            return False
         if index + 2 >= len(reading.units):
             return False
         head = reading.units[index + 2]
     if "noun" not in head.senses():
         return False
-    modifier = unit.features.get("lemma", unit.features.get("fold", ""))
-    head_word = head.features.get("lemma", head.features.get("fold", ""))
+    modifier = (
+        unit.features.get("fold", "")
+        if "verb" in unit.senses()
+        else unit.features.get("lemma", unit.features.get("fold", ""))
+    )
+    head_fold = head.features.get("fold", "")
+    head_word = reg.plural_to_singular.get(head_fold, head_fold)
     return reg.attribute_applies_to(modifier, head_word)
 
 
@@ -1248,7 +1740,11 @@ def _state_licenses_terminal_remnant_adjective(
     )
 
 
-def _nominal_subject_licenses_modal(reading: Reading, unit: Unit) -> bool:
+def _nominal_subject_licenses_modal(
+    reading: Reading,
+    unit: Unit,
+    resolved_senses: dict[int, str] | None = None,
+) -> bool:
     """Resolve a modal/noun homograph in ordinary subject-modal-verb order.
 
     The decision is purely grammatical: a nominal immediately to the left and
@@ -1261,7 +1757,7 @@ def _nominal_subject_licenses_modal(reading: Reading, unit: Unit) -> bool:
         return False
     left = reading.units[index - 1]
     right = reading.units[index + 1]
-    return left.sense() in ("noun", "name", "pronoun") and "verb" in right.senses()
+    return _eff_sense(left, resolved_senses) in ("noun", "name", "pronoun") and "verb" in right.senses()
 
 
 def _priced_subject_licenses_verb(reading: Reading, unit: Unit, reg: Registry) -> bool:
@@ -1292,14 +1788,74 @@ def _infinitive_licenses_count_homograph(reading: Reading, unit: Unit, reg: Regi
     from .patterns import is_bare_verb_form
 
     index = reading.units.index(unit)
+    fold = unit.features.get("fold", "")
     lemma = unit.features.get("lemma", "")
-    licensed = reg.word_in_category(lemma, "determiner_required_noun") or (
-        index > 1 and reg.word_in_category(
-            reading.units[index - 2].features.get("lemma", ""), "infinitive_complement_predicate"))
-    return (index > 0 and licensed
-            and reg.word_in_category(reading.units[index - 1].features.get("lemma", ""),
-                                     "infinitival_marker")
-            and is_bare_verb_form(unit.features.get("fold", ""), lemma))
+    if not (
+        index > 0
+        and reg.word_in_category(reading.units[index - 1].features.get("lemma", ""), "infinitival_marker")
+        and is_bare_verb_form(fold, lemma)
+    ):
+        return False
+    if reg.word_in_category(lemma, "determiner_required_noun") or (
+        index > 1 and (
+            reg.word_in_category(
+                reading.units[index - 2].features.get("lemma", ""), "infinitive_complement_predicate"
+            )
+            or reg.word_in_category(
+                reading.units[index - 2].features.get("lemma", ""), "plain_have_state"
+            )
+        )
+    ):
+        return True
+    is_loc_noun = reg.word_in_category(fold, "nominal_location")
+    if index + 1 < len(reading.units):
+        nxt = reading.units[index + 1]
+        nxt_fold = nxt.features.get("fold", "")
+        if (
+            nxt.sense() in ("article", "value", "fraction", "name")
+            or reg.word_in_category(nxt_fold, "possessive_determiner")
+            or reg.word_in_category(nxt_fold, "animate_object_pronoun")
+            or (
+                reg.word_in_category(fold, "bare_infinitive_governor")
+                and "verb" in nxt.senses()
+            )
+            or (not is_loc_noun and nxt.sense() == "adverb")
+            or (
+                not is_loc_noun
+                and (
+                    fold in reg.singular_to_plural
+                    or (index > 1 and reading.units[index - 2].sense() == "verb")
+                )
+                and nxt.sense() == "preposition"
+                and not (
+                    index > 1
+                    and reg.word_in_category(
+                        reading.units[index - 2].features.get("lemma", ""),
+                        "spatial_motion_verb",
+                    )
+                )
+            )
+            or (
+                not is_loc_noun
+                and index > 1
+                and (
+                    (
+                        "verb" in reading.units[index - 2].senses()
+                        and not reg.word_in_category(
+                            reading.units[index - 2].features.get("lemma", ""),
+                            "spatial_motion_verb",
+                        )
+                    )
+                    or (
+                        "noun" in reading.units[index - 2].senses()
+                        and any("verb" in p.senses() for p in reading.units[:index - 2])
+                    )
+                )
+                and nxt.sense() in ("punct", "conjunction")
+            )
+        ):
+            return True
+    return False
 
 
 def _universal_subject_licenses_verb(reading: Reading, index: int, reg: Registry) -> bool:
@@ -1415,7 +1971,84 @@ def _nominal_description_list(reading: Reading, reg: Registry) -> set[int]:
     return licensed
 
 
-def _auxiliary_licenses_bare_verb(reading: Reading, unit: Unit, reg: Registry) -> bool:
+def _subordinator_governs_finite_clause(
+    reading: Reading,
+    index: int,
+    reg: Registry,
+    resolved: dict[int, str],
+) -> bool:
+    """Whether a preposition/conjunction homograph introduces a finite clause.
+
+    Temporal subordinators ('after', 'before', 'until', 'till', 'notwithstanding')
+    resolve to 'conjunction' when followed by an overt subject + finite verb
+    before the next clause boundary ('After Tom bought 5 books, ...', 'until
+    Mary arrived'), and stay 'preposition' before NPs, times, or -ing gerunds
+    ('after 3 hours', 'after downloading 300 files', 'before noon').
+    Non-temporal 'for'/'except' resolve to 'conjunction' only before a
+    complementizer ('except that ...') or after a comma before a full finite
+    clause (', for he was tired.').
+    """
+    from .patterns import is_finite_verb_form
+
+    units = reading.units
+    if index + 1 >= len(units):
+        return False
+    u = units[index]
+    fold = u.features.get("fold", "")
+    nxt = units[index + 1]
+    nxt_fold = nxt.features.get("fold", "")
+    if nxt_fold.endswith("ing") and "verb" in nxt.senses() and reg.verb_lemmas.get(nxt_fold, nxt_fold) != nxt_fold:
+        return False
+    is_temporal_sub = reg.word_in_category(fold, "temporal_subordinator_conjunction")
+    scan_start = index + 1
+    if not is_temporal_sub:
+        if nxt.sense() == "complementizer":
+            scan_start = index + 2
+        elif index == 0 or units[index - 1].surface != ",":
+            return False
+
+    seen_subject = False
+    for j in range(scan_start, len(units)):
+        cur = units[j]
+        c_sense = resolved.get(cur.uid) or cur.sense()
+        if cur.surface in (".", ",", "?", "!", ";") or c_sense in ("complementizer", "wh_which", "conjunction"):
+            break
+        if c_sense in ("name", "pronoun", "noun"):
+            seen_subject = True
+            continue
+        if c_sense == "article" and seen_subject and j > scan_start and units[j - 1].sense() != "preposition":
+            break
+        if c_sense in ("article", "adjective", "value", "quantifier", "ordinal"):
+            continue
+        if seen_subject and c_sense in ("auxiliary", "modal"):
+            return True
+        if seen_subject and (
+            c_sense == "verb"
+            or (
+                "verb" in cur.senses()
+                and is_finite_verb_form(
+                    cur.features.get("fold", ""),
+                    reg.verb_lemmas.get(cur.features.get("fold", ""), cur.features.get("fold", "")),
+                    reg,
+                )
+                and not cur.features.get("fold", "").endswith("ing")
+                and units[j - 1].sense() != "article"
+                and not reg.word_in_category(units[j - 1].features.get("fold", ""), "possessive_determiner")
+            )
+        ):
+            cur_fold = cur.features.get("fold", "")
+            if cur_fold.endswith("ing") and reg.verb_lemmas.get(cur_fold, cur_fold) != cur_fold:
+                continue
+            return True
+    return False
+
+
+def _auxiliary_licenses_bare_verb(
+    reading: Reading,
+    unit: Unit,
+    reg: Registry,
+    resolved_senses: dict[int, str] | None = None,
+) -> bool:
     """An auxiliary selects a bare predicate, also across an inverted subject.
 
     Do not confuse a possessive determiner with that subject: this filter
@@ -1426,15 +2059,16 @@ def _auxiliary_licenses_bare_verb(reading: Reading, unit: Unit, reg: Registry) -
     if fold != unit.features.get("lemma", fold):
         return False
     index = reading.units.index(unit) - 1
-    while index >= 0 and reading.units[index].sense() in {"adverb", "negator"}:
+    while index >= 0 and _eff_sense(reading.units[index], resolved_senses) in {"adverb", "negator"}:
         index -= 1
     if index < 0:
         return False
     previous = reading.units[index]
-    if previous.sense() in {"auxiliary", "modal"} or "auxiliary" in previous.senses():
+    prev_sense = _eff_sense(previous, resolved_senses)
+    if prev_sense in {"auxiliary", "modal"} or "auxiliary" in previous.senses():
         # Direct adjacency is declarative only with an overt subject on the
         # left. In an inverted question the next noun may BE the subject.
-        return index > 0 and reading.units[index - 1].sense() in {"name", "noun", "pronoun"}
+        return index > 0 and _eff_sense(reading.units[index - 1], resolved_senses) in {"name", "noun", "pronoun"}
     if (previous.sense() == "article"
             and index > 0
             and (reading.units[index - 1].sense() in {"auxiliary", "modal"} or "auxiliary" in reading.units[index - 1].senses())
@@ -1447,10 +2081,32 @@ def _auxiliary_licenses_bare_verb(reading: Reading, unit: Unit, reg: Registry) -
             or reg.word_in_category(previous.features.get("fold", ""), "possessive_determiner")):
         return False
     index -= 1
-    while index >= 0 and reading.units[index].sense() in {"article", "adjective"}:
-        index -= 1
+    while index >= 0:
+        cur = reading.units[index]
+        cur_s = _eff_sense(cur, resolved_senses)
+        if cur_s in {"article", "adjective", "quantifier"} or reg.word_in_category(
+            cur.features.get("fold", ""), "possessive_determiner"
+        ):
+            index -= 1
+            continue
+        if cur_s == "preposition" and index > 0 and _eff_sense(reading.units[index - 1], resolved_senses) in {"name", "noun", "pronoun"}:
+            # Post-modifying PP inside an inverted subject ("does each student
+            # in the first class pay?"): walk past the PP to the subject head.
+            index -= 2
+            continue
+        if (
+            (cur_s == "conjunction" or cur.surface == ",")
+            and index > 0
+            and _eff_sense(reading.units[index - 1], resolved_senses) in {"name", "noun", "pronoun"}
+            and not reg.word_in_category(
+                reading.units[index - 1].features.get("fold", ""), "possessive_determiner"
+            )
+        ):
+            index -= 2
+            continue
+        break
     return index >= 0 and (
-        reading.units[index].sense() in {"auxiliary", "modal"}
+        _eff_sense(reading.units[index], resolved_senses) in {"auxiliary", "modal"}
         or "auxiliary" in reading.units[index].senses()
     )
 
@@ -1458,11 +2114,161 @@ def _auxiliary_licenses_bare_verb(reading: Reading, unit: Unit, reg: Registry) -
 def disambiguate(reading: Reading, reg: Registry) -> Reading:
     """Commit one sense per multi-sense unit: the assignment with the best
     obligation coverage wins, and only a unique winner commits."""
+    def selected_features(unit, sense):
+        features = {"senses": [sense]}
+        if sense in ("adjective", "preposition", "adverb") and "verb" in unit.senses():
+            # The verb's inflection does not change a non-verbal sense's identity.
+            features["lemma"] = unit.features["fold"]
+        elif sense == "noun" and "verb" in unit.senses():
+            # A verbal inflection is not the noun's lexical identity.
+            # Recover the declared noun head after choosing that sense.
+            fold = unit.features.get("fold", "")
+            features["lemma"] = reg.plural_to_singular.get(fold, fold)
+            if fold in reg.plural_to_singular:
+                features["number"] = "plural"
+        elif sense == "verb" and "noun" in unit.senses():
+            fold = unit.features.get("fold", "")
+            features["lemma"] = reg.verb_lemmas.get(fold, fold)
+            if fold in reg.plural_to_singular:
+                entry = reg.lexicon.get(fold)
+                features["number"] = (
+                    entry.verb.number if entry and entry.verb and entry.verb.number
+                    else entry.number if entry and entry.number else "singular"
+                )
+        return features
+
+    # Pass 0: deterministically commit non-verbal preposition homographs
+    # (prep/adv/conj/adj/noun) before the main loop so every helper sees their
+    # resolved sense and unrelated ties never leave a preposition ambiguous.
+    pre_resolved: list[tuple[Unit, str]] = []
+    pre_map: dict[int, str] = {}
+    for index, u in enumerate(reading.units):
+        u_senses = u.senses()
+        if len(u_senses) <= 1 or "preposition" not in u_senses or "verb" in u_senses:
+            continue
+        prev_u = reading.units[index - 1] if index > 0 else None
+        next_u = reading.units[index + 1] if index + 1 < len(reading.units) else None
+        fold = u.features.get("fold", "")
+        chosen: str | None = None
+        if "adjective" in u_senses:
+            if (
+                next_u is not None
+                and (
+                    (
+                        prev_u is not None
+                        and (
+                            prev_u.sense() in ("article", "value", "possessive")
+                            or reg.word_in_category(prev_u.features.get("fold", ""), "possessive_determiner")
+                        )
+                        and (
+                            "noun" in next_u.senses()
+                            or (
+                                next_u.sense() == "value"
+                                and index + 2 < len(reading.units)
+                                and "noun" in reading.units[index + 2].senses()
+                                and reg.word_in_category(fold, "accumulation_period_descriptor")
+                            )
+                        )
+                    )
+                    or (
+                        prev_u is None
+                        and next_u.sense() == "value"
+                        and index + 2 < len(reading.units)
+                        and "noun" in reading.units[index + 2].senses()
+                        and reg.word_in_category(fold, "accumulation_period_descriptor")
+                    )
+                )
+            ):
+                chosen = "adjective"
+            else:
+                cursor = index - 1
+                while cursor >= 0 and reading.units[cursor].sense() in ("adverb", "negator"):
+                    cursor -= 1
+                if (
+                    cursor >= 0
+                    and reading.units[cursor].sense() == "verb"
+                    and (
+                        reg.word_in_category(reading.units[cursor].features.get("fold", ""), "copula")
+                        or reg.word_in_category(
+                            reading.units[cursor].features.get("lemma", ""),
+                            "predicative_linking_verb",
+                        )
+                    )
+                    and (next_u is None or next_u.sense() in ("punct", "conjunction"))
+                ):
+                    chosen = "adjective"
+        if (
+            chosen is None
+            and "noun" in u_senses
+            and prev_u is not None
+            and (
+                prev_u.sense() in ("article", "possessive")
+                or reg.word_in_category(prev_u.features.get("fold", ""), "possessive_determiner")
+            )
+        ):
+            chosen = "noun"
+        if chosen is None and "conjunction" in u_senses and _subordinator_governs_finite_clause(
+            reading, index, reg, pre_map
+        ):
+            chosen = "conjunction"
+        if chosen is None and "adverb" in u_senses:
+            next_is_prep_after_conj = (
+                next_u is not None
+                and next_u.sense() == "conjunction"
+                and index + 2 < len(reading.units)
+                and "preposition" in reading.units[index + 2].senses()
+            )
+            next_is_infinitival_to = (
+                next_u is not None
+                and reg.word_in_category(next_u.features.get("fold", ""), "infinitival_marker")
+                and index + 2 < len(reading.units)
+                and "verb" in reading.units[index + 2].senses()
+            )
+            next_is_object_bearing_prep = (
+                next_u is not None
+                and not next_is_infinitival_to
+                and (
+                    next_u.sense() == "preposition"
+                    or (
+                        "preposition" in next_u.senses()
+                        and "verb" not in next_u.senses()
+                        and index + 2 < len(reading.units)
+                        and reading.units[index + 2].sense() not in ("punct", "conjunction")
+                    )
+                )
+            )
+            if (
+                next_u is None
+                or next_u.sense() == "punct"
+                or (next_u.sense() == "conjunction" and not next_is_prep_after_conj)
+                or next_is_object_bearing_prep
+                or next_u.sense() == "adverb"
+            ):
+                chosen = "adverb"
+        if chosen is None:
+            chosen = "preposition"
+        pre_map[u.uid] = chosen
+        pre_resolved.append((u, chosen))
+    for u, chosen in pre_resolved:
+        reading.record(
+            "assign-sense",
+            u,
+            selected_features(u, chosen),
+            "local grammar uniquely licenses this sense",
+        )
+
     nominal_list = _nominal_description_list(reading, reg)
     ambiguous = [u for u in reading.units if len(u.senses()) > 1]
     if not ambiguous:
         return reading
     options = []
+    resolved: dict[int, str] = {}
+
+    def _emit(choices: list[str], target_u: Unit) -> None:
+        options.append(choices)
+        if len(choices) == 1:
+            resolved[target_u.uid] = choices[0]
+
     for u in ambiguous:
         senses = u.senses()
         index = reading.units.index(u)
@@ -1488,13 +2294,21 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
         if "aggregate" in senses and _terminal_aggregate_licenses_aggregate(reading, u, reg):
             options.append(["aggregate"])
             continue
-        if ("adjective" in senses
-                and reg.attrs.get(u.features.get("fold", ""), {}).get("ordinal_index") is not None
-                and index + 1 < len(reading.units)
-                and "noun" in reading.units[index + 1].senses()):
-            # Ordinal position modifies the following noun, even when the
-            # same spelling independently names a duration unit.
-            options.append(["adjective"])
+        if (
+            "adjective" in senses
+            and reg.attrs.get(u.features.get("fold", ""), {}).get("ordinal_index") is not None
+            and (
+                (index + 1 < len(reading.units) and "noun" in reading.units[index + 1].senses())
+                or (
+                    index + 2 < len(reading.units)
+                    and reading.units[index + 1].sense() == "value"
+                    and "noun" in reading.units[index + 2].senses()
+                )
+            )
+        ):
+            # Ordinal position modifies the following noun (or count+noun),
+            # even when the same spelling also has a duration-unit or adverb sense.
+            _emit(["adjective"], u)
             continue
         if ("noun" in senses and index > 0
                 and reading.units[index - 1].sense() == "rate"
@@ -1525,7 +2339,14 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
             preceding = reading.units[:index]
             if (
                 "adjective" in senses and following
-                and "noun" in following[0].senses()
+                and (
+                    "noun" in following[0].senses()
+                    or (
+                        following[0].sense() == "value"
+                        and index + 2 < len(reading.units)
+                        and "noun" in reading.units[index + 2].senses()
+                    )
+                )
             ):
                 options.append(["adjective"])
                 continue
@@ -1576,38 +2397,72 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
             if "verb" in senses:
                 options.append(["verb"])
                 continue
-        if ("noun" in senses and "adverb" in senses and "adjective" in senses):
+        if ("noun" in senses and "adverb" in senses and "adjective" in senses and "preposition" not in senses):
             prev_u = reading.units[index - 1] if index > 0 else None
             next_u = reading.units[index + 1] if index + 1 < len(reading.units) else None
-            # Prenominal adjective ("the back door", "back seat") stays adjective.
+            # Prenominal adjective ("the back door", "north wind", "4 right hand turns").
             if next_u is not None and "noun" in next_u.senses() and not _adposition_licenses_noun(reading, next_u, reg):
-                options.append(["adjective"])
+                _emit(["adjective"], u)
                 continue
-            if _nominal_position_licenses_noun(reading, u, reg):
-                options.append(["noun"])
+            if (
+                prev_u is not None
+                and (prev_u.sense() == "verb" or resolved.get(prev_u.uid) == "verb")
+                and not reg.word_in_category(prev_u.features.get("fold", ""), "copula")
+                and (next_u is None or next_u.sense() in ("punct", "conjunction", "preposition", "adverb"))
+            ):
+                _emit(["adverb"], u)
+                continue
+            if _nominal_position_licenses_noun(reading, u, reg, resolved):
+                _emit(["noun"], u)
+                continue
+            if (
+                next_u is not None
+                and next_u.sense() in ("adverb", "preposition", "time")
+                and reg.word_in_category(u.features.get("fold", ""), "manner_timing_adverb")
+            ):
+                _emit(["adverb"], u)
                 continue
             if prev_u is not None and (
                 prev_u.sense() == "verb"
                 and reg.word_in_category(prev_u.features.get("fold", ""), "copula")
             ):
-                options.append(["adjective"])
+                _emit(["adjective"], u)
                 continue
             if (prev_u is not None and prev_u.sense() == "adverb") or any(
-                p.sense() == "verb"
+                (p.sense() == "verb" or resolved.get(p.uid) == "verb")
                 and not reg.word_in_category(p.features.get("fold", ""), "copula")
                 for p in reading.units[:index]
             ):
-                options.append(["adverb"])
+                _emit(["adverb"], u)
                 continue
         if (senses == ["noun", "adverb"] or senses == ["adverb", "noun"]):
-            if _nominal_position_licenses_noun(reading, u, reg) or (
-                index > 0 and reading.units[index - 1].sense() == "preposition"
+            if _nominal_position_licenses_noun(reading, u, reg, resolved) or (
+                index > 0 and _eff_sense(reading.units[index - 1], resolved) == "preposition"
             ):
-                options.append(["noun"])
+                _emit(["noun"], u)
                 continue
-            if any(p.sense() == "verb" for p in reading.units[:index]):
-                options.append(["adverb"])
+            if any(
+                p.sense() == "verb" or resolved.get(p.uid) == "verb"
+                for p in reading.units[:index]
+            ):
+                _emit(["adverb"], u)
                 continue
+        if (
+            "article" in senses
+            and "pronoun" in senses
+            and reg.word_in_category(u.features.get("fold", ""), "demonstrative_determiner")
+            and index + 1 < len(reading.units)
+            and (
+                reading.units[index + 1].sense() in ("noun", "adjective")
+                or (
+                    "noun" in reading.units[index + 1].senses()
+                    and index + 2 < len(reading.units)
+                    and "noun" in reading.units[index + 2].senses()
+                )
+            )
+        ):
+            _emit(["article"], u)
+            continue
         if "title" in senses and "verb" in senses:
             next_u = reading.units[index + 1] if index + 1 < len(reading.units) else None
             if next_u is not None and next_u.sense() == "name":
@@ -1652,20 +2507,20 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
             ):
                 options.append(["adverb"])
                 continue
-        if "noun" in senses and "verb" in senses and _auxiliary_licenses_bare_verb(reading, u, reg):
-            options.append(["verb"])
+        if "noun" in senses and "verb" in senses and _auxiliary_licenses_bare_verb(reading, u, reg, resolved):
+            _emit(["verb"], u)
             continue
         if "noun" in senses and "verb" in senses and _relative_marker_licenses_finite_verb(reading, u, reg):
-            options.append(["verb"])
+            _emit(["verb"], u)
             continue
         if "noun" in senses and "verb" in senses and _priced_subject_licenses_verb(reading, u, reg):
-            options.append(["verb"])
+            _emit(["verb"], u)
             continue
         if "noun" in senses and "verb" in senses and (
             _infinitive_licenses_count_homograph(reading, u, reg)
             or _universal_subject_licenses_verb(reading, index, reg)
         ):
-            options.append(["verb"])
+            _emit(["verb"], u)
             continue
         if (
             "noun" in senses
@@ -1682,7 +2537,7 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
 
             fold = u.features.get("fold", "")
             if is_bare_verb_form(fold, reg.verb_lemmas.get(fold, fold)):
-                options.append(["verb"])
+                _emit(["verb"], u)
                 continue
         if (
             "noun" in senses
@@ -1694,12 +2549,409 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
             and reg.verb_lemmas.get(u.features.get("fold", ""), u.features.get("fold", "")) != u.features.get("fold", "")
             and not u.features.get("fold", "").endswith(("s", "ing"))
         ):
-            options.append(["verb"])
+            _emit(["verb"], u)
             continue
+        # Label-distinguished noun ("Box A", "Jar B") and predicate nominal
+        # after a copula ("10% of the brine is salt.", "This month is March.").
+        if "noun" in senses and "verb" in senses:
+            from .patterns import is_past_participle_form
+
+            u_fold = u.features.get("fold", "")
+            u_vlemma = reg.verb_lemmas.get(u_fold, u_fold)
+            prev_u = reading.units[index - 1] if index > 0 else None
+            next_u = reading.units[index + 1] if index + 1 < len(reading.units) else None
+            if (
+                next_u is not None
+                and len(next_u.words) == 1
+                and len(next_u.surface) == 1
+                and next_u.surface.isupper()
+                and next_u.surface.isalpha()
+                and (
+                    next_u.sense() == "article"
+                    or (next_u.sense() is None and next_u.features.get("unknown"))
+                )
+            ):
+                _emit(["noun"], u)
+                continue
+            if (
+                set(senses) == {"noun", "verb"}
+                and prev_u is not None
+                and prev_u.sense() == "verb"
+                and reg.word_in_category(prev_u.features.get("fold", ""), "copula")
+                and not is_past_participle_form(u_fold, u_vlemma, reg)
+                and not u_fold.endswith("ing")
+                and (next_u is None or next_u.sense() in ("punct", "conjunction", "preposition"))
+            ):
+                _emit(["noun"], u)
+                continue
+        # Finite verb after non-possessive subject pronoun, clause-start proper
+        # name, coordinated verb/object, appositive comma pair, passive copula
+        # past participle, or perception-causative bare-infinitive complement.
+        if "noun" in senses and "verb" in senses and not u.surface[:1].isupper():
+            from .patterns import is_bare_verb_form, is_finite_verb_form, is_past_participle_form
+
+            u_fold = u.features.get("fold", "")
+            u_vlemma = reg.verb_lemmas.get(u_fold, u_fold)
+            u_entry = reg.lexicon.get(u_fold)
+            u_vnum = u_entry.number_for_sense("verb") if u_entry is not None else None
+            prev_u = reading.units[index - 1] if index > 0 else None
+            next_u = reading.units[index + 1] if index + 1 < len(reading.units) else None
+            # 1. Passive copula + invariable past participle that is also a
+            #    singular count noun ("were cut into 10 slices", "was hit by").
+            if (
+                set(senses) == {"noun", "verb"}
+                and u_fold in reg.singular_to_plural
+                and is_past_participle_form(u_fold, u_vlemma, reg)
+                and index > 0
+            ):
+                cop_idx = index - 1
+                while cop_idx >= 0 and reading.units[cop_idx].sense() in ("adverb", "negator"):
+                    cop_idx -= 1
+                if (
+                    cop_idx >= 0
+                    and reading.units[cop_idx].sense() == "verb"
+                    and reg.word_in_category(reading.units[cop_idx].features.get("fold", ""), "copula")
+                ):
+                    _emit(["verb"], u)
+                    continue
+            # 1b. Reduced-relative invariable past participle modifying an
+            #     immediately preceding noun before a preposition ("rolls cut
+            #     into 8 pieces", "panels cut into 8 pieces").
+            if (
+                set(senses) == {"noun", "verb"}
+                and u_fold in reg.singular_to_plural
+                and is_past_participle_form(u_fold, u_vlemma, reg)
+                and prev_u is not None
+                and _eff_sense(prev_u, resolved) == "noun"
+                and next_u is not None
+                and next_u.sense() == "preposition"
+            ):
+                _emit(["verb"], u)
+                continue
+            # 1c. Wh-question nominal head immediately before an inverted
+            #     auxiliary ("What percentage discount does Nora get?",
+            #     "How many months of baking experience do they have?",
+            #     "How many more pins than buttons does Mira have?",
+            #     "At which place did Mira buy 4 books?").
+            if (
+                next_u is not None
+                and next_u.sense() == "auxiliary"
+                and reading.units[0].sense() in ("interrogative", "preposition")
+                and prev_u is not None
+                and (
+                    _eff_sense(prev_u, resolved) in ("noun", "adjective", "interrogative", "wh_which", "particle")
+                    or (
+                        "verb" in prev_u.senses()
+                        and prev_u.features.get("fold", "").endswith("ing")
+                    )
+                )
+            ):
+                _emit(["noun"], u)
+                continue
+            # 1d. Sentence-initial participial modifier + plural noun head
+            #     ("Growing plants produce seeds.").
+            if (
+                index == 1
+                and prev_u is not None
+                and prev_u.sense() == "verb"
+                and prev_u.features.get("fold", "").endswith("ing")
+                and u_fold in reg.plural_to_singular
+                and next_u is not None
+                and "verb" in next_u.senses()
+            ):
+                _emit(["noun"], u)
+                continue
+            # 1e. Compound-head noun immediately before an unambiguous finite verb
+            #     ("Sunset Ridge farm has...", "evening staff have...").
+            #     Do not swallow a relative-clause verb ("that Alice studies have...").
+            if (
+                set(senses) == {"noun", "verb"}
+                and prev_u is not None
+                and _eff_sense(prev_u, resolved) in ("name", "noun", "adjective")
+                and not (index >= 2 and reading.units[index - 2].sense() == "complementizer")
+                and next_u is not None
+                and next_u.sense() == "verb"
+                and not reg.word_in_category(u_fold, "bare_infinitive_governor")
+            ):
+                _emit(["noun"], u)
+                continue
+            # 1f. Fraction subject + bare plural verb ("30% play tennis.",
+            #     "10% play both.", "A quarter play tennis.").
+            if (
+                is_bare_verb_form(u_fold, u_vlemma)
+                and u_vnum == "plural"
+                and prev_u is not None
+                and prev_u.sense() == "fraction"
+                and (
+                    index == 1
+                    or (index == 2 and reading.units[0].sense() == "article")
+                    or reading.units[index - 2].sense() in ("punct", "conjunction")
+                )
+                and next_u is not None
+                and (
+                    next_u.sense() in ("noun", "quantifier", "article", "preposition", "adverb")
+                    or "noun" in next_u.senses()
+                )
+            ):
+                _emit(["verb"], u)
+                continue
+            # 2. Non-possessive subject pronoun + agreeing finite verb
+            #    ("He paints pictures", "She walks and runs.").
+            if (
+                prev_u is not None
+                and prev_u.sense() == "pronoun"
+                and not reg.word_in_category(prev_u.features.get("fold", ""), "possessive_determiner")
+                and not reg.word_in_category(prev_u.features.get("fold", ""), "animate_object_pronoun")
+                and not reg.word_in_category(prev_u.features.get("fold", ""), "determiner_relative_pronoun")
+                and not reg.word_in_category(prev_u.features.get("fold", ""), "second_person_pronoun")
+                and is_finite_verb_form(u_fold, u_vlemma, reg)
+                and (u_vnum is None or prev_u.features.get("number") == u_vnum)
+                and (next_u is None or next_u.sense() != "verb")
+            ):
+                _emit(["verb"], u)
+                continue
+            # 3. Proper name + lowercase 3sg verb ("Roque walks to",
+            #    "plants Dena covers.", "bonsais her captain Mary covers.").
+            if (
+                prev_u is not None
+                and prev_u.sense() == "name"
+                and u_vnum == "singular"
+                and (
+                    index == 1
+                    or reading.units[index - 2].sense() in ("punct", "conjunction", "complementizer")
+                    or (next_u is None or next_u.sense() in ("punct", "conjunction", "preposition", "adverb"))
+                )
+            ):
+                _emit(["verb"], u)
+                continue
+            # 4. Coordinated finite verb ("She walks and runs.", "and rides his bike",
+            #    "watching his daughters play and practice").
+            if (
+                prev_u is not None
+                and prev_u.sense() == "conjunction"
+                and is_finite_verb_form(u_fold, u_vlemma, reg)
+            ):
+                # 4a. Direct object starter immediately after coordinated verb.
+                if next_u is not None and (
+                    next_u.sense() in ("article", "value")
+                    or "value" in next_u.features
+                    or reg.word_in_category(next_u.features.get("fold", ""), "possessive_determiner")
+                    or reg.word_in_category(next_u.features.get("fold", ""), "animate_object_pronoun")
+                ):
+                    _emit(["verb"], u)
+                    continue
+                # 4b. Bare coordinated verbs sharing subject agreement or bare
+                #     infinitive governor ("She walks and runs.", "play and practice").
+                if index >= 2 and "verb" in reading.units[index - 2].senses():
+                    left_v = reading.units[index - 2]
+                    left_entry = reg.lexicon.get(left_v.features.get("fold", ""))
+                    left_vnum = left_entry.number_for_sense("verb") if left_entry is not None else None
+                    if (
+                        (
+                            left_v.sense() == "verb"
+                            or resolved.get(left_v.uid) == "verb"
+                            or (index >= 3 and reading.units[index - 3].sense() in ("name", "pronoun"))
+                        )
+                        and (u_vnum is None or left_vnum is None or left_vnum == u_vnum)
+                        and (next_u is None or next_u.sense() in ("punct", "preposition", "adverb", "aggregate"))
+                    ):
+                        _emit(["verb"], u)
+                        continue
+                # 4c. Coordinated 3sg verb before a preposition following a
+                #     non-plural noun/adjunct and an earlier agreeing verb
+                #     ("Mira rides her bike ... a week and walks to ...").
+                if (
+                    u_vnum == "singular"
+                    and index >= 2
+                    and reading.units[index - 2].features.get("number") != "plural"
+                    and next_u is not None
+                    and next_u.sense() == "preposition"
+                    and any(
+                        (p.sense() == "verb" or resolved.get(p.uid) == "verb")
+                        and (pe := reg.lexicon.get(p.features.get("fold", ""))) is not None
+                        and pe.number_for_sense("verb") in (None, "singular")
+                        for p in reading.units[:index - 1]
+                    )
+                ):
+                    _emit(["verb"], u)
+                    continue
+            # 5. Parenthetical appositive before clause's sole 3sg finite verb
+            #    ("The file, 90 megabytes in size, downloads at ...").
+            if (
+                prev_u is not None
+                and prev_u.surface == ","
+                and u_vnum == "singular"
+                and index >= 4
+                and not any(p.sense() == "verb" or resolved.get(p.uid) == "verb" for p in reading.units[:index])
+                and next_u is not None
+                and (
+                    next_u.sense() in ("preposition", "article", "value", "adverb")
+                    or "value" in next_u.features
+                )
+            ):
+                open_comma = next(
+                    (j for j in range(index - 2, 0, -1) if reading.units[j].surface == ","),
+                    -1,
+                )
+                if (
+                    open_comma > 0
+                    and reading.units[open_comma - 1].sense() in ("noun", "name")
+                    and reading.units[open_comma - 1].features.get("number") != "plural"
+                ):
+                    _emit(["verb"], u)
+                    continue
+            # 6. Perception/causative bare-infinitive complement after object NP
+            #    ("watching his daughters play and practice").
+            if (
+                is_bare_verb_form(u_fold, u_vlemma)
+                and prev_u is not None
+                and prev_u.sense() in ("noun", "name", "pronoun")
+                and not reg.word_in_category(prev_u.features.get("fold", ""), "possessive_determiner")
+            ):
+                scan = index - 2
+                while scan >= 0 and (
+                    reading.units[scan].sense() in ("article", "adjective", "noun")
+                    or reg.word_in_category(reading.units[scan].features.get("fold", ""), "possessive_determiner")
+                ):
+                    scan -= 1
+                if (
+                    scan >= 0
+                    and (reading.units[scan].sense() == "verb" or resolved.get(reading.units[scan].uid) == "verb")
+                    and reg.word_in_category(
+                        reading.units[scan].features.get("lemma", ""),
+                        "perception_causative_verb",
+                    )
+                ):
+                    _emit(["verb"], u)
+                    continue
+            # 7. Partitive plural subject + bare plural verb at clause start
+            #    ("6 of the goats stay in their own cage", "26 of the blowfish stay").
+            if (
+                is_bare_verb_form(u_fold, u_vlemma)
+                and u_vnum == "plural"
+                and index >= 4
+                and prev_u is not None
+                and prev_u.sense() == "noun"
+                and reading.units[index - 2].sense() == "article"
+                and reading.units[index - 3].sense() == "preposition"
+                and reg.word_in_category(reading.units[index - 3].features.get("fold", ""), "partitive")
+                and (
+                    reading.units[index - 4].sense() in ("value", "fraction", "quantifier")
+                )
+                and not any(p.sense() == "verb" or resolved.get(p.uid) == "verb" for p in reading.units[:index - 4])
+                and (
+                    prev_u.features.get("number") == "plural"
+                    or (
+                        reading.units[index - 4].sense() == "value"
+                        and reading.units[index - 4].features.get("value") != 1
+                    )
+                )
+                and (next_u is None or next_u.sense() in ("preposition", "article", "value", "adverb", "punct"))
+            ):
+                _emit(["verb"], u)
+                continue
+            # 8. Plural noun subject + bare plural verb when no finite verb has
+            #    yet appeared in the clause ("The planks cover twice...",
+            #    "Nora's three students study writing...", "Growing plants produce seeds.").
+            if (
+                is_bare_verb_form(u_fold, u_vlemma)
+                and u_vnum == "plural"
+                and prev_u is not None
+                and _eff_sense(prev_u, resolved) == "noun"
+                and (
+                    prev_u.features.get("number") == "plural"
+                    or prev_u.features.get("fold", "") in reg.plural_to_singular
+                )
+                and not any(
+                    (p.sense() == "verb" or resolved.get(p.uid) == "verb")
+                    and not (
+                        j == 0
+                        and p.features.get("fold", "").endswith("ing")
+                    )
+                    for j, p in enumerate(reading.units[:index])
+                )
+                and next_u is not None
+                and (
+                    next_u.sense() in ("multiplier", "preposition", "article", "value", "adverb", "fraction", "noun")
+                    or "value" in next_u.features
+                    or (
+                        "noun" in next_u.senses()
+                        and (
+                            next_u.features.get("fold", "").endswith("ing")
+                            or next_u.features.get("fold", "") in reg.plural_to_singular
+                        )
+                    )
+                )
+            ):
+                _emit(["verb"], u)
+                continue
+            # 9. PP-postmodified singular subject + 3sg verb before a
+            #    preposition ("A file of 120 megabytes downloads at...",
+            #    "A file of 120 megabytes, downloads at...").
+            left_subj_tail = prev_u
+            if left_subj_tail is not None and left_subj_tail.surface == "," and index >= 2:
+                left_subj_tail = reading.units[index - 2]
+            if (
+                u_vnum == "singular"
+                and left_subj_tail is not None
+                and _eff_sense(left_subj_tail, resolved) == "noun"
+                and next_u is not None
+                and next_u.sense() == "preposition"
+                and not any(p.sense() == "verb" or resolved.get(p.uid) == "verb" for p in reading.units[:index])
+                and any(p.sense() == "preposition" for p in reading.units[:index])
+                and any(
+                    _eff_sense(p, resolved) == "noun" and p.features.get("number") != "plural"
+                    for p in reading.units[:index]
+                )
+            ):
+                _emit(["verb"], u)
+                continue
+            # 9b. Determined singular noun subject + sole 3sg finite verb
+            #     ("After the second turn the car drives further.").
+            if (
+                u_vnum == "singular"
+                and prev_u is not None
+                and _eff_sense(prev_u, resolved) == "noun"
+                and prev_u.features.get("number") != "plural"
+                and index >= 2
+                and (
+                    reading.units[index - 2].sense() == "article"
+                    or reg.word_in_category(reading.units[index - 2].features.get("fold", ""), "possessive_determiner")
+                )
+                and not any(
+                    p.sense() == "verb" or resolved.get(p.uid) == "verb"
+                    for p in reading.units[:index]
+                )
+                and not any(
+                    p.sense() == "verb" or "verb" in p.senses()
+                    for p in reading.units[index + 1:]
+                )
+                and (
+                    next_u is None
+                    or next_u.sense() in ("preposition", "adverb", "article", "value", "punct")
+                    or "adverb" in next_u.senses()
+                    or "comparative" in next_u.senses()
+                )
+            ):
+                _emit(["verb"], u)
+                continue
+            # 9c. Singular noun subject + 3sg verb before a multiplier or fraction
+            #     ("each following tornado causes double the number of...",
+            #      "each following storm causes 25% more houses to collapse.").
+            if (
+                u_vnum == "singular"
+                and prev_u is not None
+                and _eff_sense(prev_u, resolved) == "noun"
+                and prev_u.features.get("number") != "plural"
+                and next_u is not None
+                and next_u.sense() in ("multiplier", "fraction")
+            ):
+                _emit(["verb"], u)
+                continue
         if "verb" in senses and _governed_participle_licenses_verb(
             reading, u, reg
         ):
-            options.append(["verb"])
+            _emit(["verb"], u)
             continue
         if (
             "preposition" in senses
@@ -1712,6 +2964,18 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
             # copula, continuation verb, or temporal marker above; elsewhere
             # keep its prepositional/adjectival senses unobstructed.
             senses = [s for s in senses if s != "verb"]
+            prev_u = reading.units[index - 1] if index > 0 else None
+            next_u = reading.units[index + 1] if index + 1 < len(reading.units) else None
+            if (
+                "preposition" in senses
+                and reg.word_in_category(u.features.get("fold", ""), "following_time_modifier")
+                and prev_u is not None
+                and prev_u.sense() in ("article", "quantifier")
+                and next_u is not None
+                and "noun" in next_u.senses()
+            ):
+                _emit(["preposition"], u)
+                continue
             if len(senses) == 1:
                 options.append(senses)
                 continue
@@ -1733,6 +2997,14 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
                 )
             ):
                 senses = [s for s in senses if s != "verb"]
+                if (
+                    "adjective" in senses
+                    and "preposition" in senses
+                    and next_u is not None
+                    and "noun" in next_u.senses()
+                ):
+                    _emit(["adjective"], u)
+                    continue
                 if len(senses) == 1:
                     options.append(senses)
                     continue
@@ -1765,6 +3037,58 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
 
                 fold = u.features.get("fold", "")
                 lemma = reg.verb_lemmas.get(fold, fold)
+                if _auxiliary_licenses_bare_verb(reading, u, reg) or (
+                    prev_u is not None
+                    and reg.word_in_category(prev_u.features.get("lemma", ""), "infinitival_marker")
+                    and is_bare_verb_form(fold, lemma)
+                ):
+                    _emit(["verb"], u)
+                    continue
+                if is_bare_verb_form(fold, lemma) and (
+                    (
+                        next_u is not None
+                        and (
+                            next_u.sense() in ("article", "pronoun")
+                            and not (
+                                next_u.sense() == "pronoun"
+                                and not reg.word_in_category(next_u.features.get("fold", ""), "possessive_determiner")
+                                and not reg.word_in_category(next_u.features.get("fold", ""), "animate_object_pronoun")
+                            )
+                        )
+                    )
+                    or (
+                        next_u is not None
+                        and next_u.sense() == "value"
+                        and (index + 2 >= len(reading.units) or "noun" not in reading.units[index + 2].senses())
+                    )
+                    or (
+                        prev_u is not None
+                        and prev_u.sense() == "pronoun"
+                        and not reg.word_in_category(prev_u.features.get("fold", ""), "possessive_determiner")
+                        and not reg.word_in_category(prev_u.features.get("fold", ""), "animate_object_pronoun")
+                        and not reg.word_in_category(prev_u.features.get("fold", ""), "determiner_relative_pronoun")
+                    )
+                ):
+                    _emit(["verb"], u)
+                    continue
+                if (
+                    is_bare_verb_form(fold, lemma)
+                    and not is_past_participle_form(fold, lemma, reg)
+                    and next_u is not None
+                    and "noun" in next_u.senses()
+                    and prev_u is not None
+                    and (
+                        prev_u.sense() in ("preposition", "adjective", "punct", "conjunction")
+                        or reg.word_in_category(prev_u.features.get("fold", ""), "possessive_determiner")
+                        or (
+                            (prev_u.sense() == "verb" or resolved.get(prev_u.uid) == "verb")
+                            and not reg.word_in_category(prev_u.features.get("lemma", ""), "bare_infinitive_governor")
+                            and not reg.word_in_category(prev_u.features.get("lemma", ""), "perception_causative_verb")
+                        )
+                    )
+                ):
+                    _emit(["adjective"], u)
+                    continue
                 # A bare non-participle verb/adjective homograph ("clean",
                 # "complete", "separate"), a participle carrying a declared
                 # adjectival property category at a clause boundary ("6 are
@@ -1815,59 +3139,153 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
                         (
                             cursor >= 0
                             and reading.units[cursor].sense() == "verb"
-                            and reg.word_in_category(reading.units[cursor].features.get("fold", ""), "copula")
+                            and (
+                                reg.word_in_category(reading.units[cursor].features.get("fold", ""), "copula")
+                                or reg.word_in_category(
+                                    reading.units[cursor].features.get("lemma", ""),
+                                    "predicative_linking_verb",
+                                )
+                            )
                         )
                         or inverted_copula
                     ):
-                        options.append(["adjective"])
+                        _emit(["adjective"], u)
                         continue
+            if set(senses) == {"adjective", "adverb", "verb"}:
+                from .patterns import is_bare_verb_form
+
+                fold = u.features.get("fold", "")
+                lemma = reg.verb_lemmas.get(fold, fold)
+                if _auxiliary_licenses_bare_verb(reading, u, reg) or (
+                    prev_u is not None
+                    and reg.word_in_category(prev_u.features.get("lemma", ""), "infinitival_marker")
+                    and is_bare_verb_form(fold, lemma)
+                ):
+                    _emit(["verb"], u)
+                    continue
+                if (
+                    next_u is not None
+                    and (
+                        "noun" in next_u.senses()
+                        or (
+                            next_u.sense() == "value"
+                            and index + 2 < len(reading.units)
+                            and "noun" in reading.units[index + 2].senses()
+                            and reg.word_in_category(fold, "relative_period_attribute")
+                        )
+                    )
+                    and not (
+                        prev_u is not None
+                        and prev_u.sense() == "pronoun"
+                        and not reg.word_in_category(prev_u.features.get("fold", ""), "possessive_determiner")
+                        and not reg.word_in_category(prev_u.features.get("fold", ""), "animate_object_pronoun")
+                    )
+                    and not (
+                        prev_u is not None
+                        and prev_u.sense() == "noun"
+                        and prev_u.features.get("number") == "plural"
+                        and reg.word_in_category(fold, "event_duration_verb")
+                        and next_u.sense() == "value"
+                    )
+                ):
+                    _emit(["adjective"], u)
+                    continue
+                if next_u is not None and (
+                    next_u.sense() == "article"
+                    or reg.word_in_category(next_u.features.get("fold", ""), "possessive_determiner")
+                    or reg.word_in_category(next_u.features.get("fold", ""), "animate_object_pronoun")
+                ):
+                    _emit(["verb"], u)
+                    continue
+                if (
+                    prev_u is not None
+                    and prev_u.sense() == "pronoun"
+                    and not reg.word_in_category(prev_u.features.get("fold", ""), "possessive_determiner")
+                    and not reg.word_in_category(prev_u.features.get("fold", ""), "animate_object_pronoun")
+                ):
+                    _emit(["verb"], u)
+                    continue
+                if (
+                    prev_u is not None
+                    and prev_u.sense() == "noun"
+                    and prev_u.features.get("number") == "plural"
+                    and reg.word_in_category(fold, "event_duration_verb")
+                    and next_u is not None
+                    and (next_u.sense() in ("value", "preposition") or "value" in next_u.features)
+                ):
+                    _emit(["verb"], u)
+                    continue
+                cursor = index - 1
+                while cursor >= 0 and reading.units[cursor].sense() in ("adverb", "negator"):
+                    cursor -= 1
+                if (
+                    cursor >= 0
+                    and reading.units[cursor].sense() == "verb"
+                    and (
+                        reg.word_in_category(reading.units[cursor].features.get("fold", ""), "copula")
+                        or reg.word_in_category(
+                            reading.units[cursor].features.get("lemma", ""),
+                            "predicative_linking_verb",
+                        )
+                    )
+                ):
+                    _emit(["adjective"], u)
+                    continue
+                if any(
+                    (p.sense() == "verb" or resolved.get(p.uid) == "verb")
+                    and not reg.word_in_category(p.features.get("fold", ""), "copula")
+                    for p in reading.units[:index]
+                ):
+                    _emit(["adverb"], u)
+                    continue
         if set(u.senses()) == {"adjective", "preposition"}:
             prev_u = reading.units[index - 1] if index > 0 else None
             next_u = reading.units[index + 1] if index + 1 < len(reading.units) else None
             if (
                 prev_u is not None
-                and prev_u.sense() == "article"
+                and (
+                    prev_u.sense() in ("article", "value", "quantifier")
+                    or reg.word_in_category(prev_u.features.get("fold", ""), "possessive_determiner")
+                )
                 and next_u is not None
                 and "noun" in next_u.senses()
             ):
-                options.append(["adjective"])
+                _emit(["adjective"], u)
                 continue
+            cursor = index - 1
+            while cursor >= 0 and reading.units[cursor].sense() in ("adverb", "negator"):
+                cursor -= 1
             if (
-                prev_u is not None
-                and prev_u.sense() == "verb"
-                and reg.word_in_category(prev_u.features.get("fold", ""), "copula")
+                cursor >= 0
+                and reading.units[cursor].sense() == "verb"
+                and (
+                    reg.word_in_category(reading.units[cursor].features.get("fold", ""), "copula")
+                    or reg.word_in_category(
+                        reading.units[cursor].features.get("lemma", ""),
+                        "predicative_linking_verb",
+                    )
+                )
                 and (next_u is None or next_u.sense() in ("punct", "conjunction"))
             ):
-                options.append(["adjective"])
+                _emit(["adjective"], u)
                 continue
-        if set(senses) == {"adjective", "noun"}:
-            prev_u = reading.units[index - 1] if index > 0 else None
-            next_u = reading.units[index + 1] if index + 1 < len(reading.units) else None
+        if set(senses) == {"adjective", "noun", "verb"}:
+            from .patterns import is_bare_verb_form, is_past_participle_form
+
             fold = u.features.get("fold", "")
-            if not reg.word_in_category(fold, "area_unit_modifier"):
-                if (
-                    prev_u is not None
-                    and prev_u.sense() == "article"
-                    and next_u is not None
-                    and "noun" in next_u.senses()
-                    and not _adposition_licenses_noun(reading, next_u, reg)
-                ):
-                    options.append(["adjective"])
-                    continue
-                if (
-                    not (next_u is not None and "noun" in next_u.senses())
-                    and (
-                        _nominal_position_licenses_noun(reading, u, reg)
-                        or (prev_u is not None and prev_u.sense() == "rate")
-                    )
-                ):
-                    options.append(["noun"])
-                    continue
-            # A singular count noun (one with a declared plural) cannot stand
-            # bare after a copula without a determiner ("The box is light").
-            if fold in reg.singular_to_plural:
+            lemma = reg.verb_lemmas.get(fold, fold)
+            next_u = reading.units[index + 1] if index + 1 < len(reading.units) else None
+            if (
+                fold in reg.singular_to_plural
+                and is_bare_verb_form(fold, lemma)
+                and not is_past_participle_form(fold, lemma, reg)
+                and (next_u is None or next_u.sense() in ("punct", "conjunction"))
+            ):
                 cursor = index - 1
-                while cursor >= 0 and reading.units[cursor].sense() in ("adverb", "negator"):
+                while cursor >= 0 and (
+                    reading.units[cursor].sense() in ("adverb", "negator")
+                    or reg.word_in_category(reading.units[cursor].features.get("fold", ""), "either_marker")
+                ):
                     cursor -= 1
                 if (
                     cursor >= 0
@@ -1876,10 +3294,396 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
                 ):
                     options.append(["adjective"])
                     continue
+        if set(senses) == {"adjective", "adverb", "noun"}:
+            prev_u = reading.units[index - 1] if index > 0 else None
+            next_u = reading.units[index + 1] if index + 1 < len(reading.units) else None
+            fold = u.features.get("fold", "")
+            if reg.word_in_category(fold, "compass_direction_adverb"):
+                if (
+                    prev_u is not None
+                    and (
+                        reg.word_in_category(prev_u.features.get("fold", ""), "distance_modifier")
+                        or (
+                            prev_u.sense() == "noun"
+                            and (
+                                "value" in prev_u.features
+                                or reg.word_in_category(prev_u.features.get("lemma", ""), "length_measure")
+                            )
+                        )
+                    )
+                ):
+                    _emit(["adverb"], u)
+                    continue
+                if (
+                    prev_u is not None
+                    and prev_u.sense() == "article"
+                    and next_u is not None
+                    and "noun" in next_u.senses()
+                ):
+                    _emit(["adjective"], u)
+                    continue
+                if (
+                    prev_u is not None
+                    and prev_u.sense() in ("article", "preposition")
+                    and (next_u is None or "noun" not in next_u.senses())
+                ):
+                    _emit(["noun"], u)
+                    continue
+                if (
+                    any(
+                        (p.sense() == "verb" or resolved.get(p.uid) == "verb")
+                        and not reg.word_in_category(p.features.get("fold", ""), "copula")
+                        for p in reading.units[:index]
+                    )
+                    and (next_u is None or next_u.sense() in ("punct", "conjunction", "preposition"))
+                ):
+                    _emit(["adverb"], u)
+                    continue
+        if set(senses) == {"adjective", "multiplier"}:
+            next_u = reading.units[index + 1] if index + 1 < len(reading.units) else None
+            if next_u is not None and next_u.sense() in ("comparative", "particle"):
+                _emit(["multiplier"], u)
+                continue
+        if set(senses) == {"adjective", "adverb", "comparative"}:
+            prev_u = reading.units[index - 1] if index > 0 else None
+            next_u = reading.units[index + 1] if index + 1 < len(reading.units) else None
+            if (
+                (
+                    next_u is not None
+                    and next_u.sense() == "particle"
+                    and reg.word_in_category(next_u.features.get("fold", ""), "relational_marker")
+                )
+                or (
+                    prev_u is not None
+                    and (
+                        "value" in prev_u.features
+                        or (
+                            prev_u.sense() == "noun"
+                            and index >= 2
+                            and reading.units[index - 2].sense() == "value"
+                        )
+                    )
+                )
+            ):
+                _emit(["comparative"], u)
+                continue
+            if (
+                next_u is not None
+                and "noun" in next_u.senses()
+                and not _adposition_licenses_noun(reading, next_u, reg)
+            ):
+                _emit(["adjective"], u)
+                continue
+            if any(
+                (p.sense() == "verb" or resolved.get(p.uid) == "verb")
+                and not reg.word_in_category(p.features.get("fold", ""), "copula")
+                for p in reading.units[:index]
+            ):
+                _emit(["adverb"], u)
+                continue
+        if set(senses) == {"adjective", "adverb"}:
+            prev_u = reading.units[index - 1] if index > 0 else None
+            next_u = reading.units[index + 1] if index + 1 < len(reading.units) else None
+            fold = u.features.get("fold", "")
+            # 1. Interrogative degree phrase ("How long/high/fast/deep" -> adj;
+            #    "How far" with distance_modifier -> adv).
+            if prev_u is not None and prev_u.sense() == "interrogative":
+                if reg.word_in_category(fold, "distance_modifier"):
+                    _emit(["adverb"], u)
+                else:
+                    _emit(["adjective"], u)
+                continue
+            # 2. Post-measure dimension or supplemental amount ("10 feet high",
+            #    "6 feet long", "$10 extra"), before or after count condensation.
+            if (
+                prev_u is not None
+                and prev_u.sense() == "noun"
+                and (
+                    "value" in prev_u.features
+                    or (index >= 2 and reading.units[index - 2].sense() == "value")
+                )
+                and (
+                    reg.word_in_category(fold, "linear_unit_dimension_adjective")
+                    or reg.word_in_category(fold, "vertical_degree")
+                    or reg.word_in_category(fold, "duration_extent_descriptor")
+                    or reg.word_in_category(fold, "length_dimension_adjective")
+                    or reg.word_in_category(fold, "supplemental_amount_attribute")
+                )
+            ):
+                _emit(["adjective"], u)
+                continue
+            # 2b. Comparative-equative predicate after 'as' ('was twice as long',
+            #     'is 2 feet high, 18 inches wide, and 3/2 as long as it is wide').
+            if (
+                prev_u is not None
+                and prev_u.sense() == "particle"
+                and reg.word_in_category(prev_u.features.get("fold", ""), "equative_marker")
+            ):
+                if (
+                    next_u is not None
+                    and next_u.sense() == "particle"
+                    and reg.word_in_category(next_u.features.get("fold", ""), "equative_marker")
+                    and (
+                        reg.word_in_category(fold, "length_dimension_adjective")
+                        or reg.word_in_category(fold, "duration_extent_descriptor")
+                        or reg.word_in_category(fold, "vertical_degree")
+                    )
+                ):
+                    _emit(["adjective"], u)
+                    continue
+                cursor = index - 2
+                while cursor >= 0 and reading.units[cursor].sense() in ("multiplier", "adverb", "negator", "fraction"):
+                    cursor -= 1
+                if (
+                    cursor >= 0
+                    and reading.units[cursor].sense() == "verb"
+                    and (
+                        reg.word_in_category(reading.units[cursor].features.get("fold", ""), "copula")
+                        or reg.word_in_category(
+                            reading.units[cursor].features.get("lemma", ""),
+                            "predicative_linking_verb",
+                        )
+                    )
+                ):
+                    _emit(["adjective"], u)
+                    continue
+            # 3. Focus/restriction/residual adverbs before non-noun phrase starters
+            #    ("only 5", "just 3", "still has", "halfway full", "even more",
+            #    "pretty tall", "extra large", "straight ahead", "far better").
+            is_focus_adv = any(
+                reg.word_in_category(fold, c)
+                for c in (
+                    "restrictive_focus_adverb",
+                    "restriction_adverb",
+                    "capacity_residual_adverb",
+                    "flexible_holding_anchor_adverb",
+                    "fractional_fill_adverb",
+                    "partial_progress_adverb",
+                )
+            )
+            if (
+                next_u is not None
+                and (
+                    next_u.sense() in ("verb", "auxiliary", "modal", "negator", "comparative", "adverb", "preposition", "fraction")
+                    or resolved.get(next_u.uid) == "verb"
+                    or (
+                        next_u.sense() == "adjective"
+                        and not (
+                            prev_u is not None
+                            and prev_u.sense() == "article"
+                            and reg.word_in_category(fold, "supplemental_amount_attribute")
+                        )
+                    )
+                    or (
+                        is_focus_adv
+                        and (
+                            next_u.sense() in ("value", "article", "quantifier", "name", "pronoun")
+                            or "value" in next_u.features
+                            or (
+                                "verb" in next_u.senses()
+                                and prev_u is not None
+                                and _eff_sense(prev_u, resolved) in ("name", "pronoun", "noun")
+                            )
+                        )
+                    )
+                    or (
+                        prev_u is None
+                        and next_u.sense() in ("value", "article", "quantifier", "name", "pronoun")
+                    )
+                    or (
+                        prev_u is not None
+                        and prev_u.sense() in ("verb", "conjunction", "punct", "preposition")
+                        and next_u.sense() in ("value", "article", "name", "pronoun")
+                        and not (
+                            reg.word_in_category(fold, "supplemental_amount_attribute")
+                            and "value" in next_u.features
+                        )
+                    )
+                )
+            ):
+                _emit(["adverb"], u)
+                continue
+            # 4. Sentence-initial discourse adverb before punctuation ("First, ...",
+            #    "Overall, ...", "Sure, ...").
+            if (
+                next_u is not None
+                and next_u.surface == ","
+                and all(p.sense() in ("conjunction", "adverb", "punct") for p in reading.units[:index])
+            ):
+                _emit(["adverb"], u)
+                continue
+            # 5. Post-indefinite / post-interrogative modifier ("anyone else",
+            #    "what else", "nothing else").
+            if (
+                prev_u is not None
+                and (
+                    prev_u.sense() == "interrogative"
+                    or reg.word_in_category(prev_u.features.get("fold", ""), "indefinite_pronoun")
+                )
+                and (next_u is None or "noun" not in next_u.senses())
+            ):
+                _emit(["adverb"], u)
+                continue
+            # 6. Prenominal adjective before an uncounted head noun or count+noun
+            #    ("a fast car", "an extra 7 dollars", "the last two years",
+            #    "a week long race", "an only child", "even numbers", "a close friend").
+            #    Keep "the only <noun>" adverbial for explicit restriction rules
+            #    (and keep "walked straight home" adverbial before noun/adverb words).
+            next_is_counted_np = (
+                next_u is not None
+                and next_u.sense() == "value"
+                and index + 2 < len(reading.units)
+                and "noun" in reading.units[index + 2].senses()
+                and prev_u is not None
+                and (
+                    prev_u.sense() in ("article", "possessive")
+                    or reg.word_in_category(prev_u.features.get("fold", ""), "possessive_determiner")
+                )
+            )
+            if (
+                next_u is not None
+                and not (
+                    reg.word_in_category(fold, "restriction_adverb")
+                    and prev_u is not None
+                    and reg.word_in_category(prev_u.features.get("fold", ""), "definite_article")
+                )
+                and (
+                    next_is_counted_np
+                    or (
+                        "noun" in next_u.senses()
+                        and not _adposition_licenses_noun(reading, next_u, reg)
+                        and (
+                            "adverb" not in next_u.senses()
+                            or (
+                                prev_u is not None
+                                and (
+                                    prev_u.sense() == "article"
+                                    or reg.word_in_category(prev_u.features.get("fold", ""), "possessive_determiner")
+                                )
+                            )
+                        )
+                        and (
+                            "value" not in next_u.features
+                            or reg.word_in_category(fold, "supplemental_amount_attribute")
+                        )
+                        and (
+                            prev_u is None
+                            or prev_u.sense() in (
+                                "article", "value", "quantifier", "preposition",
+                                "adjective", "possessive", "verb", "conjunction", "punct",
+                            )
+                            or (prev_u.sense() == "noun" and "value" not in prev_u.features and prev_u.features.get("number") != "plural")
+                            or resolved.get(prev_u.uid) == "verb"
+                            or reg.word_in_category(prev_u.features.get("fold", ""), "possessive_determiner")
+                        )
+                    )
+                )
+            ):
+                _emit(["adjective"], u)
+                continue
+            if (
+                reg.word_in_category(fold, "restriction_adverb")
+                and prev_u is not None
+                and reg.word_in_category(prev_u.features.get("fold", ""), "definite_article")
+            ):
+                _emit(["adverb"], u)
+                continue
+            # 7. Predicative adjective after copula or linking verb ("The car is fast.",
+            #    "The test is hard.", "The number is even.", "Tom is alone.").
+            cursor = index - 1
+            while cursor >= 0 and reading.units[cursor].sense() in ("adverb", "negator"):
+                cursor -= 1
+            if (
+                cursor >= 0
+                and reading.units[cursor].sense() == "verb"
+                and (
+                    reg.word_in_category(reading.units[cursor].features.get("fold", ""), "copula")
+                    or reg.word_in_category(
+                        reading.units[cursor].features.get("lemma", ""),
+                        "predicative_linking_verb",
+                    )
+                )
+            ):
+                _emit(["adjective"], u)
+                continue
+            # 8. Post-verbal manner / degree / timing adverb ("Tom ran fast.",
+            #    "Mary worked hard.", "Ana arrived early.", "Tom lived alone.").
+            if any(
+                (p.sense() == "verb" or resolved.get(p.uid) == "verb")
+                and not reg.word_in_category(p.features.get("fold", ""), "copula")
+                for p in reading.units[:index]
+            ):
+                _emit(["adverb"], u)
+                continue
+        if set(senses) == {"adjective", "noun"}:
+            prev_u = reading.units[index - 1] if index > 0 else None
+            next_u = reading.units[index + 1] if index + 1 < len(reading.units) else None
+            fold = u.features.get("fold", "")
+            if (
+                reg.word_in_category(fold, "numeric_index_head")
+                and next_u is not None
+                and next_u.sense() == "value"
+            ):
+                _emit(["noun"], u)
+                continue
+            if (
+                not reg.word_in_category(fold, "area_unit_modifier")
+                and reg.attrs.get(fold, {}).get("ordinal_index") is None
+            ):
+                if (
+                    next_u is not None
+                    and "noun" in next_u.senses()
+                    and not _adposition_licenses_noun(reading, next_u, reg)
+                    and (
+                        prev_u is None
+                        or prev_u.sense() in (
+                            "article", "value", "quantifier", "preposition",
+                            "adjective", "punct", "conjunction", "verb", "possessive",
+                        )
+                        or resolved.get(prev_u.uid) == "verb"
+                        or reg.word_in_category(prev_u.features.get("fold", ""), "possessive_determiner")
+                    )
+                ):
+                    _emit(["adjective"], u)
+                    continue
+                if (
+                    not (next_u is not None and "noun" in next_u.senses())
+                    and (
+                        _nominal_position_licenses_noun(reading, u, reg, resolved)
+                        or (prev_u is not None and prev_u.sense() == "rate")
+                        or (
+                            prev_u is not None
+                            and _eff_sense(prev_u, resolved) == "noun"
+                            and (next_u is None or next_u.sense() in ("punct", "preposition", "verb", "conjunction"))
+                        )
+                    )
+                ):
+                    _emit(["noun"], u)
+                    continue
+            # Bare predicative `[adjective, noun]` after a copula or linking
+            # verb ("The box is light", "The room is dark", "The floor is
+            # concrete", "The teacher is patient") resolves to adjective.
+            if next_u is None or next_u.sense() in ("punct", "conjunction", "preposition", "adverb"):
+                cursor = index - 1
+                while cursor >= 0 and reading.units[cursor].sense() in ("adverb", "negator"):
+                    cursor -= 1
+                if (
+                    cursor >= 0
+                    and reading.units[cursor].sense() == "verb"
+                    and (
+                        reg.word_in_category(reading.units[cursor].features.get("fold", ""), "copula")
+                        or reg.word_in_category(
+                            reading.units[cursor].features.get("lemma", ""),
+                            "predicative_linking_verb",
+                        )
+                    )
+                ):
+                    _emit(["adjective"], u)
+                    continue
         if (
             "noun" in senses
             and "verb" in senses
-            and _nominal_position_licenses_noun(reading, u, reg)
+            and _nominal_position_licenses_noun(reading, u, reg, resolved)
         ):
             if (
                 "adjective" in senses
@@ -1887,9 +3691,9 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
                 and "noun" in reading.units[index + 1].senses()
                 and not _adposition_licenses_noun(reading, reading.units[index + 1], reg)
             ):
-                options.append(["adjective"])
+                _emit(["adjective"], u)
             else:
-                options.append(["noun"])
+                _emit(["noun"], u)
             continue
         if ("modal" in senses and "noun" in senses and index >= 2
                 and reading.units[index - 1].words[0].before == "-"
@@ -1898,8 +3702,8 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
             # counted subject followed by a modal has no such modifier.
             options.append(["noun"])
             continue
-        if "modal" in senses and _nominal_subject_licenses_modal(reading, u):
-            options.append(["modal"])
+        if "modal" in senses and _nominal_subject_licenses_modal(reading, u, resolved):
+            _emit(["modal"], u)
             continue
         if "adjective" in senses and _compatible_head_licenses_adjective(
             reading, u, reg
@@ -1919,12 +3723,48 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
         ):
             options.append(["adjective"])
             continue
-        if "noun" in senses and (_adposition_licenses_noun(reading, u, reg)
+        if "noun" in senses and (_adposition_licenses_noun(reading, u, reg, resolved)
                                  or _nominal_role_licenses_noun(reading, u, reg)):
             # A partitive complement is a nominal position. Restrict an
             # EXISTING noun candidate; never invent one for a verb-only word.
-            options.append(["noun"])
+            _emit(["noun"], u)
             continue
+        if (
+            "noun" in senses
+            and "verb" in senses
+            and index > 0
+            and "adjective" in reading.units[index - 1].senses()
+        ):
+            prev_adj = reading.units[index - 1]
+            adj_key = (
+                prev_adj.features.get("fold", "")
+                if "verb" in prev_adj.senses()
+                else prev_adj.features.get("lemma", prev_adj.features.get("fold", ""))
+            )
+            u_fold = u.features.get("fold", "")
+            u_noun = reg.plural_to_singular.get(u_fold, u_fold)
+            if reg.attribute_applies_to(adj_key, u_noun):
+                options.append(["noun"])
+                continue
+            if (
+                prev_adj.senses() == ["adjective"]
+                and index >= 2
+                and (
+                    reading.units[index - 2].sense() in ("preposition", "value", "quantifier", "conjunction")
+                    or (
+                        reading.units[index - 2].sense() == "verb"
+                        and not reg.word_in_category(
+                            reading.units[index - 2].features.get("lemma", ""), "copula"
+                        )
+                        and not reg.word_in_category(
+                            reading.units[index - 2].features.get("lemma", ""),
+                            "predicative_linking_verb",
+                        )
+                    )
+                )
+            ):
+                options.append(["noun"])
+                continue
         options.append(
             [
                 s
@@ -1937,28 +3777,6 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
             or senses
         )
     scored: list[tuple[tuple[int, int], tuple[str, ...]]] = []
-    def selected_features(unit, sense):
-        features = {"senses": [sense]}
-        if sense in ("adjective", "preposition", "adverb") and "verb" in unit.senses():
-            # The verb's inflection does not change a non-verbal sense's identity.
-            features["lemma"] = unit.features["fold"]
-        elif sense == "noun" and "verb" in unit.senses():
-            # A verbal inflection is not the noun's lexical identity.
-            # Recover the declared noun head after choosing that sense.
-            fold = unit.features.get("fold", "")
-            features["lemma"] = reg.plural_to_singular.get(fold, fold)
-            if fold in reg.plural_to_singular:
-                features["number"] = "plural"
-        elif sense == "verb" and "noun" in unit.senses():
-            fold = unit.features.get("fold", "")
-            features["lemma"] = reg.verb_lemmas.get(fold, fold)
-            if fold in reg.plural_to_singular:
-                entry = reg.lexicon.get(fold)
-                features["number"] = (
-                    entry.verb.number if entry and entry.verb and entry.verb.number
-                    else entry.number if entry and entry.number else "singular"
-                )
-        return features
 
     unresolved = sum(len(choices) > 1 for choices in options)
     def record_unresolved(stage, reason):
@@ -1973,8 +3791,8 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
             nominal_head = choices == ["noun"] and (
                 (index > 0 and reading.units[index - 1].sense() == "value"
                  and reading.units[index - 1].features.get("value_kind") == "count")
-                or _adposition_licenses_noun(reading, unit, reg)
-                or _article_licenses_noun(reading, unit, reg)
+                or _adposition_licenses_noun(reading, unit, reg, resolved)
+                or _article_licenses_noun(reading, unit, reg, resolved)
             )
             prenominal_modifier = (
                 choices == ["adjective"]

@@ -8,7 +8,7 @@ templates:
       context: null
       prefix: []
       location: []
-      exception: [{lit: [but, except]}]
+      exception: [{lit: [but, except], cat: resource_exception_marker}]
       entity: ''
       container: ''
       marker: ''

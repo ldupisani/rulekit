@@ -605,6 +605,64 @@ def _split_declared_coordinate_clauses(sentence: str, reg: Registry) -> list[str
     return split(sentence) or [sentence]
 
 
+def _split_leading_temporal_premise(sentence: str, reg: Registry) -> list[str]:
+    """Split a fronted finite temporal subordinate clause from its main clause.
+
+    "After Tom bought 5 books, he read 2 books." -> ["Tom bought 5 books.",
+    "he read 2 books."]. Strictly gated so gerunds ("After downloading 35
+    brochures, ..."), PP openers ("After 3 hours, ..."), relational clauses,
+    and any sentence already matched by a declared read rule remain untouched.
+    """
+    body = sentence.strip()
+    if not body or "," not in body:
+        return [sentence]
+    parts = body.split(None, 1)
+    if len(parts) < 2:
+        return [sentence]
+    first_word = parts[0].strip("\"'(")
+    if not reg.word_in_category(first_word.lower(), "temporal_subordinator_conjunction"):
+        return [sentence]
+    whole = analyze(sentence, reg, tracing=False)
+    if not whole.units or whole.units[0].sense() != "conjunction":
+        return [sentence]
+    from .patterns import run_rules
+    if run_rules(whole, reg, "read"):
+        return [sentence]
+    trailing = ""
+    if body.endswith("."):
+        body, trailing = body[:-1], "."
+    comma_idx = body.find(",")
+    if comma_idx <= len(parts[0]):
+        return [sentence]
+    left = body[len(parts[0]):comma_idx].strip()
+    right = body[comma_idx + 1:].strip()
+    if not left or not right:
+        return [sentence]
+    if not any(ch.isdigit() for ch in left) or not any(ch.isdigit() for ch in right):
+        return [sentence]
+    right_first = right.split(None, 1)[0]
+    if _is_conjunction_word(right_first, reg) or _has_ask_cue_sense(right_first, reg):
+        return [sentence]
+    if _is_relational_clause(left, reg) or _is_relational_clause(right, reg):
+        return [sentence]
+    from .patterns import is_finite_verb_form
+
+    def _has_any_finite_verb(clause: str) -> bool:
+        for word in clause.split():
+            fold = word.lower().rstrip(",.;:")
+            entry = reg.lexicon.get(fold)
+            if entry is None or "verb" not in entry.senses:
+                continue
+            lemma = reg.verb_lemmas.get(fold, fold)
+            if is_finite_verb_form(fold, lemma, reg):
+                return True
+        return False
+
+    if not _has_any_finite_verb(left) or not _has_any_finite_verb(right):
+        return [sentence]
+    return [left + ".", right + trailing]
+
+
 def _split_conjoined_clauses(sentence: str, reg: Registry) -> list[str]:
     """'Nadia has 17 stickers, Owen has 29 stickers and Farah has 8
     stickers.' — a premise sentence coordinating multiple FULL clauses at
@@ -941,10 +999,11 @@ def solve(
     premise_texts = [text for text, _assumption in scoped_premises]
     expanded_premises: list[tuple[str, bool]] = []
     for premise_text, assumption in scoped_premises:
-        expanded_premises.extend(
-            (clause, assumption)
-            for clause in _split_conjoined_clauses(premise_text, reg)
-        )
+        for temporal_clause in _split_leading_temporal_premise(premise_text, reg):
+            expanded_premises.extend(
+                (clause, assumption)
+                for clause in _split_conjoined_clauses(temporal_clause, reg)
+            )
     expanded_premise_texts = [text for text, _assumption in expanded_premises]
     premises = [
         analyze(

@@ -146,7 +146,7 @@ def test_size_and_explicit_count_are_an_opt_in():
 @pytest.mark.parametrize("rule", ["event-capacity-matching-membership", "event-seating-capacity"])
 def test_seating_scale_depends_on_the_furniture(project, rule):
     seen = set()
-    for seed in range(6):
+    for seed in range(12):
         c = generate(project, rule, seed)
         fact, = [f["fields"] for f in c.facts if f["type"] == "BatchEvidence"]
         seen.add(fact["container"])

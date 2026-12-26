@@ -37,7 +37,7 @@ rules:
     - {slot: item, cat: skill_performance_unit, uncounted: true, bare: true, generation_all_numbers: true}
     - {lit: than}
     - {slot: previous, cat: duration_measure, uncounted: true, bare: true, referential: true}
-    - {slot: before, cat: temporal_before_preposition}
+    - {slot: before, cat: prior_period_adverb}
     - {lit: '.', consume_skipped: true}
   where:
   - {same_lemma: [period, previous]}
@@ -48,7 +48,7 @@ rules:
       frame_categories: [skill_performance_verb]
       require_declared_frame: true
   consumes: [can, act, delta]
-  satisfies: {each: [collection], act: [subject, dobj], delta: [quantifies], before: [object]}
+  satisfies: {each: [collection], act: [subject, dobj], delta: [quantifies]}
   emits:
   - {fact: batch_evidence, kind: periodic-skill-step, entity: '{who}', measure: '{item}', value: delta,
      verb: '{act}', marker: '{period}', sign: sign(direction), position: '{delta.span_start}'}

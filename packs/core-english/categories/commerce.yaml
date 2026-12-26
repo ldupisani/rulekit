@@ -83,8 +83,8 @@ categories:
     includes:
     - organization
     - dining_venue
-    notes: Commercial, institutional, and dining venues where goods can be sold at a quoted unit price; 
-      excludes domestic rooms and storage containers.
+    notes: Commercial, institutional, and dining venues where goods can be sold at a quoted unit price; excludes 
+      domestic rooms and storage containers.
   exchange_verb:
     parent: verb
   currency_material_attribute:
@@ -94,7 +94,7 @@ categories:
   income_action:
     parent: verb
   work_intensity_attribute:
-    parent: adjective
+    parent: adverb
   effort_noun:
     parent: noun
   consequence_verb:

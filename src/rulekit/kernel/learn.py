@@ -1363,6 +1363,8 @@ def _has_event_polarity(verb_lemma: str, reg: Registry) -> bool:
     the kind of scope creep the polarity invariant exists to forbid, so the
     gate withholds them at the source instead."""
     for tag in reg.word_categories.get(verb_lemma, ()):
+        if reg.root_sense(tag) != "verb":
+            continue
         for cat in reg.cat_ancestors(tag):
             if cat in reg.category_polarity:
                 return True

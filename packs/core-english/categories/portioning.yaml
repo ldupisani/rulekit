@@ -11,7 +11,7 @@ categories:
   collected_inventory: {parent: personal_inventory}
   inclusion_preposition: {parent: preposition}
   prior_state_adverb: {parent: adverb}
-  remainder_location_particle: {parent: preposition}
+  remainder_location_particle: {parent: adverb}
   universal_member_quantifier: {parent: quantifier}
   joint_event_infinitive: {parent: verb, surface_only: true}
   retention_head: {parent: verb}

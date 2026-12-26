@@ -23,7 +23,7 @@ templates:
         question:
         - {parameter: head}
         - {parameter: result}
-        - {lit: [when, after]}
+        - {slot: when, cat: clause_marker}
         - opt:
           - {lit: all}
         - {slot: solvent, cat: mixture_component, uncounted: true}
@@ -204,7 +204,7 @@ templates:
         question:
         - {parameter: head}
         - {parameter: result}
-        - {lit: [when, after]}
+        - {slot: when, cat: clause_marker}
         - opt:
           - {lit: all}
         - {slot: solvent, cat: mixture_component, uncounted: true}

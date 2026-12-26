@@ -343,6 +343,7 @@ from . import (  # noqa: E402,F401  (import registers each handler)
     inventory_remainder as _inventory_remainder,
     journey_duration as _journey_duration,
     journey_distance as _journey_distance,
+    compass_displacement as _compass_displacement,
     single_entity as _single_entity,
     event_period_total as _event_period_total,
     ordered_sequence as _ordered_sequence,

@@ -10,7 +10,7 @@ categories:
     antonym: lower
     polarity: 1
     notes: An explicitly higher comparative amount; paired with lower.
-  change_direction: {parent: verb}
+  change_direction: {parent: noun}
   adnominal_quantity_word:
     parent: interrogative
     notes: Introduces the nominal quantity in a question or an equative comparison.

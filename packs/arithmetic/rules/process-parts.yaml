@@ -216,6 +216,21 @@ ask_variants:
       part: [{slot: part_index, type: ordinal, generation_referential: true}, {slot: part, cat: process_part, uncounted: true, number: singular, bare: true}]
       index: '{part_index.value}'
   - id: ask/process-part-remainder-how-long
+    scenario:
+      variants:
+        - [{actor: Cato, owner: his}, {actor: Mary, owner: her}]
+      domains: {first: [20, 30, 40], third: [35, 45, 50], total: [2, 3]}
+      question: {long: long, unit: minutes, aux: did, who: '@actor', take: take, finish: finish,
+        part: the second part, owner: '@owner', whole: project}
+      steps:
+        - rule: arithmetic/process-parts-possession
+          slots: {whole: "@actor's project", have: had, parts: three parts}
+        - rule: arithmetic/process-part-duration
+          slots: {who: '@actor', finish: finished, part: the first part, duration: '@first minutes'}
+        - rule: arithmetic/process-part-duration
+          slots: {who: '@actor', finish: finished, part: the third part, duration: '@third minutes'}
+        - rule: arithmetic/process-total-duration
+          slots: {who: '@actor', finish: finished, whole: the project, duration: '@total hours'}
     template: process-part-question
     arguments:
       head: &process_elapsed_duration_head
@@ -248,33 +263,6 @@ ask_variants:
       disambiguates: [finish]
       part: [{slot: part_index, type: ordinal, generation_referential: true}, {slot: part, cat: process_part, uncounted: true, number: singular, bare: true}]
       index: '{part_index.value}'
-  # A preceding duration unit can leave a word ordinal separate from the
-  # part noun (notably a time-unit homograph). Keep its index explicit.
-  - id: ask/process-part-remainder-how-long-word-index
-    scenario:
-      variants:
-        - [{actor: Cato, owner: his}, {actor: Mary, owner: her}]
-      domains: {first: [20, 30, 40], third: [35, 45, 50], total: [2, 3]}
-      question: {long: long, unit: minutes, aux: did, who: '@actor', take: take, finish: finish,
-        part_index: second, part: part, owner: '@owner', whole: project}
-      steps:
-        - rule: arithmetic/process-parts-possession
-          slots: {whole: "@actor's project", have: had, parts: three parts}
-        - rule: arithmetic/process-part-duration
-          slots: {who: '@actor', finish: finished, part: the first part, duration: '@first minutes'}
-        - rule: arithmetic/process-part-duration
-          slots: {who: '@actor', finish: finished, part: the third part, duration: '@third minutes'}
-        - rule: arithmetic/process-total-duration
-          slots: {who: '@actor', finish: finished, whole: the project, duration: '@total hours'}
-    template: process-part-question
-    arguments:
-      sample_aux: [did]
-      head: *process_elapsed_duration_head
-      predicate: *process_elapsed_duration_predicate
-      satisfaction: *process_elapsed_duration_satisfaction
-      disambiguates: [finish, part_index]
-      part: [{lit: the, consume_skipped: true}, {slot: part_index, cat: holder_ordinal}, {slot: part, cat: process_part, uncounted: true, number: singular, bare: true}]
-      index: '{part_index}'
   - id: ask/process-part-remainder-numeric-index
     template: process-part-question
     arguments:

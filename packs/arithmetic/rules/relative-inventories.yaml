@@ -74,7 +74,7 @@ rules:
     - {slot: owner, type: entity, common_noun_cat: quantity_holder, referential: true}
     - {slot: have, cat: possession_state, finite_form: true}
     # The complement is a finite clause with its own subject and verb.
-    - {slot: after, cat: clause_marker_prep}
+    - {slot: after, cat: temporal_after_conjunction}
     - {slot: subject, cat: clause_subject_personal_pronoun}
     - {slot: loss, cat: lose, finite_form: true}
     - {slot: items, cat: plural_object_pronoun}
@@ -92,7 +92,7 @@ rules:
   - Nora had 12 marbles. The store gave her twice the amount Nora had after she lost them.
   consumes: [see, give, have, loss, factor]
   satisfies: {see: [subject], give: [subject, dobj], have: [subject, dobj], loss: [subject, dobj],
-              after: [object], items: [refers]}
+              items: [refers]}
   references: {seen: owner, recipient: owner, subject: owner}
   emits:
   - {fact: batch_evidence, kind: relative-balance-receipt, entity: '{owner}', measure: '', value: factor,

@@ -72,8 +72,7 @@ rules:
         - {slot: cadence, cat: duration_measure, uncounted: true}
         - {lit: for}
         - {lit: the, consume_skipped: true}
-        - {slot: past, cat: accumulation_period_descriptor}
-        - {slot: span, cat: duration_measure, counted: true}
+        - {slot: span, cat: duration_measure, counted: true, qualified: true, qualifier_cat: accumulation_period_descriptor, all_qualifiers: true}
         - {lit: '.', consume_skipped: true}
     where:
       - number_compatible: [who, aux]

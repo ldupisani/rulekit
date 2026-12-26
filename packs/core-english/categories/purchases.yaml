@@ -9,6 +9,7 @@ categories:
     notes: Reduced-relative cost quotes; these do not assert payment.
   marked_price_participle:
     parent: verb
+    surface_only: true
     notes: A quoted asking price requires an explicit at complement; valuation is separate.
   sale_offer_participle:
     parent: verb

@@ -236,9 +236,14 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
     measured_actors = {"rev-3f95fa78efea4c56"}
     participant_total = "rev-ed39eaa97a40489e"
     fraction_pool_ref = "rev-5e54d8af687f4808"
+    pos_noun_skill = "rev-91795625fc7446d1"
+    pos_qualified_span = "rev-2ba43e6a68824696"
+    pos_month_object = {"rev-3e841189e82f4563", "rev-a597d3bafa0f4da7"}
+    pos_additional_reader = {"rev-bc103960b5ff40b6"}
     changed_evidence = renamed_activity | situated_roles | measured_actors | {
         population_review, participant_total, fraction_pool_ref,
-    }
+        pos_noun_skill, pos_qualified_span,
+    } | pos_month_object | pos_additional_reader
     # Replay old binary products against their exact rational values. Keep
     # the strict comparison for every other value, binding and source.
     corrected_ratios = {
@@ -275,6 +280,7 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         "arithmetic/office-role-at-definite-location": ["logic/ground-copular-was"],
         "arithmetic/office-role-at-indefinite-location": ["logic/ground-copular-was"],
         "arithmetic/office-role-at-indefinite-location-in-area": ["logic/ground-copular-was"],
+        "arithmetic/equal-division-within-group": ["logic/universal-verbal-every-past"],
     }
     revalidated = {
         "rev-3e2112d812f8413d",
@@ -344,6 +350,15 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
             assert retest["draft"]["requested_bindings"] == requested
             assert retest["current"]["target_bindings"] == expected["target_bindings"]
             assert retest["draft"]["verdict"] == "unclear"
+        if review_id == pos_qualified_span:
+            # Adding adjective sense to `past` condenses `past 6 months` into one
+            # qualified `span` slot while preserving the exact AccumulationWindow fact.
+            assert requested.pop("past") == "past"
+            assert requested["span"] == "6 months"
+            requested["span"] = "past 6 months"
+            assert expected["target_bindings"].pop("past") == "past"
+            assert expected["target_bindings"]["span"] == "6 months"
+            expected["target_bindings"]["span"] = "past 6 months"
         candidate = retest_candidate(
             curated, rule_id=review["target_rule"], sentence=review["sentence"],
             seed=review["seed"], requested_bindings=requested,
@@ -365,13 +380,23 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
             ):
                 assert fact["fields"]["entity"] in {"mary", "cousin"}
                 fact["fields"]["entity_number"] = "singular"
+            if review_id == pos_noun_skill and fact["type"] == "BatchEvidence":
+                # Resolving `her writing` to noun keeps noun lemma `writing`
+                # instead of leaking verb lemma `write`.
+                assert fact["fields"]["attribute"] == "write"
+                fact["fields"]["attribute"] = "writing"
+            if review_id in pos_month_object and fact["type"] == "VerbalRelation":
+                # Disambiguating `in May and July` binds `in` directly to `may`
+                # instead of skipping ambiguous `May` to bind `july`.
+                assert fact["fields"]["obj"] == "july"
+                fact["fields"]["obj"] = "may"
             if review_id in situated_roles and fact["type"] == "Atom":
                 bindings = expected["target_bindings"]
                 fact["fields"].update(
                     role=bindings["role"], site=bindings["place"],
                     area=bindings.get("area", ""), site_relation=bindings["prep"],
                 )
-        if review_id in revalidated | situated_roles:
+        if review_id in revalidated | situated_roles | pos_additional_reader:
             extra = additional_readers[review["target_rule"]]
             assert candidate["actual_rule_ids"] == [*expected["actual_rule_ids"], *extra]
             expected["actual_rule_ids"].extend(extra)
@@ -533,7 +558,9 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         total, = [f for f in fresh["premise_evidence"]["facts"] if f["type"] == "GroupTotal"]
         assert total["source"] == target and len(total["fields"]["members"]) == 2
         assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
-    assert premise_evidence["summary"]["retired_group_count"] == 11 + len(retired_totals)
+    # +1 retired group for arithmetic/resource-accumulation-window after
+    # `past` gained an adjective sense and condensed into qualified `span`.
+    assert premise_evidence["summary"]["retired_group_count"] == 12 + len(retired_totals)
     # The previous queries omitted a restriction explicit in the wording.
     # Verify every replacement, including the missing-age decline.
     scoped_fields = {
@@ -613,7 +640,8 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         for key in ("target_ask", "text"):
             assert fresh["ask_scenario"][key] == old["ask_scenario"][key]
         assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
-    assert evidence["summary"]["retired_group_count"] == 3 + len(scoped) + len(moved) + len(renewed)
+    # +1 retired ask group for retired ask/process-part-remainder-how-long-word-index.
+    assert evidence["summary"]["retired_group_count"] == 4 + len(scoped) + len(moved) + len(renewed)
     assert "arithmetic/comparison-repeated-predicate-multiple-auxiliary" not in premise_evidence["targets"]
 
 

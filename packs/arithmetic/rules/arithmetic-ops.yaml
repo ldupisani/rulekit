@@ -34,8 +34,7 @@ asks:
       question:
         - {lit: what}
         - {lit: is, slot: be, capture_role: verb}
-        - {slot: pct, cat: percent_word}
-        - {slot: dir, cat: change_direction}
+        - {slot: dir, cat: change_direction, qualified: true, qualifier_cat: percent_word, uncounted: true}
         - {lit: from}
         - {slot: x, type: number}
         - {lit: to}

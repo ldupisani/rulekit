@@ -64,6 +64,8 @@ def _sign(verb: str, reg: Registry, strict: bool = False, measure: str | None = 
     ):
         return None if strict else 0
     for tag in reg.word_categories.get(verb, ()):
+        if reg.root_sense(tag) == "noun":
+            continue
         chain = reg.cat_ancestors(tag)
         for cat in chain:
             if cat in reg.category_polarity:
@@ -806,29 +808,64 @@ def _entity_total(
             if b.entity == entity or b.kind == "multiplicative-holding-scale"
         }
     )
-    if any(
-        p.polarity
-        and p.dobj is None
-        and p.provenance.sentence not in counted_sentences
-        and (
-            reg.word_in_category(p.verb, "uncounted_quantity_change_verb")
-            or reg.word_in_category(p.verb, "multiplicative_state_mutation_verb")
-        )
-        and p.subject_ref is not None
-        and p.subject_ref.owner is not None
-        and p.subject_ref.owner.head == entity
-        and (
-            p.subject == base_measure
+    def _matches_mutated_target(target: str | None, verb_name: str = "") -> bool:
+        if not target:
+            return False
+        head = target.split()[-1]
+        return (
+            head == base_measure
             or (
-                reg.word_in_category(p.subject, "uncounted_metric_currency_noun")
+                reg.word_in_category(head, "uncounted_metric_currency_noun")
                 and reg.word_in_category(base_measure, "currency_unit")
             )
             or (
-                reg.word_in_category(p.subject, "uncounted_collection_holder_noun")
+                reg.word_in_category(head, "uncounted_collection_holder_noun")
                 and reg.word_in_category(base_measure, "ownable_quantity_object")
+            )
+            or (
+                bool(verb_name)
+                and reg.word_in_category(verb_name, "container_clearing_verb")
+                and reg.word_in_category(head, "quantity_container")
+                and reg.word_in_category(base_measure, "containable_quantity_object")
+            )
+        )
+
+    def _is_uncounted_mutation_verb(verb_name: str) -> bool:
+        return (
+            reg.word_in_category(verb_name, "uncounted_quantity_change_verb")
+            or reg.word_in_category(verb_name, "multiplicative_state_mutation_verb")
+        )
+
+    if any(
+        p.polarity
+        and p.provenance.sentence not in counted_sentences
+        and _is_uncounted_mutation_verb(p.verb)
+        and (
+            (
+                p.dobj is None
+                and p.subject_ref is not None
+                and p.subject_ref.owner is not None
+                and p.subject_ref.owner.head == entity
+                and _matches_mutated_target(p.subject, p.verb)
+            )
+            or (
+                p.subject == entity
+                and p.dobj is not None
+                and _matches_mutated_target(p.dobj, p.verb)
             )
         )
         for p in store.by_kind(Predication)
+    ):
+        return None
+    from .model import VerbalRelation
+
+    if any(
+        vr.polarity
+        and vr.entity == entity
+        and vr.provenance.sentence not in counted_sentences
+        and _is_uncounted_mutation_verb(vr.verb)
+        and _matches_mutated_target(vr.obj, vr.verb)
+        for vr in store.by_kind(VerbalRelation)
     ):
         return None
     if any(q.provenance.outside_event_frames for q in events):

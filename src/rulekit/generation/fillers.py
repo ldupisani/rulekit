@@ -853,19 +853,36 @@ def _possessed_fillers(
     ):
         return []
     heads: dict[str, str] = {}
-    for singular, entry in sorted(reg.lexicon.items()):
-        if (
-            not singular
-            or (category is not None and not reg.word_in_category(singular, category))
-            or not _is_atomic_noun_surface(singular, reg)
-            or set(entry.senses) != {"noun"}
-            or reg.plural_to_singular.get(singular, singular) != singular
-        ):
-            continue
-        heads[singular] = singular
-        plural = reg.singular_to_plural.get(singular)
-        if plural and _is_atomic_noun_surface(plural, reg):
-            heads[plural] = singular
+    for allow_polysemous in (False, True):
+        for singular, entry in sorted(reg.lexicon.items()):
+            if (
+                not singular
+                or (category is not None and not reg.word_in_category(singular, category))
+                or not _is_atomic_noun_surface(singular, reg)
+                or reg.plural_to_singular.get(singular, singular) != singular
+            ):
+                continue
+            if not allow_polysemous:
+                if (
+                    "noun" not in entry.senses
+                    or not (set(entry.senses) <= {"noun", "verb"})
+                    or (singular.endswith("ing") and "verb" in entry.senses)
+                    or bool(entry.verb and entry.verb.past_participle)
+                ):
+                    continue
+            else:
+                if (
+                    "noun" not in entry.senses
+                    or (singular.endswith("ing") and "verb" in entry.senses)
+                    or bool(entry.verb and entry.verb.past_participle)
+                ):
+                    continue
+            heads[singular] = singular
+            plural = reg.singular_to_plural.get(singular)
+            if plural and _is_atomic_noun_surface(plural, reg):
+                heads[plural] = singular
+        if heads:
+            break
     owners = [_Filler(name, name.casefold()) for name in fixtures.names]
     if counted_owners:
         owners = []

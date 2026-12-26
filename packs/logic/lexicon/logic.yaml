@@ -32,9 +32,6 @@ entries:
   # Phase B reader 48 buyer morphology: plural class plus bare intransitive
   # event. Pack-scoped so it cannot alter any standard benchmark registry.
   sophist: {senses: [noun], plural: sophists}
-  # Phase B reader 50: productive passive form for the second modal-passive
-  # buyer. Bare `spot` remains noun-only; only the overt participle is verbal.
-  spotted: {senses: [verb], verb: {lemma: spot}}
   # Stage 6 ground-verbal activation: overt regular-past forms preserve the
   # tense-normalized predicate keys without admitting the bare lemmas here.
   supported: {senses: [verb], verb: {lemma: support}}

@@ -22,7 +22,7 @@ members:
   - triple
   - tripled
   - triples
-  explicit_quantity_scaling_verb: [multiplied, multiplies, multiply, scaled]
+  explicit_quantity_scaling_verb: [multiplied, multiplies, multiply, scale, scaled, scales]
 attrs:
   double: {scaling_factor: 2}
   halve: {scaling_factor: 0.5}

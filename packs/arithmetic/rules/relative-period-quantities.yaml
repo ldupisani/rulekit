@@ -108,7 +108,7 @@ rules:
       uncounted: true
       bare: true
     - slot: before
-      cat: temporal_before_preposition
+      cat: prior_period_adverb
     - lit: .
       consume_skipped: true
   emits:

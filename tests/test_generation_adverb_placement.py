@@ -261,7 +261,16 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
                            'arithmetic/uniform-price-purchase-lot': ((1, 0), 'addition', ((1,),)),
                            'arithmetic/bare-transfer-away-and-kept-rest': ((3,), 'away', ()),
                            'arithmetic/remaining-holding-still': ((1,), 'still', ()),
-                           'arithmetic/shared-pronoun-equally-among': ((3,), 'equal', ())}
+                           'arithmetic/shared-pronoun-equally-among': ((3,), 'equal', ()),
+                           'arithmetic/collection-partitive-remainder': ((17,), 'behind', ()),
+                           'arithmetic/collection-with-remainder': ((17,), 'behind', ()),
+                           'arithmetic/optional-extra-pay-and-work': ((5,), 'hard', ()),
+                           'arithmetic/periodic-capability-increment': ((11,), 'before', ()),
+                           'arithmetic/previous-period-relative-count': ((7,), 'before', ()),
+                           'arithmetic/stated-compass-motion-single': ((3,), 'dir', ()),
+                           'arithmetic/stated-compass-motion-two-legs': ((6,), 'dir2', ()),
+                           'arithmetic/stated-overtime-duration': ((2,), 'mod', ()),
+                           'arithmetic/stated-overtime-two-days': ((2,), 'mod', ())}
     assert MOVED_WORD in core.lexicon
     assert set(project.registry.lexicon[MOVED_WORD].senses) == {"adverb"}
     assert project.registry.word_categories.get(MOVED_WORD, ()) == (
@@ -309,6 +318,11 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
         "occasionally", "outdoors", "overall", "particularly", "personally", "potentially", "practically",
         "precisely", "presumably", "primarily", "properly", "quietly", "rapidly", "relatively", "repeatedly",
         "seemingly", "significantly", "similarly", "somewhat", "somewhere", "supposedly",
+        "aboard", "about", "above", "across", "alone", "along", "alongside", "around", "before", "behind",
+        "below", "beneath", "besides", "best", "better", "beyond", "by", "close", "deep", "early", "east",
+        "extra", "fast", "first", "hard", "high", "in", "inside", "last", "long", "low", "near", "north",
+        "notwithstanding", "on", "over", "overtime", "past", "pretty", "south", "straight", "sure",
+        "through", "throughout", "under", "underneath", "west", "within", "wrong",
     ])
 
 
@@ -427,7 +441,7 @@ def test_combined_project_exposes_only_declared_holding_anchor_adverbs() -> None
         for item in exploration_status(project)["fillers"]
     }
 
-    assert len(adverbs) == 205
+    assert len(adverbs) == 254
     assert project.registry.word_in_category("often", "frequency_interrogative_adverb")
     assert "evenly" in adverbs
     holding_anchor_adverbs = {

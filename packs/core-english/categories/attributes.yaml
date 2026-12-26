@@ -107,14 +107,33 @@ attrs:
     legs: 8
   unicycle:
     wheels: 1
+  seventh:
+    ordinal_index: 7
+  eighth:
+    ordinal_index: 8
+  ninth:
+    ordinal_index: 9
+  tenth:
+    ordinal_index: 10
+  north:
+    compass_axis: 1
+    compass_sign: 1
+  south:
+    compass_axis: 1
+    compass_sign: -1
+  east:
+    compass_axis: 2
+    compass_sign: 1
+  west:
+    compass_axis: 2
+    compass_sign: -1
 categories:
   color_variation_noun: {parent: attribute_class_noun}
   preference_attribute:
     parent: adjective
   intrinsic_attribute:
     parent: stock_class_attribute
-    notes: An intrinsic property such as colour, size or ripeness; excludes discourse order and remainder
-      references.
+    notes: An intrinsic property such as colour, size or ripeness; excludes discourse order and remainder references.
 
   quality_bearer_noun:
     parent: noun
