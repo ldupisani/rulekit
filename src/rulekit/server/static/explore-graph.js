@@ -45,6 +45,8 @@
     },
   };
 
+  const ARROW_TIP_OFFSET = 9.5; // 8.5px marker reach beyond refX=1 + 1px border clearance
+
   const MARKERS = [
     { id: "eg-arrow-accent", cssVar: "--accent", fallback: "#1d4e78" },
     { id: "eg-arrow-amber", cssVar: "--amber", fallback: "#8f5b10" },
@@ -390,13 +392,14 @@
       const marker = svgEl("marker", {
         id: m.id,
         viewBox: "0 0 10 8",
-        refX: "8.5",
+        refX: "1",
         refY: "4",
-        markerWidth: "7",
-        markerHeight: "7",
+        markerWidth: "10",
+        markerHeight: "8",
+        markerUnits: "userSpaceOnUse",
         orient: "auto-start-reverse",
       });
-      marker.append(svgEl("path", { d: "M 0 1 L 9 4 L 0 7 z", fill: resolveCssColor(m.cssVar, m.fallback) }));
+      marker.append(svgEl("path", { d: "M 0 0.75 L 9.5 4 L 0 7.25 z", fill: resolveCssColor(m.cssVar, m.fallback) }));
       defs.append(marker);
     }
     svg.append(defs);
@@ -930,22 +933,36 @@
     }
   }
 
+  function rectBorderDistance(box, ux, uy) {
+    const tx = Math.abs(ux) > 1e-6 ? (box.w / 2) / Math.abs(ux) : Infinity;
+    const ty = Math.abs(uy) > 1e-6 ? (box.h / 2) / Math.abs(uy) : Infinity;
+    return Math.min(tx, ty);
+  }
+
   function edgeGeometry(edge) {
     const a = computedPositions.get(edge.source_id);
     const b = computedPositions.get(edge.target_id);
     if (!a || !b) return null;
 
+    const hasArrow = Boolean(edgeMarkerId(edge));
+    const arrowOffset = hasArrow ? ARROW_TIP_OFFSET : 0;
+
     if (layoutMode === "radial") {
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       const dist = Math.hypot(dx, dy) || 1;
-      const sx = a.x + (dx / dist) * (a.w * 0.45);
-      const sy = a.y + (dy / dist) * (a.h * 0.45);
-      const tx = b.x - (dx / dist) * (b.w * 0.52);
-      const ty = b.y - (dy / dist) * (b.h * 0.52);
-      const mx = (sx + tx) / 2;
-      const my = (sy + ty) / 2;
-      return { d: `M ${sx} ${sy} L ${tx} ${ty}`, lx: mx, ly: my };
+      const ux = dx / dist;
+      const uy = dy / dist;
+      const startOffset = rectBorderDistance(a, ux, uy);
+      const endOffset = rectBorderDistance(b, ux, uy) + arrowOffset;
+      const sx = a.x + ux * startOffset;
+      const sy = a.y + uy * startOffset;
+      const usableEnd = Math.min(endOffset, Math.max(0, dist - startOffset - 2));
+      const ex = b.x - ux * usableEnd;
+      const ey = b.y - uy * usableEnd;
+      const mx = (sx + ex) / 2;
+      const my = (sy + ey) / 2;
+      return { d: `M ${sx} ${sy} L ${ex} ${ey}`, lx: mx, ly: my };
     }
 
     const sameColumn = Math.abs(a.x - b.x) < 28;
@@ -955,27 +972,37 @@
       const sy = a.y;
       const tx = b.x + dir * (b.w / 2);
       const ty = b.y;
-      const bow = dir * Math.min(110, Math.max(42, Math.abs(ty - sy) * 0.35));
-      const cx = Math.max(sx, tx) * (dir > 0 ? 1 : 0) + Math.min(sx, tx) * (dir < 0 ? 1 : 0) + bow;
+      const ex = tx + dir * arrowOffset;
+      const neck = hasArrow ? 8 : 0;
+      const neckX = ex + dir * neck;
+      const outerX = dir > 0 ? Math.max(sx, neckX) : Math.min(sx, neckX);
+      const bow = dir * Math.min(115, Math.max(48, Math.abs(ty - sy) * 0.35));
+      const cx = outerX + bow;
       const ly = (sy + ty) / 2;
-      const lx = (sx + tx) / 2 + bow * 0.72;
-      return { d: `M ${sx} ${sy} C ${cx} ${sy}, ${cx} ${ty}, ${tx} ${ty}`, lx, ly };
+      const lx = (sx + neckX) / 8 + 0.75 * cx;
+      const d = neck > 0
+        ? `M ${sx} ${sy} C ${cx} ${sy}, ${cx} ${ty}, ${neckX} ${ty} L ${ex} ${ty}`
+        : `M ${sx} ${sy} C ${cx} ${sy}, ${cx} ${ty}, ${ex} ${ty}`;
+      return { d, lx, ly };
     }
 
     const leftToRight = a.x < b.x;
-    const sx = leftToRight ? a.x + a.w / 2 : a.x - a.w / 2;
+    const sign = leftToRight ? 1 : -1;
+    const sx = a.x + sign * (a.w / 2);
     const sy = a.y;
-    const tx = leftToRight ? b.x - b.w / 2 : b.x + b.w / 2;
+    const tx = b.x - sign * (b.w / 2);
     const ty = b.y;
-    const dx = Math.abs(tx - sx);
-    const curve = Math.max(36, dx * 0.46) * (leftToRight ? 1 : -1);
-    const lx = (sx + tx) / 2;
+    const ex = tx - sign * arrowOffset;
+    const rawSpan = (ex - sx) * sign;
+    const neck = hasArrow ? (rawSpan >= 20 ? Math.min(10, rawSpan * 0.18) : 8) : 0;
+    const neckX = ex - sign * neck;
+    const curve = (rawSpan >= 20 ? Math.max(28, Math.abs(neckX - sx) * 0.46) : 42) * sign;
+    const lx = (sx + neckX) / 2;
     const ly = (sy + ty) / 2;
-    return {
-      d: `M ${sx} ${sy} C ${sx + curve} ${sy}, ${tx - curve} ${ty}, ${tx} ${ty}`,
-      lx,
-      ly,
-    };
+    const d = neck > 0
+      ? `M ${sx} ${sy} C ${sx + curve} ${sy}, ${neckX - curve} ${ty}, ${neckX} ${ty} L ${ex} ${ty}`
+      : `M ${sx} ${sy} C ${sx + curve} ${sy}, ${neckX - curve} ${ty}, ${ex} ${ty}`;
+    return { d, lx, ly };
   }
 
   // ---------- rendering & highlight paths ----------
