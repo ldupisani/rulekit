@@ -74,7 +74,10 @@ def difference(ctx):
             values[r.entity] = evaluate('total * share', {'total':total.value,'share':r.value},ctx.log,source='joint-total-share')
         elif r.container not in total.members or r.container == r.entity:
             return decline('a relative share must reference another participant')
-    node = lambda entity: (total.key(), total.measure, entity)
+
+    def node(entity):
+        return (total.key(), total.measure, entity)
+
     links = [(node(r.entity), node(r.container), r.value, 0)
              for r in shares if r.kind == 'joint-relative']
     try:

@@ -160,6 +160,41 @@ def budget_item_cost(ctx: ConsumerContext):
     if (not has_resource_account(ctx.store) and has_relative_purchase_prices(ctx.store)
             and ctx.reg.word_in_category(item, "purchase_collection_noun")):
         return relative_purchase_total(ctx, collection=item)
+    # Standalone item price with a single percentage discount ("A jacket costs
+    # 50 dollars. Tom got a 20 percent discount. How much did Tom pay for the
+    # jacket?"). Fires only when no resource account, quantities, or rival
+    # prices/discounts exist.
+    if not has_resource_account(ctx.store):
+        from ..evaluate import evaluate
+        from ..model import Discount, Expenditure, Price, Quantity
+        from ..pricing import consume_unit_quotes, resolve_unit_quotes
+
+        discounts = list(ctx.store.by_kind(Discount))
+        if (
+            len(discounts) == 1
+            and discounts[0].percent
+            and 0 <= discounts[0].value <= 1
+            and not any(isinstance(f, Discount) for f in ctx.store.quarantined)
+            and not ctx.store.by_kind(Quantity)
+            and not ctx.store.by_kind(Expenditure)
+        ):
+            item_s = ctx.reg.plural_to_singular.get(item, item)
+            prices = [p for p in ctx.store.by_kind(Price) if p.item == item_s]
+            price = resolve_unit_quotes(prices, ctx.reg, ctx.log)
+            if price is not None and len(prices) == len(ctx.store.by_kind(Price)):
+                discounted = evaluate(
+                    f"{price.value} * (1 - {discounts[0].value})",
+                    {},
+                    ctx.log,
+                    source="discounted-item-price",
+                )
+                consume_unit_quotes(prices, ctx.log)
+                ctx.log.applied_discounts.append((discounts[0], ctx.query["entity"], True))
+                return Answer(
+                    "number",
+                    discounted,
+                    f"discounted price of {item_s!r}: {price.value} * (1 - {discounts[0].value})",
+                )
     result = resolve_account(ctx, residual_item=(item, ctx.query.get("qualifier", "")))
     if not isinstance(result, AccountTotal):
         return result

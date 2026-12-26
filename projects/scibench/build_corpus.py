@@ -49,9 +49,11 @@ def main() -> None:
             continue
         answer = f"#### {gold:g}"
         if bucket(text) == "test":
-            test_q.append(text); test_a.append(answer)
+            test_q.append(text)
+            test_a.append(answer)
         else:
-            dev_q.append(text); dev_a.append(answer)
+            dev_q.append(text)
+            dev_a.append(answer)
 
     (HERE / "data").mkdir(exist_ok=True)
     for name, qs, ans in (("scibench_dev", dev_q, dev_a), ("scibench_test", test_q, test_a)):

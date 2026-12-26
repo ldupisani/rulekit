@@ -116,7 +116,8 @@ def test_classification_questions_need_one_whole_and_one_report(reg, premises):
     {"ask":"How many files remain tomorrow?"},
 ])
 def test_scope_and_incomplete_evidence_decline(reg,change):
-    parts=dict(first=FIRST[1],second=SECOND[0],ask=ASKS[0]);parts.update(change)
+    parts = dict(first=FIRST[1], second=SECOND[0], ask=ASKS[0])
+    parts.update(change)
     result=solve(" ".join(parts.values()),reg)
     assert not result.answer.committed, result.answer
 

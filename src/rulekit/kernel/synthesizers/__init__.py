@@ -3,19 +3,21 @@
 from __future__ import annotations
 
 from ..text_evidence import text_evidence
+
+# Explicit aliases retain the internal helpers imported by kernel.saturate.
 from .containers import (
-    _ACTIVE_MEASURED_CONTAINER,
+    _ACTIVE_MEASURED_CONTAINER as _ACTIVE_MEASURED_CONTAINER,
     _container_contents_synth,
     _container_totality_transfer_synth,
     _distributive_container_total_synth,
-    _distributive_rate_source,
+    _distributive_rate_source as _distributive_rate_source,
     _measured_container_content_synth,
     _totality_event_synth,
 )
 from .logic import (
     _class_refinement_synth,
-    _class_scope_compatible,
-    _declared_refinement,
+    _class_scope_compatible as _class_scope_compatible,
+    _declared_refinement as _declared_refinement,
     _enumeration_elimination_synth,
     _name_head_sortal_synth,
     _name_prefix_alias_synth,
@@ -23,32 +25,32 @@ from .logic import (
     _subject_role_derivation_synth,
 )
 from .partitions import (
-    _base_collection_measure,
-    _complement_word,
+    _base_collection_measure as _base_collection_measure,
+    _complement_word as _complement_word,
     _fraction_synth,
-    _known_collection_measures,
+    _known_collection_measures as _known_collection_measures,
     _partition_aggregate_share_synth,
     _partition_attribute_quantity_synth,
     _partition_complement_synth,
     _partition_membership_synth,
     _partition_synth,
-    _pool_before,
+    _pool_before as _pool_before,
     _ratio_split_synth,
-    _resolve_collection_holder,
-    _resolve_collection_measure,
-    _resolve_sequential_population,
+    _resolve_collection_holder as _resolve_collection_holder,
+    _resolve_collection_measure as _resolve_collection_measure,
+    _resolve_sequential_population as _resolve_sequential_population,
     _rest_synth,
     _sequential_partition_complement_synth,
     _sequential_partition_join_synth,
     _sequential_partition_prefix_join_synth,
     _sequential_partition_synth,
-    _unqualified_entity,
+    _unqualified_entity as _unqualified_entity,
 )
 from .relations import (
-    _ANAPHOR_PRICE_STANDARD,
-    _ANAPHOR_QUANTITY_STANDARD,
-    _ELIDED_STANDARD,
-    _GOAL_STANDARD,
+    _ANAPHOR_PRICE_STANDARD as _ANAPHOR_PRICE_STANDARD,
+    _ANAPHOR_QUANTITY_STANDARD as _ANAPHOR_QUANTITY_STANDARD,
+    _ELIDED_STANDARD as _ELIDED_STANDARD,
+    _GOAL_STANDARD as _GOAL_STANDARD,
     _anchor_quantity_synth,
     _bare_age_anchor_synth,
     _goal_progress_synth,

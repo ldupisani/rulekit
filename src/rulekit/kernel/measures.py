@@ -9,7 +9,6 @@ and nothing in `answer.py` imports back. `totals.py` sits above both.
 
 from __future__ import annotations
 
-import re
 
 from ..data.registry import Registry
 from . import deixis

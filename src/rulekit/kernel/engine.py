@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import date
 
 import re
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 
 from ..data.registry import Registry
 from . import deixis

@@ -682,6 +682,11 @@ with a `qualifier_cat` under `grammatical_noun_modifier`. For example,
 “neither instrument” retains `instrument` as the head and `neither` as its
 modifier. Descriptive qualifiers still use `attribute_compatibility`.
 
+Use `count_noun: true` for a slot requiring a declared count paradigm.
+This checks the noun lemma for a registered plural in both reading and
+generation. It works with `uncounted: true` when the noun has no numeral,
+as in “each magazine”. Grammatical singular alone also admits mass nouns.
+
 A counted singular unit can use `attributive_unit: true` when modifying
 another noun, either bare or as a qualified head. The unit stays singular
 even in “a 50-minute extension”. An independent duration still follows

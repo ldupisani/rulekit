@@ -660,6 +660,23 @@ GOLDEN += [
      "wh-query", "decline", None, "no unique stated location for 'tom' ('born')"),
     ("curated", "Mary lives in Rome. Where does Tom live?",
      "wh-query", "decline", None, "no unique verbal location for 'tom' ('live')"),
+    ("curated", "Tom has a blue car. Whose car is red?",
+     "wh-query", "decline", None, "no unique owner found for 'red' 'car'"),
+    ("curated", "Tom had 10 apples. Mary had 8 apples. 4 apples remain. How many apples did Tom lose?",
+     "single-entity", "decline", None, "unattributed remaining count for 'apple' needs one u"),
+    ("curated", "Tom bought 5 apples. Tom bought nothing. How many apples did Tom buy?",
+     "single-entity", "decline", None, "conflicting positive 'buy' events alongside zero-obj"),
+    ("curated", "Tom has 5 apples. Who has the most apples?",
+     "superlative", "decline", None, "superlative quantity comparison needs at least two c"),
+    ("curated", "Tom has 5 apples. Mary has 5 apples. Who has the most apples?",
+     "superlative", "decline", None, "superlative quantity comparison is tied"),
+    ("curated", "Tom is 10 years old. Who is the oldest?",
+     "superlative", "decline", None, "superlative dimension comparison needs at least two "),
+    ("curated", "Tom is 10 years old. Mary is 10 years old. Who is the oldest?",
+     "superlative", "decline", None, "superlative dimension comparison is tied"),
+    ("curated", "Mira had 11 pens. Mira shared them evenly among 3 visitors. "
+     "How many pens did each visitor receive?",
+     "uniform-content-distribution", "decline", None, "the discrete pool does not divide into whole shares"),
 ]
 
 
@@ -721,7 +738,7 @@ def test_the_guards_are_the_bulk_of_the_coverage():
 
 # --- the coverage of this file, measured and enforced ----------------------
 
-_GUARD_FLOOR = 165  # guards WITH a probe: raise as probes are added, never lower
+_GUARD_FLOOR = 166  # guards WITH a probe: raise as probes are added, never lower
 _GAP_CEILING = 0    # guards WITHOUT one: lower as probes are added, never raise
 
 # The denominator is 91, and it was 92 until the boundary bug above was fixed:
@@ -955,6 +972,24 @@ _COVERED_BY_UNIT_TEST = {
     ("single-entity", "partitive unit query requires exact unit"),
     ("wh-query", "conflicting facts prevent answering WH q"),
     ("wh-query", "unsupported wh_kind"),
+    # Defensive superlative consumer guards probed directly in tests/test_top_500_english_usages.py:
+    ("superlative", "conflicting facts prevent superlative co"),
+    ("superlative", "unknown superlative quantity marker"),
+    ("superlative", "unknown superlative dimension marker"),
+    ("superlative", "unsupported superlative mode"),
+    # Defensive standalone-removal & multiplicative-scale guards probed directly in tests/test_top_1000_phase4_arithmetic.py:
+    ("single-entity", "standalone removal does not match querie"),
+    ("single-entity", "standalone removal exceeds available hol"),
+    ("single-entity", "multiplicative holding scale requires on"),
+    ("single-entity", "no scale factor declared for"),
+    ("single-entity", "cannot rescale a negative holding"),
+    # Defensive Phase 5 commercial, valuation, profit & speed-superlative guards probed directly in tests/test_top_1000_english_usages.py:
+    ("single-entity", "profit ask requires one buy-sell transac"),
+    ("item-cost", "possessed item valuation needs one holdi"),
+    ("item-cost", "taxed item total requires one valid perc"),
+    ("superlative", "superlative speed comparison needs at le"),
+    ("superlative", "superlative speed comparison needs conve"),
+    ("superlative", "superlative speed comparison is tied"),
 }
 
 

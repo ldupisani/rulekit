@@ -4,6 +4,7 @@ categories:
     parent: noun
     includes:
     - portable_quantity_container
+  loose_collection_measure: {parent: nested_content_container}
   nested_allocation_recipient:
     parent: noun
     includes:
@@ -21,11 +22,15 @@ categories:
     notes: Actual container contents or packing requirements in a nested collection.
   content_holding_verb:
     parent: nested_container_relation_verb
+  container_capacity_verb:
+    parent: content_holding_verb
+    notes: Transitive capacity predicates with a container subject and a direct content object.
 members:
+  container_capacity_verb: [hold, holds, held, contain, contains, contained]
   physical_collection_verb: [collect, collects, collected, receive, receives, received]
   nested_container_relation_verb: [take, takes, took]
   remaining_partition_attribute: [remaining]
-  nested_content_container:
+  loose_collection_measure:
   - pile
   - hand
   collection_group_noun:
@@ -41,6 +46,6 @@ members:
   - contains
   - contain
 partitive_measure_compatibility:
-  nested_content_container:
+  loose_collection_measure:
   - transferable_quantity_object
   - edible_quantity_object

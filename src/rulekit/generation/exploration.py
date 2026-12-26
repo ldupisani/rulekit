@@ -553,7 +553,6 @@ def _build_probe_catalog(project, fixtures):
 
         reg = project.registry
         attr_compat_keys = set(reg.attribute_compatibility)
-        mod_host_keys = set(reg.nominal_host_boundaries)
 
         def _word_ancestors(identity: str) -> set[str]:
             return {

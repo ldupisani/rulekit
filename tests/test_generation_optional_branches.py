@@ -131,7 +131,8 @@ def test_recursive_optional_class_inventory() -> None:
     # The retired inquiry variant duplicated its optional discovery particle.
     # Coordinated totals and existential totals share both marker options.
     # Joint pronouns share both options. The in-all form can include a full subject and verb.
-    assert _optional_profile(project) == (681, 1215, 103, 2)
+    # Speech reports can mark the listener with a licensed preposition.
+    assert _optional_profile(project) == (682, 1216, 103, 2)
 
 
 def test_optional_branches_rule_availability(curated_availability) -> None:

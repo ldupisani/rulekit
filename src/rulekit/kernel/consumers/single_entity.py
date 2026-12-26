@@ -14,6 +14,43 @@ from __future__ import annotations
 from . import ConsumerContext, consumer
 
 
+def _restricted_recall(ctx):
+    """Bind the finite assertion first. An ordinary count cannot fill either role."""
+    from ..answer import Answer
+    from ..model import BatchEvidence
+    from ..temporal import supported_by_auxiliary
+    from .stated import decline, select, stated, unscoped
+
+    q = ctx.query
+    speaker = q.get("attributed_speaker")
+    role = "attributed-claim" if speaker else "elapsed-action-duration"
+    if unscoped(ctx):
+        return decline(f"unsupported scope for {role}")
+    rows = [r for r in ctx.store.by_kind(BatchEvidence) if r.kind == role]
+    participant = ctx.query_reference()
+
+    def matches(row):
+        if (row.entity_ref != participant or row.verb != q["verb"]
+                or not supported_by_auxiliary(row, q["evidence_temporal_perspective"], ctx.reg)):
+            return False
+        if speaker:
+            return (row.container == speaker and row.measure == q["measure"]
+                    and ctx.reg.word_in_category(row.marker, "affirmative_report"))
+        return row.container == q["container"] and ctx.reg.word_in_category(row.measure, "duration_measure")
+
+    row = select(ctx, filter(matches, rows), role)
+    if row is None:
+        if speaker:
+            return Answer("decline", None,
+                          f"no unique claim attributed to {speaker!r} for {q['entity']!r}/{q['measure']!r}")
+        return Answer("decline", None,
+                      f"no unique elapsed duration for {q['entity']!r} to {q['verb']} {q['container']!r}")
+    # All records of this kind were examined for scope. Only the selected
+    # one is evidence for the answer. Other kinds remain subject to guards.
+    ctx.log.consumed_batch_keys.update(r.key() for r in rows)
+    return stated(ctx, row, row.value, role, unit=row.measure)
+
+
 @consumer("single-entity", time_scoped=True)
 def single_entity(ctx: ConsumerContext):
     from ..answer import Answer
@@ -30,8 +67,14 @@ def single_entity(ctx: ConsumerContext):
     )
     from ..totals import _entity_total, _purchase_total, _qualified_variant_total, _revenue_total, _superordinate_total, _verb_total
 
-    entity, measure = ctx.query["entity"], ctx.query["measure"]
+    entity = ctx.query["entity"]
     from ..model import BatchEvidence, InventoryScope, InventoryWithdrawal, TotalityEvent
+    # A restricted ask must bind its evidence before *any* ordinary total,
+    # including when the store contains no batch evidence at all.
+    if ctx.query.get("attributed_speaker") or ctx.query.get("elapsed_action_duration") == "true":
+        return _restricted_recall(ctx)
+
+    measure = ctx.query["measure"]
     if any(event.entity == entity for event in ctx.store.by_kind(TotalityEvent)):
         from ..reference_bindings import referenced_forms_agree
         if not referenced_forms_agree((*ctx.premises, ctx.question), ctx.query_reference(), ctx.reg):
@@ -82,41 +125,109 @@ def single_entity(ctx: ConsumerContext):
         total = evaluate(f"{v1} + {v2}", {}, ctx.log, source="coordinated-pair-total")
         return Answer("number", total, f"sum of {entity!r}'s {m1!r} ({v1}) and {m2!r} ({v2})")
 
+    if ctx.query.get("profit_ask") == "true":
+        from ..temporal import logic_perspective, perspectives_match
+
+        profit_rows = [
+            r for r in ctx.store.by_kind(BatchEvidence)
+            if r.kind == "buy-sell-profit" and r.entity == entity
+            and perspectives_match(ctx.query.get("evidence_temporal_perspective"),
+                                   logic_perspective(r.provenance.temporal_perspective, ctx.reg), ctx.reg)
+        ]
+        if len(profit_rows) != 1 or len(ctx.store.by_kind(BatchEvidence)) != 1:
+            return Answer("decline", None, "profit ask requires one buy-sell transaction for the entity")
+        row = profit_rows[0]
+        val = evaluate(f"{row.value}", {}, ctx.log, source="buy-sell-profit")
+        ctx.log.consumed_batch_keys.add(row.key())
+        return Answer("number", val, f"net profit on {row.container!r} for {entity!r}")
     if ctx.store.by_kind(BatchEvidence):
         batches = ctx.store.by_kind(BatchEvidence)
-        # Attributed claim ("Mary said that Tom has 6 apples. According to Mary, how many apples does Tom have?")
-        attributed_speaker = ctx.query.get("attributed_speaker")
-        if attributed_speaker:
+        from ..model import ActivityAccountEvidence, Rate
+        if (
+            all(
+                isinstance(r, ActivityAccountEvidence)
+                and r.kind == "activity-account-removal"
+                for r in batches
+            )
+            and not ctx.store.by_kind(Rate)
+        ):
+            from dataclasses import replace
+            ask_v = ctx.query.get("verb", "have")
+            state_ask = ask_v in ("have", "be") or ctx.reg.word_in_category(ask_v, "state")
+            remaining = [
+                f for f in ctx.store.facts
+                if not (isinstance(f, ActivityAccountEvidence) and f.kind == "activity-account-removal")
+            ]
+            if state_ask:
+                singular_m = ctx.reg.plural_to_singular.get(measure, measure)
+                matching = [
+                    r for r in batches
+                    if r.entity == entity and r.measure == singular_m
+                ]
+                if not matching or len(matching) != len(batches):
+                    return Answer("decline", None, "standalone removal does not match queried entity and measure")
+                base = single_entity(replace(ctx, store=FactStore(facts=remaining)))
+                if not base.committed or base.value is None:
+                    return base
+                removed_expr = " + ".join(str(r.value) for r in matching)
+                removed_total = evaluate(removed_expr, {}, ctx.log, source="standalone-removal-sum")
+                if base.value < removed_total:
+                    return Answer("decline", None, "standalone removal exceeds available holding")
+                net = evaluate(f"{base.value} - {removed_total}", {}, ctx.log, source="standalone-removal")
+                ctx.log.consumed_batch_keys.update(r.key() for r in batches)
+                return Answer("number", net, f"holding {base.value} minus removed {removed_total} {singular_m!r}")
+            converted = [
+                Quantity(
+                    provenance=r.provenance,
+                    entity=r.entity,
+                    measure=r.measure,
+                    value=r.value,
+                    verb=r.verb,
+                    occurrence=r.provenance.sentence,
+                    entity_ref=r.entity_ref,
+                )
+                for r in batches
+            ]
+            result = single_entity(replace(ctx, store=FactStore(facts=[*remaining, *converted])))
+            if result.committed:
+                ctx.log.consumed_batch_keys.update(r.key() for r in batches)
+            return result
+        # Multiplicative state mutation ("Tom had 5 stamps. He doubled his stamps.")
+        if all(r.kind == "multiplicative-holding-scale" for r in batches):
             singular_m = ctx.reg.plural_to_singular.get(measure, measure)
-            claims = [
+            ask_v = ctx.query.get("verb", "have")
+            state_ask = ask_v in ("have", "be") or ctx.reg.word_in_category(ask_v, "state")
+            matching = [
                 r for r in batches
-                if r.kind == "attributed-claim"
-                and r.container == attributed_speaker
-                and r.entity == entity
-                and r.measure == singular_m
+                if r.entity == entity and r.measure == singular_m
             ]
-            if len(claims) == 1:
-                row = claims[0]
-                ctx.log.consumed_batch_keys.add(row.key())
-                val = evaluate(f"{row.value}", {}, ctx.log, source="attributed-claim")
-                return Answer("number", val, f"claim attributed to {attributed_speaker!r}: {entity!r} has {val} {singular_m!r}")
-            return Answer("decline", None, f"no unique claim attributed to {attributed_speaker!r} for {entity!r}/{singular_m!r}")
-        # Expletive elapsed duration ("It took Tom 3 hours to paint the fence.")
-        if ctx.query.get("elapsed_action_duration") == "true":
-            ask_v = ctx.query.get("verb", "")
-            durs = [
-                r for r in batches
-                if r.kind == "elapsed-action-duration"
-                and r.entity == entity
-                and r.verb == ask_v
-                and r.container == measure
+            if not state_ask or len(matching) != 1 or len(batches) != 1:
+                return Answer("decline", None, "multiplicative holding scale requires one matching state holding")
+            row = matching[0]
+            factor = ctx.reg.attribute_value(row.verb, "scale_factor")
+            if factor is None:
+                verb_lemma = ctx.reg.verb_lemmas.get(row.verb, row.verb)
+                factor = ctx.reg.attribute_value(verb_lemma, "scale_factor")
+            if factor is None:
+                return Answer("decline", None, f"no scale factor declared for {row.verb!r}")
+            prior_qs = [
+                q for q in ctx.store.by_kind(Quantity)
+                if q.entity == entity and q.measure == singular_m
+                and q.provenance.sentence < row.provenance.sentence
             ]
-            if len(durs) == 1:
-                row = durs[0]
-                ctx.log.consumed_batch_keys.add(row.key())
-                val = evaluate(f"{row.value}", {}, ctx.log, source="elapsed-action-duration")
-                return Answer("number", val, f"stated duration {val} {row.measure!r} for {entity!r} to {ask_v} {measure}")
-            return Answer("decline", None, f"no unique elapsed duration for {entity!r} to {ask_v} {measure!r}")
+            later_qs = [
+                q for q in ctx.store.by_kind(Quantity)
+                if q.entity == entity and q.measure == singular_m
+                and q.provenance.sentence >= row.provenance.sentence
+            ]
+            if not prior_qs or later_qs or not all(q.is_state for q in prior_qs) or len(prior_qs) != 1:
+                return Answer("decline", None, "multiplicative holding scale requires one prior opening holding with no conflicting events")
+            opening = prior_qs[0]
+            if opening.value < 0:
+                return Answer("decline", None, "cannot rescale a negative holding")
+            scaled = evaluate(f"{opening.value} * {factor}", {}, ctx.log, source="multiplicative-holding-scale")
+            ctx.log.consumed_batch_keys.add(row.key())
+            return Answer("number", scaled, f"rescaled {entity!r}'s {singular_m!r} ({opening.value} * {factor})")
         # Equal piece length ("Tom cut a 12-meter rope into 4 equal pieces.")
         if ctx.query.get("equal_piece_length") == "true":
             pieces = [
@@ -129,14 +240,24 @@ def single_entity(ctx: ConsumerContext):
                 val = evaluate(f"{row.value}", {}, ctx.log, source="equal-piece-length")
                 return Answer("number", val, f"equal length per {entity!r} in {row.measure!r}")
             return Answer("decline", None, "no unique equal piece length found")
-        # Remaining-state anchor ("Tom had 10 apples. He still has 4 apples.")
+        # Remaining-state anchor ("Tom had 10 apples. He still has 4 apples." /
+        # "Tom had 10 apples. 4 apples remain.")
         singular_m = ctx.reg.plural_to_singular.get(measure, measure)
         rem_rows = [
             r for r in batches
-            if r.kind == "remaining-state" and r.entity == entity and r.measure == singular_m
+            if r.kind == "remaining-state"
+            and r.measure == singular_m
+            and (r.entity == entity or r.entity == "")
         ]
         if len(rem_rows) == 1:
             row = rem_rows[0]
+            all_holders = {
+                q.entity for q in ctx.store.by_kind(Quantity)
+                if q.measure == singular_m and q.is_state
+                and q.provenance.sentence < row.provenance.sentence
+            }
+            if row.entity == "" and all_holders != {entity}:
+                return Answer("decline", None, f"unattributed remaining count for {singular_m!r} needs one unique holder")
             ask_v = ctx.query.get("verb", "")
             openings = [
                 q for q in ctx.store.by_kind(Quantity)
@@ -153,6 +274,23 @@ def single_entity(ctx: ConsumerContext):
                 ctx.log.consumed_batch_keys.add(row.key())
                 val = evaluate(f"{row.value}", {}, ctx.log, source="remaining-state")
                 return Answer("number", val, f"stated remaining holding of {singular_m!r}")
+        # Zero-activity indefinite object ("Tom bought nothing. How many apples did Tom buy?")
+        ask_v_zero = ctx.query.get("verb", "")
+        zero_rows = [
+            r for r in batches
+            if r.kind == "zero-action-object" and r.entity == entity and r.verb == ask_v_zero
+        ]
+        if len(zero_rows) == 1:
+            row = zero_rows[0]
+            conflicting = [
+                q for q in ctx.store.by_kind(Quantity)
+                if q.entity == entity and q.verb == ask_v_zero and q.value != 0
+            ]
+            if conflicting:
+                return Answer("decline", None, f"conflicting positive {ask_v_zero!r} events alongside zero-object statement")
+            ctx.log.consumed_batch_keys.add(row.key())
+            val = evaluate("0", {}, ctx.log, source="zero-action-object")
+            return Answer("number", val, f"stated zero {ask_v_zero!r} activity for {entity!r}")
         # Exceptive all-but ("Tom had 10 cookies. He ate all the cookies but 3.")
         except_rows = [
             r for r in batches
@@ -175,10 +313,13 @@ def single_entity(ctx: ConsumerContext):
                     ctx.log.consumed_batch_keys.add(row.key())
                     rem = evaluate(f"{row.value}", {}, ctx.log, source="all-but-remainder")
                     return Answer("number", rem, f"stated {row.value} remaining after all-but exception")
-        # Bare transfer away + kept the rest ("He gave 6 away and kept the rest.")
+        # Bare transfer away + kept the rest ("He gave 6 away and kept the rest." /
+        # "He spent 4 dollars and saved the rest.")
         kept_rows = [
             r for r in batches
-            if r.kind == "away-kept-rest" and r.entity == entity
+            if r.kind == "away-kept-rest"
+            and r.entity == entity
+            and (not r.measure or r.measure == singular_m)
         ]
         if len(kept_rows) == 1:
             row = kept_rows[0]
@@ -190,6 +331,7 @@ def single_entity(ctx: ConsumerContext):
             ]
             if len(openings) == 1 and openings[0].value >= row.value and (
                 ctx.reg.word_in_category(ask_v, "retention_verb")
+                or ctx.reg.word_in_category(ask_v, "savings_retention_verb")
                 or ctx.reg.word_in_category(ask_v, "state")
             ):
                 ctx.log.consumed_batch_keys.add(row.key())
@@ -411,6 +553,72 @@ def single_entity(ctx: ConsumerContext):
         )
     measure_substance = ctx.query.get("measure_substance")
     if measure_substance:
+        from ..dimensions import conversion_factor
+        from ..model import RegionEvidence
+
+        direct_sub_qs = [
+            q for q in ctx.store.by_kind(Quantity)
+            if q.entity == entity and q.measure == singular and q.measure_qualifier == measure_substance
+        ]
+        if not direct_sub_qs and not ctx.query.get("start_state"):
+            # Substance-scoped RegionEvidence conversion ("Tom has 3 feet of
+            # rope. How many inches of rope does Tom have?"). Require a single
+            # opening observation for that substance with no cuts/removals.
+            mat_regions = [
+                r for r in ctx.store.by_kind(RegionEvidence)
+                if r.material == measure_substance
+            ]
+            if (
+                is_state_ask
+                and len(mat_regions) == 1
+                and mat_regions[0].stage == "opening"
+                and mat_regions[0].entity == entity
+                and not any(
+                    q.entity == entity and q.measure_qualifier == measure_substance
+                    for q in ctx.store.by_kind(Quantity)
+                )
+            ):
+                row = mat_regions[0]
+                if row.unit != singular:
+                    factor = conversion_factor(ctx.reg, row.unit, singular)
+                    if factor is not None:
+                        converted = evaluate(
+                            f"{row.value} * {factor}", {}, ctx.log, source="region-unit-convert"
+                        )
+                        ctx.log.consumed_component_keys.add(row.key())
+                        return Answer(
+                            "number",
+                            converted,
+                            f"converted {row.value} {row.unit!r} of {measure_substance!r} -> {singular!r}",
+                        )
+            # Substance-scoped Quantity unit conversion ("Tom bought 2 pounds
+            # of sugar. How many ounces of sugar did Tom buy?").
+            sub_qs = [
+                q for q in ctx.store.by_kind(Quantity)
+                if q.entity == entity
+                and q.measure_qualifier == measure_substance
+                and (is_state_ask or (not q.is_state and q.verb == ask_verb))
+            ]
+            sub_units = sorted({q.measure for q in sub_qs})
+            if len(sub_units) == 1 and sub_units[0] != singular:
+                src_unit = sub_units[0]
+                factor = conversion_factor(ctx.reg, src_unit, singular)
+                if factor is not None:
+                    sub_store = FactStore(facts=sub_qs)
+                    src_total = (
+                        _entity_total(sub_store, ctx.reg, entity, src_unit, ctx.log)
+                        if is_state_ask
+                        else _verb_total(sub_store, entity, src_unit, ask_verb, ctx.log)
+                    )
+                    if src_total is not None:
+                        converted = evaluate(
+                            f"{src_total} * {factor}", {}, ctx.log, source="substance-unit-convert"
+                        )
+                        return Answer(
+                            "number",
+                            converted,
+                            f"converted {src_total} {src_unit!r} of {measure_substance!r} -> {singular!r}",
+                        )
         guard = _measure_substance_guard(
             ctx.store, singular, measure_substance, entities=[entity]
         )
@@ -625,6 +833,127 @@ def single_entity(ctx: ConsumerContext):
             return Answer(
                 "number", total, f"Σ {ask_verb!r} subtype events of {entity!r}/{singular!r}"
             )
+        # Cross-sentence rate × duration fallback for explicit-unit asks
+        # ("Tom earns 8 dollars per hour. He works 3 hours. How many dollars
+        # does Tom earn?"). Bare "how much" asks (measure == "currency")
+        # remain exclusively owned by ask/earn-span.
+        if measure != "currency":
+            from ..model import Rate
+            matching_rates = [
+                r for r in ctx.store.by_kind(Rate)
+                if r.entity == entity
+                and (r.measure == singular or (is_currency_ask and ctx.reg.word_in_category(r.measure, "currency")))
+                and (
+                    r.verb == ask_verb
+                    or (
+                        ctx.reg.word_in_category(ask_verb, "wage_verb")
+                        and ctx.reg.word_in_category(r.verb, "wage_verb")
+                    )
+                )
+            ]
+            if len(matching_rates) == 1:
+                from .rate_span import rate_span
+                rate_ans = rate_span(replace(ctx, query={**ctx.query, "measure": matching_rates[0].measure}))
+                if rate_ans.committed:
+                    return rate_ans
+        # Dimensional & currency unit conversion fallback ("Tom studied for 2
+        # hours -> minutes", "Tom ran 2 kilometers -> meters").
+        from ..dimensions import conversion_factor
+
+        _UNIT_FAMILIES = (
+            "duration_measure",
+            "length_measure",
+            "mass_measure",
+            "volume_measure",
+            "currency_measure",
+            "currency_unit",
+        )
+        target_families = [
+            fam for fam in _UNIT_FAMILIES if ctx.reg.word_in_category(singular, fam)
+        ]
+        if target_families:
+            scoped = owner_store if owner else qualifier_store if qualifier else ctx.store
+            family_qs = [
+                q for q in scoped.by_kind(Quantity)
+                if q.entity == entity
+                and q.verb == ask_verb
+                and not q.is_state
+                and not q.measure_qualifier
+                and any(
+                    ctx.reg.word_in_category(q.measure, fam, sub_sense=q.measure_sub_sense)
+                    for fam in target_families
+                )
+            ]
+            attested_units = sorted({q.measure for q in family_qs})
+            if len(attested_units) == 1 and attested_units[0] != singular:
+                src_unit = attested_units[0]
+                sub_senses = {q.measure_sub_sense for q in family_qs}
+                if len(sub_senses) == 1:
+                    sub_sense = next(iter(sub_senses))
+                    factor = conversion_factor(
+                        ctx.reg, src_unit, singular,
+                        from_sub_sense=sub_sense, strict_sub_sense=True,
+                    )
+                    if factor is not None:
+                        src_total = _verb_total(scoped, entity, src_unit, ask_verb, ctx.log)
+                        if src_total is not None:
+                            converted = evaluate(f"{src_total} * {factor}", {}, ctx.log, source="unit-convert-event")
+                            return Answer(
+                                "number", converted,
+                                f"converted {src_total} {src_unit!r} -> {singular!r} for {entity!r}/{ask_verb!r}",
+                            )
+        # Partitive group-size expansion ("Tom bought 3 pairs of shoes. How many
+        # shoes did Tom buy?" -> 3 * 2 = 6).
+        scoped_grp = owner_store if owner else qualifier_store if qualifier else ctx.store
+        grp_qs = [
+            q for q in scoped_grp.by_kind(Quantity)
+            if q.entity == entity
+            and not q.is_state
+            and q.verb == ask_verb
+            and q.measure_qualifier == singular
+            and ctx.reg.attribute_value(q.measure, "unit_group_size") is not None
+        ]
+        grp_units = sorted({q.measure for q in grp_qs})
+        if len(grp_units) == 1:
+            g_unit = grp_units[0]
+            g_size = ctx.reg.attribute_value(g_unit, "unit_group_size")
+            if g_size is not None:
+                g_total = _verb_total(FactStore(facts=grp_qs), entity, g_unit, ask_verb, ctx.log)
+                if g_total is not None:
+                    expanded = evaluate(f"{g_total} * {g_size}", {}, ctx.log, source="partitive-group-size")
+                    return Answer(
+                        "number", expanded,
+                        f"expanded {g_total} {g_unit!r} of {singular!r} (* {g_size})",
+                    )
+        # Motion hypernym distance aggregation ("Tom ran 4 miles and walked 10
+        # miles. How many miles did Tom travel?").
+        if (
+            ctx.reg.word_in_category(ask_verb, "motion_hypernym_verb")
+            and ctx.reg.word_in_category(singular, "length_measure")
+        ):
+            scoped = owner_store if owner else qualifier_store if qualifier else ctx.store
+            motion_qs = [
+                q for q in scoped.by_kind(Quantity)
+                if q.entity == entity
+                and q.measure == singular
+                and not q.is_state
+                and not q.provenance.modal
+                and not q.provenance.assumption
+                and ctx.reg.word_in_category(q.verb, "motion")
+            ]
+            other_units = {
+                q.measure for q in scoped.by_kind(Quantity)
+                if q.entity == entity
+                and q.measure != singular
+                and not q.is_state
+                and ctx.reg.word_in_category(q.verb, "motion")
+                and ctx.reg.word_in_category(q.measure, "length_measure")
+            }
+            if motion_qs and not other_units:
+                total = evaluate(" + ".join(str(q.value) for q in motion_qs), {}, ctx.log, source="motion-hypernym-distance")
+                return Answer(
+                    "number", total, f"Σ motion distance events of {entity!r} in {singular!r}"
+                )
         return Answer(
             "decline", None,
             f"no {ask_verb!r} events known for {entity!r}/{singular!r}",
@@ -795,6 +1124,70 @@ def single_entity(ctx: ConsumerContext):
             total = _superordinate_total(
                 location_source_store, ctx.reg, holder_fallback, singular, ctx.log
             )
+    if total is None and not invert and not measure_qualifier:
+        # State-ask dimensional & currency unit conversion ("Tom has 200 cents ->
+        # dollars", "Tom has 2 dollars -> cents", "Tom has 3 feet -> inches").
+        from ..dimensions import conversion_factor
+
+        _STATE_UNIT_FAMILIES = (
+            "duration_measure",
+            "length_measure",
+            "mass_measure",
+            "volume_measure",
+            "currency_measure",
+            "currency_unit",
+        )
+        state_target_families = [
+            fam for fam in _STATE_UNIT_FAMILIES if ctx.reg.word_in_category(singular, fam)
+        ]
+        scoped_conv = owner_store if owner else qualifier_store if qualifier else ctx.store
+        if state_target_families:
+            fam_qs = [
+                q for q in scoped_conv.by_kind(Quantity)
+                if q.entity == entity
+                and not q.measure_qualifier
+                and any(
+                    ctx.reg.word_in_category(q.measure, fam, sub_sense=q.measure_sub_sense)
+                    for fam in state_target_families
+                )
+            ]
+            fam_units = sorted({q.measure for q in fam_qs})
+            if len(fam_units) == 1 and fam_units[0] != singular:
+                src_unit = fam_units[0]
+                sub_senses = {q.measure_sub_sense for q in fam_qs}
+                if len(sub_senses) == 1:
+                    sub_sense = next(iter(sub_senses))
+                    factor = conversion_factor(
+                        ctx.reg, src_unit, singular,
+                        from_sub_sense=sub_sense, strict_sub_sense=True,
+                    )
+                    if factor is not None:
+                        src_total = _entity_total(scoped_conv, ctx.reg, entity, src_unit, ctx.log)
+                        if src_total is not None:
+                            converted = evaluate(f"{src_total} * {factor}", {}, ctx.log, source="unit-convert-state")
+                            return Answer(
+                                "number", converted,
+                                f"converted {src_total} {src_unit!r} -> {singular!r} for {entity!r}",
+                            )
+        # State-ask partitive group-size expansion ("Tom has 3 pairs of shoes -> 6 shoes").
+        grp_qs = [
+            q for q in scoped_conv.by_kind(Quantity)
+            if q.entity == entity
+            and q.measure_qualifier == singular
+            and ctx.reg.attribute_value(q.measure, "unit_group_size") is not None
+        ]
+        grp_units = sorted({q.measure for q in grp_qs})
+        if len(grp_units) == 1:
+            g_unit = grp_units[0]
+            g_size = ctx.reg.attribute_value(g_unit, "unit_group_size")
+            if g_size is not None:
+                g_total = _entity_total(FactStore(facts=grp_qs), ctx.reg, entity, g_unit, ctx.log)
+                if g_total is not None:
+                    expanded = evaluate(f"{g_total} * {g_size}", {}, ctx.log, source="partitive-group-size-state")
+                    return Answer(
+                        "number", expanded,
+                        f"expanded {g_total} {g_unit!r} of {singular!r} (* {g_size})",
+                    )
     if total is None:
         return Answer(
             "decline", None,

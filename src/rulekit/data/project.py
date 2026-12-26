@@ -45,33 +45,31 @@ class Project:
     def snapshots_dir(self) -> Path:
         return self.root / "snapshots"
 
-    def dataset_items(self, slice_name: str) -> list[dict]:
+    def dataset_items(self, slice_name: str, *, spend_test_look: bool = False) -> list[dict]:
         """Bench items for a dataset slice (dev|dev-train|dev-holdout|test).
         The md5 split and slice semantics live in harness.firewall."""
-        from ..harness.firewall import load_dataset, slice_items
+        from ..harness.firewall import ALL_SLICES, INSPECTABLE_SLICES, load_dataset, slice_items
 
         if not self.doc.datasets:
             raise ValueError("project has no datasets")
+        if slice_name not in ALL_SLICES:
+            raise ValueError(f"unknown slice {slice_name!r} (one of {ALL_SLICES})")
+        inspectable = slice_name in INSPECTABLE_SLICES
+        if not inspectable and not spend_test_look:
+            raise ValueError("TEST requires an authorized aggregate look")
         splits = self.doc.datasets[self.doc.primary_dataset]
-        # `gold` is None for every project but difg's typed corpus, and None is
-        # load_dataset's pre-existing float path (schemas.DatasetDef.gold).
-        train = load_dataset(
-            self.root / splits["train"].parquet,
-            splits["train"].question, splits["train"].answer,
-            gold=splits["train"].gold,
-            group_col=splits["train"].group,
+        split = splits["train" if inspectable else "test"]
+        rows = load_dataset(
+            self.root / split.parquet, split.question, split.answer,
+            gold=split.gold, group_col=split.group,
         )
-        test = load_dataset(
-            self.root / splits["test"].parquet,
-            splits["test"].question, splits["test"].answer,
-            gold=splits["test"].gold,
-        )
+        train, test = (rows, []) if inspectable else ([], rows)
         return [
             {"id": i.id, "text": i.text, "expect": i.expect}
             for i in slice_items(train, test, slice_name)
         ]
 
-    def projection_items(self, slice_name: str):
+    def projection_items(self, slice_name: str, *, spend_test_look: bool = False):
         """Load one declared sentence→logical-form projection slice."""
         from ..harness.projection import load_projection_items
 
@@ -84,6 +82,8 @@ class Project:
             raise ValueError(
                 f"unknown projection slice {slice_name!r} (one of {choices})"
             )
+        if not self.projection_slice_inspectable(slice_name) and not spend_test_look:
+            raise ValueError(f"{slice_name} requires an authorized aggregate look")
         return load_projection_items(
             self.root,
             split,

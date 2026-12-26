@@ -4,7 +4,6 @@ from math import isfinite
 
 from . import consumer
 from ..answer import Answer
-from ..evaluate import evaluate
 from ..model import BatchEvidence, Quantity
 from ..numeric_evidence import audit_numeric_mentions
 from ..rate_calculation import convert_units

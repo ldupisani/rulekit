@@ -124,7 +124,10 @@ def consume(ctx):
             None,
             "all outcomes must identify distinct recipients of the same opening stock",
         )
-    key = lambda r: (r.provenance.sentence, r.position)
+
+    def key(r):
+        return (r.provenance.sentence, r.position)
+
     if any(not (key(start) < key(r) < key(end)) for r in outcomes):
         return Answer(
             "decline", None, "the recipient transfers must precede the stated remainder"

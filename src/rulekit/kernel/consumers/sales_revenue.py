@@ -83,8 +83,9 @@ def consume(ctx):
                 and ctx.reg.word_in_category(f.obj, 'quantity_site_location')):
             continue
         return decline("the sales account contains an additional event or incompatible context")
-    expected=defaultdict(Counter)
-    for t in terms:expected[t.provenance.sentence][t.value]+=1
+    expected = defaultdict(Counter)
+    for t in terms:
+        expected[t.provenance.sentence][t.value] += 1
     if (any(uncovered_units(r, background_coverage[r.sentence_index]) for r in ctx.premises)
             or uncovered_units(ctx.question, ctx.match.consumed)
             or audit_numeric_mentions((*ctx.premises,ctx.question),expected,missing='missing',duplicate='duplicate')):

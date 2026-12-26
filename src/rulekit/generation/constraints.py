@@ -5,57 +5,29 @@ from __future__ import annotations
 from .catalog_cache import with_catalogue
 from .. import cache as disk_cache
 
-import hashlib
-import random
-import re
-import secrets
-from collections import Counter, OrderedDict
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, replace
-from functools import lru_cache, wraps
-from pathlib import Path
-from threading import RLock
-from typing import Any, Callable, Literal
-
-from ruamel.yaml import YAML
+from dataclasses import replace
+from functools import lru_cache
+from typing import Callable
 
 from ..data.project import Project
 from ..numeric import subset_counts, whole_partition, whole_product
 from ..data.registry import Registry
 from ..data.schemas import (
-    AdverbVerbCompatibilityPredicate,
     AskRule,
-    AttributeCompatibilityPredicate,
     MatchToken,
     PatternRule,
     MeasureHolderCompatibilityPredicate,
     VerbRolesCompatibilityPredicate,
     WherePredicate,
 )
-from ..data.sources import SourceRef
-from ..kernel.document import run_document
-from ..kernel.engine import analyze
-from ..kernel.model import Unit, _jsonable
 from ..kernel.patterns import (
-    RuleMatchResult,
-    SKIPPABLE_SENSES,
-    _role_is_proper_name,
     is_bare_verb_form,
     is_finite_verb_form,
-    is_past_participle_form,
     proportional_delta_is_compatible,
-    subsumes,
 )
 from .candidate import (
-    ConsumedUnitSummary,
-    GenerationCandidate,
-    GenerationMode,
-    LexicalRelaxation,
-    MatchSummary,
-    PremiseSummary,
     RuleAvailability,
-    reading_context_requirements,
-    reading_grammar_deficiencies,
 )
 
 from .fillers import (

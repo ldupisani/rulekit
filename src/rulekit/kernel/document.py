@@ -36,7 +36,6 @@ from .model import (
     Before,
     CommercialTerm,
     EventTime,
-    Fact,
     GroupTotal,
     Quantity,
     RegionEvidence,
@@ -453,9 +452,27 @@ def _intra_sentence_clause_candidates(
             # Pronoun is an object/complement after its own clause's verb;
             # keep looking back in case a conjunction preceded that verb.
             continue
-    if conj_idx is None:
-        return {}
-    # Require a verb strictly before the conjunction (confirming an earlier
+    if conj_idx is None or conj_idx == 0:
+        # Fronted concessive clause ("Although Tom wanted 10 apples, he bought 4"):
+        # a sentence-initial concessive conjunction plus a finite verb followed
+        # by a comma separates the subordinate clause from the main clause.
+        if (
+            reg is not None
+            and units
+            and units[0].sense() == "conjunction"
+            and reg.word_in_category(
+                units[0].features.get("lemma", units[0].features.get("fold", "")),
+                "concessive_conjunction",
+            )
+        ):
+            conj_idx = None
+            for i in range(p_idx - 1, 0, -1):
+                if units[i].surface == "," and any(u.sense() == "verb" for u in units[1:i]):
+                    conj_idx = i
+                    break
+        if conj_idx is None or conj_idx == 0:
+            return {}
+    # Require a verb strictly before the clause boundary (confirming an earlier
     # full clause, not a coordinated NP like "Tom and he").
     if not any(u.sense() == "verb" for u in units[:conj_idx]):
         return {}
@@ -1460,6 +1477,63 @@ def _bind_discourse(
             # Premise pronouns retain the established definitive-or-decline
             # behavior.
             lemma = unit.features.get("lemma", unit.features["fold"])
+            # Indefinite pronouns ("someone", "everyone", "nobody", "nothing",
+            # "something", ...) are self-anchored and never anaphorically bind
+            # to a prior discourse entity.
+            if reg is not None and reg.word_in_category(lemma, "indefinite_pronoun"):
+                continue
+            # Clause-local reflexive pronouns ("himself", "herself", "myself",
+            # "yourself", "itself", "themselves") bind strictly to the unique
+            # bound subject of their governing clause, never cross-sentence.
+            if reg is not None and reg.word_in_category(lemma, "reflexive_pronoun"):
+                u_idx = reading.units.index(unit)
+                governing_subj = None
+                for k in range(u_idx - 1, -1, -1):
+                    cand = reading.units[k]
+                    if cand.surface in (".", ";", "?", "!") or cand.sense() == "complementizer":
+                        break
+                    if cand.sense() == "verb":
+                        subj = next(
+                            (
+                                ob.target
+                                for ob in cand.obligations()
+                                if ob.need == "subject" and ob.met and isinstance(ob.target, Unit)
+                            ),
+                            None,
+                        )
+                        if subj is not None:
+                            governing_subj = subj
+                            break
+                if governing_subj is not None:
+                    ref_target = governing_subj
+                    if governing_subj.sense() == "pronoun":
+                        ref_target = next(
+                            (
+                                ob.target
+                                for ob in governing_subj.obligations()
+                                if ob.need == "refers" and ob.met and ob.target is not None
+                            ),
+                            None,
+                        )
+                    if ref_target is not None:
+                        obligations = unit.obligations()
+                        updated = list(obligations)
+                        refl_changed = False
+                        for ri, ob in enumerate(obligations):
+                            if ob.need == "refers" and not ob.met:
+                                updated[ri] = Obligation(
+                                    ob.role, ob.need, target=ref_target, optional=ob.optional
+                                )
+                                refl_changed = True
+                        if refl_changed:
+                            reading.record(
+                                "bind-reflexive",
+                                unit,
+                                {"obligations": updated},
+                                f"{unit.surface!r} -> governing clause subject",
+                            )
+                            changed.add(reading.sentence_index)
+                continue
             # An owned subject may only just have become referential.
             # Give construction-local links to that subject a turn before
             # a later free possessive can bind to a prior discourse entity.

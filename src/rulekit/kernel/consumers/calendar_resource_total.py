@@ -10,7 +10,6 @@ from ..model import BatchEvidence, Rate
 from ..reference_identity import ReferenceIdentity, reference_from_unit, constrains
 from ..evaluate import evaluate
 from ..rate_calculation import rate_operands, convert_units
-from ..predicate_compatibility import predicates_compatible
 from ..source_coverage import (
     uncovered_document_units,
     covered_temporal_annotation,

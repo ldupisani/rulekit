@@ -3,12 +3,9 @@ entries:
   # Ordinary vocabulary required by the reusable base formulas.
   done: {senses: [adjective]}
   earth: {senses: [noun]}
-  energy: {senses: [noun]}
   gravitational: {senses: [adjective]}
   joule: {senses: [noun], plural: joules}
   meter_per_second: {senses: [noun], plural: [m/s]}
   momentum: {senses: [noun]}
   moving: {senses: [verb], verb: {lemma: move}}
-  power: {senses: [noun]}
   potential: {senses: [adjective]}
-  speed: {senses: [noun], plural: speeds}

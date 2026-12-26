@@ -1,9 +1,23 @@
 """The local and hosted gates retain independent, blocking outcomes."""
 from pathlib import Path
+import subprocess
+import sys
 
+import pytest
 from ruamel.yaml import YAML
 
 from rulekit.validation import ci, clean, packs
+
+
+def test_python_lint_rejects_unused_imports_without_editing_files(tmp_path):
+    command = [sys.executable, *ci.checks()["lint-python"]]
+    script = tmp_path / "example.py"
+    script.write_text("import math\n")
+    failed = subprocess.run(command, cwd=tmp_path, capture_output=True, text=True)
+    assert failed.returncode == 1 and "F401" in failed.stdout
+    assert script.read_text() == "import math\n"
+    script.write_text("import math\n\narea = math.pi\n")
+    subprocess.run(command, cwd=tmp_path, check=True)
 
 
 def test_ci_offers_each_lint_and_uses_an_independent_determinism_run():
@@ -82,3 +96,15 @@ def test_shared_warnings_block_every_project_and_print_once(monkeypatch, tmp_pat
     assert "projects: left, right" in output
     assert output.count("1 warnings") == 2
     assert "inspection only" not in output
+
+
+@pytest.mark.parametrize("local", ["data/rows", "snapshots/summary", "other/source.parquet"])
+def test_synthetic_ci_requires_an_isolated_checkout(tmp_path, local):
+    project = tmp_path / "projects" / "sample"
+    project.mkdir(parents=True)
+    ci.require_data_free(tmp_path)
+    path = project / local
+    path.parent.mkdir()
+    path.touch()
+    with pytest.raises(ValueError, match="data-free"):
+        ci.require_data_free(tmp_path)

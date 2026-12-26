@@ -12,10 +12,11 @@ name: ci
 # What CI does check is everything that needs no data — which is exactly the
 # set of failures that are cheap to cause and easy to miss:
 #   - the packs still compile (a CompileError is a load-time refusal)
-#   - the lint has no errors or warnings (including curated, cogs, and pmb)
+#   - Ruff checks the Python source, tests and project scripts
+#   - pack lint has no errors or warnings (including curated, cogs, and pmb)
 #   - synthetic contract tests, which have caught things all corpora missed
 #     ("the corpora are a SAMPLE; the tests are the SPECIFICATION")
-#   - the curated suite still scores 71/71, in a FRESH process
+#   - the complete curated suite still passes in a fresh process
 #
 # Data-backed test asserts skip themselves when the parquet is absent, so the
 # suite runs clean here without pretending to have measured a corpus.
@@ -58,6 +59,15 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
         run: uv run --no-sync python -m rulekit.validation.ci "$TARGET"
+
+      - name: Publish verified corpus skips
+        if: ${{ always() && matrix.target == 'synthetic' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: corpus-skip-audit
+          path: .rulekit-cache/skips.json
+          include-hidden-files: true
+          if-no-files-found: error
 
   # Retain the original required check name and fail if any target did not pass.
   check:

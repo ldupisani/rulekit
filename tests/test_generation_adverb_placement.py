@@ -75,6 +75,7 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
     }
 
     assert occurrences == {
+        "arithmetic/periodic-adverb-rate-over-duration": ((3,), 'freq', ()),
         "logic/activity-all-frequency": ((2,), 'freq', ()),
         "logic/activity-all-frequency-weekday": ((2,), 'freq', ()),
         "logic/activity-every-frequency": ((2,), 'freq', ()),
@@ -258,7 +259,8 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
                            'arithmetic/two-per-member-daily-rates': ((10,), 'frequency2', ()),
                            'arithmetic/uniform-price-purchase-lot': ((1, 0), 'addition', ((1,),)),
                            'arithmetic/bare-transfer-away-and-kept-rest': ((3,), 'away', ()),
-                           'arithmetic/remaining-holding-still': ((1,), 'still', ())}
+                           'arithmetic/remaining-holding-still': ((1,), 'still', ()),
+                           'arithmetic/shared-pronoun-equally-among': ((3,), 'equal', ())}
     assert MOVED_WORD in core.lexicon
     assert set(project.registry.lexicon[MOVED_WORD].senses) == {"adverb"}
     assert project.registry.word_categories.get(MOVED_WORD, ()) == (
@@ -290,6 +292,12 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
         "usually", "o'clock", "again", "ago", "also", "away", "back and forth", "completely", MOVED_WORD, "daily", "down", "entirely", "equally", "evenly", "far", "finally", "fully", "further", "however", "immediately", "individually",
         "frequently", "halfway", "just", "namely", "next", "off", "often", "once again", "online", "only", "originally", "out", "outside", "recently", "respectively", "safely", "still", "then", "thereafter", "too", "up", "upstairs", "vertically", "yet",
         "even", "here", "home", "late", "really", "right", "well", "yes",
+        "ahead", "almost", "certainly", "clearly", "else", "especially", "ever", "forward", "maybe", "nearly",
+        "perhaps", "probably", "quite", "rather", "simply", "slowly", "sometimes", "soon",
+        "anymore", "approximately", "barely", "carefully", "directly", "easily", "eventually", "furthermore",
+        "hardly", "likely", "meanwhile", "merely", "monthly", "moreover", "mostly", "nearby", "nevertheless",
+        "obviously", "partly", "possibly", "previously", "roughly", "seldom", "slightly", "suddenly",
+        "therefore", "thus", "totally", "weekly", "yearly",
     ])
 
 
@@ -408,7 +416,7 @@ def test_combined_project_exposes_only_declared_holding_anchor_adverbs() -> None
         for item in exploration_status(project)["fillers"]
     }
 
-    assert len(adverbs) == 77
+    assert len(adverbs) == 128
     assert project.registry.word_in_category("often", "frequency_interrogative_adverb")
     assert "evenly" in adverbs
     holding_anchor_adverbs = {

@@ -12,7 +12,7 @@ Synthetic strings only (NEVER benchmark items).
 import pytest
 
 from rulekit.kernel.engine import solve
-from rulekit.kernel.model import Reading, Unit, Word
+from rulekit.kernel.model import Reading, Word
 
 TEXTS = [
     "Tom has 3 apples. How many apples does Tom have?",

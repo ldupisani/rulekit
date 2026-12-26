@@ -465,13 +465,11 @@ def test_pmb_project_declares_protected_test() -> None:
     assert not project.projection_slice_inspectable("test")
 
 
-def test_pmb_training_items_disable_the_legacy_bridge() -> None:
+def test_pmb_training_items_disable_the_legacy_bridge(corpus_inputs) -> None:
     project = load_project(Path("projects/pmb"))
-    projection = project.doc.projection
-    assert projection is not None
-    if not (project.root / projection.splits["train"].parquet).is_file():
-        pytest.skip("Local PMB training data is unavailable")
-    items = project.projection_items("train")
+    training, = corpus_inputs
+    assert training.split == "train"
+    items = project.projection_items(training.split)
     assert items and all(not item.legacy_bridge for item in items)
 
 

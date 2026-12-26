@@ -6,43 +6,32 @@ from .. import cache as disk_cache
 from ..execution import exhaustive
 from .catalog_cache import catalogue_for
 
-import hashlib
-import random
-import re
-import secrets
-from collections import Counter, OrderedDict
+from collections import OrderedDict
 from dataclasses import dataclass, replace
 from functools import lru_cache, wraps
 from itertools import batched, combinations, combinations_with_replacement, product
 from math import comb
 from pathlib import Path
 from threading import RLock
-from typing import Any, Callable, Iterable, Literal
+from typing import Iterable, Literal
 
 from ruamel.yaml import YAML
 
 from ..numeric import scaled_fraction
-from ..data.project import Project
 from ..kernel.text_evidence import prefix_remainder
 from ..data.registry import Registry, generation_counts
 from ..data.schemas import (
-    AdverbVerbCompatibilityPredicate,
     AskRule,
-    AttributeCompatibilityPredicate,
     MatchToken,
     PatternRule,
     VerbRolesCompatibilityPredicate,
     WherePredicate,
 )
 from ..data.sources import SourceRef
-from ..kernel.document import run_document
 from ..kernel.engine import analyze
 from ..kernel.numbers import is_positive_ordinal_form
-from ..kernel.model import Unit, _jsonable
 from ..kernel.patterns import (
-    RuleMatchResult,
     SKIPPABLE_SENSES,
-    _role_is_proper_name,
     _canonical_phrase,
     _category_enumeration,
     _slot_ok,
@@ -53,19 +42,9 @@ from ..kernel.patterns import (
     is_singular_finite_form,
     matches_simple_tense,
     is_past_participle_form,
-    proportional_delta_is_compatible,
-    subsumes,
 )
 from .candidate import (
-    ConsumedUnitSummary,
-    GenerationCandidate,
-    GenerationMode,
-    LexicalRelaxation,
-    MatchSummary,
-    PremiseSummary,
     RuleAvailability,
-    reading_context_requirements,
-    reading_grammar_deficiencies,
 )
 
 
@@ -1791,6 +1770,8 @@ def _qualify_domain(
                                 else f"{int(f.value)}-{f.identity}"), number="singular")
             for f in fillers if f.value is not None and f.value.is_integer()
         ]
+    if token.count_noun:
+        fillers = [f for f in fillers if f.identity in reg.singular_to_plural]
     number = token.number or token.generation_number
     if number is None:
         return fillers

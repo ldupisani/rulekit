@@ -701,6 +701,14 @@ each evaluation were fresh evidence. The document browser must not expose
 corpus files. An authorized TEST precision drop requires reverting the change,
 even when DEV improved; the protected evaluation does not become a tuning set.
 
+A DEV request opens only the declared training file. Authorization must
+precede loading an aggregate-only slice. Local integrity checks may compare
+opaque identities and scan for borrowed wording using the question column
+alone, including rows whose answers the scorer would discard. Never emit
+the matched text or expose it to the solver through these checks. Projection
+integrity checks use inspectable splits only. Use invented data to exercise
+the same paths in CI. See [skip policy and evidence](validation.md#data-dependent-checks-and-skip-reports).
+
 Implementation: [firewall](../src/rulekit/harness/firewall.py),
 [projection firewall](../src/rulekit/cli.py), and
 [document-browser tests](../tests/test_server_doc_firewall.py).

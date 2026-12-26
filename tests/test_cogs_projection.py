@@ -1321,15 +1321,12 @@ def test_cogs_project_declares_protected_external_slices() -> None:
     assert not project.projection_slice_inspectable("generalization")
 
 
-@pytest.mark.skipif(
-    not Path("projects/cogs/data/cogs_dev_train.parquet").exists(),
-    reason="COGS corpus not materialized",
-)
-def test_materialized_cogs_firewall_and_gold_adapter() -> None:
+def test_materialized_cogs_firewall_and_gold_adapter(corpus_inputs) -> None:
     project = load_project(Path("projects/cogs"))
-    train = project.projection_items("dev-train")
-    holdout = project.projection_items("dev-holdout")
-    calibration = project.projection_items("calibration")
+    slices = {entry.split: project.projection_items(entry.split) for entry in corpus_inputs}
+    train, holdout = slices["dev-train"], slices["dev-holdout"]
+    calibration = slices["calibration"]
+    assert train and holdout
     assert len(train) + len(holdout) == 24_155
     assert len(calibration) == 3_000
     assert {item.id for item in train}.isdisjoint(

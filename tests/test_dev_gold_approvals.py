@@ -145,7 +145,7 @@ def test_designer_reviews_only_the_inspectable_training_report(monkeypatch):
 
     report = BenchReport([ROW], "fixture", 0)
     state = SimpleNamespace(
-        project=SimpleNamespace(doc=project(APPROVAL), dataset_items=lambda _: [ROW]),
+        project=SimpleNamespace(doc=project(APPROVAL), dataset_items=lambda _, *, spend_test_look: [ROW]),
         run_lock=Lock(), registry=None, baselines={},
     )
     monkeypatch.setattr(api, "run_suite", lambda items, reg: report)

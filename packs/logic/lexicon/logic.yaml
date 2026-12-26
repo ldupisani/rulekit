@@ -14,19 +14,10 @@ entries:
   committee: {senses: [noun]}
   majority: {senses: [noun]}
   jointly: {senses: [adverb]}
-  lifted: {senses: [verb], verb: {lemma: lift}}
-  lifts: {senses: [verb], verb: {lemma: lift}}
   typical: {senses: [adjective]}
   typically: {senses: [adverb]}
-  generally: {senses: [adverb]}
   friendly: {senses: [adjective]}
-  tend: {senses: [verb], verb: {lemma: tend}}
-  tends: {senses: [verb], verb: {lemma: tend}}
-  tended: {senses: [verb], verb: {lemma: tend}}
   habitually: {senses: [adverb]}
-  regularly: {senses: [adverb]}
-  rarely: {senses: [adverb]}
-  'true': {senses: [adjective]}
   known: {senses: [verb], verb: {lemma: know, finite: false, past_participle: true}}
   # Stage 9f: the appointive passive ("was APPOINTED as X"). Admitted for
   # the appointive_verb category (categories/logic.yaml) — pack-scoped, so
@@ -41,13 +32,6 @@ entries:
   lipstick: {senses: [noun], plural: lipsticks}
   satin: {senses: [adjective]}
   velvet: {senses: [adjective]}
-  # Phase B lexical activation after reader 47: the pre-existing Stage 9f
-  # verbal existential already reads "Some CLSs VERB OBJECT" safely, but
-  # its train buyer was dormant because the plural class morphology and bare
-  # verb were not registered consistently across premise and ask rendering.
-  # These are pack-scoped form facts; the grammar itself is unchanged.
-  act: {senses: [noun], plural: acts}
-  prevent: {senses: [verb], verb: {lemma: prevent}}
   # Phase B reader 48 buyer morphology: plural class plus bare intransitive
   # event. Pack-scoped so it cannot alter any standard benchmark registry.
   sophist: {senses: [noun], plural: sophists}
@@ -80,7 +64,6 @@ entries:
   # without changing shared benchmark vocabulary or universal semantics.
   device: {senses: [noun], plural: devices}
   logo: {senses: [noun], plural: logos}
-  belong: {senses: [verb], verb: {lemma: belong}}
   # Phase B lexical activation: the existing copular universal reader can
   # already preserve an attributive league modifier. All-caps tokens do not
   # receive the ordinary adjective fallback, so declare this modifier only in
@@ -110,22 +93,18 @@ entries:
   refillable: {senses: [adjective]}
   # Phase B lexical activation: explicit sortal morphology shared by existing
   # copular universals and ground disjunction/equivalence readers.
-  human: {senses: [noun], plural: humans}
+  # (`human` promoted to packs/core-english/lexicon/core.yaml.)
   # Phase B lexical activation: closed-compound sport-role morphology. The
   # hyphenated `center-backs` sibling remains blocked because global `back` is
   # adverb-only and is deliberately not widened here.
   centerback: {senses: [noun], plural: centerbacks}
-  # Phase B lexical activation: explicit participial/property forms for the
-  # existing company-device universals. Bare `belong` was admitted earlier;
-  # this keeps its progressive class key lemma-stable.
-  belonging: {senses: [verb], verb: {lemma: belong}}
   connected: {senses: [adjective]}
   # Phase B lexical activation: negative adjectival consequence for the
   # existing restricted-someone conditional.
   scared: {senses: [adjective]}
   # Phase B lexical activation: explicit object morphology for the existing
   # ground-verbal `make car bodies` fact.
-  body: {senses: [noun], plural: bodies}
+  # (`body` promoted to packs/core-english/lexicon/core.yaml.)
   # Phase B lexical activation: exact PP-object morphology for the existing
   # ground event `work for airforces`.
   airforce: {senses: [noun], plural: airforces}

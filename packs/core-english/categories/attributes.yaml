@@ -150,7 +150,7 @@ members:
   - favorite
 
   quality_bearer_noun: [carrot]
-  quality_attribute: [good, tough, wonderful]
+  quality_attribute: [bad, good, tough, wonderful]
   marital_status_attribute: [married]
   capacity_attribute: [full]
   capacity_noun: [box]

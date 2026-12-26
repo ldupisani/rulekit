@@ -181,7 +181,7 @@ def test_defensive_consumer_guards_direct_probes(curated):
     from rulekit.kernel.consumers import ConsumerContext, dispatch_consumer
     from rulekit.kernel.evaluate import ArithmeticLog
     from rulekit.kernel.facts import FactStore
-    from rulekit.kernel.model import Atom, Provenance, Reading
+    from rulekit.kernel.model import Atom, Provenance
 
     reg = curated.registry
     empty_q = analyze("", reg)

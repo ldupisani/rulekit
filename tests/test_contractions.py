@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from rulekit.data.packs import load_pack, load_packs
+from rulekit.data.packs import load_pack
 from rulekit.data.registry import CompileError, compile_registry
 from rulekit.data.project import load_project
 from rulekit.kernel.engine import solve

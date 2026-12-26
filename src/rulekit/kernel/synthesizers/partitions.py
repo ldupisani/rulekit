@@ -2,52 +2,21 @@
 
 from __future__ import annotations
 
-import itertools
-from dataclasses import dataclass, replace
 
 from ...data.registry import Registry
 from ...numeric import whole_partition
 from .. import deixis
-from ..evaluate import ArithmeticLog, EvaluationError, evaluate
+from ..evaluate import ArithmeticLog, evaluate
 from ..facts import FactStore
-from ..measures import _resolve_measure, _resolve_measure_against
+from ..measures import _resolve_measure
 from ..model import (
-    Alias,
-    AnchorQuantity,
-    Atom,
-    BoundedActivityInquiry,
-    ClassRefinement,
     CollectionContext,
-    Conditional,
-    ContainerContent,
-    Disjunction,
-    EnumeratedDisjunction,
     Fact,
-    Goal,
-    GroupTotal,
-    MeasuredContentChange,
-    Membership,
     PartitionAggregateShare,
     PartitionQuantity,
-    Predication,
-    Price,
     Provenance,
-    Quantified,
-    QuantifiedAdjustment,
-    QuantifiedQuantity,
     Quantity,
-    Relation,
-    TotalityEvent,
-    TotalityTransfer,
-    VerbalRelation,
 )
-from ..reference_identity import (
-    ReferenceIdentity,
-    reference_pool,
-    resolve_reference,
-    scope_reference_store,
-)
-from ..temporal import normalize_perspective, perspectives_match
 from ..totals import _entity_total, _sign
 
 def _pool_before(

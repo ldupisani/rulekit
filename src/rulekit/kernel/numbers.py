@@ -15,7 +15,7 @@ from fractions import Fraction
 
 from ..numeric import ExactNumber, scaled_fraction
 from ..data.registry import Registry
-from .model import Reading, Word
+from .model import Reading
 
 # A comma inside a digit token is a THOUSANDS SEPARATOR, and a thousands
 # separator always groups exactly three digits ("1,234", "12,345,678"). The

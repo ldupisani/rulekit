@@ -161,10 +161,12 @@ def test_modal_occurrence_and_core_ownership_maps_are_complete() -> None:
         "donated_resource",
         "flowing_countable",
         "freight",
+        "general_goods_container",
         "holding_comparison_item",
         "inanimate_provision_product",
         "inanimate_transferable_object",
         "inventory_item",
+        "item",
         "litter",
         "location_impossibility_modal",
         "measured_output_container",
@@ -185,7 +187,6 @@ def test_modal_occurrence_and_core_ownership_maps_are_complete() -> None:
         "placeable_quantity_object",
         "population_enclosure",
         "population_member",
-        "portable_quantity_container",
         "priced_offering",
         "progress_load_unit",
         "progress_target_container",
@@ -194,6 +195,7 @@ def test_modal_occurrence_and_core_ownership_maps_are_complete() -> None:
         "quantity_account",
         "quantity_source",
         "relocatable_population_member",
+        "repeatable_event_measure",
         "saved_quantity_resource",
         "sized_resource_holder",
         "skill_performance_unit",
@@ -209,6 +211,7 @@ def test_modal_occurrence_and_core_ownership_maps_are_complete() -> None:
         "transferable_quantity_object",
         "usable_quantity_resource",
     )
+    assert project.registry.word_in_category("can", "portable_quantity_container")
     assert not project.registry.word_in_category("can", "activity_location")
     assert not project.registry.word_in_category("can", "allocation_participant")
     assert project.registry.word_in_category("can", "tangible_ownable_object")

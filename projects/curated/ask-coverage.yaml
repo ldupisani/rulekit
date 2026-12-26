@@ -778,12 +778,28 @@ targets:
         variations:
           - {question: "How many books does Nora have?", expect: 4}
           - {question: "How many books does Tova have?", expect: null}
+    arithmetic/bilateral-item-exchange:
+      - ask: ask/how-many-entity
+        premise: "Mira had 9 books. Mira traded 4 books for 2 hats."
+        question: "How many books does Mira have?"
+        expect: 5
+        variations:
+          - {question: "How many hats does Mira have?", expect: 2}
+          - {question: "How many books does Nora have?", expect: null}
     arithmetic/same-number-as:
       - ask: ask/how-many-entity
         premise: "Mira has 6 books. Nora has the same number of books as Mira."
         question: "How many books does Nora have?"
         expect: 6
         variations:
+          - {question: "How many books does Tova have?", expect: null}
+    arithmetic/double-triple-as-many:
+      - ask: ask/how-many-entity
+        premise: "Mira has 5 books. Nora has double as many books as Mira."
+        question: "How many books does Nora have?"
+        expect: 10
+        variations:
+          - {premise: "Mira has 5 books. Nora has triple as many books as Mira.", expect: 15}
           - {question: "How many books does Tova have?", expect: null}
     arithmetic/zero-quantity-holding:
       - ask: ask/how-many-entity
@@ -847,6 +863,45 @@ targets:
         expect: "yes"
         variations:
           - {question: "Is Mary a teacher?", expect: null}
+    logic/universal-everyone-restricted-is:
+      - ask: ask/is-membership
+        premise: "Everyone in the room is a teacher. Tom is in the room."
+        question: "Is Tom a teacher?"
+        expect: "yes"
+        variations:
+          - {question: "Is Mary a teacher?", expect: null}
+    arithmetic/definite-container-capacity:
+      - ask: ask/how-many-containers-can-hold
+        premise: "The boxes can hold 17 toys."
+        question: "How many toys can the boxes hold?"
+        expect: 17
+        evidence: proof
+        verification: recall
+        variations:
+          - {question: "How many toys can the bags hold?", expect: null}
+          - {premise: "The box can hold 17 toys.", expect: null}
+          - {premise: "The boxes hold 17 toys.", expect: null}
+    arithmetic/distributive-container-capacity:
+      - ask: ask/how-many-each-container-can-hold
+        premise: "Each bag can hold 7 apples."
+        question: "How many apples can each bag hold?"
+        expect: 7
+        evidence: proof
+        verification: recall
+        variations:
+          - {premise: "The bags can hold 7 apples.", expect: null}
+          - {premise: "The bag can hold 7 apples.", expect: null}
+          - {question: "How many oranges can each bag hold?", expect: null}
+      - ask: ask/how-many-containers-can-hold
+        premise: "There are 3 bags. Each bag can hold 7 apples."
+        question: "How many apples can the bags hold?"
+        expect: 21
+        evidence: proof
+        verification: projection
+        variations:
+          - {premise: "Each bag can hold 7 apples.", expect: null}
+          - {premise: "There are 3 bags. Each box can hold 7 apples.", expect: null}
+          - {question: "How many apples can the boxes hold?", expect: null}
     arithmetic/attributed-possession-claim:
       - ask: ask/according-to-how-many-entity
         premise: "Mira said that Nora has 6 books."
@@ -945,6 +1000,111 @@ targets:
         expect: 20
         variations:
           - {question: "What is the median?", expect: 20}
+    arithmetic/spend-and-save-the-rest:
+      - ask: ask/how-many-entity
+        premise: "Mira had 10 dollars. She spent 4 dollars and saved the rest."
+        question: "How many dollars did Mira save?"
+        expect: 6
+        variations:
+          - {question: "How many dollars did Nora save?", expect: null}
+    arithmetic/counted-items-remain:
+      - ask: ask/how-many-entity
+        premise: "Mira had 10 apples. 4 apples remain."
+        question: "How many apples did Mira lose?"
+        expect: 6
+        variations:
+          - {question: "How many apples does Mira have?", expect: 4}
+    arithmetic/counted-event-frequency-multiplier:
+      - ask: ask/how-many-entity
+        premise: "Mira ran 5 miles twice."
+        question: "How many miles did Mira run?"
+        expect: 10
+        variations:
+          - {question: "How many miles did Nora run?", expect: null}
+    arithmetic/coordinated-during-period-event-counts:
+      - ask: ask/how-many-entity
+        premise: "Mira read 4 books during March and 8 books during April."
+        question: "How many books did Mira read?"
+        expect: 12
+        variations:
+          - {question: "How many books did Nora read?", expect: null}
+    arithmetic/three-ordinal-period-event-counts:
+      - ask: ask/how-many-entity
+        premise: "Mira read 4 pages on the first day, 5 pages on the second day, and 6 pages on the third day."
+        question: "How many pages did Mira read?"
+        expect: 15
+        variations:
+          - {question: "How many pages did Nora read?", expect: null}
+    arithmetic/periodic-rate-over-duration:
+      - ask: ask/how-many-entity
+        premise: "Mira reads 3 pages every day for 7 days."
+        question: "How many pages does Mira read?"
+        expect: 21
+        variations:
+          - {question: "How many pages does Nora read?", expect: null}
+    arithmetic/periodic-adverb-rate-over-duration:
+      - ask: ask/how-many-entity
+        premise: "Mira reads 3 pages daily for 7 days."
+        question: "How many pages does Mira read?"
+        expect: 21
+        variations:
+          - {question: "How many pages does Nora read?", expect: null}
+    arithmetic/four-ordinal-period-event-counts:
+      - ask: ask/how-many-entity
+        premise: "Mira read 2 pages on the first day, 3 on the second, 4 on the third, and 6 on the fourth."
+        question: "How many pages did Mira read?"
+        expect: 15
+        variations:
+          - {question: "How many pages did Nora read?", expect: null}
+    arithmetic/possessed-measure-scale-mutation:
+      - ask: ask/how-many-entity
+        premise: "Mira had 5 books. She doubled her books."
+        question: "How many books does Mira have?"
+        expect: 10
+        variations:
+          - {question: "How many books does Nora have?", expect: null}
+    arithmetic/stated-tax-rate:
+      - ask: ask/how-much-item-cost-in-total
+        premise: "A coat costs 50 dollars. The tax is 10 percent."
+        question: "How much does the coat cost in total?"
+        expect: 55
+        variations:
+          - {question: "How much does the hat cost in total?", expect: null}
+    arithmetic/buy-and-sell-same-item:
+      - ask: ask/what-was-entity-profit
+        premise: "Mira bought a bike for 70 dollars and sold it for 100 dollars."
+        question: "What was Mira's profit?"
+        expect: 30
+        variations:
+          - {question: "What was Nora's profit?", expect: null}
+    arithmetic/each-item-is-worth:
+      - ask: ask/how-much-are-possessed-items-worth
+        premise: "Mira has 6 coins. Each coin is worth 5 dollars."
+        question: "How much are Mira's coins worth?"
+        expect: 30
+        variations:
+          - {question: "How much are Nora's coins worth?", expect: null}
+    arithmetic/none-of-collection-attribute:
+      - ask: ask/how-many-entity
+        premise: "Mira had 8 apples. None of the apples are red."
+        question: "How many red apples does Mira have?"
+        expect: 0
+        variations:
+          - {question: "How many blue apples does Mira have?", expect: null}
+    arithmetic/zero-action-object-nothing:
+      - ask: ask/how-many-entity
+        premise: "Mira bought nothing."
+        question: "How many apples did Mira buy?"
+        expect: 0
+        variations:
+          - {question: "How many apples did Nora buy?", expect: null}
+    arithmetic/shared-pronoun-equally-among:
+      - ask: ask/equal-resource-allocation-count
+        premise: "Mira had 12 cookies. She shared them equally among 3 friends."
+        question: "How many cookies did each friend get?"
+        expect: 4
+        variations:
+          - {question: "How many cookies did each child get?", expect: null}
     arithmetic/bounded-completed-service:
       - ask: ask/how-many-entity-common-noun
         premise: "The previous month the wife shovelled 1 driveway."

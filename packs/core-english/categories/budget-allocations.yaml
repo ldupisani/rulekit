@@ -76,3 +76,5 @@ expenditure_classes:
 attribute_compatibility:
   budget_purpose:
   - resource_budget_noun
+  residential_property:
+  - rental_payment

@@ -108,6 +108,7 @@ EXPECTED_OCCURRENCES = {
     'arithmetic/fronted-additional-per-container-acquisition': ((7,), 'every'),
     'arithmetic/additional-ratio-acquisition': ((6,), 'every'),
     'arithmetic/fronted-additional-ratio-acquisition': ((7,), 'every'),
+    'arithmetic/distributive-container-capacity': ((0,), 'each'),
     'arithmetic/distributive-object-unit-price': ((0,), 'each'),
     'arithmetic/fixed-block-with-excess-rate': ((15,), 'every'),
     'arithmetic/fixed-block-with-named-supplement': ((17,), 'every'),
@@ -212,10 +213,14 @@ EXPECTED_OCCURRENCES = {
     "arithmetic/counted-containers-with-each": ((5,), "each"),
     "arithmetic/joint-pair-both-holding": ((3,), "both"),
     "arithmetic/zero-quantity-holding": ((2,), "zero"),
+    "arithmetic/periodic-rate-over-duration": ((3,), "each"),
+    "arithmetic/each-item-is-worth": ((0,), "each"),
 }
 EXPECTED_FILLERS = {
+    "fewest",
     "least",
     "most",
+    "plenty",
     "all",
     "both",
     "double",
@@ -370,9 +375,11 @@ def test_non_distributive_quantifiers_cannot_fill_the_container_slot(
 
 
 def test_exploration_exposes_quantifiers_only_on_compatible_rules(curated_fillers) -> None:
-    # `several` previously appeared only as subject of leading totals.
+    # `several` previously appeared only as subject of leading totals,
+    # `fewest` appears only in superlative asks rather than premise rules, and
+    # `plenty` is a lexical quantifier without a premise-rule generator slot.
     # A lexical entry alone does not license a generator placement.
-    unplaced = {"several"}
+    unplaced = {"fewest", "plenty", "several"}
     assert EXPECTED_FILLERS - set(curated_fillers) == unplaced
     for quantifier in EXPECTED_FILLERS - unplaced:
         placements = {

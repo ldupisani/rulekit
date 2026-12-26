@@ -24,7 +24,6 @@ NEUTRAL, dev-holdout SHIP +1, 0 BROKE, 0 DECL->WRONG.
 Synthetic strings only (NEVER benchmark items).
 """
 
-import pytest
 
 from rulekit.kernel.engine import analyze, solve
 

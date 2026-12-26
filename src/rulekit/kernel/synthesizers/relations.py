@@ -2,57 +2,36 @@
 
 from __future__ import annotations
 
-import itertools
-from dataclasses import dataclass, replace
+from dataclasses import replace
 
 from ...data.registry import Registry
 from .. import deixis
 from ..comparison_scope import compatible_evidence, derived_fields
-from ..evaluate import ArithmeticLog, EvaluationError, evaluate
+from ..evaluate import ArithmeticLog, evaluate
 from ..facts import FactStore
 from ..joint_totals import whole_shares_required
-from ..measures import _resolve_measure, _resolve_measure_against
+from ..measures import _resolve_measure_against
 from ..temporal import PRESENT, logic_perspective
 from ..model import (
-    Alias,
     AnchorQuantity,
-    Atom,
-    BoundedActivityInquiry,
-    ClassRefinement,
-    CollectionContext,
-    Conditional,
-    ContainerContent,
-    Disjunction,
-    EnumeratedDisjunction,
     Fact,
     Goal,
     GroupClaim,
     GroupTotal,
-    MeasuredContentChange,
-    Membership,
-    PartitionAggregateShare,
-    PartitionQuantity,
     Predication,
     Price,
     Provenance,
-    Quantified,
-    QuantifiedAdjustment,
-    QuantifiedQuantity,
     Quantity,
     Rate,
     Relation,
-    TotalityEvent,
-    TotalityTransfer,
-    VerbalRelation,
 )
 from ..reference_identity import (
     ReferenceIdentity,
     reference_pool,
     resolve_reference,
-    scope_reference_store,
 )
 from ..temporal import normalize_perspective, perspectives_match
-from ..totals import _entity_total, _sign
+from ..totals import _entity_total
 
 # mining candidate anaphoric-multiplier-standards: reserved `Relation.standard`
 # sentinels for a DEMONSTRATIVE standard ("twice that much/many/amount/number",
@@ -367,7 +346,7 @@ def _relations_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> lis
         # instead go through the signed holding fold below.
         if (verb_key(rel.verb) == "have" and len(candidates) == 1
                 and not candidates[0].is_state
-                and _sign(candidates[0].verb, reg, strict=True) is None):
+                and _sign(candidates[0].verb, reg, strict=True, measure=candidates[0].measure) is None):
             return resolved_measure, candidates[0]
         value = (_entity_total(scoped, reg, reference.head, resolved_measure, log)
                  if verb_key(rel.verb) == "have" else

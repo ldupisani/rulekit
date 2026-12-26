@@ -61,8 +61,13 @@ def consume(ctx):
             or not 0 <= share.value <= 1 or total.value < 0
             or not float(total.value).is_integer()):
         return decline('the collection, assessment, member type and population owner must match')
-    lower = lambda op: ctx.reg.word_in_category(op, 'threshold_lower')
-    upper = lambda op: ctx.reg.word_in_category(op, 'threshold_upper')
+
+    def lower(op):
+        return ctx.reg.word_in_category(op, 'threshold_lower')
+
+    def upper(op):
+        return ctx.reg.word_in_category(op, 'threshold_upper')
+
     same = (lower(share.operator) and lower(ctx.query['operator'])
             or upper(share.operator) and upper(ctx.query['operator']))
     opposite = (lower(share.operator) and upper(ctx.query['operator'])

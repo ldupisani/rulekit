@@ -135,9 +135,13 @@ def main() -> None:
         answer = f"#### {label}"
         story = story_key(r["premises"])
         if bucket(str(r["premises"])) == "test":
-            test_q.append(text); test_a.append(answer); test_s.append(story)
+            test_q.append(text)
+            test_a.append(answer)
+            test_s.append(story)
         else:
-            dev_q.append(text); dev_a.append(answer); dev_s.append(story)
+            dev_q.append(text)
+            dev_a.append(answer)
+            dev_s.append(story)
 
     (HERE / "data").mkdir(exist_ok=True)
     for name, qs, ans, st in (

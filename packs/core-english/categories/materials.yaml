@@ -18,6 +18,10 @@ categories:
     includes: [linear_material, rectangular_stock_material]
     notes: Linear, sheet, or rigid stock materials (fabric, rope, wire, wood, clay) that can be measured by 
       length; excludes liquids, cosmetics, and produce.
+  cuttable_strand:
+    parent: wound_linear_material
+    notes: A discrete strand can be cut into equal lengths.
+  workshop_length_unit: {parent: length_unit}
   wound_linear_material:
     parent: linear_material
     notes: Cordage and ribbon materials wound on spools or rolls rather than shipped as bulk weighable 
@@ -180,7 +184,9 @@ members:
   formable_resource: [wax, clay]
   divisible_material_whole: [panel, roll, sheet]
   sliceable_material: [clay, foam, wood]
-  wound_linear_material: [cable, ribbon, rope, silk, string, tape, wire, yarn]
+  cuttable_strand: [cable, ribbon, rope, string, wire]
+  workshop_length_unit: [foot, meter, yard]
+  wound_linear_material: [silk, tape, yarn]
   sheet_material: [fabric, cloth, paper, cardboard]
   flat_stock_unit:
   - bolt
@@ -322,5 +328,6 @@ attribute_compatibility:
   separate_region_attribute:
   - rectangular_shape
 partitive_measure_compatibility:
+  material_stock_unit: [quantity_container, transferable_quantity_object]
   fabrication_input_unit:
   - rectangular_stock_material

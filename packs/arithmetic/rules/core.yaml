@@ -2590,7 +2590,7 @@ rules:
     generation_profiles:
       - {slots: {who: group_participant, std: group_participant, item: writing_implement, echo_span: clock_hour_unit, verb: sell, echo_verb: sell}}
     generation_quantities:
-      - {slot: n, min: 2, max: 6}
+      - {slot: n, min: 1, max: 6}
       - {slot: echo_span, min: 2, max: 6}
     phase: read
     description: >
@@ -6173,9 +6173,49 @@ rules:
         value: 0
         verb: "{verb}"
 
+  - id: arithmetic/distributive-container-capacity
+    phase: read
+    description: A count that fits in each member of a container class. No contents are asserted.
+    generation_profiles: &capacity_profiles
+      - slots: {holder: bulk_goods_container, item: small_container_item}
+    match:
+      sentence:
+        - {slot: each, cat: distributive_quantifier, at_start: true}
+        - {slot: holder, cat: bulk_goods_container, number: singular, uncounted: true, bare: true, generation_forms: [box, bag]}
+        - &capacity_modal {slot: can, cat: stated_capacity_modal}
+        - &capacity_action {slot: verb, cat: container_capacity_verb, bare_form: true}
+        - &capacity_contents {slot: item, cat: containable_quantity_object, counted: true, bare: true, value_min: 1}
+        - {lit: ".", consume_skipped: true}
+    satisfies:
+      each: [collection]
+    consumes: [item]
+    emits:
+      - {fact: batch_evidence, kind: container-capacity, entity: "{holder}", entity_number: "{holder.number}",
+         marker: distributive, measure: "{item}", value: item, verb: "{verb}", position: "{item.span_start}"}
+
+  - id: arithmetic/definite-container-capacity
+    phase: read
+    description: The capacity of one identified container or of the identified group as a whole.
+    generation_profiles: *capacity_profiles
+    match:
+      sentence:
+        - {lit: the, at_start: true, consume_skipped: true}
+        - {slot: holder, cat: bulk_goods_container, uncounted: true, bare: true, generation_forms: [box, bag, boxes, bags]}
+        - *capacity_modal
+        - *capacity_action
+        - *capacity_contents
+        - {lit: ".", consume_skipped: true}
+    consumes: [item]
+    emits:
+      - {fact: batch_evidence, kind: container-capacity, entity: "{holder}", entity_number: "{holder.number}",
+         marker: definite, measure: "{item}", value: item, verb: "{verb}", position: "{item.span_start}"}
+
   - id: arithmetic/negated-any-holding
     phase: read
     independent_clause: true
+    generation_profiles:
+      - slots: {who: person, item: small_container_item}
+      - slots: {who: person, item: writing_implement}
     description: >
       "Tom does not have any apples." — negated possession with a negative-
       polarity determiner over a plural ownable item states a zero holding.
@@ -6183,7 +6223,7 @@ rules:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
         - {slot: aux, cat: do_support_auxiliary}
-        - {slot: neg, cat: negation}
+        - {slot: neg, cat: clause_negator}
         - {slot: verb, cat: plain_have_state, bare_form: true}
         - {lit: any, consume_skipped: true}
         - {slot: item, cat: ownable_quantity_object, uncounted: true, number: plural, bare: true}
@@ -6203,6 +6243,11 @@ rules:
   - id: arithmetic/attributed-possession-claim
     phase: read
     independent_clause: true
+    generation_profiles:
+      - slots: {holder: person, item: writing_implement}
+      - slots: {holder: person, item: small_container_item}
+    generation_quantities:
+      - {slot: item, min: 2, max: 12}
     description: >
       "Mary said that Tom has 6 apples." — records a reported possession
       claim attributed strictly to the speaker, without emitting an
@@ -6218,6 +6263,7 @@ rules:
         - {lit: ".", consume_skipped: true}
     where:
       - number_compatible: [speaker, report]
+      - bound_rejects_category: {bound: speaker, slot: report, cat: direct_listener_report}
       - number_compatible: [holder, verb]
       - slot_not_category: {slot: item, cat: many_incompatible_noun}
     consumes: [item]
@@ -6228,19 +6274,25 @@ rules:
         measure: "{item}"
         value: item
         container: "{speaker}"
+        marker: "{report}"
         verb: "{verb}"
+        temporal_perspective: "{verb.surface}"
         position: "{item.span_start}"
 
   - id: arithmetic/attributed-speech-claim-to-listener
     phase: read
     independent_clause: true
+    generation_profiles:
+      - slots: {holder: person, item: writing_implement}
+      - slots: {holder: person, item: small_container_item}
     description: >
       "Tom told Mary that Sue has 5 apples." — records a reported possession
       claim told to a listener, attributed strictly to the speaker.
     match:
       sentence:
         - {slot: speaker, type: name, at_start: true}
-        - {slot: report, cat: speech_report_verb, finite_form: true}
+        - {slot: report, cat: speech_report_verb, finite_form: true, generation_forms: [told, tells]}
+        - {opt: [{slot: to, cat: listener_preposition}], generation_omit: true}
         - {slot: listener, type: name}
         - {lit: that}
         - {slot: holder, type: entity, common_noun_cat: animate, referential: true}
@@ -6249,6 +6301,8 @@ rules:
         - {lit: ".", consume_skipped: true}
     where:
       - distinct: [speaker, listener]
+      - bound_requires_category: {bound: to, slot: report, cat: prepositional_listener_report}
+      - unbound_requires_category: {unbound: to, slot: report, cat: direct_listener_report}
       - number_compatible: [speaker, report]
       - number_compatible: [holder, verb]
       - slot_not_category: {slot: item, cat: many_incompatible_noun}
@@ -6260,7 +6314,10 @@ rules:
         measure: "{item}"
         value: item
         container: "{speaker}"
+        marker: "{report}"
+        attribute: "{listener}"
         verb: "{verb}"
+        temporal_perspective: "{verb.surface}"
         position: "{item.span_start}"
 
   - id: arithmetic/expletive-it-took-duration
@@ -6274,11 +6331,11 @@ rules:
         - {slot: expletive, cat: expletive_pronoun, at_start: true}
         - {slot: take, cat: elapsed_duration_verb, finite_form: true, generation_forms: [took]}
         - {slot: who, type: entity, common_noun_cat: animate, referential: true}
-        - {slot: dur, cat: duration_measure, counted: true, bare: true, value_min: 1}
+        - {slot: dur, cat: duration_measure, counted: true, bare: true, value_min: 1, generation_forms: [2 hours, 3 hours, 4 hours, 6 hours]}
         - {lit: to}
-        - {slot: action, cat: verb, bare_form: true, generation_forms: [paint, build, clean]}
+        - {slot: action, cat: verb, bare_form: true, generation_forms: [paint, clean]}
         - {lit: the, consume_skipped: true}
-        - {slot: target, cat: noun, uncounted: true, number: singular, bare: true, generation_forms: [fence, house, room]}
+        - {slot: target, cat: noun, uncounted: true, number: singular, bare: true, generation_forms: [fence, room]}
         - {lit: ".", consume_skipped: true}
     where:
       - number_compatible: [expletive, take]
@@ -6296,6 +6353,7 @@ rules:
         value: dur
         verb: "{action}"
         container: "{target}"
+        temporal_perspective: "{take.surface}"
         position: "{dur.span_start}"
       - fact: predication
         subject: "{who}"
@@ -6502,6 +6560,11 @@ rules:
   - id: arithmetic/coordinated-timed-event-counts
     phase: read
     independent_clause: true
+    generation_profiles:
+      - slots: {who: person, first: counted_play_object, second: counted_play_object}
+    generation_quantities:
+      - {slot: first, values: [2, 3, 4, 5]}
+      - {slot: second, values: [2, 3, 4, 5]}
     description: >
       "Tom played 4 games on Monday and 5 games on Tuesday." — sums paired
       counted occurrences of the same event across two distinct named times.
@@ -6511,11 +6574,11 @@ rules:
         - {slot: verb, cat: play_quantity_verb, finite_form: true}
         - {slot: first, cat: playable_quantity_object, counted: true, bare: true, value_min: 1}
         - {slot: prep1, cat: temporal_on_point_preposition}
-        - {slot: time1, cat: temporal_on_point_object}
+        - {slot: time1, cat: named_weekday, blocks_skipped: definite_article}
         - {lit: and}
         - {slot: second, cat: playable_quantity_object, counted: true, bare: true, value_min: 1}
         - {slot: prep2, cat: temporal_on_point_preposition}
-        - {slot: time2, cat: temporal_on_point_object}
+        - {slot: time2, cat: named_weekday, blocks_skipped: definite_article}
         - {lit: ".", consume_skipped: true}
     where:
       - number_compatible: [who, verb]
@@ -6560,17 +6623,22 @@ rules:
   - id: arithmetic/cut-length-into-equal-pieces
     phase: read
     independent_clause: true
+    generation_profiles:
+      - slots: {who: person, whole: cuttable_strand}
+    generation_quantities:
+      - {slot: whole, values: [6, 12, 24]}
+      - {slot: pieces, values: [2, 3, 6]}
     description: >
       "Tom cut a 12-meter rope into 4 equal pieces." — divides an attributive
       linear length into equal counted pieces.
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
-        - {slot: verb, cat: portion_division_verb, finite_form: true}
+        - {slot: verb, cat: portion_division_verb, finite_form: true, generation_forms: [cut, cuts, divided, divides]}
         - {lit: [a, an], consume_skipped: true}
-        - {slot: whole, cat: linear_dimension_holder, counted: true, number: singular, qualified: true, qualifier_cat: length_unit, attributive_unit: true}
+        - {slot: whole, cat: linear_dimension_holder, counted: true, number: singular, qualified: true, qualifier_cat: length_unit, generation_qualifier_cat: workshop_length_unit, attributive_unit: true}
         - {lit: into}
-        - {slot: pieces, cat: component_quantity_measure, counted: true, qualified: true, qualifier_cat: equal_partition_attribute, value_min: 2}
+        - {slot: pieces, cat: component_quantity_measure, counted: true, qualified: true, qualifier_cat: equal_partition_attribute, value_min: 2, generation_forms: [2 equal pieces, 3 equal pieces, 6 equal pieces]}
         - {lit: ".", consume_skipped: true}
     where:
       - number_compatible: [who, verb]
@@ -6583,6 +6651,489 @@ rules:
         value: "whole / pieces"
         verb: "{verb}"
         position: "{whole.span_start}"
+
+  - id: arithmetic/spend-and-save-the-rest
+    phase: read
+    generation: contextual
+    generation_context:
+      before:
+        - sentence:
+            - {slot: opening_who, type: name, at_start: true}
+            - {slot: opening_have, cat: plain_have_state, generation_forms: [had]}
+            - {slot: opening_item, cat: currency_unit, counted: true, bare: true, value_min: 12, value_max: 20}
+            - {lit: ".", consume_skipped: true}
+      target_identity_links: {opening_who: who, opening_item: amount}
+      required_fact_counts: {quantity: 1}
+    independent_clause: true
+    description: >
+      "He spent 4 dollars and saved the rest." — pairs an explicit monetary
+      expenditure with saving the remnant against the entity's opening holding.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: budget_spend_verb, finite_form: true}
+        - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1, value_max: 10}
+        - {lit: and}
+        - {slot: save, cat: savings_retention_verb, finite_form: true}
+        - {lit: the, consume_skipped: true}
+        - {slot: rest, cat: remnant}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - number_compatible: [who, save]
+    consumes: [amount]
+    emits:
+      - fact: batch_evidence
+        kind: away-kept-rest
+        entity: "{who}"
+        measure: "{amount}"
+        value: amount
+        verb: "{save}"
+        acquisition: "{verb}"
+        position: "{amount.span_start}"
+
+  - id: arithmetic/counted-items-remain
+    phase: read
+    generation: contextual
+    generation_context:
+      before:
+        - sentence:
+            - {slot: opening_who, type: name, at_start: true}
+            - {slot: opening_have, cat: plain_have_state, generation_forms: [had]}
+            - {slot: opening_item, cat: small_container_item, counted: true, bare: true, value_min: 12, value_max: 20}
+            - {lit: ".", consume_skipped: true}
+      target_identity_links: {opening_item: item}
+      required_fact_counts: {quantity: 1}
+    independent_clause: true
+    description: >
+      "4 apples remain." — an intransitive remnant clause anchors the
+      remaining balance of the document's unique holder of that measure.
+    match:
+      sentence:
+        - {slot: item, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1, value_max: 10, at_start: true}
+        - {slot: verb, cat: resource_remnant_verb, finite_form: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [item, verb]
+      - slot_not_category: {slot: item, cat: many_incompatible_noun}
+    consumes: [item]
+    emits:
+      - fact: batch_evidence
+        kind: remaining-state
+        entity: ""
+        measure: "{item}"
+        value: item
+        verb: "{verb}"
+        position: "{item.span_start}"
+
+  - id: arithmetic/counted-event-frequency-multiplier
+    phase: read
+    independent_clause: true
+    generation_profiles:
+      - slots: {verb: spatial_motion_verb, item: length_measure}
+    description: >
+      "Tom ran 5 miles twice." / "Tom ran 5 miles once." — scales a counted
+      event occurrence by a trailing frequency multiplier (once, twice, thrice).
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: quantity_event_verb, finite_form: true}
+        - {slot: item, cat: repeatable_event_measure, counted: true, bare: true, value_min: 1, generation_forms: [3 miles, 5 miles]}
+        - {slot: freq, type: multiplier, multiplier_cat: frequency_multiplier, generation_forms: [once, twice]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - slot_not_category: {slot: item, cat: many_incompatible_noun}
+    consumes: [item, freq]
+    emits:
+      - fact: quantity
+        entity: "{who}"
+        measure: "{item}"
+        value: "item * freq"
+        verb: "{verb}"
+
+  - id: arithmetic/coordinated-during-period-event-counts
+    phase: read
+    independent_clause: true
+    generation_profiles:
+      - slots: {verb: text_reading_action, first: content_progress_product, second: content_progress_product}
+    description: >
+      "Tom read 4 books during March and 8 books during April." — sums paired
+      counted occurrences of the same event across two distinct named months.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: quantity_event_verb, finite_form: true}
+        - {slot: first, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
+        - {slot: prep1, cat: temporal_duration_preposition, generation_forms: [during]}
+        - {slot: p1, cat: named_month, bare: true}
+        - {lit: and}
+        - {slot: second, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
+        - {slot: prep2, cat: temporal_duration_preposition, generation_forms: [during]}
+        - {slot: p2, cat: named_month, bare: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - same_lemma: [first, second]
+      - same_surface: [prep1, prep2]
+      - distinct: [p1, p2]
+      - slot_not_category: {slot: first, cat: many_incompatible_noun}
+    consumes: [first, second]
+    emits:
+      - fact: quantity
+        entity: "{who}"
+        measure: "{first}"
+        value: "first + second"
+        verb: "{verb}"
+
+  - id: arithmetic/three-ordinal-period-event-counts
+    phase: read
+    independent_clause: true
+    generation_profiles:
+      - slots: {verb: text_reading_action, first: content_progress_measure, second: content_progress_measure, third: content_progress_measure}
+    description: >
+      "Tom read 4 pages on the first day, 5 pages on the second day, and 6
+      pages on the third day." — sums three counted event occurrences across
+      three distinct ordinal periods of the same duration unit.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: quantity_event_verb, finite_form: true}
+        - {slot: first, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
+        - {slot: prep1, cat: temporal_on_point_preposition}
+        - {lit: the, consume_skipped: true}
+        - {slot: p1, cat: calendar_day_unit, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal, generation_forms: [first day]}
+        - {lit: ",", consume_skipped: true}
+        - {slot: second, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
+        - {slot: prep2, cat: temporal_on_point_preposition}
+        - {lit: the, consume_skipped: true}
+        - {slot: p2, cat: calendar_day_unit, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal, generation_forms: [second day]}
+        - {lit: ",", consume_skipped: true}
+        - {lit: and}
+        - {slot: third, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
+        - {slot: prep3, cat: temporal_on_point_preposition}
+        - {lit: the, consume_skipped: true}
+        - {slot: p3, cat: calendar_day_unit, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal, generation_forms: [third day]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - same_lemma: [first, second, third]
+      - same_lemma: [p1, p2, p3]
+      - same_surface: [prep1, prep2, prep3]
+      - distinct_measure: [p1, p2, p3]
+      - slot_not_category: {slot: first, cat: many_incompatible_noun}
+    consumes: [first, second, third]
+    emits:
+      - fact: quantity
+        entity: "{who}"
+        measure: "{first}"
+        value: "first + second + third"
+        verb: "{verb}"
+
+  - id: arithmetic/periodic-rate-over-duration
+    phase: read
+    independent_clause: true
+    generation_profiles:
+      - slots: {verb: text_reading_action, amount: content_progress_measure}
+    description: >
+      "Tom reads 3 pages every day for 7 days." — multiplies an explicit
+      universal-quantifier per-period rate by a stated duration span of the
+      same unit.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: quantity_event_verb, finite_form: true}
+        - {slot: amount, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
+        - {slot: each, cat: universal_member_quantifier}
+        - {slot: per, cat: duration_measure, uncounted: true, number: singular, bare: true, generation_forms: [day]}
+        - {lit: for}
+        - {slot: span, cat: duration_measure, counted: true, bare: true, value_min: 2, generation_forms: [5 days, 7 days]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - same_lemma: [per, span]
+      - slot_not_category: {slot: amount, cat: many_incompatible_noun}
+    consumes: [amount, span]
+    satisfies:
+      each: [collection]
+    emits:
+      - fact: quantity
+        entity: "{who}"
+        measure: "{amount}"
+        value: "amount * span"
+        verb: "{verb}"
+
+  - id: arithmetic/periodic-adverb-rate-over-duration
+    phase: read
+    independent_clause: true
+    generation_profiles:
+      - slots: {verb: text_reading_action, amount: content_progress_measure}
+    description: >
+      "Tom reads 3 pages daily for 7 days." / "Tom reads 3 pages weekly for 4
+      weeks." — multiplies an explicit periodic-adverb rate by a stated duration
+      span of the matching period unit.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: quantity_event_verb, finite_form: true}
+        - {slot: amount, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
+        - {slot: freq, cat: periodic_frequency_adverb}
+        - {lit: for}
+        - {slot: span, cat: duration_measure, counted: true, bare: true, value_min: 2, generation_forms: [5 days, 7 days]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - bound_requires_category: {bound: freq, bound_cat: daily_period_adverb, slot: span, cat: calendar_day_unit}
+      - bound_requires_category: {bound: freq, bound_cat: weekly_period_adverb, slot: span, cat: calendar_week_unit}
+      - bound_requires_category: {bound: freq, bound_cat: monthly_period_adverb, slot: span, cat: calendar_month_unit}
+      - bound_requires_category: {bound: freq, bound_cat: yearly_period_adverb, slot: span, cat: calendar_year_unit}
+      - slot_not_category: {slot: amount, cat: many_incompatible_noun}
+    consumes: [amount, span]
+    emits:
+      - fact: quantity
+        entity: "{who}"
+        measure: "{amount}"
+        value: "amount * span"
+        verb: "{verb}"
+
+  - id: arithmetic/four-ordinal-period-event-counts
+    phase: read
+    independent_clause: true
+    generation_profiles:
+      - slots: {verb: text_reading_action, first: content_progress_measure}
+    description: >
+      "Tom read 2 pages on the first day, 3 on the second, 4 on the third, and
+      6 on the fourth." — sums four counted event occurrences across four
+      consecutive ordinal periods where the later counts elide the repeated item
+      and period nouns.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: quantity_event_verb, finite_form: true}
+        - {slot: first, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
+        - {slot: prep1, cat: temporal_on_point_preposition}
+        - {lit: the, consume_skipped: true}
+        - {slot: p1, cat: calendar_day_unit, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal, generation_forms: [first day]}
+        - {lit: ",", consume_skipped: true}
+        - {slot: second, type: number, standalone: true, integer: true, value_min: 1}
+        - {slot: prep2, cat: temporal_on_point_preposition}
+        - {lit: the, consume_skipped: true}
+        - {lit: second}
+        - {lit: ",", consume_skipped: true}
+        - {slot: third, type: number, standalone: true, integer: true, value_min: 1}
+        - {slot: prep3, cat: temporal_on_point_preposition}
+        - {lit: the, consume_skipped: true}
+        - {lit: third}
+        - {lit: ",", consume_skipped: true}
+        - {lit: and}
+        - {slot: fourth, type: number, standalone: true, integer: true, value_min: 1}
+        - {slot: prep4, cat: temporal_on_point_preposition}
+        - {lit: the, consume_skipped: true}
+        - {lit: fourth}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - same_surface: [prep1, prep2, prep3, prep4]
+      - slot_not_category: {slot: first, cat: many_incompatible_noun}
+    consumes: [first, second, third, fourth]
+    satisfies:
+      second: [quantifies]
+      third: [quantifies]
+      fourth: [quantifies]
+    emits:
+      - fact: quantity
+        entity: "{who}"
+        measure: "{first}"
+        value: "first + second + third + fourth"
+        verb: "{verb}"
+
+  - id: arithmetic/possessed-measure-scale-mutation
+    phase: read
+    independent_clause: true
+    generation_profiles:
+      - slots: {who: person, item: transferable_quantity_object}
+    description: >
+      "He doubled his stamps." / "Mary tripled her books." / "Tom halved his
+      stamps." — rescales the actor's existing holding of the possessed plural
+      item by the verb's declared multiplicative scale factor.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: multiplicative_state_mutation_verb, finite_form: true}
+        - {slot: poss, cat: third_person_animate_possessive_determiner}
+        - {slot: item, type: plural, uncounted: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - slot_not_category: {slot: item, cat: many_incompatible_noun}
+    references:
+      poss: who
+    consumes: [verb, item]
+    satisfies:
+      verb: [subject, dobj]
+    emits:
+      - fact: batch_evidence
+        kind: multiplicative-holding-scale
+        entity: "{who}"
+        measure: "{item}"
+        value: 0
+        verb: "{verb}"
+        position: "{verb.span_start}"
+
+  - id: arithmetic/stated-tax-rate
+    phase: read
+    independent_clause: true
+    description: >
+      "The tax is 10 percent." — records a stated percentage sales tax rate for
+      application to a standalone priced item ask.
+    match:
+      sentence:
+        - {lit: the, at_start: true, consume_skipped: true}
+        - {slot: tax, cat: tax_noun, uncounted: true, number: singular, bare: true}
+        - {slot: be, cat: singular_copula}
+        - {slot: pct, type: percent}
+        - {lit: ".", consume_skipped: true}
+    consumes: [pct]
+    satisfies:
+      be: [subject]
+    emits:
+      - fact: batch_evidence
+        kind: stated-tax-rate
+        entity: ""
+        measure: ""
+        value: pct
+        position: "{pct.span_start}"
+
+  - id: arithmetic/buy-and-sell-same-item
+    phase: read
+    independent_clause: true
+    generation_profiles:
+      - slots: {who: person, item: paintable_furniture, buy_price: canonical_currency_unit, sell_price: canonical_currency_unit}
+    generation_quantities:
+      - {slot: buy_price, values: [20, 40, 70]}
+      - {slot: sell_price, values: [80, 90, 100]}
+    description: >
+      "Tom bought a bike for 70 dollars and sold it for 100 dollars." — records
+      a paired purchase and resale of the same item so a profit ask computes
+      sell_price − buy_price.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: buy, cat: purchase_transaction_verb, finite_form: true, generation_forms: [bought, purchased]}
+        - {lit: [a, an], consume_skipped: true}
+        - {slot: item, cat: ownable_quantity_object, count_noun: true, uncounted: true, number: singular, bare: true}
+        - {lit: for}
+        - {slot: buy_price, cat: currency_unit, counted: true, bare: true}
+        - {lit: and}
+        - {slot: sell, cat: sell, finite_form: true, generation_forms: [sold]}
+        - {slot: pron, cat: singular_inanimate_pronoun}
+        - {lit: for}
+        - {slot: sell_price, cat: currency_unit, counted: true, bare: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, buy]
+      - number_compatible: [who, sell]
+      - same_category_membership: {slots: [buy, sell], cat: past_tense_clause_verb}
+      - same_lemma: [buy_price, sell_price]
+    consumes: [buy, item, buy_price, sell, pron, sell_price]
+    satisfies:
+      pron: [refers]
+      sell: [subject]
+    emits:
+      - fact: batch_evidence
+        kind: buy-sell-profit
+        entity: "{who}"
+        measure: "{buy_price}"
+        container: "{item}"
+        temporal_perspective: "{sell.surface}"
+        value: "sell_price - buy_price"
+        position: "{buy_price.span_start}"
+
+  - id: arithmetic/each-item-is-worth
+    phase: read
+    independent_clause: true
+    generation_profiles:
+      - slots: {item: collectible_item}
+      - slots: {item: writing_implement}
+    description: >
+      "Each coin is worth 5 dollars." — states a per-item monetary valuation
+      as an ordinary unit Price fact.
+    match:
+      sentence:
+        - {slot: each, cat: distributive_quantifier, at_start: true}
+        - {slot: item, cat: ownable_quantity_object, count_noun: true, uncounted: true, number: singular, bare: true}
+        - {slot: be, cat: singular_copula}
+        - {slot: amount, cat: currency_unit, counted: true, qualified: true, qualifier_cat: valuation_adjective, generation_forms: [worth 5 dollars, worth 10 dollars]}
+        - {lit: ".", consume_skipped: true}
+    consumes: [amount]
+    satisfies:
+      each: [collection]
+    emits:
+      - fact: price
+        item: "{item}"
+        value: amount
+        measure: "{amount}"
+        verb: "{be}"
+
+  - id: arithmetic/none-of-collection-attribute
+    phase: read
+    generation: contextual
+    generation_context:
+      before:
+        - sentence:
+            - {slot: opening_who, type: name, at_start: true}
+            - {slot: opening_have, cat: plain_have_state, generation_forms: [had]}
+            - {slot: opening_item, cat: colorable_noun, counted: true, bare: true, value_min: 4, value_max: 12}
+            - {lit: ".", consume_skipped: true}
+      target_identity_links: {opening_item: item}
+      required_fact_counts: {quantity: 1}
+    independent_clause: true
+    description: >
+      "None of the apples are red." — records a zero-cardinality partition
+      subset for the named collection and attribute.
+    match:
+      sentence:
+        - {slot: none, cat: zero_partitive_pronoun, at_start: true}
+        - {lit: of}
+        - {lit: the, consume_skipped: true}
+        - {slot: item, cat: colorable_noun, uncounted: true, number: plural, bare: true}
+        - {slot: be, cat: plural_copula, finite_form: true}
+        - {slot: attr, cat: color_attribute}
+        - {lit: ".", consume_skipped: true}
+    satisfies:
+      be: [subject]
+    emits:
+      - fact: partition_quantity
+        collection: "{item}"
+        attribute: "{attr}"
+        value: "0"
+        verb: "{be}"
+
+  - id: arithmetic/zero-action-object-nothing
+    phase: read
+    independent_clause: true
+    generation_profiles:
+      - slots: {verb: purchase}
+    description: >
+      "Tom bought nothing." — records a zero-activity evidence marker for the
+      entity and action verb.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: quantity_event_verb, finite_form: true}
+        - {slot: obj, cat: negative_indefinite_object}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+    consumes: [verb, obj]
+    emits:
+      - fact: batch_evidence
+        kind: zero-action-object
+        entity: "{who}"
+        measure: ""
+        value: "0"
+        verb: "{verb}"
+        position: "{obj.span_start}"
 
   - id: arithmetic/possessed-metric-increase
     phase: read
@@ -9319,6 +9870,30 @@ asks:
       measure_qualifier: "{item.qualifier}"
       sum_measure_variants: "true"
 
+  - id: ask/how-many-distance-common-noun
+    # "How many miles did the plane fly?" / "How many kilometers did the bus
+    # drive?" — single-entity motion distance ask for a singular common-noun
+    # motion participant (vehicle or animate).
+    generation:
+      slot_categories: {item: journey_distance_measure, who: paid_occupation}
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: item, cat: length_measure, number: plural, uncounted: true, bare: true}
+        - {slot: aux, type: future_modal}
+        - {slot: who, type: common_noun, generation_referential: true, number: singular}
+        - {slot: verb, cat: motion, bare_form: true, generation_forms: [walk, travel, run, drive]}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [who, aux]
+      - bound_requires_category: {bound: who, slot: who, cat: motion_participant}
+    resolves:
+      consumer: single-entity
+      entity: "{who}"
+      measure: "{item}"
+      verb: "{verb}"
+
   # There is intentionally no single-holder partitive rule for questions
   # such as "how many pairs of shoes does Ann have?" The current consumer
   # cannot safely distinguish unit conversions or a qualified measure that
@@ -9341,32 +9916,75 @@ asks:
       measure: "{item}"
 
   - id: ask/how-many-containers-can-hold
+    generation:
+      scenario:
+        domains: {number: [2, 3, 4, 5], amount: [4, 6, 8, 10], contents: [apples, coins, marbles]}
+        variants:
+          - [{unit: box, group: boxes}, {unit: bag, group: bags}]
+        question: {item: '@contents', modal: can, container: '@group', verb: hold}
+        steps:
+          - rule: arithmetic/holder-population-bare
+            slots: {cop: are, population: '@number @group'}
+          - rule: arithmetic/distributive-container-capacity
+            slots: {each: each, holder: '@unit', can: can, verb: hold, item: '@amount @contents'}
+      slot_categories: {item: small_container_item}
     match:
       question:
-        - {lit: how}
+        - {lit: how, at_start: true}
         - {lit: many}
-        - {slot: item, type: plural}
+        - {slot: item, cat: containable_quantity_object, number: plural, uncounted: true, bare: true}
         - {slot: modal, cat: stated_capacity_modal}
         - {lit: the, consume_skipped: true}
-        - {slot: container, cat: bulk_goods_container, uncounted: true, number: plural}
-        - {slot: verb, cat: content_holding_verb, bare_form: true}
-    where:
-      - slot_not_category: {slot: item, cat: many_incompatible_noun}
+        - {slot: container, cat: bulk_goods_container, uncounted: true, bare: true, generation_forms: [box, bag]}
+        - {slot: verb, cat: container_capacity_verb, bare_form: true}
+        - {lit: '?', consume_skipped: true}
     resolves:
-      consumer: unique-entity
+      consumer: container-capacity
+      entity: "{container}"
+      entity_number: "{container.number}"
+      measure: "{item}"
+
+  - id: ask/how-many-each-container-can-hold
+    generation:
+      scenario:
+        domains: {unit: [box, bag], amount: [4, 6, 8, 10], contents: [apples, coins, marbles]}
+        question: {item: '@contents', modal: can, each: each, container: '@unit', verb: hold}
+        steps:
+          - rule: arithmetic/distributive-container-capacity
+            slots: {each: each, holder: '@unit', can: can, verb: hold, item: '@amount @contents'}
+      slot_categories: {item: small_container_item}
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: item, cat: containable_quantity_object, number: plural, uncounted: true, bare: true}
+        - {slot: modal, cat: stated_capacity_modal}
+        - {slot: each, cat: partitive_distributive_quantifier}
+        - {slot: container, cat: bulk_goods_container, number: singular, uncounted: true, bare: true, generation_forms: [box, bag]}
+        - {slot: verb, cat: container_capacity_verb, bare_form: true}
+        - {lit: '?', consume_skipped: true}
+    satisfies:
+      each: [collection]
+    resolves:
+      consumer: container-capacity
+      per_container: "true"
+      entity: "{container}"
+      entity_number: "{container.number}"
       measure: "{item}"
 
   - id: ask/how-many-unit-of-substance-entity
+    generation:
+      slot_categories: {item: dry_goods_package, substance: small_container_item}
     match:
       question:
         - {lit: how}
         - {lit: many}
         - {slot: item, type: plural, bare: true}
         - {lit: of}
-        - {slot: substance, type: noun, uncounted: true}
+        - {slot: substance, type: noun, uncounted: true, generation_number: plural}
         - {slot: aux, type: future_modal}
         - {slot: who, type: name}
-        - {slot: verb, cat: possession_state, bare_form: true}
+        - {slot: verb, cat: possession_state, bare_form: true, generation_forms: [have]}
     where:
       - number_compatible: [who, aux]
       - slot_not_category: {slot: item, cat: many_incompatible_noun}
@@ -9381,16 +9999,29 @@ asks:
       exact_unit_substance: "true"
 
   - id: ask/according-to-how-many-entity
+    generation:
+      slot_categories: {item: small_container_item}
+      scenario:
+        names: [source, actor]
+        domains: {amount: [3, 5, 8, 12]}
+        variants:
+          - [{objects: books}, {objects: stamps}, {objects: apples}]
+          - [{state: has, aux: does}, {state: had, aux: did}]
+        question: {according: according to, speaker: '@source', item: '@objects', aux: '@aux', who: '@actor', verb: have}
+        steps:
+          - rule: arithmetic/attributed-possession-claim
+            slots: {speaker: '@source', report: said, holder: '@actor', verb: '@state', item: '@amount @objects'}
     match:
       question:
         - {slot: according, cat: evidence_attribution_preposition, at_start: true}
         - {slot: speaker, type: name}
-        - {lit: ',', consume_skipped: true}
+        - opt: [{lit: ',', consume_skipped: true}]
+          generation_include: true
         - {lit: how}
         - {lit: many}
         - {slot: item, type: plural, bare: true}
-        - {slot: aux, type: future_modal}
-        - {slot: who, type: name}
+        - {slot: aux, type: future_modal, generation_forms: [does, did]}
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, generation_names: person}
         - {slot: verb, cat: possession_state, bare_form: true}
         - {lit: '?', consume_skipped: true}
     where:
@@ -9398,33 +10029,48 @@ asks:
       - slot_not_category: {slot: item, cat: many_incompatible_noun}
     resolves:
       consumer: single-entity
+      evidence_temporal_perspective: "{aux.surface}"
       entity: "{who}"
       measure: "{item}"
       verb: "{verb}"
       attributed_speaker: "{speaker}"
 
   - id: ask/how-long-did-it-take
+    generation:
+      validated_source_bindings: {target: target, action: action}
+      scenario:
+        names: [actor]
+        domains: {elapsed: [2, 3, 4, 6]}
+        variants:
+          - [{action: paint, target: fence}, {action: clean, target: room}, {action: paint, target: house}]
+        question: {aux: did, expletive: it, take: take, who: '@actor', action: '@action', target: '@target'}
+        steps:
+          - rule: arithmetic/expletive-it-took-duration
+            slots: {expletive: it, take: took, who: '@actor', dur: '@elapsed hours', action: '@action', target: '@target'}
     match:
       question:
         - {lit: how, at_start: true}
         - {lit: long}
-        - {slot: aux, cat: do_support_auxiliary}
+        - {slot: aux, cat: do_support_auxiliary, generation_forms: [did]}
         - {slot: expletive, cat: expletive_pronoun}
         - {slot: take, cat: elapsed_duration_verb, bare_form: true}
         - {slot: who, type: name}
         - {lit: to}
-        - {slot: action, cat: verb, bare_form: true}
+        - {slot: action, cat: verb, bare_form: true, generation_forms: [paint, build, clean]}
         - {lit: the, consume_skipped: true}
-        - {slot: target, cat: noun, uncounted: true, number: singular, bare: true}
+        - {slot: target, cat: noun, uncounted: true, number: singular, bare: true, generation_forms: [fence, house, room]}
         - {lit: '?', consume_skipped: true}
+    where:
+      - number_compatible: [expletive, aux]
     satisfies:
       expletive: [refers]
       take: [subject]
       action: [subject]
     resolves:
       consumer: single-entity
+      evidence_temporal_perspective: "{aux.surface}"
       entity: "{who}"
-      measure: "{target}"
+      container: "{target}"
       verb: "{action}"
       elapsed_action_duration: "true"
 
@@ -9447,6 +10093,8 @@ asks:
       verb: do
 
   - id: ask/how-many-coordinated-pair-entity
+    generation:
+      slot_categories: {item: writing_implement, second_item: writing_implement}
     match:
       question:
         - {lit: how, at_start: true}
@@ -9461,6 +10109,10 @@ asks:
     where:
       - number_compatible: [who, aux]
       - distinct: [item, second_item]
+      - verb_roles_compatible:
+          verb: verb
+          roles: {actor: [who], theme: [item, second_item]}
+          allow_proper_name: [who]
       - slot_not_category: {slot: item, cat: many_incompatible_noun}
       - slot_not_category: {slot: second_item, cat: many_incompatible_noun}
     resolves:
@@ -9486,6 +10138,117 @@ asks:
       measure: "{piece}"
       verb: be
       equal_piece_length: "true"
+
+  - id: ask/who-has-superlative-quantity
+    match:
+      question:
+        - {lit: who, at_start: true}
+        - {slot: verb, cat: present_possession_state, finite_form: true, generation_forms: [has]}
+        - {lit: the, consume_skipped: true}
+        - {slot: sup, cat: superlative_quantity_marker, generation_forms: [most, fewest]}
+        - {slot: item, type: plural, bare: true, generation_forms: [apples, books, marbles]}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      verb: [subject]
+      sup: [collection]
+    resolves:
+      consumer: superlative
+      mode: quantity
+      marker: "{sup}"
+      measure: "{item}"
+
+  - id: ask/who-is-superlative-dimension
+    match:
+      question:
+        - {lit: who, at_start: true}
+        - {slot: be, cat: singular_copula, finite_form: true, generation_forms: [is]}
+        - {lit: the, consume_skipped: true}
+        - {slot: sup, cat: superlative_dimension_adjective, generation_forms: [oldest, youngest, tallest]}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      be: [subject]
+    resolves:
+      consumer: superlative
+      mode: dimension
+      marker: "{sup}"
+
+  - id: ask/how-much-item-cost-in-total
+    # "How much does the coat cost in total?" — standalone item price plus
+    # stated percentage tax rate.
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: much}
+        - {slot: aux, cat: do_support_auxiliary}
+        - {lit: the, consume_skipped: true}
+        - {slot: item, cat: ownable_quantity_object, uncounted: true, number: singular, bare: true}
+        - {slot: cost, cat: price_verb, bare_form: true}
+        - {lit: in, slot: in_prep, capture_role: preposition}
+        - {slot: tot, cat: prepositional_group_total_marker}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [item, aux]
+    satisfies:
+      in_prep: [object]
+    resolves:
+      consumer: item-cost
+      item: "{item}"
+      include_tax: "true"
+
+  - id: ask/what-was-entity-profit
+    # "What was Tom's profit?" — net resale minus purchase price from an
+    # explicit buy-and-sell transaction.
+    match:
+      question:
+        - {lit: what, at_start: true}
+        - {slot: be, cat: singular_copula}
+        - {slot: metric, cat: profit_noun, possessed: true, number: singular}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      be: [subject]
+    resolves:
+      consumer: single-entity
+      entity: "{metric.owner}"
+      measure: "{metric}"
+      profit_ask: "true"
+      evidence_temporal_perspective: "{be.surface}"
+
+  - id: ask/how-much-are-possessed-items-worth
+    # "How much are Tom's coins worth?" — entity's held item count times
+    # declared per-item monetary valuation.
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: much}
+        - {slot: be, cat: plural_copula}
+        - {slot: item, cat: ownable_quantity_object, number: plural, possessed: true}
+        - {slot: worth, cat: valuation_adjective}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      be: [subject]
+    resolves:
+      consumer: item-cost
+      item: "{item}"
+      entity: "{item.owner}"
+
+  - id: ask/calculate-total-number-of-item
+    # "Calculate the total number of apples." — imperative total ask reusing
+    # the combined-holders consumer.
+    match:
+      question:
+        - {slot: calc, cat: calculation_imperative, at_start: true}
+        - {lit: the, consume_skipped: true}
+        - {slot: total, cat: prenominal_group_total_marker}
+        - {slot: agg, cat: countable_aggregate_noun, uncounted: true, number: singular, bare: true}
+        - {lit: of}
+        - {slot: item, type: plural, uncounted: true, bare: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - slot_not_category: {slot: item, cat: many_incompatible_noun}
+    resolves:
+      consumer: combined
+      measure: "{item}"
+      verb: have
 
   - id: ask/how-many-left-entityless-partitive
     generation:

@@ -2070,6 +2070,15 @@ def _search_validated_premise_scenario(
     # ask before bounding combination search.  The old ``pool[:24]`` silently
     # excluded useful later evidence and then spent the whole budget replaying
     # irrelevant early reviews.
+    # Prefer an existing reviewed witness of a declared premise plan.
+    # Common fields alone (entity, verb, container) can otherwise fill the
+    # entire bounded pool with evidence of a different semantic kind.
+    scenario = ask.generation.scenario
+    sources = tuple(sorted(step.rule for step in scenario.steps if step.rule)) if scenario else ()
+
+    def source(premise):
+        return premise.get("target_rule") or ""
+
     ranked_pool: list[tuple[int, int, dict[str, Any]]] = []
     for index, premise in enumerate(premise_pool):
         score = max(
@@ -2082,7 +2091,7 @@ def _search_validated_premise_scenario(
             default=0,
         )
         ranked_pool.append((score, index, premise))
-    ranked_pool.sort(key=lambda item: (-item[0], item[1]))
+    ranked_pool.sort(key=lambda item: (source(item[2]) not in sources, -item[0], item[1]))
     plans: list[tuple[int, int, tuple[str, ...], tuple[dict[str, Any], ...], dict[str, str]]] = []
     bounded_pool = [
         premise
@@ -2095,7 +2104,10 @@ def _search_validated_premise_scenario(
                 project, ask, group
             ):
                 plans.append((score, size, ids, group, locks))
-    plans.sort(key=lambda item: (-item[0], item[1], item[2]))
+    plans.sort(key=lambda item: (
+        bool(sources) and tuple(sorted(map(source, item[3]))) != sources,
+        -item[0], item[1], item[2],
+    ))
     rng = random.Random(seed)
     search_attempts = 0
     last_error: Exception | None = None

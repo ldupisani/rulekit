@@ -13,7 +13,6 @@ HTTP stack and no optional dependency. A security check that only runs when
 already has a name for.
 """
 
-from pathlib import Path
 
 import pytest
 

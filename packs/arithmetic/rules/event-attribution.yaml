@@ -161,10 +161,12 @@ asks:
   match:
     question:
     - {lit: where, at_start: true}
-    - {slot: be, cat: singular_copula}
+    - {slot: be, cat: singular_copula, generation_forms: [was]}
     - {slot: subj, type: name}
     - {slot: v, cat: origin_participle}
     - {lit: '?', consume_skipped: true}
+  where:
+  - bound_requires_category: {bound: v, slot: be, cat: past_copula}
   satisfies: {be: [subject]}
   resolves: {consumer: wh-query, wh_kind: where_participle, entity: '{subj}', verb: '{v}'}
 - id: ask/where-does-verbal
@@ -184,9 +186,21 @@ asks:
     - {lit: why, at_start: true}
     - {slot: aux, cat: do_support_auxiliary}
     - {slot: subj, type: name}
-    - {slot: v, type: nonstate_verb, bare_form: true}
+    - {slot: v, type: nonstate_verb, bare_form: true, generation_forms: [go, walk, run, drive]}
     - {slot: rest, span: true, span_blocks: [conjunction, verb, negation], generation_phrase: {parts: [{forms: [home]}]}}
     - {lit: '?', consume_skipped: true}
   where:
   - number_compatible: [subj, aux]
   resolves: {consumer: wh-query, wh_kind: why_verbal, entity: '{subj}', verb: '{v}', obj: '{rest}'}
+- id: ask/whose-item-is-attribute
+  match:
+    question:
+    - {lit: whose, at_start: true, slot: owner_wh, capture_role: pronoun}
+    - {slot: item, type: noun, uncounted: true, number: singular, bare: true, generation_forms: [car, house, bike]}
+    - {slot: be, cat: singular_copula, finite_form: true, generation_forms: [is]}
+    - {slot: attr, type: adjective, generation_forms: [red, blue, green]}
+    - {lit: '?', consume_skipped: true}
+  satisfies:
+    owner_wh: [refers]
+    be: [subject]
+  resolves: {consumer: wh-query, wh_kind: whose_property, item: '{item}', attr: '{attr}'}

@@ -229,7 +229,10 @@ def purchase_savings(a, ctx):
                     a.include(annotation)
     direct = a.select("unit-saving", "value")
     purchases = purchase_lines(a, ctx, ["saving-purchase-line", "measured-purchase-packages"])
-    key = lambda r: (r.entity_ref, r.marker)
+
+    def key(r):
+        return (r.entity_ref, r.marker)
+
     prices = {key(r): r for r in regular}
     discounts = {key(r): (r.value, r.measure) for r in direct}
     require(

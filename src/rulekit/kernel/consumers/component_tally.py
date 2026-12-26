@@ -36,7 +36,10 @@ def consume(ctx):
     if not evidence_complete(ctx, expected):
         return decline("the component tally has unread conditions or unaccounted amounts")
     scope = (next(iter(entities)), next(iter(products), ""))
-    node = lambda key: (scope, *key)
+
+    def node(key):
+        return (scope, *key)
+
     anchors = [(node(key), row.value) for key, row in keyed.items() if not row.reference]
     links = [(node(key), node((row.reference, row.reference_measure)), row.value, 0)
              for key, row in keyed.items() if row.reference]

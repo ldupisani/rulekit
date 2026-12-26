@@ -9,7 +9,7 @@ from rulekit.kernel.engine import solve
 from test_resource_composition_families import (
     area_story, assert_number, cyclic_story, distribution_story, purchase_story, stored_story,
 )
-from test_measured_resources_and_allocations import CASES, EXPECTED, resource_question
+from test_measured_resources_and_allocations import EXPECTED, resource_question
 
 
 @pytest.fixture(scope='module')

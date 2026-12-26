@@ -133,6 +133,9 @@ templates:
 rules:
   - id: arithmetic/same-number-as
     phase: read
+    generation_profiles:
+      - slots: {who: person, std: person, item: writing_implement}
+      - slots: {who: person, std: person, item: small_container_item}
     description: >
       "Mary has the same number of apples as Tom" — states an equality
       relation (factor 1, offset 0) between the subject's and standard's
@@ -151,6 +154,10 @@ rules:
     where:
       - number_compatible: [who, verb]
       - distinct: [who, std]
+      - verb_roles_compatible:
+          verb: verb
+          roles: {actor: [who, std], theme: [item]}
+          allow_proper_name: [who, std]
       - category_nonoverlap: [who, std]
       - slot_not_category: {slot: item, cat: many_incompatible_noun}
     emits:
@@ -160,6 +167,42 @@ rules:
         measure: "{item}"
         measure_qualifier: "{item.qualifier}"
         factor: 1
+        offset: 0
+        verb: "{verb}"
+
+  - id: arithmetic/double-triple-as-many
+    phase: read
+    generation_profiles:
+      - slots: {who: person, std: person, item: transferable_quantity_object}
+    description: >
+      "Mary has double/triple as many apples as Tom." — compares two holders
+      with "double" (2x) or "triple" (3x) as many items without widening
+      `arithmetic/times-as-many` to "quadruple as many".
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: possession_state, finite_form: true}
+        - {slot: k, type: nonunit_multiplier, generation_forms: [double, triple]}
+        - {lit: as}
+        - {lit: many}
+        - {slot: item, type: plural, uncounted: true, bare: true}
+        - {lit: as}
+        - {slot: std, type: entity, common_noun_cat: animate, referential: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - bound_requires_category: {bound: k, slot: k, cat: double_triple_multiplier}
+      - distinct: [who, std]
+      - category_nonoverlap: [who, std]
+      - slot_not_category: {slot: item, cat: many_incompatible_noun}
+    consumes: [k]
+    bindings: {verb: {subject: who}}
+    emits:
+      - fact: relation
+        subject: "{who}"
+        standard: "{std}"
+        measure: "{item}"
+        factor: k
         offset: 0
         verb: "{verb}"
 

@@ -124,7 +124,7 @@ categories:
 members:
   last_sale_descriptor: [last, final]
   completed_sale: [sale]
-  business_closing_action: [stopped, closed]
+  business_closing_action: [close, closed, closes, stop, stopped, stops]
   stature_unit: [inch]
   recurring_ordinal: [second, third, fourth, fifth, sixth]
   promotional_receipt: [get, gets, got, receive, receives, received, win, wins, won]

@@ -22,7 +22,6 @@ not crack its own target item but proved this fix out on the way. Synthetic stri
 only (NEVER benchmark items).
 """
 
-import pytest
 
 from rulekit.kernel.engine import solve
 

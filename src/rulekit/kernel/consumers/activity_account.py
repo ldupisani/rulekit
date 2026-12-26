@@ -129,7 +129,10 @@ def consume(ctx):
         return fail(
             "a counted account needs a nonnegative rate and whole closing count"
         )
-    order = lambda r: (r.provenance.sentence, r.position)
+
+    def order(r):
+        return (r.provenance.sentence, r.position)
+
     if any(not order(context) < order(r) < order(closing) for r in spans + removals):
         return fail(
             "all reported intervals and adjustments must precede the closing observation"

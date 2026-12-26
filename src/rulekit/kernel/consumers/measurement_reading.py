@@ -321,7 +321,7 @@ def measurement_content_amount(ctx: ConsumerContext):
 
     from ..answer import Answer
     from ..evaluate import evaluate
-    from ..model import MeasuredContentChange, Quantity, SpatialPlacement
+    from ..model import Quantity, SpatialPlacement
 
     content = str(ctx.query.get("content", "")).strip()
     container = str(ctx.query.get("container", "")).strip()

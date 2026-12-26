@@ -6,60 +6,56 @@ format: rulekit/categories@1
 # here license the both-conjuncts split; 'or' must never join ('either...or'
 # is Stage 3's case-analysis machinery, and FOLIO's golds read it as XOR).
 categories:
-    collective_identity: {parent: noun, includes: [social_group]}
-    individual_role: {parent: noun, includes: [living_agent]}
-    individual_property: {parent: adjective}
-    group_coverage: {parent: quantifier}
-    cooperative_activity: {parent: verb, surface_only: true}
-    cooperative_past_activity: {parent: cooperative_activity, surface_only: true}
-    participation_adverb: {parent: adverb}
-    movable_object: {parent: noun}
-    separate_activity: {parent: participation_adverb}
-    reciprocal_role: {parent: noun}
-    collective_marker: {parent: aggregate}
-    joint_adverb: {parent: participation_adverb}
-    individual_event_verb:
-        parent: verb
-        notes: An affirmative plural event licenses at least one participant performing this predicate.
-    characteristic_adverb:
-        parent: adverb
-        notes: Describes a class tendency when the construction supplies a class subject.
-    characteristic_modifier: {parent: adjective}
-    tendency_verb: {parent: verb}
-    ambiguous_frequency:
-        parent: practice_frequency
-        notes: Scope may be over a class or the occasions of an individual.
-    former_habit_auxiliary:
-        parent: verb
-        surface_only: true
-        notes: Marks a former practice only when followed by an infinitive.
-    individual_frequency:
-        parent: practice_frequency
-        notes: Frequency markers that only qualify an activity in these questions.
-    practice_frequency:
-        parent: adverb
-        notes: Qualitative frequency of an asserted activity. No numeric threshold is implied.
-    practice_period:
-        parent: noun
-        includes: [calendar_span_unit, named_weekday]
-    repeated_weekday:
-        parent: noun
-        surface_only: true
-        notes: Plural weekday after a recurrence preposition. A single named day is a different time anchor.
-    invariant_past_verb:
-        parent: verb
-        surface_only: true
-        notes: The simple past shares the base spelling. A singular third-person subject disambiguates the finite assertion.
-    singular_clause_subject_pronoun:
-        parent: clause_subject_personal_pronoun
-    conjunctive_marker:
-        parent: conjunction
+  collective_identity: {parent: noun, includes: [social_group]}
+  individual_role: {parent: noun, includes: [living_agent]}
+  individual_property: {parent: adjective}
+  group_coverage: {parent: quantifier}
+  cooperative_activity: {parent: verb, surface_only: true}
+  cooperative_past_activity: {parent: cooperative_activity, surface_only: true}
+  participation_adverb: {parent: adverb}
+  movable_object: {parent: noun}
+  separate_activity: {parent: participation_adverb}
+  reciprocal_role: {parent: noun}
+  collective_marker: {parent: aggregate}
+  joint_adverb: {parent: participation_adverb}
+  individual_event_verb:
+    parent: verb
+    notes: An affirmative plural event licenses at least one participant performing this predicate.
+  characteristic_adverb:
+    parent: adverb
+    notes: Describes a class tendency when the construction supplies a class subject.
+  characteristic_modifier: {parent: adjective}
+  tendency_verb: {parent: verb}
+  ambiguous_frequency:
+    parent: practice_frequency
+    notes: Scope may be over a class or the occasions of an individual.
+  individual_frequency:
+    parent: practice_frequency
+    notes: Frequency markers that only qualify an activity in these questions.
+  practice_frequency:
+    parent: adverb
+    notes: Qualitative frequency of an asserted activity. No numeric threshold is implied.
+  practice_period:
+    parent: noun
+    includes: [calendar_span_unit, named_weekday]
+  repeated_weekday:
+    parent: noun
+    surface_only: true
+    notes: Plural weekday after a recurrence preposition. A single named day is a different time anchor.
+  invariant_past_verb:
+    parent: verb
+    surface_only: true
+    notes: The simple past shares the base spelling. A singular third-person subject disambiguates the finite assertion.
+  singular_clause_subject_pronoun:
+    parent: clause_subject_personal_pronoun
+  conjunctive_marker:
+    parent: conjunction
     # Stage 3: names the disjunction word so copular pred spans can REFUSE
     # disjunctive surfaces (span_blocks) — match subsumption ranks by
     # consumed units, and the copular rules' greedy spans (articles, punct)
     # otherwise swallow and silently subsume the narrower disjunction match.
-    disjunctive_marker:
-        parent: conjunction
+  disjunctive_marker:
+    parent: conjunction
     # 'either' is a core pronoun, which is doubly poisonous inside a
     # span: the bare-or rule's span swallows it (and then strictly SUBSUMES
     # the narrower either-rule match), and the anaphora resolver renders a
@@ -67,8 +63,8 @@ categories:
     # dog'). Blocking it from the bare-form disjunct spans hands
     # either-surfaces to the either-rules alone. No lexicon shadowing —
     # packs may not redefine words; the category names the existing entry.
-    either_marker:
-        parent: pronoun
+  either_marker:
+    parent: pronoun
     # Stage 5.1 note: the indefinite-existential gate (blocks_skipped:
     # indefinite_article on every name-subject slot) reuses CORE-ENGLISH's
     # existing `indefinite_article` category (created for generic unit-price
@@ -87,8 +83,8 @@ categories:
     # premise rules keep reading copular preds containing 'by' ("a
     # business run and owned by Edwin Smith") — a blocked conclusion
     # declines either way, but an unread premise would lose real atoms.
-    agent_marker:
-        parent: preposition
+  agent_marker:
+    parent: preposition
     # Stage 9b: 'neither' is a core adjective, so no span_blocks entry
     # could see it and "Tom is neither a Merriam's turkey nor a Rio Grande
     # turkey" minted a POSITIVE atom keyed on the whole negated phrase --
@@ -98,8 +94,8 @@ categories:
     # the neither/nor rule alone. 'nor' needs no category (it is already
     # conjunction-sensed, so `span_blocks: conjunction` terminates the
     # left disjunct on it).
-    neither_marker:
-        parent: adjective
+  neither_marker:
+    parent: adjective
     # Stage 9f: verbs whose PASSIVE + 'as' asserts the resulting role as a
     # fact — "X was appointed as Y" ⊨ X is a Y. Membership is a SOUNDNESS
     # claim per word, not a syntax class: appointive/resultative verbs
@@ -107,75 +103,75 @@ categories:
     # regard, see, characterize) must NEVER join — "was regarded as the
     # best" asserts a reputation, not the role. One member today, the
     # measured buyer's; each addition needs its own measurement.
-    appointive_verb:
-        parent: verb
+  appointive_verb:
+    parent: verb
     # Stage 9g: the enumeration keyword — "There are N TYPES of X: A, B,
     # …" licenses reading each listed item as a subtype of X. Gating the
     # counted slot on this category is what keeps the rule off possessive
     # enumerations ("eight federal districts OF RUSSIA: …" — the items are
     # districts, not Russias; 'district' is not a member and must never
     # be). One word; 'kind'/'sort' join only with their own measurement.
-    enumeration_type_noun:
-        parent: noun
+  enumeration_type_noun:
+    parent: noun
     # A place of origin remains a historical property. Ordinary past
     # residence, work and appointments do not license this projection.
-    origin_participle:
-        parent: verb
-        surface_only: true
+  origin_participle:
+    parent: verb
+    surface_only: true
     # Phase B reader 45: irregular passive participles that cannot satisfy
     # the productive `-ed`/`-en` morphology gate. Membership is an overt-
     # form claim, not a lemma claim; finite/bare `make` must never join.
-    irregular_past_participle:
-        parent: verb
-        surface_only: true
+  irregular_past_participle:
+    parent: verb
+    surface_only: true
     # Phase B reader 46: any overt article before a proper-name subject
     # changes the construction away from bare named possession. Articles are
     # skippable, so one category must make all three surfaces visible to the
     # slot's `blocks_skipped` gate.
-    named_subject_article:
-        parent: article
+  named_subject_article:
+    parent: article
     # Phase B reader 56: overt bare event verbs whose shared lexicon entry is
     # genuinely sense-ambiguous. Category membership supplies the local
     # grammatical selection without shadowing the shared entry or changing
     # any non-scratch registry. Each new member requires its own buyer.
-    logic_bare_event_verb:
-        parent: verb
-        surface_only: true
+  logic_bare_event_verb:
+    parent: verb
+    surface_only: true
     # Phase B reader 59: overt third-person-singular event forms licensed for
     # the singular-agreeing restricted `No` construction. Every member needs
     # a measured buyer; morphology alone is not guessed by the kernel.
-    logic_singular_event_verb:
-        parent: verb
+  logic_singular_event_verb:
+    parent: verb
 members:
-    collective_identity: [band, committee, group, majority]
-    individual_property: [friendly, happy, smart, famous, married, tall, short, old]
-    group_coverage: [both]
-    cooperative_activity: [lift, carry]
-    cooperative_past_activity: [lifted, carried]
-    movable_object: [piano, box, chair, table]
-    separate_activity: [individually, separately]
-    reciprocal_role: [friend, sibling, neighbor, partner]
-    collective_marker: [together]
-    joint_adverb: [jointly]
-    individual_event_verb: [attend, inspect, visit]
-    characteristic_adverb: [typically, generally]
-    characteristic_modifier: [typical]
-    tendency_verb: [tend]
-    ambiguous_frequency: [usually, normally]
-    former_habit_auxiliary: [used]
-    individual_frequency: [always, frequently, habitually, often, rarely, regularly]
-    repeated_weekday: [mondays, tuesdays, wednesdays, thursdays, fridays, saturdays, sundays]
-    invariant_past_verb: [beat, cut, hit, knit, put, read, split, spread]
-    singular_clause_subject_pronoun: [he, it, she]
-    conjunctive_marker: [and]
-    disjunctive_marker: [or]
-    either_marker: [either]
-    agent_marker: [by]
-    neither_marker: [neither]
-    appointive_verb: [appointed]
-    logic_bare_event_verb: [work]
-    logic_singular_event_verb: [struggles]
-    enumeration_type_noun: [type]
-    origin_participle: [born, created]
-    irregular_past_participle: [made]
-    named_subject_article: [a, an, the]
+  collective_identity: [band, committee, group, majority]
+  individual_property: [friendly, happy, smart, famous, married, tall, short, old]
+  group_coverage: [both]
+  cooperative_activity: [lift, carry]
+  cooperative_past_activity: [lifted, carried]
+  movable_object: [piano, box, chair, table]
+  separate_activity: [individually, separately]
+  reciprocal_role: [friend, sibling, neighbor, partner]
+  collective_marker: [together]
+  joint_adverb: [jointly]
+  individual_event_verb: [attend, inspect, visit]
+  characteristic_adverb: [typically, generally]
+  non_episodic_quantity_adverb: [habitually, typically]
+  characteristic_modifier: [typical]
+  tendency_verb: [tend]
+  ambiguous_frequency: [usually, normally]
+  individual_frequency: [always, frequently, habitually, often, rarely, regularly, sometimes]
+  repeated_weekday: [mondays, tuesdays, wednesdays, thursdays, fridays, saturdays, sundays]
+  invariant_past_verb: [beat, cut, hit, knit, put, read, split, spread]
+  singular_clause_subject_pronoun: [he, it, she]
+  conjunctive_marker: [and]
+  disjunctive_marker: [or]
+  either_marker: [either]
+  agent_marker: [by]
+  neither_marker: [neither]
+  appointive_verb: [appointed]
+  logic_bare_event_verb: [work]
+  logic_singular_event_verb: [struggles]
+  enumeration_type_noun: [type]
+  origin_participle: [born, created]
+  irregular_past_participle: [made]
+  named_subject_article: [a, an, the]

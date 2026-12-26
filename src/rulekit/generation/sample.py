@@ -6,16 +6,11 @@ import hashlib
 import random
 import re
 import secrets
-from collections import Counter, OrderedDict
-from dataclasses import dataclass, replace
-from functools import lru_cache, wraps
-from itertools import product
+from collections import Counter
+from dataclasses import replace
+from functools import lru_cache
 from math import isclose
-from pathlib import Path
-from threading import RLock
-from typing import Any, Callable, Literal
-
-from ruamel.yaml import YAML
+from typing import Any, Literal
 
 from ..data.project import Project
 from ..data.registry import Registry
@@ -23,14 +18,9 @@ from ..numeric import ExactNumber, whole_partition, whole_product
 from ..data.schemas import (
     declared_match_tokens,
     GenerationProfile,
-    AdverbVerbCompatibilityPredicate,
-    AttributeCompatibilityPredicate,
     MatchToken,
     PatternRule,
-    VerbRolesCompatibilityPredicate,
-    WherePredicate,
 )
-from ..data.sources import SourceRef
 from ..kernel.document import run_document
 from ..kernel.engine import analyze
 from ..kernel.event_evidence import event_id
@@ -40,12 +30,7 @@ from ..kernel.source_coverage import quantity_source_units
 from ..kernel.patterns import (
     RuleMatchResult,
     SKIPPABLE_SENSES,
-    _role_is_proper_name,
     _slot_value,
-    is_bare_verb_form,
-    is_finite_verb_form,
-    is_past_participle_form,
-    proportional_delta_is_compatible,
     subsumes,
 )
 from .question_context import compose_question, verify_question
@@ -56,7 +41,6 @@ from .candidate import (
     LexicalRelaxation,
     MatchSummary,
     PremiseSummary,
-    RuleAvailability,
     reading_context_requirements,
     reading_grammar_deficiencies,
 )
@@ -577,8 +561,25 @@ def _realize(
         return ((not category or _filler_in_category(filler, category, reg))
                 and (not qualifier or reg.word_in_category(filler.qualifier or "", qualifier)))
 
+    same_lemma_partners: dict[str, set[str]] = {}
+    for pred in rule.where:
+        if pred.same_lemma:
+            for member in pred.same_lemma:
+                same_lemma_partners.setdefault(member, set()).update(pred.same_lemma)
+
+    def lock_fits_profile(profile: GenerationProfile, name: str, filler: _Filler) -> bool:
+        if not in_profile(profile, name, filler):
+            return False
+        for partner in same_lemma_partners.get(name, ()):
+            if partner == name:
+                continue
+            category = profile.slots.get(partner)
+            if category and not _filler_in_category(filler, category, reg):
+                return False
+        return True
+
     profiles = [profile for profile in rule.generation_profiles if all(
-        in_profile(profile, name, filler) for name, filler in locked_fillers.items()
+        lock_fits_profile(profile, name, filler) for name, filler in locked_fillers.items()
     )]
     profile = rng.choice(profiles) if len(profiles) > 1 else next(iter(profiles), None)
     quantities = [*rule.generation_quantities, *(profile.quantities if profile else ())]

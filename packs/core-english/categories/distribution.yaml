@@ -54,6 +54,14 @@ categories:
     parent: container_capacity_intransitive_placement_verb
     notes: Intransitive fit verbs ('fit'/'fits') licensed without a directional particle ('All the coins fit.').
   recipient_distribution_preposition: {parent: preposition}
+  personal_distribution_preposition:
+    parent: recipient_distribution_preposition
+    notes: A counted audience can be the exhaustive group, a co-participant or a transfer destination.
+  coparticipant_preposition: {parent: personal_distribution_preposition}
+  distribution_destination: {parent: personal_distribution_preposition}
+  directed_distribution_verb:
+    parent: recipient_transfer_verb
+    notes: Directs a resource to recipients without implying the agent receives a share.
   allocation_storage:
     parent: noun
     includes:
@@ -147,7 +155,10 @@ members:
   uniform_quantity_attribute: [same, equal]
   identity_quantity_attribute: [same]
   retention_verb: [keep, keeps, kept, retain, retained, retains]
-  recipient_distribution_preposition: [with, among, amongst, between, to, into, across]
+  recipient_distribution_preposition: [into, across]
+  coparticipant_preposition: [with]
+  distribution_destination: [to]
+  directed_distribution_verb: [allocate, allocated, allocates, assign, assigned, assigns, distribute, distributed, distributes, send, sends, sent, transfer, transferred, transfers]
   allocation_transfer_verb:
   - allocate
   - assign
@@ -179,6 +190,8 @@ members:
   - sends
   - sent
   - shared
+  - split
+  - splits
   - transferred
   - transfers
   allocation_receipt_verb:

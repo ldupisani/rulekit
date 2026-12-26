@@ -268,7 +268,9 @@ def _judge_typed(gold, result) -> tuple[str, object]:
         return ("correct", got) if tuple(sorted(str(x).strip().lower() for x in got)) == want else ("wrong", got)
 
     # text / entity — exact after normalization, never containment (see above)
-    norm = lambda s: re.sub(r"[^a-z0-9]", "", str(s).lower())
+    def norm(s):
+        return re.sub(r"[^a-z0-9]", "", str(s).lower())
+
     return ("correct", got) if norm(got) == norm(gold.value) else ("wrong", got)
 
 

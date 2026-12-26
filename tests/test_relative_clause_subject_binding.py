@@ -40,7 +40,6 @@ Synthetic only."""
 
 from pathlib import Path
 
-import pytest
 
 from rulekit.data.packs import load_packs
 from rulekit.data.registry import compile_registry

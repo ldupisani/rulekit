@@ -37,14 +37,8 @@ def test_split_partitions_both_ways(name):
 
 
 @pytest.mark.parametrize("name", CORPORA)
-def test_dev_and_test_do_not_leak(name):
-    if not (Path(f"projects/{name}/data/{name}_dev.parquet").exists()
-            and Path(f"projects/{name}/data/{name}_test.parquet").exists()):
-        pytest.skip(f"{name} corpus not built")
-    from rulekit.data.project import load_project
+def test_dev_and_test_do_not_leak(name, corpus_inputs):
+    from rulekit.validation.corpora import check_disjoint
 
-    proj = load_project(Path(f"projects/{name}"))
-    dev_ids = {i["id"] for i in proj.dataset_items("dev")}
-    test_ids = {i["id"] for i in proj.dataset_items("test")}
-    assert dev_ids and test_ids, "a split side is empty"
-    assert dev_ids.isdisjoint(test_ids), "DEV/TEST leak — held-out is not held out"
+    assert all(entry.project == name for entry in corpus_inputs)
+    check_disjoint(corpus_inputs)

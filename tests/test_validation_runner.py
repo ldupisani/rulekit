@@ -2,15 +2,27 @@
 import json
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import pytest
 
 from rulekit.data.project import load_project
 from rulekit.generation import generate_candidate
 from rulekit.lint.blast_radius import blast_radius, category_references
-from rulekit.validation.__main__ import summarize, tier
+from rulekit.validation.__main__ import execute, summarize, tier
 from rulekit.validation.gates import combinations
 from rulekit.validation.runner import Run, Superseded
+
+
+@pytest.mark.parametrize("mode", ["check", "synthetic", "full"])
+def test_python_lint_blocks_local_acceptance_before_test_selection(tmp_path, mode):
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    (tmp_path / ".gitignore").write_text(".rulekit-cache/\n")
+    (tmp_path / "example.py").write_text("import math\n")
+    run = Run(mode, "example", 1, root=tmp_path)
+    with pytest.raises(RuntimeError, match="lint-python failed"):
+        execute(run, SimpleNamespace(mode=mode))
+    assert "F401" in (run.directory / "lint-python.log").read_text()
 
 
 def test_superseded_inputs_can_never_pass(tmp_path):

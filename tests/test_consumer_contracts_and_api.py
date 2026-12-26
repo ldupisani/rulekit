@@ -19,6 +19,37 @@ from rulekit.kernel.facts import FactStore
 from rulekit.kernel.model import BatchEvidence, Provenance, Quantity, Reading
 
 
+def test_facades_preserve_the_original_types_and_workbench():
+    from rulekit import generation
+    from rulekit.generation import workbench
+    from rulekit.kernel import model
+    from rulekit.kernel.models import logic
+
+    for facade, owner, names in (
+        (model, logic, ("Generic", "UnresolvedClassClaim", "GroupClaim")),
+        (generation, workbench, ("GenerationWorkbench", "build_review_record_from_candidate")),
+    ):
+        assert set(names) <= set(facade.__all__)
+        assert all(hasattr(facade, name) for name in facade.__all__)
+        for name in names:
+            assert getattr(facade, name) is getattr(owner, name)
+
+
+def test_saturation_preserves_plugin_and_helper_identity():
+    from rulekit.kernel import saturate, synthesizers
+    from rulekit.kernel.synthesizers import containers, logic, partitions, relations
+
+    assert saturate.PLUGINS is synthesizers.PLUGINS
+    for owner, name in (
+        (containers, "_distributive_rate_source"),
+        (logic, "_class_scope_compatible"),
+        (partitions, "_resolve_collection_holder"),
+        (relations, "_ANAPHOR_PRICE_STANDARD"),
+    ):
+        assert getattr(saturate, name) is getattr(owner, name)
+    assert saturate.PLUGINS["synth/relation-to-quantity"] is relations._relations_synth
+
+
 def test_public_facade_solves_and_analyzes():
     project = load_project(Path("projects/curated"))
     assert isinstance(project, Project)

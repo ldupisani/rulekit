@@ -2,19 +2,7 @@
 
 from __future__ import annotations
 
-import hashlib
-import random
-import re
-import secrets
-from collections import Counter, OrderedDict
-from dataclasses import dataclass, replace
-from functools import lru_cache, wraps
-from itertools import product
-from pathlib import Path
-from threading import RLock
-from typing import Any, Callable, Literal
-
-from ruamel.yaml import YAML
+from typing import Any
 
 from ..data.project import Project
 from ..data.registry import Registry
@@ -23,33 +11,17 @@ from ..data.schemas import (
     AttributeCompatibilityPredicate,
     MatchToken,
     PatternRule,
-    VerbRolesCompatibilityPredicate,
-    WherePredicate,
 )
 from ..data.sources import SourceRef
-from ..kernel.document import run_document
-from ..kernel.engine import analyze
-from ..kernel.model import Unit, _jsonable
+from ..kernel.model import Unit
 from ..kernel.patterns import (
     RuleMatchResult,
-    SKIPPABLE_SENSES,
     _role_is_proper_name,
-    is_bare_verb_form,
-    is_finite_verb_form,
-    is_past_participle_form,
-    proportional_delta_is_compatible,
-    subsumes,
 )
 from .candidate import (
     ConsumedUnitSummary,
-    GenerationCandidate,
-    GenerationMode,
     LexicalRelaxation,
-    MatchSummary,
     PremiseSummary,
-    RuleAvailability,
-    reading_context_requirements,
-    reading_grammar_deficiencies,
 )
 
 from .constraints import _scoped_filler_polarity, _unbound_optional_paths
@@ -447,6 +419,8 @@ def _token_expression(token: MatchToken) -> str:
         gates.append("present participle")
     if token.past_participle:
         gates.append("past participle")
+    if token.count_noun:
+        gates.append("declared count noun")
     if token.number is not None:
         gates.append(f"number {token.number!r}")
     if token.standalone:

@@ -3,10 +3,8 @@ entries:
   # Missing nominal-attachment preposition for Phase C increment 1.
 
   # Missing matrix forms for the first depth-1 ccomp construction.
-  believed: {senses: [verb], verb: {lemma: believe}}
   confessed: {senses: [verb], verb: {lemma: confess}}
   dreamed: {senses: [verb], verb: {lemma: dream}}
-  imagined: {senses: [verb], verb: {lemma: imagine}}
 
   # Missing infinitival forms for the first subject-control xcomp class.
   dust: {senses: [verb]}
@@ -20,7 +18,6 @@ entries:
   admired: {senses: [verb], verb: {lemma: admire}}
   adored: {senses: [verb], verb: {lemma: adore}}
   appreciated: {senses: [verb], verb: {lemma: appreciate}}
-  burned: {senses: [verb], verb: {lemma: burn}}
   crumpled: {senses: [verb], verb: {lemma: crumple}}
   decomposed: {senses: [verb], verb: {lemma: decompose}}
   disintegrated: {senses: [verb], verb: {lemma: disintegrate}}
@@ -29,10 +26,7 @@ entries:
   floated: {senses: [verb], verb: {lemma: float}}
   froze: {senses: [verb], verb: {lemma: freeze}}
   hunted: {senses: [verb], verb: {lemma: hunt}}
-  improved: {senses: [verb], verb: {lemma: improve}}
-  loved: {senses: [verb], verb: {lemma: love}}
   nursed: {senses: [verb], verb: {lemma: nurse}}
-  packed: {senses: [verb], verb: {lemma: pack}}
   pierced: {senses: [verb], verb: {lemma: pierce}}
   poked: {senses: [verb], verb: {lemma: poke}}
   respected: {senses: [verb], verb: {lemma: respect}}
@@ -44,7 +38,6 @@ entries:
   stabbed: {senses: [verb], verb: {lemma: stab}}
   tolerated: {senses: [verb], verb: {lemma: tolerate}}
   tossed: {senses: [verb], verb: {lemma: toss}}
-  touched: {senses: [verb], verb: {lemma: touch}}
   valued: {senses: [verb], verb: {lemma: value}}
   worshipped: {senses: [verb], verb: {lemma: worship}}
 

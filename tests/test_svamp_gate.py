@@ -9,8 +9,6 @@ see that file for why a cross-corpus gate's reproducible split is load-bearing.
 import importlib.util
 from pathlib import Path
 
-import pytest
-
 _BUILDER = Path("projects/svamp/build_corpus.py")
 
 
@@ -40,16 +38,7 @@ def test_gold_extraction_is_leading_number():
     assert b.gold_of("no number here") is None
 
 
-@pytest.mark.skipif(
-    not (Path("projects/svamp/data/svamp_dev.parquet").exists()
-         and Path("projects/svamp/data/svamp_test.parquet").exists()),
-    reason="SVAMP corpus not built (uv run --with datasets python projects/svamp/build_corpus.py)",
-)
-def test_dev_and_test_do_not_leak():
-    from rulekit.data.project import load_project
+def test_dev_and_test_do_not_leak(corpus_inputs):
+    from rulekit.validation.corpora import check_disjoint
 
-    proj = load_project(Path("projects/svamp"))
-    dev_ids = {i["id"] for i in proj.dataset_items("dev")}
-    test_ids = {i["id"] for i in proj.dataset_items("test")}
-    assert dev_ids and test_ids, "a split side is empty"
-    assert dev_ids.isdisjoint(test_ids), "DEV/TEST leak — held-out is not held out"
+    check_disjoint(corpus_inputs)

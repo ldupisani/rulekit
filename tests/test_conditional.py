@@ -19,7 +19,7 @@ from scratch_support import formal_registry
 from rulekit.data.packs import load_packs
 from rulekit.data.registry import compile_registry
 from rulekit.kernel import engine
-from rulekit.kernel.model import Atom, Conditional
+from rulekit.kernel.model import Conditional
 
 ROOT = Path(__file__).resolve().parents[1]
 

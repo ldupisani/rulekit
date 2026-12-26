@@ -9,8 +9,8 @@ pytest and RuleKit commands remain available.
 | `quick tests/test_scoped_premise_reviews.py::test_reporting_budget_is_an_upper_bound` | Run the supplied pytest paths directly, bypassing the impact scan. Use this during editing. |
 | `plan --base HEAD` | Compare the working tree with a trusted commit. Show the proposed order and save the dependency report. |
 | `quick` | Run recommended test modules, with scope tests as the fallback. Feedback only. |
-| `check --jobs 4` | Choose gates by change type, as described below. |
-| `synthetic --jobs 4` | Curated lint, fresh-process curated determinism, changed premise generation and the entire synthetic suite. No DEV comparison. |
+| `check --jobs 4` | Run Ruff and choose further gates by change type, as described below. |
+| `synthetic --jobs 4` | Ruff, curated pack lint, fresh-process curated determinism, changed premise generation and the entire synthetic suite. No DEV comparison. |
 | `clean --jobs 4` | Reproduce the CI checks in a temporary source tree with a fresh locked environment and no local datasets. |
 | `full --base HEAD --jobs 4 --background` | Run the synthetic gates and both local GSM8K DEV comparisons, even for test changes. |
 | `status` | List recent runs, their base commits and whether their inputs are still current. |
@@ -53,11 +53,47 @@ them sequentially to respect the worker budget. Any failed target fails
 the overall check. For a faster local compile and lint pass, use
 `uv run python -m rulekit.validation.packs` to share read-only pack loads.
 
+### Data-dependent checks and skip reports
+
+The [corpus check registry](../src/rulekit/validation/corpora.py) declares
+which local inputs each test requires. The project manifests supply file
+paths and column names. A check can skip only when **all** its required
+files are absent. A partial set, empty file, unreadable file, invalid schema
+or malformed question fails validation. In particular, the wording check
+requires both splits of all seven answer corpora once any is present.
+Restore the complete local inputs or use `clean` for a data-free run.
+
+CI and `clean` require all eight named checks to skip for verified absence.
+They cover five DEV/TEST identity comparisons, COGS partition and graph
+loading, PMB bridge configuration and the cross-corpus wording check.
+Invented Parquet fixtures exercise these paths in every full run.
+Local full runs require every named check to run or explain its absence.
+Focused runs validate only the selected tests. All three modes reject
+undeclared skips, including missing dependencies during collection. Use
+`uv sync --locked --all-extras --dev` and make Node available on PATH.
+
+Read `skips.json` in the validation run directory, or the
+`corpus-skip-audit` artifact in Actions. It records test identities, input
+labels, outcomes, approved reasons and policy violations. A verified skip
+provides no corpus result. Keep benchmark evaluations local and follow the
+[firewall](methodology.md#devtest-firewall).
+
+### Lint gates
+
+The `lint-python` target runs the locked version of Ruff across the repository.
+Use `uv run python -m rulekit.validation.ci lint-python` to run it independently.
+The local `check`, `synthetic` and `full` gates run the same command before
+the impact scan. Every finding blocks validation. Before removing an unused
+import, check downstream imports and registration. Declare public re-exports
+in `__all__` and use explicit same-name aliases for private compatibility imports.
+
 `rulekit --project projects/curated lint --fail-on-warning` uses the same
 blocking policy as each hosted lint job. Informational findings remain
 available under `--verbose`. Ordinary interactive lint prints warnings.
 The combined pack command groups identical diagnostics and lists all
 affected projects. A warning in any one project still fails that command.
+
+### Baselines and scope
 
 Choose a **trusted** base before editing. By default it is HEAD. For committed
 changes supply the earlier commit explicitly. DEV validation runs the base's

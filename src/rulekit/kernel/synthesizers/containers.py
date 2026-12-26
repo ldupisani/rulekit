@@ -2,52 +2,23 @@
 
 from __future__ import annotations
 
-import itertools
-from dataclasses import dataclass, replace
 
 from ...data.registry import Registry
-from .. import deixis
-from ..evaluate import ArithmeticLog, EvaluationError, evaluate
+from ..evaluate import ArithmeticLog, evaluate
 from ..facts import FactStore
-from ..measures import _resolve_measure, _resolve_measure_against
 from ..model import (
-    Alias,
-    AnchorQuantity,
-    Atom,
+    BatchEvidence,
     BoundedActivityInquiry,
-    ClassRefinement,
-    CollectionContext,
-    Conditional,
     ContainerContent,
-    Disjunction,
-    EnumeratedDisjunction,
     Fact,
-    Goal,
     GroupTotal,
     MeasuredContentChange,
-    Membership,
-    PartitionAggregateShare,
-    PartitionQuantity,
-    Predication,
-    Price,
     Provenance,
-    Quantified,
-    QuantifiedAdjustment,
-    QuantifiedQuantity,
     Quantity,
-    Relation,
     TotalityEvent,
     TotalityTransfer,
-    VerbalRelation,
 )
-from ..reference_identity import (
-    ReferenceIdentity,
-    reference_pool,
-    resolve_reference,
-    scope_reference_store,
-)
-from ..temporal import normalize_perspective, perspectives_match
-from ..totals import _entity_total, _sign
+from ..totals import _entity_total
 
 _ACTIVE_MEASURED_CONTAINER = "$active:measured-container$"
 
@@ -114,10 +85,18 @@ def _distributive_rate_source(q: Quantity) -> bool:
     return p.distributive
 
 
-def _container_count_source(q: Quantity) -> bool:
+def _container_count_source(q: Quantity, reg: Registry | None = None) -> bool:
     """Only directly stated counts can underlie a per-container product."""
     p = q.provenance
-    return not p.outside_event_frames and (p.source == "fold" or p.container_count)
+    if p.outside_event_frames:
+        return False
+    if p.source == "fold" or p.container_count:
+        return True
+    return (
+        reg is not None
+        and p.source == "arithmetic/stated-count-holding"
+        and reg.word_in_category(q.measure, "quantity_container")
+    )
 
 
 def _container_contents_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> list[Fact]:
@@ -189,7 +168,7 @@ def _container_contents_synth(store: FactStore, reg: Registry, log: ArithmeticLo
     uncertain = {(q.entity, q.measure, q.time) for q in direct_quantities
                  if q.provenance.outside_event_frames}
     holder_quantities = [
-        q for q in direct_quantities if _container_count_source(q)
+        q for q in direct_quantities if _container_count_source(q, reg)
         and (q.entity, q.measure, q.time) not in uncertain
     ]
     known_measures_by_entity: dict[str, set[str]] = {}
@@ -509,6 +488,22 @@ def _totality_event_synth(
     return out
 
 
+def capacity_population(store, rate, reg):
+    """A capacity rate applies to one stated, unqualified stock of its own containers."""
+    stocks = [q for q in store.by_kind(Quantity) if q.measure == rate.entity]
+    if len(stocks) != 1:
+        return None
+    stock = stocks[0]
+    if (stock.provenance.sentence < 0 or stock.provenance.source.startswith("synth/")
+            or not stock.is_state or stock.provenance.modal or stock.provenance.distributive
+            or stock.provenance.assumption or stock.provenance.outside_event_frames
+            or stock.time or stock.measure_qualifier or stock.provenance.temporal
+            or not reg.word_in_category(stock.verb, "possession_state")
+            or stock.value <= 0 or not float(stock.value).is_integer()):
+        return None
+    return stock
+
+
 def _distributive_container_total_synth(store: FactStore, reg: Registry, log: ArithmeticLog) -> list[Fact]:
     """Distributive 'each' container totals (mining candidate distributive-
     each-totals): 'There are 40 rows of chairs. There are 20 chairs in each
@@ -667,4 +662,17 @@ def _distributive_container_total_synth(store: FactStore, reg: Registry, log: Ar
                 measure=content, value=value, verb=verb,
             )
         )
+    # A modal maximum is never an ordinary contents total or a rate
+    # for a second container. Preserve the population it quantifies.
+    for rate in store.by_kind(BatchEvidence):
+        if rate.kind != "container-capacity" or rate.marker != "distributive":
+            continue
+        stock = capacity_population(store, rate, reg)
+        if stock is not None:
+            out.append(GroupTotal(
+                provenance=Provenance(source="synth/container-capacity", sentence=-1, modal=True),
+                scope=rate.entity, restricted=True, verb=rate.verb, measure=rate.measure,
+                value=evaluate("count * capacity", {"count": stock.value, "capacity": rate.value},
+                               log, source="synth/container-capacity"),
+            ))
     return out

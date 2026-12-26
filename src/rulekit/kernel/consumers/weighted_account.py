@@ -9,7 +9,6 @@ from ..composition_evidence import closed_evidence, finish_batch_answer
 from ..model import BatchEvidence, EarningRate, Quantity
 from ..evaluate import evaluate
 from ..numeric_evidence import audit_numeric_mentions
-from ..predicate_compatibility import predicates_compatible
 from ..rate_calculation import convert_units
 from ..resource_equations import resource_residual
 from ..reference_bindings import anaphoric_forms_agree, referenced_forms_agree

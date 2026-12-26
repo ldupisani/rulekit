@@ -114,4 +114,67 @@ def wh_query(ctx: ConsumerContext):
             return Answer("text", reason_text, detail, AnswerProof(qn, (ProofStep("wh-reason", cn, (fact,), detail),)))
         return Answer("decline", None, f"no unique causal reason for {entity!r} ({verb!r})")
 
+    if wh_kind == "whose_property":
+        # "Tom has a red car. Whose car is red?" / "Tom's car is red. Whose car is red?"
+        from ..model import Quantity
+
+        item = ctx.reg.plural_to_singular.get(ctx.query.get("item", ""), ctx.query.get("item", ""))
+        attr = ctx.query.get("attr", "")
+        owners: dict[str, tuple[int, object | None]] = {}
+
+        # 1. Logic possession Atom ("have red car")
+        target_pred = f"have {attr} {item}"
+        for atom in ctx.store.by_kind(Atom):
+            if atom.polarity and isinstance(atom.pred, str) and atom.pred == target_pred and atom.entity != "world":
+                owners[atom.entity] = (atom.provenance.sentence, atom)
+
+        # 2. Qualified Quantity ("Tom has 1 red car")
+        for q in ctx.store.by_kind(Quantity):
+            if (
+                q.measure == item
+                and q.measure_qualifier == attr
+                and q.value > 0
+                and q.entity != "world"
+                and q.entity_ref.resolved
+            ):
+                owners.setdefault(q.entity, (q.provenance.sentence, q))
+
+        # 3. Possessed copular premise ("Tom's car is red.")
+        for reading in ctx.premises:
+            has_attr = any(
+                u.sense() == "adjective"
+                and u.features.get("lemma", u.features.get("fold", "")) == attr
+                for u in reading.units
+            )
+            if not has_attr:
+                continue
+            for v in reading.units:
+                if v.sense() != "verb" or not ctx.reg.word_in_category(v.features.get("fold", ""), "copula"):
+                    continue
+                if any(
+                    u.sense() == "negator"
+                    and any(ob.need == "negates" and ob.target is v for ob in u.obligations())
+                    for u in reading.units
+                ):
+                    continue
+                subj = next(
+                    (ob.target for ob in v.obligations() if ob.need == "subject" and ob.met),
+                    None,
+                )
+                if subj is not None and subj.features.get("lemma") == item:
+                    owner_u = subj.features.get("owner_antecedent")
+                    if owner_u is not None and owner_u.sense() == "name":
+                        owner_key = owner_u.features.get("fold", owner_u.surface.casefold())
+                        owners.setdefault(owner_key, (reading.sentence_index, None))
+
+        if len(owners) == 1:
+            owner_key, (sidx, fact) = next(iter(owners.items()))
+            written = _original_surface(ctx.premises, sidx, owner_key)
+            qn = SemanticNode("wh-query", (("kind", wh_kind), ("item", item), ("attr", attr)))
+            cn = SemanticNode("owner", (("value", written),))
+            detail = f"unique owner {written!r} for {attr!r} {item!r}"
+            ev = (fact,) if fact is not None else ()
+            return Answer("text", written, detail, AnswerProof(qn, (ProofStep("wh-owner", cn, ev, detail),)))
+        return Answer("decline", None, f"no unique owner found for {attr!r} {item!r}")
+
     return Answer("decline", None, f"unsupported wh_kind {wh_kind!r}")

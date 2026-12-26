@@ -210,6 +210,8 @@ def check(
             covered[sentence] = covered.get(sentence, set()) | links
         return _check_verdict(premises, covered, reg, clause_split)
     if proposed.kind == "witnesses":
+        from .patterns import SKIPPABLE_SENSES
+
         for reading in premises + ([question] if question is not None else []):
             if reading.unknown_words():
                 return GuardVeto(
@@ -227,6 +229,21 @@ def check(
                     "witness-fragment",
                     f"cannot select witnesses with unresolved structure "
                     f"{unresolved!r} (sentence {reading.sentence_index})",
+                )
+        for reading in premises:
+            if not reading.assumption:
+                continue
+            consumed = consumed_uids.get(reading.sentence_index, set())
+            unread_assumption = [
+                unit.surface
+                for unit in reading.units
+                if unit.sense() not in SKIPPABLE_SENSES and unit.uid not in consumed
+            ]
+            if unread_assumption:
+                return GuardVeto(
+                    "witness-fragment",
+                    f"cannot select witnesses while assumption states unread "
+                    f"{unread_assumption!r} (sentence {reading.sentence_index})",
                 )
         return _check_verdict(premises, consumed_uids, reg, clause_split)
     readings = premises + ([question] if question is not None else [])
@@ -722,7 +739,9 @@ def _check_number(
             if qualifier:
                 asked = None
             if asked and holder:
-                base = lambda m: str(m).split("[")[0]
+                def base(m):
+                    return str(m).split("[")[0]
+
                 target = base(asked)
                 if target != str(asked):
                     # the ask itself resolved to a qualified key — a PART, as above

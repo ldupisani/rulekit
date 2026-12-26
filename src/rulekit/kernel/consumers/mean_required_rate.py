@@ -10,7 +10,6 @@ from ..evaluate import evaluate
 from ..numeric_evidence import audit_numeric_mentions
 from ..rate_calculation import convert_duration, convert_units
 from ..reference_bindings import anaphoric_forms_agree, referenced_forms_agree
-from ..reference_identity import reference_from_unit
 from ..resource_equations import resource_residual
 from ..source_coverage import uncovered_document_units, covered_temporal_annotation
 

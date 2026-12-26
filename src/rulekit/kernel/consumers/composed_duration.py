@@ -3,7 +3,6 @@
 Both calculations audit source operands and complete language coverage before
 using the shared arithmetic and unit-conversion machinery.
 """
-from math import isfinite
 
 from . import consumer
 from ..composition_evidence import closed_evidence, finish_batch_answer

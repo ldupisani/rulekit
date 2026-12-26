@@ -193,7 +193,6 @@ def scope_reference_store(store, query: ReferenceIdentity, *, allow_absent: bool
     The original typed facts and their provenance are retained on view copies.
     """
     from dataclasses import replace
-    from .facts import FactStore
     from .model import Quantity, Relation, Predication, GroupTotal
     from .guards import _NUMERIC_FACT_FIELDS
 

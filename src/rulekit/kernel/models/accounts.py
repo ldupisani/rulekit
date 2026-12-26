@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from ..reference_identity import ReferenceIdentity, flat_reference
-from .core import Fact, Provenance, _jsonable
+from ..reference_identity import ReferenceIdentity
+from .core import Fact
 
 
 @dataclass(frozen=True)

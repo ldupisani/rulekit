@@ -5,7 +5,7 @@ from math import isfinite
 from . import consumer
 from ..answer import Answer
 from ..evaluate import evaluate
-from ..model import Rate, SpecificationEvidence
+from ..model import SpecificationEvidence
 from ..numeric_evidence import audit_numeric_mentions
 from ..rate_calculation import apply_ratio, convert_units
 from ..source_coverage import uncovered_document_units

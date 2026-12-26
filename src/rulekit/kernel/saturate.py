@@ -11,58 +11,17 @@ dedupes; each round must add a fact or we stop). A hard cap backstops it.
 """
 
 from __future__ import annotations
-from .reference_identity import ReferenceIdentity, reference_pool, resolve_reference, scope_reference_store
 
 import itertools
-from dataclasses import dataclass, replace
-from typing import Callable, Protocol
+from typing import Protocol
 
 from ..data.registry import Registry
 from ..data.schemas import SynthRule
-from . import deixis
 from .evaluate import ArithmeticLog, EvaluationError, evaluate
 from .facts import FactStore
-from .text_evidence import text_evidence
-from .model import (
-    Alias,
-    AnchorQuantity,
-    Atom,
-    BoundedActivityInquiry,
-    ClassRefinement,
-    CollectionContext,
-    Conditional,
-    ContainerContent,
-    Disjunction,
-    EnumeratedDisjunction,
-    Fact,
-    Goal,
-    GroupTotal,
-    MeasuredContentChange,
-    Membership,
-    PartitionAggregateShare,
-    PartitionQuantity,
-    Predication,
-    Price,
-    Provenance,
-    Quantity,
-    Quantified,
-    QuantifiedAdjustment,
-    QuantifiedQuantity,
-    Relation,
-    TotalityTransfer,
-    TotalityEvent,
-    VerbalRelation,
-)
-
-# Direct top-level imports (session-4 refactor, step C): these five used to be
-# DEFERRED function-local imports of `answer`, working around the import cycle
-# that existed while the fold helpers lived inside answer.py. The folds now
-# live in `totals` (which imports `answer` one-way, never back), so the
-# workaround is gone with the cycle.
+from .model import Alias, Atom, Fact, Provenance
 from .models.logic import DATED_LOGIC
-from .measures import _resolve_measure, _resolve_measure_against
-from .temporal import TIMELESS, normalize_perspective, perspectives_match
-from .totals import _entity_total, _sign
+from .temporal import TIMELESS
 
 MAX_ROUNDS = 50
 

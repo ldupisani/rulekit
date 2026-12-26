@@ -2513,7 +2513,6 @@ def test_batch12_fixed_rules_boundaries_and_generation(reg, isolated_workbench) 
 
 def test_batch13_fixed_rules_boundaries_and_generation(reg) -> None:
     from rulekit.generation.sample import generate_candidate
-    from rulekit.generation.workbench import GenerationWorkbench
 
     cases = [
         (
@@ -2824,7 +2823,6 @@ def test_batch14_fixed_rules_boundaries_and_generation(reg) -> None:
 
 def test_batch15_fixed_rules_boundaries_and_generation(reg) -> None:
     from rulekit.generation.sample import generate_candidate
-    from rulekit.generation.workbench import GenerationWorkbench
 
     cases = [
         (

@@ -282,6 +282,7 @@
   "logic/universal-each-is": ["Quantified", 1],
   "logic/universal-every-has": ["Quantified", 1],
   "logic/universal-everyone-participial-has": ["Quantified", 1],
+  "logic/universal-everyone-restricted-is": ["Quantified", 1],
   "logic/universal-everyone-who-is": ["Quantified", 1],
   "logic/universal-everyone-who-is-not": ["Quantified", 1],
   "logic/universal-everyone-who-verbal": ["Quantified", 1],

@@ -7,7 +7,6 @@ from ..composition_evidence import closed_evidence, finish_batch_answer
 from .indexed_path import ordinal_index
 from ..affine_graph import AffineGraph, AffineError
 from ..answer import Answer
-from ..evaluate import evaluate
 from ..model import BatchEvidence, Relation, Quantity, VerbalRelation
 from ..predicate_compatibility import predicate_concepts
 from ..rate_calculation import convert_calendar_duration, convert_exact_duration

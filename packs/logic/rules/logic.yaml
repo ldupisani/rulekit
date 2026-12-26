@@ -1728,6 +1728,19 @@ rules:
     emits:
       - {fact: quantified_disjunction, cls: "{cls}", left: "{l}", right: "{r}", exclusive: true}
 
+  - id: logic/universal-everyone-restricted-is
+    phase: read
+    match:
+      sentence:
+        - {slot: variable, cat: universal_person_pronoun, at_start: true, generation_forms: [everyone]}
+        - {slot: cls, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], generation_phrase: *genLocation}
+        - {lit: is}
+        - {slot: pred, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], generation_phrase: *genAcreative}
+        - {lit: ".", consume_skipped: true}
+    local_binders: {variable: []}
+    emits:
+      - {fact: quantified, cls: "{cls}", pred: "{pred}", polarity: true}
+
   # Phase B reader 62: restricted everyone inclusive disjunctions —
   # "Everyone RESTRICTION is L, or they are R, or both". The explicit final
   # `or both` proves inclusive semantics; neither branch is asserted alone.

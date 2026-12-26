@@ -200,3 +200,18 @@ def curated_review_rows():
     with path.open(encoding="utf-8") as stream:
         rows = (json.loads(line) for line in stream if line.strip())
         return {row["id"]: row for row in rows}
+
+
+@pytest.fixture
+def corpus_inputs(request):
+    """The only reason an integrity check can skip is missing local materialization."""
+    from rulekit.validation.corpora import CHECKS, absence_reason, available, declared_inputs
+
+    node = request.node
+    inputs = declared_inputs(REPO, CHECKS[node.nodeid])
+    labels = [entry.label for entry in inputs]
+    present = available(inputs)
+    node.user_properties.append(("rulekit_inputs", {"inputs": labels, "available": present}))
+    if not present:
+        pytest.skip(absence_reason(labels))
+    return inputs

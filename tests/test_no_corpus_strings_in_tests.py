@@ -19,12 +19,13 @@ what any synthetic test of that ask would write — but some are real borrowings
 and should be replaced when their file is next touched. Do not add to it.
 """
 
+from hashlib import sha256
 import re
 from pathlib import Path
 
 import pytest
 
-from rulekit.data.project import load_project
+from rulekit.validation.corpora import raw_questions
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -64,40 +65,21 @@ _PRE_EXISTING = {
     "Convert 100 centimeters to inches",
 }
 
-_PROJECTS = ("gsm8k", "asdiv", "svamp", "mawps", "scibench", "difg", "folio")
-_SLICES = ("dev", "test")
 
-
-def _corpus_sentences():
-    # One sentence can occur in several firewall slices or corpora. The guard
-    # only needs to test its text once; retain the first deterministic source
-    # solely for the failure report.
+def _corpus_sentences(inputs):
+    # Read all declared splits even if their wording repeats across sources.
     out = {}
-    for proj in _PROJECTS:
-        for sl in _SLICES:
-            try:
-                items = load_project(ROOT / "projects" / proj).dataset_items(sl)
-            except Exception:
-                continue
-            for it in items:
-                for sent in re.split(r"(?<=[.?])\s+", it["text"]):
-                    sent = sent.strip()
-                    # short fragments collide by chance; a long sentence does not
-                    if len(sent) > 28:
-                        out.setdefault(sent, (proj, sl))
-    return [
-        (proj, sl, sent)
-        for sent, (proj, sl) in out.items()
-    ]
+    for entry in inputs:
+        for question in raw_questions(entry):
+            for sent in re.split(r"(?<=[.?])\s+", question):
+                sent = sent.strip()
+                if len(sent) > 28:
+                    out.setdefault(sent, entry.label)
+    return out
 
 
-def test_no_new_corpus_sentence_appears_in_tests():
-    corpus = _corpus_sentences()
-    if not corpus:
-        pytest.skip("benchmark data absent (gitignored) — runs locally, not in CI")
-
-    sources = {p: p.read_text() for p in ROOT.joinpath("tests").glob("*.py")
-               if p.name != Path(__file__).name}
+def _find_borrowings(inputs, sources):
+    corpus = _corpus_sentences(inputs)
     # Searching every corpus sentence through every source file made this
     # single guard one third of the suite. Keep the exact substring contract,
     # but use three necessary fixed-width anchors to discard nearly every
@@ -105,11 +87,7 @@ def test_no_new_corpus_sentence_appears_in_tests():
     # so this cannot hide a corpus borrowing; the final check below is still
     # the original exact substring test.
     anchor_width = 16
-    candidates = [
-        (proj, sl, sent)
-        for proj, sl, sent in corpus
-        if sent not in _PRE_EXISTING
-    ]
+    candidates = corpus.keys() - _PRE_EXISTING
 
     def anchors(sentence):
         middle = (len(sentence) - anchor_width) // 2
@@ -121,7 +99,7 @@ def test_no_new_corpus_sentence_appears_in_tests():
 
     needed = {
         anchor
-        for _proj, _sl, sentence in candidates
+        for sentence in candidates
         for anchor in anchors(sentence)
     }
     present = set()
@@ -131,24 +109,56 @@ def test_no_new_corpus_sentence_appears_in_tests():
             if anchor in needed:
                 present.add(anchor)
 
-    found = {}
-    for proj, sl, sent in candidates:
+    found = set()
+    for sent in candidates:
         if not anchors(sent) <= present:
             continue
         for path, source in sources.items():
             if sent in source:
-                found.setdefault(sent, (path.name, proj, sl))
-                break
+                found.add((str(path), corpus[sent]))
+    return sorted(found)
 
-    assert not found, "corpus strings in tests/ (constitution rule 3):\n" + "\n".join(
-        f"  {where[0]} <- [{where[1]}/{where[2]}] {sent!r}" for sent, where in sorted(found.items())
-    )
+
+def _sources():
+    return {p.relative_to(ROOT): p.read_text() for p in (ROOT / "tests").rglob("*.py")}
+
+
+def test_no_new_corpus_sentence_appears_in_tests(corpus_inputs):
+    # Never include protected wording in the report, even on failure.
+    found = _find_borrowings(corpus_inputs, _sources())
+    if found:
+        pytest.fail("Corpus wording in tests (constitution rule 3)\n" + "\n".join(
+            f"  {path} <- {label}" for path, label in found
+        ), pytrace=False)
 
 
 def test_the_allowlist_has_no_dead_entries():
-    # an allowlist entry whose sentence no longer appears is debt already paid;
-    # leaving it in would quietly re-permit the string later
-    sources = "\n".join(p.read_text() for p in ROOT.joinpath("tests").glob("*.py")
-                        if p.name != Path(__file__).name)
-    stale = sorted(s for s in _PRE_EXISTING if s not in sources)
-    assert not stale, f"allowlist entries no longer present — delete them: {stale}"
+    sources = _sources()
+    sources.pop(Path(__file__).resolve().relative_to(ROOT))
+    text = "\n".join(sources.values())
+    stale = sum(s not in text for s in _PRE_EXISTING)
+    assert stale == 0, "Delete retired entries and update the debt fingerprint"
+
+
+def test_existing_wording_debt_has_not_been_extended_or_swapped():
+    # Change the fingerprint only alongside reviewed deletions.
+    digest = sha256("\n".join(sorted(_PRE_EXISTING)).encode()).hexdigest()
+    assert digest == "a6b7da40c3a2feddd47b1fb91392e02f40d0bd6c157423d97fd1a84a84a1fee0"
+
+
+def test_wording_guard_checks_unscorable_rows_and_reports_only_source_locations(tmp_path):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    from rulekit.data.schemas import DatasetDef
+    from rulekit.validation.corpora import CorpusInput
+
+    sentence = "An amber kite hangs above the observatory."
+    entry = CorpusInput("invented", "test", tmp_path / "sample.parquet", DatasetDef(parquet="sample.parquet"))
+    pq.write_table(pa.table({"question": ["Brief. " + sentence], "answer": ["unscorable"]}), entry.path)
+    assert _find_borrowings([entry], {"one.py": sentence, "two.py": "Brief."}) == [
+        ("one.py", "invented/test")
+    ]
+    assert not _find_borrowings([entry], {"one.py": sentence.replace("amber", "ochre")})
+    with pytest.raises(FileNotFoundError):
+        _find_borrowings([entry, CorpusInput("other", "train", tmp_path / "absent", entry.spec)], {})

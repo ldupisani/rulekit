@@ -86,9 +86,11 @@ def main() -> None:
             row_a = f"#### {payload}"
         kept += 1
         if bucket(q) == "test":
-            test_q.append(q); test_a.append(row_a)
+            test_q.append(q)
+            test_a.append(row_a)
         else:
-            dev_q.append(q); dev_a.append(row_a)
+            dev_q.append(q)
+            dev_a.append(row_a)
 
     (HERE / "data").mkdir(exist_ok=True)
     for name, qs, ans in (("difg_dev", dev_q, dev_a), ("difg_test", test_q, test_a)):

@@ -3,7 +3,7 @@ from collections import Counter, defaultdict
 from math import isclose, isfinite
 
 from . import consumer
-from ..answer import Answer, AnswerAssumption
+from ..answer import Answer, AnswerAssumption, ClarificationOption, ClarificationRequest, SemanticNode
 from ..composition_evidence import closed_evidence, finish_batch_answer
 from ..evaluate import evaluate
 from ..model import BatchEvidence, Quantity
@@ -67,6 +67,26 @@ def consume(ctx):
     return Answer("number", value, "retained amount plus recipients × each share, divided by equal containers")
 
 
+def _recipient_clarification(group, interpretation):
+    """Only a confirmed reading can add a share for the distributor."""
+    participants = (("distributor", group.entity), ("recipients", group.container),
+                    ("recipient_count", group.value))
+    options = (
+        ClarificationOption(
+            "recipients-only", f"Only the {int(group.value)} recipients",
+            "Divide the available amount among the stated recipients.",
+            SemanticNode("equal-allocation", (*participants, ("include_distributor", False))),
+        ),
+        ClarificationOption(
+            "include-distributor", "Include the distributor",
+            "Give the distributor one equal share alongside the stated recipients.",
+            SemanticNode("equal-allocation", (*participants, ("include_distributor", True))),
+        ),
+    )
+    selected = interpretation if interpretation in {option.id for option in options} else None
+    return ClarificationRequest("Who receives an equal share of this allocation?", options, selected)
+
+
 def _forward_share(ctx):
     """Divide one explicitly transferred pool, with optional retention."""
     def decline(reason):
@@ -78,14 +98,19 @@ def _forward_share(ctx):
     # only inside an explicit allocation query, never reclassified globally.
     if not pools and len(holdings) == 1:
         holding = holdings[0]
+        is_currency = ctx.reg.word_in_category(holding.measure, "currency_measure")
+        is_count_share = (
+            ctx.reg.word_in_category(holding.measure, "ownable_quantity_object")
+            and any(r.kind == "allocation-recipients" and r.attribute == "count" for r in rows)
+        )
         if (not holding.is_state or holding.provenance.assumption
                 or not ctx.reg.word_in_category(holding.verb, "possession_state")
-                or not ctx.reg.word_in_category(holding.measure, "currency_measure")):
+                or not (is_currency or is_count_share)):
             return decline("an allocation needs one actual held pool")
         pool = BatchEvidence(provenance=holding.provenance, kind="allocation-pool",
                              entity=holding.entity, measure=holding.measure,
                              value=holding.value, position=-1, marker=holding.measure,
-                             attribute="currency")
+                             attribute="currency" if is_currency else "count")
         pools = [pool]
         rows.append(pool)
     elif holdings:
@@ -122,8 +147,13 @@ def _forward_share(ctx):
     expected = defaultdict(Counter)
     for row in rows:
         expected[row.provenance.sentence][row.value] += 1
-    footprints = {r.provenance.sentence: quantity_source_units(
-        ctx.premises[r.provenance.sentence], r, ctx.reg) for r in holdings}
+    footprints = {
+        r.provenance.sentence: (
+            r.provenance.footprint
+            or quantity_source_units(ctx.premises[r.provenance.sentence], r, ctx.reg)
+        )
+        for r in holdings
+    }
     unread = any(uncovered_units(reading, footprints.get(reading.sentence_index, ()))
                  for reading in ctx.premises)
     if (unread or uncovered_units(ctx.question, ctx.match.consumed)
@@ -133,11 +163,22 @@ def _forward_share(ctx):
     available = resource_residual([total], removed, ctx.log, source="allocated-remainder")
     if available < 0:
         return decline("the retained amount exceeds the pool")
-    value = equal_share(available, group.value, ctx.log, source="uniform-recipient-share")
+    count = group.value
+    clarification = None
+    if ctx.reg.word_in_category(group.marker, "coparticipant_preposition"):
+        # Divisibility cannot establish membership. Resolve it before division.
+        clarification = _recipient_clarification(group, ctx.interpretation)
+        if clarification.selected is None:
+            return Answer("decline", None, clarification.prompt, clarification=clarification)
+        if clarification.selected == "include-distributor":
+            count = evaluate("recipients + 1", {"recipients": count}, ctx.log, source="confirmed-participants")
+    value = equal_share(available, count, ctx.log, source="uniform-recipient-share")
     if pool.attribute == "count" and not isclose(value, round(value), abs_tol=1e-9):
-        return decline("the discrete pool does not divide into whole shares")
+        return Answer("decline", None, "the discrete pool does not divide into whole shares",
+                      clarification=clarification)
     ctx.log.consumed_batch_keys.update(r.key() for r in rows)
-    return Answer("number", value, f"the actual allocated remainder divided equally among recipients, in {unit}")
+    return Answer("number", value, f"the actual allocated remainder divided equally among recipients, in {unit}",
+                  clarification=clarification)
 
 
 def _remaining_holders(ctx):

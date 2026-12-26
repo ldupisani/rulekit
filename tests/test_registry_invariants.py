@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from rulekit.data.packs import LoadedPack, PackError, load_pack
+from rulekit.data.packs import PackError, load_pack
 from rulekit.data.registry import CompileError, compile_registry
-from rulekit.data.schemas import CategoriesDoc, LexiconDoc, LexiconEntry, PackDoc
+from rulekit.data.schemas import LexiconEntry
 
 
 def _pack(tmp_path, name="t", **docs):

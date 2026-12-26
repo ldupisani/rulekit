@@ -8,7 +8,7 @@ import pytest
 from rulekit.data.project import load_project
 from rulekit.generation import generate_candidate, list_rule_availability
 from rulekit.kernel.engine import analyze, solve
-from rulekit.kernel.model import Rate, RateThreshold, RatePremium, RepeatedActivityDuration, Quantity
+from rulekit.kernel.model import RateThreshold, RatePremium, RepeatedActivityDuration, Quantity
 from rulekit.kernel.tokenize import tokenize
 from rulekit.kernel.facts import FactStore
 

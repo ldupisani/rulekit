@@ -462,6 +462,8 @@ def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
         # category gate cannot tell "the dot product" from "the product". An
         # operation-naming slot sets `bare: true` to demand the head itself.
         return False
+    if token.count_noun and (unit.sense() != "noun" or _lemma_of(unit) not in reg.singular_to_plural):
+        return False
     if token.uncounted and unit.features.get("value_kind") is not None:
         return False
     if token.counted and not (

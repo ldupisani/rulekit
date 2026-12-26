@@ -10,7 +10,7 @@ from math import isfinite
 from .answer import Answer
 from .model import BatchEvidence
 from .numeric_evidence import audit_numeric_mentions, elapsed_numeric_mentions
-from .source_coverage import uncovered_document_units, uncovered_units
+from .source_coverage import uncovered_document_units
 
 
 def expected_fact_values(facts, attr: str = "value") -> defaultdict[int, Counter]:

@@ -11,7 +11,7 @@ categories:
     includes: [collection_agent]
     notes: Explicit participants in a share (agents, organizations, or devices; excludes inanimate containers).
   allocation_verb: {parent: verb}
-  allocation_distribution_preposition: {parent: preposition}
+  allocation_distribution_preposition: {parent: personal_distribution_preposition}
   group_distribution_preposition: {parent: allocation_distribution_preposition}
   universal_plural_quantifier: {parent: quantifier}
   allocation_ratio_noun: {parent: noun}

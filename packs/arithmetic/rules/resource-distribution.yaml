@@ -419,6 +419,41 @@ rules:
     - subject
     transfer:
     - subject
+- id: arithmetic/shared-pronoun-equally-among
+  generation: contextual
+  generation_profiles:
+  - slots: {group: group_participant}
+  generation_quantities:
+  - {slot: group, values: [2, 3, 6]}
+  generation_context:
+    before:
+    - sentence:
+      - {slot: opening_who, type: name, at_start: true}
+      - {slot: opening_have, cat: plain_have_state, generation_forms: [had]}
+      - {slot: opening_item, cat: small_container_item, counted: true, bare: true, value_min: 12, value_max: 12}
+      - {lit: ., consume_skipped: true}
+    target_identity_links: {opening_who: who}
+    required_fact_counts: {quantity: 1}
+  match:
+    sentence:
+    - {slot: who, type: entity, common_noun_cat: resource_user, referential: true, at_start: true}
+    - {slot: transfer, cat: allocation_transfer_verb, finite_form: true, generation_forms: [shared, divided]}
+    - {slot: obj, cat: plural_object_pronoun, generation_forms: [them]}
+    - {slot: equal, cat: equal_division_adverb}
+    - {slot: prep, cat: personal_distribution_preposition, generation_forms: [among, between]}
+    - {slot: group, cat: allocation_recipient, counted: true, number: plural, value_min: 2, value_max: 6}
+    - {lit: ., consume_skipped: true}
+  where:
+  - number_compatible: [who, transfer]
+  - bound_requires_category: {bound: prep, bound_cat: distribution_destination, slot: transfer, cat: directed_distribution_verb}
+  - bound_requires_category: {bound: prep, bound_cat: coparticipant_preposition, slot: transfer, cat: equal_division_action}
+  - bound_requires_category: {bound: transfer, bound_cat: container_placement_verb, slot: prep, cat: container_allocation_preposition}
+  consumes: [who, transfer, obj, equal, prep, group]
+  satisfies:
+    obj: [refers]
+  emits:
+  - {fact: batch_evidence, kind: allocation-recipients, entity: '{who}', measure: '', value: group,
+      container: '{group}', marker: '{prep}', verb: '{transfer}', attribute: count, position: '{group.uid}'}
 asks: []
 variants: []
 ask_variants:

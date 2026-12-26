@@ -65,9 +65,11 @@ def main() -> None:
         # store the float exactly as GSM8K stores its gold, so parse_gold reads it
         answer = f"#### {gold:g}"
         if bucket(text) == "test":
-            test_q.append(text); test_a.append(answer)
+            test_q.append(text)
+            test_a.append(answer)
         else:
-            dev_q.append(text); dev_a.append(answer)
+            dev_q.append(text)
+            dev_a.append(answer)
 
     (HERE / "data").mkdir(exist_ok=True)
     for name, qs, ans in (("asdiv_dev", dev_q, dev_a), ("asdiv_test", test_q, test_a)):

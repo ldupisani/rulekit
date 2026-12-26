@@ -356,6 +356,11 @@ def answer(
     if matched is None:
         return Answer("decline", None, "no ask shape recognizes this question")
     ask, query, _match = matched
+    # A generic suffix match cannot discard a source explicitly requested
+    # by the question, even if its speaker form is unsupported.
+    if any(u.uid not in _match.consumed and reg.unit_in_category(u, "evidence_attribution_preposition")
+           for u in question.units):
+        return Answer("decline", None, "the question's source attribution was not resolved")
 
     clarification = None
     raw_choices = query.get("__interpretations__")

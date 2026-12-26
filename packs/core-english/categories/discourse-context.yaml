@@ -34,7 +34,25 @@ categories:
   knowledge_verb:
     parent: factive_report_verb
   past_factual_auxiliary: {parent: auxiliary}
+  clause_negator:
+    parent: negation
+    notes: Negation following do-support, distinct from frequency quantification.
+  affirmative_report:
+    parent: clausal_attitude_verb
+    notes: A positive assertion can support speaker-relative recall. Fears, denials and possibilities cannot.
+  direct_listener_report:
+    parent: speech_report_verb
+    notes: The addressee is a direct nominal complement before a finite that-clause.
+  prepositional_listener_report:
+    parent: speech_report_verb
+    notes: A finite report with an addressee introduced by a preposition.
+  listener_preposition: {parent: preposition}
 members:
+  clause_negator: [not]
+  affirmative_report: [claim, claims, claimed, explain, explains, explained, report, reports, reported, say, says, said, tell, tells, told]
+  direct_listener_report: [tell, tells, told]
+  prepositional_listener_report: [explain, explains, explained, report, reports, reported, suggest, suggests, suggested]
+  listener_preposition: [to]
   do_support_auxiliary:
   - did
   present_do_support:
@@ -45,13 +63,12 @@ members:
   contracted_copula_clitic:
   - "'s"
   additive_discourse_adverb: [also]
-  conditional_subordinator: [if, unless]
+  conditional_subordinator: [if, unless, whenever, wherever]
   conditional_consequent_marker: [then]
   contrastive_conjunction: [but]
-  factive_observation_verb: [confirm, confirmed, confirms, determine, determined, determines,
-      discover, discovered, discovers, learn, learned, learns, notice, noticed,
-      notices, observe, observed, observes, realize, realized, realizes, saw, see, sees, verified,
-      verifies, verify]
+  factive_observation_verb: [confirm, confirmed, confirms, determine, determined, determines, discover, discovered, 
+      discovers, learn, learned, learns, notice, noticed, notices, observe, observed, observes, realize, realized, 
+      realizes, saw, see, sees, verified, verifies, verify]
   discovery_verb: [find, finds, found]
   discovery_particle:
   - out

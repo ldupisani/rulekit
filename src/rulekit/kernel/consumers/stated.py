@@ -182,3 +182,52 @@ def budget(ctx):
             ctx.log.consumed_resource_balance_keys.add(allocation.key())
     ctx.log.consumed_resource_balance_keys.add(row.key())
     return stated(ctx, row, row.value, "budget", unit=row.measure)
+
+
+@consumer("container-capacity", time_scoped=True)
+def container_capacity(ctx):
+    """Read the maximum for the identified individual or whole population."""
+    from ..model import GroupTotal
+    from ..source_coverage import quantity_source_units
+    from ..temporal import PRESENT, logic_perspective
+    from ..synthesizers.containers import capacity_population
+
+    q = ctx.query
+    if unscoped(ctx):
+        return decline("capacity requires a complete, unambiguous scope")
+    row = select(ctx, (r for r in ctx.store.by_kind(BatchEvidence)
+                       if r.kind == "container-capacity" and r.entity_ref == ctx.query_reference()
+                       and r.measure == q["measure"]), "container-capacity")
+    if not row or not float(row.value).is_integer():
+        return decline("no unique capacity for that container and content")
+    if q.get("per_container") == "true":
+        if row.marker != "distributive":
+            return decline("a capacity for the group or one instance does not establish a uniform capacity")
+        ctx.log.consumed_batch_keys.add(row.key())
+        return stated(ctx, row, row.value, row.kind, unit=row.measure)
+    if row.marker == "definite" and row.entity_number == q["entity_number"]:
+        ctx.log.consumed_batch_keys.add(row.key())
+        return stated(ctx, row, row.value, row.kind, unit=row.measure)
+    if row.marker != "distributive" or q["entity_number"] != "plural":
+        return decline("individual and aggregate capacity require the same population")
+    stock = capacity_population(ctx.store, row, ctx.reg)
+    total = select(ctx, (t for t in ctx.store.by_kind(GroupTotal)
+                         if t.scope == row.entity and t.measure == row.measure and t.restricted
+                         and t.provenance.modal), "aggregate-capacity")
+    if not stock or not total:
+        return decline("a per-container capacity needs one matching population")
+    source = next((r for r in ctx.premises if r.sentence_index == stock.provenance.sentence), None)
+    if source is None:
+        return decline("the stated population needs a recoverable source")
+    heads = [u for u in source.units if u.sense() == "verb"]
+    if len(heads) != 1 or logic_perspective(heads[0].surface, ctx.reg) != PRESENT:
+        return decline("the current container population must be established")
+    if uncovered_units(source, stock.provenance.footprint or quantity_source_units(source, stock, ctx.reg)):
+        return decline("the container population has an unresolved restriction")
+    ctx.log.consumed_batch_keys.add(row.key())
+    return Answer("number", total.value, "the stated capacity times the matching container count",
+                  AnswerProof(SemanticNode("capacity", (("container", row.entity),)), (
+                      ProofStep("inference/aggregate-capacity",
+                                SemanticNode("quantity", (("value", total.value), ("unit", row.measure))),
+                                (stock, row), "Multiply the population by its per-container capacity"),
+                  )))

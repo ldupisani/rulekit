@@ -609,6 +609,7 @@ class MatchToken(StrictModel):
     common_noun_cat: str | None = Field(default=None, description="Semantic category gate applied only when an entity slot binds a common noun (proper names and pronouns remain open).")
     context_role: Literal["matrix_subject", "matrix_predicate", "antecedent"] | None = Field(default=None, description="Borrow a host clause's subject, predicate, or adjacent antecedent without consuming its words.")
     lookahead: bool = Field(default=False, description="Test a right-boundary token at the end of a rule without consuming or claiming that unit.")
+    count_noun: bool = Field(default=False, description="Require a noun with a declared count paradigm, including when the surface itself is singular.")
     counted: bool = Field(default=False, description="Require a category-gated noun to be a condensed counted unit (e.g., '4 years', not bare 'years').")
     unpossessed: bool = Field(default=False, description="Exclude a possessive owner without removing labels or descriptive qualifiers.")
     possessed: bool = Field(default=False, description="Require a category-gated noun to carry a possessive owner (e.g., 'Aven's age').")

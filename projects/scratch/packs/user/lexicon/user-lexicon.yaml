@@ -17,8 +17,6 @@ entries:
     specialize: {senses: [verb], verb: {lemma: specialize}}
     specializes: {senses: [verb], verb: {lemma: specialize}}
     specialized: {senses: [verb], verb: {lemma: specialize}}
-    love: {senses: [verb]}
-    loved: {senses: [verb], verb: {lemma: love}}
     published: {senses: [verb], verb: {lemma: publish}}
     # The design verb family now has one owner in core-english alongside its
     # nominal sense. The remaining experimental role vocabulary stays local.

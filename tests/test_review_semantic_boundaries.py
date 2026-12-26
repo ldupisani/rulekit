@@ -37,8 +37,10 @@ def test_operation_theme_in_explicit_and_anaphoric_batches(project,acquire,item,
     join='. She ' if separate else ' and '
     q=f'Mira {acquire} 24 {item}{join}{dispose} half of them. How many {item} remain?'
     r=solve(q,project.registry)
-    if expected is None:assert not r.answer.committed,r.answer
-    else:assert r.answer.value==expected,r.answer
+    if expected is None:
+        assert not r.answer.committed, r.answer
+    else:
+        assert r.answer.value == expected, r.answer
 
 
 def test_question_local_deletion_resolves_the_item_type(project):

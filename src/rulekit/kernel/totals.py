@@ -40,16 +40,38 @@ from .measures import (
 )
 
 
-def _sign(verb: str, reg: Registry, strict: bool = False) -> int | None:
+def _sign(verb: str, reg: Registry, strict: bool = False, measure: str | None = None) -> int | None:
     """The verb's accumulation direction from its polarity category. In
     strict mode an UNTAGGED verb returns None — defaulting 'put half in
     savings' to +1 is how a deposit inflates a balance. Sign facts are
     DATA (acquire/lose members); code never defaults them silently."""
+    if measure is not None:
+        base_measure = str(measure).split("[", 1)[0]
+        if (
+            reg.word_in_category(verb, "surface_recoating_verb")
+            and reg.word_in_category(base_measure, "non_creative_paint_target")
+        ):
+            return 0
+        if (
+            reg.word_in_category(verb, "culinary_preparation_verb")
+            and reg.word_in_category(base_measure, "raw_ingredient_noun")
+        ):
+            return None if strict else 0
+    if reg.word_in_category(verb, "replacement_neutral_verb"):
+        return None if strict else 0
     for tag in reg.word_categories.get(verb, ()):
         chain = reg.cat_ancestors(tag)
         for cat in chain:
             if cat in reg.category_polarity:
                 return reg.category_polarity[cat]
+    if reg.word_in_category(verb, "holding_preserving_action"):
+        if (
+            measure is not None
+            and reg.word_in_category(verb, "measurement_mass_verb")
+            and reg.word_in_category(str(measure).split("[", 1)[0], "mass_measure")
+        ):
+            return None if strict else 1
+        return 0
     return None if strict else 1
 
 
@@ -732,6 +754,38 @@ def _entity_total(
     )
     if not state and not events:
         return None
+    # Unconsumed multiplicative state mutations ("He doubled/tripled/halved his
+    # stamps") alter the entity's holding without emitting a counted Quantity;
+    # decline rather than returning a stale opening balance.
+    from .model import BatchEvidence, VerbalRelation
+    base_measure = str(measure).split("[", 1)[0]
+    has_scaling_evidence = any(
+        b.kind == "multiplicative-holding-scale"
+        and b.entity == entity
+        and str(b.measure).split("[", 1)[0] == base_measure
+        for b in store.by_kind(BatchEvidence)
+    )
+    if not has_scaling_evidence:
+        if any(
+            p.polarity
+            and p.subject == entity
+            and reg.word_in_category(p.verb, "multiplicative_state_mutation_verb")
+            and (
+                p.dobj is None
+                or p.dobj == entity
+                or str(p.dobj).split("[", 1)[0] == base_measure
+            )
+            for p in store.by_kind(Predication)
+        ):
+            return None
+        if any(
+            vr.polarity
+            and vr.entity == entity
+            and reg.word_in_category(vr.verb, "multiplicative_state_mutation_verb")
+            and (vr.obj == base_measure or vr.obj == f"{entity} {base_measure}")
+            for vr in store.by_kind(VerbalRelation)
+        ):
+            return None
     if any(q.provenance.outside_event_frames for q in events):
         # Dropping an unsupported event would silently return a stale anchor.
         return None
@@ -769,12 +823,12 @@ def _entity_total(
         return None
     if len({q.time for q in state + events}) > 1:
         return None  # facts from DIFFERENT times — time arithmetic is unbuilt
-    if any(_sign(q.verb, reg, strict=True) is None for q in events):
+    if any(_sign(q.verb, reg, strict=True, measure=q.measure) is None for q in events):
         return None  # an event with UNKNOWN polarity cannot be signed — decline
     # UNDOING an event is negating its polarity; nothing else about the fold
     # changes, so the anchor/ordering/percent-change machinery below is shared.
-    def _esign(verb: str) -> int:
-        s_ = _sign(verb, reg)
+    def _esign(verb: str, q_measure: str | None = None) -> int:
+        s_ = _sign(verb, reg, measure=q_measure)
         return -s_ if invert_events else s_
     if not state:
         # A stated unknown holding can name a dimension rather than a
@@ -810,7 +864,7 @@ def _entity_total(
         incomplete = {q.provenance.sentence for q in events if q.event_position is None}
         events.sort(key=lambda q: (q.provenance.sentence, () if q.provenance.sentence in incomplete
                                     else q.event_position, q.segment or 0))
-        if any(_esign(q.verb) < 0 for q in events):
+        if any(_esign(q.verb, q.measure) < 0 for q in events):
             # The order in the text is a fallback for an undated episode.
             # Only compare offsets attached to the actual predicate identities.
             dated = [log.event_times.get(q.key(), ()) for q in events]
@@ -825,23 +879,26 @@ def _entity_total(
                                source="holding-opening") if state else 0
             for event in events:
                 running = evaluate("prior + sign * amount",
-                                   dict(prior=running, sign=_esign(event.verb), amount=event.value),
+                                   dict(prior=running, sign=_esign(event.verb, event.measure), amount=event.value),
                                    log, source="holding-after-event")
                 if running < 0:
                     return None
+    active_events = [q for q in events if _esign(q.verb, q.measure) != 0]
+    if not state and not active_events:
+        return None
     if state:
         expr = " + ".join(str(q.value) for q in state)
-        if events:
+        if active_events:
             expr += " " + " ".join(
-                f"{'+' if _esign(q.verb) > 0 else '-'} {q.value}" for q in events
+                f"{'+' if _esign(q.verb, q.measure) > 0 else '-'} {q.value}" for q in active_events
             )
     else:
         expr = " ".join(
-            f"{'+' if _esign(q.verb) > 0 else '-'} {q.value}" for q in events
+            f"{'+' if _esign(q.verb, q.measure) > 0 else '-'} {q.value}" for q in active_events
         ).lstrip("+ ")
         if expr.startswith("- "):
             expr = "0 " + " ".join(
-                f"{'+' if _esign(q.verb) > 0 else '-'} {q.value}" for q in events
+                f"{'+' if _esign(q.verb, q.measure) > 0 else '-'} {q.value}" for q in active_events
             )
     if reg.word_in_category(measure, "currency"):
         changes = [pc for pc in store.by_kind(PercentChange) if pc.entity == entity]

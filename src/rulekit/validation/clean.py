@@ -37,6 +37,7 @@ def validate_clean(run):
         venv = root / ".venv"
         env = {
             "PYTHONPATH": "",
+            "RULEKIT_SKIP_REPORT": str(run.directory / "skips.json"),
             "PYTHONNOUSERSITE": "1",
             "UV_PROJECT_ENVIRONMENT": str(venv),
             "VIRTUAL_ENV": str(venv),

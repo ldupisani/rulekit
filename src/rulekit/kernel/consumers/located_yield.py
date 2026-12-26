@@ -66,11 +66,15 @@ def consume(ctx):
     if (len(yields)!=2 or len(counts)!=2 or len(rows)!=4+len(contexts) or ctx.store.collisions or ctx.store.quarantined
             or len({r.entity for r in yields})!=2):
         return decline('an omitted comparison standard needs exactly two distinct scoped yields')
-    expected=defaultdict(Counter);values={};used=[]
+    expected = defaultdict(Counter)
+    values = {}
+    used = []
     for index,y in enumerate(yields,1):
         match=[r for r in counts if ctx.reg.attrs.get(r.marker,{}).get('ordinal_index')==index]
-        if len(match)!=1:return decline('each site needs one count at its discourse index')
-        n=match[0];used.append(n)
+        if len(match) != 1:
+            return decline('each site needs one count at its discourse index')
+        n = match[0]
+        used.append(n)
         site=n.entity
         if not site:
             antecedents=[r for r in counts if r.entity
@@ -87,17 +91,22 @@ def consume(ctx):
                 or y.acquisition_ref is not None and not y.acquisition_ref.resolved
                 or not all(isfinite(v) and v>=0 and float(v).is_integer() for v in (y.value,n.value))):
             return decline('each rate must match its own site population, item and acquisition event')
-        expected[y.provenance.sentence][y.value]+=1;expected[n.provenance.sentence][n.value]+=1
+        expected[y.provenance.sentence][y.value] += 1
+        expected[n.provenance.sentence][n.value] += 1
         rate=Rate(entity=y.entity,measure=y.measure,per=y.container,value=y.value,verb=y.verb,provenance=y.provenance)
         values[y.entity]=apply_rate(rate,n.value,ctx.log,source='located-station-yield')
-    if len({r.key() for r in used})!=2:return decline('the site counts must be distinct')
-    a=ctx.query['entity'];other=ctx.query.get('other')
-    if a not in values or other and (other not in values or other==a):return decline('the named comparison must refer to the two established collectors')
+    if len({r.key() for r in used}) != 2:
+        return decline('the site counts must be distinct')
+    a = ctx.query['entity']
+    other = ctx.query.get('other')
+    if a not in values or other and (other not in values or other == a):
+        return decline('the named comparison must refer to the two established collectors')
     b=next(p for p in values if p!=a)
     if not evidence_complete(ctx, expected):
         return decline('every location, event and count must belong to the compared yields')
     direction=-1 if ctx.reg.word_in_category(ctx.query['direction'],'less_dir') else 1
     value=evaluate('direction * (a - b)',{'direction':direction,'a':values[a],'b':values[b]},ctx.log,source='located-yield-difference')
-    if value<0:return decline('the stated comparative direction conflicts with the yields')
+    if value < 0:
+        return decline('the stated comparative direction conflicts with the yields')
     ctx.log.consumed_batch_keys.update(r.key() for r in rows)
     return Answer('number',value,'Compare the two per-station yields after applying each site population.')

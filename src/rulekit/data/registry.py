@@ -26,7 +26,7 @@ from .. import cache
 from ..execution import exhaustive
 from ..numeric import ExactNumber
 from .match_index import PremiseIndex, scan_premises, start_limits
-from .packs import LoadedPack, PackError
+from .packs import LoadedPack
 from .properties import DerivedAttribute, PropertyOrigin, PropertyError, compile_properties
 from .schemas import (
     AskRule,

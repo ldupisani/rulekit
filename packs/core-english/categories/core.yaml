@@ -5,8 +5,8 @@ format: rulekit/categories@1
 categories:
   grammatical_noun_modifier:
     parent: adjective
-    notes: A qualified, uncounted noun slot can license these modifiers through its explicit head and 
-      qualifier categories.
+    notes: A qualified, uncounted noun slot can license these modifiers through its explicit head and qualifier 
+      categories.
   indefinite_an_exception:
     parent: noun
     notes: >
@@ -233,11 +233,20 @@ categories:
       own counted instances licensing a container-content partitive.
   portable_quantity_container:
     parent: quantity_container
-    includes: [sized_quantity_container, storage_container, stock_source_container]
     disjoint_with: [activity_location, activity_site, enclosed_place_location, living_agent]
     notes: >
       Receptacle and package containers that hold counted or bulk contents
       (excludes fixed storage furniture and flat/linear material stock units).
+  general_goods_container:
+    parent: portable_quantity_container
+    includes: [sized_quantity_container, storage_container, stock_source_container]
+    notes: Receptacles and packages for ordinary goods. Media collections license their own contents.
+  media_collection:
+    parent: portable_quantity_container
+    notes: Collections that organise images, documents or recordings.
+  collected_media:
+    parent: noun
+    includes: [depiction_noun]
   sized_quantity_container:
     parent: quantity_container
     notes: >
@@ -268,8 +277,7 @@ categories:
   containable_quantity_object:
     parent: noun
     includes: [countable_event_object, quantity_container]
-    notes: Countable goods, living beings, and nested containers that a physical carrier or container can 
-      hold.
+    notes: Countable goods, living beings, and nested containers that a physical carrier or container can hold.
   container_content_state_verb:
     parent: state
     notes: >
@@ -368,11 +376,13 @@ categories:
     notes: Demonstrative determiners ("this", "these", "those") that can also stand alone as subjects or anaphors.
   manner_timing_adverb:
     parent: adverb
-    notes: Dual adjective/adverb words ("right", "late") that serve as prenominal/copular adjectives or post-verbal/pre-adverbial adverbs without disturbing frequency adverbs like "daily".
+    notes: Dual adjective/adverb words ("right", "late") that serve as prenominal/copular adjectives or 
+      post-verbal/pre-adverbial adverbs without disturbing frequency adverbs like "daily".
   countable_do_task_noun:
     parent: noun
     includes: [service_task_noun]
-    notes: Countable tasks, chores, puzzles, and exercises that take transitive main-verb "do/does/did" without giving the closed-class auxiliary a second sense.
+    notes: Countable tasks, chores, puzzles, and exercises that take transitive main-verb "do/does/did" without giving 
+      the closed-class auxiliary a second sense.
   epistemic_belief_verb:
     parent: clausal_attitude_verb
     notes: Propositional-attitude predicates expressing belief or thought rather than asserted fact.
@@ -392,12 +402,18 @@ categories:
     notes: Direct 2nd-person addressee pronoun ("you") anchored to the utterance addressee origo.
   weather_verb:
     parent: verb
-    notes: Meteorological predicates ("rain", "rained", "rains") whose subject "it" is a dummy weather expletive requiring no discourse antecedent.
+    notes: Meteorological predicates ("rain", "rained", "rains") whose subject "it" is a dummy weather expletive 
+      requiring no discourse antecedent.
   indefinite_pronoun:
     parent: pronoun
     notes: >
       Indefinite pronouns ("something") whose reference is self-contained
       and does not require a prior discourse antecedent.
+  determiner_relative_pronoun:
+    parent: pronoun
+    notes: >
+      Free-relative pronouns ("whatever") that can also determine an immediately
+      following nominal head ("whatever book is cheap").
   zero_quantifier:
     parent: quantifier
     notes: Quantifier expressing zero holding ("has no apples").
@@ -662,12 +678,11 @@ categories:
   material_removal_purpose:
     parent: noun
     includes: [preparation_purpose, billable_service, activity_context, purpose_noun]
-    notes: Purpose nouns licensed after 'for' in measured material removal clauses (e.g., repair, project, 
-      task).
+    notes: Purpose nouns licensed after 'for' in measured material removal clauses (e.g., repair, project, task).
   infinitival_goal_action:
     parent: verb
-    notes: Positive quantity or arrival verbs licensed in infinitival goal clauses ('wants to collect N', 
-      'intends to arrive at N').
+    notes: Positive quantity or arrival verbs licensed in infinitival goal clauses ('wants to collect N', 'intends to 
+      arrive at N').
   accompaniment_compatible_verb:
     parent: verb
     notes: Predicates that can be performed in another participant's company.
@@ -796,6 +811,12 @@ categories:
       "double the amount" or "triple the number". They do not license
       the adverbial comparative frame "as many/as much"; that frame
       uses `twice`, `thrice`, or an explicit "N times" multiplier.
+  double_triple_multiplier:
+    parent: quantifier
+    notes: >
+      Two- and three-fold multiplier words ("double", "triple") licensed by
+      `arithmetic/double-triple-as-many` without widening `predeterminer_multiplier`
+      (keeping "quadruple as many" rejected on `arithmetic/times-as-many`).
   bare_pre_determiner_fraction:
     parent: multiplier
     notes: >
@@ -804,8 +825,7 @@ categories:
       require explicit `of` ("three sevenths of its water").
   storage_fixture_container:
     parent: quantity_container
-    notes: Fixed furniture storage units (locker, shelf, cabinet, drawer) excluded from portable package 
-      partitives.
+    notes: Fixed furniture storage units (locker, shelf, cabinet, drawer) excluded from portable package partitives.
   mass_quantity_noun:
     parent: noun
     notes: >
@@ -845,6 +865,7 @@ categories:
     notes: Volume units licensed before an 'of SUBSTANCE' complement.
   partitive_pair_measure:
     parent: noun
+    attrs: {unit_group_size: 2}
     notes: Pair-counting units whose complements must be pairable.
   partitive_set_measure: {parent: measured_output_container}
   partitive_portion_measure: {parent: measured_output_container}
@@ -1244,8 +1265,7 @@ categories:
       objects or materials to this shared role.
   inanimate_transferable_object:
     parent: tangible_ownable_object
-    notes: Inanimate transferable physical objects and resources (excludes live animals and abstract 
-      files/images).
+    notes: Inanimate transferable physical objects and resources (excludes live animals and abstract files/images).
   droppable_quantity_object:
     parent: inanimate_transferable_object
     notes: Portable counted objects that can ordinarily be dropped.
@@ -1257,16 +1277,16 @@ categories:
     notes: Counted objects that can ordinarily be eaten.
   prey_edible_animal:
     parent: edible_quantity_object
-    notes: Animal-named prey that non-human animals may eat without making them human culinary food or 
-      commercial inventory.
+    notes: Animal-named prey that non-human animals may eat without making them human culinary food or commercial 
+      inventory.
   culinary_animal_food:
     parent: edible_quantity_object
     disjoint_with: [living_agent]
     notes: Animal-named meats and seafoods that double as human culinary foods (sub-sense #food, disjoint from living #animal).
   inanimate_edible_object:
     parent: edible_quantity_object
-    notes: Inanimate foods, produce, baked goods, and meals (excludes animal-named prey/seafood such as 
-      beetle, fish, rabbit, snake).
+    notes: Inanimate foods, produce, baked goods, and meals (excludes animal-named prey/seafood such as beetle, fish, 
+      rabbit, snake).
   component_quantity_measure:
     parent: noun
     notes: >
@@ -1610,8 +1630,7 @@ categories:
       an unrelated 'sell' ask never answers from purchase data.
   budget_spend_verb:
     parent: spend_verb
-    notes: Allocation verbs ('spend'/'spends'/'spent') idiomatic with bare fractional shares before 'on 
-      PURPOSE'.
+    notes: Allocation verbs ('spend'/'spends'/'spent') idiomatic with bare fractional shares before 'on PURPOSE'.
   sell:
     parent: lose
     notes: >
@@ -1821,8 +1840,8 @@ categories:
       fill this narrower grammatical role.
   uncountable_currency_noun:
     parent: mass_currency_noun
-    notes: Uncountable currency mass nouns ('cash', 'money') licensed bare after 'all' ('all money'), 
-      excluding singular count nouns such as 'balance'.
+    notes: Uncountable currency mass nouns ('cash', 'money') licensed bare after 'all' ('all money'), excluding singular
+      count nouns such as 'balance'.
   age_noun:
     parent: noun
     attrs: {projection_axis: 4}
@@ -2204,8 +2223,7 @@ categories:
       declared mass-noun realization exists.
   countable_aggregate_noun:
     parent: count_aggregate_noun
-    notes: Strictly count-noun aggregate frame head ('number') for plural count complements ("the number of 
-      buildings").
+    notes: Strictly count-noun aggregate frame head ('number') for plural count complements ("the number of buildings").
   arrangement_quantity_verb:
     parent: quantity_event_verb
     notes: Physically arranging countable objects.
@@ -2390,9 +2408,288 @@ categories:
     parent: nonactual_infinitival_governor
     surface_only: true
     notes: >
-      Surface-restricted progressive prospective marker ("is going to buy
-      5 apples"). Kept surface-only so past motion + purpose ("went to buy")
-      is not conflated with prospective "going to".
+      Surface-restricted prospective/obligation markers ("is going to buy
+      5 apples", "is supposed to buy 5 apples"). Kept surface-only so past
+      motion + purpose ("went to buy") is not conflated with prospective
+      "going to".
+  former_habit_auxiliary:
+    parent: verb
+    surface_only: true
+    notes: >
+      Marks a former/discontinued practice or holding only when immediately
+      followed by an infinitive ("used to have 5 apples").
+  aspectual_interruption_verb:
+    parent: verb
+    notes: >
+      Matrix aspectual verbs whose participial complement describes a ceased
+      or interrupted action rather than a completed count ("stopped buying
+      5 apples").
+  prospective_preposition:
+    parent: preposition
+    notes: >
+      Preposition forming a prospective periphrastic after a copula and before
+      an infinitive ("is about to buy 5 apples").
+  ceased_state_comparative:
+    parent: comparative
+    notes: >
+      Comparative paired with `zero_quantifier` ("no longer") to negate a
+      continuing state or holding ("no longer has 5 apples").
+  negative_correlative_determiner:
+    parent: adjective
+    notes: >
+      Correlative negative determiner ("neither") negating holdings in its
+      clause ("has neither 5 apples nor 3 pears").
+  negative_correlative_conjunction:
+    parent: conjunction
+    notes: >
+      Correlative negative coordinator ("nor") negating holdings in its
+      clause ("neither 5 apples nor 3 pears").
+  at_bound_preposition:
+    parent: preposition
+    notes: >
+      Preposition opening two-token extremum quantity bounds ("at least 5",
+      "at most 5").
+  quantity_extremum_marker:
+    parent: quantifier
+    notes: >
+      Extremum quantifier following `at_bound_preposition` to state a lower
+      or upper bound ("at least 5 books", "at most 5 books").
+  quantity_bound_comparative:
+    parent: comparative
+    notes: >
+      Comparative opening a two-token strict inequality bound before
+      `relational_marker` ("more than 5", "less than 6", "fewer than 8").
+  upper_bound_particle:
+    parent: adverb
+    notes: >
+      Adverb opening an inclusive upper-bound phrase before `infinitival_marker`
+      ("up to 5 boxes").
+  batch_iteration_unit:
+    parent: noun
+    notes: >
+      Iteration noun in the distributive per-step rate phrase "at a time"
+      ("opened 1 pack at a time", "climbed 2 steps at a time"), which states a
+      per-step batch size rather than a total event count.
+  non_episodic_quantity_adverb:
+    parent: adverb
+    notes: >
+      Habitual or epistemic sentence adverbs ("usually", "normally", "often",
+      "rarely", "probably", "perhaps", "maybe") that qualify a tendency or
+      uncertainty rather than asserting an exact one-time episodic count.
+  approximation_adverb:
+    parent: adverb
+    notes: >
+      Adverbial numeric approximators ("almost", "nearly") immediately
+      preceding a counted noun ("almost 10 apples", "nearly 8 miles").
+  concessive_conjunction:
+    parent: conjunction
+    notes: >
+      Subordinating concessive conjunctions ("although", "though") introducing
+      a contrast clause.
+  interrogative_complementizer:
+    parent: conjunction
+    notes: >
+      Interrogative complementizer ("whether") introducing an embedded polar
+      question ("asked whether Tom bought 5 apples").
+  holding_preserving_action:
+    parent: verb
+    notes: >
+      Unconditionally holding-preserving actions ("wash", "clean", "check")
+      that act on owned items without creating, transferring, or destroying
+      them (zero holding delta when a stated holding anchor exists).
+      Ambiguous transformative verbs such as "cut" remain outside this category.
+  multiplicative_state_mutation_verb:
+    parent: verb
+    notes: >
+      Uncounted proportional/multiplicative state-mutation verbs ("double",
+      "triple", "halve") that rescale an existing holding ("He doubled his
+      stamps"). Unconsumed mentions must block stale opening-balance answers.
+  double_scale_verb:
+    parent: multiplicative_state_mutation_verb
+    attrs: {scale_factor: 2}
+  triple_scale_verb:
+    parent: multiplicative_state_mutation_verb
+    attrs: {scale_factor: 3}
+  halve_scale_verb:
+    parent: multiplicative_state_mutation_verb
+    attrs: {scale_factor: 0.5}
+  periodic_frequency_adverb:
+    parent: adverb
+    notes: >
+      Adverbs expressing a regular per-period recurrence ("daily", "weekly",
+      "monthly", "yearly") paired with matching duration spans.
+  daily_period_adverb:
+    parent: periodic_frequency_adverb
+  weekly_period_adverb:
+    parent: periodic_frequency_adverb
+  monthly_period_adverb:
+    parent: periodic_frequency_adverb
+  yearly_period_adverb:
+    parent: periodic_frequency_adverb
+  item:
+    parent: noun
+    includes: [ownable_quantity_object]
+    coordinated_superordinate: true
+    notes: >
+      Generic countable superordinate for coordinated lists of distinct ownable
+      goods ("purchased 4 apples and 5 pears -> 9 items"). Guarded by
+      `coordinated_superordinate` so separate premises never aggregate silently.
+  surface_recoating_verb:
+    parent: verb
+    notes: >
+      Surface-coating predicates ("paint", "repaint") that modify existing
+      physical objects/surfaces rather than creating new ones when their
+      theme belongs to `non_creative_paint_target`.
+  non_creative_paint_target:
+    parent: noun
+    includes: [coatable_surface, vehicle, paintable_furniture]
+    notes: >
+      Existing physical furnishings, structures, and surfaces that receive
+      paint without increasing item count ("painted 3 chairs/walls"), in
+      contrast to artworks ("painted 3 pictures").
+  raw_ingredient_noun:
+    parent: noun
+    notes: >
+      Counted raw food ingredients ("egg", "potato", "carrot", ...) that
+      culinary verbs transform rather than creating net-new count items,
+      distinct from prepared dishes ("meal", "cake", "pie").
+  preventative_from_verb:
+    parent: verb
+    notes: >
+      Transitive preventative matrix verbs ("stop", "keep", "prevent")
+      blocking realization of a participial complement in "<V> <NP> from
+      <V-ing>" ("Mary stopped Tom from buying 5 apples").
+  bare_infinitive_governor:
+    parent: verb
+    notes: >
+      Matrix verbs ("help", "let") that govern an immediately following bare
+      infinitive complement ("to help fund their class trip"), disambiguating
+      noun/verb homographs in that position to their bare verb sense.
+  bilateral_exchange_verb:
+    parent: verb
+    explicit_frame_only: true
+    selectional_roles:
+      actor: quantity_event_participant
+      theme: ownable_quantity_object
+    notes: >
+      Bilateral barter/exchange verbs ("trade", "exchange") where a participant
+      surrenders one counted item in return for another ("traded 3 apples for
+      2 oranges").
+  object_control_nonactual_verb:
+    parent: nonactual_infinitival_governor
+    notes: >
+      Object-control matrix verbs ("allow", "require", "permit", "request",
+      "warn") whose unrealized infinitival complement is separated from the
+      matrix verb by an intervening controller NP ("Mary permitted Tom to
+      take 4 apples"). Distinct from subject-control verbs ("have", "used")
+      whose direct object + "to V" is a purpose clause ("had $17 to spend",
+      "used 5 potatoes to make fries").
+  counterfactual_discourse_adverb:
+    parent: adverb
+    notes: >
+      Counterfactual discourse adverbs ("otherwise") that introduce an
+      alternative-world clause when clause-initial ("Otherwise Tom has 5
+      apples."), distinct from elliptical default provisos ("unless
+      otherwise stated").
+  non_episodic_quantity_modifier:
+    parent: adjective
+    notes: >
+      Epistemic modifiers currently typed as adjective ("likely") that
+      qualify uncertainty rather than asserting an exact episodic count.
+  privative_absence_verb:
+    parent: verb
+    notes: >
+      Privative absence predicates ("lack") stating a deficit rather than
+      a positive holding ("Tom lacks 5 dollars").
+  replacement_neutral_verb:
+    parent: verb
+    notes: >
+      Substitution predicates ("replace") whose counted object replaces an
+      existing item rather than adding to or subtracting from net stock.
+  zero_partitive_pronoun:
+    parent: pronoun
+    notes: >
+      Negative partitive pronoun ("none") introducing a zero-cardinality subset
+      ("None of the apples are red.").
+  negative_indefinite_object:
+    parent: pronoun
+    notes: >
+      Negative indefinite direct object ("nothing") stating zero activity
+      quantity for its governing event verb ("Tom bought nothing.").
+  motion_hypernym_verb:
+    parent: verb
+    notes: >
+      General travel/motion hypernym predicate ("travel") whose distance asks
+      aggregate more specific motion-verb distance events ("ran 4 miles and
+      walked 10 miles").
+  repeatable_event_measure:
+    parent: noun
+    includes: [length_measure, ownable_quantity_object]
+    notes: >
+      Counted measures that may scale under an explicit event-frequency
+      multiplier ("ran 5 miles twice", "read 4 pages twice").
+  superlative_quantity_marker:
+    parent: quantifier
+    notes: >
+      Superlative quantifiers ("most", "fewest", "least") asking for the unique
+      maximum or minimum holder of a counted quantity ("Who has the most apples?").
+  superlative_max_quantity_marker:
+    parent: superlative_quantity_marker
+    polarity: 1
+    antonym: superlative_min_quantity_marker
+  superlative_min_quantity_marker:
+    parent: superlative_quantity_marker
+    polarity: -1
+    antonym: superlative_max_quantity_marker
+  superlative_dimension_adjective:
+    parent: adjective
+    notes: >
+      Superlative dimension adjectives ("oldest", "youngest", "tallest",
+      "shortest", "longest", "heaviest", "lightest") selecting the unique
+      extremum holder along a declared measurement dimension.
+  superlative_max_dimension:
+    parent: superlative_dimension_adjective
+    polarity: 1
+    antonym: superlative_min_dimension
+  superlative_min_dimension:
+    parent: superlative_dimension_adjective
+    polarity: -1
+    antonym: superlative_max_dimension
+  age_superlative:
+    parent: superlative_dimension_adjective
+    notes: Superlative adjectives over age measures ("oldest", "youngest").
+  linear_superlative:
+    parent: superlative_dimension_adjective
+    notes: Superlative adjectives over linear length/height measures ("tallest", "longest", "shortest").
+  mass_superlative:
+    parent: superlative_dimension_adjective
+    notes: Superlative adjectives over mass/weight measures ("heaviest", "lightest").
+  speed_superlative:
+    parent: superlative_dimension_adjective
+    notes: Superlative adjectives over speed rates ("fastest", "slowest").
+  universal_person_pronoun:
+    parent: pronoun
+    notes: Universal person pronouns ("everyone", "everybody") for restricted universal quantification.
+  singular_inanimate_pronoun:
+    parent: pronoun
+    notes: Third-person singular inanimate pronoun ("it") for same-sentence object coreference.
+  tax_noun:
+    parent: noun
+    notes: Noun denoting a percentage sales tax rate ("tax").
+  profit_noun:
+    parent: noun
+    notes: Noun denoting net buy-sell profit ("profit").
+  valuation_adjective:
+    parent: adjective
+    notes: Valuation predicate adjective ("worth") linking items to a monetary value.
+  calculation_imperative:
+    parent: imperative
+    notes: Imperative verbs ("calculate", "compute") introducing a direct total computation request.
+  reflexive_pronoun:
+    parent: pronoun
+    notes: >
+      Reflexive pronouns ("himself", "herself", "itself", "themselves",
+      "myself", "yourself") bound locally to their clause subject.
   finite_infinitival_goal_predicate:
     parent: goal_predicate
     notes: >
@@ -3009,16 +3306,14 @@ members:
   ability_modal: [can, could]
   mean_aggregate: [average]
   mean_context_preposition: [on]
-  a_article_membership_predicate: [bird, book, cat, child, coin, dog, fish#animal, friend, hamster, student, 
-      teacher]
+  a_article_membership_predicate: [bird, book, cat, child, coin, dog, fish#animal, friend, hamster, student, teacher]
   academic_course_modifier: [business, humanities, science]
-  accompaniment_compatible_verb: [help, helped, helps, jump, jumped, ran, run, taught, teach, teaches, travel, 
-      traveled, travels, walk, walked, work, worked, works]
+  accompaniment_compatible_verb: [help, helped, helps, jump, jumped, ran, run, taught, teach, teaches, travel, traveled, 
+      travels, walk, walked, work, worked, works]
   accompaniment_preposition: [with, without]
-  acquire: [add, added, adds, bought, bring, brings, brought, buy, buys, catch, catches, caught, collect, 
-      collected, collects, earn, earned, earns, find, finds, found, gather, get, gets, getting, got, order,
-      ordered, orders, pick, picked, picks, purchase, purchased, purchases, receive, received, receives, start,
-    started, starts, win, wins, won]
+  acquire: [add, added, adds, bought, bring, brings, brought, buy, buys, catch, catches, caught, collect, collected, 
+      collects, earn, earned, earns, find, finds, found, gather, get, gets, getting, got, order, ordered, orders, pick, 
+      picked, picks, purchase, purchased, purchases, receive, received, receives, start, started, starts, win, wins, won]
   activity_duration_verb: [did]
   age_comparative: [older, younger]
   age_measure:
@@ -3029,28 +3324,27 @@ members:
   age_noun: [age]
   aggregate_contents_label: [content, goodie]
   aggregate_noun: [amount, number]
-  animate: [artist, athlete, aunt, baby, babysitter, baker, bodyguard, boy, boyfriend, brother, brunette, 
-      buyer, cannoneer, captain, carpenter, chef, child, citizen, classmate, clerk, contestant, cousin, 
-      cowgirl, coworker, customer, dad, dancer, daughter, doctor, dog-walker, driver, employee, farmer, father,
-    fisherman, friend, gardener, girl, goalkeeper, granddaughter, grandfather, grandkid, grandma, grandmother, 
-      grandpa, grandparent, guardian, guest, gymnast, housewife, hunter, kid, kindergartner, lady, librarian, 
-      magician, man, manager, mason, merchandiser, mom, mother, mum, neighbor, nurse, painter, pal, parent, 
-      partner, person, president, roommate, salesman, scientist, seller, senior, shopkeeper, shopper, sister, 
-      soldier, son, spectator, student, tailor, teacher, uncle, vet, violinist, waitress, wife, woman, worker, 
-      writer]
+  animate: [artist, athlete, aunt, baby, babysitter, baker, bodyguard, boy, boyfriend, brother, brunette, buyer, 
+      cannoneer, captain, carpenter, chef, child, citizen, classmate, clerk, contestant, cousin, cowgirl, coworker, 
+      customer, dad, dancer, daughter, doctor, dog-walker, driver, employee, farmer, father, fisherman, friend, gardener,
+    girl, goalkeeper, granddaughter, grandfather, grandkid, grandma, grandmother, grandpa, grandparent, guardian, guest, 
+      gymnast, housewife, hunter, kid, kindergartner, lady, librarian, magician, man, manager, mason, merchandiser, mom, 
+      mother, mum, neighbor, nurse, painter, pal, parent, partner, person, president, roommate, salesman, scientist, 
+      seller, senior, shopkeeper, shopper, sister, soldier, son, spectator, student, tailor, teacher, uncle, vet, 
+      violinist, waitress, wife, woman, worker, writer]
   animate_object_pronoun: [her, him, them]
   animate_object_verb: [meet, meets, met, taught, teach, teaches]
   encounter_quantity_verb: [meet, meets, met]
-  culinary_preparation_verb: [bake, baked, bakes, baking, cook, cooks]
+  culinary_preparation_verb: [bake, baked, bakes, baking, cook, cooked, cooks]
   animate_possessive_determiner: [her, his, my, our, their, your]
   animate_pronoun: [he, she]
-  animate_subject_verb: [book, booked, booking, books, cough, coughed, coughs, enroll, enrolled, enrolling, 
-      enrolls, figure, knew, know, knowing, knows, own, owns, take, takes, taste, taught, teach, teaches, tell,
-    telling, think, thinking, thinks, thought, took, volunteer, volunteers, wait, waiting, wish, wishes]
-  feminine_referent_noun: [aunt, cowgirl, daughter, girl, granddaughter, grandma, grandmother, housewife, lady,
-    mom, mother, mum, sister, waitress, wife, woman]
-  masculine_referent_noun: [boy, boyfriend, brother, dad, father, grandpa, grandfather, husband, king, man, 
-      nephew, son, uncle]
+  animate_subject_verb: [book, booked, booking, books, cough, coughed, coughs, enroll, enrolled, enrolling, enrolls, 
+      figure, knew, know, knowing, knows, own, owns, take, takes, taste, taught, teach, teaches, tell, telling, think, 
+      thinking, thinks, thought, took, volunteer, volunteers, wait, waiting, wish, wishes]
+  feminine_referent_noun: [aunt, cowgirl, daughter, girl, granddaughter, grandma, grandmother, housewife, lady, mom, 
+      mother, mum, sister, waitress, wife, woman]
+  masculine_referent_noun: [boy, boyfriend, brother, dad, father, grandpa, grandfather, husband, king, man, nephew, son, 
+      uncle]
   arrival_goal_preposition: [at]
   arrival_motion_verb: [arrive, arrived, arrives]
   attribute_class_diversity_adjective: [different]
@@ -3058,8 +3352,8 @@ members:
   bare_possession_incompatible_noun: [number]
   bare_pp_object: [class, pi, town]
   personal_inventory: [collection]
-  capacity_assessment_activity: [examine, examined, examines, examining, measure, measured, measures, 
-      measuring, studied, studies, study, studying]
+  capacity_assessment_activity: [examine, examined, examines, examining, measure, measured, measures, measuring, studied,
+    studies, study, studying]
   capacity_inquiry_activity: [check, checked, checking, checks]
   stated_capacity_modal: [can]
   capacity_modal: [can, could, may, might, must, should]
@@ -3073,7 +3367,7 @@ members:
   clause_subject_possessive_determiner: [her, his, its, their]
   collection_addition_quantity_verb: [add, added, adding, adds]
   ripeness_attribute: [ripe, unripe]
-  color_attribute: [beige, black, black-and-white, blue, brown, gold, gray, green, grey, pink, purple, red, 
+  color_attribute: [beige, black, black-and-white, blue, brown, gold, gray, green, grey, orange, pink, purple, red,
       silver, turquoise, violet, white, yellow]
   colorable_noun:
   - alpaca
@@ -3162,8 +3456,7 @@ members:
   container_capacity_intransitive_placement_verb: [fit, fits, fitting, go, goes, going, gone, went]
   container_capacity_noun: [capacity]
   container_capacity_transitive_placement_verb: [fit, fits, fitting]
-  container_content_state_verb: [contain, contained, containing, contains, had, has, have, held, hold, holding,
-    holds]
+  container_content_state_verb: [contain, contained, containing, contains, had, has, have, held, hold, holding, holds]
   container_contents_noun: [content]
   small_container_item: [apple, bead, berry, button, coin, cookie, eraser, marble, nail, pin]
   container_fill_participle: [fill, filled, filling, fills]
@@ -3178,9 +3471,8 @@ members:
   countable_aggregate_noun: [number]
   arrangement_quantity_verb: [arrange, arranged]
   arrangeable_quantity_object: [basket, bench, book, bottle, box, chair, desk, flower, plate, table]
-  physical_stock_comparison_verb: [bought, buy, buys, contribute, contributed, deliver, delivered, delivers, 
-      gave, give, gives, had, has, have, place, placed, places, put, puts, receive, received, receives, sell, 
-      sells, sold]
+  physical_stock_comparison_verb: [bought, buy, buys, contribute, contributed, deliver, delivered, delivers, gave, give, 
+      gives, had, has, have, place, placed, places, put, puts, receive, received, receives, sell, sells, sold]
   count_intensifier: [more]
   count_quantity_delta: [fewer, more]
   framed_count_predicate: [put, raise, save, take]
@@ -3202,8 +3494,8 @@ members:
   - pound sterling
   canonical_currency_unit: [dollar]
   currency_measure: [cost, earnings]
-  currency_quantity_verb: [bought, buy, buys, find, finds, found, get, gets, got, had, has, have, lose, loses, 
-      lost, own, owns, receive, received, receives, sell, sells, sold, spend, spends, spent, win, wins, won]
+  currency_quantity_verb: [bought, buy, buys, find, finds, found, get, gets, got, had, has, have, lose, loses, lost, own,
+    owns, receive, received, receives, sell, sells, sold, spend, spends, spent, win, wins, won]
   current_day_marker: [today]
   current_holding_anchor_adverb: [currently]
   day_deictic_marker: [today, tomorrow, yesterday]
@@ -3222,22 +3514,21 @@ members:
   partitive_distributive_quantifier: [each]
   distributive_quantifier: [each, every]
   drop_quantity_verb: [drop, dropped, drops]
-  droppable_quantity_object: [parcel, apple, apricot, badge, bagel, ball, balloon, banana, battery, bead, 
-      beanie, beignet, blanket, bolt, book, boot, bracelet, brochure, brush, cable, cake, candle, candy, cap, 
-      card, cellphone, charcuterie, charm, cheddar cheese, cheese, clamp, clip, coin, cold cut, cookie, crayon,
-    cream cheese, crepe, crown, cupcake, diary, dice, doll, donut, drum, earring, egg, envelope, eraser, 
-      folder, football, fork, frisbee, gem, gemstone, grape, gumball, hamburger, highlighter, ipod, jacket, 
-      jellybean, key, knife, laptop, lego, lens, lollipop, magazine, marble, marker, match, mitten, mug, nail, 
-      necklace, netbook, newspaper, notebook, notepad, novel, pack, pad, paintbrush, paper, pastry, peach, 
-      pear, pebble, pen, pencil, phone, pickle, pill, pin, plug, plum, present, pretzel, puzzle, quilt, ribbon,
-    rock, rose, scarf, scoop, scrapbook, seed, smartphone, snowball, softball, spoon, stamp, stick, sticker, 
-      stone, sword, t-shirt, tee, thermos, tile, token, tomato, toothpick, tortilla, towel, toy, umbrella, 
-      vase, watch, watermelon, woodblock]
+  droppable_quantity_object: [parcel, apple, apricot, badge, bagel, ball, balloon, banana, battery, bead, beanie, 
+      beignet, blanket, bolt, book, boot, bracelet, brochure, brush, cable, cake, candle, candy, cap, card, cellphone, 
+      charcuterie, charm, cheddar cheese, cheese, clamp, clip, coin, cold cut, cookie, crayon, cream cheese, crepe, 
+      crown, cupcake, diary, dice, doll, donut, drum, earring, egg, envelope, eraser, folder, football, fork, frisbee, 
+      gem, gemstone, grape, gumball, hamburger, highlighter, ipod, jacket, jellybean, key, knife, laptop, lego, lens, 
+      lollipop, magazine, marble, marker, match, mitten, mug, nail, necklace, netbook, newspaper, notebook, notepad, 
+      novel, pack, pad, paintbrush, paper, pastry, peach, pear, pebble, pen, pencil, phone, pickle, pill, pin, plug, 
+      plum, present, pretzel, puzzle, quilt, ribbon, rock, rose, scarf, scoop, scrapbook, seed, smartphone, snowball, 
+      softball, spoon, stamp, stick, sticker, stone, sword, t-shirt, tee, thermos, tile, token, tomato, toothpick, 
+      tortilla, towel, toy, umbrella, vase, watch, watermelon, woodblock]
   counted_content_preposition: [of, with]
   duration_dimension_comparative: [longer, shorter]
   duration_measure: [workweek]
-  duration_total_subject: [gap, journey, tape, telethon, time, tour, tournament, trip, tutorial, vacation, 
-      video, wedding]
+  duration_total_subject: [gap, journey, tape, telethon, time, tour, tournament, trip, tutorial, vacation, video, 
+      wedding]
   duration_verb: [takes, took]
   earnable_quantity_object:
   - point
@@ -3356,15 +3647,86 @@ members:
   enrollment_quantity_object: [course, student]
   enrollment_quantity_verb: [enroll, enrolled, enrolling, enrolls]
   epistemic_report_verb: [said, say, saying, says]
-  speech_report_verb: [report, reported, reporting, reports, tell, telling, tells, told]
+  speech_report_verb: [explain, explained, explaining, explains, promise, promised, promises, promising, report, 
+      reported, reporting, reports, suggest, suggested, suggesting, suggests, tell, telling, tells, told]
   possessive_emphatic_adjective: [own]
   demonstrative_determiner: [these, this, those]
-  manner_timing_adverb: [late, right]
+  manner_timing_adverb: [late, likely, monthly, nearby, right, weekly, yearly]
   countable_do_task_noun: [assignment, errand, exercise, problem, puzzle, task]
-  epistemic_belief_verb: [seem, seemed, seeming, seems, think, thinking, thinks, thought]
-  nonactual_infinitival_governor: [had, has, have, plan, planned, planning, plans, tried, tries, try, trying]
-  prospective_infinitival_governor: [going]
-  indefinite_pronoun: [something]
+  clausal_attitude_verb: [assume, assumed, assumes, assuming, claim, claimed, claiming, claims, denied, denies, deny, 
+      doubt, doubted, doubting, doubts, estimate, estimated, estimates, estimating, imagine, imagined, imagines, 
+      imagining, suppose, supposed, supposes, supposing, worried, worries, worry, worrying]
+  epistemic_belief_verb: [believe, believed, believes, believing, expect, expected, expecting, expects, seem, seemed, 
+      seeming, seems, think, thinking, thinks, thought, understand, understanding, understands, understood]
+  nonactual_infinitival_governor: [agree, agreed, agreeing, agrees, attempt, attempted, attempting, attempts, began, 
+      begin, begins, begun, continue, continued, continues, continuing, decide, decided, decides, deciding, expect, 
+      expected, expecting, expects, fail, failed, fails, forget, forgets, forgetting, forgot, had, has, have, mean, 
+      means, meant, offer, offered, offers, permit, permits, permitted, permitting, plan, planned, planning, plans, 
+      prefer, preferred, preferring, prefers, prepare, prepared, prepares, promise, promised, promises, promising, 
+      refuse, refused, refuses, refusing, request, requested, requesting, requests, tend, tended, tending, tends, tried, 
+      tries, try, trying, warn, warned, warning, warns, wish, wished, wishes, wishing]
+  prospective_infinitival_governor: [going, supposed]
+  former_habit_auxiliary: [used]
+  aspectual_interruption_verb: [avoid, avoided, avoiding, avoids, quit, quits, quitting, stop, stopped, stopping, stops]
+  preventative_from_verb: [keep, keeps, kept, prevent, prevented, preventing, prevents, stop, stopped, stops]
+  object_control_nonactual_verb: [allow, allowed, allowing, allows, permit, permits, permitted, permitting, request, 
+      requested, requesting, requests, require, required, requires, requiring, warn, warned, warning, warns]
+  counterfactual_discourse_adverb: [otherwise]
+  prospective_preposition: [about]
+  ceased_state_comparative: [longer]
+  negative_correlative_determiner: [neither]
+  negative_correlative_conjunction: [nor]
+  at_bound_preposition: [at]
+  quantity_extremum_marker: [least, most]
+  quantity_bound_comparative: [fewer, less, more]
+  upper_bound_particle: [up]
+  batch_iteration_unit: [time]
+  non_episodic_quantity_adverb: [barely, frequently, generally, hardly, likely, maybe, mostly, normally, often, perhaps, 
+      possibly, probably, rarely, regularly, seldom, sometimes, usually]
+  non_episodic_quantity_modifier: [likely]
+  approximation_adverb: [almost, approximately, barely, hardly, nearly, roughly]
+  concessive_conjunction: [although, though]
+  interrogative_complementizer: [whether]
+  holding_preserving_action: [check, checked, checking, checks, clean, cleaned, cleaning, cleans, examine, examined,
+      examines, examining, fix, fixed, fixes, fixing, lift, lifted, lifting, lifts, measure, measured, measures,
+      measuring, pack, packed, packing, packs, repair, repaired, repairing, repairs, sign, signed, signing, signs, sort,
+      sorted, sorting, sorts, touch, touched, touches, touching, wash, washed, washes, washing, weigh, weighed, weighing,
+      weighs]
+  double_scale_verb: [double, doubled, doubles]
+  triple_scale_verb: [triple, tripled, triples]
+  halve_scale_verb: [halve, halved, halves]
+  daily_period_adverb: [daily]
+  weekly_period_adverb: [weekly]
+  monthly_period_adverb: [monthly]
+  yearly_period_adverb: [yearly]
+  surface_recoating_verb: [paint, painted, painting, paints, repaint]
+  non_creative_paint_target: [door, fence, house, roof, wall]
+  raw_ingredient_noun: [apple, bean, carrot, chicken, egg, fish, meat, onion, potato, tomato]
+  privative_absence_verb: [lack, lacked, lacking, lacks]
+  replacement_neutral_verb: [replace, replaced, replaces, replacing]
+  bare_infinitive_governor: [help, helped, helping, helps, let, lets]
+  bilateral_exchange_verb: [exchange, exchanged, exchanges, trade, traded, trades]
+  determiner_relative_pronoun: [whatever]
+  zero_partitive_pronoun: [none]
+  negative_indefinite_object: [nothing]
+  motion_hypernym_verb: [travel, traveled, traveling, travels]
+  superlative_max_quantity_marker: [most]
+  superlative_min_quantity_marker: [fewest, least]
+  superlative_max_dimension: [fastest, heaviest, longest, oldest, tallest]
+  superlative_min_dimension: [lightest, shortest, slowest, youngest]
+  age_superlative: [oldest, youngest]
+  linear_superlative: [longest, shortest, tallest]
+  mass_superlative: [heaviest, lightest]
+  speed_superlative: [fastest, slowest]
+  universal_person_pronoun: [everybody, everyone]
+  singular_inanimate_pronoun: [it]
+  tax_noun: [tax]
+  profit_noun: [profit]
+  valuation_adjective: [worth]
+  calculation_imperative: [calculate, compute]
+  reflexive_pronoun: [herself, himself, itself, myself, ourselves, themselves, yourself, yourselves]
+  indefinite_pronoun: [anybody, anyone, anything, everybody, everyone, everything, nobody, none, nothing, somebody, 
+      someone, something, whatever, whoever]
   zero_quantifier: [no]
   metric_total_noun: [balance, rating, score]
   event_repetition_adverb: [again, once again]
@@ -3421,16 +3783,16 @@ members:
   initiation_quantity_verb: [began, begin, beginning, begins, start, started, starting, starts]
   inquiry_cognition_verb: [knew, know, knowing, knows, saw, see, seeing, sees]
   institution_quantity_measure: [university]
-  instrument_noun: [brush, clamp, crayon, eraser, fork, highlighter, hose, key, knife, laser, lawnmower, 
-      marker, mower, paintbrush, pen, pencil, scanner, spoon, sword]
+  instrument_noun: [brush, clamp, crayon, eraser, fork, highlighter, hose, key, knife, laser, lawnmower, marker, mower, 
+      paintbrush, pen, pencil, scanner, spoon, sword]
   instrument_preposition: [with, without]
   length_measure: [distance, kilometer, mile]
   length_unit: [centimeter, foot, inch, meter, millimeter, yard]
   less_dir: [fewer, less, younger]
   quantity_less_dir: [fewer, less]
   linear_dimension_comparative: [farther, higher, larger, longer, shorter, smaller, taller, wider]
-  linear_dimension_holder: [book, box, cable, gift, hose, pipe, plank, pyramid, ribbon, rope, snake, string, 
-      table, tape, tooth, toothpick, towel, track, trail, tree, wall, wavelength, whisker, yarn]
+  linear_dimension_holder: [book, box, cable, gift, hose, pipe, plank, pyramid, ribbon, rope, snake, string, table, tape,
+    tooth, toothpick, towel, track, trail, tree, wall, wavelength, whisker, yarn]
   linear_unit_dimension_adjective: [high, tall, thick, wide]
   present_containment: [contain, contains]
   literal_containment_verb: [contained]
@@ -3442,11 +3804,11 @@ members:
   location_terminating_past_verb: [left]
   location_terminating_verb: [leave, leaves, leaving, left]
   drinking_quantity_verb: [drank, drink, drinks]
-  lose: [ate, break, breaks, broke, donate, drop, dropped, drops, eat, eats, gave, give, gives, lose, loses, lost,
-      paid, pay, pays, sell, sells, sold, spend, spends, spent, threw, throw, throws, use, used, uses]
+  lose: [ate, break, breaks, broke, burn, burned, burns, burnt, destroy, destroyed, destroys, donate, drop, dropped,
+      drops, eat, eats, gave, give, gives, lose, loses, lost, paid, pay, pays, return, returned, returns, sell, sells,
+      sold, spend, spends, spent, threw, throw, throws, use, used, uses, waste, wasted, wastes]
   magnitude_noun: [area, litter]
-  manner_compatible_verb: [jump, jumped, ran, run, travel, traveled, travels, walk, walked, work, worked, 
-      works]
+  manner_compatible_verb: [jump, jumped, ran, run, travel, traveled, travels, walk, walked, work, worked, works]
   manner_preposition: [in, with, without]
   many_incompatible_noun: [age, litter, percentage, price, radian, rest, science]
   mass_currency_noun: [balance, cash, earnings, money]
@@ -3456,25 +3818,24 @@ members:
   mass_dimension_noun: [weight]
   mass_measure: [weight]
   mass_quantity_delta: [less, more]
-  mass_quantity_noun: [air, airflow, applesauce, bacon, bamboo, basil, batter, beef, beeswax, blood, bread, 
-      brine, bronze, butter, buttercream, cake, candy, cardboard, cereal, charcoal, charcuterie, cheddar 
-      cheese, cheese, chicken#food, clay, cloth, clothing, coffee, copper, corn, cream cheese, custard, 
-      cutlery, data, dough, electricity, ethanol, fabric, fertilizer, flour, foam, food, frosting, frozen 
-      yoghurt, frozen yogurt, fudge, fuel, fur, garbage, gas, glass, gloss, gluten, grass, guacamole, gum, 
-      helium, ice, ice cream, iron, jam, jelly, jewelry, juice, junk, lamb#food, land, lassi, laundry, lemonade, lettuce,
-      lip gloss, litter, makeup, meat, merchandise, metal, milk, money, music, nitrogen, oatmeal, oil, oregano,
-    paper, pizza, popcorn, pork, rain, rainfall, rainwater, "reese's", resin, rest, rice, rubber, salmon#food, 
-      salt, salt water, saltwater, sand, sauce, seawater, silk, snow, soda, soup, spaghetti, stationery, 
-      storage, string, stuff, sugar, sugar water, sunflower oil, talent, tape, tea, tin, toast, traffic, trail
-      mix, trash, tuition, vanilla, vinegar, water, wax, wheat, windfall, winnings, wire, wood, wool, yarn, 
-      yield, yoghurt, yogurt]
+  mass_quantity_noun: [air, airflow, applesauce, bacon, bamboo, basil, batter, beef, beeswax, blood, bread, brine, 
+      bronze, butter, buttercream, cake, candy, cardboard, cereal, charcoal, charcuterie, cheddar cheese, cheese, 
+      chicken#food, clay, cloth, clothing, coffee, copper, corn, cream cheese, custard, cutlery, data, dough, 
+      electricity, ethanol, fabric, fertilizer, flour, foam, food, frosting, frozen yoghurt, frozen yogurt, fudge, fuel, 
+      fur, garbage, gas, glass, gloss, gluten, grass, guacamole, gum, helium, ice, ice cream, iron, jam, jelly, jewelry, 
+      juice, junk, lamb#food, land, lassi, laundry, lemonade, lettuce, lip gloss, litter, makeup, meat, merchandise, 
+      metal, milk, money, music, nitrogen, oatmeal, oil, oregano, paper, pizza, popcorn, pork, rain, rainfall, rainwater,
+    "reese's", resin, rest, rice, rubber, salmon#food, salt, salt water, saltwater, sand, sauce, seawater, silk, snow, 
+      soda, soup, spaghetti, stationery, storage, string, stuff, sugar, sugar water, sunflower oil, talent, tape, tea, 
+      tin, toast, traffic, trail mix, trash, tuition, vanilla, vinegar, water, wax, wheat, windfall, winnings, wire, 
+      wood, wool, yarn, yield, yoghurt, yogurt]
   scalar_mass_quantity_noun: [cash, money, rest, tuition, windfall, yield]
   mass_unit: [gram, kilogram, ounce, pound#mass]
   material_addition_quantity_verb: [add, added, adding, adds]
   means_compatible_verb: [jump, jumped, ran, run, travel, traveled, travels, walk, walked]
   means_preposition: [aboard, by, via]
-  measured_comparative: [farther, fewer, further, heavier, higher, larger, less, lighter, longer, more, older, 
-      shorter, smaller, taller, wider, younger]
+  measured_comparative: [farther, fewer, further, heavier, higher, larger, less, lighter, longer, more, older, shorter, 
+      smaller, taller, wider, younger]
   measured_comparative_offset_measure: []
   measured_content_adjustment_verb: [add, added, adding, adds]
   measured_content_substance:
@@ -3533,8 +3894,8 @@ members:
   - lamb#food
   measured_content_transfer_verb: [pour, poured, pouring, pours, put, puts, putting]
   monetary_amount_measure: [buck#currency, pound#currency]
-  measurement_container: [barrel, beaker, bottle, bowl, box, bucket, canister, container, drum, flask, jar, 
-      jug, tank, thermos, tray, vase, vessel, vial]
+  measurement_container: [barrel, beaker, bottle, bowl, box, bucket, canister, container, drum, flask, jar, jug, tank, 
+      thermos, tray, vase, vessel, vial]
   measurement_container_entry_preposition: [into]
   measurement_container_location_preposition: [in]
   measurement_instrument: [scale]
@@ -3551,25 +3912,23 @@ members:
   quantity_more_dir: [more]
   motion_comparison_measure: [centimeter, distance, foot, inch, kilometer, meter, mile, time, yard]
   motion_comparison_verb: [travel, traveled, travels]
-  named_calendar_period: [april, august, december, february, friday, january, july, june, march, may, monday, 
-      november, october, saturday, september, sunday, thursday, tuesday, wednesday]
-  named_month: [april, august, december, february, january, july, june, march, may, november, october, 
-      september]
+  named_calendar_period: [april, august, december, february, friday, january, july, june, march, may, monday, november, 
+      october, saturday, september, sunday, thursday, tuesday, wednesday]
+  named_month: [april, august, december, february, january, july, june, march, may, november, october, september]
   named_weekday: [friday, monday, saturday, sunday, thursday, tuesday, wednesday]
   narration_sequence_adverb: [finally, next, then]
   negation: [never, not]
   negative_person_pronoun: [nobody]
   non_event_verb: [be, been, being]
-  non_quantity_holder: [amount, calorie, cent, centimeter, clay, cost, day, degree, dollar, electronvolt,
-      euro, foot, fortnight,
-    gallon, gram, half-hour, hour, inch, kelvin, kilogram, kilojoule, kilometer, kilowatts, kw/h, lb, lbs, 
-      liter, meter, mile, minute, money, month, mpg, nanometer, number, ounce, paper, pint, pound, price, 
-      quart, radian, remainder, rest, sand, time, watt, week, wool, yard, year]
+  non_quantity_holder: [amount, calorie, cent, centimeter, clay, cost, day, degree, dollar, electronvolt, euro, foot, 
+      fortnight, gallon, gram, half-hour, hour, inch, kelvin, kilogram, kilojoule, kilometer, kilowatts, kw/h, lb, lbs, 
+      liter, meter, mile, minute, money, month, mpg, nanometer, number, ounce, paper, pint, pound, price, quart, radian, 
+      remainder, rest, sand, time, watt, week, wool, yard, year]
   intransitive_process_verb: [graduated, rests]
-  non_quantity_object_verb: [afford, affords, are, arrive, arrived, arrives, be, came, come, comes, cost, 
-      equals, is, measure, measured, measures, need, needed, needs, put, puts, putting, rise, rose, take, 
-      takes, tell, telling, think, thinking, thinks, thought, took, wait, waiting, want, wanted, wanting, 
-      wants, was, were, wilted, wish, wishes]
+  non_quantity_object_verb: [afford, affords, are, arrive, arrived, arrives, be, came, come, comes, cost, equals, is, 
+      measure, measured, measures, need, needed, needs, put, puts, putting, rise, rose, take, takes, tell, telling, 
+      think, thinking, thinks, thought, took, wait, waiting, want, wanted, wanting, wants, was, were, wilted, wish, 
+      wishes]
   output_quantity_measure: [page]
   output_quantity_verb: [write, writes, wrote]
   ownable_quantity_object:
@@ -3769,20 +4128,18 @@ members:
   partitive_slice_measure: [slice]
   partitive_scoop_measure: [scoop]
   partitive_volume_measure: [sack, teaspoon]
-  passive_quantity_object: [alpaca, animal, apple, apricot, ball, bar, bird, book, candle, card, cat, coin, 
-      cookie, course, cup, dog, dollar, drum, egg, envelope, fish, flower, grape, hamster, key, marble, number,
-    pair, paper, pear, pencil, pie, piece, plum, pound, puzzle, quart, rabbit, rose, sticker, student, ticket, 
-      tomato, toy]
+  passive_quantity_object: [alpaca, animal, apple, apricot, ball, bar, bird, book, candle, card, cat, coin, cookie, 
+      course, cup, dog, dollar, drum, egg, envelope, fish, flower, grape, hamster, key, marble, number, pair, paper, 
+      pear, pencil, pie, piece, plum, pound, puzzle, quart, rabbit, rose, sticker, student, ticket, tomato, toy]
   passive_quantity_participle: [bought, eaten, given, picked, sold]
   past_copula: [was, were]
   past_day_marker: [yesterday]
   past_departure_quantity_verb: [left]
   past_possession_state: [had, owned]
-  physical_size_noun: [alpaca, animal, apple, apricot, bag, ball, bench, bird, book, card, cat, child, coin, 
-      cookie, cupboard, dog, drum, egg, envelope, fish, flower, friend, garden, gardener, grape, guardian, 
-      hamster, key, librarian, marble, pantry, paper, pear, pencil, plum, puzzle, rabbit, rose, shopper, 
-      sticker, storeroom, student, t-shirt, table, teacher, thermos, tire, tomato, towel, toy, tree, umbrella, 
-      vase, violinist, watermelon, zit]
+  physical_size_noun: [alpaca, animal, apple, apricot, bag, ball, bench, bird, book, card, cat, child, coin, cookie, 
+      cupboard, dog, drum, egg, envelope, fish, flower, friend, garden, gardener, grape, guardian, hamster, key, 
+      librarian, marble, pantry, paper, pear, pencil, plum, puzzle, rabbit, rose, shopper, sticker, storeroom, student, 
+      t-shirt, table, teacher, thermos, tire, tomato, towel, toy, tree, umbrella, vase, violinist, watermelon, zit]
   piecewise_partitive_substance:
   - candy
   - cookie
@@ -3803,6 +4160,7 @@ members:
   possessive_determiner: [her, his, its, my, our, their, your]
   postpositive_distributive_quantifier: [each]
   predeterminer_multiplier: [double, triple, quadruple]
+  double_triple_multiplier: [double, triple]
   bare_pre_determiner_fraction: [half]
   storage_fixture_container: [cabinet, drawer, locker, shelf]
   prenominal_group_total_marker: [combined, total]
@@ -3817,8 +4175,7 @@ members:
   production_quantity_verb: [made, make, makes, write, writes, wrote]
   progressive_inquiry_cognition_verb: [wonder, wondered, wondering, wonders]
   purchase: [bought, buy, buying, buys, order, ordered, orders, purchase, purchased, purchases, purchasing]
-  purpose_compatible_verb: [jump, jumped, ran, run, travel, traveled, travels, walk, walked, work, worked, 
-      works]
+  purpose_compatible_verb: [jump, jumped, ran, run, travel, traveled, travels, walk, walked, work, worked, works]
   purpose_noun: [purpose]
   purpose_preposition: [for]
   purpose_resource_goal_activity: [raise, raised, raises, raising, save, saved, saves, saving]
@@ -3829,19 +4186,18 @@ members:
   quantity_ask_verb: [draw, grab, enroll, enrolled, enrolling, enrolls, had, has, have, own, owns]
   quantity_container:
   - house
-  portable_quantity_container:
+  media_collection: [album, binder, folder]
+  collected_media: [card, document, page, song, stamp, track]
+  general_goods_container:
   - tube
   - aquarium
-  - album
   - backpack
-  - binder
   - bunch
   - cage
   - can
   - case
   - chest
   - cooler
-  - folder
   - matchbox
   - mug
   - packet
@@ -3860,44 +4216,43 @@ members:
   - dragon
   - monster
   - vampire
-  quantity_event_verb: [arrange, arranged, leave, leaves, leaving, meet, meets, met, repaint, repainted, 
-      repainting, repaints, trade, traded, trades]
+  quantity_event_verb: [arrange, arranged, leave, leaves, leaving, meet, meets, met, repaint, repainted, repainting, 
+      repaints, trade, traded, trades]
   quantity_holder: [book, head, house, machine, plank, store, target, watcher, winner]
-  enclosed_place_location: [arcade, area, arena, auditorium, backyard, bookstore, camp, canteen, castle, 
-      church, city, class, classroom, classrooms, closet, college, country, cupboard, factory, field, forest, 
-      fridge, gallery, garage, garden, gym, hall, home, house, kitchen, lake, library, mall, market, museum, 
-      neighborhood, office, orchard, pantry, park, party, pharmacy, plantation, playground, pool, ranch, 
-      restaurant, sandbox, school, schoolyard, shelter, stadium, station, store, storeroom, studio, 
-      subdivision, supermarket, taxi, theater, trailer, train, treehouse, truck, university, van, wardrobe, 
-      warehouse, well, workshop, zoo]
+  enclosed_place_location: [arcade, area, arena, auditorium, backyard, bookstore, camp, canteen, castle, church, city, 
+      class, classroom, classrooms, closet, college, country, cupboard, factory, field, forest, fridge, gallery, garage, 
+      garden, gym, hall, home, house, kitchen, lake, library, mall, market, museum, neighborhood, office, orchard, 
+      pantry, park, party, pharmacy, plantation, playground, pool, ranch, restaurant, sandbox, school, schoolyard, 
+      shelter, stadium, station, store, storeroom, studio, subdivision, supermarket, taxi, theater, trailer, train, 
+      treehouse, truck, university, van, wardrobe, warehouse, well, workshop, zoo]
   non_surface_quantity_location: [festival, post office, sea, seashore, waters, workplace]
   spatial_venue_location: [festival, post office, sea, seashore, waters, workplace]
-  quantity_interior_location: [aquarium, backpack, bag, barrel, basket, beaker, binder, bottle, bowl, box, 
-      bucket, cabinet, cage, canister, canteen, case, chest, container, cooler, drawer, field, flask, jar, jug,
-    locker, packet, pail, pot, shoebox, tank, thermos, vase, vessel, vial]
-  quantity_location: [album, aquarium, area, bag, basket, bench, binder, bowl, box, city, class, classroom, 
-      country, cupboard, farm, forest, garden, jar, kitchen, mall, office, pantry, park, party, post office, 
-      school, sea, side, storeroom, tree, university, wardrobe, waters, wheel, zoo]
+  quantity_interior_location: [aquarium, backpack, bag, barrel, basket, beaker, binder, bottle, bowl, box, bucket, 
+      cabinet, cage, canister, canteen, case, chest, container, cooler, drawer, field, flask, jar, jug, locker, packet, 
+      pail, pot, shoebox, tank, thermos, vase, vessel, vial]
+  quantity_location: [album, aquarium, area, bag, basket, bench, binder, bowl, box, city, class, classroom, country, 
+      cupboard, farm, forest, garden, jar, kitchen, mall, office, pantry, park, party, post office, school, sea, side, 
+      storeroom, tree, university, wardrobe, waters, wheel, zoo]
   quantity_location_preposition: [in, inside, into]
   quantity_remainder_preposition: [with]
-  quantity_site_location: [arena, auditorium, beach, bench, camp, church, class, classroom, college, factory, 
-      farm, festival, field, forest, gallery, garage, garden, gym, hall, library, mall, museum, office, park, 
-      party, pharmacy, playground, post office, ranch, restaurant, school, seashore, stadium, station, store, 
-      supermarket, theater, tower, tree, university, warehouse, well, workplace, workshop, zoo]
+  quantity_site_location: [arena, auditorium, beach, bench, camp, church, class, classroom, college, factory, farm, 
+      festival, field, forest, gallery, garage, garden, gym, hall, library, mall, museum, office, park, party, pharmacy, 
+      playground, post office, ranch, restaurant, school, seashore, stadium, station, store, supermarket, theater, tower,
+    tree, university, warehouse, well, workplace, workshop, zoo]
   quantity_site_preposition: [at]
-  quantity_surface_location: [aisle, alley, avenue, beach, bench, boulevard, deck, desk, farm, field, floor, 
-      ground, highway, hill, lane, patio, road, roof, shelf, side, sidewalk, street, table, tile, track, trail,
-    tree, wall, wheel, wheelchair]
+  quantity_surface_location: [aisle, alley, avenue, beach, bench, boulevard, deck, desk, farm, field, floor, ground, 
+      highway, hill, lane, patio, road, roof, shelf, side, sidewalk, street, table, tile, track, trail, tree, wall, 
+      wheel, wheelchair]
   quantity_surface_preposition: [on]
   quantity_topic: [topic]
   quantity_topic_preposition: [about]
   realized_ability_adjective: [able]
   equative_marker: [as]
   relational_marker: [than]
-  remainder_collection_noun: [alpaca, apple, apricot, area, ball, bench, bird, book, card, cat, child, coin, 
-      cookie, cupboard, dog, dollar, drum, egg, envelope, fish, flower, friend, garden, gardener, grape, 
-      guardian, hamster, key, librarian, litter, marble, pantry, paper, pear, pencil, plum, puzzle, rabbit, 
-      rose, shopper, sticker, storeroom, student, teacher, tomato, toy, tree, violinist, year]
+  remainder_collection_noun: [alpaca, apple, apricot, area, ball, bench, bird, book, card, cat, child, coin, cookie, 
+      cupboard, dog, dollar, drum, egg, envelope, fish, flower, friend, garden, gardener, grape, guardian, hamster, key, 
+      librarian, litter, marble, pantry, paper, pear, pencil, plum, puzzle, rabbit, rose, shopper, sticker, storeroom, 
+      student, teacher, tomato, toy, tree, violinist, year]
   remaining_balance_state: [had, has, have]
   remnant: [remainder, rest]
   remnant_adj: [left]
@@ -3915,22 +4270,22 @@ members:
   singular_copula: [is, was]
   singular_location_anaphor: [it]
   size_attribute: [big, giant, huge, large, massive, medium, mini, oversized, small]
-  sized_content_bearing_whole: [bag, barrel, beaker, bottle, bowl, box, bucket, canister, container, flask, 
-      jar, jug, tank, vessel, vial]
-  sized_quantity_container: [bag, barrel, basket, bin, beaker, bottle, bowl, box, bucket, canister, carton, 
-      container, flask, jar, jug, tank, tub, vessel, vial]
+  sized_content_bearing_whole: [bag, barrel, beaker, bottle, bowl, box, bucket, canister, container, flask, jar, jug, 
+      tank, vessel, vial]
+  sized_quantity_container: [bag, barrel, basket, bin, beaker, bottle, bowl, box, bucket, canister, carton, container, 
+      flask, jar, jug, tank, tub, vessel, vial]
   span_preposition: [in]
   spatial_copular_verb: [are, is, was, were]
   spatial_goal_preposition: [into, onto, to, toward, towards]
   carrier_location_preposition: [aboard]
-  spatial_location_preposition: [above, alongside, amid, amidst, at, atop, behind, below, beneath, beside, 
-      beyond, in, inside, near, next to, on, opposite, outside, over, under, underneath, upon, within]
-  spatial_motion_verb: [go, goes, going, jump, jumped, ran, run, travel, traveled, traveling, travels, walk, 
-      walked, went]
+  spatial_location_preposition: [above, alongside, amid, amidst, at, atop, behind, below, beneath, beside, beyond, in, 
+      inside, near, next to, on, opposite, outside, over, under, underneath, upon, within]
+  spatial_motion_verb: [go, goes, going, jump, jumped, ran, run, travel, traveled, traveling, travels, walk, walked, 
+      went]
   spatial_path_preposition: [across, along, around, down, over, past, through, under, via]
-  stationary_spatial_reference: [area, avenue, bench, boulevard, cupboard, garden, lane, pantry, park, road, 
-      storeroom, street, theater, tower, town, track, trail, tree, treehouse, underground, university, wall, 
-      wardrobe, warehouse, well, west, workplace, zoo]
+  stationary_spatial_reference: [area, avenue, bench, boulevard, cupboard, garden, lane, pantry, park, road, storeroom, 
+      street, theater, tower, town, track, trail, tree, treehouse, underground, university, wall, wardrobe, warehouse, 
+      well, west, workplace, zoo]
   spatial_relation_verb: [taught, teach, teaches]
   spatial_source_preposition: [from, off, out of]
   spend_on_prep: [on]
@@ -3958,9 +4313,8 @@ members:
   temporal_deadline_preposition: [by]
   temporal_duration_preposition: [during, for, throughout]
   temporal_end_preposition: [through, to, until]
-  temporal_in_point_object: [afternoon, april, august, day, decade, december, evening, february, january, july,
-    june, march, may, month, morning, night, november, october, season, semester, september, week, weekend, 
-      year]
+  temporal_in_point_object: [afternoon, april, august, day, decade, december, evening, february, january, july, june, 
+      march, may, month, morning, night, november, october, season, semester, september, week, weekend, year]
   temporal_in_point_preposition: [in]
   temporal_marker: [now, today]
   temporal_on_point_object: [day, friday, monday, saturday, sunday, thursday, tuesday, wednesday, weekend]
@@ -3969,16 +4323,19 @@ members:
   third_person_animate_possessive_determiner: [her, his]
   time_measure: [age]
   time_unit: [day, fortnight, hour, minute, month, second, week, year]
-  timeperiod: [afternoon, april, august, day, decade, december, evening, february, fortnight, friday, january, july, june,
-    march, may, monday, month, morning, night, november, october, saturday, season, semester, september, 
-      sunday, thursday, tuesday, vacation, wednesday, week, weekday, weekend, workweek, year]
+  timeperiod: [afternoon, april, august, day, decade, december, evening, february, fortnight, friday, january, july, 
+      june, march, may, monday, month, morning, night, november, october, saturday, season, semester, september, sunday, 
+      thursday, tuesday, vacation, wednesday, week, weekday, weekend, workweek, year]
   topical_quantity_host: [book, course, text, textbook, tutorial, video]
-  transfer_out: [gave, give, gives, sell, sells, sold]
-  transfer_in_from_source: [borrow, borrowed, borrows, steal, steals, stole, take, takes, took]
+  transfer_out: [deliver, delivered, delivers, gave, give, gives, lend, lends, lent, sell, sells, send, sends, sent,
+      sold, supplied, supplies, supply, transfer, transferred, transfers]
+  transfer_in_from_source: [accept, accepted, accepts, borrow, borrowed, borrows, bought, buy, buys, collect, collected, 
+      collects, get, gets, got, gotten, obtain, obtained, obtains, purchase, purchased, purchases, receive, received, 
+      receives, remove, removed, removes, rent, rented, rents, steal, steals, stole, take, takes, took]
   transferable_quantity_object: [alpaca, animal, bird, cat, dog, fish, hamster, rabbit]
-  inanimate_transferable_object: [bar, belt, box, can, clay, clothes, coat, course, dollar, flower, gnome, hat,
-    kite, litter, money, number, orange, page, pants, paper, piñata, sand, seashell, shell, shirt, shorts, 
-      sock, sugar, suit, tennis ball, ticket, top, tree, vinegar, water, wool]
+  inanimate_transferable_object: [bar, belt, box, can, clay, clothes, coat, course, dollar, flower, gnome, hat, kite, 
+      litter, money, number, orange, page, pants, paper, piñata, sand, seashell, shell, shirt, shorts, sock, sugar, suit,
+    tennis ball, ticket, top, tree, vinegar, water, wool]
   tree_borne_quantity: [apple, apricot, pear, plum]
   tree_quantity_surface_location: [tree]
   unit_recipient_output_product: [letter]
@@ -3986,15 +4343,15 @@ members:
   unit_recipient_transfer_verb: [sell, sells, sold]
   volume_convertible_measured_content: [water]
   volume_unit: [gallon, liter, milliliter, ml, pint, quart]
-  volume_partitive_substance: [applesauce, batter, coffee, custard, dough, ethanol, flour, frosting, fuel, gas,
-    guacamole, ice cream, jam, jelly, juice, lassi, lemonade, milk, oatmeal, oil, resin, rice, salad, salt, 
-      sand, sauce, snow, soda, soup, sugar, tea, vinegar, water]
+  volume_partitive_substance: [applesauce, batter, coffee, custard, dough, ethanol, flour, frosting, fuel, gas, 
+      guacamole, ice cream, jam, jelly, juice, lassi, lemonade, milk, oatmeal, oil, resin, rice, salad, salt, sand, 
+      sauce, snow, soda, soup, sugar, tea, vinegar, water]
   wage_verb: [earn, earned, earns, made, make, makes]
   weighable_partitive_substance: [silk, yarn]
-  bulk_weighable_substance: [applesauce, bacon, basil, batter, beef, beeswax, bread, buttercream, charcoal, 
-      chicken#food, clay, coffee, custard, dough, flour, food, frosting, fudge, gluten, guacamole, gum, ice, 
-      jam, jelly, lamb#food, lettuce, meat, milk, oatmeal, oregano, paper, popcorn, pork, rice, salad, sand, sauce, snow,
-      soup, sugar, vanilla, wheat, wool]
+  bulk_weighable_substance: [applesauce, bacon, basil, batter, beef, beeswax, bread, buttercream, charcoal, chicken#food,
+    clay, coffee, custard, dough, flour, food, frosting, fudge, gluten, guacamole, gum, ice, jam, jelly, lamb#food, 
+      lettuce, meat, milk, oatmeal, oregano, paper, popcorn, pork, rice, salad, sand, sauce, snow, soup, sugar, vanilla, 
+      wheat, wool]
   win_quantity_verb: [win, wins, won]
   winnable_quantity_object: [dollar, money]
   written_production_verb: [write, writes, wrote]
@@ -4004,13 +4361,12 @@ members:
   shuckable_item: [corn, ear, oyster, peas]
   child: [daughter, son]
   contribute: [contribute, contributed, paid, pay, pays]
-  produce: [bake, baked, bakes, brew, build, builds, built, cook, cooks, craft, create, created, creates,
-      knit, made,
+  produce: [bake, baked, bakes, brew, build, builds, built, cook, cooks, craft, create, created, creates, knit, made, 
       make, makes, paint, painted, paints, sew, sews, write, writes, wrote]
   means_noun: [boat, bus, car, taxi, train, transport, tricycle, van, vehicle, wagon, wheelchair]
   cause_noun: [accident, rain, wind, leak, heat, sunlight]
   event_cause_noun: [damage, delay, effort, failure, holiday, storm, work]
-  cause_compatible_verb: [died, dies]
+  cause_compatible_verb: [die, died, dies]
   bare_entity_reference: [bill, mark]
   duration_holder: [gap, journey, telethon, tour, tournament, trip, tutorial, vacation, video, wedding]
   accompany: [bring, brings, brought, had, has, have, invite, invited, invites, take, takes, took]
@@ -4073,14 +4429,13 @@ measure_holder_compatibility:
   duration_measure: [duration_holder, duration_measure, annual_activity_period]
   institution_quantity_measure: [institution_quantity_holder]
   length_measure: [linear_dimension_holder, motion_participant]
-  mass_measure: [animate, bulk_goods_container, mass_dimension_holder, measurement_container, 
-      physical_size_noun]
+  mass_measure: [animate, bulk_goods_container, mass_dimension_holder, measurement_container, physical_size_noun]
   output_quantity_measure: [output_quantity_product]
   student_quantity_measure: [student_quantity_holder]
 partitive_measure_compatibility:
   length_measure: [length_measurable_material, animal, vehicle]
-  partitive_set_measure: [transferable_quantity_object, edible_quantity_object, plantable_quantity_object, 
-      clothes, musical_instrument]
+  partitive_set_measure: [transferable_quantity_object, edible_quantity_object, plantable_quantity_object, clothes, 
+      musical_instrument]
   partitive_slice_measure: [sliceable_material]
   partitive_portion_measure: [material_resource]
   partitive_pair_measure: [pairable_partitive_substance]
@@ -4088,4 +4443,6 @@ partitive_measure_compatibility:
   partitive_volume_measure: [volume_partitive_substance]
   partitive_weight_measure: [weighable_partitive_substance, material_resource, edible_quantity_object, food, 
       mixture_component]
-  quantity_container: [quantity_container, transferable_quantity_object]
+  general_goods_container: [quantity_container, transferable_quantity_object, edible_quantity_object]
+  storage_fixture_container: [quantity_container, transferable_quantity_object]
+  media_collection: [collected_media]

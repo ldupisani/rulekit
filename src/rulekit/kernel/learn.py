@@ -47,6 +47,8 @@ def _is_nonactual_infinitival_governor(unit: Unit, reg: Registry) -> bool:
     lemma = _lemma(unit)
     if reg.word_in_category(fold, "prospective_infinitival_governor"):
         return True
+    if reg.word_in_category(fold, "former_habit_auxiliary"):
+        return True
     if reg.word_in_category(lemma, "goal_predicate"):
         return True
     # Avoid matching the surface-only prospective child by lemma ("went").
@@ -62,16 +64,75 @@ def _is_nonactual_infinitival_governor(unit: Unit, reg: Registry) -> bool:
 def _governs_nonactual_infinitive(
     reading: Reading, verb_idx: int, reg: Registry
 ) -> bool:
-    """'Tom HAS to read 6 chapters' / 'Tom is GOING to buy 5 apples' —
-    when a non-actual governor is immediately followed by `to <verb>`, the
-    matrix verb must not reach across the infinitive and fold the embedded
-    counted object as a realized holding or event."""
+    """'Tom HAS to read 6 chapters' / 'Tom is GOING to buy 5 apples' /
+    'Tom is ABOUT to buy 5 apples' / 'Tom STOPPED buying 5 apples' —
+    when a non-actual, prospective, or interruption governor scopes an
+    embedded verb, the matrix verb must not fold the embedded counted object
+    as a realized holding or event."""
+    from .patterns import is_finite_verb_form
+
     units = reading.units
-    if not _is_nonactual_infinitival_governor(units[verb_idx], reg):
+    verb = units[verb_idx]
+    verb_lemma = _lemma(verb)
+    # Aspectual interruption ("stopped buying 5 apples", "quit buying 5 apples")
+    if reg.word_in_category(verb_lemma, "aspectual_interruption_verb"):
+        j = verb_idx + 1
+        while j < len(units) and units[j].sense() in {"adverb", "negator"}:
+            j += 1
+        if j < len(units) and units[j].sense() == "verb" and not is_finite_verb_form(
+            units[j].features.get("fold", ""), _lemma(units[j]), reg
+        ):
+            return True
+    # Transitive preventative ("Mary stopped/kept/prevented Tom from buying 5 apples")
+    if reg.word_in_category(verb_lemma, "preventative_from_verb"):
+        j = verb_idx + 1
+        saw_obj = False
+        while j < len(units) and units[j].sense() in {"article", "adjective", "noun", "name", "pronoun", "adverb"}:
+            if units[j].sense() in {"noun", "name", "pronoun"}:
+                saw_obj = True
+            j += 1
+        if (
+            saw_obj
+            and j + 1 < len(units)
+            and reg.word_in_category(_lemma(units[j]), "from_source_preposition")
+        ):
+            k = j + 1
+            while k < len(units) and units[k].sense() in {"adverb", "negator"}:
+                k += 1
+            if k < len(units) and units[k].sense() == "verb" and not is_finite_verb_form(
+                units[k].features.get("fold", ""), _lemma(units[k]), reg
+            ):
+                return True
+    # Copula + prospective preposition + infinitive ("is about to buy 5 apples")
+    if reg.word_in_category(verb.features.get("fold", ""), "copula"):
+        j = verb_idx + 1
+        while j < len(units) and units[j].sense() in {"adverb", "negator"}:
+            j += 1
+        if (
+            j + 2 < len(units)
+            and reg.word_in_category(_lemma(units[j]), "prospective_preposition")
+            and reg.word_in_category(_lemma(units[j + 1]), "infinitival_marker")
+            and units[j + 2].sense() == "verb"
+        ):
+            return True
+    if not _is_nonactual_infinitival_governor(verb, reg):
         return False
     j = verb_idx + 1
     while j < len(units) and units[j].sense() in {"adverb", "negator"}:
         j += 1
+    # Only explicit object-control verbs ("allow/require/permit/request/warn
+    # Tom to V") cross an intervening object NP; subject-control "have"/"used"
+    # + NP + "to V" ("had $17 to spend", "used 5 potatoes to make fries") are
+    # ordinary purpose clauses whose direct object is an actual quantity.
+    if (
+        reg.word_in_category(verb_lemma, "object_control_nonactual_verb")
+        and j < len(units)
+        and units[j].sense() in {"article", "adjective", "noun", "name", "pronoun"}
+    ):
+        while j < len(units) and units[j].sense() in {"article", "adjective", "noun", "name", "pronoun"}:
+            j += 1
+        while j < len(units) and units[j].sense() in {"adverb", "negator"}:
+            j += 1
     if j >= len(units) or not reg.word_in_category(_lemma(units[j]), "infinitival_marker"):
         return False
     k = j + 1
@@ -84,10 +145,41 @@ def _governed_by_nonactual_infinitive(
     reading: Reading, verb_idx: int, reg: Registry
 ) -> bool:
     """'wants to sell 9 apples' / 'has to read 6 chapters' / 'is going to
-    buy 5 apples' — an infinitival verb governed by a goal, obligation,
-    prospective, or conative predicate is unrealized and must not fold as a
-    completed event."""
+    buy 5 apples' / 'is about to buy 5 apples' / 'stopped buying 5 apples' /
+    'stopped Tom from buying 5 apples' / 'permitted Tom to take 4 apples' —
+    an embedded verb governed by a goal, obligation, prospective, conative,
+    former-habit, preventative, or interruption predicate is unrealized and
+    must not fold as a completed event."""
+    from .patterns import is_finite_verb_form
+
     units = reading.units
+    verb = units[verb_idx]
+    # Participial complement of an aspectual interruption or preventative verb
+    if not is_finite_verb_form(verb.features.get("fold", ""), _lemma(verb), reg):
+        p = verb_idx - 1
+        while p >= 0 and units[p].sense() in {"adverb", "negator"}:
+            p -= 1
+        if (
+            p >= 0
+            and units[p].sense() == "verb"
+            and reg.word_in_category(_lemma(units[p]), "aspectual_interruption_verb")
+        ):
+            return True
+        # Transitive preventative ("Mary stopped/kept/prevented Tom from buying 5 apples")
+        if p >= 2 and reg.word_in_category(_lemma(units[p]), "from_source_preposition"):
+            q = p - 1
+            saw_obj = False
+            while q >= 0 and units[q].sense() in {"article", "adjective", "noun", "name", "pronoun", "adverb"}:
+                if units[q].sense() in {"noun", "name", "pronoun"}:
+                    saw_obj = True
+                q -= 1
+            if (
+                saw_obj
+                and q >= 0
+                and units[q].sense() == "verb"
+                and reg.word_in_category(_lemma(units[q]), "preventative_from_verb")
+            ):
+                return True
     j = verb_idx - 1
     while j >= 0 and units[j].sense() in {"adverb", "negator"}:
         j -= 1
@@ -96,7 +188,31 @@ def _governed_by_nonactual_infinitive(
     k = j - 1
     while k >= 0 and units[k].sense() in {"adverb", "negator"}:
         k -= 1
-    return k >= 0 and _is_nonactual_infinitival_governor(units[k], reg)
+    if k < 0:
+        return False
+    if _is_nonactual_infinitival_governor(units[k], reg):
+        return True
+    # Object-control infinitive ("Mary permitted/requested/warned Tom to buy 5 books")
+    if units[k].sense() in {"noun", "name", "pronoun"}:
+        m = k - 1
+        while m >= 0 and units[m].sense() in {"article", "adjective", "noun", "name", "pronoun"}:
+            m -= 1
+        while m >= 0 and units[m].sense() in {"adverb", "negator"}:
+            m -= 1
+        if (
+            m >= 0
+            and units[m].sense() == "verb"
+            and reg.word_in_category(_lemma(units[m]), "object_control_nonactual_verb")
+        ):
+            return True
+    # Copula + prospective preposition ("is about to buy")
+    if reg.word_in_category(_lemma(units[k]), "prospective_preposition"):
+        m = k - 1
+        while m >= 0 and units[m].sense() in {"adverb", "negator"}:
+            m -= 1
+        if m >= 0 and reg.word_in_category(units[m].features.get("fold", ""), "copula"):
+            return True
+    return False
 
 
 def _has_transfer_source_complement(
@@ -104,8 +220,18 @@ def _has_transfer_source_complement(
 ) -> bool:
     """'Mary took 3 apples FROM Tom' — an unconsumed inbound transfer with a
     referential source PP must not fold one-sidedly for the recipient while
-    silently leaving the source undebited."""
-    if dobj is None or not reg.word_in_category(_lemma(verb), "transfer_in_from_source"):
+    silently leaving the source undebited. Priced commercial purchases
+    ('Mira buys 3 toys from Tova at $10 each') belong to the expenditure/price
+    fold rather than bilateral unpriced inventory transfer."""
+    if dobj is None or not (
+        reg.word_in_category(_lemma(verb), "transfer_in_from_source")
+        or reg.word_in_category(verb.features.get("fold", ""), "transfer_in_from_source")
+    ):
+        return False
+    if reg.word_in_category(_lemma(verb), "purchase") and (
+        _price_each_value(reading, dobj, reg, stop_at_list_boundary=True) is not None
+        or _flat_purchase_price(reading, dobj, reg) is not None
+    ):
         return False
     for unit in reading.units:
         if unit.sense() != "preposition":
@@ -119,7 +245,7 @@ def _has_transfer_source_complement(
         if anchor not in (verb, dobj) or obj is None:
             continue
         if obj.sense() in {"name", "pronoun"} or (
-            obj.sense() == "noun" and reg.word_in_category(_lemma(obj), "allocation_recipient")
+            obj.sense() == "noun" and reg.word_in_category(_lemma(obj), "animate")
         ):
             return True
     return False
@@ -152,8 +278,30 @@ def _preceded_by_nonexact_modifier(
         return False
     prev = units[idx - 1]
     prev_lemma = _lemma(prev)
-    if reg.word_in_category(prev_lemma, "approximation_marker"):
+    if reg.word_in_category(prev_lemma, "approximation_marker") or reg.word_in_category(
+        prev_lemma, "approximation_adverb"
+    ):
         return True
+    # Two-token non-exact quantity bounds immediately before the counted noun:
+    # "at least 5 books", "at most 5 books", "more than 5 books",
+    # "less than 6 apples", "fewer than 8 coins", "up to 5 boxes".
+    if idx >= 2:
+        prev2_lemma = _lemma(units[idx - 2])
+        if (
+            reg.word_in_category(prev2_lemma, "at_bound_preposition")
+            and reg.word_in_category(prev_lemma, "quantity_extremum_marker")
+        ):
+            return True
+        if (
+            reg.word_in_category(prev2_lemma, "quantity_bound_comparative")
+            and reg.word_in_category(prev_lemma, "relational_marker")
+        ):
+            return True
+        if (
+            reg.word_in_category(prev2_lemma, "upper_bound_particle")
+            and reg.word_in_category(prev_lemma, "infinitival_marker")
+        ):
+            return True
     verb_lemma = _lemma(verb)
     is_spatial_motion = (
         reg.word_in_category(verb_lemma, "spatial_motion_verb")
@@ -207,13 +355,19 @@ def _in_attitude_complement(
     units = reading.units
     comp_idx = None
     for i in range(verb_idx - 1, -1, -1):
-        if units[i].sense() == "complementizer":
+        if units[i].sense() == "complementizer" or reg.word_in_category(
+            _lemma(units[i]), "interrogative_complementizer"
+        ):
             comp_idx = i
             break
         if units[i].surface in (".", "?", "!", ";"):
             return False
     if comp_idx is None or comp_idx == 0:
         return False
+    # An interrogative complementizer ("asked whether Tom bought 5 apples")
+    # always introduces an embedded polar question, never an asserted fact.
+    if reg.word_in_category(_lemma(units[comp_idx]), "interrogative_complementizer"):
+        return True
     # Scan back inside the matrix clause preceding the complementizer for its
     # governing verb (crossing an indirect object like "told Mary that...").
     for i in range(comp_idx - 1, -1, -1):
@@ -585,12 +739,73 @@ def _clause_negated(reading: Reading, verb: Unit, reg: Registry) -> bool:
 
     Decline-only: this never computes negated semantics, it only withholds
     the ordinary (positive) fold's contribution."""
-    for unit in reading.units:
+    units = reading.units
+    for idx, unit in enumerate(units):
         lemma = unit.features.get("lemma", unit.features.get("fold", ""))
-        if reg.word_in_category(lemma, "negation") and not _crosses_clause_boundary(
-            reading, unit, verb
+        if _crosses_clause_boundary(reading, unit, verb):
+            continue
+        if (
+            reg.word_in_category(lemma, "negation")
+            or reg.word_in_category(lemma, "negative_correlative_determiner")
+            or reg.word_in_category(lemma, "negative_correlative_conjunction")
         ):
             return True
+        # "no longer has 5 apples" — zero quantifier + ceased-state comparative
+        # negates the following verb's continuing holding.
+        if (
+            idx + 1 < len(units)
+            and reg.word_in_category(lemma, "zero_quantifier")
+            and reg.word_in_category(_lemma(units[idx + 1]), "ceased_state_comparative")
+        ):
+            return True
+    return False
+
+
+def _is_unconsumed_conditional_clause(reading: Reading, reg: Registry) -> bool:
+    """An unassumed conditional sentence ('only if Mary pays', 'even if Tom
+    buys 5 apples', 'unless Tom buys 3 apples') expresses a hypothetical
+    condition, never an unconditional factual Quantity. Elliptical default
+    provisos without a subject ('unless otherwise stated') do not invalidate
+    an explicit default parameter."""
+    if reading.assumption:
+        return False
+    units = reading.units
+    for idx, u in enumerate(units):
+        if not reg.word_in_category(_lemma(u), "conditional_subordinator"):
+            continue
+        saw_subject = False
+        for tail in units[idx + 1 :]:
+            if tail.surface in (".", "?", "!", ";", ","):
+                break
+            sense = tail.sense()
+            if sense in {"name", "pronoun", "noun"}:
+                saw_subject = True
+            elif sense == "verb" and saw_subject:
+                return True
+    return False
+
+
+def _has_non_episodic_adverb(reading: Reading, verb: Unit, reg: Registry) -> bool:
+    """Habitual, epistemic, or counterfactual clause modifiers ('usually',
+    'frequently', 'regularly', 'otherwise', 'likely', 'probably', ...)
+    qualify a tendency, uncertainty, or alternative rather than asserting an
+    exact one-time episodic count."""
+    units = reading.units
+    for idx, unit in enumerate(units):
+        if _crosses_clause_boundary(reading, unit, verb):
+            continue
+        sense = unit.sense()
+        lemma = _lemma(unit)
+        if sense == "adverb" and reg.word_in_category(lemma, "non_episodic_quantity_adverb"):
+            return True
+        if sense == "adjective" and reg.word_in_category(lemma, "non_episodic_quantity_modifier"):
+            return True
+        # Counterfactual discourse adverb ("Otherwise Tom has 5 apples.")
+        # scopes the clause only when NOT part of an elliptical default
+        # proviso ("unless otherwise stated").
+        if sense == "adverb" and reg.word_in_category(lemma, "counterfactual_discourse_adverb"):
+            if idx == 0 or not reg.word_in_category(_lemma(units[idx - 1]), "conditional_subordinator"):
+                return True
     return False
 
 
@@ -1125,13 +1340,16 @@ def _has_event_polarity(verb_lemma: str, reg: Registry) -> bool:
 
 
 def _is_rate(
-    reading: Reading, counted: Unit, stop_at_list_boundary: bool = False
+    reading: Reading,
+    counted: Unit,
+    stop_at_list_boundary: bool = False,
+    reg: Registry | None = None,
 ) -> bool:
-    """'$10 an hour' / '20 hours a month' / '$2 per pound' — a counted noun
-    followed by a rate marker (the `rate` sense) or by article+noun is a
-    PER-UNIT RATE, not a holding. Rate machinery is unbuilt: emitting a
-    plain quantity here is how a wage becomes a balance. Skip the fact and
-    let value accounting decline.
+    """'$10 an hour' / '20 hours a month' / '$2 per pound' / '2 boxes at a time' — a counted noun
+    followed by a rate marker (the `rate` sense), by article+noun, or by
+    `at + indefinite_article + batch_iteration_unit` ('at a time') is a
+    PER-UNIT / PER-STEP RATE, not a holding or total count. Skip the flat
+    quantity fold and let value accounting decline.
 
     stop_at_list_boundary additionally stops the DISTRIBUTIVE scan at a
     bare comma or conjunction: in a purchase list ("a hat for $10 and 3
@@ -1154,6 +1372,17 @@ def _is_rate(
         k = j + 1
         if k < len(units) and units[k].sense() == "noun":
             return True
+    if (
+        reg is not None
+        and units[j].sense() == "preposition"
+        and reg.word_in_category(_lemma(units[j]), "at_bound_preposition")
+        and j + 2 < len(units)
+        and units[j + 1].sense() == "article"
+        and reg.word_in_category(_lemma(units[j + 1]), "indefinite_article")
+        and units[j + 2].sense() == "noun"
+        and reg.word_in_category(_lemma(units[j + 2]), "batch_iteration_unit")
+    ):
+        return True
     # DISTRIBUTIVE: "2 notebooks for EACH of his children" — a quantifier
     # after the counted noun (within this clause) makes the count
     # per-recipient, i.e. a rate. Scan right until a clause boundary.
@@ -2088,6 +2317,12 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                 and reg.word_in_category(_lemma(reading.units[verb_idx - 1]), "capacity_modal")
                 and not reg.word_in_category(_lemma(reading.units[verb_idx - 1]), "stated_capacity_modal")):
             continue
+        # Even a partially understood capacity clause cannot assert actual
+        # contents. Only the complete capacity readers may quantify it.
+        if (modals and reg.word_in_category(_lemma(subject), "bulk_goods_container")
+                and reg.word_in_category(verb_lemma, "content_holding_verb")
+                and _nonfuture_modal_in_clause(reading, verb, reg)):
+            continue
         if dobj is not None and _scoped_amount(reading, verb, dobj, reg):
             # A partitive amount can still be a rate. Keep the substance
             # and denominator together, without inventing a flat event.
@@ -2289,7 +2524,7 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
             observation = trailing_time(tail, reg)
             account_time(reading, tail, observation)
         dobj_is_rate = dobj is not None and not has_parts and not observation and _is_rate(
-            reading, dobj, stop_at_list_boundary=True
+            reading, dobj, stop_at_list_boundary=True, reg=reg
         )
         dobj_is_counted_noun = (
             dobj is not None
@@ -2508,6 +2743,8 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
             pass
         elif dobj_is_count and (
             _governs_nonactual_infinitive(reading, verb_idx, reg)
+            or reg.word_in_category(verb_lemma, "privative_absence_verb")
+            or reg.word_in_category(verb_lemma, "replacement_neutral_verb")
             or any(
                 reg.word_in_category(_lemma(m), "capacity_modal")
                 and not reg.word_in_category(_lemma(m), "ability_modal")
@@ -2515,6 +2752,8 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
             )
             or _has_transfer_source_complement(reading, verb, dobj, reg)
             or _preceded_by_nonexact_modifier(reading, verb, dobj, reg)
+            or _is_unconsumed_conditional_clause(reading, reg)
+            or _has_non_episodic_adverb(reading, verb, reg)
         ):
             # Matrix non-actual infinitival governors ("has to read 6 chapters",
             # "is going to buy 5 apples"), deontic/epistemic modals ("must read
@@ -2784,6 +3023,8 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                 )
                 and not _has_transfer_source_complement(reading, verb, dobj, reg)
                 and not _preceded_by_nonexact_modifier(reading, verb, value_unit, reg)
+                and not _is_unconsumed_conditional_clause(reading, reg)
+                and not _has_non_episodic_adverb(reading, verb, reg)
             ):
                 facts.append(
                     Quantity(

@@ -10,7 +10,7 @@ import subprocess
 import sys
 import tempfile
 
-from . import dev
+from . import ci, dev
 from .impact import export_base, history, recommend, resolve_base
 from .runner import ROOT, RUNS, Run, Superseded, inputs, revision, write_json
 
@@ -64,7 +64,8 @@ def run_tests(run, plan, paths=()):
     timings.mkdir()
     write_json(timings / "plan.json", plan)
     command = [PYTHON, "-m", "pytest", "-q", "--tb=short", "--durations=40",
-               "-p", "rulekit.validation.telemetry"]
+               "-p", "rulekit.validation.telemetry",
+               *ci.skip_gate("focused" if paths else "local", run.directory / "skips.json")]
     if run.jobs > 1 and (not paths or len(paths) > 1):
         command.extend(["-n", str(run.jobs), "--dist=worksteal"])
     try:
@@ -121,6 +122,9 @@ def execute(run, args):
             run.step("rotation", GO + ["--rotation", args.rotation])
             return
 
+        # Check Python even when the impact plan selects only changed tests.
+        if mode in {"check", "synthetic", "full"}:
+            run.step("lint-python", [PYTHON, *ci.checks()["lint-python"]])
         plan = recommend(run.data["base"], latest_results())
         risk = tier(plan)
         plan["tier"] = risk

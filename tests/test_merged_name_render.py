@@ -21,7 +21,7 @@ import pytest
 from rulekit.data.packs import load_packs
 from rulekit.data.registry import compile_registry
 from rulekit.kernel.engine import solve
-from rulekit.kernel.model import Atom, Membership
+from rulekit.kernel.model import Atom
 from rulekit.kernel.patterns import qualified_render
 
 REPO = Path(__file__).resolve().parent.parent

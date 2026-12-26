@@ -94,7 +94,8 @@ rules:
         - {slot: verb, cat: transfer_in_from_source, finite_form: true}
         - {slot: item, type: counted}
         - {slot: source_prep, cat: from_source_preposition}
-        - {slot: source, type: entity, common_noun_cat: allocation_recipient, referential: true}
+        - {slot: source, type: entity, common_noun_cat: animate, referential: true}
+        - {lit: '.', consume_skipped: true}
     where:
       - {distinct: [recipient, source]}
       - {number_compatible: [recipient, verb]}
@@ -118,6 +119,47 @@ rules:
         value: item
         verb: lose
         attribution: *source_transfer_event
+
+  - id: arithmetic/bilateral-item-exchange
+    generation_profiles:
+      - slots: {who: person, given: transferable_quantity_object, received: transferable_quantity_object}
+    generation_quantities:
+      - {slot: given, min: 2, max: 6}
+      - {slot: received, min: 2, max: 6}
+    phase: read
+    independent_clause: true
+    description: >-
+      "Tom traded 3 apples for 2 oranges" / "Mary exchanged 4 pens for 2 books" —
+      bilateral item exchange where the subject loses the given counted items
+      and acquires the received counted items.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true}
+        - {slot: verb, cat: bilateral_exchange_verb, finite_form: true}
+        - {slot: given, type: counted}
+        - {lit: for}
+        - {slot: received, type: counted}
+        - {lit: '.', consume_skipped: true}
+    where:
+      - {number_compatible: [who, verb]}
+      - {distinct_measure: [given, received]}
+      - verb_roles_compatible:
+          verb: verb
+          roles: {actor: [who], theme: [given, received]}
+          frame_categories: [bilateral_exchange_verb]
+          allow_proper_name: [who]
+    consumes: [given, received]
+    emits:
+      - fact: quantity
+        entity: '{who}'
+        measure: '{given}'
+        value: given
+        verb: lose
+      - fact: quantity
+        entity: '{who}'
+        measure: '{received}'
+        value: received
+        verb: receive
 
 asks:
   - id: ask/transfer-count-to-recipient

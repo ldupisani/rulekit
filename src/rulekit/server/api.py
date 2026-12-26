@@ -1501,11 +1501,11 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
             raise HTTPException(409, "The project changed during verification. Refresh the word results.")
         return result
 
-    def _target_items(target: str) -> list[dict] | None:
+    def _target_items(target: str, *, spend_test_look: bool = False) -> list[dict] | None:
         if target == "suite":
             return state.project.suite_items() or None
         if state.project.doc.datasets:
-            return state.project.dataset_items(target)
+            return state.project.dataset_items(target, spend_test_look=spend_test_look)
         return None
 
     @router.post("/impact")
@@ -1520,7 +1520,7 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
             return {"error": "TEST is one-look and aggregate-only — tick "
                              "'spend the TEST look' to spend it (ledgered)"}
         try:
-            items = _target_items(target)
+            items = _target_items(target, spend_test_look=body.spend_test_look)
         except ValueError as exc:
             return {"error": str(exc)}
         if not items:

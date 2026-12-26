@@ -49,9 +49,8 @@ def _product(row):
     return item
 
 
-def _classify(ctx, row):
+def _classify(ctx, row, purpose):
     """Decide membership only for this question. An unknown is never a negative."""
-    purpose = ctx.query["purpose"]
     if not row.qualifier and ctx.reg.word_in_category(row.item, "spending_purpose"):
         return _Decision(row, row.item == purpose, row.item, explicit=True)
     frames = [f for f in ctx.reg.expenditure_classes if _applies(f, row, ctx.reg)]
@@ -304,7 +303,7 @@ def expenditure_by_purpose(ctx):
         return decline(error or "every expense needs a price")
     classified = []
     for row in resolved:
-        decision = _classify(ctx, row)
+        decision = _classify(ctx, row, purpose)
         if isinstance(decision, Answer):
             return decision
         classified.append(decision)

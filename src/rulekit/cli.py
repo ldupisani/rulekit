@@ -80,10 +80,6 @@ def cmd_diagnose(args) -> int:
     return 0
 
 
-def _dataset_items(project, slice_name: str):
-    return project.dataset_items(slice_name)
-
-
 def cmd_bench(args) -> int:
     from .harness.firewall import INSPECTABLE_SLICES, record_test_look
 
@@ -118,14 +114,14 @@ def cmd_bench(args) -> int:
                 file=sys.stderr,
             )
             return 2
-        if not inspectable and args.limit:
+        if not inspectable and args.limit is not None:
             print(
                 "refusing --limit on an aggregate-only projection slice: "
                 "a partial protected look is not a valid look",
                 file=sys.stderr,
             )
             return 2
-        items = project.projection_items(args.slice)
+        items = project.projection_items(args.slice, spend_test_look=args.spend_test_look)
         if args.limit:
             print(
                 f"⚠ PARTIAL FIREWALL: --limit {args.limit} — a prefix number is "
@@ -201,7 +197,10 @@ def cmd_bench(args) -> int:
                 file=sys.stderr,
             )
             return 2
-        items = _dataset_items(project, args.slice)
+        if args.slice == "test" and args.limit is not None:
+            print("refusing --limit on aggregate-only TEST", file=sys.stderr)
+            return 2
+        items = project.dataset_items(args.slice, spend_test_look=args.spend_test_look)
     else:
         items = project.suite_items()
         if not items:
@@ -350,7 +349,7 @@ def cmd_stats(args) -> int:
         if slice_name not in INSPECTABLE_SLICES:
             print("stats runs on inspectable slices only (the firewall)", file=sys.stderr)
             return 2
-        items = _dataset_items(project, slice_name)
+        items = project.dataset_items(slice_name)
     else:
         items = project.suite_items()
         slice_name = "suite"

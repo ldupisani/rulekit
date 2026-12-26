@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CURATED = ROOT / "projects" / "curated"
 
 EXPECTED_GROUPS = {
+    "arithmetic/bilateral-item-exchange": (("given", "received"),),
     "arithmetic/qualified-item-conjunct-multiple": (("item", "standard"), ("anchor", "item")),
     "arithmetic/times-as-many-conjunct-elided-item": (("pp_obj", "pp2_obj"),),
     "arithmetic/graded-production-count-comparison": (('goods', 'base'),),
@@ -95,6 +96,7 @@ EXPECTED_GROUPS = {
     "arithmetic/scoped-relative-activity-rate": (("scope", "standard"),),
     "arithmetic/scoped-member-measured-sizes": (("scope", "scope2"),),
     "arithmetic/contextual-relative-activity-rate": (("scope", "standard"),),
+    "arithmetic/three-ordinal-period-event-counts": (("p1", "p2", "p3"),),
 }
 
 READER_ONLY_GROUPS = {
@@ -202,7 +204,7 @@ def test_distinct_measure_class_inventory() -> None:
     }
 
     assert set(rules) == set(EXPECTED_GROUPS)
-    assert sum(len(groups) for groups in EXPECTED_GROUPS.values()) == 62
+    assert sum(len(groups) for groups in EXPECTED_GROUPS.values()) == 64
     assert {
         rule_id: _distinct_measure_groups(rule)
         for rule_id, rule in rules.items()

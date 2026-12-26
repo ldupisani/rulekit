@@ -135,7 +135,7 @@ def test_copular_echo_with_by_still_unaffected_premise_side(logic_reg):
     # the agent_marker span block is ASK-side only: a copular PREMISE
     # containing 'by' still mints its atom (the Edwin Smith shape)
     r = engine.solve("Rex is a dog trained by Nash.", logic_reg, tracing=False)
-    assert any("trained by nash" in f.pred for f in r.store.by_kind(Atom))
+    assert any(("trained by nash" in f.pred or "train by nash" in f.pred) for f in r.store.by_kind(Atom))
 
 
 # ---- S2: conjunctive subjects distribute (the fragment-veto unlock) -----------

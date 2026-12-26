@@ -1315,7 +1315,7 @@ def perturb_sentence(
 
             same_rules = summary["winning_rules"] == base_summary["winning_rules"] and summary["ask_id"] == base_summary["ask_id"]
             if (base_summary["committed"] and not summary["committed"]) or (
-                base_summary["winning_rules"] and not summary["winning_rules"] and not target_reading is base_result.question
+                base_summary["winning_rules"] and not summary["winning_rules"] and target_reading is not base_result.question
             ):
                 outcome = "decline"
             elif same_rules and summary["answer_value"] == base_summary["answer_value"]:

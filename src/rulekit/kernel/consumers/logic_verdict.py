@@ -174,16 +174,27 @@ def logic_verdict(ctx: ConsumerContext):
 
         direct_obj = (ctx.query.get("direct_obj") or "").strip()
         target_phrase = f"{direct_verb} {direct_obj}".strip()
-        # Habitual/frequency verbal denial ("Tom never eats meat. Does Tom eat meat?")
+        # Habitual/frequency verbal denial & always-affirmation for direct
+        # verbal asks ("Tom never eats meat. Does Tom eat meat?" -> no;
+        # "Tom always reads books. Does Tom read books?" -> yes).
         for atom in ctx.store.by_kind(Atom):
-            if atom.entity == entity and isinstance(atom.pred, VerbalPredicate) and atom.pred.phrase == target_phrase and not atom.polarity:
-                verdict = "no" if pol else "yes"
-                qn = SemanticNode("VerbalQuery", (("entity", entity), ("verb", direct_verb), ("obj", direct_obj)))
-                return Answer(
-                    "verdict", verdict,
-                    f"verbal denial {atom.entity!r} {atom.pred.phrase} via {atom.provenance.source}",
-                    AnswerProof(qn, (ProofStep("verbal-denial", qn, (atom,), "stated verbal denial"),)),
-                )
+            if atom.entity == entity and isinstance(atom.pred, VerbalPredicate) and atom.pred.phrase == target_phrase:
+                if not atom.polarity and atom.pred.frequency in ("", "none") and not atom.pred.recurrence and not atom.pred.site:
+                    verdict = "no" if pol else "yes"
+                    qn = SemanticNode("VerbalQuery", (("entity", entity), ("verb", direct_verb), ("obj", direct_obj)))
+                    return Answer(
+                        "verdict", verdict,
+                        f"verbal denial {atom.entity!r} {atom.pred.phrase} via {atom.provenance.source}",
+                        AnswerProof(qn, (ProofStep("verbal-denial", qn, (atom,), "stated verbal denial"),)),
+                    )
+                if atom.polarity and atom.pred.aspect == "habitual" and atom.pred.frequency == "always" and not atom.pred.recurrence and not atom.pred.site:
+                    verdict = "yes" if pol else "no"
+                    qn = SemanticNode("VerbalQuery", (("entity", entity), ("verb", direct_verb), ("obj", direct_obj)))
+                    return Answer(
+                        "verdict", verdict,
+                        f"verbal affirmation {atom.entity!r} {atom.pred.phrase} via {atom.provenance.source}",
+                        AnswerProof(qn, (ProofStep("verbal-affirmation", qn, (atom,), "stated habitual always"),)),
+                    )
         for vr in ctx.store.by_kind(VerbalRelation):
             if vr.entity != entity or vr.verb != direct_verb:
                 continue
