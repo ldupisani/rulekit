@@ -354,6 +354,19 @@ def test_progress_remainder_rejects_progress_beyond_capacity(curated):
     assert "completed progress 12" in got.reason
 
 
+def test_progress_remainder_needs_the_fraction_from_its_own_goal(curated):
+    # A direct call can supply a flat quantity with no owning goal, while
+    # a complete reading always binds a clause on these asks.
+    got = call(
+        "content-progress-remainder-fraction",
+        curated,
+        _progress_query(),
+        store=_progress_store(capacity=30, completed=12),
+    )
+    assert got.kind == "decline"
+    assert "a planned fraction needs an explicit goal" in got.reason
+
+
 def _event_period_query(**updates):
     query = {
         "entity": "cato",

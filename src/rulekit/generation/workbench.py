@@ -145,6 +145,7 @@ def build_review_record_from_candidate(
             question=candidate["question"],
             text=candidate["text"],
             consumer=candidate.get("consumer"),
+            question_frame=candidate.get("question_frame"),
             query=dict(candidate.get("query") or {}),
             premises=premise_sentences,
             premise_rules=premise_rules,

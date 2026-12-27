@@ -117,7 +117,7 @@ def enumerated_category_percentage(ctx):
     scoped_rows = []
     for row in rows:
         if (not row.is_state
-                or row.provenance.assumption and row.provenance.sentence != ctx.question.sentence_index - 1
+                or row.provenance.assumption and not ctx.owns_local(row.provenance)
                 or row.time is not None
                 or any((row.owner, row.qualifier, row.measure_qualifier, row.label))
                 or not isfinite(row.value) or row.value < 0 or not float(row.value).is_integer()

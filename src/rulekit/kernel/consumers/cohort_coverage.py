@@ -192,6 +192,7 @@ def two_set_remainder(ctx):
     descriptor = ctx.query.get("descriptor")
     if (len(effects) != 2 or {r.attribute for r in effects} != {"counted", "additional"}
             or len(overlaps) != 1 or len(supplies) > 1
+            or ctx.local("joint-application", "event") is None
             or any(r.entity != ctx.query["agents"] for r in effects)
             or any(r.verb != effects[0].verb or r.measure != ctx.query["item"] for r in effects + overlaps)
             or any(r.value != 2 or r.measure != ctx.query["agents"] for r in supplies)

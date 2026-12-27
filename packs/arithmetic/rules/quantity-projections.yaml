@@ -130,6 +130,35 @@ rules:
   - {fact: quantity, entity: '{who}', measure: '{size}', value: size, verb: '{be}', measurement_axis: '{dimension}'}
 asks:
 - id: ask/projected-savings-purchase-balance
+  generation:
+    context_required: true
+    context_strategy: evidence
+    scenario:
+      domains: {pay: [12, 16, 20], hours: [10, 12, 15], price: [65, 80, 95]}
+      variants:
+        - [{worker: Alex, actor: she, owner: her}, {worker: Sam, actor: he, owner: his}]
+      question: {money: money, will: will, who: '@worker', has: have left, actor: '@actor', buy: purchases, item: a desk}
+      steps:
+        - rule: arithmetic/work-pay-and-schedule
+          requires: [projected-pay]
+          include: [per]
+          slots: {who: '@worker', work: works, pay: '$@pay', unit: hour, extent: '@hours hours', period: week}
+        - rule: arithmetic/elapsed-activity-tenure
+          requires: [projected-tenure]
+          slots: {dummy: it, clitic: "'s", span: week, who: '@actor', start: began, work: working}
+        - rule: arithmetic/all-savings-priced-intention
+          requires: [projected-savings-outlay]
+          slots: {who: '@actor', save: saved, all: all, owner: '@owner', money: money, actor: '@actor', want: wants, inf: to,
+                  buy: purchase, item: a desk, price: '$@price'}
+  local_evidence:
+    - kind: planned-purchase
+      role: event
+      status: hypothetical
+      anchors: [actor, item]
+      fields: [target, verb]
+      borrow: [who]
+      connector: after
+      through_end: true
   match:
     question:
     - {lit: how, at_start: true}

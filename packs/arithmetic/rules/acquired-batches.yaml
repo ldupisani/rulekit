@@ -444,7 +444,9 @@ templates:
       mode: retained
       generation: {}
       satisfaction: {}
+      evidence: []
     rule:
+      local_evidence: {parameter: evidence}
       generation: {parameter: generation}
       satisfies: {parameter: satisfaction}
       match:
@@ -485,7 +487,9 @@ templates:
       mode: retained
       generation: {}
       satisfaction: {}
+      evidence: []
     rule:
+      local_evidence: {parameter: evidence}
       generation: {parameter: generation}
       satisfies: {parameter: satisfaction}
       match:
@@ -1181,8 +1185,32 @@ ask_variants:
     - {lit: with, slot: with, capture_role: preposition}
     tail: []
 - id: ask/acquired-batch-qualified-left-with-after-removal
+  scenario: &acquired_removal
+    surface: true
+    names: [owner]
+    domains: {first: [40, 60, 80], second: [20, 24, 36], share: [1/4, 1/2, 3/4]}
+    steps:
+      - rule: arithmetic/acquired-batch-counted-discard-reason
+        requires: [acquired-discard]
+        slots: {who: '@owner', acquire: downloaded, item: '@first files', join: and, verb: deleted,
+                share: 1/5, them: them, they: they, copula: were, quality: irrelevant}
+      - rule: arithmetic/acquired-batch-more-classify
+        requires: [acquired-classify]
+        slots: {who: '@owner', acquire: downloaded, n: '@second', more: more, item: files,
+                join: but, again: again, realize: realized, share: '@share', them: them,
+                copula: were, quality: irrelevant}
+    question: {item: useful files, disposal: deleting, removed: irrelevant files, who: '@owner', copula: is, left: left, with: with}
   template: acquired-batch-ask
   arguments:
+    evidence: &participant_disposal
+    - kind: batch-disposal
+      role: event
+      status: presupposed
+      anchors: [disposal, removed]
+      connector: after
+      through_end: true
+      borrow: [item, who]
+      fields: [completion_attribute, completion_item, completion_entity, completion_acquisition, completion_round, completion_disposal]
     generation: &same_disposal_item
       where:
         - &same_removed_item {same_lemma: [item, removed]}
@@ -1202,8 +1230,12 @@ ask_variants:
       qualifier_cat: batch_quality
       class_only: true
 - id: ask/acquired-batch-qualified-left-with-round-removal
+  scenario:
+    <<: *acquired_removal
+    question: {item: useful files, disposal: deleting, removed: irrelevant files, who: '@owner', copula: is, left: left, with: with, again_who: '@owner', acquire: downloaded, round: the second round}
   template: acquired-batch-ask
   arguments:
+    evidence: *participant_disposal
     satisfaction: *fronted_object
     body: *remaining_with_question_tail
     tail:
@@ -1247,8 +1279,12 @@ ask_variants:
       cat: remnant_adj
     tail: []
 - id: ask/acquired-batch-qualified-have-left-after-removal
+  scenario:
+    <<: *acquired_removal
+    question: {item: useful files, disposal: deleting, removed: irrelevant files, who: '@owner', aux: does, have: have, left: left}
   template: acquired-batch-ask
   arguments:
+    evidence: *participant_disposal
     generation: &have_left_disposal_generation
       slot_categories: {aux: do_support_auxiliary}
       where:
@@ -1259,8 +1295,12 @@ ask_variants:
     body: *remaining_have_question_tail
     tail: *after_disposal_clause
 - id: ask/acquired-batch-qualified-have-left-round-removal
+  scenario:
+    <<: *acquired_removal
+    question: {item: useful files, disposal: deleting, removed: irrelevant files, who: '@owner', aux: does, have: have, left: left, again_who: '@owner', acquire: downloaded, round: the second round}
   template: acquired-batch-ask
   arguments:
+    evidence: *participant_disposal
     body: *remaining_have_question_tail
     tail:
     - {lit: after}
@@ -1291,13 +1331,29 @@ ask_variants:
       finite_form: true
     tail: []
 - id: ask/acquired-batch-qualified-remain-after-removal
+  scenario:
+    <<: *acquired_removal
+    question: {item: useful files, disposal: deleting, removed: irrelevant files, remain: remain}
   template: acquired-batch-ask
   arguments:
+    evidence: &impersonal_disposal
+    - kind: batch-disposal
+      role: event
+      status: presupposed
+      anchors: [disposal, removed]
+      connector: after
+      through_end: true
+      borrow: [item]
+      fields: [completion_attribute, completion_item, completion_entity, completion_acquisition, completion_round, completion_disposal]
     body: [{slot: remain, cat: resource_remnant_verb, finite_form: true}]
     tail: *after_disposal_clause
 - id: ask/acquired-batch-qualified-remain-round-removal
+  scenario:
+    <<: *acquired_removal
+    question: {item: useful files, disposal: deleting, removed: irrelevant files, remain: remain, again_who: '@owner', acquire: downloaded, round: the second round}
   template: acquired-batch-ask
   arguments:
+    evidence: *impersonal_disposal
     body: [{slot: remain, cat: resource_remnant_verb, finite_form: true}]
     tail:
     - {lit: after}
@@ -1326,15 +1382,23 @@ ask_variants:
     body: *remaining_with_question_tail
     tail: []
 - id: ask/acquired-batch-bare-left-with-after-removal
+  scenario:
+    <<: *acquired_removal
+    question: {item: files, disposal: deleting, removed: irrelevant files, who: '@owner', copula: is, left: left, with: with}
   template: acquired-batch-bare-ask
   arguments:
+    evidence: *participant_disposal
     generation: *same_disposal_item
     satisfaction: *fronted_object
     body: *remaining_with_question_tail
     tail: *after_disposal_clause
 - id: ask/acquired-batch-bare-left-with-round-removal
+  scenario:
+    <<: *acquired_removal
+    question: {item: files, disposal: deleting, removed: irrelevant files, who: '@owner', copula: is, left: left, with: with, again_who: '@owner', acquire: downloaded, round: the second round}
   template: acquired-batch-bare-ask
   arguments:
+    evidence: *participant_disposal
     satisfaction: *fronted_object
     body: *remaining_with_question_tail
     tail:
@@ -1358,14 +1422,22 @@ ask_variants:
       uncounted: true
       class_only: true
 - id: ask/acquired-batch-bare-have-left-after-removal
+  scenario:
+    <<: *acquired_removal
+    question: {item: files, disposal: deleting, removed: irrelevant files, who: '@owner', aux: does, have: have, left: left}
   template: acquired-batch-bare-ask
   arguments:
+    evidence: *participant_disposal
     generation: *have_left_disposal_generation
     body: *remaining_have_question_tail
     tail: *after_disposal_clause
 - id: ask/acquired-batch-bare-have-left-round-removal
+  scenario:
+    <<: *acquired_removal
+    question: {item: files, disposal: deleting, removed: irrelevant files, who: '@owner', aux: does, have: have, left: left, again_who: '@owner', acquire: downloaded, round: the second round}
   template: acquired-batch-bare-ask
   arguments:
+    evidence: *participant_disposal
     body: *remaining_have_question_tail
     tail:
     - {lit: after}
@@ -1393,13 +1465,21 @@ ask_variants:
     body: [{slot: remain, cat: resource_remnant_verb, finite_form: true}]
     tail: []
 - id: ask/acquired-batch-bare-remain-after-removal
+  scenario:
+    <<: *acquired_removal
+    question: {item: files, disposal: deleting, removed: irrelevant files, remain: remain}
   template: acquired-batch-bare-ask
   arguments:
+    evidence: *impersonal_disposal
     body: [{slot: remain, cat: resource_remnant_verb, finite_form: true}]
     tail: *after_disposal_clause
 - id: ask/acquired-batch-bare-remain-round-removal
+  scenario:
+    <<: *acquired_removal
+    question: {item: files, disposal: deleting, removed: irrelevant files, remain: remain, again_who: '@owner', acquire: downloaded, round: the second round}
   template: acquired-batch-bare-ask
   arguments:
+    evidence: *impersonal_disposal
     body: [{slot: remain, cat: resource_remnant_verb, finite_form: true}]
     tail:
     - {lit: after}

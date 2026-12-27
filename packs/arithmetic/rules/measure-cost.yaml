@@ -2,6 +2,18 @@ format: rulekit/rules@1
 rules: []
 asks:
   - id: ask/measure-cost-area
+    generation:
+      scenario:
+        self_contained: true
+        surface: true
+        domains: {width: [4, 6, 9, 12], rate: [3, 5, 8], height: [5, 7, 10]}
+        question: {amount_query: much, op: tile, d1: "a @width", d2: "@height meter floor", rate: "$@rate", power: square, runit: meter}
+    local_evidence:
+      - kind: job-quote
+        role: input
+        status: specified
+        anchors: [d1, runit, tax]
+        fields: [dim1, val1, rate, rate_unit, dim2, val2, tax]
     match:
       question:
         - {lit: how}
@@ -39,6 +51,18 @@ asks:
       tax: "{tax.value}"
 
   - id: ask/measure-cost-perimeter
+    generation:
+      scenario:
+        self_contained: true
+        surface: true
+        domains: {width: [4, 6, 9, 12], rate: [3, 5, 8], height: [5, 7, 10]}
+        question: {amount_query: much, op: fence, d1: "a @width", d2: "@height meter yard", rate: "$@rate", runit: meter}
+    local_evidence:
+      - kind: job-quote
+        role: input
+        status: specified
+        anchors: [d1, runit, tax]
+        fields: [dim1, val1, rate, rate_unit, dim2, val2, tax]
     match:
       question:
         - {lit: how}
@@ -74,6 +98,18 @@ asks:
       rate: "{rate.value}"
       tax: "{tax.value}"
   - id: ask/shape-property-cost-one-dimension
+    generation:
+      scenario:
+        self_contained: true
+        surface: true
+        domains: {width: [4, 6, 9, 12], rate: [3, 5, 8]}
+        question: {amount_query: much, activity: tile, shape: a square, prep: of, d1: "side @width meters", rate: "$@rate", power: square, runit: meter}
+    local_evidence:
+      - kind: job-quote
+        role: input
+        status: specified
+        anchors: [d1, runit]
+        fields: [dim1, val1, rate, rate_unit]
     match:
       question:
         - {lit: how, at_start: true}

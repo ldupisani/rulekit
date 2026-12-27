@@ -19,6 +19,15 @@ templates:
         - {slot: completion, cat: evaporation_completion_adverb}
       - {slot: removal, cat: solvent_removal_verb, finite_form: true, single_word: true}
     rule:
+      local_evidence:
+        - kind: evaporation
+          role: event
+          status: presupposed
+          anchors: [when, solvent, removal]
+          connector_slot: when
+          fields: [solvent, process]
+          borrow: [component]
+          through_end: true
       match:
         question:
         - {parameter: head}
@@ -200,6 +209,15 @@ templates:
         cat: mixture_component
         uncounted: true
     rule:
+      local_evidence:
+        - kind: explicit-recovery
+          role: event
+          status: presupposed
+          anchors: [when, solvent, removal]
+          connector_slot: when
+          fields: [solvent, process, retained]
+          borrow: [component]
+          through_end: true
       match:
         question:
         - {parameter: head}
@@ -915,8 +933,26 @@ variants:
     container_emit: ''
 ask_variants:
 - id: ask/mixture-component-after-solvent-removal
+  scenario: &evaporation_plan
+    surface: true
+    names: [owner]
+    include: [all]
+    domains: {amount: [2, 4, 5, 10], percent: [10, 20, 25, 30]}
+    variants:
+      - [{sample: brine, solute: salt}, {sample: sugar water, solute: sugar}]
+    steps:
+      - rule: arithmetic/measured-mixture-sample
+        requires: [sample]
+        slots: {who: '@owner', verb: has, amount: '@amount liters', source: '@sample'}
+      - rule: arithmetic/mixture-component-share
+        requires: [share]
+        slots: {source: 'the @sample', copula: is, share: '@percent%', component: '@solute', basis: volume}
+    question: {<<: &evaporation_roles {component: '@solute', when: after, solvent: water, removal: evaporates}, unit: liters, who: '@owner', recovery: get}
   template: mixture-recovery-ask
 - id: ask/mixture-component-left-after-solvent-removal
+  scenario:
+    <<: *evaporation_plan
+    question: {<<: *evaporation_roles, unit: liters, remainder: left}
   template: mixture-recovery-ask
   arguments:
     result:
@@ -925,6 +961,9 @@ ask_variants:
     - {slot: remainder, cat: remnant_adj}
     holder: ''
 - id: ask/mixture-many-remain-after-solvent-removal
+  scenario:
+    <<: *evaporation_plan
+    question: {<<: *evaporation_roles, unit: liters, remain: remain}
   template: mixture-recovery-ask
   arguments:
     result:
@@ -934,6 +973,9 @@ ask_variants:
 - id: ask/mixture-component-volume
   template: mixture-volume-ask
 - id: ask/mixture-much-get-after-solvent-removal
+  scenario:
+    <<: *evaporation_plan
+    question: {<<: *evaporation_roles, who: '@owner', recovery: get}
   template: mixture-recovery-ask
   arguments:
     head:
@@ -942,6 +984,9 @@ ask_variants:
     - {slot: component, cat: mixture_component, uncounted: true}
     target: ''
 - id: ask/mixture-much-left-after-solvent-removal
+  scenario:
+    <<: *evaporation_plan
+    question: {<<: *evaporation_roles, remainder: left}
   template: mixture-recovery-ask
   arguments:
     head:
@@ -955,6 +1000,9 @@ ask_variants:
     holder: ''
     target: ''
 - id: ask/mixture-much-remain-after-solvent-removal
+  scenario:
+    <<: *evaporation_plan
+    question: {<<: *evaporation_roles, remain: remain}
   template: mixture-recovery-ask
   arguments:
     head:
@@ -975,6 +1023,9 @@ ask_variants:
     - {slot: component, cat: mixture_component, uncounted: true}
     target: ''
 - id: ask/mixture-much-unit-get-after-solvent-removal
+  scenario:
+    <<: *evaporation_plan
+    question: {<<: *evaporation_roles, unit: liters, who: '@owner', recovery: get}
   template: mixture-recovery-ask
   arguments:
     head:
@@ -984,6 +1035,9 @@ ask_variants:
     - {lit: in}
     - {slot: unit, cat: mixture_measure, uncounted: true}
 - id: ask/mixture-much-unit-left-after-solvent-removal
+  scenario:
+    <<: *evaporation_plan
+    question: {<<: *evaporation_roles, unit: liters, remainder: left}
   template: mixture-recovery-ask
   arguments:
     head:
@@ -998,6 +1052,9 @@ ask_variants:
     - {slot: remainder, cat: remnant_adj}
     holder: ''
 - id: ask/mixture-much-unit-remain-after-solvent-removal
+  scenario:
+    <<: *evaporation_plan
+    question: {<<: *evaporation_roles, unit: liters, remain: remain}
   template: mixture-recovery-ask
   arguments:
     head:
@@ -1020,6 +1077,9 @@ ask_variants:
     - {lit: in}
     - {slot: unit, cat: mixture_measure, uncounted: true}
 - id: ask/mixture-volume-get-after-solvent-removal
+  scenario:
+    <<: *evaporation_plan
+    question: {<<: *evaporation_roles, volume: volume, who: '@owner', recovery: get}
   template: mixture-recovery-ask
   arguments:
     head:
@@ -1029,6 +1089,9 @@ ask_variants:
     - {slot: component, cat: mixture_component, uncounted: true}
     target: ''
 - id: ask/mixture-volume-left-after-solvent-removal
+  scenario:
+    <<: *evaporation_plan
+    question: {<<: *evaporation_roles, volume: volume, remainder: left}
   template: mixture-recovery-ask
   arguments:
     head:
@@ -1043,6 +1106,9 @@ ask_variants:
     holder: ''
     target: ''
 - id: ask/mixture-volume-remain-after-solvent-removal
+  scenario:
+    <<: *evaporation_plan
+    question: {<<: *evaporation_roles, volume: volume, remain: remain}
   template: mixture-recovery-ask
   arguments:
     head:
@@ -1065,6 +1131,9 @@ ask_variants:
     - {slot: component, cat: mixture_component, uncounted: true}
     target: ''
 - id: ask/mixture-component-present-left-after-solvent-removal
+  scenario:
+    <<: *evaporation_plan
+    question: {<<: *evaporation_roles, unit: liters, remainder: left}
   template: mixture-recovery-ask
   arguments:
     result:
@@ -1072,6 +1141,9 @@ ask_variants:
     - {slot: remainder, cat: remnant_adj}
     holder: ''
 - id: ask/mixture-component-after-solvent-removal-perfect
+  scenario: &completed_plan
+    <<: *evaporation_plan
+    question: {<<: &completed_roles {component: '@solute', when: after, solvent: water, removal: has evaporated}, unit: liters, who: '@owner', recovery: get}
   template: mixture-recovery-ask
   arguments:
     ending:
@@ -1081,6 +1153,9 @@ ask_variants:
       - {slot: completion, cat: evaporation_completion_adverb}
     - {slot: removal, cat: solvent_removal_verb, past_participle: true}
 - id: ask/mixture-component-left-after-solvent-removal-perfect
+  scenario:
+    <<: *completed_plan
+    question: {<<: *completed_roles, unit: liters, remainder: left}
   template: mixture-recovery-ask
   arguments:
     result:
@@ -1095,6 +1170,9 @@ ask_variants:
       - {slot: completion, cat: evaporation_completion_adverb}
     - {slot: removal, cat: solvent_removal_verb, past_participle: true}
 - id: ask/mixture-many-remain-after-solvent-removal-perfect
+  scenario:
+    <<: *completed_plan
+    question: {<<: *completed_roles, unit: liters, remain: remain}
   template: mixture-recovery-ask
   arguments:
     result:
@@ -1108,6 +1186,9 @@ ask_variants:
       - {slot: completion, cat: evaporation_completion_adverb}
     - {slot: removal, cat: solvent_removal_verb, past_participle: true}
 - id: ask/mixture-much-get-after-solvent-removal-perfect
+  scenario:
+    <<: *completed_plan
+    question: {<<: *completed_roles, who: '@owner', recovery: get}
   template: mixture-recovery-ask
   arguments:
     head:
@@ -1122,6 +1203,9 @@ ask_variants:
       - {slot: completion, cat: evaporation_completion_adverb}
     - {slot: removal, cat: solvent_removal_verb, past_participle: true}
 - id: ask/mixture-much-left-after-solvent-removal-perfect
+  scenario:
+    <<: *completed_plan
+    question: {<<: *completed_roles, remainder: left}
   template: mixture-recovery-ask
   arguments:
     head:
@@ -1141,6 +1225,9 @@ ask_variants:
       - {slot: completion, cat: evaporation_completion_adverb}
     - {slot: removal, cat: solvent_removal_verb, past_participle: true}
 - id: ask/mixture-much-remain-after-solvent-removal-perfect
+  scenario:
+    <<: *completed_plan
+    question: {<<: *completed_roles, remain: remain}
   template: mixture-recovery-ask
   arguments:
     head:
@@ -1159,6 +1246,9 @@ ask_variants:
       - {slot: completion, cat: evaporation_completion_adverb}
     - {slot: removal, cat: solvent_removal_verb, past_participle: true}
 - id: ask/mixture-much-unit-get-after-solvent-removal-perfect
+  scenario:
+    <<: *completed_plan
+    question: {<<: *completed_roles, unit: liters, who: '@owner', recovery: get}
   template: mixture-recovery-ask
   arguments:
     head:
@@ -1174,6 +1264,9 @@ ask_variants:
       - {slot: completion, cat: evaporation_completion_adverb}
     - {slot: removal, cat: solvent_removal_verb, past_participle: true}
 - id: ask/mixture-much-unit-left-after-solvent-removal-perfect
+  scenario:
+    <<: *completed_plan
+    question: {<<: *completed_roles, unit: liters, remainder: left}
   template: mixture-recovery-ask
   arguments:
     head:
@@ -1194,6 +1287,9 @@ ask_variants:
       - {slot: completion, cat: evaporation_completion_adverb}
     - {slot: removal, cat: solvent_removal_verb, past_participle: true}
 - id: ask/mixture-much-unit-remain-after-solvent-removal-perfect
+  scenario:
+    <<: *completed_plan
+    question: {<<: *completed_roles, unit: liters, remain: remain}
   template: mixture-recovery-ask
   arguments:
     head:
@@ -1213,6 +1309,9 @@ ask_variants:
       - {slot: completion, cat: evaporation_completion_adverb}
     - {slot: removal, cat: solvent_removal_verb, past_participle: true}
 - id: ask/mixture-volume-get-after-solvent-removal-perfect
+  scenario:
+    <<: *completed_plan
+    question: {<<: *completed_roles, volume: volume, who: '@owner', recovery: get}
   template: mixture-recovery-ask
   arguments:
     head:
@@ -1228,6 +1327,9 @@ ask_variants:
       - {slot: completion, cat: evaporation_completion_adverb}
     - {slot: removal, cat: solvent_removal_verb, past_participle: true}
 - id: ask/mixture-volume-left-after-solvent-removal-perfect
+  scenario:
+    <<: *completed_plan
+    question: {<<: *completed_roles, volume: volume, remainder: left}
   template: mixture-recovery-ask
   arguments:
     head:
@@ -1248,6 +1350,9 @@ ask_variants:
       - {slot: completion, cat: evaporation_completion_adverb}
     - {slot: removal, cat: solvent_removal_verb, past_participle: true}
 - id: ask/mixture-volume-remain-after-solvent-removal-perfect
+  scenario:
+    <<: *completed_plan
+    question: {<<: *completed_roles, volume: volume, remain: remain}
   template: mixture-recovery-ask
   arguments:
     head:
@@ -1267,6 +1372,9 @@ ask_variants:
       - {slot: completion, cat: evaporation_completion_adverb}
     - {slot: removal, cat: solvent_removal_verb, past_participle: true}
 - id: ask/mixture-component-present-left-after-solvent-removal-perfect
+  scenario:
+    <<: *completed_plan
+    question: {<<: *completed_roles, unit: liters, remainder: left}
   template: mixture-recovery-ask
   arguments:
     result:
@@ -1363,8 +1471,24 @@ ask_variants:
         cat: measurement_container
         referential: true
 - id: ask/mixture-component-after-solvent-removal-explicit-retention
+  scenario: &retention_plan
+    surface: true
+    names: [owner]
+    include: [all]
+    domains: {solute: [resin], amount: [120, 180, 240, 320], percent: [10, 15, 20, 25]}
+    steps:
+      - rule: arithmetic/measured-mixture-sample
+        requires: [sample]
+        slots: {who: '@owner', verb: has, amount: '@amount grams', source: resin solution, solvent: ethanol}
+      - rule: arithmetic/mixture-component-share
+        requires: [share]
+        slots: {source: the resin solution, copula: is, share: '@percent%', component: '@solute', basis: mass}
+    question: {<<: &retention_roles {component: '@solute', when: after, solvent: ethanol, copula: is, removal: removed, loss: losing, retained: '@solute'}, unit: grams, who: '@owner', recovery: get}
   template: mixture-explicit-recovery-ask
 - id: ask/mixture-component-left-after-solvent-removal-explicit-retention
+  scenario:
+    <<: *retention_plan
+    question: {<<: *retention_roles, unit: grams, remainder: left}
   template: mixture-explicit-recovery-ask
   arguments:
     result:
@@ -1373,6 +1497,9 @@ ask_variants:
     - {slot: remainder, cat: remnant_adj}
     holder: ''
 - id: ask/mixture-many-remain-after-solvent-removal-explicit-retention
+  scenario:
+    <<: *retention_plan
+    question: {<<: *retention_roles, unit: grams, remain: remain}
   template: mixture-explicit-recovery-ask
   arguments:
     result:
@@ -1380,6 +1507,9 @@ ask_variants:
     - {slot: remain, cat: resource_remnant_verb, bare_form: true}
     holder: ''
 - id: ask/mixture-much-get-after-solvent-removal-explicit-retention
+  scenario:
+    <<: *retention_plan
+    question: {<<: *retention_roles, who: '@owner', recovery: get}
   template: mixture-explicit-recovery-ask
   arguments:
     head:
@@ -1388,6 +1518,9 @@ ask_variants:
     - {slot: component, cat: mixture_component, uncounted: true}
     target: ''
 - id: ask/mixture-much-left-after-solvent-removal-explicit-retention
+  scenario:
+    <<: *retention_plan
+    question: {<<: *retention_roles, remainder: left}
   template: mixture-explicit-recovery-ask
   arguments:
     head:
@@ -1401,6 +1534,9 @@ ask_variants:
     holder: ''
     target: ''
 - id: ask/mixture-much-remain-after-solvent-removal-explicit-retention
+  scenario:
+    <<: *retention_plan
+    question: {<<: *retention_roles, remain: remain}
   template: mixture-explicit-recovery-ask
   arguments:
     head:
@@ -1413,6 +1549,9 @@ ask_variants:
     holder: ''
     target: ''
 - id: ask/mixture-much-unit-get-after-solvent-removal-explicit-retention
+  scenario:
+    <<: *retention_plan
+    question: {<<: *retention_roles, unit: grams, who: '@owner', recovery: get}
   template: mixture-explicit-recovery-ask
   arguments:
     head:
@@ -1422,6 +1561,9 @@ ask_variants:
     - {lit: in}
     - {slot: unit, cat: mixture_measure, uncounted: true}
 - id: ask/mixture-much-unit-left-after-solvent-removal-explicit-retention
+  scenario:
+    <<: *retention_plan
+    question: {<<: *retention_roles, unit: grams, remainder: left}
   template: mixture-explicit-recovery-ask
   arguments:
     head:
@@ -1436,6 +1578,9 @@ ask_variants:
     - {slot: remainder, cat: remnant_adj}
     holder: ''
 - id: ask/mixture-much-unit-remain-after-solvent-removal-explicit-retention
+  scenario:
+    <<: *retention_plan
+    question: {<<: *retention_roles, unit: grams, remain: remain}
   template: mixture-explicit-recovery-ask
   arguments:
     head:
@@ -1449,6 +1594,9 @@ ask_variants:
     - {slot: remain, cat: resource_remnant_verb, bare_form: true}
     holder: ''
 - id: ask/mixture-volume-get-after-solvent-removal-explicit-retention
+  scenario:
+    <<: *retention_plan
+    question: {<<: *retention_roles, volume: mass, who: '@owner', recovery: get}
   template: mixture-explicit-recovery-ask
   arguments:
     head:
@@ -1458,6 +1606,9 @@ ask_variants:
     - {slot: component, cat: mixture_component, uncounted: true}
     target: ''
 - id: ask/mixture-volume-left-after-solvent-removal-explicit-retention
+  scenario:
+    <<: *retention_plan
+    question: {<<: *retention_roles, volume: mass, remainder: left}
   template: mixture-explicit-recovery-ask
   arguments:
     head:
@@ -1472,6 +1623,9 @@ ask_variants:
     holder: ''
     target: ''
 - id: ask/mixture-volume-remain-after-solvent-removal-explicit-retention
+  scenario:
+    <<: *retention_plan
+    question: {<<: *retention_roles, volume: mass, remain: remain}
   template: mixture-explicit-recovery-ask
   arguments:
     head:
@@ -1485,6 +1639,9 @@ ask_variants:
     holder: ''
     target: ''
 - id: ask/mixture-component-present-left-after-solvent-removal-explicit-retention
+  scenario:
+    <<: *retention_plan
+    question: {<<: *retention_roles, unit: grams, remainder: left}
   template: mixture-explicit-recovery-ask
   arguments:
     result:

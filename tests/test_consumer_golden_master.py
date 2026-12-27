@@ -904,6 +904,7 @@ _COVERED_BY_UNIT_TEST = {
         "unsupported capacity observation",
     ),
     ("content-progress-remainder-fraction", ""),
+    ("content-progress-remainder-fraction", "a planned fraction needs an explicit goa"),
     ("content-progress-remainder-fraction", "completed"),
     ("content-progress-remainder-fraction", "completed progress"),
     ("content-progress-remainder-fraction", "measure"),

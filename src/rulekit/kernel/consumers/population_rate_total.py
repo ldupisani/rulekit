@@ -54,7 +54,7 @@ def consume(ctx):
             or not isfinite(count.value) or count.value <= 0 or not float(count.value).is_integer()
             or count.measure != ctx.query['member']
             or repeated_count is not None and count.value != repeated_count
-            or count.provenance.assumption and count.provenance.sentence != ctx.question.sentence_index - 1
+            or count.provenance.assumption and not ctx.owns_local(count.provenance)
             or any(observer_ref is None or s.entity_ref is None
                    or not constrains(s.entity_ref, observer_ref) for s in sources)
             or any(r.provenance.assumption for r in rows

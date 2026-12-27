@@ -416,6 +416,11 @@ def answer(
             )
         query = dict(selected["query"])
 
+    frame = question.question_frame
+    if frame and frame.ask == ask.id and ask.local_evidence:
+        # Consumer compatibility only. The underlying query remains separate
+        # from policies, processes and operands on the source frame.
+        query = frame.project()
     consumer = query.get("consumer")
 
     if query.get("evidence_entity_reference") is not None:

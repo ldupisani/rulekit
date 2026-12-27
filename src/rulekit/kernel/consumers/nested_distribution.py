@@ -21,6 +21,8 @@ def consume(ctx):
     def decline(reason):
         return Answer("decline", None, reason)
 
+    if ctx.local("equal-distribution", "policy") is None:
+        return decline("the distribution needs an explicit sharing policy")
     rows = list(ctx.store.by_kind(BatchEvidence))
     by = defaultdict(list)
     for b in rows:

@@ -500,6 +500,31 @@ rules:
     - refers
 asks:
 - id: ask/weekly-open-day-schedule
+  generation:
+    scenario:
+      surface: true
+      domains: {amount: [4, 8, 12], extra: [25, 50, 75]}
+      variants:
+        - [{collector: Alex, actor: she}, {collector: Sam, actor: he}]
+        - [{first: Monday, last: Friday, exception: Wednesday}, {first: Tuesday, last: Sunday, exception: Saturday}]
+      question: {act: collect, aux: does, be: is, first: '@first', item: books, last: '@last', open: open,
+                 site: the library, week: week, who: '@collector'}
+      steps:
+        - rule: arithmetic/periodic-rate-every-unit
+          slots: {who: '@collector', verb: collects, item: '@amount books', freq: every, span: day}
+        - rule: arithmetic/weekday-more-quantity
+          requires: [schedule-exception]
+          slots: {who: '@actor', weekday: '@exception', act: collects, fraction: '@extra%', direction: more, item: books,
+                  daily: daily, average: average}
+  local_evidence:
+    - kind: opening-schedule
+      role: state
+      status: hypothetical
+      anchors: [site, last]
+      fields: [first, last, site]
+      borrow: [who, act, week]
+      connector: if
+      through_end: true
   match:
     question:
     - lit: how

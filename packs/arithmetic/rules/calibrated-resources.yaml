@@ -429,6 +429,31 @@ rules:
     - subject
 asks:
 - id: ask/calibrated-output-sale-proceeds
+  generation:
+    scenario:
+      surface: true
+      names: [producer]
+      domains: {yield: [2, 3, 4], input: [2, 4, 5], price: [3, 4, 6]}
+      question: {much: much, aux: did, who: '@producer', make: make, sell: selling, item: foam}
+      steps:
+        - rule: arithmetic/named-measured-output-calibration
+          requires: [measured-calibration]
+          slots: {who: '@producer', act: produces, input: inch, resource: rain, output: '@yield liters', product: foam}
+        - rule: arithmetic/dated-weather-input
+          requires: [calibration-input]
+          slots: {act1: rained, day1: Monday, dummy: it, input1: '@input inches'}
+        - rule: arithmetic/calibrated-output-sale-quote
+          requires: [calibration-price]
+          slots: {who: '@producer', can: can, item: foam, per: liter, price: '$@price', sell: sell}
+  local_evidence:
+    - kind: sale-of-output
+      role: event
+      status: presupposed
+      anchors: [sell, item]
+      fields: [item]
+      borrow: [who]
+      connector: from
+      through_end: true
   match:
     question:
     - lit: how

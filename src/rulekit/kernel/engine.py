@@ -116,6 +116,10 @@ class Result:
         return bound_selection(self.question, registry, self.store, self._bound_ask)
 
     @property
+    def question_frame(self):
+        return self.question.question_frame if self.question else None
+
+    @property
     def value(self) -> float | str | list[dict[str, str | float]] | None:
         return self.answer.value
 
@@ -145,6 +149,8 @@ class Result:
                 })
             for d in reading.decisions:
                 events.append({"sentence": reading.sentence_index, **d.to_json()})
+        if self.question_frame:
+            events.append({"kind": "question-evidence", **self.question_frame.record()})
         events.extend(event.to_trace_event() for event in self.store.agreement_ambiguities)
         return events
 
@@ -179,6 +185,10 @@ def _probe_unresolved_references(reading: Reading, *, subject_only: bool = False
 
 
 def _is_complete_declared_ask(question: str, reg: Registry) -> bool:
+    return _structural_ask(question, reg) is not None
+
+
+def _structural_ask(question, reg, *, reading=None, matched=None):
     """Whether one ask grammar consumes all meaningful question units.
 
     This is a structural routing proof, not an English phrase heuristic.  It
@@ -188,8 +198,9 @@ def _is_complete_declared_ask(question: str, reg: Registry) -> bool:
     """
     from .patterns import SKIPPABLE_SENSES, match_ask
 
-    reading = analyze(question, reg, tracing=False)
-    matched = match_ask(reading, reg)
+    if reading is None:
+        reading = analyze(question, reg, tracing=False)
+        matched = match_ask(reading, reg)
     if matched is None:
         # Routing happens before the document loop has access to preceding
         # discourse. Give each unresolved pronoun a disposable name-shaped
@@ -200,13 +211,15 @@ def _is_complete_declared_ask(question: str, reg: Registry) -> bool:
         _probe_unresolved_references(reading)
         matched = match_ask(reading, reg)
     if matched is None:
-        return False
+        return None
     meaningful = {
         unit.uid
         for unit in reading.units
         if unit.sense() not in SKIPPABLE_SENSES
     }
-    return meaningful.issubset(matched[2].consumed)
+    if meaningful.issubset(matched[2].consumed):
+        return matched[0]
+    return None
 
 
 def _leading_assumption_marker(text: str, reg: Registry | None) -> str | None:
@@ -884,6 +897,11 @@ def _is_declared_question_assumption(
     if reg is None:
         return False
 
+    licensed = _licensed_clauses(sentence, reg, probe_references)
+    return len(licensed) == 1 and (not retained or licensed[0].question_assumption == "retained")
+
+
+def _licensed_clauses(sentence, reg, probe_references=True):
     from .patterns import SKIPPABLE_SENSES, run_rules
 
     reading = analyze(sentence, reg, tracing=False)
@@ -894,14 +912,13 @@ def _is_declared_question_assumption(
         for unit in reading.units
         if unit.sense() not in SKIPPABLE_SENSES
     }
-    licensed = [
-        result
+    return [
+        result.match.rule
         for result in run_rules(reading, reg, "read")
         if result.match.rule.question_assumption
         and result.facts
         and meaningful.issubset(result.match.consumed)
     ]
-    return len(licensed) == 1 and (not retained or licensed[0].match.rule.question_assumption == "retained")
 
 
 def _retained_frame(question: str, reg: Registry) -> tuple[str, str] | None:
@@ -922,9 +939,68 @@ def _retained_frame(question: str, reg: Registry) -> tuple[str, str] | None:
     return splits[0] if len(splits) == 1 else None
 
 
+def _question_suffix(question, reg):
+    """Try one compatible full attachment, including a coordinated body.
+
+    Cache only structural results within this question/registry. The actual
+    document must prove the same reader and bind its participants anew.
+    Return None for legacy routing, () to preserve a complete construction.
+    """
+    from .patterns import match_ask
+
+    if not question.endswith("?") or " if " not in question.lower():
+        return None
+    reading = analyze(question, reg, tracing=False)
+    whole = match_ask(reading, reg)
+    if whole and any(c.dimensions for c in whole[0].local_evidence):
+        quantity = whole[1].get("quantity", "").strip()
+        if (quantity in reg.quantity_formulas
+                and reg.quantity_formula_scopes.get(quantity, "question") == "question"):
+            return ()
+    if _structural_ask(question, reg, reading=reading, matched=whole):
+        return ()
+    boundaries = list(re.finditer(r"(?i)\s+if\s+", question))
+    if len(boundaries) != 1:
+        # No new multi-way attachment. Preserve the existing last-boundary
+        # recovery for numeric tails. It still must clear the ordinary guards.
+        return None
+    boundary, = boundaries
+    core = question[:boundary.start()].rstrip(", ") + "?"
+    host = _structural_ask(core, reg)
+    if not host:
+        return None
+    body = question[boundary.end():-1].strip()
+    if not body or not body[-1].isalnum():
+        return ()
+    consumer = host.resolves.get("consumer")
+    cache = {}
+
+    def license(text):
+        if text not in cache:
+            cache[text] = _licensed_clauses(text, reg)
+        return cache[text]
+
+    whole = body + "."
+    parts = _split_conjoined_clauses(whole, reg)
+    candidates = []
+    for sequence in ([whole], parts) if len(parts) > 1 else ([whole],):
+        if len(sequence) > 3:
+            return ()
+        rules = [license(part) for part in sequence]
+        if all(len(group) == 1 and consumer in group[0].question_consumers for group in rules):
+            candidates.append((core, [(part, group[0].id) for part, group in zip(sequence, rules)]))
+    if len(candidates) == 1:
+        return candidates[0]
+    # Never use the permissive numerical fallback to evade a declared scope.
+    if candidates or any(r.question_consumers for group in cache.values() for r in group):
+        return ()
+    return None
+
+
 def _split_question_scoped(
     text: str,
     reg: Registry | None = None,
+    *, attached=None,
 ) -> tuple[list[tuple[str, bool]], str | None]:
     """Split a document while retaining question-local premise scope.
 
@@ -983,7 +1059,15 @@ def _split_question_scoped(
         if clause is None:
             clause, last = _split_leading_temporal_clause(last, reg)
             assumption = False
-        if clause is None:
+        suffix = _question_suffix(last, reg)
+        if suffix:
+            if clause is not None:
+                premises.append((clause, assumption))
+            last, clauses = suffix
+            if attached is not None:
+                attached.extend(reader for _, reader in clauses)
+            return premises + [(part, True) for part, _ in clauses], last
+        if clause is None and suffix is None:
             clause, last = _split_trailing_clause(last, reg)
             assumption = clause is not None
         if clause is None:
@@ -1030,11 +1114,15 @@ def solve(
     # splitting/tokenization; non-LaTeX text passes through as the same object
     # (mathtext.py — whole-span conservatism, unrecognized spans stay verbatim)
     text = normalize_math(text)
-    scoped_premises, question_text = _split_question_scoped(text, reg)
+    attached = []
+    scoped_premises, question_text = _split_question_scoped(text, reg, attached=attached)
     premise_texts = [text for text, _assumption in scoped_premises]
     expanded_premises: list[tuple[str, bool]] = []
     ordering = []
-    for premise_text, assumption in scoped_premises:
+    for index, (premise_text, assumption) in enumerate(scoped_premises):
+        if index >= len(scoped_premises) - len(attached):
+            expanded_premises.append((premise_text, True))
+            continue
         parts = _split_leading_temporal_premise(premise_text, reg)
         start = len(expanded_premises)
         for temporal_clause in parts:
@@ -1061,6 +1149,11 @@ def solve(
         )
         for i, (sentence, assumption) in enumerate(expanded_premises)
     ]
+    question = (analyze(question_text, reg, sentence_index=len(premises), tracing=tracing)
+                if question_text is not None else None)
+    for reading, reader in zip(premises[len(premises) - len(attached):], attached):
+        reading.question_host = question
+        reading.attachment_reader = reader
     journal = deixis.Journal() if tracing else None
     allowed_origo_roles = origo_roles_in_text(question_text, reg)
     doc = run_document(premises, reg, journal=journal, premise_readings=premise_readings,
@@ -1092,9 +1185,6 @@ def solve(
         result.document = doc
         return result
 
-    question = analyze(
-        question_text, reg, sentence_index=len(expanded_premise_texts), tracing=tracing
-    )
     question.calendar = doc.calendar
     # Standalone fragments remain inspectable. An intervening sentence
     # or an incomplete question cannot turn one into an asserted premise.
@@ -1122,7 +1212,7 @@ def solve(
             names = reg.structural_question_pronouns.get((form.id, form.question_form), ())
             structural_pronouns = tuple(match.slots[name] for name in names if name in match.slots)
     _bind_discourse(
-        premises + [question],
+        [p for p in premises if p.question_host is None] + [question],
         structural_pronouns=structural_pronouns,
         journal=journal,
         reg=reg,
@@ -1152,6 +1242,8 @@ def solve(
     # the four, and value accounting must still decline it
     bound = BoundAsk.bind(question, reg, doc.store)
     matched_ask = bound.selected
+    from .question_evidence import bind_controls, bind_frame
+    valid_controls = not matched_ask or bind_controls(question, matched_ask, reg, journal)
     if matched_ask is not None:
         _satisfy_pattern_obligations(
             question,
@@ -1188,7 +1280,11 @@ def solve(
     # accounting changed the reading, bind again before answer and guards.
     if not bound.current(question, reg, doc.store):
         bound = BoundAsk.bind(question, reg, doc.store)
-    proposed = run_answer(
+    frame = question.question_frame = bind_frame(text, question, bound.selected, doc)
+    failure = frame.failure if frame else ""
+    if not valid_controls:
+        failure = "a dependent clause conflicts with its governing participant"
+    proposed = Answer("decline", None, failure) if failure else run_answer(
         question,
         doc.store,
         reg,
@@ -1241,6 +1337,7 @@ def diagnose(result: Result) -> dict:
         "kind": kind,
         "reason": result.answer.reason,
         "default_assumptions": assumption_records(result.answer),
+        **({"question_frame": result.question_frame.record()} if result.question_frame else {}),
         **({"clarification": {
             "prompt": result.answer.clarification.prompt,
             "selected": result.answer.clarification.selected,

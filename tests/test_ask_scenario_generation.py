@@ -93,7 +93,7 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
                if key.startswith("ask/stated-"))
     assert availability["ask/counted-observation-at-boundary"].supported
     assert availability["ask/how-many-each-container-can-hold"].supported
-    assert sum(item.supported for item in availability.values()) == 868
+    assert sum(item.supported for item in availability.values()) == 853
     assert "ask/how-many-linear-units-is-entity" not in availability
     assert "answerable" in availability["ask/stated-axis-extent"].supported_modes
     assert "ask/exchanged-money-value" not in availability
@@ -101,9 +101,9 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     assert valuation.supported and "answerable" in valuation.supported_modes
     for rule_id in (
         "ask/stated-equal-bill-person-modal",
-        "ask/equal-itemized-bill-person-modal",
-        "ask/named-equal-itemized-bill-person",
-        "ask/named-equal-itemized-bill-person-modal",
+        "ask/stated-equal-bill-person",
+        "ask/stated-equal-bill-group",
+        "ask/scoped-capacity-population-difference",
     ):
         assert availability[rule_id].supported
     assert availability["ask/how-many-of-collection-are-label"].supported
@@ -129,8 +129,17 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     assert availability["ask/measured-content-in-container-unit"].blockers == (
         "ask requires generated premise evidence; standalone realization is disabled",
     )
-    assert len(availability) == len(curated.registry.asks) == 885
+    assert len(availability) == len(curated.registry.asks) == 879
     assert {item.id for item in availability.values() if not item.supported} == {
+        'ask/elected-adjusted-hourly-rate',
+        'ask/minimum-goal-with-carried-shortfall-must',
+        'ask/nested-equal-distribution',
+        'ask/nested-equal-distribution-pronoun',
+        'ask/projected-installment-balance',
+        'ask/projected-installment-balance-what',
+        'ask/projected-payment-balance-after-periods-amount',
+        'ask/projected-payment-balance-after-periods-what',
+        'ask/projected-savings-purchase-balance',
         'ask/discourse-joint-event-count',
         'ask/where-discourse-joint-event',
         'ask/when-discourse-joint-event',
@@ -757,39 +766,32 @@ def test_answerable_scenario_locks_normalized_counted_measure_identity(
     )
 
 
-def test_random_answerable_mode_skips_unsupported_scenario_contracts(
+def test_random_answerable_mode_skips_plans_too_large_for_the_budget(
     curated, monkeypatch,
 ) -> None:
-    # Fix the review frontier so vocabulary/ask additions cannot replace the
-    # intended unsupported-first, supported-second experiment with eight
-    # unrelated randomly selected asks.
     from rulekit.generation import ask_generation
-    counts = {ask.id: 2 for ask in curated.registry.asks}
-    counts.update({"ask/how-many-capacity": 0, "ask/how-old-is": 1})
-    monkeypatch.setattr(ask_generation, "ask_review_target_counts", lambda *a, **k: counts)
+
+    # The first plan needs two steps. The next can answer using one quote.
+    first = "ask/projected-installment-balance"
+    second = "ask/how-many-capacity"
+    targets = {ask.id: ask for ask in curated.registry.asks}
+    monkeypatch.setattr(ask_generation, "_answerable_frontier", lambda ordered: [targets[first], targets[second]])
     candidate = generate_ask_scenario(
-        curated,
-        seed=42,
-        scenario_mode="answerable",
+        curated, seed=42, scenario_mode="answerable", max_search_attempts=1,
     )
+    assert candidate.target_ask == second
+    assert candidate.answer["committed"] and len(candidate.premises) == 1
+    assert candidate.search_attempts == 1
 
-    # This frontier first selects the independently realizable capacity ask, for
-    # which the bounded premise search has no answerable construction. Random
-    # mode advances deterministically to another answerable ask; an explicit
-    # capacity selection does not. Grammar refinements may change which later
-    # ask wins without changing that contract.
-    assert candidate.target_ask != "ask/how-many-capacity"
-    assert candidate.answer["committed"] is True
-    assert candidate.premises
-
-    with pytest.raises(GenerationError, match="no complete scenario was found within the evidence budget"):
+    with pytest.raises(GenerationError, match="insufficient budget") as raised:
         generate_ask_scenario(
-            curated,
-            ask_id="ask/how-many-capacity",
-            seed=2,
-            scenario_mode="answerable",
-            max_search_attempts=1,
+            curated, ask_id=first, seed=2, scenario_mode="answerable", max_search_attempts=1,
         )
+    report, = raised.value.diagnostics
+    assert report["ask"] == first
+    assert report["used"] == 0 and report["limit"] == 1
+    assert not report["exhausted"]
+    assert report["failures"][0]["stage"] == "incomplete plan"
 
 
 def test_missing_evidence_is_deliberate_and_separate_from_answerable_coverage(
@@ -881,6 +883,14 @@ def test_designer_exposes_separate_ask_routes_and_controls(curated) -> None:
         for route in router.routes
         if route.path == "/api/generation/ask" and "POST" in route.methods
     )
+    import json
+    failure = endpoint(AskGenerationBody(
+        ask_id="ask/mixture-component-after-solvent-removal", scenario_mode="answerable",
+        locked_bindings={"component": "resin"}, seed=17,
+    ))
+    assert failure.status_code == 422
+    report, = json.loads(failure.body)["diagnostics"]
+    assert report["exhausted"] and report["failures"][0]["count"] > 1
     payload = endpoint(
         AskGenerationBody(
             ask_id="ask/how-old-is",
@@ -999,11 +1009,14 @@ def test_failed_singles_pairs_and_triples_share_one_search_budget(curated, monke
     monkeypatch.setattr(gen, "_emit_lock_variants", lambda *args: [(1, {})])
     monkeypatch.setattr(gen, "_emit_feature_surface_locks", lambda *args: {})
     monkeypatch.setattr(gen, "_try_solve_text", reject)
-    with pytest.raises(GenerationError, match="after 12 deterministic checks"):
+    with pytest.raises(GenerationError, match="after 12 deterministic checks") as caught:
         gen.generate_ask_scenario(
-            curated, ask_id="ask/how-many-capacity", seed=2,
+            curated, ask_id="ask/how-much-item-cost", seed=2,
             scenario_mode="answerable", max_search_attempts=12, reference_year=2032,
         )
+    report, = caught.value.diagnostics
+    assert report["used"] == 12 and report["exhausted"]
+    assert {entry["stage"] for entry in report["failures"]} == {"solver", "realization"}
     assert len(generated) == 8
     assert checks == [(1, 2032)] * 7 + [(2, 2032)] * 2 + [(3, 2032)] * 2
 
@@ -1026,7 +1039,7 @@ def test_automatic_search_counts_failed_forms_and_replays_in_scope(curated, monk
 
     # Use one unsupported open-ended target followed by a declared plan.
     targets = {ask.id: ask for ask in curated.registry.asks}
-    open_ask = targets["ask/how-many-capacity"]
+    open_ask = targets["ask/how-much-item-cost"]
     planned = targets["ask/logic-activity-all-frequency-weekday"]
     monkeypatch.setattr(gen, "_answerable_frontier", lambda ordered: [open_ask, planned])
     spent = []

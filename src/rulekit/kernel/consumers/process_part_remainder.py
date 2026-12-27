@@ -54,7 +54,7 @@ def consume(ctx):
             or ctx.query.get('whole') and ctx.query['whole'] != population.container
             or query_whole is not None and whole is not None and not constrains(reference_from_unit(query_whole), whole)
             or population.provenance.assumption
-            or total.provenance.assumption and total.provenance.sentence != ctx.question.sentence_index - 1):
+            or total.provenance.assumption and not ctx.owns_local(total.provenance)):
         return decline('the participant, process, part and total duration must identify one partition')
     expected = defaultdict(Counter)
     expected[population.provenance.sentence][population.value] += 1

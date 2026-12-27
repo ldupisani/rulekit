@@ -2,6 +2,7 @@
 
 from math import floor
 from . import consumer
+from .. import deixis
 from ..answer import Answer, AnswerAssumption
 from ..model import BatchEvidence, Quantity
 from ..affine_graph import AffineGraph, AffineError
@@ -15,6 +16,7 @@ KINDS = {
     "capacity-resource",
     "capacity-specification",
     "capacity-member-size",
+    "member-elimination",
 }
 
 
@@ -33,8 +35,9 @@ def consume(ctx):
         len(rows) + len(populations) != len(ctx.store.facts)
         or len(populations) != 1
         or any(r.kind not in KINDS for r in rows)
-        or any(len(by[k]) != 1 for k in KINDS - {"capacity-member-size"})
+        or any(len(by[k]) != 1 for k in KINDS - {"capacity-member-size", "member-elimination"})
         or len(by["capacity-member-size"]) != 2
+        or len(by["member-elimination"]) > 1
     ):
         return fail(
             "two identified populations need one resource ratio, observed amount and per-size specification"
@@ -112,20 +115,33 @@ def consume(ctx):
             amounts[r.container_ref] = floor(total + 1e-9)
     except AffineError as error:
         return fail(str(error))
-    loss = float(ctx.query.get("loss", "0"))
-    if loss:
-        affected = left
-        member = reference_from_unit(ctx.match.slots["affected"])
-        if (
-            set(member.qualifiers) != {left.head, *left.qualifiers}
-            or loss != 1
-            or amounts[affected] < 2
-            or member.owner is not None
-        ):
-            return fail(
-                "the stated within-group removal needs two distinct existing members in that group"
-            )
-        amounts[affected] -= loss
+    if by["member-elimination"]:
+        event, = by["member-elimination"]
+        member = event.entity_ref
+
+        def same_population(candidate, _origin):
+            holder = candidate.payload
+            return (member is not None and member.resolved and not member.owner and not member.label
+                    and member.head == ctx.query["measure"]
+                    and not holder.owner and not holder.label
+                    and set(member.qualifiers) == {*holder.qualifiers, holder.head})
+
+        selected = deixis.resolve(
+            [deixis.Referent(deixis.DISCOURSE, size.container_ref.display(), size.container_ref,
+                             size.provenance.sentence) for size in sizes],
+            deixis.Origo(sentence=event.provenance.sentence),
+            filters=[same_population], journal=ctx.log.journal, source=event.provenance.source,
+        )
+        if (not selected or event.value != 1 or amounts[selected.payload] < 2
+                or event.marker != "distinct-patient"
+                or (not event.provenance.assumption and any(
+                    r.provenance.assumption or r.source_position >= event.source_position for r in sizes))):
+            return fail("the removal needs two distinct existing members of one identified population")
+        # 'Another' supplies the distinct patient. The actor's count is
+        # accounted below as source evidence and is never the loss operand.
+        holder = selected.payload
+        amounts[holder] = evaluate("stock - 1", {"stock": amounts[holder]}, ctx.log,
+                                   source="within-group-member-elimination")
     operands = [(r, [r.value]) for r in [*rows, pop]]
     # The actor count in the conditional is a source number, not a second loss.
     from ..numeric_evidence import audit_numeric_mentions
@@ -134,8 +150,6 @@ def consume(ctx):
     expected = defaultdict(Counter)
     for r, vals in operands:
         expected[r.provenance.sentence].update(vals)
-    if loss:
-        expected[ctx.question.sentence_index][loss] += 1
     from ..source_coverage import uncovered_units, quantity_ledger_source_units
 
     population_reading = next(
@@ -147,7 +161,10 @@ def consume(ctx):
         ctx.store.collisions
         or ctx.store.quarantined
         or any(
-            r.provenance.assumption and r.kind != "capacity-member-size" for r in rows
+            r.provenance.assumption and (
+                r.kind not in {"capacity-member-size", "member-elimination"}
+                or not ctx.owns_local(r.provenance)
+            ) for r in rows
         )
         or audit_numeric_mentions(
             (*ctx.premises, ctx.question),

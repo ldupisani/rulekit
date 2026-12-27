@@ -171,8 +171,17 @@ state and the intervening changes separately.
 Run `uv run python -m rulekit.validation.generation_coverage --project projects/curated --scenarios --json`
 to inspect every constructive plan at the fixed seeds. The report includes
 budget use, premise count, assumptions and any alternate winning reader.
-It measures reproducibility and replay. Verify correctness independently
-in [the scenario tests](../tests/test_scoped_ask_plans.py) and
+Check each alternate form separately. For a failed trial, inspect its
+per-form budget, named sources and rejection stages before changing a
+bound. A missing premise, masked reader or incompatible participant needs
+an evidence or scope correction. Preserve the failing seed and vary the
+operands on additional seeds. Keep any genuine antecedent requirement
+visible in generation availability. A matching obligation can support a
+question about that obligation. It cannot establish factual throughput.
+
+The audit measures reproducibility and replay. Verify correctness independently
+in [the scenario tests](../tests/test_scoped_ask_plans.py),
+[question evidence tests](../tests/test_question_evidence_generation.py) and
 [scope checks](../tests/test_curated_validation_scope.py). Calculate from
 the generated operands, require variation, perturb a relevant restriction
 and remove the target reader on both positive and negative examples.
@@ -545,6 +554,16 @@ not only that hand-written test sentences parse:
   without reversing the ratio. Remove the antecedent, supply a competing
   pair and try an impossible partition. Check that each control loses its
   support and a shorter reader cannot certify the missing clause.
+- **Verify each question condition independently.** Check the intact
+  document, then remove one condition while keeping the other sources in
+  place. Separately disable the premise reader on the intact text. Compare
+  the selected ask, ownership, scope, proof, assumptions and exact value.
+  The same value may follow for different reasons. Change an actor, patient,
+  population, site or time to test the boundary. Pin `local_sources` in
+  a synthetic ask verification to check each source's reader, role, status,
+  kind and text. A `shortened` document can specify its expected value
+  with `without`. Omit the value when the shorter document must decline.
+  Preserve old reviews until the replacement and its controls pass replay.
 - **Certify a question-local inventory in its complete question.** Use
   `generation_context.question` to link the actual inventory to the ask.
   Check the admitted counts, holder and assumption flags. Remove the

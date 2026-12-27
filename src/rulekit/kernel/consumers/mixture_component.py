@@ -226,12 +226,13 @@ def mixture_component(ctx: ConsumerContext):
             raw = ctx.query.get("entity_reference")
             query_ref = ReferenceIdentity.from_dict(raw) if raw else flat_reference(ctx.query["entity"])
             require(constrains(query_ref, sample.entity_reference), "the requested holder does not own the sample")
-        if ctx.query.get("process"):
-            removed = ctx.query.get("solvent")
+        process = ctx.local(ctx.query.get("process"), "event") if ctx.query.get("process") else None
+        if process:
+            removed = process.get("solvent")
             require(solvent_alias(sample, removed) and removed != target_component,
                     "the removed solvent is not identified or is the requested component")
-            if ctx.query["process"] == "explicit-recovery":
-                require(ctx.query.get("retained") == target_component,
+            if process["process"] == "explicit-recovery":
+                require(process.get("retained") == target_component,
                         "the question does not establish retention of the requested component")
             else:
                 require(ctx.reg.word_in_category(sample.source, "aqueous_mixture") and
@@ -262,7 +263,7 @@ def mixture_component(ctx: ConsumerContext):
                 "An unspecified percentage uses the same measurement basis as the stated sample.",
                 tuple(sorted({s.provenance.sentence for s in shares if not s.basis})),
             ))
-        if ctx.query.get("process") and ctx.query["process"] != "explicit-recovery":
+        if process and process["process"] != "explicit-recovery":
             assumptions.append(AnswerAssumption(
                 "aqueous-component-retention",
                 "The declared aqueous evaporation convention retains the requested component completely.",

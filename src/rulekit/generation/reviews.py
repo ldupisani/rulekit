@@ -185,6 +185,7 @@ class AskScenarioReviewEvidence(BaseModel):
     target_ask: str = Field(min_length=1, max_length=256)
     scenario_mode: AskScenarioMode
     verification: AskVerification | None = None
+    question_frame: dict[str, Any] | None = None
     interpretation: str | None = Field(default=None, min_length=1, max_length=128)
     question: str = Field(min_length=1, max_length=2000)
     text: str = Field(min_length=1, max_length=8000)

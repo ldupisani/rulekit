@@ -367,6 +367,31 @@ Implementation: [item references](../src/rulekit/kernel/item_references.py).
 Tests: [item-reference contracts](../tests/test_item_references.py) and
 [comparison chains](../tests/test_composed_question_families.py).
 
+## Evidence governed by one question
+
+A [question frame](../src/rulekit/kernel/question_evidence.py) associates
+the governing ask with its local premises and dependent arguments. Read
+source order from the half-open character ranges in the normalized document.
+The solver may populate its store in a different order. The Designer
+shows the original question, core ask and source bindings on the deictic
+field. A name used to probe the grammar never enters this frame.
+
+For a comparison between two stocked containers, the stocking condition
+supplies sizes for both holders. “One of the second tank fish eats another”
+identifies a member acting on a different member of that same population.
+The comparison resolves the full holder and population before subtracting
+one patient from a derived count. A different species, an unknown holder
+or fewer than two members cannot support this step. The stocking convention
+remains a separate assumption available for confirmation.
+
+Question premises retain their own provenance. A consumer tests ownership
+through `ctx.owns_local`. A local schedule restricts an activity to its site
+and calendar window. A progress goal concerns the intended day. Neither
+changes the story's calendar. For a dependent process, preserve the target
+sample, subject, basis and explicit retention separately from any inferred
+retention convention. The [question evidence controls](../tests/test_question_evidence.py)
+exercise both source placement and removal.
+
 ## Temporal evidence
 
 An event owns its time. The [temporal scope](../src/rulekit/kernel/temporal_scope.py)

@@ -1042,8 +1042,10 @@ def trace_project(project: Project, body: TraceBody) -> dict[str, Any]:
         if result.question is not None
         else {}
     )
+    from ..generation.ask_generation import _json_value
     payload: dict[str, Any] = {
         "error": None,
+        **({"question_frame": _json_value(result.question_frame.record())} if result.question_frame else {}),
         "answer": {
             "kind": result.answer.kind,
             "value": result.answer.value,
@@ -1675,6 +1677,9 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
                     locked_bindings=body.locked_bindings,
                 )
             except GenerationError as exc:
+                if exc.diagnostics:
+                    from fastapi.responses import JSONResponse
+                    return JSONResponse({"detail": str(exc), "diagnostics": exc.diagnostics}, status_code=422)
                 raise HTTPException(422, str(exc)) from exc
         return candidate.to_json()
 

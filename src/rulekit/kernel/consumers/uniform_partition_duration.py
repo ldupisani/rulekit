@@ -49,7 +49,7 @@ def consume(ctx):
             or population.provenance.assumption or observed.provenance.assumption
             or not population.provenance.sentence < observed.provenance.sentence < continuation.provenance.sentence
             or continuation.provenance.assumption
-            and continuation.provenance.sentence != ctx.question.sentence_index - 1):
+            and not ctx.owns_local(continuation.provenance)):
         return decline('the first part must be timed before a scoped continuation over the remaining parts')
     if (whole is None or not whole.resolved or not constrains(asked, whole)
             or observed.attribute != population.measure

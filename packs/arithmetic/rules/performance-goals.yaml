@@ -187,6 +187,7 @@ templates:
         parameter: constraints
   goal-shortfall-question:
     parameters:
+      generation: {}
       demand:
       - {lit: [would, will], consume_skipped: true}
       - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
@@ -215,7 +216,18 @@ templates:
         cat: named_weekday
       goal_reference: {slot: goal, cat: performance_goal_noun, uncounted: true, qualified: true, qualifier_cat:
           minimum_goal_descriptor, all_qualifiers: true}
+      policy:
+        - kind: carry-shortfall
+          role: policy
+          status: intended
+          anchors: [meet, repeated]
+          borrow: [who, perform, item, day]
+          links: {ones: item}
+          connector: to
+          through_end: true
     rule:
+      generation: {parameter: generation}
+      local_evidence: {parameter: policy}
       match:
         question:
         - {lit: how, at_start: true}
@@ -377,10 +389,29 @@ variants:
       cat: named_weekday
 ask_variants:
 - id: ask/minimum-goal-with-carried-shortfall
+  scenario: &carry_plan
+    surface: true
+    domains: {goal: [20, 24, 30], completed: [8, 10, 12]}
+    variants:
+      - [{day: Monday, next: Tuesday}, {day: Tuesday, next: Wednesday}, {day: Thursday, next: Friday}]
+      - [{athlete: Alex, owner: her, subject: she}, {athlete: Sam, owner: his, subject: he}]
+    steps:
+      - rule: arithmetic/owned-performance-goal
+        requires: [recurring-minimum-goal]
+        slots: {goal: "@athlete's daily goal", be: is, amount: '@goal situps'}
+      - rule: arithmetic/fronted-limited-performance
+        requires: [indexed-performance]
+        slots: {day: '@day', who: '@athlete', be: was, able: able, perform: do, amount: '@completed situps'}
+    question: {<<: &carry_roles {item: situps, who: '@athlete', perform: do, day: '@next', meet: meet, owner: '@owner', goal: minimum goal, compensate: make up, ones: ones, subject: '@subject', past: did, repeated: do}, have: have}
   template: goal-shortfall-question
 - id: ask/minimum-goal-with-carried-shortfall-must
+  scenario:
+    <<: *carry_plan
+    surface: false
+    question: *carry_roles
   template: goal-shortfall-question
   arguments:
+    generation: {context_required: true, context_strategy: evidence}
     demand:
     - lit: must
       consume_skipped: true
@@ -391,6 +422,9 @@ ask_variants:
       compensate:
       - subject
 - id: ask/minimum-goal-with-carried-shortfall-need
+  scenario:
+    <<: *carry_plan
+    question: {<<: *carry_roles, aux: does, need: need}
   template: goal-shortfall-question
   arguments:
     demand:
@@ -411,6 +445,7 @@ ask_variants:
 - id: ask/remaining-performance-goal-future
   template: goal-shortfall-question
   arguments:
+    policy: []
     carryover: []
     timing:
     - opt:
@@ -429,6 +464,7 @@ ask_variants:
 - id: ask/remaining-performance-goal-auxiliary
   template: goal-shortfall-question
   arguments:
+    policy: []
     carryover: []
     timing:
     - opt:

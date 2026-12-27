@@ -21,8 +21,11 @@ def consume(ctx):
 
     expenses = list(ctx.store.by_kind(Expenditure))
     rows = list(ctx.store.by_kind(BatchEvidence))
-    who, other = ctx.query["entity"], ctx.query["other"]
-    factor = float(ctx.query["factor"])
+    goal = ctx.local("relative-budget", "goal")
+    if not goal:
+        return decline("a comparison needs a scoped budget goal")
+    who, other = ctx.query["entity"], goal["other"]
+    factor = float(goal["factor"])
     if (
         not expenses
         or ctx.store.collisions

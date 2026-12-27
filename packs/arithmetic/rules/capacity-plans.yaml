@@ -244,8 +244,55 @@ rules:
   question_assumption: true
   description: Preserve the holder population, ordinal scope and measured resource constraint before comparing
     whole-member capacities.
+- id: arithmetic/within-group-member-elimination
+  description: One member acts on a distinct member of the same identified population.
+  question_assumption: true
+  question_role: event
+  question_consumers: [scoped-capacity-balance]
+  generation_quantities: [{slot: count, values: [1]}]
+  match:
+    sentence:
+    - {slot: count, type: number, value_min: 1, value_max: 1, at_start: true, generation_forms: [one]}
+    - {lit: of, consume_skipped: true}
+    - {lit: the, consume_skipped: true}
+    - {slot: affected, cat: capacity_subject, qualified: true, uncounted: true, number: plural,
+       generation_forms: [first tank fish, second tank fish, first tank guppies, second tank guppies]}
+    - {slot: act, cat: member_elimination_action, finite_form: true, generation_forms: [eats, ate]}
+    - {lit: another, consume_skipped: true}
+    - {lit: '.', consume_skipped: true}
+  emits:
+  - fact: batch_evidence
+    kind: member-elimination
+    entity: '{affected}'
+    measure: '{affected}'
+    value: count
+    verb: '{act}'
+    marker: distinct-patient
+    position: '{act.span_start}'
+  consumes: [count, act]
+  satisfies: {count: [quantifies], act: [subject]}
 asks:
 - id: ask/scoped-capacity-population-difference
+  generation:
+    scenario:
+      names: [owner]
+      domains: {amount: [36, 48, 60], action: [eats, ate]}
+      question: {more: more, unit: fish, modal: would, who: '@owner', have: have, left: the first tank, right: the second tank}
+      steps:
+      - rule: arithmetic/stated-count-holding
+        slots: {who: '@owner', verb: has, amount: two tanks}
+      - rule: arithmetic/relative-holder-capacity
+        slots: {left: the first tank, be: is, factor: twice, size: size, right: the second tank}
+      - rule: arithmetic/measured-resource-in-scoped-holder
+        slots: {be: are, amount: '@amount liters', resource: water, scope: the first tank}
+      - rule: arithmetic/adopted-resource-per-extent-specification
+        slots: {who: '@owner', follow: follows, rule: rule, amount: one liter, resource: water, unit: inch, item: fish}
+      - rule: arithmetic/scoped-member-measured-sizes
+        attachment: leading
+        slots: {who: '@owner', keep: keeps, item: three-inch fish, scope: the second tank, item2: four-inch fish, scope2: the first tank}
+      - rule: arithmetic/within-group-member-elimination
+        attachment: trailing
+        slots: {count: one, affected: first tank fish, act: '@action'}
   match:
     question:
     - lit: how
@@ -290,73 +337,4 @@ asks:
     more:
     - standard
     have:
-    - subject
-- id: ask/scoped-capacity-after-member-removal
-  match:
-    question:
-    - lit: how
-      consume_skipped: true
-    - lit: many
-      consume_skipped: true
-    - slot: more
-      cat: more_dir
-    - slot: unit
-      cat: capacity_subject
-      uncounted: true
-      bare: true
-      number: plural
-    - slot: modal
-      cat: future_modal
-    - slot: who
-      type: entity
-      common_noun_cat: collection_agent
-      referential: true
-    - slot: have
-      cat: possession_state
-      bare_form: true
-    - lit: in
-      consume_skipped: true
-    - slot: left
-      type: entity
-      common_noun_cat: capacity_holder
-      referential: true
-    - lit: than
-      consume_skipped: true
-    - slot: right
-      type: entity
-      common_noun_cat: capacity_holder
-      referential: true
-    - lit: if
-      consume_skipped: true
-    - slot: count
-      type: number
-      value_min: 1
-      value_max: 1
-    - lit: of
-      consume_skipped: true
-    - slot: affected
-      cat: capacity_subject
-      qualified: true
-      uncounted: true
-      number: plural
-    - slot: act
-      cat: member_elimination_action
-      finite_form: true
-    - lit: another
-      consume_skipped: true
-    - lit: '?'
-      consume_skipped: true
-  resolves:
-    consumer: scoped-capacity-balance
-    entity: '{who}'
-    measure: '{unit}'
-    loss: '{count.value}'
-  satisfies:
-    more:
-    - standard
-    have:
-    - subject
-    count:
-    - quantifies
-    act:
     - subject

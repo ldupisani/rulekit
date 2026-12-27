@@ -3,6 +3,7 @@
 from collections import Counter, defaultdict
 from calendar import isleap
 from math import isfinite
+from ..rate_query import unsupported_rate_modality
 from . import consumer
 from ..composition_evidence import closed_evidence, finish_batch_answer
 from ..answer import Answer, AnswerAssumption
@@ -32,6 +33,8 @@ def consume(ctx):
     op = ctx.query["operation"]
     covered = {}
     for rate in rates:
+        if error := unsupported_rate_modality(ctx, rate):
+            return Answer("decline", None, error)
         reading = next(
             (r for r in ctx.premises if r.sentence_index == rate.provenance.sentence),
             None,
@@ -60,6 +63,9 @@ def consume(ctx):
         return Answer("decline", None, s)
 
     if op == "week":
+        schedule = ctx.local("opening-schedule", "state")
+        if not schedule:
+            return fail("a weekly schedule requires a scoped opening window")
         base = [r for r in rows if r.kind == "schedule-baseline"]
         changes = [r for r in rows if r.kind == "schedule-exception"]
         sites = [r for r in rows if r.kind == "schedule-site"]
@@ -99,11 +105,11 @@ def consume(ctx):
             or base.verb != ctx.query["verb"]
             or any(r.entity_ref != base.entity_ref for r in rows)
             or sites
-            and sites[0].container != ctx.query["site"]
+            and sites[0].container != schedule["site"]
         ):
             return fail("the actor, activity and open-site schedule must agree")
-        first = ctx.reg.attribute_value(ctx.query["first"], "weekday_index")
-        last = ctx.reg.attribute_value(ctx.query["last"], "weekday_index")
+        first = ctx.reg.attribute_value(schedule["first"], "weekday_index")
+        last = ctx.reg.attribute_value(schedule["last"], "weekday_index")
         if first is None or last is None:
             return fail("the weekday window is unknown")
         cycle = sorted(

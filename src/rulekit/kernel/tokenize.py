@@ -162,7 +162,8 @@ def tokenize(
             # Non-tokenized punctuation must remain visible, not silently
             # repair a malformed literal into a valid one.
             after = after if after.strip() else ""
-            unit = reading.new_unit((Word(piece, index, source, before, after),))
+            offset = match.start() + (len(pieces[0]) if piece_no else 0)
+            unit = reading.new_unit((Word(piece, index, source, before, after, offset),))
             unit.features["fold"] = piece.lower().translate(_FOLD_APOSTROPHE)
             # Keep the one piece of punctuation that changes the internal
             # structure of a numeric compound.  The tokenizer still does not

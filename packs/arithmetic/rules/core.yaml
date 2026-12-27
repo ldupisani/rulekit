@@ -12055,6 +12055,15 @@ asks:
       verb: "{verb}"
 
   - id: ask/how-many-content-progress-fraction-of-remainder
+    local_evidence:
+      - kind: progress-target
+        role: goal
+        status: intended
+        anchors: [want, goal_item]
+        fields: [fraction]
+        borrow: [item, who, verb]
+        connector: if
+        through_end: true
     # Planned progress against a measured product: "How many pages should
     # Aven read tomorrow if Aven wants to read half the remaining pages?"
     # The conditional tail is part of the query specification, not a premise:
@@ -12107,6 +12116,15 @@ asks:
           bindings: {who_a: entity, item_a: measure, verb_a: verb}
 
   - id: ask/how-many-content-progress-fraction-of-remainder-with-of
+    local_evidence:
+      - kind: progress-target
+        role: goal
+        status: intended
+        anchors: [want, goal_item]
+        fields: [fraction]
+        borrow: [item, who, verb]
+        connector: if
+        through_end: true
     # Productive fraction sibling: non-half fractions require the explicit
     # partitive marker ("a third of the remaining pages"). Keeping it separate
     # prevents standalone generation from producing "a third the pages" while
@@ -12158,6 +12176,14 @@ asks:
           bindings: {who_a: entity, item_a: measure, verb_a: verb}
 
   - id: ask/if-content-progress-fraction-of-remainder-how-many
+    local_evidence:
+      - kind: progress-target
+        role: goal
+        status: intended
+        anchors: [want, goal_item, target_time]
+        fields: [fraction, target_time]
+        borrow: [item, who, verb]
+        connector: if
     # Conditional-first planning sibling: "If Aven wants to read one third
     # of the remaining pages tomorrow, how many pages should Aven read?"
     # Because one declared ask consumes this whole surface, the document
@@ -12719,6 +12745,14 @@ asks:
         coll: [a_article_membership_predicate, situated_role]
 
   - id: ask/how-many-capacity
+    local_evidence:
+      - kind: budget
+        role: input
+        status: specified
+        anchors: [budget]
+        fields: [budget_value, budget_measure]
+        borrow: [who]
+        when_bound: budget
     # Purchase capacity question: "how many pens can Mary buy with £10?"
     # The consumer divides a budget by a unit price, so the verb must be in
     # the narrow `purchase` category. Do not widen it to every verb or to the
@@ -12748,6 +12782,16 @@ asks:
       budget_value: "{budget.value}"
       budget_measure: "{budget}"
     generation:
+      scenario:
+        surface: true
+        names: [buyer]
+        domains: {price: [2, 3, 4, 6], budget: [12, 24, 36, 48]}
+        variants:
+          - [{goods: mugs}, {goods: books}]
+        question: {item: '@goods', modal: can, who: '@buyer', verb: buy, budget: '$@budget'}
+        steps:
+          - rule: arithmetic/generic-unit-quote-collection
+            slots: {be: are, each: each, item: '@goods', price: '$@price'}
       slot_categories:
         item: [transferable_quantity_object]
 
@@ -13017,6 +13061,12 @@ asks:
       item: "{item}"
 
   - id: ask/how-much-pay-for-quantity
+    local_evidence:
+      - kind: priced-quantity
+        role: input
+        status: specified
+        anchors: [qty]
+        fields: [qty_value]
     # Cost for a stated quantity: "how much did Ana pay for 4 shirts?" The
     # consumer multiplies the question's count by the item's unique price and
     # checks cost-splitting constraints. `spend_target_prep` is limited to
@@ -13081,6 +13131,12 @@ asks:
       item: "{item}"
 
   - id: ask/what-is-the-cost-of-quantity
+    local_evidence:
+      - kind: priced-quantity
+        role: input
+        status: specified
+        anchors: [qty]
+        fields: [qty_value]
     # Cost question with a stated quantity: "what is the cost of 2 pans?"
     # The consumer recovers the unit price from the purchase total, then
     # multiplies it by `qty_value`.

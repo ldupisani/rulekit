@@ -51,6 +51,29 @@ variants:
 
 asks:
   - id: ask/allocation-share-after-priced-spending
+    generation:
+      scenario:
+        surface: true
+        domains: {receipt: [240, 360, 480], expense: [25, 45, 55], part: [2, 3]}
+        variants:
+          - [{recipient: Alex, owner: her, other: Sam}, {recipient: Sam, owner: his, other: Alex}]
+        question: {who: '@recipient', aux: will, state: have, spending: spending, owner: '@owner', share: share,
+                   prep: 'on', item: a coat, cost: costs, amount: '$@expense'}
+        steps:
+          - rule: arithmetic/ordered-two-part-allocation-unqualified
+            slots: {resource: the prize, aux: is, division: shared, prep: among, group: 2 business partners, first: '@recipient',
+                    second: '@other', ratio: the ratio, numerator: '@part', denominator: '4', order: respectively}
+          - fold: ['@other', got, '$@receipt']
+            facts: [Quantity]
+    local_evidence:
+      - kind: allocated-expense
+        role: event
+        status: hypothetical
+        anchors: [spending, amount]
+        fields: [expense, measure, item]
+        borrow: [who]
+        connector: after
+        through_end: true
     match:
       question:
         - {lit: how, at_start: true}

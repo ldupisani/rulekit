@@ -36,7 +36,10 @@ def consume(ctx):
             or ratio.provenance.sentence >= anchor.provenance.sentence
             or ratio.provenance.assumption):
         return decline("the received amount must identify the other participant's share of this allocation")
-    expense = float(ctx.query["expense"])
+    spending = ctx.local("allocated-expense", "event")
+    if not spending:
+        return decline("the expense must belong to the requested share")
+    expense = float(spending["expense"])
     if (ratio.group_size != 2 or not all(isfinite(v) and v > 0
                                          for v in (ratio.numerator, ratio.denominator))
             or not all(isfinite(v) and v >= 0 for v in (anchor.value, expense))):

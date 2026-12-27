@@ -36,6 +36,12 @@ format: rulekit/rules@1
 rules: []
 asks:
   - id: ask/rate-cost-converted
+    local_evidence:
+      - kind: price-conversion
+        role: input
+        status: specified
+        anchors: [qty, runit]
+        fields: [currency, value, from, to, rate]
     generation:
       slot_categories: {qty: rate_hour_unit, runit: clock_minute_unit, rate: canonical_currency_unit}
     match:

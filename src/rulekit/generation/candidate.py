@@ -241,10 +241,13 @@ class AskScenarioCandidate:
     attempts: int
     search_attempts: int
     ask_form: str | None = None
+    question_frame: dict[str, Any] | None = None
     interpretation: str | None = None
 
     def to_json(self) -> dict[str, Any]:
         data = asdict(self)
+        if self.question_frame is None:
+            del data["question_frame"]
         if self.ask_form is None:
             del data["ask_form"]
         if self.interpretation is None:

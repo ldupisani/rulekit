@@ -41,10 +41,22 @@ class AlternativeReading(StrictModel):
     exact_value: str | None = None
 
 
+class LocalSource(StrictModel):
+    reader: str
+    kind: str
+    role: str
+    status: str
+    text: str
+    # A different answer and a decline are different removal experiments.
+    without: Expected | None = None
+    shortened: str | None = Field(default=None, max_length=8000)
+
+
 class AskVerification(StrictModel):
     source: str = Field(min_length=1, max_length=512)
     kind: Literal["example", "recall", "projection", "synthetic"]
     expected: Expected
+    local_sources: list[LocalSource] = Field(default_factory=list, max_length=8)
     premise_rule: str | None = None
     evidence: Literal["match", "fact", "proof"] | None = None
     declines: list[str] = Field(default_factory=list, max_length=16)
@@ -154,6 +166,23 @@ def verify_ask(registry, result, scenario, check: AskVerification, *, alternativ
                 or context["interpretation"] not in {o.id for o in pending.clarification.options}):
             raise ValueError("the unconfirmed question must still request the reviewed choice")
     _check_source(registry, result, check, text, context)
+    if check.local_sources:
+        frame = result.question_frame
+        if not frame or len(frame.clauses) != len(check.local_sources):
+            raise ValueError("local source count changed")
+        for clause, expected in zip(frame.clauses, check.local_sources):
+            record = clause.record(frame.source)
+            if any(record[k] != getattr(expected, k) for k in ("reader", "kind", "role", "status", "text")):
+                raise ValueError("question evidence changed scope or role")
+            if clause.sentence != frame.sentence:
+                reduced = registry.without_rule(clause.reader)
+                if _control("without_local_reader", text, reduced, **context).answer.committed:
+                    raise ValueError("an answer bypassed the required local reader")
+            if expected.shortened:
+                trial = _control("without_clause", expected.shortened, registry, **context)
+                if (trial.answer.committed if expected.without is None else
+                        not trial.answer.committed or not _same(trial.value, expected.without)):
+                    raise ValueError("removing a local clause changed the reviewed contrast")
     selected = result.matched_ask(registry)
     if not selected or selected[0].id != target:
         raise ValueError("the declared ask must win on the original question")
@@ -190,6 +219,11 @@ def verify_ask(registry, result, scenario, check: AskVerification, *, alternativ
 
 def verification_changes(registry, result, scenario, *, alternatives=None):
     """The same invariant blocks stale approvals in reporting and pinned retests."""
+    if scenario.get("question_frame") is not None:
+        from .ask_generation import _json_value
+        if (not result.question_frame
+                or _json_value(result.question_frame.record()) != scenario["question_frame"]):
+            return ["the reviewed question evidence changed"]
     if not scenario.get("verification"):
         return []
     try:
@@ -218,6 +252,7 @@ def verified_ask_review(project, target, text, question, check: AskVerification)
     scenario = AskScenarioReviewEvidence(
         target_ask=target, scenario_mode="answerable", question=question, text=text,
         consumer=selected[1].get("consumer"), query=_json_value(selected[1]),
+        question_frame=_json_value(result.question_frame.record()) if result.question_frame else None,
         answer=answer, answer_shape=shape, minimal=False,
     )
     observed = []

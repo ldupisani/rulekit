@@ -2,6 +2,13 @@ format: rulekit/rules@1
 rules: []
 asks:
   - id: ask/geometry-formula
+    local_evidence:
+      - kind: dimensions
+        role: input
+        status: specified
+        anchors: [dim1, val1, val2, val3]
+        fields: [dim1, val1, dim2, val2, dim3, val3]
+        borrow: [shape]
     match:
       question:
         - {lit: what}
@@ -67,6 +74,13 @@ asks:
           - slot: dim3
             component: identity
   - id: ask/geometry-formula-value-first
+    local_evidence:
+      - kind: dimensions
+        role: input
+        status: specified
+        anchors: [val1, val2, val3]
+        fields: [dim1, val1, dim2, val2, dim3, val3]
+        borrow: [shape]
     match:
       question:
         - {lit: what}
@@ -129,6 +143,13 @@ asks:
           - slot: val3
             component: identity
   - id: ask/geometry-formula-measured
+    local_evidence:
+      - kind: dimensions
+        role: input
+        status: specified
+        anchors: [val1, val2, val3]
+        fields: [dim1, val1, dim2, val2, dim3, val3]
+        borrow: [shape]
     match:
       question:
         - {lit: what}
@@ -194,6 +215,13 @@ asks:
           - slot: val3
             component: qualifier
   - id: ask/compute-shape-property
+    local_evidence:
+      - kind: dimensions
+        role: input
+        status: specified
+        anchors: [dim1, val1, val2, val3]
+        fields: [dim1, val1, dim2, val2, dim3, val3]
+        borrow: [shape]
     match:
       question:
         - {slot: compute, cat: compute_verb}
@@ -257,6 +285,13 @@ asks:
           - slot: dim3
             component: identity
   - id: ask/compute-shape-property-value-first
+    local_evidence:
+      - kind: dimensions
+        role: input
+        status: specified
+        anchors: [val1, val2, val3]
+        fields: [dim1, val1, dim2, val2, dim3, val3]
+        borrow: [shape]
     match:
       question:
         - {slot: compute, cat: compute_verb}
@@ -317,6 +352,13 @@ asks:
           - slot: val3
             component: identity
   - id: ask/compute-shape-property-measured
+    local_evidence:
+      - kind: dimensions
+        role: input
+        status: specified
+        anchors: [val1, val2, val3]
+        fields: [dim1, val1, dim2, val2, dim3, val3]
+        borrow: [shape]
     match:
       question:
         - {slot: compute, cat: compute_verb}

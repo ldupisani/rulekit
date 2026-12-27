@@ -5,6 +5,11 @@ format: rulekit/rules@1
 rules: []
 asks:
   - id: ask/physics-quantity-change
+    local_evidence:
+      - kind: formula-operands
+        role: input
+        status: specified
+        dimensions: true
     generation:
       scenario:
         domains: {heat: [450, 600, 900, 1200], temperature: [250, 300, 350]}
@@ -23,6 +28,11 @@ asks:
       quantity: "{q} change"
 
   - id: ask/physics-quantity-imperative
+    local_evidence:
+      - kind: formula-operands
+        role: input
+        status: specified
+        dimensions: true
     generation:
       scenario:
         domains: {distance: [30, 45, 60, 75], duration: [3, 5, 6]}
@@ -43,6 +53,17 @@ asks:
       quantity: "{q.qualified}"
 
   - id: ask/physics-eponymic-quantity
+    generation:
+      scenario:
+        surface: true
+        domains: {energy: [16, 36, 64, 100, 144]}
+        question: {particle: the de, eponym: Broglie, q: wavelength}
+        operands: [for, an, electron, with, a, kinetic, energy, of, '@energy', eV]
+    local_evidence:
+      - kind: formula-operands
+        role: input
+        status: specified
+        dimensions: true
     match:
       question:
         - {lit: calculate}
@@ -54,6 +75,18 @@ asks:
       quantity: "{particle} {eponym} {q}"
 
   - id: ask/physics-qualified-quantity-past
+    generation:
+      scenario:
+        surface: true
+        terminal: '?'
+        domains: {distance: [36, 60, 90, 120], duration: [3, 5, 6]}
+        question: {be: was, q: the speed}
+        operands: [of, an, object, that, traveled, '@distance', meters, in, '@duration', seconds]
+    local_evidence:
+      - kind: formula-operands
+        role: input
+        status: specified
+        dimensions: true
     match:
       question:
         - {lit: what}

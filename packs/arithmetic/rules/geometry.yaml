@@ -123,6 +123,12 @@ rules:
     position: '{side.span_start}'
 asks:
 - id: ask/geometry-hypotenuse
+  local_evidence:
+    - kind: dimensions
+      role: input
+      status: specified
+      anchors: [a, b]
+      fields: [dim1, val1, dim2, val2]
   match:
     question:
     - {lit: what}

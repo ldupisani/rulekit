@@ -316,6 +316,16 @@ templates:
       object_guards:
       - same_lemma: [item, again]
     rule:
+      generation: {context_required: true, context_strategy: evidence}
+      local_evidence:
+        - kind: equal-distribution
+          role: policy
+          status: hypothetical
+          anchors: [group, equal]
+          borrow: [item, person]
+          links: {again: item}
+          connector: if
+          through_end: true
       match:
         question:
         - lit: how
@@ -366,8 +376,24 @@ templates:
         - refers
 ask_variants:
 - id: ask/nested-equal-distribution
+  scenario: &nested_distribution
+    domains: {people: [3, 4, 6], boxes: [2, 3, 4], bags: [2, 4], contents: [6, 12, 18]}
+    variants:
+      - [{person: child, members: children}, {person: worker, members: workers}]
+      - [{fruit: apples}, {fruit: oranges}]
+    steps:
+      - rule: arithmetic/collected-nested-population
+        requires: [nested-population, nested-total]
+        slots: {people: '@people @members', collect: collected, outer: '@boxes boxes', item: '@fruit'}
+      - rule: arithmetic/nested-content-subset
+        requires: [nested-subset]
+        slots: {outer: '@boxes boxes', have: had, inner: '@bags bags', unit: bag, having: having, items: '@contents @fruit'}
+    question: {item: '@fruit', modal: would, person: '@person', get: get, group: they, divide: divide, again: '@fruit', equal: equally, among: among, self: themselves}
   template: nested-equal-distribution
 - id: ask/nested-equal-distribution-pronoun
+  scenario:
+    <<: *nested_distribution
+    question: {item: '@fruit', modal: would, person: '@person', get: get, group: they, divide: divide, again: them, equal: equally, among: among, self: themselves}
   template: nested-equal-distribution
   arguments:
     object: [{slot: again, cat: discourse_group_pronoun}]

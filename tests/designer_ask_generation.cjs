@@ -6,7 +6,7 @@ const script = fs.readFileSync("src/rulekit/server/static/app.js", "utf8");
 const controls = {};
 function $(id) {
   return controls[id] ??= {
-    value: "", dataset: {}, replaceChildren() {},
+    value: "", dataset: {}, replaceChildren() {}, append(child) { this.lastChild = child; },
     classList: { add(key) { this[key] = true; }, toggle(key, on) { this[key] = on; } },
   };
 }
@@ -21,6 +21,9 @@ const next = $("generation-ask-next");
 let reply, calls = 0;
 const context = {
   $, state, Option: class {}, setStatus() {},
+  el(tag, cls, text) {
+    return { tag, text, children: [], append(child) { this.children.push(child); } };
+  },
   api(method, path, body) {
     assert.equal(body.scenario_mode, "answerable");
     assert.equal(path, "/api/generation/ask");
@@ -43,10 +46,16 @@ vm.runInNewContext(
   assert.ok(next.disabled && mode.disabled);
   await context.generateAskScenario();
   assert.equal(calls, 1);
-  reply({ detail: "budget exhausted" });
+  reply({ detail: "budget exhausted", diagnostics: [{
+    ask: "ask/sample", form: "default", used: 3, limit: 3, exhausted: true,
+    failures: [{ stage: "masking", rules: ["sample/reader"], reason: "another winner", count: 3 }],
+  }] });
   await pending;
   assert.ok(!next.disabled && !mode.disabled);
   assert.match(progress.textContent, /budget exhausted/);
+  assert.equal(progress.lastChild.tag, "details");
+  assert.match(progress.lastChild.children[0].text, /ask\/sample.*3\/3.*budget exhausted/);
+  assert.match(progress.lastChild.children[1].text, /masking.*sample\/reader.*another winner.*× 3/);
 
   const stale = context.generateAskScenario();
   state.generationRevision++;

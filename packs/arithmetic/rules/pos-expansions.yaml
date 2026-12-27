@@ -456,6 +456,12 @@ asks:
       measure: "{item}"
 
   - id: ask/how-many-counted-venues-can-accommodate
+    local_evidence:
+      - kind: venue-count
+        role: input
+        status: specified
+        anchors: [container]
+        fields: [requested_count]
     generation:
       scenario:
         domains: {number: [3, 4, 5], amount: [4, 6, 8], occupants: [guests, people, students]}

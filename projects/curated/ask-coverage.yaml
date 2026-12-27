@@ -2553,7 +2553,7 @@ targets:
         expect: 6
         verification: projection
     arithmetic/activity-itemized-account-population:
-      - ask: ask/equal-itemized-bill-person
+      - ask: ask/stated-equal-bill-person
         premise: "Four friends eat at a restaurant and order the following: 4 cakes that cost $2 each; 3 cups of coffee that cost $2 each; and 2 hamburgers that cost $1 each."
         question: "How much does each friend pay if they share the bill equally?"
         expect: 4
@@ -4922,7 +4922,7 @@ targets:
     arithmetic/quoted-sale-price: *arithmetic-deposit-sale-proceeds
     arithmetic/quoted-sale-price-each: *arithmetic-deposit-without-stated-source
     arithmetic/postpositive-cohort-membership:
-      - ask: ask/equal-itemized-bill-person
+      - ask: ask/stated-equal-bill-person
         premise: "Two teams purchased the following: 6 tickets priced at $10 each. The teams have 5 players each."
         question: "How much does each player pay if they split the invoice equally?"
         expect: 6
@@ -6535,6 +6535,16 @@ targets:
           - {premise: "Cato bought 14 flower cards and twice as many truck cards as rose cards.", expect: null}
           - {premise: "Cato bought 14 flower cards and twice as many truck cards as rose cards. Nora bought 10 rose cards.", expect: null}
   dependent:
+    arithmetic/within-group-member-elimination:
+      - ask: ask/scoped-capacity-population-difference
+        premise: "Selene has two buckets. The first bucket is twice the size of the second bucket. There are 36 liters of water in the first bucket. Selene follows the rule of one liter of water per inch of fish. Selene keeps three-inch fish in the second bucket and four-inch fish in the first bucket. One of the second bucket fish destroys another."
+        question: "How many more fish would Selene have in the first bucket than the second bucket?"
+        expect: 4
+        verification: projection
+        assumptions: ["proportional-fully-stocked-containers"]
+        variations:
+          - premise: "One of the second bucket fish destroys another."
+            expect: null
     arithmetic/monetary-charge-or-penalty:
       - ask: ask/how-many-entity
         premise: "Mira had 100 dollars. The judge penalized Mira 40 dollars."

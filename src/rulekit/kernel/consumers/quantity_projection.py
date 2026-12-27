@@ -76,7 +76,7 @@ def _savings(ctx, rows, actor):
     owner = ctx.match.slots.get("owner")
     if (target is None or target.owner not in (None, actor) or price.container_ref is None
             or not constrains(replace(target, owner=None), price.container_ref)
-            or price.verb != ctx.query["verb"]
+            or price.verb != (ctx.local("planned-purchase", "event") or {}).get("verb")
             or reference_from_unit(ctx.match.slots["actor"]) != actor
             or owner is not None and reference_from_unit(owner) != actor
             or not closed_evidence(

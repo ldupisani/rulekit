@@ -14,7 +14,7 @@ import hashlib
 import random
 import re
 import secrets
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field as dataclass_field, replace
 from itertools import combinations, islice, product
 from typing import Any, Iterable
 
@@ -60,7 +60,7 @@ from .sample import (
 )
 
 ASK_GENERATOR_VERSION = (
-    f"{GENERATOR_VERSION}+g11-linked-possessions"
+    f"{GENERATOR_VERSION}+g12-scoped-evidence"
 )
 _MAX_RANDOM_ANSWERABLE_ASKS = 8
 _MAX_RANDOM_VALIDATED_ASKS = 32
@@ -369,6 +369,14 @@ def _ask_mode_blockers(
         "evidence": {"answerable", "validated_premises", "missing_evidence"},
         "conditional": {"answerable", "validated_premises"},
     }
+    # A linked question may need a participant or a typed source even to
+    # select the intended reader. Stripping all steps would lose that reading.
+    plan = ask.generation.scenario
+    if plan and scenario_mode == "missing_evidence":
+        if strategy:
+            return tuple(blockers)
+        if plan.surface and not plan.steps:
+            blockers.append("the generated question already contains its required operands")
     if strategy is not None and scenario_mode in allowed_context_modes[strategy]:
         blockers = [blocker for blocker in blockers if blocker != context_blocker]
     if scenario_mode == "answerable" and ask.generation.evidence_plans:
@@ -665,7 +673,7 @@ def _build_ask_availability(project: Project) -> list[AskAvailability]:
                 blockers=() if "ask_only" in supported_modes else forms[0][1],
                 supported_modes=supported_modes,
                 evidence_strategy=(
-                    "question operands" if ask.generation.scenario and ask.generation.scenario.operands
+                    "question operands" if ask.generation.scenario and not ask.generation.scenario.steps
                     else "linked premises" if ask.generation.scenario else None
                 ),
                 interpretations=tuple(
@@ -1090,13 +1098,15 @@ def _generate_ask_surface(
     has_reviewed_surfaces = bool(reviewed_surfaces)
     for attempt in range(1, max_attempts + 1):
         try:
-            question, requested = _realize_ask(
-                project,
-                ask,
-                rng,
-                locked_bindings,
-                with_evidence=scenario_mode in {"answerable", "validated_premises"},
-            )
+            plan = ask.generation.scenario
+            if plan and plan.surface and not locked_bindings and scenario_mode in {"ask_only", "missing_evidence"}:
+                from .scenario import _assign, question_surface
+                question, requested = question_surface(ask, _assign(plan, _load_fixtures(project.root), rng, {}))
+            else:
+                question, requested = _realize_ask(
+                    project, ask, rng, locked_bindings,
+                    with_evidence=scenario_mode in {"answerable", "validated_premises"},
+                )
         except GenerationError as exc:
             last_error = str(exc)
             continue
@@ -1342,9 +1352,16 @@ def _compose_scenario_text(
     *,
     conditional_embedding: bool = False,
 ) -> str:
+    for row in premises:
+        if position := row.get("attachment"):
+            clause = row["clause"]
+            if position == "leading":
+                question = f"If {clause}, {question[0].lower()}{question[1:]}"
+            else:
+                question = f"{question.rstrip('?')} if {clause}?"
     premise_texts = [
         str(premise.get("text") or premise["sentence"]).strip()
-        for premise in premises
+        for premise in premises if not premise.get("attachment")
     ]
     if not conditional_embedding or not premise_texts:
         return " ".join([*premise_texts, question])
@@ -1507,6 +1524,35 @@ class _SearchBudget:
 
     limit: int
     used: int = 0
+    failures: dict[tuple, int] = dataclass_field(default_factory=dict)
+
+    def reject(self, stage, reason, rules=()):
+        # Aggregate repeated draws. Diagnostics never influence selection.
+        key = (stage, tuple(rules), str(reason)[:350])
+        if key in self.failures or len(self.failures) < 48:
+            self.failures[key] = self.failures.get(key, 0) + 1
+
+    def report(self, ask):
+        return dict(ask=ask.id, form=ask.question_form, used=self.used, limit=self.limit,
+                    exhausted=self.used >= self.limit, failures=[
+                        dict(stage=stage, rules=list(rules), reason=reason, count=count)
+                        for (stage, rules, reason), count in self.failures.items()
+                    ])
+
+    def rejected_read(self, project, ask, solved, rows):
+        sources = [row.get("target_rule", "") for row in rows]
+        if solved is None:
+            self.reject("solver", "no stable reading", sources)
+            return True
+        result = solved[1]
+        if _keeps_target(project, ask, result):
+            return False
+        hit = result.matched_ask(project.registry) if result.question else None
+        if hit and (hit[0].id, hit[0].question_form) != (ask.id, ask.question_form):
+            self.reject("masking", f"selected {hit[0].id} ({hit[0].question_form})", sources)
+        else:
+            self.reject("evidence" if hit else "unresolved ask", result.answer.reason, sources)
+        return True
 
     def spend(self) -> None:
         if self.used >= self.limit:
@@ -1624,11 +1670,12 @@ def _aligned_scenario(
                 max_attempts=max_attempts, scenario_mode=mode, reviewed_surfaces=reviewed_surfaces,
                 interpretation=interpretation,
             )
-        except GenerationError:
+        except GenerationError as exc:
+            budget.reject("alignment", exc, [step.rule for step in plan.steps])
             continue
         solved = _try_solve_text(project, group, question, reference_year=reference_year,
                                  interpretation=interpretation)
-        if not solved or not solved[1].answer.committed:
+        if budget.rejected_read(project, ask, solved, group):
             continue
         text, result = solved
         hit = match_ask(result.question, registry, store=result.store)
@@ -1739,6 +1786,7 @@ def _search_answerable_scenario(
                     identity_bindings=identity_bindings,
                 ).to_json()
             except GenerationError as exc:
+                budget.reject("binding", exc, [step.rule])
                 last_failure = f"{step.rule}: {exc}"
                 break
             planned.append(candidate)
@@ -1755,7 +1803,7 @@ def _search_answerable_scenario(
             reference_year=reference_year,
             interpretation=interpretation,
         )
-        if solved is not None and _keeps_target(project, ask, solved[1]):
+        if not budget.rejected_read(project, ask, solved, planned):
             minimal, result, text = _minimal_committed_premises(
                 project,
                 planned,
@@ -1792,7 +1840,16 @@ def _search_answerable_scenario(
             tuple(sorted(item[4].items())),
         )
     )
-    for _, _, _, rule_id, identity_locks in plans[:singles]:
+    # Reserve checks for combinations only while there are enough distinct
+    # premises to form them. An empty pool used to strand a third of the budget.
+    for index, (_, _, _, rule_id, identity_locks) in enumerate(plans):
+        if budget.used >= budget.limit:
+            break
+        if index >= singles and len(generated) >= 2:
+            size = min(12, len(generated))
+            combinations_left = size * (size - 1) * (size + 1) // 6
+            if combinations_left >= budget.limit - budget.used:
+                break
         budget.spend()
         try:
             surface_locks = _emit_feature_surface_locks(
@@ -1806,9 +1863,11 @@ def _search_answerable_scenario(
                 identity_bindings=identity_locks,
                 locked_bindings=surface_locks,
             ).to_json()
-        except GenerationError:
+        except GenerationError as exc:
+            budget.reject("realization", exc, [rule_id])
             continue
         if candidate["sentence"] in seen_sentences:
+            budget.reject("duplicate", "this premise has already been tried", [rule_id])
             continue
         seen_sentences.add(candidate["sentence"])
         generated.append(candidate)
@@ -1820,10 +1879,8 @@ def _search_answerable_scenario(
             reference_year=reference_year,
             interpretation=interpretation,
         )
-        if solved is None:
-            continue
-        text, result = solved
-        if _keeps_target(project, ask, result):
+        if not budget.rejected_read(project, ask, solved, [candidate]):
+            text, result = solved
             return [candidate], result, text, budget.used
 
     # All-or-nothing series, combined totals, and other complete-group asks
@@ -1843,11 +1900,9 @@ def _search_answerable_scenario(
                 reference_year=reference_year,
                 interpretation=interpretation,
             )
-            if solved is None:
+            if budget.rejected_read(project, ask, solved, group):
                 continue
             text, result = solved
-            if not _keeps_target(project, ask, result):
-                continue
             minimal, result, text = _minimal_committed_premises(
                 project,
                 list(group),
@@ -1858,6 +1913,8 @@ def _search_answerable_scenario(
                 interpretation=interpretation,
             )
             return minimal, result, text, budget.used
+    if not generated:
+        budget.reject("missing evidence", "no distinct supporting premise could be generated")
     raise GenerationError(
         "no complete scenario was found within the evidence budget from supported "
         f"generated rules after {budget.used} deterministic checks "
@@ -2369,6 +2426,7 @@ def generate_ask_scenario(
         raise GenerationError(f"No question form for {ask_id!r} supports the requested generation bindings.")
     last_error: Exception | None = None
     tried = set()
+    diagnostics = []
     spent = 0
     for index, ask in enumerate(forms):
         limit = max_search_attempts
@@ -2490,6 +2548,13 @@ def generate_ask_scenario(
                     actual = _match_bindings(final_binding)
         except (GenerationError, ArithmeticError) as exc:
             last_error = exc
+            if not budget.failures:
+                plan = ask.generation.scenario
+                if plan and scenario_mode == "answerable" and budget.limit < max(1, len(plan.steps)):
+                    budget.reject("incomplete plan", exc, [step.rule or "fold" for step in plan.steps])
+                else:
+                    budget.reject("question" if not budget.used else "incomplete plan", exc)
+            diagnostics.append(budget.report(ask))
             spent += budget.used
             if index + 1 < len(forms) and forms[index + 1].id == ask.id:
                 continue
@@ -2497,8 +2562,11 @@ def generate_ask_scenario(
                 "answerable", "validated_premises"
             }:
                 if isinstance(exc, GenerationError):
+                    exc.diagnostics = diagnostics
                     raise
-                raise GenerationError(str(exc)) from exc
+                failure = GenerationError(str(exc))
+                failure.diagnostics = diagnostics
+                raise failure from exc
             continue
 
         if interpretation is not None:
@@ -2541,6 +2609,7 @@ def generate_ask_scenario(
             text=text,
             requested_bindings=requested,
             target_bindings=actual,
+            question_frame=_json_value(result.question_frame.record()) if result.question_frame else None,
             query=query,
             target_source=source.to_json() if source is not None else None,
             premises=tuple(premises),
@@ -2562,7 +2631,9 @@ def generate_ask_scenario(
         )
 
     checks = f" using {spent} evidence checks" if scenario_mode == "answerable" else ""
-    raise GenerationError(
+    failure = GenerationError(
         f"no answerable scenario was found across {len(tried)} supported asks{checks}: "
         f"{last_error or 'no viable scenario'}"
     )
+    failure.diagnostics = diagnostics
+    raise failure

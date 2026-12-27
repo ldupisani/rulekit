@@ -31,6 +31,32 @@ def matching_rates(ctx, measure):
                 and ctx.reg.word_in_category(rate.measure, measure)))]
 
 
+def unsupported_rate_modality(ctx, rate):
+    """A qualified target can answer a projection in the same modal scope.
+
+    Check the predicate's own clause. A duty, permission or guess elsewhere
+    in the document cannot license or veto this rate.
+    """
+    from .learn import _clause_modals
+
+    auxiliary = ctx.match.slots.get("aux") if ctx.match else None
+    asked = (auxiliary.features.get("lemma")
+             if auxiliary is not None and auxiliary.sense() == "modal" else None)
+    for reading in ctx.premises:
+        if reading.sentence_index != rate.provenance.sentence:
+            continue
+        for verb in reading.units:
+            if verb.sense() != "verb" or verb.features.get("lemma") != rate.verb:
+                continue
+            for modal in _clause_modals(reading, verb):
+                if (ctx.reg.unit_in_category(modal, "ability_modal")
+                        or ctx.reg.unit_in_category(modal, "future_modal")
+                        or asked and modal.features.get("lemma") == asked):
+                    continue
+                return "the modal does not establish a rate for this activity"
+    return None
+
+
 def unsupported_rate_scope(query, *, allow_population_owner=False):
     """A flat class rate cannot supply an unstated nominal restriction."""
     if query.get("entity_qualifier"):

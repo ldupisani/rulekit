@@ -64,20 +64,20 @@ def inspect_scenarios(project: Project, seeds=SEEDS):
     Report every seed, including failure reasons. Independent arithmetic,
     assumptions and scope controls live in test_scoped_ask_plans.py.
     """
-    for ask in project.registry.asks:
+    for ask in project.registry.ask_forms:
         plan = ask.generation.scenario
         if not plan:
             continue
         reduced = project.registry.without_ask(ask.id)
         for seed in seeds:
-            row = {"id": ask.id, "seed": seed,
-                   "strategy": "operands" if plan.operands else "premises"}
+            row = {"id": ask.id, "form": ask.question_form, "seed": seed,
+                   "strategy": "self-contained" if plan.self_contained else "operands" if plan.operands else "premises"}
             try:
                 example = generate_ask_scenario(
-                    project, ask_id=ask.id, seed=seed, scenario_mode="answerable",
+                    project, ask_id=ask.id, ask_form=ask.question_form, seed=seed, scenario_mode="answerable",
                 )
             except GenerationError as exc:
-                yield dict(row, status="generation failed", reason=str(exc))
+                yield dict(row, status="generation failed", reason=str(exc), diagnostics=exc.diagnostics)
                 continue
             result, retained = _question_read(project, example)
             row.update(checks=example.search_attempts, attempts=example.attempts,
@@ -88,7 +88,8 @@ def inspect_scenarios(project: Project, seeds=SEEDS):
                     or bool(example.premises) != bool(plan.steps)):
                 yield dict(row, status="replay failed")
                 continue
-            alternate = solve(example.text, reduced, tracing=False, retain_ask=True)
+            alternate = solve(example.text, reduced, tracing=False, retain_ask=True,
+                              reference_year=example.reference_year, interpretation=example.interpretation)
             if alternate.answer.committed:
                 hit = alternate.matched_ask(reduced)
                 if not hit or alternate.value != result.value:

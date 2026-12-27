@@ -97,7 +97,7 @@ templates:
         question:
           - {parameter: head}
           - {slot: aux, type: future_modal}
-          - {lit: it}
+          - {lit: it, slot: dummy, capture_role: pronoun}
           - {lit: take}
           - opt:
               - {lit: for}
@@ -113,6 +113,7 @@ templates:
               actor: [who]
               theme: [item]
             allow_proper_name: [who]
+      satisfies: {dummy: [refers]}
       resolves: &inverse_query {consumer: rate-span-inverse, entity: '{who}', item: '{item}', span_unit: '{span_unit}',
         evidence_subject_number: '{who.number}', evidence_entity_qualifier: '{who.qualifier}',
           evidence_entity_owner: '{who.owner}', evidence_measure_qualifier: '{item.qualifier}',
@@ -122,6 +123,13 @@ templates:
   inverse-rate-span-counted:
     parameters: *inverse_parameters
     rule:
+      local_evidence:
+        - kind: work-count
+          role: input
+          status: specified
+          anchors: [item]
+          fields: [item_value]
+          borrow: [who, verb]
       <<: *inverse_rule
       resolves: {<<: *inverse_query, item_value: '{item.value}'}
 
@@ -148,7 +156,16 @@ ask_variants:
         - verb_role_compatible: {verb: verb, roles: [who], verb_cat: transfer_out, role_cat: animate}
         - verb_role_compatible: {verb: verb, roles: [item], verb_cat: purchase, role_cat:
               transferable_quantity_object}
-  - {id: ask/how-long-take-span, template: inverse-rate-span-counted}
+  - id: ask/how-long-take-span
+    scenario: &workload_plan
+      surface: true
+      names: [author]
+      domains: {pace: [3, 4, 6], pages: [12, 24, 36, 48]}
+      steps:
+        - rule: arithmetic/observed-account-rate
+          slots: {who: '@author', activity: writes, amount: '@pace pages', period: hour}
+      question: {dummy: it, aux: will, who: '@author', verb: write, item: '@pages pages'}
+    template: inverse-rate-span-counted
 
   - id: ask/how-long-take-span-totality-item
     template: inverse-rate-span
@@ -162,6 +179,9 @@ ask_variants:
         - {slot: item, type: plural, referential: true, generation_bare_reference: true}
 
   - id: ask/how-many-timeunit-take-span
+    scenario:
+      <<: *workload_plan
+      question: {span_unit: hours, dummy: it, aux: will, who: '@author', verb: write, item: '@pages pages'}
     template: inverse-rate-span-counted
     arguments:
       head:

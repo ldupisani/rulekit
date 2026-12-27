@@ -33,6 +33,7 @@ class Word:
     source: str | None = field(default=None, compare=False, repr=False)
     before: str = field(default=" ", compare=False, repr=False)
     after: str = field(default="", compare=False, repr=False)
+    offset: int = field(default=0, compare=False, repr=False)
 
 
 @dataclass
@@ -520,6 +521,10 @@ class Reading:
         # not an asserted project premise. solve() creates a fresh document on
         # every call, so the scope cannot escape the current question.
         self.assumption = assumption
+        self.question_frame = None
+        self.used_clauses = set()
+        self.question_host = None
+        self.attachment_reader = None
         self.calendar = CalendarFrame()
         self.units: list[Unit] = []
         self.decisions: list[Decision] = []

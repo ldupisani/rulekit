@@ -9,6 +9,8 @@ from ..composition_evidence import closed_evidence, finish_batch_answer
 from ..evaluate import evaluate
 from ..model import BatchEvidence, Quantity
 from ..numeric_evidence import audit_numeric_mentions
+from ..reference_bindings import referent_number
+from ..reference_identity import ReferenceIdentity, reference_from_unit
 from ..resource_equations import resource_residual
 from ..source_coverage import uncovered_units
 
@@ -185,7 +187,8 @@ def _acquired_batches(ctx):
            or q.segment or q.provenance.source.startswith("synth/") for q in quantities):
         return decline("an acquisition needs explicit unqualified source identity")
     rows.extend(BatchEvidence(q.provenance, "acquisition", q.entity, q.measure,
-                              q.value, 0, acquisition=q.verb) for q in quantities)
+                              q.value, 0, acquisition=q.verb, entity_ref=q.entity_ref,
+                              entity_number=q.entity_number or "") for q in quantities)
     rows.sort(key=lambda r: (r.provenance.sentence, r.position))
     if not rows or ctx.store.collisions or ctx.store.quarantined:
         return decline("acquired batches need unambiguous evidence")
@@ -195,8 +198,34 @@ def _acquired_batches(ctx):
     if (not entity or not measure or ctx.query.get("entity", entity) != entity
             or ctx.query.get("item") != measure or any(r.entity != entity for r in rows)):
         return decline("all acquired batches must identify the same participant and item")
+    # Lemmas alone collapse singular and collective actors. Recover number
+    # only from this source sentence and the question's bound participants.
+    identity = ReferenceIdentity(entity)
+    numbers = set()
+    for row in rows:
+        if row.entity_ref != identity:
+            return decline("an acquisition needs one resolved, unqualified participant")
+        if row.entity_number:
+            numbers.add(row.entity_number)
+            continue
+        source = next((r for r in ctx.premises if r.sentence_index == row.provenance.sentence), None)
+        mentions = {referent_number(u) for u in source.units
+                    if u.sense() in {"name", "noun", "pronoun"} and reference_from_unit(u) == identity} if source else set()
+        if len(mentions) != 1:
+            return decline("the acquisition needs an unambiguous participant number")
+        numbers.update(mentions)
+    for role in ("entity", "completion_entity"):
+        unit = ctx.query_unit(role)
+        if unit is not None:
+            if reference_from_unit(unit) != identity:
+                return decline("the question must identify the same acquisition participant")
+            numbers.add(referent_number(unit))
+    if None in numbers or len(numbers) != 1:
+        return decline("the acquisition and removal must agree in participant number")
     # Explicit objects are checked by the grammar. Pronoun disposal and
     # question-local completion need the same frames after item resolution.
+    disposal = ctx.local("batch-disposal", "event") or {}
+
     def accepts_item(verb):
         if not verb:
             return True
@@ -208,7 +237,7 @@ def _acquired_batches(ctx):
 
     if any(not accepts_item(verb) for row in rows
            for verb in (row.acquisition, row.verb)) or not accepts_item(
-               ctx.query.get("completion_disposal")):
+               disposal.get("completion_disposal")):
         return decline("the acquisition or disposal verb does not accept this item type")
     expected = defaultdict(Counter)
     batches = []
@@ -260,14 +289,14 @@ def _acquired_batches(ctx):
             requested_batch = len(batches)
         if requested_batch is None or not 1 <= requested_batch <= len(batches):
             return decline("the requested batch must identify an observed acquisition")
-    completion = ctx.query.get("completion_attribute")
+    completion = disposal.get("completion_attribute")
     completion_index = None
     if completion:
-        if (ctx.query.get("completion_item") != measure
-                or ctx.query.get("completion_entity", entity) != entity):
+        if (disposal.get("completion_item") != measure
+                or disposal.get("completion_entity", entity) != entity):
             return decline("the question-local removal identifies a different actor or item")
-        index = ctx.reg.attrs.get(ctx.query.get("completion_round", ""), {}).get("batch_index")
-        if ctx.query.get("completion_round") and index is None:
+        index = ctx.reg.attrs.get(disposal.get("completion_round", ""), {}).get("batch_index")
+        if disposal.get("completion_round") and index is None:
             return decline("the requested round is not identified")
         if index is None and sum(outcome is not None and outcome.kind in {"acquired-classify", "batch-classify"}
                                  for _, outcome in batches) != 1:
@@ -276,7 +305,7 @@ def _acquired_batches(ctx):
         if not 0 <= completion_index < len(batches):
             return decline("the requested round does not exist")
         acquired, outcome = batches[completion_index]
-        if ctx.query.get("completion_acquisition", acquired.acquisition) != acquired.acquisition:
+        if disposal.get("completion_acquisition", acquired.acquisition) != acquired.acquisition:
             return decline("the question refers to a different acquisition event")
         if outcome is None or outcome.kind not in {"acquired-classify", "batch-classify"}:
             return decline("question-local removal needs a classified, not already disposed, batch")

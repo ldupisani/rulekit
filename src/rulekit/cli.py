@@ -56,6 +56,12 @@ def cmd_solve(args) -> int:
                 if event["kind"] == "question-assumption":
                     print(f"  [{event['sentence']}] question-assumption {event['text']}")
                     continue
+                if event["kind"] == "question-evidence":
+                    print(f"  [{event['sentence']}] {event['ask']} {event['core']}")
+                    for clause in event["clauses"]:
+                        print(f"    {clause['role']} ({clause['status']}) {clause['reader']} "
+                              f"{clause['span']} {clause['text']}")
+                    continue
                 if event["kind"] == "agreement-ambiguity":
                     retained = event["retained"]
                     deduped = event["deduped"]

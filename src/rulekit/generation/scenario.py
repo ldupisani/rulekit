@@ -25,7 +25,13 @@ def _assign(plan, fixtures, rng, locks):
     for key, domain in plan.domains.items():
         values[key] = str(rng.choice(domain))
     for variants in plan.variants:
-        values.update(rng.choice(variants))
+        compatible = [variant for variant in variants if all(
+            variant.get(expr[1:], lock).casefold() == lock.casefold()
+            for slot, lock in locks.items() if (expr := plan.question.get(slot, "")).startswith("@")
+        )]
+        if not compatible:
+            raise GenerationError("incompatible locked question roles")
+        values.update(rng.choice(compatible))
     # A user lock on a shared role must reach every occurrence.
     for key, value in locks.items():
         expression = plan.question.get(key, "")
@@ -50,11 +56,14 @@ def _tokens(sequence, slots, *, continuation=False, include=()):
         if token.opt:
             # A continuation attaches to an existing head, without the
             # standalone context's extra introductory conjunction.
-            selected = len(token.opt) == 1 and token.opt[0].lit in include
+            selected = len(token.opt) == 1 and any(lit in include for lit in token.opt[0].lit_options)
             if selected or any(t.slot in slots for t in token.opt if t.slot) or (
                 token.generation_include and not continuation
             ):
-                yield from _tokens(token.opt, slots, include=include)
+                if selected:
+                    yield next(lit for lit in token.opt[0].lit_options if lit in include)
+                else:
+                    yield from _tokens(token.opt, slots, include=include)
         elif token.slot:
             if token.slot not in slots:
                 raise GenerationError(f"missing scenario binding for {token.slot}")
@@ -67,6 +76,8 @@ def _tokens(sequence, slots, *, continuation=False, include=()):
 
 def _sentence(words, terminal):
     text = re.sub(r" +([.,;:?!])", r"\1", " ".join(words)).rstrip(".?!")
+    text = re.sub(r"\s+('s)\b", r"\1", text)
+    text = re.sub(r"(?<=\d): +(?=\d)", ":", text)
     return text[:1].upper() + text[1:] + terminal
 
 
@@ -75,7 +86,7 @@ def _premises(plan, rules, values):
     for step in plan.steps:
         slots = {k: _fill(v, values) for k, v in step.slots.items()}
         if step.rule:
-            words = list(_tokens(rules[step.rule].match["sentence"], slots, continuation=step.continuation))
+            words = list(_tokens(rules[step.rule].match["sentence"], slots, continuation=step.continuation, include=step.include))
         else:
             words = [_fill(t, values) for t in step.fold]
         if step.continuation:
@@ -87,6 +98,11 @@ def _premises(plan, rules, values):
             previous["sources"].append((step, slots))
         else:
             rows.append(dict(sentence=_sentence(words, "."), sources=[(step, slots)]))
+            if step.attachment:
+                if rules[step.rule].question_assumption is not True:
+                    raise GenerationError("a local step needs an opted-in premise")
+                rows[-1]["attachment"] = step.attachment
+                rows[-1]["clause"] = words[0][:1] + rows[-1]["sentence"][1:-1]
     return rows
 
 
@@ -131,7 +147,7 @@ def _check_sources(project, rules, rows, result):
     bindings = []
     for row, reading in zip(rows, result.premises, strict=True):
         facts = [fact for fact in result.facts() if fact.provenance.sentence == reading.sentence_index
-                 and not fact.provenance.assumption]
+                 and fact.provenance.assumption == bool(row.get("attachment"))]
         sources = row.pop("sources")
         for step, slots in sources:
             if not step.rule:
@@ -145,6 +161,9 @@ def _check_sources(project, rules, rows, result):
             match = next((row.match for row in matches if row.match.rule.id == rule.id), None)
             if not match or not any(f.provenance.source == rule.id for f in facts):
                 raise GenerationError(f"missing or masked evidence from {rule.id}")
+            emitted = Counter(getattr(f, "kind", None) for f in facts if f.provenance.source == rule.id)
+            if Counter(step.requires) - emitted:
+                raise GenerationError(f"missing required fact kind from {rule.id}")
             if not _check_where(rule, match.slots, reading, project.registry, predicates=rule.generation_where):
                 raise GenerationError(f"incompatible generation roles for {rule.id}")
             row.setdefault("target_bindings", _bound_surfaces(project, slots, match, reading))
@@ -170,6 +189,15 @@ def _check_owner_links(plan, match, question, sources):
             raise GenerationError(f"scenario changed the owner of {name}")
 
 
+def question_surface(ask, values):
+    plan = ask.generation.scenario
+    requested = {k: _fill(v, values) for k, v in plan.question.items()}
+    words = list(_tokens(ask.match["question"], requested, include=plan.include))
+    words.extend(_fill(t, values) for t in plan.operands)
+    terminal = plan.terminal or ("." if plan.operands or words[-1] == "." else "?")
+    return _sentence(words, terminal), requested
+
+
 def construct_scenario(project, ask, locks, rng, max_attempts, budget, reference_year, interpretation):
     from .ask_generation import (
         _json_value, _premise_set_is_minimal, _try_solve_text,
@@ -183,13 +211,11 @@ def construct_scenario(project, ask, locks, rng, max_attempts, budget, reference
     for attempt in range(1, min(max_attempts, budget.limit // cost) + 1):
         for _ in range(cost):
             budget.spend()
+        stage = "question"
         try:
             values = _assign(plan, fixtures, rng, locks)
-            requested = {k: _fill(v, values) for k, v in plan.question.items()}
-            words = list(_tokens(ask.match["question"], requested, include=plan.include))
-            words.extend(_fill(t, values) for t in plan.operands)
-            terminal = "." if plan.operands or words[-1] == "." else "?"
-            question = _sentence(words, terminal)
+            question, requested = question_surface(ask, values)
+            stage = "realization"
             rows = _premises(plan, rules, values)
             solved = _try_solve_text(project, rows, question, reference_year=reference_year,
                                      interpretation=interpretation)
@@ -198,7 +224,9 @@ def construct_scenario(project, ask, locks, rng, max_attempts, budget, reference
             text, result = solved
             hit = result.matched_ask(project.registry)
             if not hit or (hit[0].id, hit[0].question_form) != (ask.id, ask.question_form):
+                stage = "masking" if hit else "unresolved ask"
                 raise GenerationError(f"target masked or missing, winner {hit[0].id if hit else None}")
+            stage = "alignment"
             actual = _bound_surfaces(project, requested, hit[2], result.question)
             if any(actual.get(k, "").casefold() != v.casefold() for k, v in locks.items()):
                 raise GenerationError("scenario conflicts with locked question slots")
@@ -206,16 +234,26 @@ def construct_scenario(project, ask, locks, rng, max_attempts, budget, reference
                 ask, hit[2].slots, result.question, project.registry, predicates=ask.generation.where,
             ):
                 raise GenerationError("incompatible question roles")
+            stage = "evidence"
             if result.store.collisions or result.store.quarantined:
                 raise GenerationError("colliding or quarantined evidence")
             if not result.answer.committed or result.deficiencies():
                 raise GenerationError(str(result.deficiencies()[:1] or result.answer.reason))
+            stage = "source"
             sources = _check_sources(project, rules, rows, result)
             _check_owner_links(plan, hit[2], result.question, sources)
-            if not _premise_set_is_minimal(project, rows, question, result=result,
+            # Remove each source independently, retaining all other attachments.
+            # Keep local facts out of the reusable generated-premise pool.
+            trials = [{k: v for k, v in row.items() if k != "facts"} for row in rows]
+            if not _premise_set_is_minimal(project, trials, question, result=result,
                                            reference_year=reference_year, interpretation=interpretation):
                 raise GenerationError("a supporting step was dispensable")
+            if any(row.get("attachment") for row in rows):
+                from .ask_generation import _compose_scenario_text
+                question = _compose_scenario_text([row for row in rows if row.get("attachment")], question)
+                rows = [row for row in rows if not row.get("attachment")]
             return question, requested, actual, _json_value(hit[1]), attempt, rows, result, text, budget.used
         except GenerationError as exc:
             last = str(exc)
+            budget.reject(stage, last, [step.rule or "fold" for step in plan.steps])
     raise GenerationError(f"{ask.id}: no complete scenario after {budget.used} evidence checks. {last}")

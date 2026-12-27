@@ -53,7 +53,7 @@ def consume(ctx):
             or any(r.site and r.site != terminal.site for r in rows)
             or ordinal_index(terminal.index, ctx.reg) != count
             or any(r.provenance.assumption and (r is not total or
-                   r.provenance.sentence != ctx.question.sentence_index - 1) for r in rows)):
+                   not ctx.owns_local(r.provenance)) for r in rows)):
         return decline("the distances must describe one vehicle, route and complete indexed checkpoint sequence")
     indices = [ordinal_index(r.index, ctx.reg) for r in legs]
     # Cardinality plus range/uniqueness proves exhaustiveness without allocating

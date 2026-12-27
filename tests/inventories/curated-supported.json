@@ -1359,6 +1359,7 @@
   "arithmetic/whole-sections-completed-unmarked",
   "arithmetic/with-inventory-bare",
   "arithmetic/with-inventory-located",
+  "arithmetic/within-group-member-elimination",
   "arithmetic/work-location-context",
   "arithmetic/work-pay-and-schedule",
   "arithmetic/year-qualified-material-to-recipient",

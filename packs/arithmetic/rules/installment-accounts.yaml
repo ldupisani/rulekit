@@ -500,6 +500,14 @@ templates:
         pay:
         - subject
     rule:
+      generation: {context_required: true, context_strategy: evidence}
+      local_evidence:
+        - kind: payment-horizon
+          role: input
+          status: specified
+          anchors: [elapsed]
+          fields: [elapsed, period]
+          borrow: [balance]
       match:
         question:
         - parameter: opener
@@ -576,14 +584,33 @@ variants:
       finite_form: true
 ask_variants:
 - id: ask/projected-installment-balance
+  scenario: &payment_plan
+    domains: {price: [400, 500, 600], payment: [20, 25, 30], deposit: [10, 15, 20], months: [2, 3, 4]}
+    variants:
+      - [{buyer: Sam, owner: his}, {buyer: Alex, owner: her}]
+    steps:
+      - rule: arithmetic/planned-priced-purchase-for-price
+        slots: {who: '@buyer', plan: planned, buy: buy, item: a laptop, amount: '$@price'}
+      - rule: arithmetic/installment-payment-policy-if
+        requires: [installment-rate, initial-payment-share]
+        include: [a]
+        slots: {provider: a shop, accept: accepts, payment: payment, amount: '$@payment', period: month,
+                fraction: '@deposit%', deposit: down payment, be: is, made: made}
+    question: {<<: &payment_roles {owner: '@owner', will: will, balance: balance, be: be, elapsed: '@months months'}, pay: paying}
+    include: [for]
   template: projected-payment-balance
 - id: ask/projected-installment-balance-what
+  scenario: *payment_plan
   template: projected-payment-balance
   arguments:
     opener:
     - lit: what
       at_start: true
 - id: ask/projected-payment-balance-after-periods-amount
+  scenario: &elapsed_plan
+    <<: *payment_plan
+    include: []
+    question: {<<: *payment_roles, payments: payments}
   template: projected-payment-balance
   arguments:
     opener:
@@ -606,6 +633,7 @@ ask_variants:
       be:
       - subject
 - id: ask/projected-payment-balance-after-periods-what
+  scenario: *elapsed_plan
   template: projected-payment-balance
   arguments:
     opener:

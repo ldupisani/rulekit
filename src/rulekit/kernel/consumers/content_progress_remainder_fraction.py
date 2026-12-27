@@ -148,6 +148,9 @@ def content_progress_remainder_fraction(ctx: ConsumerContext):
             "decline", None,
             f"completed progress {completed} exceeds capacity {capacity}",
         )
+    goal = ctx.local("progress-target", "goal")
+    if not goal or goal.get("fraction") != ctx.query["fraction"]:
+        return Answer("decline", None, "a planned fraction needs an explicit goal")
     planned = evaluate(
         "remaining * fraction", {"remaining": remaining, "fraction": fraction}, ctx.log,
         source="content-progress-remainder-fraction",

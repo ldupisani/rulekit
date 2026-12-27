@@ -35,7 +35,7 @@ def consume(ctx):
     if (
         not constrains(ctx.query_reference(), cal.entity_ref)
         or quote.entity_ref != cal.entity_ref
-        or quote.container != ctx.query["item"]
+        or quote.container != (ctx.local("sale-of-output", "event") or {}).get("item")
         or any(r.entity_ref != cal.entity_ref for r in contexts)
         or len({r.marker for r in inputs}) != len(inputs)
         or any(r.provenance.assumption for r in rows)

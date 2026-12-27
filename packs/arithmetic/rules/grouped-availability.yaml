@@ -295,6 +295,27 @@ rules:
   - others
 asks:
 - id: ask/available-unit-assignments-with-vacancy
+  generation:
+    scenario:
+      surface: true
+      names: [guest]
+      domains: {floors: [3, 4, 5, 6], rooms: [4, 8, 12, 16]}
+      question: {there: there, be1: are, others: other guests, unit: different rooms, modal: could, who: '@guest', be2: be, check: checked, entry: in}
+      steps:
+        - rule: arithmetic/uniform-grouped-capacity
+          requires: [available-capacity-structure]
+          slots: {site: a hotel, have: has, groups: '@floors floors', units: '@rooms identical rooms', each: each, group: floor}
+        - rule: arithmetic/unavailable-capacity-groups-ordinal
+          requires: [available-capacity-exclusion]
+          slots: {reason_marker: because of, cause: rain, group: the last floor, be: is, unavailable: unavailable, use: the guests}
+  local_evidence:
+    - kind: occupant-absence
+      role: state
+      status: hypothetical
+      anchors: [there, others, site]
+      initial_connector: true
+      fields: [vacant, site]
+      borrow: [unit]
   match:
     question:
     - lit: [considering, if]

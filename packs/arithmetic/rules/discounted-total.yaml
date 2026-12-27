@@ -23,6 +23,12 @@ rules: []
 asks:
   # "What is 17% off $240 [then 8% tax]?" -- a flat price, no count.
   - id: ask/discounted-total-flat
+    local_evidence:
+      - kind: price-adjustments
+        role: input
+        status: specified
+        anchors: [discount, base, tax]
+        fields: [currency, base, discount, tax]
     match:
       question:
         - {lit: what}
@@ -44,6 +50,12 @@ asks:
 
   # "What is the total for 5 shirts at $20 each with 10% off [and 8% tax]?"
   - id: ask/discounted-total-per-unit
+    local_evidence:
+      - kind: price-adjustments
+        role: input
+        status: specified
+        anchors: [discount, base, tax, qty]
+        fields: [currency, base, discount, tax, qty]
     generation:
       slot_categories: {qty: transferable_quantity_object, base: canonical_currency_unit}
     match:

@@ -2,6 +2,7 @@
 
 from collections import Counter
 from math import isfinite
+from ..rate_query import unsupported_rate_modality
 from . import consumer
 from ..answer import Answer
 from ..model import Rate
@@ -25,6 +26,8 @@ def consume(ctx):
     ):
         return Answer("decline", None, "one unambiguous output rate is required")
     rate = rates[0]
+    if error := unsupported_rate_modality(ctx, rate):
+        return Answer("decline", None, error)
     count, extent = float(ctx.query["count"]), float(ctx.query["extent"])
     if (
         ctx.query_reference() != ReferenceIdentity(rate.entity)

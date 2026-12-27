@@ -144,7 +144,10 @@ def consume(ctx):
             return Answer("number", value, "the recorded performance for the requested day")
         deficit = resource_residual([goal.value], [value], ctx.log, source="daily-goal-shortfall")
         return Answer("number", max(0, deficit), "the unmet portion of that day's goal")
+    carry = ctx.local("carry-shortfall", "policy")
     if cycle and ctx.reg.word_in_category(cadence, "calendar_week_unit"):
+        if carry is not None:
+            return decline("a daily make-up policy cannot be applied to a weekly target")
         if plans or cumulative and (history or len(cumulative) != 1):
             return decline(
                 "a cycle quota cannot add overlapping cumulative progress or daily make-up plans"

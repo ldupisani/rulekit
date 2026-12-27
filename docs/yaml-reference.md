@@ -1210,6 +1210,70 @@ pronoun. The compiler requires disjoint bindings and rejects competing
 `references` for a definite antecedent. Keep all class and event restrictions
 in the emitted fact. A binder alone proves no class membership.
 
+### Evidence inside a question
+
+Use a premise when the clause can stand on its own. Give a read-phase
+rule that emits facts `question_assumption: true`. The following additional
+declarations allow a complete trailing condition to attach to a compatible
+ask. They belong on the premise.
+
+```yaml
+question_assumption: true
+question_role: policy
+question_consumers: [shared-account-cost]
+```
+
+For “How much does each player pay if the players split the bill equally?”,
+the short ask selects the requested payer. The premise supplies the division
+policy. Both readers must match again after discourse resolution. A separate
+condition before the question can supply other facts. The new suffix route
+accepts one boundary and at most three coordinated parts. An intact ask
+that owns all the words takes precedence. Existing numeric recovery and
+retained introductions keep their own admission checks.
+
+Use `local_evidence` on an ask for dependent clauses. A participle, a
+controlled infinitive or a phrase such as “without losing resin” can require
+the grammar of the governing question. Declare the fields that the clause
+supplies and the roles it borrows. For example, the following declaration
+belongs to the explicit recovery template in `mixtures.yaml`.
+
+```yaml
+local_evidence:
+  - kind: explicit-recovery
+    role: event
+    status: presupposed
+    anchors: [when, solvent, removal]
+    connector_slot: when
+    fields: [solvent, process, retained]
+    borrow: [component]
+    through_end: true
+```
+
+- `anchors` selects the span of the realized slots. `through_end` extends
+  the span through the last constituent. Mark a grammatical connector with
+  `connector_slot`, `initial_connector` or a preceding `connector` literal.
+- `borrow` retains the host's roles. `links` maps a controlled referring
+  slot to a borrowed antecedent. Ordinary discourse still resolves independent
+  mentions. An optional source can use `when_bound`.
+- `fields` names existing `resolves` entries. Each field has one owner.
+  The core query excludes these entries. The consumer can select an event,
+  goal, policy or state using `ctx.local(kind, role)`. A committed result
+  must use every such constituent. Flat query clients retain the combined
+  view. A local clause never directly supplies the value of the answer.
+- Use `role: input` with `status: specified` for calculation parameters.
+  A formula with `dimensions: true` binds the measured parameters in the
+  question using the formula's own scope and dimension checks. A parameter
+  cannot establish a transaction or a general conversion.
+- Keep the proposition being tested, the requested measurement and any
+  selectors in the core ask. The reader must resolve their evidence independently.
+
+A constructive `generation.scenario` can end with ordinary rule steps
+declaring `attachment: leading` and/or `attachment: trailing`, once each in
+that order. Each attached rule must opt into question scope. The generator
+checks every step in the full document, then removes each independently.
+Only the story steps enter the reusable premise list. See
+`arithmetic/rules/capacity-plans.yaml` for a complete two-condition plan.
+
 ### Evidence for standalone questions
 
 Use `generation.evidence_rules` when the question already identifies the
@@ -1279,7 +1343,10 @@ generation:
   A pronoun choice describes one invented discourse. It adds no gender
   information to the lexicon. A role beginning with `@` has plan-local scope.
 * `question` and `slots` select surface forms in the registered patterns.
-  `include` selects existing optional question literals. The reader must
+  `include` selects optional literals in the question or on the step that
+  declares it. A step's `requires` lists the emitted evidence kinds that
+  must come from that occurrence of its named rule. Compilation checks
+  the declared kinds and replay checks their multiplicities. The reader must
   recover the bindings and admit each named source. `continuation: true`
   attaches a dependent production to its preceding sentence.
 * `owner_links: {money: [0, who]}` checks that the owner of the possessed
@@ -1293,9 +1360,17 @@ generation:
   tokens and `facts` as the required multiset of ordinary fact kinds.
   The plan can only check the facts the document actually produces.
   A competing rule that takes over a required fold blocks the attempt.
-* Use one to six steps, or supply `operands` as tokens following an
-  imperative question pattern. In the latter case all measurements stay
-  inside the question. No question-local facts become reusable premises.
+* Choose exactly one source of evidence. Use one to six `steps` for a
+  linked document, `operands` for measurements after a question pattern,
+  or `self_contained: true` when the question slots already contain every
+  operand. `terminal: '?'` can close a question after trailing operands.
+  Question-local facts stay out of the reusable premise pool.
+* Set `surface: true` to use the correlated slots for standalone specimens.
+  For an ask whose reader or participant requires prior evidence, set
+  `generation.context_required: true` and `generation.context_strategy: evidence`
+  with a plan containing a named story step. Such a plan requires a full
+  document for both generation and replay. An alternate question form can
+  declare its own plan when the bindings differ.
 * Choose a bounded family with meaningful variation. Keep answers,
   calculations, benchmark examples and reviewed text out of plans.
   Binding, reader, scope and budget failures leave the ask ungenerated.

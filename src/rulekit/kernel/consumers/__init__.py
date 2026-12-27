@@ -80,6 +80,30 @@ class ConsumerContext:
     # presence is discovered while composing premise evidence.
     interpretation: str | None = None
 
+    def local(self, kind: str, role: str):
+        """Select exactly one dependent source on this ask, before projection."""
+        if self.question is None or self.ask is None:
+            return None
+        frame = self.question.question_frame
+        if not frame or frame.ask != self.ask.id:
+            return None
+        eligible = [clause for clause in frame.clauses if clause.sentence == frame.sentence
+                    and clause.kind == kind and clause.role == role]
+        if len(eligible) != 1:
+            return None
+        clause, = eligible
+        self.question.used_clauses.add((clause.start, clause.end))
+        return dict(clause.fields)
+
+    def owns_local(self, provenance):
+        """Explicit ownership in solve, strict adjacency for standalone callers."""
+        if self.question is None:
+            return False
+        frame = self.question.question_frame
+        if frame is None:
+            return provenance.assumption and provenance.sentence + 1 == self.question.sentence_index
+        return frame.owns(provenance)
+
     def query_number(self, role: str) -> float:
         """Keep a numeric slot's original value through textual ask rendering."""
         from fractions import Fraction
@@ -204,7 +228,16 @@ def dispatch_consumer(name: str | None, ctx: ConsumerContext):
 
             if uncovered_document_units(ctx.premises, ctx.question, ctx.match.consumed):
                 return Answer("decline", None, reason)
-    return handler(ctx)
+    result = handler(ctx)
+    frame = ctx.question.question_frame if ctx.question is not None else None
+    if frame and result is not None and result.committed:
+        for clause in frame.clauses:
+            if (clause.sentence == frame.sentence and clause.role != "input"
+                    and (clause.start, clause.end) not in ctx.question.used_clauses):
+                from ..answer import Answer
+
+                return Answer("decline", None, "the consumer did not use the question condition")
+    return result
 
 
 def consumer(

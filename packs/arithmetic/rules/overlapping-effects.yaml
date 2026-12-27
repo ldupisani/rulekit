@@ -176,6 +176,30 @@ rules:
     verb: '{act}', attribute: whole}
 asks:
 - id: ask/remaining-after-combined-effects
+  generation:
+    scenario:
+      surface: true
+      domains: {first: [35, 40, 45], second: [25, 30, 35], overlap: [5, 10, 15]}
+      question: {agents: filters, both: both, item: particles}
+      steps:
+        - rule: arithmetic/first-removal-share
+          requires: [removal-share]
+          slots: {agent: one filter, act: removes, item: particles, share: '@first%'}
+        - rule: arithmetic/additional-removal-share
+          requires: [removal-share]
+          slots: {agent: filter, act: removes, item: particles, share: '@second%'}
+        - rule: arithmetic/whole-population-intersection
+          requires: [intersection-share]
+          slots: {act: removed, agents: filters, be: are, both: both, item: particles, share: '@overlap%'}
+  local_evidence:
+    - kind: joint-application
+      role: event
+      status: hypothetical
+      anchors: [both, agents]
+      fields: [agents, descriptor]
+      borrow: [item]
+      connector: after
+      through_end: true
   match:
     question:
     - {lit: what, consume_skipped: true, at_start: true}

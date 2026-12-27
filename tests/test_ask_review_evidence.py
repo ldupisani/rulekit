@@ -607,7 +607,16 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
     assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
     # Different reader IDs must have independent evidence. No old approval
     # follows the wording over to a different target, even on the same value.
+    separated = {
+        "ask/equal-itemized-bill-group": "ask/stated-equal-bill-group",
+        "ask/equal-itemized-bill-person": "ask/stated-equal-bill-person",
+        "ask/equal-itemized-bill-person-modal": "ask/stated-equal-bill-person-modal",
+        "ask/named-equal-itemized-bill-person": "ask/stated-equal-bill-person",
+        "ask/named-equal-itemized-bill-person-modal": "ask/stated-equal-bill-person-modal",
+        "ask/scoped-capacity-after-member-removal": "ask/scoped-capacity-population-difference",
+    }
     successors = {
+        **separated,
         "ask/stated-equal-bill-group-modal": "ask/stated-equal-bill-group",
         "ask/how-old-is-possessed": "ask/how-old-is-explicitly-possessed",
         "ask/stated-discard-percentage": "ask/stated-event-percentage",
@@ -617,7 +626,7 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
         )},
     }
     moved = [g for g in evidence["groups"] if g["target_ask"] in successors]
-    assert len(moved) == 8 and {g["target_ask"] for g in moved} == set(successors)
+    assert len(moved) == 8 + len(separated) and {g["target_ask"] for g in moved} == set(successors)
     for group in moved:
         old = history[group["canonical_review_id"]]
         assert group["replay_status"] == "retired" and not old.get("replacement_review_id")
@@ -628,10 +637,34 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
                   and r["ask_scenario"]["text"] == previous["text"])
         assert fresh["origin"] == "verification" and not fresh.get("updates_review_id")
         assert fresh["ask_scenario"]["verification"]["expected"] == previous["answer"]["value"]
+        if group["target_ask"] in separated:
+            scenario = fresh["ask_scenario"]
+            controls = scenario["verification"]["local_sources"]
+            assert len(controls) == len(scenario["question_frame"]["clauses"]) > 0
+            assert all(control["shortened"] for control in controls)
+            assert not {"loss", "equal", "basis"}.intersection(scenario["query"])
         assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
-    renewed = [g for g in evidence["groups"] if g["replay_status"] == "retired"
-               and history[g["canonical_review_id"]].get("replacement_review_id")
-               and g["target_ask"] not in scoped_fields]
+    replacements = [g for g in evidence["groups"] if g["replay_status"] == "retired"
+                    and history[g["canonical_review_id"]].get("replacement_review_id")
+                    and g["target_ask"] not in scoped_fields]
+    # An obligation was incorrectly taken as a factual rate. Preserve that
+    # historical judgment and check the independent factual example separately.
+    modal, = (g for g in replacements
+              if history[g["canonical_review_id"]]["resolves"] == "rev-ded6a2cad4f744bb")
+    old = history[modal["canonical_review_id"]]
+    original = old["ask_scenario"]
+    assert original["answer"]["value"] == 8
+    text = original["text"]
+    assert not solve(text, curated.registry).answer.committed
+    assert solve(text.replace("should buy", "buys"), curated.registry).value == 8
+    assert solve(text.replace("does the guardian", "should the guardian"), curated.registry).value == 8
+    fresh = history[old["replacement_review_id"]]
+    factual = fresh["ask_scenario"]
+    assert factual["target_ask"] == original["target_ask"] == "ask/how-many-rate-span"
+    assert factual["text"] != text and factual["verification"]["expected"] == 12
+    assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
+
+    renewed = [g for g in replacements if g is not modal]
     assert len(renewed) == 5
     for group in renewed:
         old = history[group["canonical_review_id"]]
@@ -641,7 +674,7 @@ def test_live_curated_valid_ask_contracts_have_no_regressions(curated) -> None:
             assert fresh["ask_scenario"][key] == old["ask_scenario"][key]
         assert review_replay(curated, fresh)["status"] in {"current", "machine_reconfirmed"}
     # +1 retired ask group for retired ask/process-part-remainder-how-long-word-index.
-    assert evidence["summary"]["retired_group_count"] == 4 + len(scoped) + len(moved) + len(renewed)
+    assert evidence["summary"]["retired_group_count"] == 4 + len(scoped) + len(moved) + len(replacements)
     assert "arithmetic/comparison-repeated-predicate-multiple-auxiliary" not in premise_evidence["targets"]
 
 

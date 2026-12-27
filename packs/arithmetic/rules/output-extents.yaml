@@ -2,6 +2,13 @@ format: rulekit/rules@1
 rules: []
 asks:
 - id: ask/composite-output-duration
+  local_evidence:
+    - kind: work-specification
+      role: input
+      status: specified
+      anchors: [products, extent]
+      fields: [count, measure, extent]
+      borrow: [who, act]
   generation:
     scenario:
       names: [author]
@@ -86,6 +93,21 @@ asks:
       holders:
       - products
 - id: ask/composite-output-duration-with-extent
+  generation:
+    scenario:
+      surface: true
+      names: [author]
+      domains: {pace: [3, 4, 6], count: [2, 3, 4], pages: [12, 24, 36]}
+      question: {long: long, modal: will, dummy: it, take: take, who: '@author', act: write,
+        products: '@count books', extent: '@pages pages', each: each}
+      steps: *output_rate_plan
+  local_evidence:
+    - kind: work-specification
+      role: input
+      status: specified
+      anchors: [products, extent]
+      fields: [count, measure, extent]
+      borrow: [who, act]
   match:
     question:
     - lit: how
@@ -155,6 +177,21 @@ asks:
       holders:
       - products
 - id: ask/composite-output-counted-duration
+  generation:
+    scenario:
+      surface: true
+      names: [author]
+      domains: {pace: [3, 4, 6], count: [2, 3, 4], pages: [12, 24, 36], unit: [hours, minutes]}
+      question: {unit: "@unit", be: are, modal: will, dummy: it, take: take, who: '@author', act: write,
+        products: '@count books', extent: '@pages pages', each: each}
+      steps: *output_rate_plan
+  local_evidence:
+    - kind: work-specification
+      role: input
+      status: specified
+      anchors: [products, extent]
+      fields: [count, measure, extent]
+      borrow: [who, act]
   match:
     question:
     - lit: how
@@ -237,6 +274,13 @@ asks:
       holders:
       - products
 - id: ask/composite-output-counted-duration-with-extent
+  local_evidence:
+    - kind: work-specification
+      role: input
+      status: specified
+      anchors: [products, extent]
+      fields: [count, measure, extent]
+      borrow: [who, act]
   generation:
     scenario:
       names: [author]

@@ -584,6 +584,28 @@ rules:
     - subject
 asks:
 - id: ask/relative-purchase-budget-conditional
+  generation:
+    scenario: &comparison_plan
+      surface: true
+      domains: {pair: [20, 25, 30, 35], garment: [40, 50, 60, 80]}
+      variants:
+        - [{buyer: Sam, shopper: Alex}, {buyer: Alex, shopper: Sam}]
+      steps:
+        - rule: arithmetic/relative-priced-pair
+          slots: {who: '@buyer', buy: bought, lot: a pair, item: shoes, cost: cost, amount: '$@pair'}
+        - rule: arithmetic/relative-priced-item
+          slots: {who: '@buyer', buy: bought, item: a dress, cost: cost, amount: '$@garment'}
+      question: {<<: &comparison_roles {who: '@shopper', other: '@buyer', modal: should, budget: budget, spend: spend, spent: spent, factor: twice}, ref: she, want: wants}
+  local_evidence:
+    - kind: relative-budget
+      role: goal
+      status: intended
+      anchors: [ref, spent]
+      links: {ref: who}
+      fields: [other, factor, first, second]
+      borrow: [who]
+      connector: if
+      through_end: true
   match:
     question:
     - lit: how
@@ -651,6 +673,19 @@ asks:
     - who
     - other
 - id: ask/relative-purchase-budget
+  generation:
+    scenario:
+      <<: *comparison_plan
+      question: *comparison_roles
+  local_evidence:
+    - kind: relative-budget
+      role: goal
+      status: intended
+      anchors: [spend, spent]
+      fields: [other, factor, first, second]
+      borrow: [who]
+      connector: to
+      through_end: true
   match:
     question:
     - {lit: how, at_start: true}
@@ -700,6 +735,20 @@ asks:
     - who
     - other
 - id: ask/relative-purchase-budget-conditional-collection
+  generation:
+    scenario:
+      <<: *comparison_plan
+      question: {<<: *comparison_roles, ref: she, want: wants, 'on': 'on', collection: clothes}
+  local_evidence:
+    - kind: relative-budget
+      role: goal
+      status: intended
+      anchors: [ref, spent]
+      links: {ref: who}
+      fields: [other, factor, collection]
+      borrow: [who]
+      connector: if
+      through_end: true
   match:
     question:
     - lit: how
@@ -756,6 +805,19 @@ asks:
     - who
     - other
 - id: ask/relative-purchase-budget-collection
+  generation:
+    scenario:
+      <<: *comparison_plan
+      question: {<<: *comparison_roles, 'on': 'on', collection: clothes}
+  local_evidence:
+    - kind: relative-budget
+      role: goal
+      status: intended
+      anchors: [spend, spent]
+      fields: [other, factor, collection]
+      borrow: [who]
+      connector: to
+      through_end: true
   match:
     question:
     - lit: how
@@ -803,6 +865,20 @@ asks:
     - who
     - other
 - id: ask/relative-purchase-budget-conditional-new-collection
+  generation:
+    scenario:
+      <<: *comparison_plan
+      question: {<<: *comparison_roles, ref: she, want: wants, 'on': 'on', collection: new clothes}
+  local_evidence:
+    - kind: relative-budget
+      role: goal
+      status: intended
+      anchors: [ref, spent]
+      links: {ref: who}
+      fields: [other, factor, collection]
+      borrow: [who]
+      connector: if
+      through_end: true
   match:
     question:
     - lit: how
@@ -869,6 +945,19 @@ asks:
     - who
     - other
 - id: ask/relative-purchase-budget-new-collection
+  generation:
+    scenario:
+      <<: *comparison_plan
+      question: {<<: *comparison_roles, 'on': 'on', collection: new clothes}
+  local_evidence:
+    - kind: relative-budget
+      role: goal
+      status: intended
+      anchors: [spend, spent]
+      fields: [other, factor, collection]
+      borrow: [who]
+      connector: to
+      through_end: true
   match:
     question:
     - lit: how

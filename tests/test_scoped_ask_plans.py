@@ -134,7 +134,7 @@ CASES = {
         lambda n, text: (n[0] + 2 * n[1]) * n[2],
         -1, r"watch", "read",
     ),
-    "ask/named-equal-itemized-bill-person": (
+    "ask/stated-equal-bill-person": (
         lambda n, text: n[0] * n[1] / (n[2] + n[3]),
         -1, r"players", "teams",
     ),

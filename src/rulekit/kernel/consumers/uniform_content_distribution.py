@@ -202,7 +202,7 @@ def _remaining_holders(ctx):
             or population.provenance.sentence != total.provenance.sentence
             or population.provenance.sentence >= share.provenance.sentence
             or population.provenance.assumption or total.provenance.assumption
-            or share.provenance.assumption and share.provenance.sentence != ctx.question.sentence_index - 1
+            or share.provenance.assumption and not ctx.owns_local(share.provenance)
             or any(not isfinite(value) or value < 0 for value in
                    (population.value, total.value, share.value, share.per_member))
             or not float(population.value).is_integer() or not float(share.value).is_integer()

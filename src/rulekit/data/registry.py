@@ -304,14 +304,15 @@ class Registry:
 
     @cached_property
     def structural_question_pronouns(self) -> Mapping[tuple[str, str], tuple[str, ...]]:
-        """Only captured grammatical pronouns can bypass discourse search."""
+        """Only grammatical pronouns and explicitly controlled roles bypass discourse search."""
         from .schemas import declared_match_tokens
 
         result = {}
         for form in self.ask_forms:
-            if not form.satisfies:
+            links = tuple(name for spec in form.local_evidence for name in spec.links)
+            if not form.satisfies and not links:
                 continue
-            slots = tuple(
+            slots = links + tuple(
                 name for name, token in declared_match_tokens(form.match).items()
                 if token.capture_role == "pronoun" and "refers" in form.satisfies.get(name, ())
             )
@@ -3283,9 +3284,11 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                         f"{ask.id}: scenario owner link needs a possessed question slot "
                         "and a bound participant on a premise step"
                     )
-            optional = {token.opt[0].lit for token in _walk_match_tokens(ask.match["question"])
-                        if token.opt and len(token.opt) == 1 and isinstance(token.opt[0].lit, str)}
-            if set(scenario.include) - optional:
+            def optional_literals(tokens):
+                return {option for token in _walk_match_tokens(tokens)
+                        if token.opt and len(token.opt) == 1 for option in token.opt[0].lit_options}
+
+            if set(scenario.include) - optional_literals(ask.match["question"]):
                 raise CompileError(f"{ask.id}: scenario must select an optional literal")
             expressions = list(scenario.question.values()) + scenario.operands
             for step in scenario.steps:
@@ -3293,6 +3296,17 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                     premise = premises_by_id.get(step.rule)
                     if not premise or "sentence" not in premise.match:
                         raise CompileError(f"{ask.id}: unknown scenario premise {step.rule!r}")
+                    if step.attachment and (
+                        premise.question_assumption is not True
+                        or (step.attachment == "trailing" or premise.question_consumers)
+                        and ask.resolves.get("consumer") not in premise.question_consumers
+                    ):
+                        raise CompileError(f"{ask.id}: incompatible local premise {step.rule!r}")
+                    if set(step.include) - optional_literals(premise.match["sentence"]):
+                        raise CompileError(f"{ask.id}: unknown optional literal on {step.rule}")
+                    kinds = {e.fields.get("kind") for e in premise.emits if isinstance(e.fields.get("kind"), str)}
+                    if set(step.requires) - kinds:
+                        raise CompileError(f"{ask.id}: unknown required evidence kind on {step.rule}")
                     sources = {t.slot for t in _walk_match_tokens(premise.match["sentence"])}
                     if step.slots.keys() - sources:
                         raise CompileError(f"{ask.id}: unknown scenario slot on {step.rule}")

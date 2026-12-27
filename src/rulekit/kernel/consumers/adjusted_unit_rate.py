@@ -36,7 +36,8 @@ def consume(ctx):
         )
     base, extra = base[0], extra[0]
     if (
-        not constrains(ctx.query_reference(), base.entity_ref)
+        (ctx.query.get("other") and not ctx.local("bonus-election", "goal"))
+        or not constrains(ctx.query_reference(), base.entity_ref)
         or not constrains(
             ctx.query_reference("other") or ctx.query_reference(), base.entity_ref
         )

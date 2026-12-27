@@ -12,6 +12,7 @@ answer from unfiltered facts.
 
 from __future__ import annotations
 
+from ..rate_query import unsupported_rate_modality
 from . import ConsumerContext, consumer
 
 
@@ -64,6 +65,8 @@ def rate_span(ctx: ConsumerContext):
             "the span ask needs exactly one",
         )
     rate = rates[0]
+    if error := unsupported_rate_modality(ctx, rate):
+        return Answer("decline", None, error)
     collective = collective_rate_subject(ctx, rate)
     if ctx.query.get("subject_number") == "singular" and collective:
         return Answer("decline", None, "an individual ask cannot use a collective rate")

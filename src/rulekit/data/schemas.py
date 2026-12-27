@@ -1925,6 +1925,8 @@ class PatternRule(StrictModel):
     question_assumption: bool | Literal["retained"] = Field(
         default=False, description="Allow a question-local premise. A retained introduction belongs to its grammar.",
     )
+    question_role: Literal["condition", "policy", "event", "state"] = "condition"
+    question_consumers: list[str] = Field(default_factory=list, description="Consumers accepting this complete premise after a question connector.")
     overlapping: bool = Field(default=False, description="Advance one unit past match start rather than past the full match, allowing adjacent chain matches.")
     sentence_initial: bool = Field(default=False, description="Anchor the entire pattern to the beginning of the sentence, including leading optional tokens.")
     match: dict[Literal["sentence", "sentences", "question"], list[MatchToken] | list[list[MatchToken]]] = Field(description="Ordered sequence of MatchTokens matched against analyzed/condensed units.")
@@ -2095,6 +2097,8 @@ class PatternRule(StrictModel):
             raise ValueError(
                 "`generation_context` requires `generation: contextual`"
             )
+        if (self.question_consumers or self.question_role != "condition") and self.question_assumption is not True:
+            raise ValueError("explicit question attachments require question_assumption: true")
         if self.question_assumption and (
             self.phase != "read" or "sentence" not in self.match
         ):
@@ -2196,13 +2200,16 @@ class ScenarioStep(StrictModel):
     fold: list[str] = Field(default_factory=list, max_length=32)
     facts: list[str] = Field(default_factory=list, max_length=8)
     continuation: bool = False
+    attachment: Literal["leading", "trailing"] | None = None
+    requires: list[str] = Field(default_factory=list, max_length=8, description="Required emitted kinds from this occurrence.")
+    include: list[str] = Field(default_factory=list, max_length=12)
 
     @model_validator(mode="after")
     def _one_source(self) -> "ScenarioStep":
         if self.rule:
             if self.fold or self.facts:
                 raise ValueError("a scenario premise has a single evidence source")
-        elif not self.fold or not self.facts or self.slots or self.continuation:
+        elif not self.fold or not self.facts or self.slots or self.continuation or self.requires or self.include:
             raise ValueError("a fold production needs tokens and observed fact kinds")
         return self
 
@@ -2210,6 +2217,9 @@ class ScenarioStep(StrictModel):
 class ScenarioPlan(StrictModel):
     """Finite, correlated slot domains. Contains no query or answer data."""
 
+    terminal: Literal[".", "?"] | None = None
+    self_contained: bool = False
+    surface: bool = Field(default=False, description="Reuse the correlated question slots for independent specimens.")
     # A cross-pack production is available only with the named premise pack.
     requires_pack: str | None = Field(default=None, min_length=1)
     names: list[str] = Field(default_factory=list, max_length=8)
@@ -2228,8 +2238,13 @@ class ScenarioPlan(StrictModel):
             step.rule and step.rule.startswith(self.requires_pack + "/") for step in self.steps
         ):
             raise ValueError("a scenario pack dependency must supply a premise step")
-        if bool(self.steps) == bool(self.operands):
-            raise ValueError("choose generated premises or question-local operands")
+        if sum(map(bool, (self.steps, self.operands, self.self_contained))) != 1:
+            raise ValueError("choose generated premises or question-local operands or a self-contained ask")
+        positions = [step.attachment for step in self.steps if step.attachment]
+        if (positions != sorted(set(positions)) or any(
+                not step.rule or step.continuation for step in self.steps if step.attachment)
+                or any(not step.attachment for step in self.steps[len(self.steps) - len(positions):])):
+            raise ValueError("attach at most one leading and one trailing complete rule after story steps")
         if self.steps and self.steps[0].continuation:
             raise ValueError("a continuation needs a preceding production")
         # Only a single document can license a scenario. Never splice
@@ -2280,7 +2295,7 @@ class AskGenerationDef(StrictModel):
     @model_validator(mode="after")
     def _context_strategy_is_explicit(self) -> "AskGenerationDef":
         if self.scenario and (self.recognition_only or self.evidence_rules or self.evidence_plans
-                              or self.context_required):
+                              or self.context_strategy == "conditional"):
             raise ValueError("a constructive scenario must own its evidence plan")
         if self.evidence_plans and (self.context_required or self.evidence_rules):
             raise ValueError("standalone evidence plans cannot require embedding context")
@@ -2295,11 +2310,31 @@ class AskGenerationDef(StrictModel):
                 raise ValueError("repeated evidence requires a collection and a $member binding")
         if any(step.for_each or step.identities for plan in self.evidence_plans for step in plan.steps):
             raise ValueError("repeated evidence requires a resolved question query")
-        if self.context_strategy is not None and not self.evidence_rules:
+        if self.context_strategy is not None and not (
+            self.evidence_rules or self.scenario and any(step.rule and not step.attachment for step in self.scenario.steps)
+        ):
             raise ValueError(
                 "a generated context strategy requires at least one evidence rule"
             )
         return self
+
+
+class QuestionEvidenceDef(StrictModel):
+    """A dependent constituent bound by the host grammar, never a story assertion."""
+
+    kind: str = Field(min_length=1)
+    role: Literal["event", "policy", "state", "goal", "input"]
+    status: Literal["hypothetical", "presupposed", "intended", "specified"]
+    anchors: list[str] = Field(default_factory=list)
+    borrow: list[str] = Field(default_factory=list)
+    links: dict[str, str] = Field(default_factory=dict, description="Pronouns controlled by a borrowed role of the host ask.")
+    connector_slot: str | None = None
+    initial_connector: bool = False
+    fields: list[str] = Field(default_factory=list)
+    when_bound: str | None = None
+    connector: str | None = None
+    through_end: bool = False
+    dimensions: bool = False
 
 
 class AskForm(StrictModel):
@@ -2326,6 +2361,7 @@ class AskRule(StrictModel):
     interpretations: list[AskInterpretation] = Field(default_factory=list, description="Explicit alternative readings for a genuinely ambiguous ask surface (mutually exclusive with resolves).")
     generation: AskGenerationDef = Field(default_factory=AskGenerationDef, description="Declarative constraints guiding ask scenario generation and evidence pairing.")
     alternate_forms: dict[str, AskForm] = Field(default_factory=dict, description="Named alternate question surfaces sharing this ask's resolves/interpretations contract.")
+    local_evidence: list[QuestionEvidenceDef] = Field(default_factory=list, max_length=6)
     _question_form: str = PrivateAttr(default="default")
 
     @property
@@ -2338,7 +2374,7 @@ class AskRule(StrictModel):
             form = AskRule(
                 id=self.id, match={"question": spec.question}, where=spec.where,
                 satisfies=spec.satisfies, disambiguates=spec.disambiguates,
-                resolves=self.resolves, clarification=self.clarification,
+                local_evidence=self.local_evidence, resolves=self.resolves, clarification=self.clarification,
                 interpretations=self.interpretations, generation=spec.generation or self.generation,
             )
             form._question_form = name
@@ -2354,6 +2390,27 @@ class AskRule(StrictModel):
         gate reports as a clean 0 SOLVED. Fail at load instead: an anchor that
         cannot fire is an authoring mistake, and prose does not enforce.
         """
+        owned = set()
+        slots = declared_match_tokens(self.match)
+        for clause in self.local_evidence:
+            names = [*clause.anchors, *clause.borrow, *clause.links,
+                     *(v for v in (clause.when_bound, clause.connector_slot) if v)]
+            if (not set(clause.links.values()).issubset(clause.borrow)
+                    or set(clause.links).intersection(clause.borrow)):
+                raise ValueError(f"{self.id}: a local link needs a distinct borrowed antecedent")
+            if (sum(bool(x) for x in (clause.connector_slot, clause.initial_connector, clause.connector)) > 1
+                    or (clause.role == "input") != (clause.status == "specified")
+                    or clause.role == "goal" and clause.status != "intended"):
+                raise ValueError(f"{self.id}: incompatible evidence status or connector")
+            if (not self.resolves or not set(names).issubset(slots)
+                    or (clause.dimensions and (clause.role != "input" or clause.anchors
+                                               or "quantity" not in self.resolves))
+                    or (not clause.dimensions and not clause.anchors)):
+                raise ValueError(f"{self.id}: invalid local evidence anchors {names} in {list(slots)}")
+            for name in clause.fields:
+                if name not in self.resolves or name == "consumer" or name in owned:
+                    raise ValueError(f"{self.id}: invalid or multiply owned local evidence field {name}")
+                owned.add(name)
         for seq in self.match.values():
             for i, tok in enumerate(seq):
                 if tok.lookahead or tok.context_role:

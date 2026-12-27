@@ -127,6 +127,24 @@ rules:
 
 asks:
 - id: ask/scheduled-activity-duration-enclosing-period
+  generation:
+    scenario: &practice_period
+      surface: true
+      names: [learner]
+      domains: {active: [10, 15, 20, 30]}
+      steps:
+        - rule: arithmetic/relative-activity-durations
+          requires: [activity-duration]
+          slots: {who: '@learner', verb: practices, first: the piano, duration: '@active minutes', period: day,
+                  second: the guitar, factor: twice, long: long}
+      question: {unit: minutes, aux: does, who: '@learner', spend: spend, verb: practicing, outer: week, span: 7 days}
+  local_evidence:
+    - kind: period-definition
+      role: input
+      status: specified
+      anchors: [outer, span]
+      fields: [span, span_value, outer]
+      borrow: [who, verb]
   match:
     question:
     - lit: how
@@ -188,6 +206,13 @@ asks:
     span: '{span}'
     span_value: '{span.value}'
 - id: ask/scheduled-activity-duration-enclosing-period-nominal
+  local_evidence:
+    - kind: period-definition
+      role: input
+      status: specified
+      anchors: [outer, span]
+      fields: [span, span_value, outer]
+      borrow: [who, verb]
   generation:
     scenario:
       names: [learner]
@@ -289,6 +314,17 @@ asks:
     span: '{span}'
     span_value: '{span.value}'
 - id: ask/scheduled-activity-duration-measured-period
+  generation:
+    scenario:
+      <<: *practice_period
+      question: {unit: minutes, aux: does, who: '@learner', spend: spend, verb: practicing, span: 5 day week}
+  local_evidence:
+    - kind: period-definition
+      role: input
+      status: specified
+      anchors: [span]
+      fields: [span, span_value]
+      borrow: [who, verb]
   match:
     question:
     - lit: how
@@ -321,6 +357,17 @@ asks:
     span: '{span.qualifier}'
     span_value: '{span.value}'
 - id: ask/scheduled-activity-duration-measured-period-hyphenated
+  generation:
+    scenario:
+      <<: *practice_period
+      question: {unit: minutes, aux: does, who: '@learner', spend: spend, verb: practicing, span: five-day week}
+  local_evidence:
+    - kind: period-definition
+      role: input
+      status: specified
+      anchors: [span]
+      fields: [span, span_value]
+      borrow: [who, verb]
   match:
     question:
     - lit: how
@@ -353,6 +400,22 @@ asks:
     span: '{span.qualifier}'
     span_value: '{span.value}'
 - id: ask/scheduled-activity-duration-measured-period-nominal
+  generation:
+    scenario: &study_period
+      surface: true
+      names: [learner]
+      domains: {active: [10, 15, 20, 30]}
+      steps:
+        - rule: arithmetic/activity-active-cadence
+          slots: {who: '@learner', verb: studies, active: '@active minutes', period: day}
+      question: {unit: minutes, aux: does, who: '@learner', spend: spend, verb: studying, span: 5 day week}
+  local_evidence:
+    - kind: period-definition
+      role: input
+      status: specified
+      anchors: [span]
+      fields: [span, span_value]
+      borrow: [who, verb]
   match:
     question:
     - lit: how
@@ -384,6 +447,17 @@ asks:
     span: '{span.qualifier}'
     span_value: '{span.value}'
 - id: ask/scheduled-activity-duration-measured-period-nominal-hyphenated
+  generation:
+    scenario:
+      <<: *study_period
+      question: {unit: minutes, aux: does, who: '@learner', spend: spend, verb: studying, span: five-day week}
+  local_evidence:
+    - kind: period-definition
+      role: input
+      status: specified
+      anchors: [span]
+      fields: [span, span_value]
+      borrow: [who, verb]
   match:
     question:
     - lit: how
@@ -415,6 +489,17 @@ asks:
     span: '{span.qualifier}'
     span_value: '{span.value}'
 - id: ask/scheduled-activity-duration-measured-period-direct
+  generation:
+    scenario:
+      <<: *study_period
+      question: {unit: minutes, aux: does, who: '@learner', verb: study, span: 5 day week}
+  local_evidence:
+    - kind: period-definition
+      role: input
+      status: specified
+      anchors: [span]
+      fields: [span, span_value]
+      borrow: [who, verb]
   match:
     question:
     - lit: how
@@ -445,6 +530,17 @@ asks:
     span: '{span.qualifier}'
     span_value: '{span.value}'
 - id: ask/scheduled-activity-duration-measured-period-direct-hyphenated
+  generation:
+    scenario:
+      <<: *study_period
+      question: {unit: minutes, aux: does, who: '@learner', verb: study, span: five-day week}
+  local_evidence:
+    - kind: period-definition
+      role: input
+      status: specified
+      anchors: [span]
+      fields: [span, span_value]
+      borrow: [who, verb]
   match:
     question:
     - lit: how

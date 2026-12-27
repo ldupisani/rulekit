@@ -124,7 +124,8 @@ def consume(ctx):
         attribution = exclusion.provenance.attribution
         if attribution is None or not any(constrains(reason, cause) for cause in attribution.reason_entities):
             return decline("the requested cause must be linked to the excluded group")
-    if not unavailable and not vacancies and ctx.query.get("vacant") != "true":
+    absence = ctx.local("occupant-absence", "state") or {}
+    if not unavailable and not vacancies and absence.get("vacant") != "true":
         return decline(
             "available assignments need explicit evidence that the other units are unoccupied"
         )

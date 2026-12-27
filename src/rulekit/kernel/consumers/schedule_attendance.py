@@ -32,7 +32,7 @@ def consume(ctx):
             or events.provenance.sentence != participants.provenance.sentence + 1
             or not events.provenance.sentence < preparation.provenance.sentence < duration.provenance.sentence
             or any(row.provenance.assumption for row in (participants, events, preparation))
-            or duration.provenance.assumption and duration.provenance.sentence != ctx.question.sentence_index - 1
+            or duration.provenance.assumption and not ctx.owns_local(duration.provenance)
             or any(not isfinite(row.value) or row.value < 0 for row in rows)
             or not float(participants.value).is_integer() or participants.value < 1
             or not float(events.value).is_integer()

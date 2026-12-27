@@ -6,6 +6,18 @@ format: rulekit/rules@1
 rules: []
 asks:
   - id: ask/physics-quantity
+    generation:
+      scenario:
+        surface: true
+        terminal: '?'
+        domains: &motion_inputs {distance: [36, 48, 60, 72], duration: [3, 4, 6]}
+        question: {be: is, q: the speed}
+        operands: &motion_parameters [of, an, object, that, travels, '@distance', meters, in, '@duration', seconds]
+    local_evidence:
+      - kind: formula-operands
+        role: input
+        status: specified
+        dimensions: true
     match:
       question:
         - {lit: what}
@@ -14,6 +26,12 @@ asks:
     satisfies: {be: [subject]}
     alternate_forms:
       imperative:
+        generation:
+          scenario:
+            surface: true
+            domains: *motion_inputs
+            question: {command: calculate, q: the speed}
+            operands: *motion_parameters
         question:
           - {slot: command, cat: compute_verb, bare_form: true, at_start: true}
           - *quantity

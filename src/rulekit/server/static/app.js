@@ -1694,6 +1694,21 @@ function renderField(t) {
   }
   spineWrap.append(spine);
   box.append(spineWrap);
+  if (t.question_frame) {
+    const frame = t.question_frame;
+    const panel = el("div", "axis");
+    panel.append(el("div", "axis-name", "QUESTION EVIDENCE"));
+    panel.append(el("p", "", frame.original), el("p", "mono", frame.ask + " · " + frame.core));
+    for (const c of frame.clauses) {
+      const detail = el("details", "academic-note");
+      detail.append(el("summary", "", [c.status, c.role, c.kind, c.text].filter(Boolean).join(" · ")),
+        el("p", "mono", c.reader + " · s" + c.sentence + " · " + c.span.join("–")),
+        el("pre", "mono", JSON.stringify({fields: c.fields, bindings: c.bindings, borrowed: c.borrowed}, null, 2)));
+      panel.append(detail);
+    }
+    if (frame.failure) panel.append(el("p", "error", frame.failure));
+    box.append(panel);
+  }
 
   function evidence(row, dimension, text, detail) {
     const source = sources.get(row.sentence);
@@ -3379,6 +3394,7 @@ async function saveAskGenerationReview() {
       question: candidate.question,
       text: candidate.text,
       consumer: candidate.consumer,
+      ...(candidate.question_frame ? {question_frame: candidate.question_frame} : {}),
       query: candidate.query,
       premises: premiseSentences,
       premise_rules: (candidate.premises || []).map(
@@ -3686,6 +3702,16 @@ async function generateAskScenario() {
     if (revision !== state.generationRevision || selected?.id !== selectedGenerationAsk()?.id) return;
     if (candidate.detail) {
       message.textContent = `Ask seed ${seed} · ${candidate.detail}`;
+      for (const report of candidate.diagnostics || []) {
+        const details = el("details", "academic-note");
+        details.append(el("summary", "", `${report.ask} · ${report.form} · ${report.used}/${report.limit} checks · ` +
+          (report.exhausted ? "budget exhausted" : "search stopped early")));
+        for (const entry of report.failures) {
+          details.append(el("div", "", [entry.stage, entry.rules.join(" + "), entry.reason,
+            entry.count > 1 ? "× " + entry.count : ""].filter(Boolean).join(" · ")));
+        }
+        message.append(details);
+      }
       setStatus(`ask seed ${seed}: ${candidate.detail}`, "err");
       return;
     }

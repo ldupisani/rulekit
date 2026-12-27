@@ -1784,6 +1784,15 @@ def _bind_discourse(
                     dimension = deixis.PLACE
                 else:
                     prior_discourse = _discourse_candidates(readings, reading.sentence_index, reg)
+                    if reading.question_host is not None:
+                        # A postposed condition can refer to names in its host.
+                        # They are real mentions, never the syntax probe's stand-ins.
+                        host = reading.question_host
+                        # Use the same discourse coordinate as the condition,
+                        # regardless of the storage order of premise readings.
+                        mentions = _discourse_candidates([host], host.sentence_index + 1, reg)
+                        prior_discourse.update({key: (reading.sentence_index, target)
+                                                for key, (_, target) in mentions.items()})
                     local_subjects = _local_possessive_subject_candidates(
                         reading, unit, reg, readings=readings, discourse=prior_discourse,
                     )

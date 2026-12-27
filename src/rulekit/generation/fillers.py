@@ -133,6 +133,8 @@ _MAX_AVAILABILITY_CACHE_ENTRIES = 32
 class GenerationError(ValueError):
     """A selected rule cannot produce a generation candidate."""
 
+    diagnostics: list[dict] | None = None
+
 
 @dataclass(frozen=True)
 class _Filler:

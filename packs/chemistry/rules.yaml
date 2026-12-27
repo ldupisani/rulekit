@@ -19,6 +19,12 @@ asks:
       formula: "{f.components}"
 
   - id: ask/chem-moles-from-grams
+    local_evidence:
+      - kind: substance-amount
+        role: input
+        status: specified
+        anchors: [g, f]
+        fields: [formula, amount]
     match:
       question:
         - {lit: how}
@@ -37,6 +43,12 @@ asks:
       amount: "{g.value}"
 
   - id: ask/chem-weight-of-moles
+    local_evidence:
+      - kind: substance-amount
+        role: input
+        status: specified
+        anchors: [n, f]
+        fields: [formula, amount]
     match:
       question:
         - {lit: what}
@@ -70,6 +82,12 @@ templates:
         - {lit: per}
         - {slot: runit, cat: molar_mass_base_unit}
     rule:
+      local_evidence:
+        - kind: substance-quote
+          role: input
+          status: specified
+          anchors: [n, runit]
+          fields: [formula, amount, rate]
       match:
         question:
           - {lit: what}

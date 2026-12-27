@@ -112,7 +112,7 @@ def consume(ctx):
                 or not isfinite(row.value)
                 or row.value < 0
                 or row.provenance.assumption
-                and row.provenance.sentence != ctx.question.sentence_index - 1
+                and not ctx.owns_local(row.provenance)
             ):
                 return decline(
                     "the projection span must belong to this participant and question"

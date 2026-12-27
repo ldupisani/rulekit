@@ -35,7 +35,7 @@ def consume(ctx):
     if (len(groups) != 1 or not expenses or len(rows) != 1 + len(divisions) + len(subdivisions) + len(pairs) + len(counterparts)
             or len(pairs) > 1 or len(divisions) > 1 or len(subdivisions) > 1 or ctx.store.collisions or ctx.store.quarantined):
         return decline('one itemized account and one payer population are required')
-    if not divisions and ctx.query.get('equal') != 'true':
+    if not divisions or any(d.provenance.assumption and not ctx.owns_local(d.provenance) for d in divisions):
         return decline('equal division must be explicitly stated')
     group = groups[0]
     if (group.provenance.assumption or not isfinite(group.value)
@@ -142,8 +142,6 @@ def _roster_sizes(ctx, group, roster, pair):
 def _allocate(ctx, total, group, roster, divisions, subdivisions, pair):
     share = partial(equal_share, log=ctx.log, source='equal-account-share')
     scopes = {d.measure or d.entity for d in divisions if d.measure or d.entity}
-    if ctx.query.get('basis'):
-        scopes.add(ctx.query['basis'])
     if len(scopes) > 1:
         return Answer('decline', None, 'the invoice specifies conflicting division groups')
     basis = next(iter(scopes), None)
@@ -199,8 +197,6 @@ def _allocate(ctx, total, group, roster, divisions, subdivisions, pair):
     assumptions = ()
     if basis is None and payer == member:
         sources = {r.provenance.sentence for r in [*roster, *divisions]}
-        if ctx.query.get('equal'):
-            sources.add(ctx.question.sentence_index)
         assumptions = (AnswerAssumption('equal-member-contributions',
                        'The per-member question is read as an equal contribution from every member. '
                        'An equal split within each equal-sized group gives the same payment.',
