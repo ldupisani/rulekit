@@ -93,7 +93,7 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
                if key.startswith("ask/stated-"))
     assert availability["ask/counted-observation-at-boundary"].supported
     assert availability["ask/how-many-each-container-can-hold"].supported
-    assert sum(item.supported for item in availability.values()) == 853
+    assert sum(item.supported for item in availability.values()) == 860
     assert "ask/how-many-linear-units-is-entity" not in availability
     assert "answerable" in availability["ask/stated-axis-extent"].supported_modes
     assert "ask/exchanged-money-value" not in availability
@@ -131,15 +131,8 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     )
     assert len(availability) == len(curated.registry.asks) == 879
     assert {item.id for item in availability.values() if not item.supported} == {
-        'ask/elected-adjusted-hourly-rate',
-        'ask/minimum-goal-with-carried-shortfall-must',
         'ask/nested-equal-distribution',
         'ask/nested-equal-distribution-pronoun',
-        'ask/projected-installment-balance',
-        'ask/projected-installment-balance-what',
-        'ask/projected-payment-balance-after-periods-amount',
-        'ask/projected-payment-balance-after-periods-what',
-        'ask/projected-savings-purchase-balance',
         'ask/discourse-joint-event-count',
         'ask/where-discourse-joint-event',
         'ask/when-discourse-joint-event',
@@ -787,11 +780,12 @@ def test_random_answerable_mode_skips_plans_too_large_for_the_budget(
         generate_ask_scenario(
             curated, ask_id=first, seed=2, scenario_mode="answerable", max_search_attempts=1,
         )
-    report, = raised.value.diagnostics
-    assert report["ask"] == first
-    assert report["used"] == 0 and report["limit"] == 1
-    assert not report["exhausted"]
-    assert report["failures"][0]["stage"] == "incomplete plan"
+    assert {d["form"] for d in raised.value.diagnostics} == {"default", "named-owner"}
+    for report in raised.value.diagnostics:
+        assert report["ask"] == first
+        assert report["used"] == 0 and report["limit"] == 1
+        assert not report["exhausted"]
+        assert report["failures"][0]["stage"] == "incomplete plan"
 
 
 def test_missing_evidence_is_deliberate_and_separate_from_answerable_coverage(
@@ -876,6 +870,8 @@ def test_designer_exposes_separate_ask_routes_and_controls(curated) -> None:
     router = build_router(ServerState(CURATED))
     routes = {(route.path, frozenset(route.methods)) for route in router.routes}
     assert ("/api/generation/asks", frozenset({"GET"})) in routes
+    assert ("/api/generation/composition", frozenset({"GET"})) in routes
+    assert ("/api/generation/review/{review_id}/premises", frozenset({"POST"})) in routes
     assert ("/api/generation/ask", frozenset({"POST"})) in routes
 
     endpoint = next(

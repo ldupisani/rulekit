@@ -58,6 +58,18 @@ def test_no_span_at_all_declines(full_registry):
     assert r.answer.kind == "decline"
 
 
+def test_rate_or_election_never_becomes_a_worked_total(full_registry):
+    story = "Lena earns $12 per hour. Lena works for 3 hours. "
+    core = "How much does Lena earn"
+    assert solve(story + core + "?", full_registry).value == 36
+    for tail in (" per hour", " if she decides to earn the bonus",
+                 " per hour if she decides to earn the bonus"):
+        r = solve(story + core + tail + "?", full_registry)
+        assert not r.answer.committed
+    assert r.question_frame.clauses[0].kind == "bonus-election"
+    assert "supporting" in r.answer.reason
+
+
 def test_ambiguous_span_declines(full_registry):
     # two candidate per-unit quantity facts for the same entity — the
     # unique-fact-or-decline discipline refuses to guess

@@ -6,38 +6,120 @@ were masked, a requested binding changed, or a step was dispensable.
 """
 from __future__ import annotations
 
-from collections import Counter
+from collections import Counter, defaultdict
 import re
 
 from ..data.schemas import declared_match_tokens
 from ..kernel.model import Unit
 from ..kernel.patterns import _check_where
-from ..kernel.reference_bindings import possessor_unit, referent_number
-from ..kernel.reference_identity import reference_from_unit
+from ..kernel.reference_bindings import anaphoric_forms_agree, compatible_mentions, possessor_unit, referent_number
+from ..kernel.reference_identity import ReferenceIdentity, reference_from_unit
 from .fillers import GenerationError, _load_fixtures
 from .sample import _binding_key, _fact_json
 
 
-def _assign(plan, fixtures, rng, locks):
-    if len(fixtures.names) < len(plan.names):
+def _with_article(reading, unit, text):
+    article = next((u for u in reading.units if u.span[1] + 1 == unit.span[0] and u.sense() == "article"), None)
+    return f"{article.written.lower()} {text}" if article else text
+
+
+def _reviewed_surfaces(plan, joined, rows, reg):
+    """Realize the reviewed variables independently of fresh fixture choices."""
+    from ..kernel.engine import solve
+
+    values, antecedents = {}, {}
+    readings = ()
+    if any(mode == "mention" for _, mode in plan.review_bindings.values()):
+        readings = solve(" ".join(row["sentence"] for row in rows), reg, tracing=False).premises
+        if len(readings) != len(rows):
+            raise GenerationError("reviewed document changes sentence boundaries")
+    for name, (role, mode) in plan.review_bindings.items():
+        raw = joined[role]
+        if not isinstance(raw, str):
+            raise GenerationError(f"expected a lexical reference for {role}")
+        key = raw.casefold()
+        if mode == "next_weekday":
+            days = {word: attrs["weekday_index"] for word, attrs in reg.attrs.items()
+                    if "weekday_index" in attrs and reg.word_in_category(word, "named_weekday")
+                    and word not in reg.plural_to_singular}
+            cycle = len(set(days.values()))
+            following = [d for d in days if key in days and days[d] == (days[key] + 1) % cycle]
+            if len(following) != 1 or set(days.values()) != set(range(cycle)):
+                raise GenerationError("no unique following calendar day")
+            values[name] = following[0].capitalize()
+        elif mode == "plural":
+            if key not in reg.singular_to_plural:
+                raise GenerationError(f"no plural for reviewed {role}")
+            values[name] = reg.singular_to_plural[key]
+        elif mode == "singular":
+            values[name] = reg.plural_to_singular.get(key, key)
+        else:
+            matches = [(reading, unit) for reading, step in zip(readings, plan.steps, strict=True)
+                       if role in step.review_fields for unit in reading.units
+                       if unit.sense() in {"name", "noun"} and reference_from_unit(unit).head == key]
+            if (not matches or len({reference_from_unit(u) for _, u in matches}) != 1
+                    or not reference_from_unit(matches[0][1]).resolved):
+                raise GenerationError(f"ambiguous or missing mention for {role}")
+            reading, unit = matches[0]
+            antecedents[name] = unit
+            values[name] = _with_article(reading, unit, unit.written)
+    return values, antecedents, readings
+
+
+def _assign(plan, fixtures, rng, locks, *, joined=None, reg=None, rows=()):
+    projected, antecedents, readings = (_reviewed_surfaces(plan, joined, rows, reg)
+                                        if joined else ({}, {}, ()))
+    names = [name for name in plan.names if name not in projected]
+    if len(fixtures.names) < len(names):
         raise GenerationError("not enough distinct project names for the scenario")
-    values = dict(zip(plan.names, rng.sample(fixtures.names, len(plan.names)), strict=True))
+    values = dict(zip(names, rng.sample(fixtures.names, len(names)), strict=True))
     for key, domain in plan.domains.items():
         values[key] = str(rng.choice(domain))
     for variants in plan.variants:
-        compatible = [variant for variant in variants if all(
+        options = [{**v, **{k: projected[k] for k in v.keys() & projected.keys()}} for v in variants]
+        compatible = [variant for variant in options if all(
             variant.get(expr[1:], lock).casefold() == lock.casefold()
             for slot, lock in locks.items() if (expr := plan.question.get(slot, "")).startswith("@")
         )]
         if not compatible:
             raise GenerationError("incompatible locked question roles")
+        if joined:
+            for name, pronouns in plan.review_pronouns.items():
+                if pronouns[0] in variants[0]:
+                    compatible = [v for v in compatible if compatible_mentions(
+                        antecedents[name], [v[key] for key in pronouns], reg, readings, personal=True)]
+                    if not compatible:
+                        raise GenerationError(f"no agreeing pronoun forms for {name}")
+                    # Choose among already licensed forms. Do not infer a paradigm
+                    # from a name or use an old scenario to resolve a new pronoun.
+                    target = antecedents[name]
+                    ref = reference_from_unit(target)
+                    prior = [form for row in rows for form in (row.get("extracted_from") or {}).get(
+                        "forms", {}).get(ref.head, [])] if not ref.described else []
+                    if prior:
+                        preferred = [v for v in compatible if anaphoric_forms_agree(
+                            prior + [v[k] for k in pronouns], referent_number(target), reg)]
+                        compatible = preferred or compatible
         values.update(rng.choice(compatible))
+    values.update(projected)
     # A user lock on a shared role must reach every occurrence.
     for key, value in locks.items():
         expression = plan.question.get(key, "")
+        # A quantity may occur within a larger slot such as a duration.
+        # Match only the finite domain, never parse arbitrary caller text.
+        free = set(re.findall(r"@(\w+)", expression)) & plan.domains.keys()
+        if len(free) == 1:
+            variable, = free
+            options = [str(v) for v in plan.domains[variable]
+                       if _fill(expression, {**values, variable: str(v)}).casefold() == value.casefold()]
+            if len(options) == 1:
+                values[variable] = options[0]
         if re.fullmatch(r"@\w+", expression):
             name = expression[1:]
-            if name in plan.names:
+            if name in projected:
+                if projected[name].casefold() != value.casefold():
+                    raise GenerationError("locked question conflicts with reviewed evidence")
+            elif name in plan.names:
                 values[name] = value
             elif name in plan.domains and value in map(str, plan.domains[name]):
                 values[name] = value
@@ -119,6 +201,8 @@ def _possessed_surface(match, reading, head, expected):
             raise GenerationError("the possessor was not consumed by this match")
         phrase = f"{owner.written} {phrase}"
     if phrase.casefold() != expected.casefold():
+        phrase = _with_article(reading, owner, phrase)
+    if phrase.casefold() != expected.casefold():
         raise GenerationError("scenario changed the possessed phrase")
     return phrase
 
@@ -158,7 +242,15 @@ def _check_sources(project, rules, rows, result):
                 continue
             rule = rules[step.rule]
             matches = result.document.rule_results.get(reading.sentence_index, ())
-            match = next((row.match for row in matches if row.match.rule.id == rule.id), None)
+            hits = [hit for hit in matches if hit.match.rule.id == rule.id]
+            if row.get("validated_review_id"):
+                from .explain import _bindings
+
+                hits = [hit for hit in hits if _bindings(hit) == row["target_bindings"]
+                        and tuple(hit.match.consumed) == tuple(row["target_units"])]
+                if len(hits) != 1:
+                    raise GenerationError("reviewed occurrence changed or became ambiguous")
+            match = hits[0].match if hits else None
             if not match or not any(f.provenance.source == rule.id for f in facts):
                 raise GenerationError(f"missing or masked evidence from {rule.id}")
             emitted = Counter(getattr(f, "kind", None) for f in facts if f.provenance.source == rule.id)
@@ -166,7 +258,8 @@ def _check_sources(project, rules, rows, result):
                 raise GenerationError(f"missing required fact kind from {rule.id}")
             if not _check_where(rule, match.slots, reading, project.registry, predicates=rule.generation_where):
                 raise GenerationError(f"incompatible generation roles for {rule.id}")
-            row.setdefault("target_bindings", _bound_surfaces(project, slots, match, reading))
+            if "target_bindings" not in row:
+                row["target_bindings"] = _bound_surfaces(project, slots, match, reading)
             bindings.append(match.slots)
         target = sources[0][0].rule or "fold"
         source = project.source_index.rules.get(target)
@@ -198,7 +291,90 @@ def question_surface(ask, values):
     return _sentence(words, terminal), requested
 
 
-def construct_scenario(project, ask, locks, rng, max_attempts, budget, reference_year, interpretation):
+def _review_values(step, row):
+    """Select fields on the reviewed occurrence only, before any document join."""
+    from ..kernel.patterns import _FACT_CLASSES
+
+    if (row.get("target_rule") not in step.review_sources or not row.get("validated_review_id")
+            or row.get("target_status") != "matched" or not row.get("clean_reading")
+            or not row.get("target_units")
+            or row.get("context_before") or row.get("context_after")):
+        return None
+    facts = [f for f in row["facts"] if f["source"] == row["target_rule"]
+             and f["sentence"] == 0 and not (f.get("scope") or {}).get("assumption")]
+    if Counter(step.requires) - Counter(f["fields"].get("kind") for f in facts):
+        return None
+    values = {}
+    for role, (kind, field) in step.review_fields.items():
+        cls = _FACT_CLASSES.get(kind)
+        matches = [f["fields"] for f in facts if field in f["fields"]
+                   and (f["fields"].get("kind") == kind or (
+                       "kind" not in f["fields"] and cls and cls.__name__ == f["type"]))]
+        if len(matches) != 1 or not isinstance(matches[0][field], (str, int, float)) or matches[0][field] == "":
+            return None
+        value = matches[0][field]
+        if identity := matches[0].get(field + "_ref"):
+            ref = ReferenceIdentity.from_dict(identity)
+            if not ref.resolved or ref.utterance_anchor is not None:
+                return None
+            values[role + ".reference"] = ref
+        values[role] = next((text for text in row["target_bindings"].values()
+                             if isinstance(value, str) and text.casefold() == value.casefold()), value)
+    return values
+
+
+def _joined_reviews(plan, pool, reg, budget):
+    """Join in source order. A missing compatible row costs no speculative solves."""
+    from ..kernel.dimensions import conversion_factor
+
+    by_rule = defaultdict(list)
+    for row in pool:
+        by_rule[row["target_rule"]].append(row)
+    tables = []
+    for step in plan.steps:
+        candidates = [row for source in step.review_sources for row in by_rule[source]]
+        table = [(row, fields) for row in candidates if (fields := _review_values(step, row))]
+        if not table:
+            reason = "missing replay-valid occurrence"
+            if candidates:
+                reason = ("reviewed occurrences require surrounding context"
+                          if all(r.get("context_before") or r.get("context_after") for r in candidates)
+                          else "no independent occurrence satisfies the required evidence fields")
+            budget.reject("review join", reason, step.review_sources)
+            return
+        tables.append(table)
+
+    def agrees(a, b):
+        if isinstance(a, str) and isinstance(b, str):
+            return a.casefold() == b.casefold() or (
+                reg.word_in_category(a, "currency_unit") and reg.word_in_category(b, "currency_unit")
+                and conversion_factor(reg, a, b, category="currency_unit") is not None)
+        return a == b
+
+    def walk(index, values, rows, used):
+        if index == len(tables):
+            yield values, rows
+            return
+        step = plan.steps[index]
+        for row, fields in tables[index]:
+            rid = row["validated_review_id"]
+            if rid in used:
+                continue
+            differences = sorted({key.removesuffix(".reference") for key in fields.keys() & values.keys()
+                                  if not agrees(fields[key], values[key])})
+            if differences:
+                budget.reject("review join", "incompatible " + ", ".join(differences),
+                              [r["target_rule"] for r in (*rows, row)])
+                continue
+            actual = step.model_copy(update={"rule": row["target_rule"]})
+            source = dict(row, sources=[(actual, row["target_bindings"])])
+            yield from walk(index + 1, values | fields, [*rows, source], used | {rid})
+
+    yield from walk(0, {}, [], set())
+
+
+def construct_scenario(project, ask, locks, rng, max_attempts, budget, reference_year, interpretation,
+                       *, reviewed_pool=None):
     from .ask_generation import (
         _json_value, _premise_set_is_minimal, _try_solve_text,
     )
@@ -207,16 +383,33 @@ def construct_scenario(project, ask, locks, rng, max_attempts, budget, reference
     fixtures = _load_fixtures(project.root)
     rules = {r.id: r for r in project.registry.rules}
     last = "insufficient budget for a complete plan"
-    cost = max(1, len(plan.steps))
+    reviewed = reviewed_pool is not None
+    if reviewed:
+        joins = _joined_reviews(plan, reviewed_pool, project.registry, budget)
+    cost = 1 if reviewed else max(1, len(plan.steps))
     for attempt in range(1, min(max_attempts, budget.limit // cost) + 1):
+        joined = None
+        if reviewed:
+            pair = next(joins, None)
+            if pair is None:
+                last = "no further compatible reviewed premises"
+                break
+            joined, rows = pair
         for _ in range(cost):
             budget.spend()
         stage = "question"
         try:
-            values = _assign(plan, fixtures, rng, locks)
+            values = _assign(plan, fixtures, rng, locks, joined=joined, reg=project.registry, rows=rows if reviewed else ())
             question, requested = question_surface(ask, values)
+            if reviewed and any(requested.get(k, "").casefold() != v.casefold() for k, v in locks.items()):
+                raise GenerationError("locked question conflicts with reviewed evidence")
             stage = "realization"
-            rows = _premises(plan, rules, values)
+            if not reviewed:
+                rows = _premises(plan, rules, values)
+            else:
+                bare = _try_solve_text(project, [], question, reference_year=reference_year)
+                if not bare or bare[1].answer.committed:
+                    raise GenerationError("the question alone must have a stable uncommitted reading")
             solved = _try_solve_text(project, rows, question, reference_year=reference_year,
                                      interpretation=interpretation)
             if not solved:
@@ -228,7 +421,9 @@ def construct_scenario(project, ask, locks, rng, max_attempts, budget, reference
                 raise GenerationError(f"target masked or missing, winner {hit[0].id if hit else None}")
             stage = "alignment"
             actual = _bound_surfaces(project, requested, hit[2], result.question)
-            if any(actual.get(k, "").casefold() != v.casefold() for k, v in locks.items()):
+            if any(actual.get(k, "").casefold() != v.casefold()
+                   and (not reviewed or _binding_key(actual.get(k, ""), project.registry)
+                        != _binding_key(v, project.registry)) for k, v in locks.items()):
                 raise GenerationError("scenario conflicts with locked question slots")
             if not _check_where(
                 ask, hit[2].slots, result.question, project.registry, predicates=ask.generation.where,
@@ -238,9 +433,18 @@ def construct_scenario(project, ask, locks, rng, max_attempts, budget, reference
             if result.store.collisions or result.store.quarantined:
                 raise GenerationError("colliding or quarantined evidence")
             if not result.answer.committed or result.deficiencies():
+                if result.question_status()["unresolved_references"]:
+                    stage = "unresolved reference"
                 raise GenerationError(str(result.deficiencies()[:1] or result.answer.reason))
             stage = "source"
+            recorded = [row["facts"] for row in rows] if reviewed else []
             sources = _check_sources(project, rules, rows, result)
+            if reviewed:
+                from .reviews import _reviewed_facts_match
+
+                for index, (row, facts) in enumerate(zip(rows, recorded, strict=True)):
+                    if not _reviewed_facts_match(row["facts"], [dict(f, sentence=index) for f in facts]):
+                        raise GenerationError("reviewed evidence changed in the joined document")
             _check_owner_links(plan, hit[2], result.question, sources)
             # Remove each source independently, retaining all other attachments.
             # Keep local facts out of the reusable generated-premise pool.
@@ -255,5 +459,10 @@ def construct_scenario(project, ask, locks, rng, max_attempts, budget, reference
             return question, requested, actual, _json_value(hit[1]), attempt, rows, result, text, budget.used
         except GenerationError as exc:
             last = str(exc)
-            budget.reject(stage, last, [step.rule or "fold" for step in plan.steps])
+            budget.reject(stage, last, [r["target_rule"] for r in rows] if reviewed
+                          else [step.rule or "fold" for step in plan.steps])
+    if reviewed:
+        reasons = ", ".join(dict.fromkeys(key[2] for key in budget.failures))
+        raise GenerationError(f"{ask.id}: no compatible reviewed evidence after {budget.used} checks. "
+                              f"{reasons or last}. Generate a fresh answerable scenario for review.")
     raise GenerationError(f"{ask.id}: no complete scenario after {budget.used} evidence checks. {last}")

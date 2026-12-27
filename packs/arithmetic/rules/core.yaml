@@ -12308,6 +12308,8 @@ asks:
     # from matching. The span is optional because an earlier premise may
     # already state it. This rule sorts before the general bare-entity form
     # so wage verbs reach the rate consumer when their shapes tie.
+    # A denominator or condition after the verb changes the requested
+    # quantity. Never take a wage total from a prefix of such a question.
     match:
       question:
         - {lit: how}
@@ -12318,6 +12320,7 @@ asks:
         - opt:
             - {lit: in}
             - {slot: span, cat: duration_measure, counted: true}
+        - {lit: '?', consume_skipped: true}
     where:
       - number_compatible: [who, aux]
     resolves:

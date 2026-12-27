@@ -2919,26 +2919,27 @@ targets:
         verification: projection
     arithmetic/collected-nested-population: &arithmetic-collected-nested-population
       - ask: ask/nested-equal-distribution
-        premise: "8 children collected 3 boxes of apples. 3 boxes had 4 bags, with each bag having 6 apples."
+        premise: "8 children collected 3 boxes of apples. 3 boxes each had 4 bags, with each bag having 6 apples."
         question: "How many apples would each child get if they divide the apples equally amongst themselves?"
         expect: 9
         verification: projection
     arithmetic/collected-qualified-nested-population:
       - ask: ask/nested-equal-distribution
-        premise: "8 school workers collected 7 apple boxes. 3 boxes had 4 baskets, with a basket having 6 apples, while the remaining boxes had 2 baskets, with a basket having 5 apples."
+        premise: "8 school workers collected 7 apple boxes. 3 boxes each had 4 baskets, with each basket having 6 apples, while the remaining boxes each had 2 baskets, with each basket having 5 apples."
         question: "How many apples would each worker get if they divide the apples equally amongst themselves?"
         expect: 14
         verification: projection
     arithmetic/nested-content-subset: *arithmetic-collected-nested-population
     arithmetic/collected-items-in-nested-containers:
       - ask: ask/nested-equal-distribution
-        premise: "8 workers collected books in 7 boxes. 3 boxes had 4 baskets, with a basket having 6 books, while the remaining boxes had 2 baskets, with a basket having 5 books."
+        premise: "8 workers collected books in 7 boxes. 3 boxes had 4 baskets each, with each basket having 6 books, while the remaining boxes had 2 baskets each, with each basket having 5 books."
         question: "How many books would each worker get if they divide the books equally amongst themselves?"
         expect: 14
         verification: projection
     arithmetic/group-collected-items-in-nested-containers:
       - ask: ask/nested-equal-distribution
         premise: "A group of 8 workers collected books in 7 boxes. 3 boxes had 4 baskets, with a basket having 6 books, while the remaining boxes had 2 baskets, with a basket having 5 books."
+        assumptions: [uniform-outer-contents]
         question: "How many books would each worker get if they divide the books equally amongst themselves?"
         expect: 14
         verification: projection

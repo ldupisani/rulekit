@@ -28,7 +28,7 @@ FAMILIES = {
     "batch-disposal": 12, "equal-distribution": 2, "joint-application": 1, "occupant-absence": 1,
     "work-specification": 2, "work-count": 2, "carry-shortfall": 3,
     "period-definition": 7, "opening-schedule": 1,
-    "payment-horizon": 4, "relative-budget": 6, "budget": 1, "allocated-expense": 1,
+    "payment-horizon": 8, "relative-budget": 6, "budget": 1, "allocated-expense": 1,
     "bonus-election": 1, "sale-of-output": 1, "planned-purchase": 1,
 }
 
@@ -197,3 +197,37 @@ def test_dummy_it_needs_no_invented_antecedent(project, target):
     case = generate_ask_scenario(project, ask_id=target, scenario_mode="ask_only", seed=29)
     result, selected = _question_read(project, case)
     assert selected and not result.question.deficiencies() and not result.answer.committed
+
+
+@pytest.mark.parametrize("kind", [
+    "bonus-election", "carry-shortfall", "equal-distribution", "payment-horizon", "planned-purchase",
+])
+def test_references_and_factual_support_are_independent(project, kind):
+    for ask in project.registry.ask_forms:
+        if not any(spec.kind == kind for spec in ask.local_evidence):
+            continue
+        reduced = project.registry.without_ask(ask.id)
+        for seed in SEEDS:
+            params = dict(ask_id=ask.id, ask_form=ask.question_form, seed=seed, reference_year=2026)
+            case = generate_ask_scenario(project, scenario_mode="answerable", **params)
+            assert case.question_status == dict(reader=ask.id, unresolved_references=[], answered=True)
+            assert not solve(case.text, reduced).answer.committed
+            premises = [p["sentence"] for p in case.premises]
+            for i in range(len(premises)):
+                shorter = " ".join([*premises[:i], *premises[i+1:], case.question])
+                assert not solve(shorter, project.registry).answer.committed
+            bare = solve(case.question, project.registry)
+            assert not bare.answer.committed
+            assert bare.question_status()["reader"] == ask.id
+            if ask.generation.context_required:
+                assert bare.question_status()["unresolved_references"]
+                with pytest.raises(GenerationError):
+                    generate_ask_scenario(project, scenario_mode="ask_only", **params)
+            else:
+                for mode in ("ask_only", "missing_evidence"):
+                    unsupported = generate_ask_scenario(project, scenario_mode=mode, **params)
+                    assert not unsupported.premises
+                    assert unsupported.question_status == dict(
+                        reader=ask.id, unresolved_references=[], answered=False)
+                    result, retained = _question_read(project, unsupported)
+                    assert retained and not result.deficiencies()

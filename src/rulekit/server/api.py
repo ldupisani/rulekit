@@ -69,6 +69,7 @@ from ..harness.bench import run_suite
 from ..generation.reviews import (
     grouped_replay_issues, review_attention_reasons, review_needs_attention, review_replay,
 )
+from ..generation.composition import composition_coverage, extract_premises
 from ..generation.review_coverage import review_evidence
 from ..generation.sample import review_occurrences
 from ..generation.explain import _bindings
@@ -1046,6 +1047,7 @@ def trace_project(project: Project, body: TraceBody) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "error": None,
         **({"question_frame": _json_value(result.question_frame.record())} if result.question_frame else {}),
+        "question_status": result.question_status(),
         "answer": {
             "kind": result.answer.kind,
             "value": result.answer.value,
@@ -1639,9 +1641,11 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
             evidence = ask_review_evidence(project) if include_evidence else None
         except GenerationError as exc:
             raise HTTPException(422, str(exc)) from exc
+        composable = {form.id for form in project.registry.ask_forms if form.generation.scenario
+                      and any(step.review_fields for step in form.generation.scenario.steps)} if asks else set()
         if evidence is None:
             return {
-                "asks": [ask.to_json() for ask in asks],
+                "asks": [dict(ask.to_json(), composition=ask.id in composable) for ask in asks],
                 "supported": sum(ask.supported for ask in asks),
                 "total": len(asks),
             }
@@ -1650,6 +1654,7 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
             "asks": [
                 {
                     **ask.to_json(),
+                    "composition": ask.id in composable,
                     **target_counts.get(
                         ask.id,
                         {"groups": 0, "validated_groups": 0, "valid_reviews": 0},
@@ -1661,6 +1666,10 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
             "total": len(asks),
             "evidence": evidence["summary"],
         }
+
+    @read_route("/generation/composition", review_reads)
+    def generation_composition(ask_id: str):
+        return {"forms": composition_coverage(state.project, ask_id)}
 
     @router.post("/generation/ask")
     def generation_ask(body: AskGenerationBody):
@@ -1906,8 +1915,7 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
 
     @router.post("/generation/review")
     def generation_review(body: ReviewRecord):
-        with state.generation_lock:
-            record = append_review(state.project, body)
+        record = _review_action(lambda: append_review(state.project, body))
         return {"ok": True, "review": record}
 
     def review_page(project, limit, offset, view, *, replay_current, recorded=None, issues=None):
@@ -2022,6 +2030,10 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
                 raise HTTPException(409, str(exc)) from exc
             except (GenerationError, ValueError) as exc:
                 raise HTTPException(422, str(exc)) from exc
+
+    @router.post("/generation/review/{review_id}/premises")
+    def generation_review_premises(review_id: str):
+        return {"drafts": _review_action(lambda: extract_premises(state.project, review_id))}
 
     @router.post("/generation/review/{review_id}/retest")
     def generation_review_retest(review_id: str):

@@ -183,6 +183,7 @@ def build_review_record_from_candidate(
     target_rule = candidate.get("target_rule")
     premise_evidence = (
         PremiseReviewEvidence(
+            extracted_from=candidate.get("extracted_from"),
             target_status=candidate["target_status"],
             target_units=list(candidate.get("target_units") or ()),
             target_bindings=dict(candidate.get("target_bindings") or {}),
@@ -479,6 +480,17 @@ class GenerationWorkbench:
             )
         return candidate.to_json()
 
+    def composition_coverage(self, ask_id: str | None = None):
+        from .composition import composition_coverage
+
+        return composition_coverage(self.project, ask_id)
+
+    def extract_premises(self, review_id: str):
+        """Inspect drafts without recording judgments."""
+        from .composition import extract_premises
+
+        return extract_premises(self.project, review_id)
+
     def from_reading(
         self, *, sentence: str, rule_id: str | None = None, target_units=(),
         context_before=(), context_after=()
@@ -649,6 +661,8 @@ class GenerationWorkbench:
                         continue
                     if idx not in selected:
                         continue
+                    if premise.get("scenario_context"):
+                        raise ValueError("Extract and check scenario premises separately after review")
                     premise_record = build_review_record_from_candidate(
                         premise,
                         verdict="valid",

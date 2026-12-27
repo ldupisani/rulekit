@@ -155,6 +155,60 @@ steps. Only the ordinary reader can supply facts, bind the question and
 commit an answer. Keep question measurements and assumptions local. A
 contextual step requires a separate check before independent reuse.
 
+For each form, check recognition, reference resolution and answerability
+separately. A correct number cannot certify an incorrect group, possessor
+or time horizon. Inspect the actual antecedents and the scope of each
+local clause. Remove one premise at a time, try a competing participant
+and disable the winning reader. A shorter question match must preserve
+the requested unit and conditions. Compare explicit collective and
+distributive markers against the unmarked reading.
+
+Reviewed sources must still agree when combined. Check that incompatible
+roles stop the join before spending solver checks. A fresh scenario is
+eligible for separate review and never inherits validation from similar
+archived examples.
+
+### Composing reviewed premises
+
+Measure each question form separately. Count the reviewed sources available
+to each step, those needing context, independently reusable occurrences,
+combinations agreeing on declared fields, ordinary solver commitments and
+independently verified answers. Four ways to ask about a financed purchase
+can share one pair of premises. Count that pair once within each form.
+A currency match alone says nothing about whether the balance covers the
+requested payments.
+
+Start with the smallest complete reviewed story. In the evidence archive
+choose **Check individual premises**. The workbench replays the story and
+checks the exact occurrence alone. Review the proposed sentence, its
+bindings, emitted facts and source scope before recording a new judgment.
+A changed subject, unresolved possessor, lost modifier, different date or
+question-local assumption blocks promotion. Where a standalone formulation
+needs an explicit name, author and judge the new sentence separately.
+Keep the old text, original participants and verdict in the archive.
+Closing a sound judgment preserves its validation. Linking an explicit
+replacement withdraws the earlier occurrence from both generation pools,
+even when it had a higher naturalness rating.
+
+In Ask Scenarios, choose a specific supported rule and select **Check reviewed
+evidence**. The on-demand report shows the requirements, conflicts and a
+fixed-seed trial for each form. Use the
+[reviewed composition tests](../tests/test_reviewed_composition.py) for
+isolated replays with independently calculated answers. A new combination
+requires its own verification even if the same rule and amount appeared in
+another example. Verify the exact local clause, change a participant or
+restriction, remove each premise separately and disable the selected reader.
+Record the independent expectation and exact premise review IDs together.
+Keep semantic plausibility and human naturalness judgments separate.
+
+Run the live ledger audit with
+`uv run python -m rulekit.validation.generation_coverage --project projects/curated --compositions --json`.
+The audit fails for unanswered trials and reports which exact combinations
+also have independent verification. A fixed-seed trial is one measurement.
+Different seeds can reproduce the same document.
+
+### Checking scenario plans
+
 When a scenario uses a premise from an optional pack, declare that pack in
 `generation.scenario.requires_pack`. Check the question with and without
 the pack. The extra premise can support generation only in a project that

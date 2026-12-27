@@ -60,7 +60,7 @@ from .sample import (
 )
 
 ASK_GENERATOR_VERSION = (
-    f"{GENERATOR_VERSION}+g12-scoped-evidence"
+    f"{GENERATOR_VERSION}+g14-reviewed-composition"
 )
 _MAX_RANDOM_ANSWERABLE_ASKS = 8
 _MAX_RANDOM_VALIDATED_ASKS = 32
@@ -635,6 +635,7 @@ def list_ask_availability(project: Project) -> list[AskAvailability]:
                 blockers=tuple(row["blockers"]), supported_modes=tuple(row["supported_modes"]),
                 interpretations=tuple(row.get("interpretations", ())),
                 evidence_strategy=row.get("evidence_strategy"),
+                contextual_forms=tuple(row.get("contextual_forms", ())),
             ) for row in rows)
         with _CACHE_LOCK:
             _ASK_AVAILABILITY_CACHE[key] = items
@@ -672,6 +673,8 @@ def _build_ask_availability(project: Project) -> list[AskAvailability]:
                 supported="ask_only" in supported_modes,
                 blockers=() if "ask_only" in supported_modes else forms[0][1],
                 supported_modes=supported_modes,
+                contextual_forms=tuple(form.question_form for form, _ in forms
+                                       if form.generation.context_required),
                 evidence_strategy=(
                     "question operands" if ask.generation.scenario and not ask.generation.scenario.steps
                     else "linked premises" if ask.generation.scenario else None
@@ -701,6 +704,14 @@ def _candidate_ask_forms(
         if _ask_mode_blockers(project, form, mode, interpretation=interpretation):
             continue
         tokens = {token.slot: token for _, token, _ in _leaf_tokens(form.match["question"]) if token.slot}
+        plan = form.generation.scenario
+        if mode == "validated_premises" and plan and plan.review_bindings:
+            # The finite fresh-filler catalogue cannot enumerate reviewed mentions.
+            # The planner and ordinary reader check the exact locked surface.
+            available = (tokens.keys() & plan.question.keys()) - set(form.generation.omit_slots)
+            if locks.keys() <= available:
+                candidates.append(form)
+            continue
         if all(
             slot in tokens and slot not in form.generation.omit_slots and any(
                 value.casefold() in {filler.surface.casefold(), filler.identity.casefold()}
@@ -1029,9 +1040,11 @@ def _match_generated_ask(
 
     reading = analyze(question, project.registry, tracing=True)
     matched = match_ask(reading, project.registry)
-    # A same-clause possessive resolves during the document pass. Never
-    # substitute a linked name ourselves or waive the ordinary winner check.
-    if any(predicate.owner_matches for predicate in ask.where):
+    # Local participants and possessives may only resolve during the
+    # document pass. Never insert an antecedent to make a surface win.
+    if (any(predicate.owner_matches for predicate in ask.where)
+            or (ask.local_evidence and ask.generation.scenario and ask.generation.scenario.surface
+                and scenario_mode in {"ask_only", "missing_evidence"})):
         result = solve(question, project.registry)
         if result.question is not None:
             matched = match_ask(result.question, project.registry, store=result.store)
@@ -2363,17 +2376,27 @@ def generate_ask_scenario(
                 f"{'; '.join(mode_blockers)}"
             )
         ask_candidates = [ask]
-    # A fixed construction has no surface-ranking decision.
-    constructive_target = (ask_id is not None and scenario_mode == "answerable"
-                           and asks[ask_id].generation.scenario and not asks[ask_id].alternate_forms)
-    reviewed_surfaces = {} if constructive_target else ask_review_surface_counts(project)
-    validated_pool = (
-        validated_premise_candidates(project)
-        if scenario_mode == "validated_premises"
-        else []
-    )
-    if scenario_mode == "validated_premises" and not validated_pool:
-        raise GenerationError("this project has no replay-valid premise reviews")
+    # A fixed construction has no surface-ranking decision. A closed
+    # reviewed join needs only its named sources, including noncanonical rows.
+    targeted = asks[ask_id].question_forms() if ask_id is not None else ()
+    fixed = bool(targeted) and all(form.generation.scenario for form in targeted)
+    joined_target = fixed and all(any(s.review_fields for s in form.generation.scenario.steps)
+                                  for form in targeted)
+    skip_ranking = ((fixed and scenario_mode == "answerable")
+                    or (joined_target and scenario_mode == "validated_premises"))
+    reviewed_surfaces = {} if skip_ranking else ask_review_surface_counts(project)
+    validated_pool = []
+    if scenario_mode == "validated_premises":
+        sources = frozenset(
+            source for form in project.registry.ask_forms
+            if (ask_id is None or ask_id == form.id) and form.generation.scenario
+            for step in form.generation.scenario.steps for source in step.review_sources
+        )
+        validated_pool = (validated_premise_candidates(project, preserve_bindings_for=sources,
+                                                       only_named_sources=joined_target)
+                          if sources else validated_premise_candidates(project))
+        if not validated_pool and not joined_target:
+            raise GenerationError("this project has no replay-valid premise reviews")
     if ask_id is None:
         supported = [
             asks[item.id]
@@ -2440,13 +2463,16 @@ def generate_ask_scenario(
         budget = _SearchBudget(limit)
         try:
             aligned = ask.generation.evidence_plans and scenario_mode in {"answerable", "validated_premises"}
-            constructive = ask.generation.scenario and scenario_mode == "answerable"
+            plan = ask.generation.scenario
+            joined = scenario_mode == "validated_premises" and plan and any(s.review_fields for s in plan.steps)
+            constructive = joined or (plan and scenario_mode == "answerable")
             if constructive:
                 from .scenario import construct_scenario
 
                 (question, requested, actual, query, attempts, premises,
                  result, text, search_attempts) = construct_scenario(
                     project, ask, locks, rng, max_attempts, budget, reference_year, interpretation,
+                    reviewed_pool=validated_pool if joined else None,
                 )
             elif aligned:
                 (question, requested, actual, query, attempts, premises,
@@ -2610,6 +2636,7 @@ def generate_ask_scenario(
             requested_bindings=requested,
             target_bindings=actual,
             question_frame=_json_value(result.question_frame.record()) if result.question_frame else None,
+            question_status=result.question_status(),
             query=query,
             target_source=source.to_json() if source is not None else None,
             premises=tuple(premises),

@@ -356,6 +356,11 @@ def answer(
     if matched is None:
         return Answer("decline", None, "no ask shape recognizes this question")
     ask, query, _match = matched
+    if ask.local_evidence:
+        from .consumers import consumer_applicable
+
+        if not consumer_applicable(query, store, reg):
+            return Answer("decline", None, f"{query.get('consumer')} needs supporting story evidence")
     # A generic suffix match cannot discard a source explicitly requested
     # by the question, even if its speaker form is unsupported.
     if any(u.uid not in _match.consumed and reg.unit_in_category(u, "evidence_attribution_preposition")

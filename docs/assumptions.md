@@ -82,6 +82,7 @@ ordinary reading reproduces the declared result.
 | Inventory | `required-correction-completed` | A required correction may still be pending. Check whether it actually happened before the closing count. |
 | Inventory | `reused-supply` | Select reuse for this stay. A stated replacement blocks this reading. |
 | Inventory | `shared-lot-fully-used` | Ask whether the named participants used all and only the purchased lot. Check leftovers, contributions and additional participants. |
+| Inventory | `uniform-outer-contents` | In a nested partition, an unmarked inner count applies to each outer container under the word-problem convention. A collective marker counts it once. Check each partition separately. |
 | Inventory | `uniform-remaining-contents` | An average over the remaining holders is available from a total and count. An individual value also requires equal contents or an explicit allocation. |
 | Inventory | `zero-opening-balance` | Compare a receipt with a holding after that receipt. An unknown initial quantity or an impossible intermediate balance defeats the projection. |
 | Measurement | `equal-component-sizes` | Check that the fraction measures the same whole and the parts have equal size. Equal counts alone do not establish equal area or mass. |
@@ -91,6 +92,7 @@ ordinary reading reproduces the declared result.
 | Measurement | `relative-extent-as-material-amount` | Check what the comparison measures and what relationship connects that dimension to the quantity of material. |
 | Money | `assumed-purchase-per-member` | Distinguish attendance from purchase. Check who needed a ticket, who received one and who paid. |
 | Money | `closed-finance-charges` | Scope the result to the particular contract and payment date. Separate principal after the stated payments from an actual payoff figure. |
+| Money | `closed-purchase-balance` | Project a single quoted purchase against the buyer’s explicit cash holding. Check that no other change intervenes. The projected debit remains local to this question. |
 | Money | `closed-production-costs` | Identify the product, production window and which costs enter profit. Distinguish the margin over listed costs from total profit. |
 | Money | `change-relative-to-balance` | Confirm that a receipt or addition is measured against the preceding balance. Match the holder, denomination, order and any named destination. A comparison between purchases or contributions supplies no such base. |
 | Money | `closed-savings-account` | Identify the opening balance, saving period, income sources and withdrawals. Do not let the absence of an amount settle an explicitly unknown balance. |

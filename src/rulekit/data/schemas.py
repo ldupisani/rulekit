@@ -2202,10 +2202,20 @@ class ScenarioStep(StrictModel):
     continuation: bool = False
     attachment: Literal["leading", "trailing"] | None = None
     requires: list[str] = Field(default_factory=list, max_length=8, description="Required emitted kinds from this occurrence.")
+    review_fields: dict[str, tuple[str, str]] = Field(
+        default_factory=dict, description="Join reviewed steps by role and (emitted kind, field).")
+    review_alternatives: list[str] = Field(default_factory=list, max_length=12)
     include: list[str] = Field(default_factory=list, max_length=12)
+
+    @property
+    def review_sources(self):
+        return (self.rule, *self.review_alternatives) if self.review_fields else ()
 
     @model_validator(mode="after")
     def _one_source(self) -> "ScenarioStep":
+        if self.review_alternatives and (not self.review_fields or
+                len(self.review_sources) != len(set(self.review_sources))):
+            raise ValueError("review alternatives need distinct sources and a shared field contract")
         if self.rule:
             if self.fold or self.facts:
                 raise ValueError("a scenario premise has a single evidence source")
@@ -2228,12 +2238,20 @@ class ScenarioPlan(StrictModel):
     question: dict[str, str]
     # Possessed question slot -> (zero-based premise step, participant slot).
     owner_links: dict[str, tuple[int, str]] = Field(default_factory=dict)
+    review_bindings: dict[str, tuple[str, Literal["mention", "singular", "plural", "next_weekday"]]] = Field(
+        default_factory=dict, description="Question variable to reviewed role and realization.")
+    review_pronouns: dict[str, list[str]] = Field(
+        default_factory=dict, description="Correlated pronominal forms for a reviewed mention.")
     include: list[str] = Field(default_factory=list)
     steps: list[ScenarioStep] = Field(default_factory=list, max_length=6)
     operands: list[str] = Field(default_factory=list, max_length=32)
 
     @model_validator(mode="after")
     def _bounded(self) -> "ScenarioPlan":
+        if any(step.review_fields for step in self.steps) and any(
+                not step.review_fields or not step.rule or step.continuation or step.attachment
+                for step in self.steps):
+            raise ValueError("review joins require independently replayable named steps with field bindings")
         if self.requires_pack and not any(
             step.rule and step.rule.startswith(self.requires_pack + "/") for step in self.steps
         ):
@@ -2268,6 +2286,14 @@ class ScenarioPlan(StrictModel):
         if (len(set(variables)) != len(variables) or any(not k.isidentifier() for k in variables)
                 or any(not values for values in self.domains.values())):
             raise ValueError("scenario variables require unique names and nonempty domains")
+        roles = {key for step in self.steps for key in step.review_fields}
+        if any(name not in variables or role not in roles
+               for name, (role, _) in self.review_bindings.items()):
+            raise ValueError("review bindings need a scenario variable and a declared evidence role")
+        for name, pronouns in self.review_pronouns.items():
+            if (name not in self.review_bindings or self.review_bindings[name][1] != "mention"
+                    or not pronouns or not any(set(pronouns) <= group[0].keys() for group in self.variants)):
+                raise ValueError("review pronouns require a mention and one correlated set of forms")
         return self
 
 
@@ -2328,6 +2354,7 @@ class QuestionEvidenceDef(StrictModel):
     anchors: list[str] = Field(default_factory=list)
     borrow: list[str] = Field(default_factory=list)
     links: dict[str, str] = Field(default_factory=dict, description="Pronouns controlled by a borrowed role of the host ask.")
+    population_links: dict[str, tuple[str, str]] = Field(default_factory=dict, description="Plural role to (population evidence kind, borrowed member role).")
     connector_slot: str | None = None
     initial_connector: bool = False
     fields: list[str] = Field(default_factory=list)
@@ -2393,8 +2420,12 @@ class AskRule(StrictModel):
         owned = set()
         slots = declared_match_tokens(self.match)
         for clause in self.local_evidence:
-            names = [*clause.anchors, *clause.borrow, *clause.links,
+            names = [*clause.anchors, *clause.borrow, *clause.links, *clause.population_links,
                      *(v for v in (clause.when_bound, clause.connector_slot) if v)]
+            if (set(clause.population_links).intersection([*clause.links, *clause.borrow])
+                    or any(not kind or member not in clause.borrow
+                           for kind, member in clause.population_links.values())):
+                raise ValueError(f"{self.id}: a population link needs a distinct borrowed member")
             if (not set(clause.links.values()).issubset(clause.borrow)
                     or set(clause.links).intersection(clause.borrow)):
                 raise ValueError(f"{self.id}: a local link needs a distinct borrowed antecedent")

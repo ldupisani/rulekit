@@ -479,6 +479,27 @@ templates:
         - pay
   projected-payment-balance:
     parameters:
+      named_plan:
+        <<: &terms
+          domains: {price: [400, 500, 600], payment: [20, 25, 30], deposit: [10, 15, 20], months: [2, 3, 4]}
+          review_bindings: {buyer: [buyer, mention]}
+          steps:
+            - rule: arithmetic/planned-priced-purchase-for-price
+              review_alternatives: [arithmetic/planned-priced-purchase, arithmetic/planned-priced-purchase-progressive, arithmetic/planned-priced-purchase-progressive-for-price]
+              review_fields: {buyer: [purchase_endpoint, entity], currency: [purchase_endpoint, measure]}
+              slots: {who: '@buyer', plan: planned, buy: buy, item: a laptop, amount: '$@price'}
+            - rule: arithmetic/installment-payment-policy-if
+              review_alternatives: [arithmetic/installment-payment-policy, arithmetic/installment-payment-policy-with]
+              requires: [installment-rate, initial-payment-share]
+              review_fields: {currency: [installment-rate, measure]}
+              include: [a]
+              slots: {provider: a shop, accept: accepts, payment: payment, amount: '$@payment', period: month,
+                      fraction: '@deposit%', deposit: down payment, be: is, made: made}
+        surface: true
+        names: [buyer]
+        owner_links: {balance: [0, who]}
+        question: {<<: &named_roles {will: will, balance: "@buyer's balance", be: be, elapsed: '@months months'}, pay: paying}
+        include: [for]
       opener:
       - lit: how
         at_start: true
@@ -525,6 +546,25 @@ templates:
         - parameter: payment_span
         - lit: '?'
           consume_skipped: true
+      alternate_forms:
+        named-owner:
+          generation: {scenario: {parameter: named_plan}}
+          satisfies: {parameter: span_satisfies}
+          question:
+          - parameter: opener
+          - slot: will
+            cat: future_modal
+          - slot: balance
+            cat: balance_quantity_noun
+            possessed: true
+            uncounted: true
+          - slot: be
+            cat: planning_state_auxiliary
+            bare_form: true
+          - lit: after
+          - parameter: payment_span
+          - lit: '?'
+            consume_skipped: true
       resolves:
         consumer: installment-balance
         entity: '{balance.owner}'
@@ -585,17 +625,10 @@ variants:
 ask_variants:
 - id: ask/projected-installment-balance
   scenario: &payment_plan
-    domains: {price: [400, 500, 600], payment: [20, 25, 30], deposit: [10, 15, 20], months: [2, 3, 4]}
+    <<: *terms
+    review_pronouns: {buyer: [owner]}
     variants:
       - [{buyer: Sam, owner: his}, {buyer: Alex, owner: her}]
-    steps:
-      - rule: arithmetic/planned-priced-purchase-for-price
-        slots: {who: '@buyer', plan: planned, buy: buy, item: a laptop, amount: '$@price'}
-      - rule: arithmetic/installment-payment-policy-if
-        requires: [installment-rate, initial-payment-share]
-        include: [a]
-        slots: {provider: a shop, accept: accepts, payment: payment, amount: '$@payment', period: month,
-                fraction: '@deposit%', deposit: down payment, be: is, made: made}
     question: {<<: &payment_roles {owner: '@owner', will: will, balance: balance, be: be, elapsed: '@months months'}, pay: paying}
     include: [for]
   template: projected-payment-balance
@@ -617,6 +650,12 @@ ask_variants:
     - lit: how
       at_start: true
     - lit: much
+    named_plan: &named_elapsed
+      <<: *terms
+      names: [buyer]
+      surface: true
+      owner_links: {balance: [0, who]}
+      question: {<<: *named_roles, payments: payments}
     payment_span:
     - slot: elapsed
       cat: duration_measure
@@ -639,6 +678,7 @@ ask_variants:
     opener:
     - lit: what
       at_start: true
+    named_plan: *named_elapsed
     payment_span:
     - slot: elapsed
       cat: duration_measure

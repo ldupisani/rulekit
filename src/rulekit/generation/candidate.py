@@ -71,6 +71,7 @@ class AskAvailability:
     supported_modes: tuple[AskScenarioMode, ...] = ()
     interpretations: tuple[dict[str, Any], ...] = ()
     evidence_strategy: str | None = None
+    contextual_forms: tuple[str, ...] = ()
 
     def supports(self, mode: AskScenarioMode) -> bool:
         return mode in self.supported_modes
@@ -84,6 +85,7 @@ class AskAvailability:
             "supported_modes": list(self.supported_modes),
             **({"interpretations": list(self.interpretations)} if self.interpretations else {}),
             **({"evidence_strategy": self.evidence_strategy} if self.evidence_strategy else {}),
+            **({"contextual_forms": list(self.contextual_forms)} if self.contextual_forms else {}),
         }
 
 
@@ -242,12 +244,15 @@ class AskScenarioCandidate:
     search_attempts: int
     ask_form: str | None = None
     question_frame: dict[str, Any] | None = None
+    question_status: dict[str, Any] | None = None
     interpretation: str | None = None
 
     def to_json(self) -> dict[str, Any]:
         data = asdict(self)
         if self.question_frame is None:
             del data["question_frame"]
+        if self.question_status is None:
+            del data["question_status"]
         if self.ask_form is None:
             del data["ask_form"]
         if self.interpretation is None:

@@ -357,10 +357,11 @@ rules:
 asks:
 - id: ask/elected-adjusted-hourly-rate
   generation:
-    context_required: true
-    context_strategy: evidence
     scenario:
+      surface: true
       domains: {base: [80, 96, 112], bonus: [16, 24, 32]}
+      review_bindings: {worker: [worker, mention]}
+      review_pronouns: {worker: [actor]}
       variants:
         - [{worker: Alex, actor: she}, {worker: Sam, actor: he}]
       question: {much: much, aux: does, who: '@worker', earn: earn, unit: hour, same: '@actor', decide: decides,
@@ -368,10 +369,12 @@ asks:
       steps:
         - rule: arithmetic/daily-output-work-duration
           requires: [adjusted-rate-base]
+          review_fields: {worker: [adjusted-rate-base, entity], cadence: [adjusted-rate-base, marker], currency: [adjusted-rate-base, measure]}
           include: [for]
           slots: {who: '@worker', earn: earns, hours: 6 hours, pay: '$@base', period: day, work: works}
         - rule: arithmetic/optional-extra-pay-and-work
           requires: [adjusted-rate-increment]
+          review_fields: {worker: [adjusted-rate-increment, entity], cadence: [adjusted-rate-increment, marker], currency: [adjusted-rate-increment, measure]}
           slots: {who: '@worker', have: has, option: the option, work: working, hard: hard, earn: make, bonus: a bonus,
                   extra: 'an additional $@bonus', period: day, effort: the work, result: results, hours: 2-hour,
                   longer: longer, workday: workday}

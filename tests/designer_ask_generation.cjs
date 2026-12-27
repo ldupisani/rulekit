@@ -69,4 +69,35 @@ vm.runInNewContext(
   await fresh;
   assert.equal(state.askCandidate, row);
   assert.ok(!next.disabled && !mode.disabled);
+
+  // Looking at a rule must never start review replay in the option list.
+  state.generationAsks = [{ id: "ask/demo", composition: true, supported_modes: ["answerable"] }];
+  $("generation-ask").value = "ask/demo";
+  context.updateAskGenerationState();
+  context.api = (method, path) => {
+    assert.equal(method, "GET");
+    assert.equal(path, "/api/generation/composition?ask_id=ask%2Fdemo");
+    return new Promise(resolve => { reply = resolve; });
+  };
+  const forms = [{
+    form: "default", combinations: 1, conflicts: [],
+    steps: [{rule: "demo/source", alternatives: [], validated: 2, contextual: 1, reusable: ["one"],
+             fields: {participant: ["evidence", "entity"]}}],
+    trials: [{seed: 17, answered: true, text: "An example.", sources: ["one"],
+              verified_review: "rev-demo", assumptions: [{id: "example-policy"}]}],
+  }];
+  const old = context.checkReviewedEvidence();
+  $("generation-ask").value = "";
+  context.updateAskGenerationState();
+  reply({ forms });
+  await old;
+  assert.equal($("composition-results").lastChild, undefined);
+  $("generation-ask").value = "ask/demo";
+  const report = context.checkReviewedEvidence();
+  reply({ forms });
+  await report;
+  const rendered = JSON.stringify($("composition-results").lastChild);
+  assert.match(rendered, /verified rev-demo/);
+  assert.match(rendered, /example-policy/);
+  assert.equal($("composition-check").disabled, false);
 })().catch(error => { console.error(error); process.exitCode = 1; });

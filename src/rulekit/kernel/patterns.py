@@ -4031,8 +4031,9 @@ def match_ask(
     a PLACE and declines) purely because 'h' < 'u'. Ties are the only matches
     affected; any match that already won on length still wins.
 
-    A supplied store filters consumers by their typed-evidence prerequisites
-    before ranking. Without a store this remains a structural authoring match.
+    A supplied store filters consumers by their typed-evidence prerequisites.
+    Keep a complete question with an explicit local clause recognizable even
+    when the story is missing. Answer dispatch still requires applicability.
     """
     from .consumers import consumer_applicable
 
@@ -4181,7 +4182,12 @@ def match_ask(
         except AskResolutionMismatch:
             continue
         if store is not None and not consumer_applicable(resolved, store, reg):
-            continue
+            from .source_coverage import uncovered_units
+
+            if (not any(not spec.when_bound or spec.when_bound in m.slots
+                        for spec in ask.local_evidence)
+                    or uncovered_units(reading, m.consumed)):
+                continue
         if best is None or _ask_rank(m, ask, reg) > _ask_rank(best[2], best[0], reg):
             best = (ask, resolved, m)
     return best

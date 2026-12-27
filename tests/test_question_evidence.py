@@ -185,3 +185,85 @@ def test_proposition_being_tested_is_never_its_own_evidence(project):
     result = solve("Does Nora own a book?", project.registry)
     assert not result.answer.committed
     assert not result.question_frame and not result.facts()
+
+
+@pytest.mark.parametrize("phrase, expected, assumed", [
+    ("3 boxes each had 4 bags", 24, False),
+    ("3 boxes had 4 bags each", 24, False),
+    ("3 boxes had 4 bags in total", 8, False),
+    ("3 boxes had 4 bags", 24, True),
+    ("3 boxes each had 4 bags in total", None, False),
+])
+def test_outer_count_and_recipient_scope_are_independent(project, phrase, expected, assumed):
+    story = (f"6 workers collected 3 boxes of apples. {phrase} with each bag having 12 apples. "
+             "How many apples would each worker get if they divide them equally among themselves?")
+    result = solve(story, project.registry)
+    assert result.value == expected
+    assert [a.id for a in result.answer.assumptions] == (["uniform-outer-contents"] if assumed else [])
+    if expected is None:
+        return
+    clause, = result.question_frame.clauses
+    links = dict(clause.bindings)
+    assert links["group"]["references"] == links["self"]["references"] == ["6 workers"]
+    assert links["again"]["references"] == ["apples"]
+    assert not any(f.provenance.assumption for f in result.facts())
+    if assumed:
+        ordinary = solve(story, project.registry, interpretation="review-assumptions")
+        assert not ordinary.answer.committed and ordinary.answer.clarification.options
+
+
+def test_competing_recipients_never_form_a_joint_population(project):
+    result = solve("4 workers collected 2 boxes of books. 6 workers collected 3 boxes of books. "
+                   "3 boxes each had 4 bags with each bag having 12 books. "
+                   "How many books would each worker get if they divide them equally among themselves?",
+                   project.registry)
+    assert not result.answer.committed
+    assert "they" in result.question_status()["unresolved_references"]
+
+
+@pytest.mark.parametrize("demand", ["must Lena do", "would Lena have to do", "does Lena need to do"])
+def test_goal_control_uses_the_grammatical_subject(project, demand):
+    question = (f"How many laps {demand} on Wednesday to meet her minimum goal "
+                "and make up for the ones she did not do?")
+    result = solve("Mira has 4 books. " + question, project.registry)
+    assert not result.answer.committed
+    bindings = dict(result.question_frame.clauses[0].bindings)
+    assert bindings["owner"]["references"] == bindings["subject"]["references"] == ["Lena"]
+    assert bindings["ones"]["references"] == ["laps"]
+    story = "Lena's daily goal is 16 laps. On Tuesday, Lena did 7 laps. "
+    assert solve(story + question, project.registry).value == 25
+    for edit in [question.replace("she did", "he did"), question.replace("Wednesday", "Friday")]:
+        assert not solve(story + edit, project.registry).answer.committed
+
+
+@pytest.mark.parametrize("balance, quote, purchase, value", [
+    ("Lena has $150.", "A desk costs $40.", "a desk", 110),
+    ("Lena has $80.", "A book costs $12.", "a book", 68),
+    ("Mira has $150.", "A desk costs $40.", "a desk", None),
+    ("Lena has $150.", "A desk costs £40.", "a desk", None),
+    ("Lena earns $150.", "A desk costs $40.", "a desk", None),
+    ("Lena has $150.", "A desk costs $40.", "desks", None),
+    ("Lena has $150.", "A desk costs $40.", "a chair", None),
+    ("Lena has $30.", "A desk costs $40.", "a desk", None),
+    ("Lena has $150.", "A desk costs $40. A desk costs $50.", "a desk", None),
+    ("Lena has $150.", "A desk costs $40 per day.", "a desk", None),
+    ("Lena has $150. Lena spent $5.", "A desk costs $40.", "a desk", None),
+])
+def test_hypothetical_purchase_from_a_stated_balance(project, balance, quote, purchase, value):
+    text = f"{balance} {quote} How much money will Lena have left after she purchases {purchase}?"
+    result = solve(text, project.registry)
+    assert result.value == value and result.answer.committed == (value is not None)
+    if value is not None:
+        assert [a.id for a in result.answer.assumptions] == ["closed-purchase-balance"]
+        assert result.question_frame.clauses[0].status == "hypothetical"
+        assert len(result.facts()) == 2 and all(not f.provenance.assumption for f in result.facts())
+
+
+def test_balance_owner_does_not_supply_a_payment_agreement(project):
+    question = "What will Nora's balance be after 3 months of payments?"
+    quote = "Nora planned to buy a laptop for $500. "
+    policy = "A store accepts payment of $20 per month if a 10% down payment is made. "
+    assert solve(quote + policy + question, project.registry).value == 390
+    for story in ("", quote, policy, quote.replace("Nora", "Mira") + policy,
+                  quote + quote.replace("$500", "$600") + policy, quote + policy.replace("$20", "£20")):
+        assert not solve(story + question, project.registry).answer.committed

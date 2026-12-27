@@ -202,6 +202,37 @@ against the perspective of the quantity's own clause. “Can donate” and
 “might donate” leave the outcome open even when the question asks about
 the future.
 
+### Question-local participants and groups
+
+A dependent purpose clause can borrow the grammatical subject of a
+question. In “How many laps must Lena do to meet her minimum goal?” the
+modal does not move the owner to an earlier discourse participant.
+Declare controlled slots in `local_evidence.links` and check agreement
+against the antecedent and its other bound forms.
+
+“Each worker” identifies the member type. It cannot introduce a group.
+Use `population_links: {group: [nested-population, person]}` to recover
+the counted plural source for a borrowed member role. Both the subject
+and reflexive of an equal-sharing policy require that same unique source.
+The object can refer separately to the goods. Two matching populations
+remain ambiguous. The proposed distribution never enters the story.
+
+### Reusing a reviewed occurrence
+
+Reconstruct the reference in the new document, including its determiner,
+owner, qualifiers and any relevant interval. In “the classmate's balance”
+the owner stays a common noun phrase. Treating its head as a proper name
+loses the determiner. A name alone supplies no pronoun paradigm. The
+authoring workbench may propose forms from a source question only after
+checking agreement with the new document. The ordinary reader has no
+access to those historical links.
+
+An extra deposit specified in an “if” clause belongs to that projection.
+A $400 quote, 15% deposit and three $25 payments leave $265 under the
+closed-finance assumption. An additional $10 deposit gives $255 in its
+own scope. Reusing the quote and policy preserves neither the conditional
+debit nor the earlier answer. Check the new amount independently.
+
 ### Repeated expenditure
 
 A repeated activity supplies a participant, an item count per period and a

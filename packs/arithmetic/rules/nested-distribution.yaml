@@ -79,27 +79,43 @@ rules:
   - outer
 - id: arithmetic/nested-content-subset
   phase: read
+  # Independent specimens use plural outer containers large enough to
+  # hold several inner packages. Other readings retain their full domains.
   match:
     sentence:
     - opt:
       - slot: coordinator
         cat: population_partition_coordinator
+      generation_omit: true
     - slot: outer
+      generation_forms: [2 boxes, 3 boxes, 4 boxes, 5 crates]
       cat: nested_content_container
       counted: true
       bare: true
+    - &per_outer
+      opt: [{slot: distributed, cat: postpositive_distributive_quantifier}]
+      generation_include: true
     - slot: have
+      generation_forms: &holding_forms [held, contained, had]
       cat: nested_container_relation_verb
       finite_form: true
     - slot: inner
+      generation_forms: &inner_forms [2 bags, 3 bags, 4 bags, 2 baskets]
       cat: nested_content_container
       counted: true
       bare: true
+    - &after_inner
+      opt: [{slot: per_outer, cat: postpositive_distributive_quantifier}]
+      generation_omit: true
+    - &joint_inner
+      opt: [{lit: in}, {slot: combined, cat: prepositional_group_total_marker}]
+      generation_omit: true
     - lit: with
     # A generic singular container gives a per-container rate in this clause.
     - lit: [each, every, a, an]
       consume_skipped: true
     - slot: unit
+      generation_forms: &inner_units [bag, basket]
       cat: nested_content_container
       number: singular
       uncounted: true
@@ -108,6 +124,7 @@ rules:
       cat: content_holding_verb
       present_participle: true
     - slot: items
+      generation_forms: &goods [6 apples, 8 oranges, 10 peaches, 12 apples]
       cat: droppable_quantity_object
       counted: true
       bare: true
@@ -122,6 +139,7 @@ rules:
     per_member: inner
     content_count: items
     marker: counted
+    attribute: &outer_scope '{distributed.optional}{per_outer.optional}{combined.optional}'
   consumes:
   - outer
   - inner
@@ -130,6 +148,9 @@ rules:
     having:
     - subject
   where:
+  - &one_scope {mutually_exclusive: [distributed, per_outer, combined]}
+  - &plural_before {bound_requires_type: {bound: distributed, slot: outer, type: plural}}
+  - &plural_after {bound_requires_type: {bound: per_outer, slot: outer, type: plural}}
   - number_compatible: [outer, have]
   - same_lemma:
     - inner
@@ -162,6 +183,7 @@ variants:
         rule_id: arithmetic/nested-content-subset
         sentence:
         - {slot: subset, cat: nested_content_container, counted: true, generation_forms: [3 boxes, 4 boxes]}
+        - {slot: distributed, cat: postpositive_distributive_quantifier}
         - {slot: contain, cat: nested_container_relation_verb, generation_forms: [had]}
         - {slot: baskets, cat: nested_content_container, counted: true, generation_forms: [4 baskets]}
         - {lit: with}
@@ -236,14 +258,14 @@ templates:
   nested-content-remainder:
     parameters:
       context: null
-      outer_forms: null
-      outer_number: null
-      actions: null
-      inner_forms: null
-      units: null
-      goods: null
+      outer_forms: [remaining boxes, remaining crates]
+      outer_number: plural
+      actions: *holding_forms
+      inner_forms: *inner_forms
+      units: *inner_units
+      goods: *goods
       mode: premise
-      lead: [{opt: [{slot: coordinator, cat: population_partition_coordinator}]}]
+      lead: [{opt: [{slot: coordinator, cat: population_partition_coordinator}], generation_omit: true}]
       rate: [{lit: [each, every], consume_skipped: true}]
       guards: []
     rule:
@@ -261,6 +283,7 @@ templates:
           qualifier_cat: remaining_partition_attribute
           uncounted: true
           referential: true
+        - *per_outer
         - slot: have
           generation_forms: {parameter: actions}
           cat: nested_container_relation_verb
@@ -270,6 +293,8 @@ templates:
           cat: nested_content_container
           counted: true
           bare: true
+        - *after_inner
+        - *joint_inner
         - lit: with
         - {parameter: rate}
         - slot: unit
@@ -297,6 +322,7 @@ templates:
         per_member: inner
         content_count: items
         marker: remainder
+        attribute: *outer_scope
       consumes:
       - inner
       - items
@@ -305,6 +331,9 @@ templates:
         - subject
       where:
       - {parameter: guards}
+      - *one_scope
+      - *plural_before
+      - *plural_after
       - number_compatible: [outer, have]
       - same_lemma:
         - inner
@@ -324,6 +353,7 @@ templates:
           anchors: [group, equal]
           borrow: [item, person]
           links: {again: item}
+          population_links: {group: [nested-population, person], self: [nested-population, person]}
           connector: if
           through_end: true
       match:
@@ -366,28 +396,26 @@ templates:
       where:
       - parameter: object_guards
       satisfies:
-        group:
-        - refers
-        self:
-        - refers
         get:
         - subject
-        again:
-        - refers
 ask_variants:
 - id: ask/nested-equal-distribution
   scenario: &nested_distribution
+    review_bindings: {person: [person, singular], fruit: [fruit, plural]}
     domains: {people: [3, 4, 6], boxes: [2, 3, 4], bags: [2, 4], contents: [6, 12, 18]}
     variants:
       - [{person: child, members: children}, {person: worker, members: workers}]
       - [{fruit: apples}, {fruit: oranges}]
     steps:
       - rule: arithmetic/collected-nested-population
+        review_alternatives: [arithmetic/collected-qualified-nested-population, arithmetic/collected-items-in-nested-containers, arithmetic/group-collected-items-in-nested-containers]
         requires: [nested-population, nested-total]
+        review_fields: {person: [nested-population, entity], fruit: [nested-population, measure], outer: [nested-total, entity], boxes: [nested-total, value]}
         slots: {people: '@people @members', collect: collected, outer: '@boxes boxes', item: '@fruit'}
       - rule: arithmetic/nested-content-subset
         requires: [nested-subset]
-        slots: {outer: '@boxes boxes', have: had, inner: '@bags bags', unit: bag, having: having, items: '@contents @fruit'}
+        review_fields: {fruit: [nested-subset, measure], outer: [nested-subset, entity], boxes: [nested-subset, value]}
+        slots: {outer: '@boxes boxes', distributed: each, have: had, inner: '@bags bags', unit: bag, having: having, items: '@contents @fruit'}
     question: {item: '@fruit', modal: would, person: '@person', get: get, group: they, divide: divide, again: '@fruit', equal: equally, among: among, self: themselves}
   template: nested-equal-distribution
 - id: ask/nested-equal-distribution-pronoun

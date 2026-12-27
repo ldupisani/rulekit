@@ -82,6 +82,7 @@ def inspect_scenarios(project: Project, seeds=SEEDS):
             result, retained = _question_read(project, example)
             row.update(checks=example.search_attempts, attempts=example.attempts,
                        statements=len(example.premises), minimal=example.minimal,
+                       question_status=result.question_status(),
                        assumptions=[a.id for a in result.answer.assumptions])
             if (not retained or result.deficiencies() or not result.answer.committed
                     or not example.minimal or result.value != example.answer["value"]
@@ -106,7 +107,9 @@ def inspect_target(project: Project, rule, item, seeds=SEEDS):
            "reasons": list(item.blockers), "samples": 0}
     if question:
         row["modes"] = item.supported_modes
-        if rule.generation.context_required or (item.supported_modes and not item.supported):
+        if item.contextual_forms:
+            row["contextual_forms"] = item.contextual_forms
+        if item.supported_modes and not item.supported:
             return dict(row, status="contextual")
     elif item.generation != "premise":
         return dict(row, status=item.generation)
@@ -181,9 +184,23 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--pack")
     mode.add_argument("--scenarios", action="store_true", help="Audit linked and question-local plans")
+    mode.add_argument("--compositions", action="store_true", help="Check reviewed combinations independently by form")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     project = load_project(args.project)
+    if args.compositions:
+        from ..generation.composition import composition_coverage
+
+        rows = composition_coverage(project, seeds=SEEDS)
+        trials = [trial for row in rows for trial in row["trials"]]
+        passed = sum(trial["answered"] for trial in trials)
+        print(json.dumps(rows if args.json else dict(
+            forms=len(rows), answered=passed, trials=len(trials),
+            verified=sum(bool(t.get("verified_review")) for t in trials),
+        ), indent=2))
+        if not trials or passed != len(trials):
+            raise SystemExit(1)
+        return
     if args.scenarios:
         rows = list(inspect_scenarios(project))
         counts = Counter(row["status"] for row in rows)

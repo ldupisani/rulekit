@@ -3,7 +3,7 @@
 from collections import Counter, defaultdict
 from math import isfinite
 from . import consumer
-from ..answer import Answer
+from ..answer import Answer, AnswerAssumption
 from ..model import BatchEvidence
 from ..evaluate import evaluate
 from ..resource_equations import resource_residual
@@ -78,20 +78,30 @@ def consume(ctx):
     expected[pop.provenance.sentence][pop.value] += 1
     expected[total.provenance.sentence][total.value] += 1
     values = []
+    unmarked = set()
     for b in parts:
         if b.marker == "counted":
             expected[b.provenance.sentence][b.value] += 1
         expected[b.provenance.sentence].update((b.per_member, b.content_count))
+        outer = remaining if b.marker == "remainder" else b.value
+        if outer <= 0:
+            return decline("a stated partition needs a nonempty set of containers")
+        collective = bool(b.attribute and ctx.reg.word_in_category(
+            b.attribute, "prepositional_group_total_marker"))
+        if not b.attribute and outer > 1:
+            unmarked.add(b.provenance.sentence)
+        elif b.attribute and not collective and not ctx.reg.word_in_category(
+                b.attribute, "postpositive_distributive_quantifier"):
+            return decline("the outer container scope is unresolved")
+        factors = {"inner": b.per_member, "contents": b.content_count}
+        if not collective:
+            factors["outer"] = outer
         values.append(
             evaluate(
-                "outer * inner * contents",
-                {
-                    "outer": remaining if b.marker == "remainder" else b.value,
-                    "inner": b.per_member,
-                    "contents": b.content_count,
-                },
+                "inner * contents" if collective else "outer * inner * contents",
+                factors,
                 ctx.log,
-                source="nested-subset-contents",
+                source="nested-collective-contents" if collective else "nested-subset-contents",
             )
         )
     if uncovered_document_units(
@@ -117,4 +127,9 @@ def consume(ctx):
         "number",
         value,
         "Sum the nested container contents and divide equally without rounding.",
+        assumptions=(AnswerAssumption(
+            "uniform-outer-contents",
+            "Each outer container in an unmarked partition has the stated inner count.",
+            tuple(sorted(unmarked)),
+        ),) if unmarked else (),
     )

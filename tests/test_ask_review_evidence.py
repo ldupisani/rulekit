@@ -1449,3 +1449,34 @@ def test_review_reports_match_and_fact_changes_independently(curated, tmp_path):
     del prior["scope"]
     assert _reviewed_facts_match(candidate["facts"], evidence["facts"])
     assert not _reviewed_facts_match(candidate["facts"], evidence["facts"] * 2)
+
+
+def test_reviewed_scenario_joins_by_identity_before_the_solver(curated, tmp_path):
+    """Two instances of one reviewed structure can have different owners."""
+    from rulekit.generation.sample import promote_reading_candidate
+
+    copy2(CURATED / "generation.yaml", tmp_path / "generation.yaml")
+    project = replace(curated, root=tmp_path)
+
+    def record(rule, text):
+        candidate = promote_reading_candidate(project, rule_id=rule, sentence=text)
+        assert candidate.clean_reading and candidate.target_status == "matched"
+        return _append_valid_premise(project, candidate.to_json())["id"]
+
+    target = "ask/minimum-goal-with-carried-shortfall-must"
+    goal = record("arithmetic/owned-performance-goal", "Sam's daily goal is 36 situps.")
+    observation = "arithmetic/fronted-completed-performance"
+    record(observation, "On Tuesday, Alex did 8 situps.")
+    options = dict(ask_id=target, seed=17, scenario_mode="validated_premises", max_search_attempts=1)
+    with pytest.raises(GenerationError, match="incompatible athlete") as error:
+        generate_ask_scenario(project, **options)
+    report, = error.value.diagnostics
+    assert report["used"] == 0 and not report["exhausted"]
+    assert report["failures"][0]["stage"] == "review join"
+    actual = record(observation, "On Tuesday, Sam did 8 situps.")
+    record(observation, "On Tuesday, Alex did 15 situps.")
+    example = generate_ask_scenario(project, **options)
+    assert [p["validated_review_id"] for p in example.premises] == [goal, actual]
+    assert example.search_attempts == 1 and example.answer["value"] == 64
+    assert "Wednesday" in example.question
+    assert example.minimal

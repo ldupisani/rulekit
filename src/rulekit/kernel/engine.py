@@ -108,6 +108,7 @@ class Result:
     veto: GuardVeto | None = None
     document: Document | None = None
     _bound_ask: BoundAsk | None = field(default=None, repr=False, compare=False)
+    _reader: str | None = field(default=None, repr=False, compare=False)
 
     def matched_ask(self, registry: Registry):
         """Authoring can inspect the exact selection for this document."""
@@ -118,6 +119,15 @@ class Result:
     @property
     def question_frame(self):
         return self.question.question_frame if self.question else None
+
+    def question_status(self):
+        """Separate the selected reader, required references and actual commitment."""
+        if self.question is None:
+            return None
+        gaps = [u.written for u in self.question.units
+                if any(o.need == "refers" for o in u.unmet())]
+        return dict(reader=self._reader, unresolved_references=gaps,
+                    answered=self.answer.committed)
 
     @property
     def value(self) -> float | str | list[dict[str, str | float]] | None:
@@ -1243,7 +1253,7 @@ def solve(
     bound = BoundAsk.bind(question, reg, doc.store)
     matched_ask = bound.selected
     from .question_evidence import bind_controls, bind_frame
-    valid_controls = not matched_ask or bind_controls(question, matched_ask, reg, journal)
+    valid_controls = not matched_ask or bind_controls(question, matched_ask, reg, journal, doc)
     if matched_ask is not None:
         _satisfy_pattern_obligations(
             question,
@@ -1311,6 +1321,7 @@ def solve(
     if matched_ask is not None:
         proposed = apply_policy(proposed, matched_ask, premises, question, doc.store, reg, choice, doc.log)
     result = Result(proposed, premises, question, doc.store, doc.log, veto)
+    result._reader = bound.selected[0].id if bound.selected else None
     if retain_ask:  # The ordinary result must not keep a registry alive.
         result._bound_ask = bound
     result.document = doc
@@ -1337,6 +1348,7 @@ def diagnose(result: Result) -> dict:
         "kind": kind,
         "reason": result.answer.reason,
         "default_assumptions": assumption_records(result.answer),
+        "question_status": result.question_status(),
         **({"question_frame": result.question_frame.record()} if result.question_frame else {}),
         **({"clarification": {
             "prompt": result.answer.clarification.prompt,

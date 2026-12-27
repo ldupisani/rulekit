@@ -1694,6 +1694,7 @@ function renderField(t) {
   }
   spineWrap.append(spine);
   box.append(spineWrap);
+  if (t.question_status) box.append(el("p", "dim", questionStatusText(t.question_status)));
   if (t.question_frame) {
     const frame = t.question_frame;
     const panel = el("div", "axis");
@@ -2808,6 +2809,14 @@ function reviewRow(r) {
   const retest = el("button", "", "Retest saved example");
   retest.onclick = () => retestSavedReview(r, retest);
   actions.append(open, retest);
+  if (!isResolved && r.ask_scenario?.answer?.committed && r.verdict === "valid") {
+    const inspect = el("button", "", "Check individual premises");
+    inspect.onclick = () => inspectReviewedPremises(r, inspect, note);
+    actions.append(inspect);
+  }
+  const origin = r.premise_evidence?.extracted_from;
+  if (origin) note.append(el("div", "dim", "Extracted from " + origin.review_id +
+    " · sentence " + (origin.sentence_index + 1)));
   if (!isResolved) {
     const resolve = el("button", "", "Mark resolved");
     resolve.onclick = () => { state.resolvingReview = r.id; renderReviews(); };
@@ -2848,6 +2857,39 @@ function reviewRow(r) {
   actions.append(edit, del);
   row.append(actions);
   return row;
+}
+
+async function inspectReviewedPremises(r, button, note) {
+  const pane = el("div", "rv-workflow-form", "Checking independent readings…");
+  note.querySelector(".extraction-results")?.remove();
+  pane.classList.add("extraction-results");
+  note.append(pane);
+  button.disabled = true;
+  try {
+    const result = await api("POST", "/api/generation/review/" + encodeURIComponent(r.id) + "/premises");
+    pane.textContent = result.detail || (result.drafts?.length
+      ? "Each candidate requires a separate judgment." : "No independent premise occurrences.");
+    for (const draft of result.drafts || []) {
+      pane.append(el("div", "mono", draft.rule), el("div", "", draft.sentence));
+      if (!draft.candidate) {
+        pane.append(el("div", "dim", draft.reason));
+        continue;
+      }
+      const open = el("button", "", "Review independent reading");
+      open.onclick = () => {
+        $("generation-rule").value = draft.rule;
+        updateGenerationRuleState();
+        renderGenerationCandidate(draft.candidate);
+        setGenerateTab("premise");
+        setView("generate");
+      };
+      pane.append(open);
+    }
+  } catch (error) {
+    pane.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function reviewResolutionForm(r) {
@@ -3467,7 +3509,8 @@ function populateGenerationAskSelect(asks) {
       : ask.supported
       ? consumer
       : ` — blocked: ${ask.blockers.join("; ")}`;
-    const plan = ask.evidence_strategy ? " · automatic plan (" + ask.evidence_strategy + ")" : "";
+    const context = ask.contextual_forms?.length ? " · needs context (" + ask.contextual_forms.join(", ") + ")" : "";
+    const plan = (ask.evidence_strategy ? " · automatic plan (" + ask.evidence_strategy + ")" : "") + context;
     const option = el("option", "", ask.id + suffix + plan);
     option.value = ask.id;
     option.dataset.supported = String(ask.supported);
@@ -3496,6 +3539,12 @@ function generationAskSupportsSelectedMode(ask) {
 
 function updateAskGenerationState() {
   const ask = selectedGenerationAsk();
+  const panel = $("composition-panel");
+  panel.classList.toggle("hidden", !ask?.composition);
+  if (panel.dataset.target !== (ask?.id || "")) {
+    panel.dataset.target = ask?.id || "";
+    $("composition-results").replaceChildren();
+  }
   const selector = $("generation-ask-choice");
   const options = ask?.interpretations || [];
   const signature = JSON.stringify([ask?.id, options]);
@@ -3517,6 +3566,60 @@ function updateAskGenerationState() {
         : ask.blockers.join(" · "))
     : "";
   $("generation-ask-next").disabled = state.askGenerating || !state.generationAsksReady || Boolean(ask && !modeSupported);
+}
+
+async function checkReviewedEvidence() {
+  const ask = selectedGenerationAsk();
+  if (!ask?.composition) return;
+  const revision = state.generationRevision;
+  const pane = $("composition-results");
+  const button = $("composition-check");
+  button.disabled = true;
+  pane.textContent = "Checking reviewed evidence…";
+  try {
+    const data = await api("GET", "/api/generation/composition?ask_id=" + encodeURIComponent(ask.id));
+    if (revision !== state.generationRevision || ask.id !== selectedGenerationAsk()?.id) return;
+    pane.textContent = data.detail || "";
+    for (const form of data.forms || []) {
+      const box = el("div", "academic-note");
+      box.append(el("strong", "", form.form + " · " + form.combinations +
+        (form.truncated ? "+" : "") + " combinations with matching fields"));
+      for (const step of form.steps) {
+        box.append(el("div", "mono", [step.rule, ...step.alternatives].join(" or ")),
+          el("div", "dim", Object.keys(step.fields).join(", ") + " · " + step.validated +
+            " validated · " + step.contextual + " contextual · " + step.reusable.length + " reusable"));
+      }
+      for (const trial of form.trials) {
+        box.append(el("div", "", "Seed " + trial.seed + " · " + (trial.answered
+          ? "answered · " + (trial.verified_review ? "verified " + trial.verified_review : "awaiting independent verification")
+          : trial.reason)));
+        if (trial.answered) box.append(el("div", "", trial.text), el("div", "mono", trial.sources.join(" · ")));
+        for (const assumption of trial.assumptions || []) {
+          box.append(el("div", "dim", "Assumption · " + assumption.id));
+        }
+        const reasons = [...form.conflicts, ...(trial.diagnostics || []).flatMap(d => d.failures)];
+        if (reasons.length) {
+          const details = el("details");
+          details.append(el("summary", "", "Rejected combinations"));
+          for (const line of new Set(reasons.map(r => r.stage + " · " + r.reason + " · " + r.rules.join(" + ")))) {
+            details.append(el("div", "dim", line));
+          }
+          box.append(details);
+        }
+      }
+      pane.append(box);
+    }
+  } catch (error) {
+    if (revision === state.generationRevision && ask.id === selectedGenerationAsk()?.id) pane.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function questionStatusText({reader, unresolved_references: gaps, answered}) {
+  return (reader ? "Recognized by " + reader : "No active reader") +
+    " · " + (gaps.length ? "unresolved references (" + gaps.join(", ") + ")" : "no missing references") +
+    " · " + (answered ? "answered" : "unanswered");
 }
 
 function renderAskGenerationCandidate(candidate) {
@@ -3555,6 +3658,9 @@ function renderAskGenerationCandidate(candidate) {
     `${candidate.attempts} ask attempt(s) · ` +
     `${candidate.search_attempts} evidence check(s) · ` +
     `${candidate.minimal ? "removal-minimal" : "not proven minimal"}`;
+  if (candidate.question_status) {
+    $("generation-ask-meta").textContent += " · " + questionStatusText(candidate.question_status);
+  }
   $("generation-ask-seed").value = candidate.seed;
   state.lastAskGenerationSeed = candidate.seed;
 
@@ -3702,6 +3808,17 @@ async function generateAskScenario() {
     if (revision !== state.generationRevision || selected?.id !== selectedGenerationAsk()?.id) return;
     if (candidate.detail) {
       message.textContent = `Ask seed ${seed} · ${candidate.detail}`;
+      if (mode.value === "validated_premises" && selected?.evidence_strategy &&
+          selected.supported_modes.includes("answerable")) {
+        const fresh = el("button", "", "Generate fresh evidence for review");
+        fresh.type = "button";
+        fresh.onclick = () => {
+          mode.value = "answerable";
+          updateAskGenerationState();
+          generateAskScenario();
+        };
+        message.append(fresh);
+      }
       for (const report of candidate.diagnostics || []) {
         const details = el("details", "academic-note");
         details.append(el("summary", "", `${report.ask} · ${report.form} · ${report.used}/${report.limit} checks · ` +
@@ -5096,6 +5213,7 @@ async function saveGenerationReview() {
     context_after: candidate.context_after || [],
     target_rule: candidate.target_rule,
     premise_evidence: candidate.target_rule ? {
+      extracted_from: candidate.extracted_from || null,
       target_status: candidate.target_status,
       target_units: candidate.target_units || [],
       target_bindings: candidate.target_bindings,
@@ -5618,6 +5736,7 @@ try {
 } catch {}
 $("generation-next").onclick = generateNext;
 $("generation-ask-next").onclick = generateAskScenario;
+$("composition-check").onclick = checkReviewedEvidence;
 $("generation-ask-reading").onclick = inspectAskGenerationReading;
 $("generation-ask-mode").onchange = updateAskGenerationState;
 $("generation-ask-choice").onchange = updateAskGenerationState;

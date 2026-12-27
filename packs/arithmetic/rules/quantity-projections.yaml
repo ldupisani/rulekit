@@ -7,7 +7,16 @@ templates:
       - {slot: span, cat: duration_measure, uncounted: true, bare: true, number: singular}
       value: 1
       count_kind: implicit
+      quantities: []
     rule:
+      # Standalone specimens describe a plausible work interval. Explicit
+      # organizations, longer durations and locations remain readable.
+      generation_profiles:
+      - {slots: {who: paid_occupation, span: calendar_week_unit}}
+      - {slots: {who: paid_occupation, span: calendar_month_unit}}
+      - {slots: {who: paid_occupation, span: calendar_day_unit}}
+      - {slots: {who: paid_occupation, span: clock_hour_unit}}
+      generation_quantities: {parameter: quantities}
       match:
         sentence:
         - {slot: dummy, cat: expletive_pronoun, at_start: true}
@@ -18,7 +27,7 @@ templates:
         - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
         - {slot: start, cat: past_stock_start_action, finite_form: true}
         - {slot: work, cat: crew_activity, present_participle: true}
-        - opt: [{lit: there}]
+        - {opt: [{lit: there}], generation_omit: true}
         - {lit: '.', consume_skipped: true}
       consumes: [start, work, span]
       satisfies: {dummy: [refers], clitic: [owner, owned], start: [subject], work: [subject]}
@@ -34,6 +43,7 @@ variants:
     - {slot: span, cat: duration_measure, counted: true, bare: true}
     value: span
     count_kind: explicit
+    quantities: [{slot: span, min: 2, max: 12}]
 rules:
 - id: arithmetic/work-pay-and-schedule
   match:
@@ -131,23 +141,28 @@ rules:
 asks:
 - id: ask/projected-savings-purchase-balance
   generation:
-    context_required: true
-    context_strategy: evidence
     scenario:
+      surface: true
       domains: {pay: [12, 16, 20], hours: [10, 12, 15], price: [65, 80, 95]}
+      review_bindings: {worker: [worker, mention], product: [product, mention]}
+      review_pronouns: {worker: [actor, owner]}
       variants:
-        - [{worker: Alex, actor: she, owner: her}, {worker: Sam, actor: he, owner: his}]
-      question: {money: money, will: will, who: '@worker', has: have left, actor: '@actor', buy: purchases, item: a desk}
+        - [{worker: Alex, actor: she, owner: her, product: a desk}, {worker: Sam, actor: he, owner: his, product: a desk}]
+      question: {money: money, will: will, who: '@worker', has: have left, actor: '@actor', buy: purchases, item: '@product'}
       steps:
         - rule: arithmetic/work-pay-and-schedule
           requires: [projected-pay]
+          review_fields: {worker: [projected-pay, entity], currency: [projected-pay, measure]}
           include: [per]
           slots: {who: '@worker', work: works, pay: '$@pay', unit: hour, extent: '@hours hours', period: week}
         - rule: arithmetic/elapsed-activity-tenure
+          review_alternatives: [arithmetic/elapsed-counted-activity-tenure]
           requires: [projected-tenure]
+          review_fields: {worker: [projected-tenure, entity]}
           slots: {dummy: it, clitic: "'s", span: week, who: '@actor', start: began, work: working}
         - rule: arithmetic/all-savings-priced-intention
           requires: [projected-savings-outlay]
+          review_fields: {worker: [projected-savings-outlay, entity], currency: [projected-savings-outlay, measure], product: [projected-savings-outlay, container]}
           slots: {who: '@actor', save: saved, all: all, owner: '@owner', money: money, actor: '@actor', want: wants, inf: to,
                   buy: purchase, item: a desk, price: '$@price'}
   local_evidence:

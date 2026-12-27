@@ -60,9 +60,13 @@ def consume(ctx):
             "price, payment policy and any additional deposit must identify the same purchase"
         )
     owner = reference_from_unit(ctx.match.slots["balance"]).owner
+    buyers = [reference_from_unit(u) for reading in ctx.premises
+              if reading.sentence_index == quote.provenance.sentence
+              for u in reading.units if u.sense() in {"name", "noun", "pronoun"}
+              and reference_from_unit(u).head == quote.entity]
     if (
         owner is None
-        or owner.head != quote.entity
+        or not owner.resolved or buyers != [owner]
         or not referenced_forms_agree((*ctx.premises, ctx.question), owner, ctx.reg)
     ):
         return decline("the projected balance must belong to the quoted buyer")

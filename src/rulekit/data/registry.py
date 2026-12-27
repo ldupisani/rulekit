@@ -309,7 +309,8 @@ class Registry:
 
         result = {}
         for form in self.ask_forms:
-            links = tuple(name for spec in form.local_evidence for name in spec.links)
+            links = tuple(name for spec in form.local_evidence
+                          for name in (*spec.links, *spec.population_links))
             if not form.satisfies and not links:
                 continue
             slots = links + tuple(
@@ -3307,6 +3308,17 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                     kinds = {e.fields.get("kind") for e in premise.emits if isinstance(e.fields.get("kind"), str)}
                     if set(step.requires) - kinds:
                         raise CompileError(f"{ask.id}: unknown required evidence kind on {step.rule}")
+                    for source in step.review_sources:
+                        reader = premises_by_id.get(source)
+                        if (not reader or "sentence" not in reader.match or reader.question_assumption
+                                or set(step.requires) - {e.fields.get("kind") for e in reader.emits
+                                                         if isinstance(e.fields.get("kind"), str)}):
+                            raise CompileError(f"{ask.id}: incompatible reviewed source {source}")
+                        for role, (kind, field) in step.review_fields.items():
+                            if not role or not any(
+                                e.fields.get("kind", e.fact) == kind and field in e.fields for e in reader.emits
+                            ):
+                                raise CompileError(f"{ask.id}: unknown review binding {kind}.{field} on {source}")
                     sources = {t.slot for t in _walk_match_tokens(premise.match["sentence"])}
                     if step.slots.keys() - sources:
                         raise CompileError(f"{ask.id}: unknown scenario slot on {step.rule}")

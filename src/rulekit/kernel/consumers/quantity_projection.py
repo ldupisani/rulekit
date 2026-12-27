@@ -6,27 +6,39 @@ from . import consumer
 from ..answer import Answer, AnswerAssumption
 from ..composition_evidence import closed_evidence, finish_batch_answer
 from ..evaluate import evaluate
-from ..model import BatchEvidence, Quantity
+from ..model import BatchEvidence, Price, Quantity
+from ..monetary import price_in_currency
 from ..rate_calculation import apply_ratio, convert_exact_duration, convert_units
 from ..reference_identity import constrains, reference_from_unit
 from ..resource_equations import resource_residual
+from ..source_coverage import price_source_units, quantity_source_units
 
 
 @consumer(
     "quantity-projection",
-    applicable=lambda store: any(
+    applicable_query=lambda store, query, reg: any(
         row.kind in {"projected-pay", "projected-increase"}
         for row in store.by_kind(BatchEvidence)
-    ),
+    ) or (query.get("mode") == "savings" and bool(store.by_kind(Price))
+          and bool(store.by_kind(Quantity))),
 )
 def quantity_projection(ctx):
     rows = list(ctx.store.by_kind(BatchEvidence))
     actor = ctx.query_reference()
-    if (actor is None or not actor.resolved or not rows
+    if (actor is None or not actor.resolved
             or any(row.entity_ref != actor or row.value < 0 for row in rows)):
         return Answer("decline", None, "the projection needs one participant and compatible amounts")
     if ctx.query["mode"] == "savings":
-        return _savings(ctx, rows, actor)
+        event = ctx.local("planned-purchase", "event")
+        owner = ctx.match.slots.get("owner")
+        target = ctx.query_reference("target")
+        if (not event or target is None or not target.resolved or target.owner not in (None, actor)
+                or reference_from_unit(ctx.match.slots["actor"]) != actor
+                or owner is not None and reference_from_unit(owner) != actor):
+            return Answer("decline", None, "the buyer and intended purchase must match the balance")
+        if not rows:
+            return _holding_purchase(ctx, actor, target)
+        return _savings(ctx, rows, actor, target, event)
     return _dimension(ctx, rows)
 
 
@@ -55,7 +67,46 @@ def _dimension(ctx, rows):
     return finish_batch_answer(ctx, evidence, value, "add the stated increase over the requested interval")
 
 
-def _savings(ctx, rows, actor):
+def _holding_purchase(ctx, actor, target):
+    """Project one explicitly priced item against one observed monetary state."""
+    amounts = list(ctx.store.by_kind(Quantity))
+    prices = list(ctx.store.by_kind(Price))
+    if len(amounts) != 1 or len(prices) != 1:
+        return Answer("decline", None, "one holding and one whole-item price are required")
+    balance, price = amounts[0], prices[0]
+    if (balance.entity_ref != actor or not balance.is_state or balance.time
+            or balance.measure_qualifier or balance.activity_modifier or balance.period_unit
+            or not ctx.reg.word_in_category(balance.verb, "plain_have_state")
+            or not ctx.reg.word_in_category(balance.measure, "currency_unit")
+            or price.basis or price.per or price.qualifier or price.item != target.head
+            or target.described or ctx.query_unit("target").features.get("number") != "singular"
+            or any(r.provenance.assumption or r.provenance.modal for r in (balance, price))):
+        return Answer("decline", None, "the holding and whole-item quote need compatible scope")
+    covered = {}
+    for reading in ctx.premises:
+        if reading.sentence_index == price.provenance.sentence:
+            units = price_source_units(reading, price, ctx.reg)
+            if not units or not any(u.uid == units[0] and u.features.get("number") == "singular"
+                                    for u in reading.units):
+                return Answer("decline", None, "the quote must price a single item")
+            covered[reading.sentence_index] = units
+        elif reading.sentence_index == balance.provenance.sentence:
+            covered[reading.sentence_index] = quantity_source_units(reading, balance, ctx.reg)
+    evidence = (balance, price)
+    if not closed_evidence(ctx, evidence, [(r, [r.value]) for r in evidence], covered=covered):
+        return Answer("decline", None, "the balance projection has additional or unresolved evidence")
+    cost = price_in_currency(price, balance.measure, ctx.reg, ctx.log)
+    if cost is None or cost > balance.value:
+        return Answer("decline", None, "the available currency must cover the quoted price")
+    value = resource_residual([balance.value], [cost], ctx.log, source="projected-purchase-balance")
+    return finish_batch_answer(ctx, evidence, value, "subtract the quoted item from the stated balance",
+                               assumptions=(AnswerAssumption(
+                                   "closed-purchase-balance",
+                                   "The quoted purchase is the only change to the stated balance.",
+                                   (balance.provenance.sentence, price.provenance.sentence)),))
+
+
+def _savings(ctx, rows, actor, target, event):
     quantities = list(ctx.store.by_kind(Quantity))
     wages = [row for row in rows if row.kind == "projected-pay"]
     prices = [row for row in rows if row.kind == "projected-savings-outlay"]
@@ -72,13 +123,9 @@ def _savings(ctx, rows, actor):
     ):
         return Answer("decline", None, "the duration must belong to the same work schedule")
     explicit_duration = isinstance(tenure, Quantity) or tenure.marker == "explicit"
-    target = ctx.query_reference("target")
-    owner = ctx.match.slots.get("owner")
-    if (target is None or target.owner not in (None, actor) or price.container_ref is None
+    if (price.container_ref is None
             or not constrains(replace(target, owner=None), price.container_ref)
-            or price.verb != (ctx.local("planned-purchase", "event") or {}).get("verb")
-            or reference_from_unit(ctx.match.slots["actor"]) != actor
-            or owner is not None and reference_from_unit(owner) != actor
+            or price.verb != event.get("verb")
             or not closed_evidence(
                 ctx, evidence, [(wage, [wage.value, wage.per_member]),
                                 (tenure, [tenure.value] if explicit_duration else []), (price, [price.value])]

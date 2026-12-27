@@ -71,7 +71,7 @@ _REVIEW_EVIDENCE_ROWS_CACHE: dict[
 _ASK_EVIDENCE_CACHE: dict[tuple[str, int, int, str], dict[str, Any]] = {}
 _PREMISE_EVIDENCE_CACHE: dict[tuple[str, int, int, str], dict[str, Any]] = {}
 _VALIDATED_PREMISE_CACHE: dict[
-    tuple[str, int, int, str, frozenset[str]], tuple[dict[str, Any], ...]
+    tuple[str, int, int, str, frozenset[str], bool], tuple[dict[str, Any], ...]
 ] = {}
 _REVIEW_REPLAY_CACHE: dict[str, dict] = {}
 
@@ -224,11 +224,22 @@ class AskScenarioReviewEvidence(BaseModel):
         return self
 
 
+class ScenarioOrigin(BaseModel):
+    """A source occurrence is provenance, never a transferred judgment."""
+
+    model_config = ConfigDict(extra="forbid")
+    review_id: str = Field(min_length=1, max_length=128)
+    sentence_index: int = Field(ge=0)
+    # Surface preferences only. The new document must resolve every reference.
+    forms: dict[str, list[str]] = Field(default_factory=dict, max_length=32)
+
+
 class PremiseReviewEvidence(BaseModel):
     """The exact matcher and fact contract visible during premise review."""
 
     model_config = ConfigDict(extra="forbid")
 
+    extracted_from: ScenarioOrigin | None = None
     target_units: list[int] = Field(default_factory=list, max_length=512)
     target_status: str = Field(min_length=1, max_length=64)
     target_bindings: dict[str, str] = Field(default_factory=dict, max_length=64)
@@ -369,6 +380,10 @@ def _fold(rows: list[dict]) -> list[dict]:
 def append_review(project: Project, review: ReviewRecord) -> dict:
     """Append a review and return the exact durable record."""
 
+    if review.premise_evidence and review.premise_evidence.extracted_from:
+        from .composition import check_extraction
+
+        check_extraction(project, review)
     return _append(
         project,
         {
@@ -1159,21 +1174,34 @@ def grouped_replay_issues(*reports) -> dict[str, str | None]:
 
 def validated_premise_candidates(
     project: Project, *, preserve_bindings_for: frozenset[str] = frozenset(),
+    only_named_sources: bool = False,
 ) -> list[dict[str, Any]]:
-    """Use canonical examples unless a join needs distinct reviewed bindings."""
+    """Closed plans can skip unrelated canonical examples and their replays."""
 
-    cache_key = (*_evidence_cache_key(project), preserve_bindings_for)
+    cache_key = (*_evidence_cache_key(project), preserve_bindings_for, only_named_sources)
     cached = _VALIDATED_PREMISE_CACHE.get(cache_key)
     if cached is not None:
         return list(cached)
-    by_id = {review.get("id"): review for review in _live_premise_reviews(project)}
+    # A clean judgment survives closure. An explicit replacement preserves
+    # that history but withdraws the old occurrence from generation.
+    by_id = {review["id"]: review for review in _live_premise_reviews(project)
+             if not review.get("replacement_review_id")}
     candidates: list[dict[str, Any]] = []
-    selected = dict.fromkeys(
-        group["canonical_review_id"] for group in premise_review_evidence(project)["groups"]
-        if group["generation_mode"] == "strict"
-        and group["canonical_review_id"]
-        and group["replay_status"] in {"current", "machine_reconfirmed"}
-    )
+    selected: dict[str, None] = {}
+    if not only_named_sources:
+        for group in premise_review_evidence(project)["groups"]:
+            rid = group["canonical_review_id"]
+            if not rid or group["generation_mode"] != "strict" or group["replay_status"] not in PASSING_REPLAYS:
+                continue
+            if rid not in by_id:
+                statuses = group["review_statuses"]
+                remaining = [by_id[key] for key, status in statuses.items()
+                             if key in by_id and status in PASSING_REPLAYS]
+                exemplar, _ = _canonical_review(lambda r: {"status": statuses[r["id"]]}, remaining)
+                if not exemplar:
+                    continue
+                rid = exemplar["id"]
+            selected.setdefault(rid)
     # A structural group deliberately ignores slot values. Two premises
     # drawn from that group can still state different facts about one entity.
     if preserve_bindings_for:
@@ -1190,9 +1218,11 @@ def validated_premise_candidates(
         if replay["status"] not in {"current", "machine_reconfirmed"}:
             continue
         candidate = replay["candidate"]
+        origin = (review.get("premise_evidence") or {}).get("extracted_from")
         candidates.append(
             {
                 **candidate,
+                **({"extracted_from": origin} if origin else {}),
                 "sentence": candidate["text"],
                 "validated_review_id": review.get("id"),
             }

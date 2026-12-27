@@ -222,7 +222,7 @@ templates:
           status: intended
           anchors: [meet, repeated]
           borrow: [who, perform, item, day]
-          links: {ones: item}
+          links: {ones: item, owner: who, subject: who}
           connector: to
           through_end: true
     rule:
@@ -390,28 +390,31 @@ variants:
 ask_variants:
 - id: ask/minimum-goal-with-carried-shortfall
   scenario: &carry_plan
+    review_bindings: {athlete: [athlete, mention], next: [day, next_weekday], activity: [activity, plural]}
+    review_pronouns: {athlete: [owner, subject]}
     surface: true
     domains: {goal: [20, 24, 30], completed: [8, 10, 12]}
     variants:
       - [{day: Monday, next: Tuesday}, {day: Tuesday, next: Wednesday}, {day: Thursday, next: Friday}]
-      - [{athlete: Alex, owner: her, subject: she}, {athlete: Sam, owner: his, subject: he}]
+      - [{athlete: Alex, owner: her, subject: she, activity: situps}, {athlete: Sam, owner: his, subject: he, activity: situps}]
     steps:
       - rule: arithmetic/owned-performance-goal
         requires: [recurring-minimum-goal]
+        review_fields: {athlete: [recurring-minimum-goal, entity], activity: [recurring-minimum-goal, measure]}
         slots: {goal: "@athlete's daily goal", be: is, amount: '@goal situps'}
-      - rule: arithmetic/fronted-limited-performance
+      - rule: arithmetic/fronted-completed-performance
+        review_alternatives: [arithmetic/rear-completed-performance, arithmetic/fronted-limited-performance, arithmetic/rear-limited-performance]
         requires: [indexed-performance]
-        slots: {day: '@day', who: '@athlete', be: was, able: able, perform: do, amount: '@completed situps'}
-    question: {<<: &carry_roles {item: situps, who: '@athlete', perform: do, day: '@next', meet: meet, owner: '@owner', goal: minimum goal, compensate: make up, ones: ones, subject: '@subject', past: did, repeated: do}, have: have}
+        review_fields: {athlete: [indexed-performance, entity], activity: [indexed-performance, measure], day: [indexed-performance, marker]}
+        slots: {prep: On, day: '@day', who: '@athlete', perform: did, amount: '@completed situps'}
+    question: {<<: &carry_roles {item: '@activity', who: '@athlete', perform: do, day: '@next', meet: meet, owner: '@owner', goal: minimum goal, compensate: make up, ones: ones, subject: '@subject', past: did, repeated: do}, have: have}
   template: goal-shortfall-question
 - id: ask/minimum-goal-with-carried-shortfall-must
   scenario:
     <<: *carry_plan
-    surface: false
     question: *carry_roles
   template: goal-shortfall-question
   arguments:
-    generation: {context_required: true, context_strategy: evidence}
     demand:
     - lit: must
       consume_skipped: true

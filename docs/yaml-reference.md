@@ -1349,6 +1349,31 @@ generation:
   the declared kinds and replay checks their multiplicities. The reader must
   recover the bindings and admit each named source. `continuation: true`
   attaches a dependent production to its preceding sentence.
+* For reviewed combinations, a step can declare
+  `review_fields: {worker: [adjusted-rate-base, entity]}`. Give every step
+  an independent rule and use the same role on related steps. The two
+  entries select an emitted kind (or fact name) and one of its fields.
+  A shared role joins compatible reviewed values before trying a question.
+  A role shared with a question variant also constrains its realization.
+  Reviewed text stays intact. The joined document must preserve each
+  occurrence, binding and fact and pass the ordinary minimality checks.
+* A step's `review_alternatives` lists other approved readers of the same
+  required evidence kinds and fields. Each alternative must satisfy the
+  declared contract. The actual reader, occurrence and review ID stay
+  attached to the source. Use an alternative only when its participant,
+  predicate, time and modality support the same inference. An optional
+  bonus and an already earned bonus have different truth conditions.
+* On the plan, `review_bindings` maps existing variables to a shared role
+  and a realization. Available realizations are `mention`, `singular`,
+  `plural` and `next_weekday`. For example,
+  `review_bindings: {athlete: [athlete, mention], next: [day, next_weekday], activity: [activity, plural]}`
+  supplies the participant, following day and activity from reviewed
+  observations. Fresh generation still uses the authored variants.
+* `review_pronouns: {athlete: [owner, subject]}` selects agreeing forms
+  from a correlated variant. The participant must come from a reviewed
+  mention. Existing references constrain the choice. A source question can
+  suggest a spelling among compatible choices. Every pronoun must bind in
+  the newly composed document. Explicit user locks must survive replay.
 * `owner_links: {money: [0, who]}` checks that the owner of the possessed
   question slot `money` resolves to the participant in slot `who` of step
   zero. Steps are numbered from zero, including continuations. Both slots
@@ -1371,6 +1396,9 @@ generation:
   with a plan containing a named story step. Such a plan requires a full
   document for both generation and replay. An alternate question form can
   declare its own plan when the bindings differ.
+  Availability lists these forms in `contextual_forms`. A generated
+  `question_status` reports the selected reader, unresolved references
+  and answer commitment independently.
 * Choose a bounded family with meaningful variation. Keep answers,
   calculations, benchmark examples and reviewed text out of plans.
   Binding, reader, scope and budget failures leave the ask ungenerated.

@@ -69,8 +69,8 @@ def _bindings(slots, names):
         if name not in slots:
             continue
         units = _flat(slots[name])
-        targets = [o.target for u in units for o in u.obligations()
-                   if o.need == "refers" and isinstance(o.target, Unit)]
+        targets = [target for u in units for o in u.obligations() if o.need == "refers"
+                   for target in _flat(o.target) if isinstance(target, Unit)]
         yield name, {"surface": " ".join(u.written for u in units),
                      "units": [u.uid for u in units],
                      "references": [target.written for target in targets]}
@@ -113,7 +113,28 @@ def _inline(spec, question, match, query, offset):
                   tuple(u.uid for u in selected))
 
 
-def bind_controls(question, selected, reg, journal):
+def _population_candidates(document, kind, member):
+    """Recover admitted plural source occurrences, never a singular member or a co-object."""
+    from . import deixis
+    from .model import BatchEvidence
+    from .reference_identity import constrains, reference_from_unit
+
+    identity = reference_from_unit(member)
+    for row in document.store.by_kind(BatchEvidence):
+        if (row.kind != kind or row.provenance.assumption or row.value <= 1
+                or not row.entity_ref or not constrains(identity, row.entity_ref)):
+            continue
+        for reading in document.readings:
+            if reading.sentence_index != row.provenance.sentence:
+                continue
+            for unit in reading.units:
+                if (unit.span[0] == row.position and unit.features.get("number") == "plural"
+                        and reference_from_unit(unit) == row.entity_ref):
+                    yield deixis.Referent(deixis.DISCOURSE, (kind, reading.sentence_index, unit.uid),
+                                          unit, reading.sentence_index, unit.span)
+
+
+def bind_controls(question, selected, reg, journal, document):
     """Resolve grammar-controlled references only on the real winning match."""
     from . import deixis
     from .model import Obligation, Unit
@@ -123,7 +144,9 @@ def bind_controls(question, selected, reg, journal):
     for spec in rule.local_evidence:
         if spec.when_bound and spec.when_bound not in match.slots:
             continue
-        for name, target in spec.links.items():
+        for name in (*spec.links, *spec.population_links):
+            population = spec.population_links.get(name)
+            target = population[1] if population else spec.links[name]
             unit, host = match.slots.get(name), match.slots.get(target)
             if not isinstance(unit, Unit) or unit.sense() != "pronoun":
                 continue
@@ -131,16 +154,20 @@ def bind_controls(question, selected, reg, journal):
                 return False
 
             def agrees(candidate, _origin):
-                if personal_form(unit, reg) and not compatible_mentions(candidate.payload, [unit.surface], reg):
+                if personal_form(unit, reg) and not population and not compatible_mentions(
+                        candidate.payload, [unit.surface], reg, (*document.readings, question), personal=True):
                     return False
                 return all(o.target is candidate.payload for o in unit.obligations()
-                           if o.need == "refers" and isinstance(o.target, Unit))
+                           if o.need == "refers" and o.target is not None)
 
-            candidate = deixis.Referent(deixis.DISCOURSE, (target, host.written), host,
-                                        question.sentence_index, host.span)
-            if not deixis.resolve([candidate], deixis.Origo(question.sentence_index, unit.span),
-                                  filters=[agrees], source=rule.id, journal=journal):
+            candidates = (_population_candidates(document, population[0], host) if population else
+                          [deixis.Referent(deixis.DISCOURSE, (target, host.written), host,
+                                           question.sentence_index, host.span)])
+            winner = deixis.resolve(candidates, deixis.Origo(question.sentence_index, unit.span),
+                                    filters=[agrees], source=rule.id, journal=journal)
+            if winner is None:
                 return False
+            host = winner.payload
             updated = [Obligation(o.role, o.need, host, o.optional) if o.need == "refers" else o
                        for o in unit.obligations()]
             question.record("question-reference", unit, {"obligations": updated},
