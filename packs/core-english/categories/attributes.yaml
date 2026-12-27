@@ -53,6 +53,7 @@ attrs:
     cents: 1
   quarter:
     cents: 25
+    periods_per_year: 4
   january:
     month_index: 1
     common_year_days: 31

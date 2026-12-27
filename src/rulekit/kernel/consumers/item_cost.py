@@ -9,6 +9,8 @@ answer from unfiltered facts.
 from __future__ import annotations
 
 from . import ConsumerContext, consumer
+from ..patterns import is_singular_finite_form
+from ..temporal import PRESENT, factual_perspective, finite_source_agrees
 from ..pricing import resolve_unit_quotes, consume_unit_quotes
 
 
@@ -34,8 +36,6 @@ def item_cost(ctx: ConsumerContext):
     prices = [p for p in ctx.store.by_kind(Price) if p.item == item
               and p.basis == basis]
     if owner:
-        from ..temporal import finite_source_agrees
-
         perspective = ctx.query.get("evidence_temporal_perspective")
         if not finite_source_agrees(ctx, holdings[0], perspective):
             return Answer("decline", None, "the holding does not establish the requested valuation time")
@@ -146,14 +146,38 @@ def item_cost(ctx: ConsumerContext):
                 "decline", None,
                 "flat surcharge requires one unique priced item in the same currency",
             )
+        from ..answer import AnswerAssumption
+        from ..source_coverage import uncovered_units
+
         surcharge = surcharges[0]
+        aux = ctx.match.slots.get("aux") if ctx.match else None
+        # A bare verb with a singular item cannot establish a present quote.
+        heads = [u for r in ctx.premises if r.sentence_index == price.provenance.sentence
+                 for u in r.units if u.sense() == "verb" and _lemma(u) == price.verb]
+        if (not aux or not finite_source_agrees(ctx, surcharge, aux.surface)
+                or not finite_source_agrees(ctx, price, aux.surface)
+                or len(heads) != 1 or (factual_perspective(aux.surface, ctx.reg) == PRESENT
+                    and not is_singular_finite_form(heads[0].surface.casefold(), price.verb, ctx.reg))
+                or surcharge.provenance.assumption or price.provenance.assumption):
+            return Answer("decline", None, "the surcharge and price need a compatible time and scope")
+        tail = uncovered_units(ctx.question, ctx.match.consumed)
+        before = (len(tail) == 2 and ctx.reg.unit_in_category(tail[0], "temporal_before_preposition")
+                  and _lemma(tail[1]) == surcharge.marker)
+        if tail and not before:
+            return Answer("decline", None, "the fee does not establish that price restriction")
         base = evaluate(str(price.value), {}, ctx.log, source="item-cost")
-        total = evaluate(f"{base} + {surcharge.value}", {}, ctx.log, source="item-cost-with-surcharge")
         consume_unit_quotes(prices, ctx.log)
         ctx.log.consumed_batch_keys.add(surcharge.key())
+        if before:
+            return Answer("number", base, "the quoted price before the additional charge")
+        total = evaluate(f"{base} + {surcharge.value}", {}, ctx.log, source="item-cost-with-surcharge")
         return Answer(
             "number", total,
             f"price {price.value} plus {surcharge.value} surcharge on {item!r}",
+            assumptions=(AnswerAssumption(
+                "surcharge-on-quoted-item", f"The separate fee applies once to the quoted {item}.",
+                (price.provenance.sentence, surcharge.provenance.sentence),
+            ),),
         )
     # Optional percentage sales tax ("A coat costs 50 dollars. The tax is 10
     # percent. How much does the coat cost in total?").

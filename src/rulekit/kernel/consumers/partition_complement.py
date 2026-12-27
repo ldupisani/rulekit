@@ -15,7 +15,7 @@ from . import ConsumerContext, consumer
 
 @consumer("partition-complement", time_scoped=True)
 def partition_complement(ctx: ConsumerContext):
-    from ..answer import Answer
+    from ..answer import Answer, AnswerAssumption
     from .. import deixis
     from ..evaluate import evaluate
     from ..model import BatchEvidence, PartitionQuantity, Quantity
@@ -119,8 +119,28 @@ def partition_complement(ctx: ConsumerContext):
         return Answer(
             "decline", None, f"{holder.key!r} has no resolvable total for {item!r}"
         )
+    assumptions = ()
+    if complement_cat:
+        from ..temporal import finite_source_agrees
+
+        attribute = part.attribute
+        aux = ctx.match.slots.get("aux") if ctx.match else None
+        sources = [q for q in ctx.store.by_kind(Quantity)
+                   if q.measure == item and q.entity == holder.key]
+        if (not ctx.reg.attribute_applies_to(attribute, item)
+                or len(sources) != 1 or not sources[0].is_state
+                or not aux or not finite_source_agrees(ctx, sources[0], aux.surface)
+                or not finite_source_agrees(ctx, part, aux.surface)
+                or any(p != part and p.collection == item for p in ctx.store.by_kind(PartitionQuantity))):
+            return Answer("decline", None, "no unique compatible produce partition")
+        assumptions = (AnswerAssumption(
+            "binary-produce-quality",
+            f"All {item} items outside the {attribute} subset have the requested quality.",
+            (sources[0].provenance.sentence, part.provenance.sentence),
+        ),)
     return Answer(
         "number",
         evaluate(f"{total} - {part.value}", {}, ctx.log, source="partition-complement"),
         f"{total} total {item!r} minus {part.value} {attribute!r}",
+        assumptions=assumptions,
     )

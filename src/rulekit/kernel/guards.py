@@ -449,7 +449,9 @@ def _check_number(
 
         from .model import ResourceAllocation, ResourceBalance, AccountEntry, BatchEvidence
 
-        if any(b.key() not in log.consumed_batch_keys for b in store.by_kind(BatchEvidence)):
+        if any(b.key() not in log.consumed_batch_keys
+               and b.key() not in log.excluded_measurement_keys
+               for b in store.by_kind(BatchEvidence)):
             return GuardVeto("answer-accounting", "a stated batch outcome was not used")
 
         if any(b.key() not in log.consumed_account_entry_keys
@@ -595,7 +597,8 @@ def _check_number(
                 if ((unit.uid in used or unit.features.get("pattern_consumed"))
                         and not unit.features.get("phrase_only")):
                     own_values[value] -= 1
-                elif used_cost_mentions.get((reading.sentence_index, unit.uid)) != value:
+                elif (used_cost_mentions.get((reading.sentence_index, unit.uid)) != value
+                      and log.period_operands.get((reading.sentence_index, unit.uid)) != value):
                     pending.append((unit, kind, value))
             for unit, kind, value in pending:
                 if own_values[value] > 0:

@@ -1944,6 +1944,7 @@ class PatternRule(StrictModel):
     references: dict[str, str] = Field(default_factory=dict, description="Explicit anaphoric reference links binding a referring slot to its antecedent slot ({source: target}).")
     disambiguates: list[str] = Field(default_factory=list, description="Category-gated single-unit slots whose sense (and sub-sense) this construction explicitly commits when matched.")
     independent_clause: bool = Field(default=False, description="Marks a complete fact-emitting sentence rule usable by clause-boundary validation.")
+    requires_contrast_host: bool = Field(default=False, description="Keep a contrastive continuation attached to its governing clause even when it can stand alone.")
     comparison_where: list[WherePredicate] = Field(default_factory=list, description="Additional predicates required only for the relation following an independently stated quantity.")
     complete_comparison: bool = Field(default=False, description="Require the comparison clause to cover its predicate and any restrictions on its operands.")
     emits: list[FactEmit] = Field(default_factory=list, description="Typed facts emitted into the FactStore when this rule matches.")
@@ -1964,6 +1965,8 @@ class PatternRule(StrictModel):
                     raise ValueError("context_role needs a dependent clause")
             elif any(t.context_role or t.lookahead for part in sequence for t in part):
                 raise ValueError("clause context and boundaries require a single sentence")
+        if self.requires_contrast_host and not self.independent_clause:
+            raise ValueError('requires_contrast_host applies only to independent clauses')
         if self.independent_clause and (self.phase != 'read' or 'sentence' not in self.match or not self.emits):
             raise ValueError('independent_clause requires a fact-emitting read-phase sentence rule')
         if self.comparison_where and (not self.complete_comparison

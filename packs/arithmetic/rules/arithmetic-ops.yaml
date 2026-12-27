@@ -152,12 +152,13 @@ asks:
       question:
         - {lit: what, at_start: true}
         - {lit: is, slot: be, capture_role: verb}
+        - {lit: the, consume_skipped: true}
         - {lit: quotient}
         - {lit: of}
         - {slot: x, type: number}
         - {lit: divided, slot: operator, capture_role: verb}
         - {lit: by}
-        - {slot: y, type: number}
+        - {slot: y, type: number, generation_forms: ["1", "2", "3", "4", "5", "6", "8", "10"]}
         - {lit: "?", consume_skipped: true}
     satisfies: {be: [subject], operator: [subject], x: [quantifies], y: [quantifies]}
     resolves: {consumer: arithmetic, op: divide, x: "{x.value}", y: "{y.value}"}
@@ -168,11 +169,12 @@ asks:
       question:
         - {lit: what, at_start: true}
         - {lit: is, slot: be, capture_role: verb}
+        - {lit: the, consume_skipped: true}
         - {lit: quotient}
         - {lit: of}
         - {slot: x, type: number}
         - {lit: and}
-        - {slot: y, type: number}
+        - {slot: y, type: number, generation_forms: ["1", "2", "3", "4", "5", "6", "8", "10"]}
         - {lit: "?", consume_skipped: true}
     satisfies: {be: [subject], x: [quantifies], y: [quantifies]}
     resolves: {consumer: arithmetic, op: divide, x: "{x.value}", y: "{y.value}"}

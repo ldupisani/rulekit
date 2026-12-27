@@ -58,6 +58,39 @@ def registries():
 
 # (registry, question, expected consumer, kind, value, reason prefix)
 GOLDEN = [
+    ("curated", "A ticket costs 50 dollars. There is a 5 dollar surcharge. How much does the ticket cost "
+     "after the discount?",
+     "item-cost", "decline", None, "the fee does not establish that price restriction"),
+    ("curated", "A ticket costs 50 dollars. There was a 5 dollar surcharge. How much does the ticket "
+     "cost?",
+     "item-cost", "decline", None, "the surcharge and price need a compatible time and s"),
+    ("curated", "Mira has 10 apples. 3 of the apples were rotten. How many good apples does Mira have?",
+     "partition-complement", "decline", None, "no unique compatible produce partition"),
+    ("curated", "Mira had 5 apples. Her apples increased twofold. How many apples did Mira have?",
+     "single-entity", "decline", None, "identify the opening or the resulting holding"),
+    ("curated", "Mira had 100 dollars. Nora billed Mira 40 dollars. How many dollars did Mira pay?",
+     "single-entity", "decline", None, "a charge alone does not establish payment"),
+    ("curated", "Mira had 100 dollars. Nora billed Mira 40 dollars. How many dollars did Nora receive?",
+     "single-entity", "decline", None, "one obligation and a balance or payment question req"),
+    ("curated", "Mira had 100 dollars. Nora billed Mira 40 dollars. How many dollars does Nora have left?",
+     "single-entity", "decline", None, "the obligation does not establish that account"),
+    ("curated", "Mira had 100 dollars. Nora billed Mira 40 dollars. Mira paid 40 dollars. Mira paid 40 "
+     "dollars. How many dollars does Mira have left?",
+     "single-entity", "decline", None, "competing balances or transactions prevent settlemen"),
+    ("curated", "Nora billed Mira 40 dollars. How many dollars does Mira have left?",
+     "single-entity", "decline", None, "no opening balance for the billed participant"),
+    ("curated", "Mira had 100 dollars. Nora billed Mira 40 dollars. How many dollars did Mira have?",
+     "single-entity", "decline", None, "the question does not select the resulting balance"),
+    ("curated", "Mira had 100 dollars. Nora billed Mira 40 dollars. Mira paid 30 dollars. How many "
+     "dollars does Mira have left?",
+     "single-entity", "decline", None, "the stated payment cannot be reconciled with the obl"),
+    ("curated", "Mira had 10 dollars. Nora billed Mira 40 dollars. How many dollars does Mira have left?",
+     "single-entity", "decline", None, "the opening balance cannot cover the obligation"),
+    ("curated", "Mira earned 100 dollars biweekly for 8 weeks. How many dollars does Mira earn?",
+     "single-entity", "decline", None, "the frequency, account or time differs from the stat"),
+    ("curated", "Mira had 100 dollars. Nora billed Mira 40 dollars. Mira paid 40 dollars to Tova. How "
+     "many dollars does Mira have left?",
+     "single-entity", "decline", None, "the payment scope does not establish this settlement"),
     ("curated", "Mary had 4 pens. Each pen is worth 3 dollars. How much are Mary's pens worth?",
      "item-cost", "decline", None, "the holding does not establish the requested valuati"),
     ("curated", "Mira does 5 chores. How many chores did Mira do?",
@@ -739,7 +772,7 @@ def test_consumer_behaviour_is_unchanged(registries, reg_name, text, consumer, k
     # 1. the probe still ROUTES where it did. Without this the rest can pass
     #    while measuring a completely different code path.
     assert res.question is not None, f"no question reading: {text!r}"
-    matched = match_ask(res.question, reg)
+    matched = match_ask(res.question, reg, store=res.store)
     assert matched is not None, f"no ask matches any more: {text!r}"
     assert matched[1].get("consumer") == consumer, (
         f"{text!r} now routes to {matched[1].get('consumer')!r}, not {consumer!r}"
@@ -1043,7 +1076,8 @@ _COVERED_BY_UNIT_TEST = {
     ("temperature-convert", "no stated temperature available"),
     ("temperature-convert", "multiple stated temperatures compete"),
     ("temperature-convert", "temperature"),
-    ("temperature-convert", "temperature is already in target scale"),
+    ("temperature-convert", "a licensed temperature scale is required"),
+    ("single-entity", "the opening and change need the same act"),
     ("temperature-convert", "no known temperature conversion from"),
     ("temperature-convert", "converted temperature"),
     ("single-entity", "periodic scaled rate requires one matchi"),
@@ -1092,6 +1126,10 @@ def _declared_guards() -> dict[str, set[str]]:
             m = re.search(r'@consumer\("([a-z-]+)"', body)  # may carry time_scoped=
             if not m:
                 continue
+            if m.group(1) == "single-entity":
+                body += (consumers_dir / "settlement.py").read_text()
+                periods = (consumers_dir.parent / "event_scope.py").read_text()
+                body += periods[periods.index("def scaled_period_answer"):periods.index("def bounded_period_answer")]
             if m.group(1) == "budget-item-cost":
                 # Shared guards stay counted after extraction.
                 body += (consumers_dir.parent / "account_totals.py").read_text()

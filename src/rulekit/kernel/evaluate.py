@@ -47,6 +47,8 @@ class LogEntry:
 @dataclass
 class ArithmeticLog:
     entries: list[LogEntry] = field(default_factory=list)
+    # A counted interval in the question must match the observed denominator.
+    period_operands: dict[tuple[int, int], float] = field(default_factory=dict)
     consumed_currency_price_keys: set[tuple] = field(default_factory=set)
     consumed_commercial_term_keys: set[tuple] = field(default_factory=set)
     consumed_component_keys: set[tuple] = field(default_factory=set)
@@ -55,6 +57,8 @@ class ArithmeticLog:
     consumed_fraction_keys: set[tuple] = field(default_factory=set)
     consumed_proportional_base_keys: set[tuple] = field(default_factory=set)
     consumed_batch_keys: set[tuple] = field(default_factory=set)
+    # Observations excluded by a disjoint event, shape or finite-time restriction.
+    excluded_measurement_keys: set[tuple] = field(default_factory=set)
     consumed_mixture_keys: set[tuple] = field(default_factory=set)
     consumed_journey_keys: set[tuple] = field(default_factory=set)
     # The deictic journal (kernel.deixis.Journal), or None when tracing is off.

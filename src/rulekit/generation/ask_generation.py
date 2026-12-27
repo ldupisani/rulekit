@@ -993,6 +993,7 @@ def _answer_json(answer) -> tuple[dict[str, Any], str]:
         {
             "kind": answer.kind,
             "value": _json_value(answer.value),
+            **({"exact_value": answer.exact_value} if answer.exact_value else {}),
             "reason": answer.reason,
             "committed": answer.committed,
             "clarification": clarification_json,

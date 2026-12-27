@@ -35,11 +35,10 @@ def geometry(ctx: ConsumerContext):
     if ctx.query.get("from_premises") == "true":
         from ..model import BatchEvidence
         from ..evaluate import evaluate
+        from .stated import scoped_measurements
+
         if quantity == "hypotenuse":
-            rows = [
-                r for r in ctx.store.by_kind(BatchEvidence)
-                if r.kind == "right-triangle-legs"
-            ]
+            rows = scoped_measurements(ctx, "right-triangle-legs")
             if len(rows) == 1:
                 row = rows[0]
                 if row.per_member <= 0 or row.content_count <= 0:
@@ -51,13 +50,12 @@ def geometry(ctx: ConsumerContext):
                     ctx.log,
                     source="geometry-right-triangle-hypotenuse",
                 )
-                return Answer("number", round(val, 2), f"geometry: hypotenuse = {val:g}")
+                rounded = round(val, 2)
+                relation = "=" if rounded == val else "≈"
+                return Answer("number", rounded, f"geometry: hypotenuse {relation} {rounded:g} {row.measure}")
             return Answer("decline", None, "no unique stated right triangle legs")
         if quantity == "perimeter" and shape and ctx.reg.word_in_category(shape, "regular_polygon_noun"):
-            rows = [
-                r for r in ctx.store.by_kind(BatchEvidence)
-                if r.kind == "regular-polygon-side" and r.entity == shape
-            ]
+            rows = scoped_measurements(ctx, "regular-polygon-side", entity=shape)
             side_count = ctx.reg.attribute_value(shape, "side_count")
             if len(rows) == 1 and side_count is not None and rows[0].value > 0:
                 row = rows[0]
@@ -68,7 +66,7 @@ def geometry(ctx: ConsumerContext):
                     ctx.log,
                     source="geometry-regular-polygon-perimeter",
                 )
-                return Answer("number", round(val, 2), f"geometry: perimeter of {shape} = {val:g}")
+                return Answer("number", val, f"geometry: perimeter of {shape} = {val:g} {row.measure}")
             return Answer("decline", None, f"no unique stated side length for {shape!r}")
         if quantity in ("area", "perimeter"):
             rows = [

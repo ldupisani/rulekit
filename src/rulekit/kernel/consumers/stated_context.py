@@ -9,7 +9,7 @@ from ..event_evidence import event_id
 from ..model import (BatchEvidence, Before, JourneyLeg, JourneySchedule, Predication,
                      Quantity, TextValue, VerbalRelation)
 from ..source_coverage import quantity_source_units, uncovered_units
-from ..temporal import perspectives_match, supported_by_auxiliary
+from ..temporal import finite_source_agrees, perspectives_match, supported_by_auxiliary
 from ..totals import _sign
 
 
@@ -149,12 +149,91 @@ def duration(ctx):
     return _extent(ctx, row, "duration_measure", "duration")
 
 
+def independent_event_view(ctx):
+    """An unrelated observation cannot supply or modify a separate event count."""
+    from dataclasses import replace
+
+    rows = ctx.store.by_kind(BatchEvidence)
+    if not rows or unscoped(ctx):
+        return ctx
+    actor, measure = ctx.query_reference(), ctx.query["measure"]
+    # Only closed observation types with disjoint participants and measures.
+    # Transfers, distributions, linked changes and unknown batches stay visible.
+    if not actor or not actor.resolved or any(
+            b.kind not in {"stated-temperature", "right-triangle-legs", "regular-polygon-side",
+                           "periodic-scaled-rate", "multiplicative-holding-scale",
+                           "monetary-obligation", "existential-flat-surcharge"}
+            or b.entity == actor.head or b.measure == measure or b.provenance.modal
+            or (b.provenance.attribution and b.provenance.attribution.actor == actor)
+            for b in rows):
+        return ctx
+    events = [q for q in ctx.store.by_kind(Quantity) if q.entity_ref == actor and q.measure == measure]
+    if len(events) != 1:
+        return ctx
+    event = events[0]
+    if (event.is_state or event.verb != ctx.query.get("verb") or event.measure_qualifier
+            or event.provenance.modal or event.provenance.distributive or event.period_unit
+            or any(event.provenance.sentence == row.provenance.sentence for row in rows)):
+        return ctx
+    from ..model import Price
+    from ..source_coverage import price_source_units
+
+    # An independent price quote remains auditable even when the question
+    # counts another item. A package or a monetary query needs its own route.
+    if not ctx.reg.word_in_category(measure, "currency_measure"):
+        for price in ctx.store.by_kind(Price):
+            if (price.item != measure and not price.basis and not price.per
+                    and price.provenance.sentence != event.provenance.sentence
+                    and any(price_source_units(r, price, ctx.reg) for r in ctx.premises)):
+                ctx.log.excluded_price_keys.add((price.provenance.sentence, price.key()))
+    ctx.log.excluded_measurement_keys.update(row.key() for row in rows)
+    return replace(ctx, store=replace(ctx.store, facts=[f for f in ctx.store.facts
+                                                       if not isinstance(f, BatchEvidence)]))
+
+
+def measured_event(ctx):
+    """Bind an observed quantity to its participant and time before converting.
+
+    Physical readings are observations, not additions to a running inventory.
+    Leave rates, compound questions and non-measurement actions to their owners.
+    """
+    slots = ctx.match.slots if ctx.match else {}
+    aux = slots.get("aux")
+    q = ctx.query
+    if not aux or q.get("second_measure") or q.get("measure_qualifier"):
+        return None
+    family = next((unit for predicate, unit in (
+        ("measurement_mass_verb", "mass_unit"),
+        ("power_consumption_verb", "power_unit"),
+        ("endurance_state_verb", "duration_measure"),
+        ("motion", "duration_measure"),
+    ) if ctx.reg.word_in_category(q.get("verb", ""), predicate)
+        and ctx.reg.word_in_category(q["measure"], unit)), None)
+    if not family:
+        return None
+    ref = ctx.query_reference()
+    observations = [r for r in ctx.store.by_kind(Quantity)
+                    if r.entity_ref == ref and r.verb == q["verb"]
+                    and ctx.reg.word_in_category(r.measure, family, sub_sense=r.measure_sub_sense)]
+    if not observations:
+        return None
+    # A material-qualified observation cannot answer an unqualified ask.
+    # Letting this fall through to an event sum would discard the qualifier.
+    row = select(ctx, (r for r in observations if not r.measure_qualifier
+                       and finite_source_agrees(ctx, r, aux.surface)),
+                 "measured-event")
+    return _extent(ctx, row, family, "measured-event")
+
+
 @consumer("stated-axis", time_scoped=True)
 def axis(ctx):
     ref = ctx.query_reference()
     axes = [r for r in ctx.store.by_kind(Quantity) if r.measurement_axis]
+    slots = ctx.match.slots if ctx.match else {}
+    copula = slots.get("be") or slots.get("verb")
     row = select(ctx, (r for r in axes if r.entity_ref == ref
-                       and r.measurement_axis == ctx.query["axis"]), "axis")
+                       and r.measurement_axis == ctx.query["axis"]
+                       and copula and finite_source_agrees(ctx, r, copula.surface)), "axis")
     if row:
         ctx.log.consumed_component_keys.update(r.key() for r in axes)
     return _extent(ctx, row, "length_measure", "axis")

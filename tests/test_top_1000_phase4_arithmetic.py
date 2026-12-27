@@ -100,7 +100,7 @@ def test_phase4_single_entity_defensive_guards(curated) -> None:
     reg = curated.registry
     dummy_res = solve("Tom has 5 apples. How many apples does Tom have?", reg)
     q_reading = dummy_res.question
-    ask_rule = dummy_res.matched_ask(reg)
+    ask_rule = dummy_res.matched_ask(reg)[0]
 
     def _run(facts, query):
         ctx = ConsumerContext(

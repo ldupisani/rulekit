@@ -60,6 +60,7 @@ rules:
     position: '{amount.span_start}'
 - id: arithmetic/stated-right-triangle-legs
   phase: read
+  independent_clause: true
   generation_quantities:
   - {slot: a, values: [3, 6, 8]}
   - {slot: b, values: [4, 8, 15]}
@@ -85,6 +86,7 @@ rules:
   emits:
   - fact: batch_evidence
     kind: right-triangle-legs
+    temporal_perspective: "{verb.surface}"
     entity: '{shape}'
     measure: '{a}'
     value: 0
@@ -93,6 +95,7 @@ rules:
     position: '{a.span_start}'
 - id: arithmetic/stated-regular-polygon-side
   phase: read
+  independent_clause: true
   generation_quantities:
   - {slot: side, values: [3, 4, 5, 6]}
   description: >
@@ -113,6 +116,7 @@ rules:
   emits:
   - fact: batch_evidence
     kind: regular-polygon-side
+    temporal_perspective: "{verb.surface}"
     entity: '{shape}'
     measure: '{side}'
     value: side

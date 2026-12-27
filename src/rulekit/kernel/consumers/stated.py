@@ -36,6 +36,29 @@ def select(ctx, candidates, role):
     return bound.payload if bound else None
 
 
+def scoped_measurements(ctx, kind, *, entity=None):
+    """Keep same-property competitors. Exclude only known other referents or times."""
+    from ..temporal import factual_perspective, finite_source_agrees, logic_perspective
+
+    copula = ctx.match.slots.get("be") if ctx.match else None
+    rows = []
+    for row in ctx.store.by_kind(BatchEvidence):
+        if row.kind != kind:
+            continue
+        if copula and not finite_source_agrees(ctx, row, copula.surface):
+            raw = row.provenance.temporal_perspective
+            actual = factual_perspective(raw, ctx.reg) or logic_perspective(raw, ctx.reg)
+            wanted = factual_perspective(copula.surface, ctx.reg)
+            if (not row.provenance.modal and not row.provenance.assumption
+                    and actual and wanted and actual != wanted):
+                ctx.log.excluded_measurement_keys.add(row.key())
+        elif entity and row.entity != entity:
+            ctx.log.excluded_measurement_keys.add(row.key())
+        else:
+            rows.append(row)
+    return rows
+
+
 def stated(ctx, row, value, role, *, unit="", factor=1, supporting=()):
     detail = f"Explicit {role} in sentence {row.provenance.sentence + 1}"
     kind = "text" if isinstance(value, str) else "number"

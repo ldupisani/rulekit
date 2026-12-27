@@ -7054,6 +7054,7 @@ rules:
 
   - id: arithmetic/biweekly-adverb-rate-over-weeks
     phase: read
+    independent_clause: true
     generation_profiles:
       - slots: {who: person, verb: wage_verb, amount: canonical_currency_unit}
     generation_quantities:
@@ -7078,6 +7079,8 @@ rules:
     emits:
       - fact: batch_evidence
         kind: periodic-scaled-rate
+        temporal_perspective: "{verb.surface}"
+        attribute: "{span}"
         entity: "{who}"
         measure: "{amount}"
         value: amount
@@ -7088,6 +7091,7 @@ rules:
 
   - id: arithmetic/quarterly-adverb-rate-over-years
     phase: read
+    independent_clause: true
     generation_profiles:
       - slots: {who: person, verb: wage_verb, amount: canonical_currency_unit}
     generation_quantities:
@@ -7112,6 +7116,8 @@ rules:
     emits:
       - fact: batch_evidence
         kind: periodic-scaled-rate
+        temporal_perspective: "{verb.surface}"
+        attribute: "{span}"
         entity: "{who}"
         measure: "{amount}"
         value: amount
@@ -7122,6 +7128,7 @@ rules:
 
   - id: arithmetic/periodic-course-enrollment-rate
     phase: read
+    independent_clause: true
     generation_profiles:
       - slots: {who: person}
     generation_quantities:
@@ -7160,6 +7167,7 @@ rules:
 
   - id: arithmetic/per-installment-rate-over-count
     phase: read
+    independent_clause: true
     generation_profiles:
       - slots: {who: person, amount: canonical_currency_unit}
     generation_quantities:
@@ -7196,6 +7204,7 @@ rules:
 
   - id: arithmetic/periodic-income-resource-receipt
     phase: read
+    independent_clause: true
     generation_profiles:
       - slots: {who: person, verb: income_receipt_verb, stipend: income_resource_noun, per: calendar_month_unit, span: calendar_month_unit}
     generation_quantities:
@@ -7319,9 +7328,10 @@ rules:
 
   - id: arithmetic/possessed-measure-fold-increase
     phase: read
+    independent_clause: true
     generation: contextual
     generation_profiles:
-      - slots: {owner: third_person_animate_possessive_determiner, item: transferable_quantity_object}
+      - slots: {owner: third_person_animate_possessive_determiner, item: fruit}
     generation_context:
       before:
         - sentence:
@@ -7362,6 +7372,7 @@ rules:
 
   - id: arithmetic/finite-motion-duration
     phase: read
+    independent_clause: true
     generation_profiles:
       - slots: {who: person, amount: travel_duration_measure}
     generation_quantities:
@@ -7392,6 +7403,9 @@ rules:
 
   - id: arithmetic/finite-structure-duration
     phase: read
+    independent_clause: true
+    generation_profiles:
+      - slots: {amount: calendar_year_unit}
     generation_quantities:
       - {slot: amount, values: [2, 5, 10]}
     description: >
@@ -7420,6 +7434,7 @@ rules:
 
   - id: arithmetic/stated-power-consumption
     phase: read
+    independent_clause: true
     generation_quantities:
       - {slot: amount, values: [2, 3, 5]}
     description: >
@@ -12574,35 +12589,6 @@ asks:
       measure: "{unit}"
       verb: "{verb}"
 
-  - id: ask/how-many-linear-units-is-entity
-    generation:
-      scenario:
-        domains: {item: [stick, rope, ribbon], n: [2, 4, 6]}
-        question: {unit: millimeters, adj: long, verb: is, who: 'the @item'}
-        steps:
-          - rule: arithmetic/current-dimension-amount
-            slots: {who: 'the @item', be: is, size: '@n centimeters', dimension: long}
-    match:
-      question:
-        - {lit: how, at_start: true}
-        - {lit: many}
-        - {slot: unit, cat: length_unit, number: plural, uncounted: true, bare: true}
-        - {slot: adj, cat: linear_axis_adjective}
-        - {slot: verb, cat: singular_copula}
-        - {slot: who, type: common_noun, number: singular, generation_referential: true}
-        - {lit: "?", consume_skipped: true}
-    where:
-      - number_compatible: [who, verb]
-      - bound_requires_category: {bound: who, slot: who, cat: linear_dimension_holder}
-    satisfies:
-      verb: [subject]
-    resolves:
-      consumer: single-entity
-      entity: "{who}"
-      measure: "{unit}"
-      verb: "{verb}"
-      axis: "{adj}"
-
   - id: ask/how-many-power-units-does-entity-use
     generation:
       scenario:
@@ -12634,6 +12620,7 @@ asks:
 
   - id: ask/how-many-duration-units-did-structure-endure
     generation:
+      slot_categories: {unit: calendar_year_unit}
       scenario:
         domains: {struct: [temple, castle, monument], n: [2, 3, 5]}
         question: {unit: years, aux: did, who: 'the @struct', verb: stand}
@@ -12663,6 +12650,7 @@ asks:
 
   - id: ask/how-many-good-items
     generation:
+      slot_categories: {item: fruit}
       scenario:
         domains: {person: [Mira, Cato, Fia], item: [apples, pears, plums], total: [8, 10, 12], bad: [2, 3]}
         question: {quality: good, item: '@item', aux: does, who: '@person', verb: have}

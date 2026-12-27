@@ -545,11 +545,13 @@ def _looks_like_new_clause(clause_text: str, reg: Registry) -> bool:
     return any(ch.isdigit() for ch in clause_text)
 
 
-def _complete_declared_fact_clause(text: str, reg: Registry) -> bool:
-    """A boundary needs a complete fact-emitting grammar on its stated side."""
+def _complete_declared_fact_clause(
+    text: str, reg: Registry, *, independent_only: bool = True, after_contrast: bool = False
+) -> bool:
+    """Check a whole reading, or require opt-in when licensing a split side."""
     from .patterns import SKIPPABLE_SENSES, run_rules
 
-    scoped = reg.independent_clause_registry
+    scoped = reg.independent_clause_registry if independent_only else reg
     if not scoped.rules:
         return False
     reading = analyze(text.strip().rstrip(',;:.') + '.', reg, tracing=False)
@@ -560,6 +562,7 @@ def _complete_declared_fact_clause(text: str, reg: Registry) -> bool:
     def complete():
         return any(
             result.facts and content.issubset(result.match.consumed)
+            and not (after_contrast and result.match.rule.requires_contrast_host)
             for result in run_rules(reading, scoped, 'read')
         )
 
@@ -585,8 +588,12 @@ def _split_declared_coordinate_clauses(sentence: str, reg: Registry) -> list[str
     Reference probes establish surface shape only; the document still binds
     and validates the actual antecedents after routing.
     """
-    if not any(boundary.group('word') is None or reg.word_in_category(boundary.group('word').casefold(), 'holder_list_conjunction')
-               for boundary in _DECLARED_CLAUSE_BOUNDARY.finditer(sentence)):
+    def eligible(boundary):
+        word = boundary.group('word')
+        return (word is None or reg.word_in_category(word.casefold(), "holder_list_conjunction")
+                or reg.word_in_category(word.casefold(), "contrastive_conjunction"))
+
+    if not any(eligible(boundary) for boundary in _DECLARED_CLAUSE_BOUNDARY.finditer(sentence)):
         return [sentence]
     cache = {}
 
@@ -601,8 +608,7 @@ def _split_declared_coordinate_clauses(sentence: str, reg: Registry) -> list[str
         # Prefer the longest complete grammar, including any locally
         # governed partitive, promotion or purpose clause.
         for boundary in reversed(list(_DECLARED_CLAUSE_BOUNDARY.finditer(body))):
-            word = boundary.group('word')
-            if word is not None and not reg.word_in_category(word.casefold(), 'holder_list_conjunction'):
+            if not eligible(boundary):
                 continue
             left = body[:boundary.start()].strip().rstrip(',;:')
             right = body[boundary.end():].strip()
@@ -610,6 +616,14 @@ def _split_declared_coordinate_clauses(sentence: str, reg: Registry) -> list[str
                 continue
             rest = split(right)
             if rest:
+                # Contrast can itself be a constituent of a comparison. A
+                # complete relation owns its local bindings before we promote
+                # either side to an independent discourse event.
+                word = boundary.group("word")
+                if word and reg.word_in_category(word.casefold(), "contrastive_conjunction"):
+                    if (_complete_declared_fact_clause(body, reg, independent_only=False)
+                            or not _complete_declared_fact_clause(rest[0], reg, after_contrast=True)):
+                        return None
                 cache[body] = [left + '.', *rest]
                 return cache[body]
         return None

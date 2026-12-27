@@ -1,10 +1,4 @@
-"""`arithmetic` — Direct binary/unary arithmetic operations.
-
-Moved out of `answer.py` UNCHANGED (the extraction increment). Every branch,
-message and computation is the original; the only edits are `query`/`reg`
-becoming `ctx.` lookups. Pinned across the move by the consumer golden master
-and by all eight corpus slices being byte-neutral.
-"""
+"""Direct arithmetic on the operands of a declared question."""
 
 from __future__ import annotations
 
@@ -39,7 +33,10 @@ def arithmetic(ctx: ConsumerContext):
     elif op == "multiply":
         result = x * y if y is not None else None
     elif op == "divide":
-        result = x / y if y not in (None, 0.0) else None
+        from ..evaluate import evaluate
+
+        result = (evaluate("x / y", {"x": x, "y": y}, ctx.log, source="arithmetic")
+                  if y not in (None, 0.0) else None)
     elif op == "power":
         result = x ** y if y is not None else None
     elif op == "sqrt":
@@ -58,4 +55,4 @@ def arithmetic(ctx: ConsumerContext):
         return Answer("decline", None, f"unsupported operation {op!r}")
     if result is None:
         return Answer("decline", None, f"{op!r} not defined for the given inputs")
-    return Answer("number", float(result), f"arithmetic: {op} = {result}")
+    return Answer("number", result, f"arithmetic: {op} = {result}")

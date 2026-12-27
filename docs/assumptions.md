@@ -68,6 +68,10 @@ ordinary reading reproduces the declared result.
 
 | Area | Interpretation | Check before applying it |
 | --- | --- | --- |
+| Money | `charge-settlement` | A bill establishes an obligation. For a resulting balance, check whether the payer settled it once from this account. Keep explicit non-payment and the opening balance separate. |
+| Money | `surcharge-on-quoted-item` | A separate fee can apply once to a unique compatible item price. Check the currency, the time and whether the question asks for the price before the fee. |
+| Rates | `recurring-interval` | A frequency may admit different intervals. Reading the amount under the original label needs no choice. Counting complete intervals or translating the label to a denominator does. |
+| Inventory | `binary-produce-quality` | An explicit complement excludes exactly the named subset. Calling all remaining produce good or fresh requires a binary classification of that same collection at that time. |
 | Inventory | `additional-containers-same-content` | Use product and lot identity for additional purchases. Matching container names alone do not identify their contents. |
 | Inventory | `closed-quota-chain` | Check every intermediate contributor’s actual output and reporting period before multiplying stated requirements. |
 | Inventory | `distinct-supply-per-period` | Compare uses with distinct physical units and preserve explicit replacement. |

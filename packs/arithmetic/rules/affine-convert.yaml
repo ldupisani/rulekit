@@ -20,10 +20,9 @@ format: rulekit/rules@1
 rules:
   - id: arithmetic/stated-temperature-scale
     phase: read
+    independent_clause: true
     generation_profiles:
-      - slots: {temp: absolute_temperature_scale_unit}
-    generation_quantities:
-      - {slot: temp, values: [20, 50, 100]}
+      - slots: {subject: temperature_subject_noun, temp: absolute_temperature_scale_unit}
     description: >
       "The water is 0 degrees celsius." / "The sample is 300 kelvin." / "The
       room is 68 degrees fahrenheit." — records a stated physical temperature
@@ -32,7 +31,7 @@ rules:
       sentence:
         - {slot: subject, type: entity, common_noun_cat: temperature_subject_noun, referential: true, at_start: true}
         - {slot: be, cat: singular_copula}
-        - {slot: temp, cat: temperature_scale_unit, counted: true}
+        - {slot: temp, cat: temperature_scale_unit, counted: true, generation_forms: [273 kelvin, 293 kelvin, 300 kelvin]}
         - {lit: ".", consume_skipped: true}
     where:
       - number_compatible: [subject, be]
@@ -42,6 +41,7 @@ rules:
     emits:
       - fact: batch_evidence
         kind: stated-temperature
+        temporal_perspective: "{be.surface}"
         entity: "{subject}"
         measure: "{temp}"
         value: temp
@@ -50,6 +50,9 @@ rules:
 
   - id: arithmetic/stated-temperature-degrees-named-scale
     phase: read
+    independent_clause: true
+    generation_profiles:
+      - slots: {subject: temperature_subject_noun}
     generation_quantities:
       - {slot: temp, values: [0, 20, 100]}
     description: >
@@ -61,7 +64,7 @@ rules:
         - {slot: subject, type: entity, common_noun_cat: temperature_subject_noun, referential: true, at_start: true}
         - {slot: be, cat: singular_copula}
         - {slot: temp, cat: temperature_degree_unit, counted: true}
-        - {slot: scale, type: name}
+        - {slot: scale, cat: degree_temperature_scale_unit, bare: true, uncounted: true, generation_forms: [Celsius, Fahrenheit]}
         - {lit: ".", consume_skipped: true}
     where:
       - number_compatible: [subject, be]
@@ -71,6 +74,7 @@ rules:
     emits:
       - fact: batch_evidence
         kind: stated-temperature
+        temporal_perspective: "{be.surface}"
         entity: "{subject}"
         measure: "{scale}"
         value: temp

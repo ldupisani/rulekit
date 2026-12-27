@@ -32,6 +32,8 @@ def observations(result, sentence=1):
 
 @pytest.mark.parametrize("predicate,role", [
     ("He smiled at her", "recipient"),
+    ("He yells at her", "recipient"),
+    ("She yelled at her", "recipient"),
     ("She waved at her", "recipient"),
     ("She looked at her", "recipient"),
     ("He spoke to him", "recipient"),

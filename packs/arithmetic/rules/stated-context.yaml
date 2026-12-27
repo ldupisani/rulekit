@@ -168,6 +168,14 @@ asks:
     resolves: {consumer: stated-duration, entity: '{actor}', verb: '{be}', unit: '{unit}', attribute: '{role}'}
 
   - id: ask/stated-axis-extent
+    generation:
+      slot_categories: {holder: linear_dimension_holder, unit: length_unit, axis: length_dimension_adjective}
+      scenario:
+        domains: {item: [stick, rope, ribbon], n: [2, 4, 6]}
+        question: {unit: millimeters, axis: long, be: is, holder: 'the @item'}
+        steps:
+          - rule: arithmetic/current-dimension-amount
+            slots: {who: 'the @item', be: is, size: '@n centimeters', dimension: long}
     match:
       question:
         - *how

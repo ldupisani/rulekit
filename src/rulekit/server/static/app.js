@@ -3621,7 +3621,9 @@ function renderAskGenerationCandidate(candidate) {
       el(
         "div",
         "ask-generation-answer-value mono",
-        JSON.stringify(candidate.answer.value),
+        candidate.answer.exact_value
+          ? formatAnswerValue(candidate.answer)
+          : JSON.stringify(candidate.answer.value),
       ),
     );
   }

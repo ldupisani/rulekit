@@ -1409,6 +1409,9 @@ def ask_changes(query, answer, scenario: dict) -> list[str]:
         changes.append("the normalized query changed")
     if _answer_contract(answer) != _expected_answer_contract(scenario):
         changes.append("the answer or decline contract changed")
+    recorded = scenario.get("answer") or {}
+    if "exact_value" in recorded and recorded["exact_value"] != answer.exact_value:
+        changes.append("the reviewed exact value changed")
     if not _reviewed_assumptions_match(answer, scenario):
         changes.append("the answer's default assumptions changed")
     return changes

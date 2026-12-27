@@ -93,7 +93,9 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
                if key.startswith("ask/stated-"))
     assert availability["ask/counted-observation-at-boundary"].supported
     assert availability["ask/how-many-each-container-can-hold"].supported
-    assert sum(item.supported for item in availability.values()) == 869
+    assert sum(item.supported for item in availability.values()) == 868
+    assert "ask/how-many-linear-units-is-entity" not in availability
+    assert "answerable" in availability["ask/stated-axis-extent"].supported_modes
     assert "ask/exchanged-money-value" not in availability
     valuation = availability["ask/owned-exchanged-money-value"]
     assert valuation.supported and "answerable" in valuation.supported_modes
@@ -127,7 +129,7 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     assert availability["ask/measured-content-in-container-unit"].blockers == (
         "ask requires generated premise evidence; standalone realization is disabled",
     )
-    assert len(availability) == len(curated.registry.asks) == 886
+    assert len(availability) == len(curated.registry.asks) == 885
     assert {item.id for item in availability.values() if not item.supported} == {
         'ask/discourse-joint-event-count',
         'ask/where-discourse-joint-event',

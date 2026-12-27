@@ -576,7 +576,8 @@ verbs belong in their category-owned frames.
 | `overlapping` | Opt into adjacent overlapping match windows |
 | `sentence_initial` | Start the pattern at the beginning of the sentence, including when an optional prefix is omitted |
 | `question_assumption` | `true` allows detached conditional promotion. `retained` keeps an anchored introductory literal inside the question-local premise. |
-| `independent_clause` | Opt a fact-emitting sentence reader into complete-clause coordination and comma-boundary recovery; both sides still require full grammar coverage |
+| `independent_clause` | Opt a fact-emitting sentence reader into coordination and comma-boundary recovery. Both sides require full grammar coverage. A complete relation takes precedence over splitting a contrast. |
+| `requires_contrast_host` | An independent clause following a contrastive conjunction must remain attached to its host. Use this when detaching a restriction would lose its scope, as with a discount on the stated price. |
 | `complete_comparison` | Require a sentence reader emitting a relation to account for the comparison and its restrictions before publishing the relation. Attached time and place evidence may extend the match. A separate coordinated predicate has its own scope. |
 | `comparison_where` | Additional predicates for a complete comparison that emits a quantity followed by a relation. A failed predicate leaves the independent quantity and records the unresolved measure for questions that omit the object. An unsupported standard cannot supply a factor or result. |
 | `generation, generation_context, generation_where, generation_where_examples, generation_quantities, generation_profiles, generation_minimum_counts` | Authoring controls, described below |

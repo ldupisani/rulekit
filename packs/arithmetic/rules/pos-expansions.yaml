@@ -62,6 +62,7 @@ rules:
 
   - id: arithmetic/existential-flat-surcharge
     phase: read
+    independent_clause: true
     generation_profiles:
       - slots: {surcharge: flat_surcharge_noun}
     description: >
@@ -80,6 +81,7 @@ rules:
     emits:
       - fact: batch_evidence
         kind: existential-flat-surcharge
+        temporal_perspective: "{be.surface}"
         entity: ""
         measure: "{surcharge.qualifier}"
         value: surcharge

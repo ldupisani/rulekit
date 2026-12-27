@@ -2012,6 +2012,9 @@ categories:
   temperature_scale_unit:
     parent: noun
     notes: Named temperature scale units (`celsius`, `fahrenheit`, `kelvin`).
+  degree_temperature_scale_unit:
+    parent: temperature_scale_unit
+    notes: Scales licensed after a degree count.
   absolute_temperature_scale_unit:
     parent: temperature_scale_unit
     attrs: {min_physical_value: 0}
@@ -4104,7 +4107,7 @@ members:
   area_unit: [acre, hectare]
   endurance_state_verb: [last, lasted, lasts, stand, stands, stood]
   enduring_structure_noun: [building, castle, church, monument, palace, pyramid, statue, temple, tower, wall]
-  temperature_scale_unit: [celsius, fahrenheit]
+  degree_temperature_scale_unit: [celsius, fahrenheit]
   absolute_temperature_scale_unit: [kelvin]
   temperature_degree_unit: [degree]
   temperature_noun: [temperature]

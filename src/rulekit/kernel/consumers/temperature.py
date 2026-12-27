@@ -16,12 +16,9 @@ from . import ConsumerContext, consumer
 def temperature_convert(ctx: ConsumerContext):
     from ..answer import Answer
     from ..evaluate import evaluate
-    from ..model import BatchEvidence
+    from .stated import scoped_measurements, stated
 
-    rows = [
-        r for r in ctx.store.by_kind(BatchEvidence)
-        if r.kind == "stated-temperature"
-    ]
+    rows = scoped_measurements(ctx, "stated-temperature")
     if not rows:
         return Answer("decline", None, "no stated temperature available")
     if len(rows) > 1:
@@ -38,8 +35,11 @@ def temperature_convert(ctx: ConsumerContext):
             "decline", None,
             f"temperature {value} is below the physical minimum for {src!r}",
         )
-    if not dst or src == dst:
-        return Answer("decline", None, f"temperature is already in target scale {src!r}")
+    if not dst or not ctx.reg.word_in_category(src, "temperature_scale_unit"):
+        return Answer("decline", None, "a licensed temperature scale is required")
+    if src == dst:
+        ctx.log.consumed_batch_keys.add(row.key())
+        return stated(ctx, row, row.value, "temperature", unit=src)
 
     pair = ctx.reg.affine_scales.get((src, dst))
     if pair is None:

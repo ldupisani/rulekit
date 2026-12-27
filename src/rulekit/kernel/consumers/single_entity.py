@@ -253,9 +253,25 @@ def single_entity(ctx: ConsumerContext):
             return Answer("decline", None, "the activity references do not identify one participant")
     from ..event_scope import bounded_period_answer
 
+    from .stated_context import independent_event_view, measured_event
+
+    ctx = independent_event_view(ctx)
+    obligations = [row for row in ctx.store.by_kind(BatchEvidence) if row.kind == "monetary-obligation"]
+    if obligations:
+        from .settlement import balance_after_charge
+        return balance_after_charge(ctx, obligations)
+
+    from .settlement import recipient_payment
+
+    payment = recipient_payment(ctx)
+    if payment is not None:
+        return payment
     period = bounded_period_answer(ctx, entity, measure, ctx.query.get("verb"))
     if period is not None:
         return period
+    observation = measured_event(ctx)
+    if observation is not None:
+        return observation
     if not _recall_scope_agrees(ctx):
         return Answer("decline", None, "the count does not establish the requested time or modality")
     if any(event.entity == entity for event in ctx.store.by_kind(TotalityEvent)):
@@ -501,6 +517,17 @@ def single_entity(ctx: ConsumerContext):
             opening = prior_qs[0]
             if opening.value < 0:
                 return Answer("decline", None, "cannot rescale a negative holding")
+            if (opening.entity_ref != ctx.query_reference() or row.entity_ref != opening.entity_ref
+                    or opening.provenance.modal or row.provenance.modal):
+                return Answer("decline", None, "the opening and change need the same actual owner")
+            if ctx.query.get("start_state") == "true":
+                from .stated import stated
+                ctx.log.consumed_batch_keys.add(row.key())
+                return stated(ctx, opening, opening.value, "opening holding", unit=singular_m)
+            from ..temporal import PRESENT, factual_perspective
+            aux = ctx.match.slots.get("aux") if ctx.match else None
+            if aux and factual_perspective(aux.surface, ctx.reg) != PRESENT:
+                return Answer("decline", None, "identify the opening or the resulting holding")
             scaled = evaluate(f"{opening.value} * {factor}", {}, ctx.log, source="multiplicative-holding-scale")
             ctx.log.consumed_batch_keys.add(row.key())
             return Answer("number", scaled, f"rescaled {entity!r}'s {singular_m!r} ({opening.value} * {factor})")
@@ -520,24 +547,8 @@ def single_entity(ctx: ConsumerContext):
             if len(matching) != 1 or len(batches) != 1 or conflicting:
                 return Answer("decline", None, "periodic scaled rate requires one matching rate without conflicting quantities")
             row = matching[0]
-            span = float(row.content_count)
-            divisor = ctx.reg.attribute_value(row.marker, "period_divisor")
-            multiplier = ctx.reg.attribute_value(row.marker, "period_multiplier")
-            if divisor is not None:
-                div = float(divisor)
-                if div <= 0 or span <= 0 or abs(span % div) > 1e-9:
-                    return Answer("decline", None, "duration span is not an exact multiple of the periodic interval")
-                periods = evaluate(f"{span} / {div}", {}, ctx.log, source="periodic-scaled-rate")
-            elif multiplier is not None:
-                mult = float(multiplier)
-                if mult <= 0 or span <= 0:
-                    return Answer("decline", None, "periodic scaled rate requires a positive duration span")
-                periods = evaluate(f"{span} * {mult}", {}, ctx.log, source="periodic-scaled-rate")
-            else:
-                return Answer("decline", None, f"no period scaling declared for {row.marker!r}")
-            total_val = evaluate(f"{row.value} * {periods}", {}, ctx.log, source="periodic-scaled-rate")
-            ctx.log.consumed_batch_keys.add(row.key())
-            return Answer("number", total_val, f"periodic scaled rate for {entity!r}/{singular_m!r}: {row.value} * {periods}")
+            from ..event_scope import scaled_period_answer
+            return scaled_period_answer(ctx, row)
         # Equal piece length ("Tom cut a 12-meter rope into 4 equal pieces.")
         if ctx.query.get("equal_piece_length") == "true":
             pieces = [

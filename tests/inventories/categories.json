@@ -12767,6 +12767,10 @@
   "degree_less_comparative": [
     "less"
   ],
+  "degree_temperature_scale_unit": [
+    "celsius",
+    "fahrenheit"
+  ],
   "deictic_possessive_pronoun": [
     "mine",
     "ours",
@@ -13384,7 +13388,8 @@
     "laugh",
     "look",
     "smile",
-    "wave"
+    "wave",
+    "yell"
   ],
   "directed_distribution_verb": [
     "allocate",
@@ -48651,10 +48656,6 @@
   ],
   "temperature_noun": [
     "temperature"
-  ],
-  "temperature_scale_unit": [
-    "celsius",
-    "fahrenheit"
   ],
   "temperature_subject_noun": [
     "air",

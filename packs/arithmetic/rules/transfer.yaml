@@ -162,6 +162,7 @@ rules:
         verb: receive
 
   - id: arithmetic/monetary-charge-or-penalty
+    independent_clause: true
     generation_profiles:
       - slots: {amount: canonical_currency_unit}
     generation_quantities:
@@ -169,8 +170,8 @@ rules:
     phase: read
     description: >-
       "The judge penalized Mary 40 dollars." / "Tom charged Mary 40 dollars." —
-      ditransitive monetary fee, bill, fine, or penalty where the named payer
-      loses the stated monetary amount.
+      ditransitive monetary fee, bill, fine, or penalty assessed against a payer.
+      Settlement is a separate event.
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: person, referential: true}
@@ -188,17 +189,15 @@ rules:
           allow_proper_name: [who]
     consumes: [amount]
     emits:
-      - fact: quantity
+      - fact: batch_evidence
+        kind: monetary-obligation
         entity: '{payer}'
         measure: '{amount}'
         value: amount
-        verb: pay
-        attribution:
-          predicate: verb
-          actor: who
-          subject: amount
-          recipient: payer
-          event_kind: recipient-transfer
+        position: '{verb.span_start}'
+        verb: '{verb}'
+        temporal_perspective: '{verb.surface}'
+        attribution: {predicate: verb, actor: who, recipient: payer}
 
 asks:
   - id: ask/transfer-count-to-recipient

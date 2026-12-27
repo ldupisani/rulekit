@@ -19,6 +19,9 @@ templates:
     rule:
       generation_quantities: {parameter: extra_generation_quantities}
       independent_clause: true
+      # A contrastive discount depends on the host quote and its item.
+      # Only a complete price-plus-discount reader can bind that relation.
+      requires_contrast_host: {parameter: prefix.at_start}
       generation_profiles: {parameter: profiles}
       match:
         sentence:

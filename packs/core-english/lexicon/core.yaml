@@ -4689,7 +4689,7 @@ entries:
     - noun
     plural: drawers
   drawing: {senses: [noun, verb], plural: drawings, verb: {lemma: draw}}
-  drawn: {senses: [verb], verb: {lemma: draw, past_participle: true}}
+  drawn: {senses: [verb], verb: {lemma: draw, past_participle: true, finite: false}}
   draws: {senses: [verb], verb: {lemma: draw, number: singular}}
   dread: {senses: [verb], number: plural, verb: {lemma: dread, number: plural}}
   dreaded: {senses: [verb], verb: {lemma: dread, past_participle: true}}
@@ -6589,7 +6589,7 @@ entries:
   goose: {senses: [noun], plural: geese}
   gorilla: {senses: [noun], plural: gorillas}
   got: {senses: [verb], verb: {lemma: get}}
-  gotten: {senses: [verb], verb: {lemma: get}}
+  gotten: {senses: [verb], verb: {lemma: get, past_participle: true, finite: false}}
   government: {senses: [noun], plural: governments}
   governor: {senses: [noun], plural: governors}
   grab: {senses: [verb], verb: {lemma: grab, number: plural}}
@@ -6749,7 +6749,7 @@ entries:
     - verb
     verb:
       lemma: grow
-  grown: {senses: [verb], verb: {lemma: grow, past_participle: true}}
+  grown: {senses: [verb], verb: {lemma: grow, past_participle: true, finite: false}}
   grows:
     senses:
     - verb
@@ -12368,7 +12368,7 @@ entries:
   rid:
     senses:
     - verb
-  ridden: {senses: [verb], verb: {lemma: ride, past_participle: true}}
+  ridden: {senses: [verb], verb: {lemma: ride, past_participle: true, finite: false}}
   ride: {senses: [verb, noun], verb: {lemma: ride, number: plural}, plural: rides}
   rides: {senses: [noun, verb], verb: {lemma: ride, number: singular}, number: plural}
   ridge: {senses: [noun], plural: ridges}

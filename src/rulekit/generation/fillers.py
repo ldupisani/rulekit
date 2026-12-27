@@ -1883,7 +1883,12 @@ def _finish_domain(token, reg, fillers, include_entity_plurals):
         for surface in token.generation_forms:
             if surface in existing:
                 continue
-            if token.type == "number" and surface in reg.numbers:
+            if token.cat and token.bare and surface.casefold() in existing:
+                # Capitalization can keep a named unit separate from a preceding
+                # count. Retain the licensed filler and recheck the full reading.
+                fillers.extend([replace(item, surface=surface) for item in fillers
+                                if item.surface == surface.casefold()])
+            elif token.type == "number" and surface in reg.numbers:
                 value = float(reg.numbers[surface])
                 fillers.append(_Filler(surface, surface, value=value,
                                        number="singular" if value == 1 else "plural"))

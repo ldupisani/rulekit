@@ -33,7 +33,8 @@ def curated_reg():
         ("How many watts are in 3 kilowatts?", 3000.0),
         ("The motor uses 3 kilowatts of power. How many watts does the motor use?", 3000.0),
         ("How many acres are in 2 hectares?", 4.9421076294),
-        # 4.2 Affine temperature conversions
+        # 4.2 Temperature recall and affine conversions
+        ("The water is 20 degrees celsius. What is the temperature in celsius?", 20.0),
         ("Convert 0 degrees Celsius to Fahrenheit.", 32.0),
         ("The water is 0 degrees celsius. What is the temperature in fahrenheit?", 32.0),
         ("The water is 100 degrees Celsius. What is the temperature in Fahrenheit?", 212.0),
@@ -69,10 +70,9 @@ def test_phase4_conversions_multipliers_and_rates(curated_reg, text: str, expect
         # Invalid physical temperatures (negative Kelvin)
         "The sample is -5 kelvin. What is the temperature in celsius?",
         "The sample is -300 degrees celsius. What is the temperature in kelvin?",
-        # Competing / missing / same-scale temperatures
+        # Competing / missing temperatures
         "What is the temperature in fahrenheit?",
         "The water is 20 degrees celsius. The room is 25 degrees celsius. What is the temperature in fahrenheit?",
-        "The water is 20 degrees celsius. What is the temperature in celsius?",
         # Quintuple age boundary (predeterminer_multiplier)
         "Tom is 5 years old. Mary is quintuple as old as Tom. How old is Mary?",
         # Fold increase without prior base holding
@@ -119,7 +119,18 @@ def test_phase4_defensive_consumer_guards(curated_reg):
     assert "multiple stated temperatures compete" in temperature_convert(_ctx([t1, t2], {"to": "fahrenheit"})).reason
     t_neg_k = BatchEvidence(provenance=prov, kind="stated-temperature", entity="gas", measure="kelvin", value=-5.0, position=0)
     assert "below the physical minimum" in temperature_convert(_ctx([t_neg_k], {"to": "celsius"})).reason
-    assert "already in target scale" in temperature_convert(_ctx([t1], {"to": "celsius"})).reason
+    assert temperature_convert(_ctx([t1], {"to": "celsius"})).value == 0
+    from dataclasses import replace
+    from rulekit.kernel.model import Quantity
+
+    unknown = replace(t1, measure="unlicensed")
+    assert "licensed temperature" in temperature_convert(_ctx([unknown], {"to": "celsius"})).reason
+    opening = Quantity(prov, "tom", "stamp", 5, "have")
+    change = BatchEvidence(Provenance("test", 1, modal=True), kind="multiplicative-holding-scale",
+                           entity="tom", measure="stamp", value=0, position=1, verb="double")
+    assert "same actual owner" in single_entity(
+        _ctx([opening, change], {"entity": "tom", "measure": "stamp", "verb": "have"})
+    ).reason
     t_f = BatchEvidence(provenance=prov, kind="stated-temperature", entity="water", measure="fahrenheit", value=32.0, position=0)
     assert "no known temperature conversion" in temperature_convert(_ctx([t_f], {"to": "kelvin"})).reason
     t_cold_c = BatchEvidence(provenance=prov, kind="stated-temperature", entity="gas", measure="celsius", value=-300.0, position=0)
