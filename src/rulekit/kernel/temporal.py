@@ -154,6 +154,20 @@ def finite_source_agrees(ctx, fact, requested):
         ) == wanted
     from .learn import _lemma
 
+    if source.sentence < 0 and source.source == "synth/container-contents":
+        from .model import Quantity
+
+        holders = [
+            q for q in ctx.store.by_kind(Quantity)
+            if q.entity == fact.entity
+            and q.verb == fact.verb
+            and q.provenance.sentence >= 0
+            and q.provenance.source != "synth/container-contents"
+        ]
+        return bool(holders) and all(
+            finite_source_agrees(ctx, holder, requested) for holder in holders
+        )
+
     verb = getattr(fact, "verb", None)
     heads = [unit for reading in ctx.premises if reading.sentence_index == source.sentence
              for unit in reading.units if unit.sense() == "verb" and (not verb or _lemma(unit) == verb)

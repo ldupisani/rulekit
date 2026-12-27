@@ -60,6 +60,32 @@ rules:
         marker: "{surcharge}"
         position: "{surcharge.span_start}"
 
+  - id: arithmetic/existential-flat-surcharge
+    phase: read
+    generation_profiles:
+      - slots: {surcharge: flat_surcharge_noun}
+    description: >
+      "There is a 5 dollar surcharge." — records an existential fixed-amount
+      transaction surcharge applicable to a unique priced item.
+    match:
+      sentence:
+        - {lit: there, at_start: true}
+        - {slot: be, cat: singular_copula, finite_form: true}
+        - {lit: [a, an], consume_skipped: true}
+        - {slot: surcharge, cat: flat_surcharge_noun, counted: true, qualified: true, qualifier_cat: currency_unit, number: singular, value_min: 1, generation_forms: [5 dollar surcharge, 10 dollar charge]}
+        - {lit: ".", consume_skipped: true}
+    consumes: [surcharge]
+    satisfies:
+      be: [subject]
+    emits:
+      - fact: batch_evidence
+        kind: existential-flat-surcharge
+        entity: ""
+        measure: "{surcharge.qualifier}"
+        value: surcharge
+        marker: "{surcharge}"
+        position: "{surcharge.span_start}"
+
   - id: arithmetic/stated-flat-fee-surcharge
     phase: read
     independent_clause: true

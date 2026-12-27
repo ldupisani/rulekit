@@ -58,6 +58,65 @@ rules:
     value: amount
     marker: '{dim}'
     position: '{amount.span_start}'
+- id: arithmetic/stated-right-triangle-legs
+  phase: read
+  generation_quantities:
+  - {slot: a, values: [3, 6, 8]}
+  - {slot: b, values: [4, 8, 15]}
+  description: >
+    "A right triangle has legs of 3 inches and 4 inches." — records the two
+    orthogonal legs of a right triangle in a shared length unit for
+    premise-based hypotenuse asks.
+  match:
+    sentence:
+    - {lit: [a, the], at_start: true, consume_skipped: true}
+    - {slot: shape, cat: triangle_shape_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: right_angle_modifier}
+    - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [has, had]}
+    - {slot: legs, cat: triangle_leg_noun, uncounted: true, number: plural, bare: true}
+    - {lit: of}
+    - {slot: a, cat: length_unit, counted: true, bare: true, value_min: 1}
+    - {lit: and}
+    - {slot: b, cat: length_unit, counted: true, bare: true, value_min: 1}
+    - {lit: '.', consume_skipped: true}
+  where:
+  - number_compatible: [shape, verb]
+  - same_lemma: [a, b]
+  consumes: [a, b]
+  emits:
+  - fact: batch_evidence
+    kind: right-triangle-legs
+    entity: '{shape}'
+    measure: '{a}'
+    value: 0
+    per_member: a
+    content_count: b
+    position: '{a.span_start}'
+- id: arithmetic/stated-regular-polygon-side
+  phase: read
+  generation_quantities:
+  - {slot: side, values: [3, 4, 5, 6]}
+  description: >
+    "A regular hexagon has sides of 4 inches." — records the equal side length
+    of a regular polygon for perimeter asks.
+  match:
+    sentence:
+    - {lit: [a, the], at_start: true, consume_skipped: true}
+    - {slot: shape, cat: regular_polygon_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: regular_polygon_modifier}
+    - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [has, had]}
+    - {slot: sides, cat: polygon_side_noun, uncounted: true, number: plural, bare: true}
+    - {lit: of}
+    - {slot: side, cat: length_unit, counted: true, bare: true, value_min: 1}
+    - {lit: '.', consume_skipped: true}
+  where:
+  - number_compatible: [shape, verb]
+  consumes: [side]
+  emits:
+  - fact: batch_evidence
+    kind: regular-polygon-side
+    entity: '{shape}'
+    measure: '{side}'
+    value: side
+    position: '{side.span_start}'
 asks:
 - id: ask/geometry-hypotenuse
   match:
@@ -154,4 +213,50 @@ asks:
     consumer: geometry
     shape: '{shape}'
     quantity: '{dim}'
+    from_premises: 'true'
+- id: ask/what-is-hypotenuse
+  generation:
+    scenario:
+      variants:
+        - [{a: '3', b: '4'}, {a: '6', b: '8'}, {a: '5', b: '12'}]
+      question: {be: is, hyp: hypotenuse}
+      steps:
+        - rule: arithmetic/stated-right-triangle-legs
+          slots: {shape: right triangle, verb: has, legs: legs, a: '@a inches', b: '@b inches'}
+  match:
+    question:
+    - {lit: what, at_start: true}
+    - {slot: be, cat: singular_copula}
+    - {lit: the, consume_skipped: true}
+    - {slot: hyp, cat: hypotenuse_noun, uncounted: true, number: singular, bare: true}
+    - {lit: '?', consume_skipped: true}
+  satisfies: {be: [subject]}
+  resolves:
+    consumer: geometry
+    shape: triangle
+    quantity: hypotenuse
+    from_premises: 'true'
+- id: ask/what-is-polygon-perimeter
+  generation:
+    scenario:
+      domains: {shape: [pentagon, hexagon, octagon], side: [3, 4, 5]}
+      question: {be: is, perim: perimeter, shape: '@shape'}
+      steps:
+        - rule: arithmetic/stated-regular-polygon-side
+          slots: {shape: 'regular @shape', verb: has, sides: sides, side: '@side inches'}
+  match:
+    question:
+    - {lit: what, at_start: true}
+    - {slot: be, cat: singular_copula}
+    - {lit: the, consume_skipped: true}
+    - {slot: perim, cat: polygon_perimeter_noun, uncounted: true, number: singular, bare: true}
+    - {lit: of}
+    - {lit: the, consume_skipped: true}
+    - {slot: shape, cat: regular_polygon_noun, uncounted: true, number: singular, bare: true}
+    - {lit: '?', consume_skipped: true}
+  satisfies: {be: [subject]}
+  resolves:
+    consumer: geometry
+    shape: '{shape}'
+    quantity: perimeter
     from_premises: 'true'

@@ -10,6 +10,5 @@ format: rulekit/lexicon@1
 #   - 'dot' — 2 GSM8K train items, both covered by the dev gate.
 # None quarantined.
 entries:
-  vector: {senses: [noun]}
   magnitude: {senses: [noun]}
   dot: {senses: [noun]}

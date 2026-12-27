@@ -129,3 +129,18 @@ conversions:
 - from: gallon
   to: liter
   factor: 3.785411784
+- from: gram
+  to: milligram
+  factor: 1000
+- from: tablespoon
+  to: teaspoon
+  factor: 3
+- from: millennium
+  to: year
+  factor: 1000
+- from: kilowatt
+  to: watt
+  factor: 1000
+- from: hectare
+  to: acre
+  factor: 2.4710538147

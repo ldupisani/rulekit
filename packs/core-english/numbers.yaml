@@ -38,6 +38,7 @@ scales:
   million: 1000000
   billion: 1000000000
   trillion: 1000000000000
+  quadrillion: 1000000000000000
 multipliers:
   once: 1
   twice: 2
@@ -45,6 +46,7 @@ multipliers:
   double: 2
   triple: 3
   quadruple: 4
+  quintuple: 5
 fractions:
   half: 1/2
   halves: 1/2

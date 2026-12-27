@@ -6986,7 +6986,7 @@ rules:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
         - {slot: verb, cat: quantity_event_verb, finite_form: true}
         - {slot: amount, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
-        - {slot: freq, cat: periodic_frequency_adverb}
+        - {slot: freq, cat: unit_periodic_frequency_adverb}
         - {lit: for}
         - {slot: span, cat: duration_measure, counted: true, bare: true, value_min: 2, generation_forms: [5 days, 7 days]}
         - {lit: ".", consume_skipped: true}
@@ -7028,7 +7028,7 @@ rules:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
         - {slot: verb, cat: resource_accumulation_verb, finite_form: true}
         - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1}
-        - {slot: freq, cat: periodic_frequency_adverb}
+        - {slot: freq, cat: unit_periodic_frequency_adverb}
         - {lit: for}
         - {slot: span, cat: duration_measure, counted: true, bare: true, value_min: 2}
         - {lit: ".", consume_skipped: true}
@@ -7046,6 +7046,187 @@ rules:
         measure: "{amount}"
         value: "amount * span"
         period_amount: amount
+        period_count: span
+        period_unit: "{span}"
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who}
+        verb: "{verb}"
+
+  - id: arithmetic/biweekly-adverb-rate-over-weeks
+    phase: read
+    generation_profiles:
+      - slots: {who: person, verb: wage_verb, amount: canonical_currency_unit}
+    generation_quantities:
+      - {slot: amount, values: [50, 100, 200]}
+      - {slot: span, values: [4, 6, 8]}
+    description: >
+      "Tom earns 100 dollars biweekly for 8 weeks." — records a biweekly
+      periodic rate over a span of weeks for exact-interval scaling.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: quantity_event_verb, finite_form: true}
+        - {slot: amount, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
+        - {slot: freq, cat: biweekly_period_adverb}
+        - {lit: for}
+        - {slot: span, cat: calendar_week_unit, counted: true, bare: true, value_min: 2}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - slot_not_category: {slot: amount, cat: many_incompatible_noun}
+    consumes: [amount, span]
+    emits:
+      - fact: batch_evidence
+        kind: periodic-scaled-rate
+        entity: "{who}"
+        measure: "{amount}"
+        value: amount
+        verb: "{verb}"
+        marker: "{freq}"
+        content_count: span
+        position: "{verb.span_start}"
+
+  - id: arithmetic/quarterly-adverb-rate-over-years
+    phase: read
+    generation_profiles:
+      - slots: {who: person, verb: wage_verb, amount: canonical_currency_unit}
+    generation_quantities:
+      - {slot: amount, values: [50, 100, 200]}
+      - {slot: span, values: [1, 2, 3]}
+    description: >
+      "Tom earns 100 dollars quarterly for 1 year." — records a quarterly
+      periodic rate over a span of years for four-per-year scaling.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: quantity_event_verb, finite_form: true}
+        - {slot: amount, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
+        - {slot: freq, cat: quarterly_period_adverb}
+        - {lit: for}
+        - {slot: span, cat: calendar_year_unit, counted: true, bare: true, value_min: 1}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - slot_not_category: {slot: amount, cat: many_incompatible_noun}
+    consumes: [amount, span]
+    emits:
+      - fact: batch_evidence
+        kind: periodic-scaled-rate
+        entity: "{who}"
+        measure: "{amount}"
+        value: amount
+        verb: "{verb}"
+        marker: "{freq}"
+        content_count: span
+        position: "{verb.span_start}"
+
+  - id: arithmetic/periodic-course-enrollment-rate
+    phase: read
+    generation_profiles:
+      - slots: {who: person}
+    generation_quantities:
+      - {slot: amount, values: [3, 4, 5]}
+      - {slot: span, values: [2, 4, 6]}
+    description: >
+      "Tom takes 4 courses each semester for 6 semesters." — multiplies a
+      recurring per-semester course load by a matching count of semesters.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: course_enrollment_verb, finite_form: true}
+        - {slot: amount, cat: academic_course_noun, counted: true, bare: true, value_min: 1}
+        - {slot: each, cat: distributive_quantifier}
+        - {slot: per, cat: academic_period, uncounted: true, number: singular, bare: true}
+        - {lit: for}
+        - {slot: span, cat: academic_period, counted: true, bare: true, value_min: 2}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - same_lemma: [per, span]
+    consumes: [amount, span]
+    satisfies:
+      each: [collection]
+    emits:
+      - fact: quantity
+        entity: "{who}"
+        measure: "{amount}"
+        value: "amount * span"
+        period_amount: amount
+        period_count: span
+        period_unit: "{span}"
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who}
+        verb: "{verb}"
+
+  - id: arithmetic/per-installment-rate-over-count
+    phase: read
+    generation_profiles:
+      - slots: {who: person, amount: canonical_currency_unit}
+    generation_quantities:
+      - {slot: amount, values: [25, 50, 100]}
+      - {slot: span, values: [3, 4, 6]}
+    description: >
+      "Tom pays 50 dollars per installment for 6 installments." — multiplies a
+      per-installment currency payment by a matching count of installments.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: installment_payment_verb, finite_form: true}
+        - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1}
+        - {lit: per}
+        - {slot: per, cat: installment_noun, uncounted: true, number: singular, bare: true}
+        - {lit: for}
+        - {slot: span, cat: installment_noun, counted: true, bare: true, value_min: 2}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - same_lemma: [per, span]
+    consumes: [amount, span]
+    emits:
+      - fact: quantity
+        entity: "{who}"
+        measure: "{amount}"
+        value: "amount * span"
+        period_amount: amount
+        period_count: span
+        period_unit: "{span}"
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who}
+        verb: "{verb}"
+
+  - id: arithmetic/periodic-income-resource-receipt
+    phase: read
+    generation_profiles:
+      - slots: {who: person, verb: income_receipt_verb, stipend: income_resource_noun, per: calendar_month_unit, span: calendar_month_unit}
+    generation_quantities:
+      - {slot: span, values: [2, 3, 4]}
+    description: >
+      "Tom receives a 200 dollar stipend each month for 3 months." — multiplies
+      a recurring periodic currency-qualified income resource by a matching count
+      of elapsed periods.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: income_receipt_verb, finite_form: true}
+        - {lit: [a, an], consume_skipped: true}
+        - {slot: stipend, cat: income_resource_noun, counted: true, qualified: true, qualifier_cat: currency_unit, number: singular, value_min: 1, generation_forms: [100 dollar stipend, 200 dollar stipend]}
+        - {slot: each, cat: distributive_quantifier}
+        - {slot: per, cat: duration_measure, uncounted: true, number: singular, bare: true}
+        - {lit: for}
+        - {slot: span, cat: duration_measure, counted: true, bare: true, value_min: 2}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - same_lemma: [per, span]
+    consumes: [stipend, span]
+    satisfies:
+      each: [collection]
+    emits:
+      - fact: quantity
+        entity: "{who}"
+        measure: "{stipend.qualifier}"
+        value: "stipend * span"
+        period_amount: stipend
         period_count: span
         period_unit: "{span}"
         temporal_perspective: "{verb.surface}"
@@ -7135,6 +7316,136 @@ rules:
         value: 0
         verb: "{verb}"
         position: "{verb.span_start}"
+
+  - id: arithmetic/possessed-measure-fold-increase
+    phase: read
+    generation: contextual
+    generation_profiles:
+      - slots: {owner: third_person_animate_possessive_determiner, item: transferable_quantity_object}
+    generation_context:
+      before:
+        - sentence:
+            - {slot: ctx_who, type: name, at_start: true}
+            - {slot: ctx_have, cat: plain_have_state, finite_form: true, generation_number: singular}
+            - {slot: ctx_item, cat: transferable_quantity_object, counted: true, bare: true, value_min: 2, value_max: 10}
+            - {lit: ".", consume_skipped: true}
+          where:
+            - number_compatible: [ctx_who, ctx_have]
+      target_identity_links: {ctx_item: item}
+      required_fact_counts: {batch_evidence: 1}
+    description: >
+      "His apples increased twofold." / "Her stamps grew tenfold." — rescales
+      the possessor's existing holding of the plural item by the fold adverb's
+      declared multiplicative scale factor.
+    match:
+      sentence:
+        - {slot: owner, cat: anaphoric_person_possessive, referential: true, at_start: true}
+        - {slot: item, type: plural, uncounted: true}
+        - {slot: verb, cat: fold_increase_verb, finite_form: true}
+        - {slot: fold, cat: fold_multiplier_adverb}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [item, verb]
+      - slot_not_category: {slot: item, cat: many_incompatible_noun}
+    consumes: [verb, item, fold]
+    satisfies:
+      verb: [subject]
+    emits:
+      - fact: batch_evidence
+        kind: multiplicative-holding-scale
+        entity: "{owner}"
+        measure: "{item}"
+        value: 0
+        verb: "{verb}"
+        marker: "{fold}"
+        position: "{verb.span_start}"
+
+  - id: arithmetic/finite-motion-duration
+    phase: read
+    generation_profiles:
+      - slots: {who: person, amount: travel_duration_measure}
+    generation_quantities:
+      - {slot: amount, values: [2, 3, 5]}
+    description: >
+      "Tom traveled for 2 fortnights." / "Mary walked for 3 hours." — records
+      an explicit finite motion duration for elapsed-time queries and unit
+      conversion.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: motion_participant, referential: true, at_start: true}
+        - {slot: act, cat: motion, finite_form: true}
+        - {lit: for}
+        - {slot: amount, cat: duration_measure, counted: true, bare: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, act]
+    consumes: [act, amount]
+    bindings:
+      act: {subject: who}
+    emits:
+      - fact: quantity
+        entity: "{who}"
+        measure: "{amount}"
+        value: amount
+        temporal_perspective: "{act.surface}"
+        verb: "{act}"
+
+  - id: arithmetic/finite-structure-duration
+    phase: read
+    generation_quantities:
+      - {slot: amount, values: [2, 5, 10]}
+    description: >
+      "The temple stood for 2 millennia." / "The castle lasted for 3 centuries."
+      — records an enduring structure's elapsed duration for duration recall
+      and unit conversion.
+    match:
+      sentence:
+        - {slot: who, cat: enduring_structure_noun, uncounted: true, number: singular, referential: true, at_start: true}
+        - {slot: act, cat: endurance_state_verb, finite_form: true}
+        - {lit: for}
+        - {slot: amount, cat: duration_measure, counted: true, bare: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, act]
+    consumes: [act, amount]
+    bindings:
+      act: {subject: who}
+    emits:
+      - fact: quantity
+        entity: "{who}"
+        measure: "{amount}"
+        value: amount
+        temporal_perspective: "{act.surface}"
+        verb: "{act}"
+
+  - id: arithmetic/stated-power-consumption
+    phase: read
+    generation_quantities:
+      - {slot: amount, values: [2, 3, 5]}
+    description: >
+      "The motor uses 3 kilowatts of power." — records a device's measured
+      power draw without creating a substance qualifier so power unit asks can
+      convert cleanly between watts and kilowatts.
+    match:
+      sentence:
+        - {slot: who, cat: power_consuming_device, uncounted: true, number: singular, referential: true, at_start: true}
+        - {slot: verb, cat: power_consumption_verb, finite_form: true}
+        - {slot: amount, cat: power_unit, counted: true, bare: true, value_positive: true}
+        - {lit: of}
+        - {slot: dim, cat: power_dimension_noun, uncounted: true, number: singular, bare: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+    consumes: [amount]
+    satisfies:
+      verb: [subject, dobj]
+    emits:
+      - fact: quantity
+        entity: "{who}"
+        measure: "{amount}"
+        value: amount
+        temporal_perspective: "{verb.surface}"
+        verb: "{verb}"
 
   - id: arithmetic/stated-tax-rate
     phase: read
@@ -12234,6 +12545,154 @@ asks:
         where:
           - number_compatible: [aux, who]
         satisfies: {verb: [subject, dobj]}
+
+  - id: ask/how-many-mass-units-does-entity-weigh
+    generation:
+      scenario:
+        domains: {item: [coin, book, box], n: [2, 5, 8]}
+        question: {unit: milligrams, aux: does, who: 'the @item', verb: weigh}
+        steps:
+          - fold: [the, '@item', weighs, '@n', grams]
+            facts: [Quantity]
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: unit, cat: mass_unit, number: plural, uncounted: true, bare: true}
+        - {slot: aux, cat: do_support_auxiliary, number: singular}
+        - {slot: who, type: common_noun, number: singular, generation_referential: true}
+        - {slot: verb, cat: measurement_mass_verb, bare_form: true}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [aux, who]
+      - bound_requires_category: {bound: who, slot: who, cat: mass_dimension_holder}
+    satisfies:
+      verb: [subject, dobj]
+    resolves:
+      consumer: single-entity
+      entity: "{who}"
+      measure: "{unit}"
+      verb: "{verb}"
+
+  - id: ask/how-many-linear-units-is-entity
+    generation:
+      scenario:
+        domains: {item: [stick, rope, ribbon], n: [2, 4, 6]}
+        question: {unit: millimeters, adj: long, verb: is, who: 'the @item'}
+        steps:
+          - rule: arithmetic/current-dimension-amount
+            slots: {who: 'the @item', be: is, size: '@n centimeters', dimension: long}
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: unit, cat: length_unit, number: plural, uncounted: true, bare: true}
+        - {slot: adj, cat: linear_axis_adjective}
+        - {slot: verb, cat: singular_copula}
+        - {slot: who, type: common_noun, number: singular, generation_referential: true}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - bound_requires_category: {bound: who, slot: who, cat: linear_dimension_holder}
+    satisfies:
+      verb: [subject]
+    resolves:
+      consumer: single-entity
+      entity: "{who}"
+      measure: "{unit}"
+      verb: "{verb}"
+      axis: "{adj}"
+
+  - id: ask/how-many-power-units-does-entity-use
+    generation:
+      scenario:
+        domains: {dev: [motor, engine, heater], n: [2, 3, 5]}
+        question: {unit: watts, aux: does, who: 'the @dev', verb: use}
+        steps:
+          - rule: arithmetic/stated-power-consumption
+            slots: {who: 'the @dev', verb: uses, amount: '@n kilowatts', dim: power}
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: unit, cat: power_unit, number: plural, uncounted: true, bare: true}
+        - {slot: aux, cat: do_support_auxiliary, number: singular}
+        - {slot: who, type: common_noun, number: singular, generation_referential: true}
+        - {slot: verb, cat: power_consumption_verb, bare_form: true}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [aux, who]
+      - bound_requires_category: {bound: who, slot: who, cat: power_consuming_device}
+    satisfies:
+      verb: [subject, dobj]
+    resolves:
+      consumer: single-entity
+      entity: "{who}"
+      measure: "{unit}"
+      verb: "{verb}"
+      evidence_temporal_perspective: "{aux.surface}"
+
+  - id: ask/how-many-duration-units-did-structure-endure
+    generation:
+      scenario:
+        domains: {struct: [temple, castle, monument], n: [2, 3, 5]}
+        question: {unit: years, aux: did, who: 'the @struct', verb: stand}
+        steps:
+          - rule: arithmetic/finite-structure-duration
+            slots: {who: 'the @struct', act: stood, amount: '@n millennia'}
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: unit, cat: duration_measure, number: plural, uncounted: true, bare: true}
+        - {slot: aux, cat: do_support_auxiliary, number: singular}
+        - {slot: who, type: common_noun, number: singular, generation_referential: true}
+        - {slot: verb, cat: endurance_state_verb, bare_form: true}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [aux, who]
+      - bound_requires_category: {bound: who, slot: who, cat: enduring_structure_noun}
+    satisfies:
+      verb: [subject]
+    resolves:
+      consumer: single-entity
+      entity: "{who}"
+      measure: "{unit}"
+      verb: "{verb}"
+      evidence_temporal_perspective: "{aux.surface}"
+
+  - id: ask/how-many-good-items
+    generation:
+      scenario:
+        domains: {person: [Mira, Cato, Fia], item: [apples, pears, plums], total: [8, 10, 12], bad: [2, 3]}
+        question: {quality: good, item: '@item', aux: does, who: '@person', verb: have}
+        steps:
+          - rule: arithmetic/stated-count-holding
+            slots: {who: '@person', verb: has, amount: '@total @item'}
+          - rule: arithmetic/partition-attribute-of-noun
+            slots: {n: '@bad', coll: '@item', verb: are, attr: rotten}
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: quality, cat: good_item_quality_adjective}
+        - {slot: item, type: plural, uncounted: true, bare: true}
+        - {slot: aux, cat: do_support_auxiliary, number: singular}
+        - {slot: who, type: name}
+        - {slot: verb, cat: possession_state, bare_form: true}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [who, aux]
+      - slot_not_category: {slot: item, cat: many_incompatible_noun}
+    satisfies:
+      verb: [subject, dobj]
+    disambiguates: [quality]
+    resolves:
+      consumer: partition-complement
+      item: "{item}"
+      entity: "{who}"
+      complement_category: batch_produce_spoilage
+      negated: "true"
 
   - id: ask/is-membership
     # Anchor the fronted copula. Only situated roles license a past-tense

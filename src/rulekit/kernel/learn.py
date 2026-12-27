@@ -83,6 +83,22 @@ def _governs_nonactual_infinitive(
             units[j].features.get("fold", ""), _lemma(units[j]), reg
         ):
             return True
+    # Intransitive preventative ("Tom abstained/refrained from eating 3 cookies")
+    if reg.word_in_category(verb_lemma, "intransitive_preventative_from_verb"):
+        j = verb_idx + 1
+        while j < len(units) and units[j].sense() in {"adverb", "negator"}:
+            j += 1
+        if (
+            j + 1 < len(units)
+            and reg.word_in_category(_lemma(units[j]), "from_source_preposition")
+        ):
+            k = j + 1
+            while k < len(units) and units[k].sense() in {"adverb", "negator"}:
+                k += 1
+            if k < len(units) and units[k].sense() == "verb" and not is_finite_verb_form(
+                units[k].features.get("fold", ""), _lemma(units[k]), reg
+            ):
+                return True
     # Transitive preventative ("Mary stopped/kept/prevented Tom from buying 5 apples")
     if reg.word_in_category(verb_lemma, "preventative_from_verb"):
         j = verb_idx + 1
@@ -172,6 +188,17 @@ def _governed_by_nonactual_infinitive(
             and reg.word_in_category(_lemma(units[p - 1]), "partial_progress_adverb")
         ):
             return True
+        # Intransitive preventative ("Tom abstained/refrained from eating 3 cookies")
+        if p >= 1 and reg.word_in_category(_lemma(units[p]), "from_source_preposition"):
+            q = p - 1
+            while q >= 0 and units[q].sense() in {"adverb", "negator"}:
+                q -= 1
+            if (
+                q >= 0
+                and units[q].sense() == "verb"
+                and reg.word_in_category(_lemma(units[q]), "intransitive_preventative_from_verb")
+            ):
+                return True
         # Transitive preventative ("Mary stopped/kept/prevented Tom from buying 5 apples")
         if p >= 2 and reg.word_in_category(_lemma(units[p]), "from_source_preposition"):
             q = p - 1
@@ -382,7 +409,10 @@ def _in_attitude_complement(
         if u.surface in (".", "?", "!", ";", ","):
             return False
         if u.sense() == "verb":
-            return reg.word_in_category(_lemma(u), "clausal_attitude_verb")
+            return (
+                reg.word_in_category(_lemma(u), "clausal_attitude_verb")
+                or reg.word_in_category(u.features.get("fold", ""), "clausal_attitude_verb")
+            )
     return False
 
 
@@ -790,6 +820,30 @@ def _is_unconsumed_conditional_clause(reading: Reading, reg: Registry) -> bool:
         return False
     units = reading.units
     for idx, u in enumerate(units):
+        fold = u.features.get("fold", "")
+        if (
+            (
+                u.sense() == "preposition"
+                and reg.word_in_category(fold, "conditional_preposition")
+            )
+            or (
+                idx == 0
+                and u.sense() == "adjective"
+                and reg.word_in_category(fold, "conditional_adjective")
+            )
+        ):
+            saw_np = False
+            for j in range(idx + 1, len(units)):
+                tail = units[j]
+                if tail.surface == ",":
+                    if saw_np and j + 1 < len(units):
+                        return True
+                    break
+                if tail.surface in (".", "?", "!", ";"):
+                    break
+                if tail.sense() in {"name", "pronoun", "noun"} or "noun" in tail.senses():
+                    saw_np = True
+            continue
         if not _is_conditional_subordinator_unit(units, idx, reg):
             continue
         saw_subject = False
@@ -805,12 +859,14 @@ def _is_unconsumed_conditional_clause(reading: Reading, reg: Registry) -> bool:
 
 
 def _has_exclusion_adjunct(reading: Reading, reg: Registry) -> bool:
-    """An unconsumed exclusion marker ('Tom has 10 books, excluding 3 novels')
-    makes an unqualified holding total ambiguous between inclusive and exclusive
-    totals; decline rather than silently ignore the exclusion."""
+    """An unconsumed exclusion marker ('Tom has 10 books, excluding/barring
+    3 novels') makes an unqualified holding total ambiguous between inclusive
+    and exclusive totals; decline rather than silently ignore the exclusion."""
     return any(
         reg.word_in_category(_lemma(u), "exclusion_scope_marker")
         or reg.word_in_category(u.features.get("fold", ""), "exclusion_scope_marker")
+        or reg.word_in_category(_lemma(u), "exclusion_scope_preposition")
+        or reg.word_in_category(u.features.get("fold", ""), "exclusion_scope_preposition")
         for u in reading.units
     )
 

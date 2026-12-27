@@ -699,6 +699,9 @@ class MatchToken(StrictModel):
     plural_class: bool = Field(
         default=False, description="Require plural morphology on an unknown capitalized class.",
     )
+    allow_bare_plural: bool = Field(
+        default=False, description="Allow known bare-plural class nouns alongside open-vocabulary plural names when plural_class is true.",
+    )
     simple_tense: Literal["present", "past", "either"] | None = Field(
         default=None, description="Require a simple finite event verb at the specified perspective, excluding merged perfects.",
     )
@@ -769,6 +772,8 @@ class MatchToken(StrictModel):
             return self
         if self.plural_class and self.type != "proper_name":
             raise ValueError("plural_class requires a proper_name slot")
+        if self.allow_bare_plural and not self.plural_class:
+            raise ValueError("allow_bare_plural requires plural_class")
         if self.span_location and not self.span:
             raise ValueError("span_location requires a span slot")
         if self.span_requires_noun and not (self.span and self.span_head_number):

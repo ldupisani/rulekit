@@ -165,15 +165,15 @@ def test_mined_people_extend_roles_without_changing_personal_reference_eligibili
 def test_new_person_and_institution_need_no_role_specific_memberships(project):
     extension = pack("invented-role-extension", {
         "mentors": {"parent": "person"},
-        "academies": {"parent": "educational_institution"},
-    }, {"mentors": ["mentor"], "academies": ["academy"]}, ("mentor", "academy"))
+        "lyceums": {"parent": "educational_institution"},
+    }, {"mentors": ["mentor"], "lyceums": ["lyceum"]}, ("mentor", "lyceum"))
     r = compile_registry([*project.packs, extension])
     assert not r.word_in_category("mentor", "animate")
-    assert r.measure_applies_to_holder("student", "academy")
+    assert r.measure_applies_to_holder("student", "lyceum")
     for role in ("earning_quantity_participant", "production_quantity_participant",
                  "initiation_quantity_participant", "allocation_participant"):
         assert r.word_in_category("mentor", role)
-        assert r.word_in_category("academy", role)
+        assert r.word_in_category("lyceum", role)
     result = solve("The teacher has 8 students. The mentor has 5 more students than the teacher. "
                    "How many students does the mentor have?", r)
     assert result.answer.value == 13, result.answer

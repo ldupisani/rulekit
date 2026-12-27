@@ -75,8 +75,11 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
     }
 
     assert occurrences == {
+        "arithmetic/biweekly-adverb-rate-over-weeks": ((3,), 'freq', ()),
         "arithmetic/periodic-adverb-accumulation-rate": ((3,), 'freq', ()),
         "arithmetic/periodic-adverb-rate-over-duration": ((3,), 'freq', ()),
+        "arithmetic/possessed-measure-fold-increase": ((3,), 'fold', ()),
+        "arithmetic/quarterly-adverb-rate-over-years": ((3,), 'freq', ()),
         "logic/activity-all-frequency": ((2,), 'freq', ()),
         "logic/activity-all-frequency-weekday": ((2,), 'freq', ()),
         "logic/activity-every-frequency": ((2,), 'freq', ()),
@@ -323,6 +326,20 @@ def test_direct_adverb_occurrence_and_core_ownership_are_complete() -> None:
         "extra", "fast", "first", "hard", "high", "in", "inside", "last", "long", "low", "near", "north",
         "notwithstanding", "on", "over", "overtime", "past", "pretty", "south", "straight", "sure",
         "through", "throughout", "under", "underneath", "west", "within", "wrong",
+        "abruptly", "ambiguously", "astonishingly", "biweekly", "boldly", "calmly", "chiefly",
+        "chronologically", "commonly", "comparatively", "concurrently", "continually", "conversely",
+        "critically", "customarily", "diligently", "doubtless", "drastically", "explicitly",
+        "extensively", "fourfold", "frankly", "gracefully", "henceforth", "honestly", "hypothetically",
+        "implicitly", "incidentally", "indefinitely", "independently", "inevitably", "infinitely",
+        "intentionally", "invariably", "lightly", "loosely", "manually", "marginally", "mentally",
+        "minimally", "mutually", "neatly", "nominally", "openly", "ostensibly", "partially",
+        "passively", "periodically", "permanently", "perpetually", "physically", "plausibly",
+        "poorly", "predominantly", "principally", "profoundly", "proportionally", "publicly",
+        "purportedly", "quarterly", "rationally", "reluctantly", "remotely", "routinely", "scarcely",
+        "severely", "simultaneously", "sincerely", "softly", "solely", "sporadically", "substantially",
+        "subtly", "systematically", "temporarily", "tenfold", "tentatively", "theoretically", "thereby",
+        "threefold", "tremendously", "twofold", "ultimately", "vaguely", "verbally", "virtually",
+        "visibly", "whatsoever", "widely",
     ])
 
 
@@ -441,7 +458,7 @@ def test_combined_project_exposes_only_declared_holding_anchor_adverbs() -> None
         for item in exploration_status(project)["fillers"]
     }
 
-    assert len(adverbs) == 254
+    assert len(adverbs) == 343
     assert project.registry.word_in_category("often", "frequency_interrogative_adverb")
     assert "evenly" in adverbs
     holding_anchor_adverbs = {

@@ -7,7 +7,6 @@ entries:
   # Missing infinitival forms for the first subject-control xcomp class.
   dust: {senses: [verb]}
   giggle: {senses: [verb]}
-  sketch: {senses: [verb]}
   smirk: {senses: [verb]}
   sneeze: {senses: [verb]}
   adored: {senses: [verb], verb: {lemma: adore}}
@@ -22,11 +21,9 @@ entries:
   respected: {senses: [verb], verb: {lemma: respect}}
   rolled: {senses: [verb], verb: {lemma: roll}}
   shortened: {senses: [verb], verb: {lemma: shorten}}
-  sketched: {senses: [verb], verb: {lemma: sketch}}
   slid: {senses: [verb], verb: {lemma: slide, past_participle: true}}
   snapped: {senses: [verb], verb: {lemma: snap}}
   stabbed: {senses: [verb], verb: {lemma: stab}}
-  tolerated: {senses: [verb], verb: {lemma: tolerate}}
   tossed: {senses: [verb], verb: {lemma: toss}}
   worshipped: {senses: [verb], verb: {lemma: worship}}
   frowned: {senses: [verb], verb: {lemma: frown}}
@@ -41,12 +38,7 @@ entries:
   snoozed: {senses: [verb], verb: {lemma: snooze}}
   snored: {senses: [verb], verb: {lemma: snore}}
   stuttered: {senses: [verb], verb: {lemma: stutter}}
-
-  # Phase B increment 3: missing finite forms for the licensed bare-name
-  # intransitive-theme construction.
-  inflated: {senses: [verb], verb: {lemma: inflate}}
   reddened: {senses: [verb], verb: {lemma: redden}}
-  shattered: {senses: [verb], verb: {lemma: shatter}}
   duke: {senses: [noun]}
   hammer: {senses: [noun]}
   liver: {senses: [noun]}
@@ -58,7 +50,6 @@ entries:
   queen: {senses: [noun]}
   soap: {senses: [noun]}
   sweetcorn: {senses: [noun]}
-  tenant: {senses: [noun]}
   toothbrush: {senses: [noun]}
   weapon: {senses: [noun]}
 

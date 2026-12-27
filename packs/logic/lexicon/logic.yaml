@@ -35,9 +35,6 @@ entries:
   # Stage 6 ground-verbal activation: overt regular-past forms preserve the
   # tense-normalized predicate keys without admitting the bare lemmas here.
   supported: {senses: [verb], verb: {lemma: support}}
-  # Stage 6 ground-verbal activation: the finite controller and bare
-  # infinitive preserve one exact controlled-event predicate.
-  plots: {senses: [verb], verb: {lemma: plot}}
   swallow: {senses: [verb]}
   # Phase B reader 53: CamelCase does not receive capitalization-name
   # fallback, so the measured named subject is declared pack-locally.

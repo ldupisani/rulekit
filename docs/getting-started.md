@@ -222,16 +222,15 @@ rule → ask rule**.
 
 ### Step 1: Declare your words in a lexicon
 
-First, teach RuleKit the nouns (*medallion*, *lantern*) and the verbs (*stash*,
+First, teach RuleKit our new noun (*medallion*) and verbs (*stash*,
 *stow*) along with their inflected forms. (Words like *the*, *away*, *baker*,
-*how*, *many*, *do*, *does*, and *did* are already in `packs/core-english`.)
+*lantern*, *how*, *many*, *do*, *does*, and *did* are already in `packs/core-english`.)
 
 ```yaml
 format: rulekit/lexicon@1
 entries:
   # Nouns: declare the singular lemma and its plural form once.
   medallion: {senses: [noun], plural: medallions}
-  lantern: {senses: [noun], plural: lanterns}
 
   # Verbs: declare the base form, 3rd-person singular, and past form.
   stash: {senses: [verb], number: plural}

@@ -475,12 +475,17 @@ def single_entity(ctx: ConsumerContext):
             if not state_ask or len(matching) != 1 or len(batches) != 1:
                 return Answer("decline", None, "multiplicative holding scale requires one matching state holding")
             row = matching[0]
-            factor = ctx.reg.attribute_value(row.verb, "scale_factor")
+            factor = (
+                ctx.reg.attribute_value(row.marker, "scale_factor")
+                if row.marker else None
+            )
+            if factor is None:
+                factor = ctx.reg.attribute_value(row.verb, "scale_factor")
             if factor is None:
                 verb_lemma = ctx.reg.verb_lemmas.get(row.verb, row.verb)
                 factor = ctx.reg.attribute_value(verb_lemma, "scale_factor")
             if factor is None:
-                return Answer("decline", None, f"no scale factor declared for {row.verb!r}")
+                return Answer("decline", None, f"no scale factor declared for {row.marker or row.verb!r}")
             prior_qs = [
                 q for q in ctx.store.by_kind(Quantity)
                 if q.entity == entity and q.measure == singular_m
@@ -499,6 +504,40 @@ def single_entity(ctx: ConsumerContext):
             scaled = evaluate(f"{opening.value} * {factor}", {}, ctx.log, source="multiplicative-holding-scale")
             ctx.log.consumed_batch_keys.add(row.key())
             return Answer("number", scaled, f"rescaled {entity!r}'s {singular_m!r} ({opening.value} * {factor})")
+        # Periodic adverb scaled rate ("Tom earns 100 dollars biweekly for 8
+        # weeks." / "Tom earns 100 dollars quarterly for 1 year.")
+        if all(r.kind == "periodic-scaled-rate" for r in batches):
+            singular_m = ctx.reg.plural_to_singular.get(measure, measure)
+            ask_v = ctx.query.get("verb", "have")
+            matching = [
+                r for r in batches
+                if r.entity == entity and r.measure == singular_m and r.verb == ask_v
+            ]
+            conflicting = [
+                q for q in ctx.store.by_kind(Quantity)
+                if q.entity == entity and q.measure == singular_m
+            ]
+            if len(matching) != 1 or len(batches) != 1 or conflicting:
+                return Answer("decline", None, "periodic scaled rate requires one matching rate without conflicting quantities")
+            row = matching[0]
+            span = float(row.content_count)
+            divisor = ctx.reg.attribute_value(row.marker, "period_divisor")
+            multiplier = ctx.reg.attribute_value(row.marker, "period_multiplier")
+            if divisor is not None:
+                div = float(divisor)
+                if div <= 0 or span <= 0 or abs(span % div) > 1e-9:
+                    return Answer("decline", None, "duration span is not an exact multiple of the periodic interval")
+                periods = evaluate(f"{span} / {div}", {}, ctx.log, source="periodic-scaled-rate")
+            elif multiplier is not None:
+                mult = float(multiplier)
+                if mult <= 0 or span <= 0:
+                    return Answer("decline", None, "periodic scaled rate requires a positive duration span")
+                periods = evaluate(f"{span} * {mult}", {}, ctx.log, source="periodic-scaled-rate")
+            else:
+                return Answer("decline", None, f"no period scaling declared for {row.marker!r}")
+            total_val = evaluate(f"{row.value} * {periods}", {}, ctx.log, source="periodic-scaled-rate")
+            ctx.log.consumed_batch_keys.add(row.key())
+            return Answer("number", total_val, f"periodic scaled rate for {entity!r}/{singular_m!r}: {row.value} * {periods}")
         # Equal piece length ("Tom cut a 12-meter rope into 4 equal pieces.")
         if ctx.query.get("equal_piece_length") == "true":
             pieces = [
@@ -1051,6 +1090,17 @@ def single_entity(ctx: ConsumerContext):
                 if len(parts) == 1 and holders == {entity}:
                     val = evaluate(f"{parts[0].value}", {}, ctx.log, source="partition-subset")
                     return Answer("number", val, f"partition subset {measure_qualifier!r} of {singular!r}")
+                if ctx.reg.word_in_category(measure_qualifier, "good_item_quality_adjective"):
+                    from .partition_complement import partition_complement
+                    comp_ans = partition_complement(replace(ctx, query={
+                        **ctx.query,
+                        "item": singular,
+                        "entity": entity,
+                        "complement_category": "batch_produce_spoilage",
+                        "negated": "true",
+                    }))
+                    if comp_ans.committed:
+                        return comp_ans
             return Answer("decline", None, "qualified item needs compatible subset evidence")
         evidence, _, selected_measure = projected
         total = (_entity_total(evidence, ctx.reg, reference.head, selected_measure, ctx.log,
@@ -1201,6 +1251,8 @@ def single_entity(ctx: ConsumerContext):
             "length_measure",
             "mass_measure",
             "volume_measure",
+            "power_measure",
+            "area_unit",
             "currency_measure",
             "currency_unit",
         )
@@ -1479,6 +1531,8 @@ def single_entity(ctx: ConsumerContext):
             "length_measure",
             "mass_measure",
             "volume_measure",
+            "power_measure",
+            "area_unit",
             "currency_measure",
             "currency_unit",
         )

@@ -786,6 +786,119 @@ targets:
         variations:
           - {question: "How many hats does Mira have?", expect: 2}
           - {question: "How many books does Nora have?", expect: null}
+    arithmetic/monetary-charge-or-penalty:
+      - ask: ask/how-many-entity
+        premise: "Mira had 100 dollars. The judge penalized Mira 40 dollars."
+        question: "How many dollars does Mira have left?"
+        expect: 60
+        variations:
+          - {premise: "Mira had 100 dollars. Nora charged Mira 25 dollars.", expect: 75}
+          - {question: "How many dollars does Tova have left?", expect: null}
+    arithmetic/stated-temperature-scale:
+      - ask: ask/what-is-temperature-in-unit
+        premise: "The water is 0 degrees celsius."
+        question: "What is the temperature in fahrenheit?"
+        expect: 32
+        variations:
+          - {premise: "The sample is 300 kelvin.", question: "What is the temperature in celsius?", expect: 26.85}
+          - {premise: "The sample is -5 kelvin.", question: "What is the temperature in celsius?", expect: null}
+    arithmetic/stated-temperature-degrees-named-scale:
+      - ask: ask/what-is-temperature-in-unit
+        premise: "The water is 100 degrees Celsius."
+        question: "What is the temperature in Fahrenheit?"
+        expect: 212
+        variations:
+          - {premise: "The room is 68 degrees Fahrenheit.", question: "What is the temperature in Celsius?", expect: 20}
+    arithmetic/biweekly-adverb-rate-over-weeks:
+      - ask: ask/how-many-entity
+        premise: "Mira earns 100 dollars biweekly for 8 weeks."
+        question: "How many dollars does Mira earn?"
+        expect: 400
+        variations:
+          - {premise: "Mira earns 100 dollars biweekly for 5 weeks.", expect: null}
+          - {question: "How many dollars does Nora earn?", expect: null}
+    arithmetic/quarterly-adverb-rate-over-years:
+      - ask: ask/how-many-entity
+        premise: "Mira earns 100 dollars quarterly for 1 year."
+        question: "How many dollars does Mira earn?"
+        expect: 400
+        variations:
+          - {premise: "Mira earns 100 dollars quarterly for 2 years.", expect: 800}
+          - {question: "How many dollars does Nora earn?", expect: null}
+    arithmetic/periodic-course-enrollment-rate:
+      - ask: ask/how-many-entity
+        premise: "Mira takes 4 courses each semester for 6 semesters."
+        question: "How many courses does Mira take?"
+        expect: 24
+        variations:
+          - {question: "How many courses does Nora take?", expect: null}
+    arithmetic/per-installment-rate-over-count:
+      - ask: ask/how-many-entity
+        premise: "Mira pays 50 dollars per installment for 6 installments."
+        question: "How many dollars does Mira pay?"
+        expect: 300
+        variations:
+          - {question: "How many dollars does Nora pay?", expect: null}
+    arithmetic/possessed-measure-fold-increase:
+      - ask: ask/how-many-entity
+        premise: "Mira had 5 apples. Her apples increased twofold."
+        question: "How many apples does Mira have?"
+        expect: 10
+        variations:
+          - {premise: "Mira had 5 apples. Her apples increased tenfold.", expect: 50}
+          - {question: "How many apples does Nora have?", expect: null}
+    arithmetic/finite-motion-duration:
+      - ask: ask/how-many-entity
+        premise: "Mira traveled for 2 fortnights."
+        question: "How many days did Mira travel?"
+        expect: 28
+        variations:
+          - {question: "How many days did Nora travel?", expect: null}
+    arithmetic/finite-structure-duration:
+      - ask: ask/how-many-duration-units-did-structure-endure
+        premise: "The temple stood for 2 millennia."
+        question: "How many years did the temple stand?"
+        expect: 2000
+        variations:
+          - {question: "How many years did the castle stand?", expect: null}
+    arithmetic/stated-power-consumption:
+      - ask: ask/how-many-power-units-does-entity-use
+        premise: "The motor uses 3 kilowatts of power."
+        question: "How many watts does the motor use?"
+        expect: 3000
+        variations:
+          - {question: "How many watts does the engine use?", expect: null}
+    arithmetic/stated-right-triangle-legs:
+      - ask: ask/what-is-hypotenuse
+        premise: "A right triangle has legs of 3 inches and 4 inches."
+        question: "What is the hypotenuse?"
+        expect: 5
+        variations:
+          - {premise: "A right triangle has legs of 6 inches and 8 inches.", expect: 10}
+          - {premise: "A right triangle has legs of 3 inches and 4 feet.", expect: null}
+    arithmetic/stated-regular-polygon-side:
+      - ask: ask/what-is-polygon-perimeter
+        premise: "A regular hexagon has sides of 4 inches."
+        question: "What is the perimeter of the hexagon?"
+        expect: 24
+        variations:
+          - {premise: "A regular pentagon has sides of 5 meters.", question: "What is the perimeter of the pentagon?", expect: 25}
+          - {premise: "A regular octagon has sides of 3 feet.", question: "What is the perimeter of the octagon?", expect: 24}
+          - {question: "What is the perimeter of the pentagon?", expect: null}
+    arithmetic/existential-flat-surcharge:
+      - ask: ask/how-much-item-cost
+        premise: "A ticket costs 50 dollars. There is a 5 dollar surcharge."
+        question: "How much does the ticket cost?"
+        expect: 55
+        variations:
+          - {premise: "A ticket costs 50 dollars. A jacket costs 40 dollars. There is a 5 dollar surcharge.", expect: null}
+    arithmetic/periodic-income-resource-receipt:
+      - ask: ask/how-many-entity
+        premise: "Mira receives a 200 dollar stipend each month for 3 months."
+        question: "How many dollars does Mira receive?"
+        expect: 600
+        variations:
+          - {question: "How many dollars does Nora receive?", expect: null}
     arithmetic/same-number-as:
       - ask: ask/how-many-entity
         premise: "Mira has 6 books. Nora has the same number of books as Mira."

@@ -1,6 +1,5 @@
 format: rulekit/lexicon@1
 entries:
-  conductor: {senses: [noun], plural: conductors}
   choral: {senses: [adjective]}
     # noun ONLY, deliberately: the [noun, adjective] pair fails sense
     # arbitration in bare contexts ("Is X a Czech?" left the unit senseless
@@ -10,13 +9,9 @@ entries:
   american: {senses: [noun, adjective]}
   british: {senses: [noun, adjective]}
   english: {senses: [noun, adjective]}
-  musician: {senses: [noun], plural: musicians}
     # each inflection is its own entry sharing the lemma (the 'owns'/'own'
     # pattern in core-english) — the map IS the morphology
   specialize: {senses: [verb], verb: {lemma: specialize}}
   specializes: {senses: [verb], verb: {lemma: specialize}}
   specialized: {senses: [verb], verb: {lemma: specialize}}
-    # The design verb family now has one owner in core-english alongside its
-    # nominal sense. The remaining experimental role vocabulary stays local.
-  architect: {senses: [noun], plural: architects}
 

@@ -1039,6 +1039,23 @@ _COVERED_BY_UNIT_TEST = {
     ("compass-displacement", "cannot convert"),
     ("single-entity", "pay adjustment requires a currency measu"),
     ("single-entity", "pay adjustment requires a signed positiv"),
+    # Defensive Phase 4 temperature-convert & periodic-scaled-rate guards probed directly in tests/test_top_3000_phase4_conversions_rates.py:
+    ("temperature-convert", "no stated temperature available"),
+    ("temperature-convert", "multiple stated temperatures compete"),
+    ("temperature-convert", "temperature"),
+    ("temperature-convert", "temperature is already in target scale"),
+    ("temperature-convert", "no known temperature conversion from"),
+    ("temperature-convert", "converted temperature"),
+    ("single-entity", "periodic scaled rate requires one matchi"),
+    ("single-entity", "duration span is not an exact multiple o"),
+    ("single-entity", "periodic scaled rate requires a positive"),
+    ("single-entity", "no period scaling declared for"),
+    # Defensive Phase 5 geometry, surcharge & spoilage-complement guards probed directly in tests/test_top_3000_english_usages.py:
+    ("geometry", "right triangle legs must be positive"),
+    ("geometry", "no unique stated right triangle legs"),
+    ("geometry", "no unique stated side length for"),
+    ("item-cost", "flat surcharge requires one unique price"),
+    ("partition-complement", "partition holder"),
 }
 
 

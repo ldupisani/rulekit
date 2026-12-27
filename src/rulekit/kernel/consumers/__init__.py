@@ -416,6 +416,7 @@ from . import (  # noqa: E402,F401  (import registers each handler)
     physics as _physics,
     reference_aggregate as _reference_aggregate,
     reference_lookup as _reference_lookup,
+    temperature as _temperature,
     trigonometry as _trigonometry,
     unit_convert as _unit_convert,
     vector as _vector,

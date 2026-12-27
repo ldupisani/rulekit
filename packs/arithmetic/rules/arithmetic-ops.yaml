@@ -145,3 +145,34 @@ asks:
         - {slot: y, type: number}
     satisfies: {be: [subject], y: [quantifies]}
     resolves: {consumer: arithmetic, op: percent, x: "{x.value}", y: "{y.value}"}
+
+  - id: ask/arith-quotient-divided-by
+    # "What is the quotient of 20 divided by 5?" -> 4.0
+    match:
+      question:
+        - {lit: what, at_start: true}
+        - {lit: is, slot: be, capture_role: verb}
+        - {lit: quotient}
+        - {lit: of}
+        - {slot: x, type: number}
+        - {lit: divided, slot: operator, capture_role: verb}
+        - {lit: by}
+        - {slot: y, type: number}
+        - {lit: "?", consume_skipped: true}
+    satisfies: {be: [subject], operator: [subject], x: [quantifies], y: [quantifies]}
+    resolves: {consumer: arithmetic, op: divide, x: "{x.value}", y: "{y.value}"}
+
+  - id: ask/arith-quotient-and
+    # "What is the quotient of 24 and 6?" -> 4.0
+    match:
+      question:
+        - {lit: what, at_start: true}
+        - {lit: is, slot: be, capture_role: verb}
+        - {lit: quotient}
+        - {lit: of}
+        - {slot: x, type: number}
+        - {lit: and}
+        - {slot: y, type: number}
+        - {lit: "?", consume_skipped: true}
+    satisfies: {be: [subject], x: [quantifies], y: [quantifies]}
+    resolves: {consumer: arithmetic, op: divide, x: "{x.value}", y: "{y.value}"}

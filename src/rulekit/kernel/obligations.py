@@ -1036,6 +1036,39 @@ def _counted_compound_licenses_noun(
     if index == 0:
         return False
     previous = reading.units[index - 1]
+    # Indefinite/definite measured compound head ("a 200 calorie snack",
+    # "a 200 calorie treat", "a 200 calorie slice", "a 10 dollar drink"):
+    # `<article> <count> <singular-noun>` cannot govern a bare/plural verb.
+    if (
+        "verb" in unit.senses()
+        and index >= 3
+        and previous.sense() == "noun"
+        and previous.features.get("number") != "plural"
+        and not previous.features.get("joined_left_by_hyphen")
+        and previous.words[0].before != "-"
+        and reading.units[index - 2].sense() == "value"
+        and reading.units[index - 2].features.get("value_kind") == "count"
+        and reading.units[index - 3].sense() == "article"
+        and not unit.features.get("fold", "").endswith("ing")
+        and (entry := reg.lexicon.get(unit.features.get("fold", ""))) is not None
+        and entry.number_for_sense("verb") == "plural"
+        and (
+            index + 1 >= len(reading.units)
+            or _eff_sense(reading.units[index + 1], resolved)
+            in ("punct", "conjunction", "preposition", "verb", "auxiliary", "modal")
+        )
+    ):
+        return True
+    # Clause-initial conditional adjective ("Absent rain, Tom buys 5 apples.")
+    # takes a nominal complement before the comma, not a bare finite verb.
+    if (
+        index == 1
+        and previous.sense() == "adjective"
+        and reg.word_in_category(previous.features.get("fold", ""), "conditional_adjective")
+        and index + 1 < len(reading.units)
+        and reading.units[index + 1].surface == ","
+    ):
+        return True
     if (
         previous.sense() == "noun"
         and reg.word_in_category(previous.features.get("lemma", previous.features.get("fold", "")), "percent_word")
@@ -2085,8 +2118,28 @@ def _auxiliary_licenses_bare_verb(
         # does this mean?", "Will those work?"): the following bare form is the
         # main verb, not a noun determined by the demonstrative.
         return True
-    if (previous.sense() not in {"name", "noun", "pronoun"}
-            or reg.word_in_category(previous.features.get("fold", ""), "possessive_determiner")):
+    unit_idx = reading.units.index(unit)
+    next_is_bare_verb = (
+        unit_idx + 1 < len(reading.units)
+        and "verb" in reading.units[unit_idx + 1].senses()
+        and reading.units[unit_idx + 1].features.get("fold", "")
+        == reading.units[unit_idx + 1].features.get(
+            "lemma", reading.units[unit_idx + 1].features.get("fold", "")
+        )
+    )
+    prev_can_be_subject = (
+        prev_sense in {"name", "noun", "pronoun"}
+        or (
+            set(previous.senses()) == {"adjective", "noun"}
+            and index > 0
+            and _eff_sense(reading.units[index - 1], resolved_senses) == "article"
+            and not ("noun" in unit.senses() and next_is_bare_verb)
+        )
+    )
+    if (
+        not prev_can_be_subject
+        or reg.word_in_category(previous.features.get("fold", ""), "possessive_determiner")
+    ):
         return False
     index -= 1
     while index >= 0:
@@ -2190,7 +2243,10 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
                 chosen = "adjective"
             else:
                 cursor = index - 1
-                while cursor >= 0 and reading.units[cursor].sense() in ("adverb", "negator"):
+                while cursor >= 0 and (
+                    reading.units[cursor].sense() in ("adverb", "negator")
+                    or "adverb" in reading.units[cursor].senses()
+                ):
                     cursor -= 1
                 if (
                     cursor >= 0
@@ -2202,7 +2258,7 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
                             "predicative_linking_verb",
                         )
                     )
-                    and (next_u is None or next_u.sense() in ("punct", "conjunction"))
+                    and (next_u is None or next_u.sense() in ("punct", "conjunction", "preposition"))
                 ):
                     chosen = "adjective"
         if (
@@ -2258,6 +2314,92 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
         pre_map[u.uid] = chosen
         pre_resolved.append((u, chosen))
     for u, chosen in pre_resolved:
+        reading.record(
+            "assign-sense",
+            u,
+            selected_features(u, chosen),
+            "local grammar uniquely licenses this sense",
+        )
+
+    # Disambiguate participial/verbal conditional subordinators
+    # ("Assuming/Supposing/Providing (that) P, Q" vs "Tom is providing 5 apples").
+    cond_resolved: list[tuple[Unit, str]] = []
+    for index, u in enumerate(reading.units):
+        u_senses = u.senses()
+        if (
+            len(u_senses) > 1
+            and "conjunction" in u_senses
+            and "verb" in u_senses
+            and reg.word_in_category(u.features.get("fold", ""), "conditional_subordinator")
+        ):
+            prev_u = reading.units[index - 1] if index > 0 else None
+            cursor = index - 1
+            while cursor >= 0 and reading.units[cursor].sense() in ("adverb", "negator"):
+                cursor -= 1
+            if cursor >= 0 and (
+                reading.units[cursor].sense() in ("auxiliary", "modal")
+                or (
+                    reading.units[cursor].sense() == "verb"
+                    and reg.word_in_category(reading.units[cursor].features.get("fold", ""), "copula")
+                )
+            ):
+                cond_resolved.append((u, "verb"))
+            elif index == 0 or (prev_u is not None and prev_u.surface in (",", ";")):
+                cond_resolved.append((u, "conjunction"))
+            elif prev_u is not None and prev_u.sense() in ("name", "pronoun", "noun"):
+                cond_resolved.append((u, "verb"))
+    for u, chosen in cond_resolved:
+        reading.record(
+            "assign-sense",
+            u,
+            selected_features(u, chosen),
+            "local grammar uniquely licenses this sense",
+        )
+
+    # Disambiguate participial prepositions/conjunctions ("considering",
+    # "respecting") from progressive verbs ("is considering/respecting").
+    prep_verb_resolved: list[tuple[Unit, str]] = []
+    for index, u in enumerate(reading.units):
+        u_senses = u.senses()
+        fold = u.features.get("fold", "")
+        if (
+            len(u_senses) > 1
+            and set(u_senses) <= {"preposition", "conjunction", "verb"}
+            and "preposition" in u_senses
+            and "verb" in u_senses
+            and fold.endswith("ing")
+            and reg.verb_lemmas.get(fold, fold) != fold
+        ):
+            cursor = index - 1
+            while cursor >= 0 and reading.units[cursor].sense() in ("adverb", "negator"):
+                cursor -= 1
+            next_u = reading.units[index + 1] if index + 1 < len(reading.units) else None
+            if cursor >= 0 and (
+                reading.units[cursor].sense() in ("auxiliary", "modal")
+                or (
+                    reading.units[cursor].sense() == "verb"
+                    and reg.word_in_category(reading.units[cursor].features.get("fold", ""), "copula")
+                )
+            ):
+                prep_verb_resolved.append((u, "verb"))
+            elif "conjunction" in u_senses and (
+                (next_u is not None and next_u.sense() == "complementizer")
+                or _subordinator_governs_finite_clause(reading, index, reg, pre_map)
+                or (
+                    index == 0
+                    and any(
+                        t.sense() == "verb"
+                        for t in reading.units[index + 1 : next(
+                            (j for j in range(index + 1, len(reading.units)) if reading.units[j].surface == ","),
+                            index + 1,
+                        )]
+                    )
+                )
+            ):
+                prep_verb_resolved.append((u, "conjunction"))
+            else:
+                prep_verb_resolved.append((u, "preposition"))
+    for u, chosen in prep_verb_resolved:
         reading.record(
             "assign-sense",
             u,
@@ -2517,6 +2659,36 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
                 continue
         if "noun" in senses and "verb" in senses and _auxiliary_licenses_bare_verb(reading, u, reg, resolved):
             _emit(["verb"], u)
+            continue
+        if (
+            "noun" in senses
+            and "verb" in senses
+            and index > 0
+            and _eff_sense(reading.units[index - 1], resolved) == "verb"
+            and reg.word_in_category(reading.units[index - 1].features.get("fold", ""), "copula")
+            and index + 1 < len(reading.units)
+            and _eff_sense(reading.units[index + 1], resolved) == "adjective"
+            and not u.features.get("fold", "").endswith("ing")
+            and (entry := reg.lexicon.get(u.features.get("fold", ""))) is not None
+            and entry.number_for_sense("verb") == "plural"
+            and not (entry.verb and entry.verb.past_participle)
+        ):
+            _emit(["noun"], u)
+            continue
+        if (
+            set(senses) == {"adjective", "noun"}
+            and index > 0
+            and _eff_sense(reading.units[index - 1], resolved) == "article"
+            and index + 1 < len(reading.units)
+            and (
+                reading.units[index + 1].sense() == "verb"
+                or (
+                    "verb" in reading.units[index + 1].senses()
+                    and _auxiliary_licenses_bare_verb(reading, reading.units[index + 1], reg, resolved)
+                )
+            )
+        ):
+            _emit(["noun"], u)
             continue
         if "noun" in senses and "verb" in senses and _relative_marker_licenses_finite_verb(reading, u, reg):
             _emit(["verb"], u)
@@ -3133,11 +3305,18 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
                 if (
                     (is_bare_verb_form(fold, lemma) and not is_pp)
                     or (has_adj_cat and at_clause_end)
+                    or (
+                        is_pp
+                        and at_clause_end
+                        and prev_u is not None
+                        and (prev_u.sense() == "adverb" or "adverb" in prev_u.senses())
+                    )
                     or stative_goal_pp
                 ):
                     cursor = index - 1
                     while cursor >= 0 and (
                         reading.units[cursor].sense() in ("adverb", "negator")
+                        or "adverb" in reading.units[cursor].senses()
                         or reg.word_in_category(reading.units[cursor].features.get("fold", ""), "either_marker")
                     ):
                         cursor -= 1
@@ -3233,7 +3412,10 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
                     _emit(["verb"], u)
                     continue
                 cursor = index - 1
-                while cursor >= 0 and reading.units[cursor].sense() in ("adverb", "negator"):
+                while cursor >= 0 and (
+                    reading.units[cursor].sense() in ("adverb", "negator")
+                    or "adverb" in reading.units[cursor].senses()
+                ):
                     cursor -= 1
                 if (
                     cursor >= 0
@@ -3682,7 +3864,10 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
             # concrete", "The teacher is patient") resolves to adjective.
             if next_u is None or next_u.sense() in ("punct", "conjunction", "preposition", "adverb"):
                 cursor = index - 1
-                while cursor >= 0 and reading.units[cursor].sense() in ("adverb", "negator"):
+                while cursor >= 0 and (
+                    reading.units[cursor].sense() in ("adverb", "negator")
+                    or "adverb" in reading.units[cursor].senses()
+                ):
                     cursor -= 1
                 if (
                     cursor >= 0

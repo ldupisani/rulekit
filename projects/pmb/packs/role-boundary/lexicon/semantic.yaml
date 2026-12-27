@@ -18,7 +18,6 @@ entries:
   cheered: {senses: [verb], verb: {lemma: cheer}}
   clapped: {senses: [verb], verb: {lemma: clap}}
   dozed: {senses: [verb], verb: {lemma: doze}}
-  exaggerated: {senses: [verb], verb: {lemma: exaggerate}}
   goofed: {senses: [verb], verb: {lemma: goof}}
   grinned: {senses: [verb], verb: {lemma: grin}}
   grumbled: {senses: [verb], verb: {lemma: grumble}}
@@ -31,7 +30,6 @@ entries:
   snickered: {senses: [verb], verb: {lemma: snicker}}
   stammered: {senses: [verb], verb: {lemma: stammer}}
   yawned: {senses: [verb], verb: {lemma: yawn}}
-  yelled: {senses: [verb], verb: {lemma: yell}}
   cracked: {senses: [verb], verb: {lemma: crack}}
   pressed: {senses: [verb], verb: {lemma: press}}
   reserved: {senses: [verb], verb: {lemma: reserve}}
@@ -55,7 +53,6 @@ entries:
   lied: {senses: [verb], verb: {lemma: lie}}
   overslept: {senses: [verb], verb: {lemma: oversleep}}
   wept: {senses: [verb], verb: {lemma: weep}}
-  exaggerates: {senses: [verb], verb: {lemma: exaggerate}}
   smokes: {senses: [verb], verb: {lemma: smoke}}
   shit: {senses: [noun]}
   thomas: {senses: [noun]}

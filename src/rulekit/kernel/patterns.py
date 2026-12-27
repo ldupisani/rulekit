@@ -684,7 +684,17 @@ def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
             # universal rule must never read "They are dogs" as a generic)
             if token.plural_class:
                 word = unit.surface.casefold()
-                return sense == "name" and _naive_singular(word) != word
+                if sense == "name" and _naive_singular(word) != word:
+                    return True
+                if token.allow_bare_plural:
+                    return (
+                        sense == "noun"
+                        and unit.features.get("number") == "plural"
+                        and unit.features.get("owner") is None
+                        and unit.features.get("qualifier") is None
+                        and kind != "count"
+                    )
+                return False
             return sense == "name"
         if t == "bare_plural":
             # a plural noun that can head a GENERIC (schemas.SLOT_TYPES):

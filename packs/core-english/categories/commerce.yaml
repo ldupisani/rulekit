@@ -164,7 +164,7 @@ members:
   - produced
   - produces
   income_modifier: [bonus]
-  income_resource_noun: [bonus, income, pay, salary, windfall, winnings]
+  income_resource_noun: [bonus, income, pay, salary, stipend, windfall, winnings]
   infinitival_marker: [to]
   profit_measure: [profit]
   publication_product: [book, paperback, textbook]

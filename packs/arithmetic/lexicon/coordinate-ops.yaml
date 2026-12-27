@@ -20,5 +20,4 @@ format: rulekit/lexicon@1
 # upside is one item on a corpus that reports COVERAGE and not precision at all.
 # Precision before coverage (rule 4): the item stays declined. If it is ever
 # wanted, it must be bought with a full gate + a deliberate TEST look.
-entries:
-  slope: {senses: [noun]}
+entries: {}

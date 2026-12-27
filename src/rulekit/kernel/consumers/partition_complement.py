@@ -29,12 +29,22 @@ def partition_complement(ctx: ConsumerContext):
     # complement of THIS attribute specifically, never an
     # exhaustive-enumeration assumption).
     item = ctx.reg.plural_to_singular.get(ctx.query["item"], ctx.query["item"])
-    attribute = ctx.query["attribute"]
+    attribute = ctx.query.get("attribute", "")
+    complement_cat = ctx.query.get("complement_category")
     negated = ctx.query.get("negated") == "true"
-    parts = [
-        p for p in ctx.store.by_kind(PartitionQuantity)
-        if p.collection == item and p.attribute == attribute and p.polarity
-    ]
+    requested_entity = ctx.query.get("entity")
+    if complement_cat:
+        parts = [
+            p for p in ctx.store.by_kind(PartitionQuantity)
+            if p.collection == item
+            and ctx.reg.word_in_category(p.attribute, complement_cat)
+            and p.polarity
+        ]
+    else:
+        parts = [
+            p for p in ctx.store.by_kind(PartitionQuantity)
+            if p.collection == item and p.attribute == attribute and p.polarity
+        ]
     # A reported fractional predicate belongs to its acquired batch. Keep
     # its source checks, integral counts, polarity and evidence accounting
     # together with the other batch questions. A locative or sequential
@@ -99,6 +109,11 @@ def partition_complement(ctx: ConsumerContext):
             "decline", None,
             f"{len(entities)} entities hold {item!r} — the partition "
             "total needs exactly one",
+        )
+    if requested_entity and holder.key != requested_entity:
+        return Answer(
+            "decline", None,
+            f"partition holder {holder.key!r} does not match requested {requested_entity!r}",
         )
     if total is None:
         return Answer(

@@ -215,14 +215,20 @@ EXPECTED_OCCURRENCES = {
     "arithmetic/joint-pair-both-holding": ((3,), "both"),
     "arithmetic/zero-quantity-holding": ((2,), "zero"),
     "arithmetic/periodic-rate-over-duration": ((3,), "each"),
+    "arithmetic/periodic-course-enrollment-rate": ((3,), "each"),
+    "arithmetic/periodic-income-resource-receipt": ((4,), "each"),
     "arithmetic/each-item-is-worth": ((0,), "each"),
 }
 EXPECTED_FILLERS = {
+    "abundant",
+    "ample",
     "countless",
     "fewest",
     "least",
     "most",
+    "myriad",
     "numerous",
+    "plentiful",
     "plenty",
     "all",
     "both",
@@ -232,6 +238,7 @@ EXPECTED_FILLERS = {
     "much",
     "no",
     "quadruple",
+    "quintuple",
     "some",
     "several",
     "triple",
@@ -382,7 +389,7 @@ def test_exploration_exposes_quantifiers_only_on_compatible_rules(curated_filler
     # `fewest` appears only in superlative asks rather than premise rules, and
     # `plenty` is a lexical quantifier without a premise-rule generator slot.
     # A lexical entry alone does not license a generator placement.
-    unplaced = {"countless", "fewest", "numerous", "plenty", "several"}
+    unplaced = {"abundant", "ample", "countless", "fewest", "myriad", "numerous", "plentiful", "plenty", "several"}
     assert EXPECTED_FILLERS - set(curated_fillers) == unplaced
     for quantifier in EXPECTED_FILLERS - unplaced:
         placements = {

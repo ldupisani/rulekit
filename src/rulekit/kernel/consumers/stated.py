@@ -118,6 +118,47 @@ def measured(ctx):
     if not row:
         return decline("one stated measurement must match all requested roles")
     material, source = _measurement(row)
+    from ..model import Predication, VerbalRelation
+
+    counted_change_sentences = (
+        {q.provenance.sentence for q in ctx.store.by_kind(Quantity)}
+        | {mc.provenance.sentence for mc in ctx.store.by_kind(MeasuredContentChange)}
+        | {
+            re.provenance.sentence
+            for re in ctx.store.by_kind(RegionEvidence)
+            if re.stage == "removal"
+        }
+    )
+    target_heads = {identity.head, material}
+
+    def _is_uncounted_loss(verb: str) -> bool:
+        return (
+            ctx.reg.word_in_category(verb, "content_loss_verb")
+            or ctx.reg.word_in_category(verb, "uncounted_quantity_change_verb")
+        )
+
+    if any(
+        p.polarity
+        and p.provenance.sentence != row.provenance.sentence
+        and p.provenance.sentence not in counted_change_sentences
+        and _is_uncounted_loss(p.verb)
+        and (
+            p.subject in target_heads
+            or (p.dobj and p.dobj.split()[-1] in target_heads)
+        )
+        for p in ctx.store.by_kind(Predication)
+    ) or any(
+        vr.polarity
+        and vr.provenance.sentence != row.provenance.sentence
+        and vr.provenance.sentence not in counted_change_sentences
+        and _is_uncounted_loss(vr.verb)
+        and (
+            vr.entity in target_heads
+            or (vr.obj and vr.obj.split()[-1] in target_heads)
+        )
+        for vr in ctx.store.by_kind(VerbalRelation)
+    ):
+        return decline("container holding was altered by an uncounted loss or change")
     unit = ctx.query["unit"]
     family = "component_measure" if isinstance(row, MeasuredComponent) else "resource_measure_unit"
     # A resource or component can carry several physical dimensions.

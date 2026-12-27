@@ -15,6 +15,8 @@ categories:
     parent: conjunction
     notes: Contrasts two asserted clauses rather than offering alternatives.
   conditional_subordinator: {parent: conjunction}
+  conditional_preposition: {parent: preposition}
+  conditional_adjective: {parent: adjective}
   conditional_consequent_marker: {parent: adverb}
   factive_report_verb:
     parent: verb
@@ -63,7 +65,9 @@ members:
   contracted_copula_clitic:
   - "'s"
   additive_discourse_adverb: [also]
-  conditional_subordinator: [if, provided, unless, whenever, wherever]
+  conditional_subordinator: [assuming, if, provided, providing, supposing, unless, whenever, wherever]
+  conditional_preposition: [barring]
+  conditional_adjective: [absent]
   conditional_consequent_marker: [then]
   contrastive_conjunction: [but]
   factive_observation_verb: [confirm, confirmed, confirms, determine, determined, determines, discover, discovered, 

@@ -4,7 +4,6 @@ entries:
   done: {senses: [adjective]}
   earth: {senses: [noun]}
   gravitational: {senses: [adjective]}
-  joule: {senses: [noun], plural: joules}
   meter_per_second: {senses: [noun], plural: [m/s]}
   momentum: {senses: [noun]}
   moving: {senses: [verb], verb: {lemma: move}}

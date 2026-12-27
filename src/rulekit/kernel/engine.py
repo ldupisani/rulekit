@@ -725,7 +725,11 @@ def _split_conjoined_clauses(sentence: str, reg: Registry) -> list[str]:
     if not body:
         return [sentence]
     first_tok = body.split(None, 1)[0].strip("\"'(").lower()
-    if first_tok and reg.word_in_category(first_tok, "conditional_subordinator"):
+    if first_tok and (
+        reg.word_in_category(first_tok, "conditional_subordinator")
+        or reg.word_in_category(first_tok, "conditional_preposition")
+        or reg.word_in_category(first_tok, "conditional_adjective")
+    ):
         return [sentence]
     trailing = ""
     if body.endswith("."):

@@ -69,7 +69,8 @@ And just **four verbs**, each illustrating one frame behavior:
 A frame lives on a verb category in a `rulekit/categories@1` file. You never
 declare a frame inside a rule; rules only *reference* frames.
 
-First, here is the lexicon defining our Workshop words:
+First, here is the lexicon defining our pack-local Workshop words (*lantern*,
+*stipend*, and *catalog* are already declared in `packs/core-english`):
 
 ```yaml
 format: rulekit/lexicon@1
@@ -77,12 +78,10 @@ entries:
   artisan: {senses: [noun], plural: artisans}
   apprentice: {senses: [noun], plural: apprentices}
   workbench: {senses: [noun], plural: workbenches}
-  lantern: {senses: [noun], plural: lanterns}
   locket: {senses: [noun], plural: lockets}
   opal: {senses: [noun], plural: opals}
   topaz: {senses: [noun], plural: topazes}
   stint: {senses: [noun], plural: stints}
-  stipend: {senses: [noun], plural: stipends}
   engrave: {senses: [verb]}
   engraves: {senses: [verb], number: singular, verb: {lemma: engrave}}
   engraved: {senses: [verb], verb: {lemma: engrave}}
@@ -92,9 +91,6 @@ entries:
   allot: {senses: [verb]}
   allots: {senses: [verb], number: singular, verb: {lemma: allot}}
   allotted: {senses: [verb], verb: {lemma: allot}}
-  catalog: {senses: [verb]}
-  catalogs: {senses: [verb], number: singular, verb: {lemma: catalog}}
-  cataloged: {senses: [verb], verb: {lemma: catalog}}
 ```
 
 Now here are the categories and their **selectional frames**:

@@ -1352,7 +1352,7 @@ rules:
     phase: read
     match:
       sentence:
-        - {slot: cls, type: proper_name, plural_class: true, at_start: true, blocks_skipped: definite_article, generation_names: venue_class}
+        - {slot: cls, type: proper_name, plural_class: true, allow_bare_plural: true, at_start: true, blocks_skipped: definite_article, generation_names: venue_class}
         - {lit: that}
         - {lit: are, slot: copula, capture_role: verb}
         - {slot: p, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, conjunction, preposition, disjunctive_marker], generation_phrase: {parts: [{forms: [open, new]}]}}

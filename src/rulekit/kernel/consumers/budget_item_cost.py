@@ -172,17 +172,41 @@ def budget_item_cost(ctx: ConsumerContext):
         # A supplier's reduced quote is not evidence of a buyer or a payment.
         # Application must name both the holder and the single priced item.
         from ..monetary import canonical_currency
-        from ..temporal import finite_source_agrees
+        from ..temporal import PAST, PRESENT, factual_perspective, finite_source_agrees
 
         item_s = ctx.reg.plural_to_singular.get(item, item)
-        coupons = [b for b in ctx.store.by_kind(BatchEvidence)
-                   if b.kind == "flat-coupon" and b.entity_ref == ctx.query_reference()
-                   and b.container == item_s and ctx.reg.word_in_category(b.verb, "coupon_redemption")]
+        coupons = [
+            b for b in ctx.store.by_kind(BatchEvidence)
+            if b.kind == "flat-coupon"
+            and b.entity_ref == ctx.query_reference()
+            and (
+                (b.container == item_s and ctx.reg.word_in_category(b.verb, "coupon_redemption"))
+                or (
+                    b.container == ""
+                    and (
+                        ctx.reg.word_in_category(b.verb, "coupon_redemption")
+                        or ctx.reg.word_in_category(b.verb, "coupon_receipt_verb")
+                    )
+                )
+            )
+        ]
         if len(coupons) == 1 and not ctx.store.by_kind(Discount):
             coupon = coupons[0]
-            prices = [p for p in ctx.store.by_kind(Price) if p.item == item_s and not p.qualifier]
+            all_prices = list(ctx.store.by_kind(Price))
+            prices = [p for p in all_prices if p.item == item_s and not p.qualifier]
             aux = ctx.match.slots.get("aux")
-            if (len(prices) == 1 and aux and finite_source_agrees(ctx, coupon, aux.surface)
+            is_receipt = ctx.reg.word_in_category(coupon.verb, "coupon_receipt_verb")
+            scope_ok = (
+                aux is not None
+                and not coupon.provenance.modal
+                and (
+                    factual_perspective(aux.surface, ctx.reg) in (PRESENT, PAST)
+                    if is_receipt
+                    else finite_source_agrees(ctx, coupon, aux.surface)
+                )
+            )
+            target_unique = coupon.container == item_s or len(all_prices) == 1
+            if (len(prices) == 1 and target_unique and scope_ok
                     and not ctx.query.get("qualifier")
                     and not any(b.kind == "verbal-item-discount" and b.container == item_s
                                 for b in ctx.store.by_kind(BatchEvidence))

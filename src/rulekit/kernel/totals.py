@@ -811,11 +811,15 @@ def _entity_total(
     def _matches_mutated_target(target: str | None, verb_name: str = "") -> bool:
         if not target:
             return False
-        head = target.split()[-1]
+        raw_head = target.split()[-1]
+        head = reg.plural_to_singular.get(raw_head, raw_head)
         return (
             head == base_measure
             or (
-                reg.word_in_category(head, "uncounted_metric_currency_noun")
+                (
+                    reg.word_in_category(head, "uncounted_metric_currency_noun")
+                    or reg.word_in_category(raw_head, "uncounted_metric_currency_noun")
+                )
                 and reg.word_in_category(base_measure, "currency_unit")
             )
             or (

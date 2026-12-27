@@ -17,9 +17,6 @@ format: rulekit/lexicon@1
 # train 8 / TEST 2, folio 3 — the six-corpus diff is the arbiter, as ever.
 entries:
   voltage: {senses: [noun]}
-  # not a unit — admitted only so the unknown-word guard stops blocking the
-  # voltage item ("a 5 OHM RESISTOR"), whose operands both bind. 1 SciBench item.
-  resistor: {senses: [noun], plural: resistors}
   ohm: {senses: [noun], plural: ohms}
   amp: {senses: [noun], plural: amps}
   # the entropy-pair sentence ("...when 25 kJ of ENERGY is TRANSFERRED

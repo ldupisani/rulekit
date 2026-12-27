@@ -22,6 +22,9 @@ categories:
   batch_produce_spoilage:
     parent: batch_quality
     notes: Spoilage is a reason to discard a portion of edible produce.
+  good_item_quality_adjective:
+    parent: adjective
+    notes: Positive soundness/freshness quality descriptors ("good", "fresh") requesting the unspoiled complement of a produce batch.
   batch_round_noun:
     parent: noun
   batch_round_ordinal:
@@ -81,6 +84,7 @@ members:
   batch_relevance_negative: [irrelevant, unhelpful, unrelated, useless]
   batch_relevance_positive: [helpful, relevant, useful, valuable]
   batch_produce_spoilage: [rotten]
+  good_item_quality_adjective: [fresh, good]
   batch_repetition_adverb: [again]
   batch_round_noun: [batch, round]
   batch_round_ordinal: [first, last, second, third]

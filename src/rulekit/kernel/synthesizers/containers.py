@@ -216,6 +216,8 @@ def _container_contents_synth(store: FactStore, reg: Registry, log: ArithmeticLo
                 holder.owner,
                 holder.qualifier,
                 holder.label,
+                rate.measure_qualifier,
+                rate.content_ref,
             )
             previous = contributions.get(key)
             if previous is not None:
@@ -223,7 +225,7 @@ def _container_contents_synth(store: FactStore, reg: Registry, log: ArithmeticLo
                     f"{previous[2]} + {value}", {}, log,
                     source="synth/container-contents-sum",
                 )
-            contributions[key] = (holder, content, value)
+            contributions[key] = (holder, content, value, rate.measure_qualifier, rate.content_ref)
             # mining candidate distributive-holder-enum: `rate` (CR) just
             # got composed into `holder`'s own bridged total above — its
             # (entity, measure) key is a per-unit RATE, not an independent
@@ -231,11 +233,12 @@ def _container_contents_synth(store: FactStore, reg: Registry, log: ArithmeticLo
             # sum it ALONGSIDE the bridged total it was consumed to derive
             # (see ArithmeticLog.consumed_rate_keys's own docstring).
             log.consumed_rate_keys.add((rate.entity, rate.measure))
-    for holder, content, value in contributions.values():
+    for holder, content, value, measure_qualifier, content_ref in contributions.values():
         out.append(
             Quantity(
                 provenance=Provenance(
-                    source="synth/container-contents", sentence=-1
+                    source="synth/container-contents",
+                    sentence=-1,
                 ),
                 entity=holder.entity,
                 measure=content,
@@ -245,6 +248,8 @@ def _container_contents_synth(store: FactStore, reg: Registry, log: ArithmeticLo
                 time=holder.time,
                 owner=holder.owner,
                 qualifier=holder.qualifier,
+                measure_qualifier=measure_qualifier or None,
+                content_ref=content_ref if measure_qualifier else None,
                 label=holder.label,
             )
         )

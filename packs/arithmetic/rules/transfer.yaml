@@ -161,6 +161,45 @@ rules:
         value: received
         verb: receive
 
+  - id: arithmetic/monetary-charge-or-penalty
+    generation_profiles:
+      - slots: {amount: canonical_currency_unit}
+    generation_quantities:
+      - {slot: amount, min: 10, max: 50}
+    phase: read
+    description: >-
+      "The judge penalized Mary 40 dollars." / "Tom charged Mary 40 dollars." —
+      ditransitive monetary fee, bill, fine, or penalty where the named payer
+      loses the stated monetary amount.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: person, referential: true}
+        - {slot: verb, cat: monetary_charge_or_penalty_verb, finite_form: true}
+        - {slot: payer, type: entity, common_noun_cat: person, referential: true}
+        - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1}
+        - {lit: '.', consume_skipped: true}
+    where:
+      - {distinct: [who, payer]}
+      - {number_compatible: [who, verb]}
+      - verb_roles_compatible:
+          verb: verb
+          roles: {actor: [who], theme: [amount]}
+          frame_categories: [monetary_charge_or_penalty_verb]
+          allow_proper_name: [who]
+    consumes: [amount]
+    emits:
+      - fact: quantity
+        entity: '{payer}'
+        measure: '{amount}'
+        value: amount
+        verb: pay
+        attribution:
+          predicate: verb
+          actor: who
+          subject: amount
+          recipient: payer
+          event_kind: recipient-transfer
+
 asks:
   - id: ask/transfer-count-to-recipient
     generation: {slot_categories: {item: transferable_quantity_object, recipient: person}}

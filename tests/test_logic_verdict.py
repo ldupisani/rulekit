@@ -248,7 +248,6 @@ def intersective_logic_reg(tmp_path_factory):
         "format: rulekit/lexicon@1\n"
         "entries:\n"
         "    czech: {senses: [noun]}\n"
-        "    conductor: {senses: [noun], plural: conductors}\n"
         "    choral: {senses: [adjective]}\n"
         "    european: {senses: [noun], plural: europeans}\n"
     )

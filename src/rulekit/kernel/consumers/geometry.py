@@ -35,6 +35,41 @@ def geometry(ctx: ConsumerContext):
     if ctx.query.get("from_premises") == "true":
         from ..model import BatchEvidence
         from ..evaluate import evaluate
+        if quantity == "hypotenuse":
+            rows = [
+                r for r in ctx.store.by_kind(BatchEvidence)
+                if r.kind == "right-triangle-legs"
+            ]
+            if len(rows) == 1:
+                row = rows[0]
+                if row.per_member <= 0 or row.content_count <= 0:
+                    return Answer("decline", None, "right triangle legs must be positive")
+                ctx.log.consumed_batch_keys.add(row.key())
+                val = evaluate(
+                    f"({row.per_member}**2 + {row.content_count}**2) ** 0.5",
+                    {},
+                    ctx.log,
+                    source="geometry-right-triangle-hypotenuse",
+                )
+                return Answer("number", round(val, 2), f"geometry: hypotenuse = {val:g}")
+            return Answer("decline", None, "no unique stated right triangle legs")
+        if quantity == "perimeter" and shape and ctx.reg.word_in_category(shape, "regular_polygon_noun"):
+            rows = [
+                r for r in ctx.store.by_kind(BatchEvidence)
+                if r.kind == "regular-polygon-side" and r.entity == shape
+            ]
+            side_count = ctx.reg.attribute_value(shape, "side_count")
+            if len(rows) == 1 and side_count is not None and rows[0].value > 0:
+                row = rows[0]
+                ctx.log.consumed_batch_keys.add(row.key())
+                val = evaluate(
+                    f"{row.value} * {side_count}",
+                    {},
+                    ctx.log,
+                    source="geometry-regular-polygon-perimeter",
+                )
+                return Answer("number", round(val, 2), f"geometry: perimeter of {shape} = {val:g}")
+            return Answer("decline", None, f"no unique stated side length for {shape!r}")
         if quantity in ("area", "perimeter"):
             rows = [
                 r for r in ctx.store.by_kind(BatchEvidence)

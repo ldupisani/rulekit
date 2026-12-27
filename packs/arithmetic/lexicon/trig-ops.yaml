@@ -22,5 +22,4 @@ format: rulekit/lexicon@1
 entries:
   sine: {senses: [noun]}
   cosine: {senses: [noun]}
-  tangent: {senses: [noun]}
   sin: {senses: [noun]}

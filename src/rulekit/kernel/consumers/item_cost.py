@@ -125,6 +125,36 @@ def item_cost(ctx: ConsumerContext):
             "number", net,
             f"price {price.value} minus {disc.value} verbal discount on {item!r}",
         )
+    # Optional existential flat surcharge ("A ticket costs 50 dollars. There is
+    # a 5 dollar surcharge. How much does the ticket cost?").
+    surcharges = [
+        b for b in ctx.store.by_kind(BatchEvidence)
+        if b.kind == "existential-flat-surcharge"
+    ]
+    if surcharges:
+        from ..monetary import canonical_currency
+
+        if (
+            len(surcharges) != 1
+            or len(prices) != 1
+            or len(ctx.store.by_kind(Price)) != 1
+            or surcharges[0].value <= 0
+            or (price.measure or canonical_currency(ctx.reg)) != surcharges[0].measure
+            or any(q.measure == item for q in ctx.store.by_kind(Quantity))
+        ):
+            return Answer(
+                "decline", None,
+                "flat surcharge requires one unique priced item in the same currency",
+            )
+        surcharge = surcharges[0]
+        base = evaluate(str(price.value), {}, ctx.log, source="item-cost")
+        total = evaluate(f"{base} + {surcharge.value}", {}, ctx.log, source="item-cost-with-surcharge")
+        consume_unit_quotes(prices, ctx.log)
+        ctx.log.consumed_batch_keys.add(surcharge.key())
+        return Answer(
+            "number", total,
+            f"price {price.value} plus {surcharge.value} surcharge on {item!r}",
+        )
     # Optional percentage sales tax ("A coat costs 50 dollars. The tax is 10
     # percent. How much does the coat cost in total?").
     tax_rows = [b for b in ctx.store.by_kind(BatchEvidence) if b.kind == "stated-tax-rate"]

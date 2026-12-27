@@ -17,7 +17,66 @@ format: rulekit/rules@1
 # DISJOINT from ask/unit-convert-imperative by construction: that ask gates
 # both unit slots on `measure_unit`, and a scale name is a NAME, never a
 # member. The two shapes cannot claim each other's questions.
-rules: []
+rules:
+  - id: arithmetic/stated-temperature-scale
+    phase: read
+    generation_profiles:
+      - slots: {temp: absolute_temperature_scale_unit}
+    generation_quantities:
+      - {slot: temp, values: [20, 50, 100]}
+    description: >
+      "The water is 0 degrees celsius." / "The sample is 300 kelvin." / "The
+      room is 68 degrees fahrenheit." — records a stated physical temperature
+      in a named scale unit for affine temperature conversion asks.
+    match:
+      sentence:
+        - {slot: subject, type: entity, common_noun_cat: temperature_subject_noun, referential: true, at_start: true}
+        - {slot: be, cat: singular_copula}
+        - {slot: temp, cat: temperature_scale_unit, counted: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [subject, be]
+    consumes: [temp]
+    satisfies:
+      be: [subject]
+    emits:
+      - fact: batch_evidence
+        kind: stated-temperature
+        entity: "{subject}"
+        measure: "{temp}"
+        value: temp
+        verb: "{be}"
+        position: "{temp.span_start}"
+
+  - id: arithmetic/stated-temperature-degrees-named-scale
+    phase: read
+    generation_quantities:
+      - {slot: temp, values: [0, 20, 100]}
+    description: >
+      "The water is 100 degrees Celsius." / "The room is 68 degrees Fahrenheit."
+      — records a stated temperature expressed with a degree count followed by
+      a capitalized temperature scale name.
+    match:
+      sentence:
+        - {slot: subject, type: entity, common_noun_cat: temperature_subject_noun, referential: true, at_start: true}
+        - {slot: be, cat: singular_copula}
+        - {slot: temp, cat: temperature_degree_unit, counted: true}
+        - {slot: scale, type: name}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [subject, be]
+    consumes: [temp]
+    satisfies:
+      be: [subject]
+    emits:
+      - fact: batch_evidence
+        kind: stated-temperature
+        entity: "{subject}"
+        measure: "{scale}"
+        value: temp
+        verb: "{be}"
+        position: "{temp.span_start}"
+
 asks:
   - id: ask/affine-convert
     match:
@@ -32,4 +91,27 @@ asks:
       consumer: affine-convert
       value: "{qty.value}"
       from: "{src}"
+      to: "{dst}"
+
+  - id: ask/what-is-temperature-in-unit
+    generation:
+      scenario:
+        domains: {subj: [water, gas, sample], val: [273, 300, 310]}
+        question: {be: is, prop: temperature, dst: celsius}
+        steps:
+          - rule: arithmetic/stated-temperature-scale
+            slots: {subject: 'the @subj', be: is, temp: '@val kelvin'}
+    match:
+      question:
+        - {lit: what, at_start: true}
+        - {slot: be, cat: singular_copula}
+        - {lit: the, consume_skipped: true}
+        - {slot: prop, cat: temperature_noun, uncounted: true, number: singular, bare: true}
+        - {lit: in}
+        - {slot: dst, cat: temperature_scale_unit, uncounted: true, bare: true}
+        - {lit: "?", consume_skipped: true}
+    satisfies:
+      be: [subject]
+    resolves:
+      consumer: temperature-convert
       to: "{dst}"

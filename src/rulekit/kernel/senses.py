@@ -200,7 +200,18 @@ def annotate_senses(reading: Reading, reg: Registry) -> Reading:
         ):
             prev = _previous_word_unit(reading, unit)
             prev_fold = prev.features.get("fold") if prev is not None else None
-            if reg.lexicon.get(prev_fold) is None or "article" not in reg.lexicon[prev_fold].senses:
+            prev_is_article = (
+                reg.lexicon.get(prev_fold) is not None
+                and "article" in reg.lexicon[prev_fold].senses
+            )
+            next_is_title_name = any(
+                next_u.words[0].index == unit.words[-1].index + 1
+                and next_u.surface[:1].isupper()
+                and next_u.surface[1:].islower()
+                and not reg.word_in_category(next_u.features.get("fold", ""), "timeperiod")
+                for next_u in reading.units
+            )
+            if not prev_is_article or next_is_title_name:
                 reading.record(
                     "annotate-sense", unit,
                     {"senses": ["name"], "lemma": fold, "number": "singular"},
