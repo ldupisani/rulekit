@@ -154,6 +154,7 @@ def test_modal_occurrence_and_core_ownership_maps_are_complete() -> None:
         "collectible_component_bearer",
         "collection_object",
         "collection_source",
+        "collective_member_noun",
         "component_bearing_object",
         "containable_quantity_object",
         "contributed_resource",

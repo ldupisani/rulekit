@@ -33,11 +33,23 @@ def partition_complement(ctx: ConsumerContext):
     complement_cat = ctx.query.get("complement_category")
     negated = ctx.query.get("negated") == "true"
     requested_entity = ctx.query.get("entity")
+    quality_slot = ctx.match.slots.get("quality") if ctx.match else None
+    quality_word = (
+        ctx.query.get("quality")
+        or (quality_slot.features.get("lemma") if quality_slot is not None else "")
+    )
+    is_produce_only_ask = bool(
+        quality_word and ctx.reg.word_in_category(quality_word, "produce_freshness_adjective")
+    )
     if complement_cat:
+        lookup_cat = complement_cat
+        if (not is_produce_only_ask
+                and ctx.reg.category_parents.get(complement_cat) == "item_defect_or_spoilage_attribute"):
+            lookup_cat = "item_defect_or_spoilage_attribute"
         parts = [
             p for p in ctx.store.by_kind(PartitionQuantity)
             if p.collection == item
-            and ctx.reg.word_in_category(p.attribute, complement_cat)
+            and ctx.reg.word_in_category(p.attribute, lookup_cat)
             and p.polarity
         ]
     else:
@@ -127,9 +139,22 @@ def partition_complement(ctx: ConsumerContext):
         aux = ctx.match.slots.get("aux") if ctx.match else None
         sources = [q for q in ctx.store.by_kind(Quantity)
                    if q.measure == item and q.entity == holder.key]
+        source_ok = (
+            len(sources) == 1
+            and aux is not None
+            and (
+                (sources[0].is_state and finite_source_agrees(ctx, sources[0], aux.surface))
+                or (
+                    not sources[0].is_state
+                    and ctx.reg.word_in_category(sources[0].verb, "acquire")
+                    and not sources[0].provenance.modal
+                    and not sources[0].provenance.assumption
+                )
+            )
+        )
         if (not ctx.reg.attribute_applies_to(attribute, item)
-                or len(sources) != 1 or not sources[0].is_state
-                or not aux or not finite_source_agrees(ctx, sources[0], aux.surface)
+                or (is_produce_only_ask and not ctx.reg.word_in_category(attribute, "batch_produce_spoilage"))
+                or not source_ok
                 or not finite_source_agrees(ctx, part, aux.surface)
                 or any(p != part and p.collection == item for p in ctx.store.by_kind(PartitionQuantity))):
             return Answer("decline", None, "no unique compatible produce partition")

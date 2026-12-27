@@ -28,8 +28,8 @@ Without frames, that one rule cannot tell which verbs go with which nouns:
 - *"The artisan engraved 3 lanterns."* — good.
 - *"The workbench engraved 3 lanterns."* — nonsense (a workbench is inanimate).
 - *"The artisan faceted 3 lanterns."* — wrong object (you facet gemstones, not lanterns).
-- *"The artisan allotted 3 stipends."* vs *"The artisan allotted 3 stints."* — the
-  same verb (`allot`) means a **time** allocation in one sentence and a **budget**
+- *"The artisan earmarked 3 stipends."* vs *"The artisan earmarked 3 stints."* — the
+  same verb (`earmark`) means a **time** allocation in one sentence and a **budget**
   allocation in another.
 
 Instead of splitting one grammar rule into dozens of narrow rules, you attach
@@ -59,7 +59,7 @@ And just **four verbs**, each illustrating one frame behavior:
 | --- | --- | --- |
 | `engrave` | `general_craft_verb` | Normal (**always-on**) frame |
 | `facet` | `gemstone_craft_verb` *(child of `general_craft_verb`)* | **Inherited + narrowed** child frame |
-| `allot` | `time_allotment_verb` **and** `fund_allotment_verb` *(child: `grant_allotment_verb`)* | **Dual-sense verb** using `explicit_frame_only: true` (`*`) |
+| `earmark` | `time_allotment_verb` **and** `fund_allotment_verb` *(child: `grant_allotment_verb`)* | **Dual-sense verb** using `explicit_frame_only: true` (`*`) |
 | `catalog` | `workshop_action` *(no frame declared)* | **Unframed verb** illustrating `require_declared_frame` |
 
 ---
@@ -70,7 +70,7 @@ A frame lives on a verb category in a `rulekit/categories@1` file. You never
 declare a frame inside a rule; rules only *reference* frames.
 
 First, here is the lexicon defining our pack-local Workshop words (*lantern*,
-*stipend*, and *catalog* are already declared in `packs/core-english`):
+*stipend*, *engrave*, and *catalog* are already declared in `packs/core-english`):
 
 ```yaml
 format: rulekit/lexicon@1
@@ -82,15 +82,12 @@ entries:
   opal: {senses: [noun], plural: opals}
   topaz: {senses: [noun], plural: topazes}
   stint: {senses: [noun], plural: stints}
-  engrave: {senses: [verb]}
-  engraves: {senses: [verb], number: singular, verb: {lemma: engrave}}
-  engraved: {senses: [verb], verb: {lemma: engrave}}
   facet: {senses: [verb]}
   facets: {senses: [verb], number: singular, verb: {lemma: facet}}
   faceted: {senses: [verb], verb: {lemma: facet}}
-  allot: {senses: [verb]}
-  allots: {senses: [verb], number: singular, verb: {lemma: allot}}
-  allotted: {senses: [verb], verb: {lemma: allot}}
+  earmark: {senses: [verb]}
+  earmarks: {senses: [verb], number: singular, verb: {lemma: earmark}}
+  earmarked: {senses: [verb], verb: {lemma: earmark}}
 ```
 
 Now here are the categories and their **selectional frames**:
@@ -124,14 +121,14 @@ categories:
     selectional_roles:
       theme: gemstone
 
-  # 3. Always-on time frame for the dual-sense verb 'allot'
+  # 3. Always-on time frame for the dual-sense verb 'earmark'
   time_allotment_verb:
     parent: workshop_action
     selectional_roles:
       actor: workshop_actor
       theme: workshop_time
 
-  # 4. Opt-in (explicit_frame_only) budget frame for the same verb 'allot'
+  # 4. Opt-in (explicit_frame_only) budget frame for the same verb 'earmark'
   fund_allotment_verb:
     parent: workshop_action
     explicit_frame_only: true
@@ -154,8 +151,8 @@ members:
   workshop_action: [catalog]
   general_craft_verb: [engrave]
   gemstone_craft_verb: [facet]
-  time_allotment_verb: [allot]
-  grant_allotment_verb: [allot]
+  time_allotment_verb: [earmark]
+  grant_allotment_verb: [earmark]
 ```
 
 ### What each field on a verb category does
@@ -317,9 +314,9 @@ be bypassed by its parent's broader role (`theme: craft_object`).
 
 ---
 
-## 6. Part 4 — `explicit_frame_only` (`*`) and `frame_categories` (`allot`)
+## 6. Part 4 — `explicit_frame_only` (`*`) and `frame_categories` (`earmark`)
 
-Now look at **`allot`**, which belongs to **two** verb categories:
+Now look at **`earmark`**, which belongs to **two** verb categories:
 
 1. `time_allotment_verb` — **normal** (`explicit_frame_only: false`), expects
    `theme: workshop_time` (`stint`).
@@ -335,9 +332,9 @@ Notice two crucial facts about `grant_allotment_verb`:
   normal rules and **only wakes up** when a rule explicitly lists
   `fund_allotment_verb` (or `grant_allotment_verb`) in `frame_categories:`.
 
-Watch the exact same verb `allot` behave in **Rule 1** vs **Rule 2**:
+Watch the exact same verb `earmark` behave in **Rule 1** vs **Rule 2**:
 
-| Rule | `frame_categories` | Active frames for `allot` | *"The artisan allotted 3 stints."* (`workshop_time`) | *"The artisan allotted 3 stipends."* (`workshop_fund`) |
+| Rule | `frame_categories` | Active frames for `earmark` | *"The artisan earmarked 3 stints."* (`workshop_time`) | *"The artisan earmarked 3 stipends."* (`workshop_fund`) |
 | --- | --- | --- | --- | --- |
 | **Rule 1** (`workshop/general-record`) | *(omitted)* | `time_allotment_verb` only (`grant_allotment_verb` is asleep) | **Matches** | **Rejected** |
 | **Rule 2** (`workshop/budget-allotment`) | `[fund_allotment_verb]` | `grant_allotment_verb` only (`fund_allotment_verb` is woken up **and** filters out other families) | **Rejected** | **Matches** |
@@ -445,9 +442,9 @@ to that noun category:
 | --- | :---: | :---: | :---: | :---: |
 | `general_craft_verb` (`engrave`) | `✓` | `∩` | `×` | `×` |
 | `gemstone_craft_verb` (`facet`) | `∩` | `✓` | `×` | `×` |
-| `time_allotment_verb` (`allot`) | `×` | `×` | `✓` | `×` |
+| `time_allotment_verb` (`earmark`) | `×` | `×` | `✓` | `×` |
 | `fund_allotment_verb` | `×*` | `×*` | `×*` | `✓*` |
-| `grant_allotment_verb` (`allot`) | `×*` | `×*` | `×*` | `↑*` |
+| `grant_allotment_verb` (`earmark`) | `×*` | `×*` | `×*` | `↑*` |
 
 Notice why `gemstone_craft_verb × craft_object` shows `∩` (amber, shared
 members): `craft_object` contains both `lantern`/`locket` (rejected) and

@@ -140,7 +140,11 @@ def item_cost(ctx: ConsumerContext):
             or len(ctx.store.by_kind(Price)) != 1
             or surcharges[0].value <= 0
             or (price.measure or canonical_currency(ctx.reg)) != surcharges[0].measure
-            or any(q.measure == item for q in ctx.store.by_kind(Quantity))
+            or any(
+                q.measure == item
+                and not (q.value == 1 and q.provenance.sentence == price.provenance.sentence)
+                for q in ctx.store.by_kind(Quantity)
+            )
         ):
             return Answer(
                 "decline", None,

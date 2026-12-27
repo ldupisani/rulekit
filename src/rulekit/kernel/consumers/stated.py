@@ -141,6 +141,28 @@ def measured(ctx):
     if not row:
         return decline("one stated measurement must match all requested roles")
     material, source = _measurement(row)
+    if (
+        isinstance(row, BatchEvidence)
+        and row.kind == "content-opening-amount"
+        and any(
+            mc.container == identity.head and mc.provenance.sentence > row.provenance.sentence
+            for mc in ctx.store.by_kind(MeasuredContentChange)
+        )
+    ):
+        from dataclasses import replace
+        from .container_content_state import consume as container_state_consume
+
+        sub_query = dict(ctx.query)
+        sub_query.pop("actor", None)
+        sub_query.pop("predicate", None)
+        sub_query["container"] = identity.head
+        sub_query["content"] = material
+        sub_match = ctx.match
+        if sub_match is not None and "actor" in sub_match.slots:
+            new_slots = {k: v for k, v in sub_match.slots.items() if k != "actor"}
+            new_slots["container"] = sub_match.slots["actor"]
+            sub_match = replace(sub_match, slots=new_slots)
+        return container_state_consume(replace(ctx, query=sub_query, match=sub_match))
     from ..model import Predication, VerbalRelation
 
     counted_change_sentences = (
@@ -174,7 +196,7 @@ def measured(ctx):
         vr.polarity
         and vr.provenance.sentence != row.provenance.sentence
         and vr.provenance.sentence not in counted_change_sentences
-        and _is_uncounted_loss(vr.verb)
+        and (_is_uncounted_loss(vr.verb) or vr.role == "source-holding-contested")
         and (
             vr.entity in target_heads
             or (vr.obj and vr.obj.split()[-1] in target_heads)

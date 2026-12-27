@@ -54,7 +54,10 @@ def geometry(ctx: ConsumerContext):
                 relation = "=" if rounded == val else "≈"
                 return Answer("number", rounded, f"geometry: hypotenuse {relation} {rounded:g} {row.measure}")
             return Answer("decline", None, "no unique stated right triangle legs")
-        if quantity == "perimeter" and shape and ctx.reg.word_in_category(shape, "regular_polygon_noun"):
+        if quantity == "perimeter" and shape and (
+            ctx.reg.word_in_category(shape, "regular_polygon_noun")
+            or ctx.reg.word_in_category(shape, "triangle_shape_noun")
+        ):
             rows = scoped_measurements(ctx, "regular-polygon-side", entity=shape)
             side_count = ctx.reg.attribute_value(shape, "side_count")
             if len(rows) == 1 and side_count is not None and rows[0].value > 0:

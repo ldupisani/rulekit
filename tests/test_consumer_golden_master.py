@@ -91,6 +91,8 @@ GOLDEN = [
     ("curated", "Mira had 100 dollars. Nora billed Mira 40 dollars. Mira paid 40 dollars to Tova. How "
      "many dollars does Mira have left?",
      "single-entity", "decline", None, "the payment scope does not establish this settlement"),
+    ("curated", "Mira overpaid 5 dollars. How much did Mira pay?",
+     "single-entity", "decline", None, "the overpayment cannot be combined with a unique quo"),
     ("curated", "Mary had 4 pens. Each pen is worth 3 dollars. How much are Mary's pens worth?",
      "item-cost", "decline", None, "the holding does not establish the requested valuati"),
     ("curated", "Mira does 5 chores. How many chores did Mira do?",

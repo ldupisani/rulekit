@@ -2710,7 +2710,11 @@ def _canonical_phrase(units: tuple[Unit, ...], singularize_unknown: bool = False
             continue
         words = (u.features.get("fold") or "").split()
         lemma = _lemma_of(u)
-        rendered = qualified_render(words, lemma)
+        particle = u.features.get("verb_particle")
+        if particle and len(words) >= 2 and words[-1] == particle:
+            rendered = f"{lemma} {particle}"
+        else:
+            rendered = qualified_render(words, lemma)
         if singularize_unknown and not u.senses():
             # only the SENSELESS unknown folds naively — a lexicon word's
             # plural already folded to its lemma above, and a name-sensed
@@ -3264,8 +3268,19 @@ def _resolve_field(
             lambda mm: str(_resolve_field(mm.group(0), slots, reg, False, log, rule_id)),
             raw,
         )
-    # numeric expression: slot names are variables; sign(x) precomputed
+    def _attr_sub(mm: re.Match[str]) -> str:
+        slot_name, attr_name = mm.group(1), mm.group(2)
+        unit = slots.get(slot_name)
+        if not isinstance(unit, Unit):
+            raise EvaluationError(f"rule {rule_id}: attr references unbound slot {slot_name!r}")
+        val = reg.attribute_value(_lemma_of(unit), attr_name)
+        if val is None:
+            raise EvaluationError(f"rule {rule_id}: slot {slot_name!r} has no attribute {attr_name!r}")
+        return str(val)
+
+    # numeric expression: slot names are variables; sign(x) and attr(x, k) precomputed
     expr = _SIGN.sub(lambda mm: str(_polarity_of(slots[mm.group(1)], reg)), raw)
+    expr = _SCALAR_ATTRIBUTE.sub(_attr_sub, expr)
     expr = _TEMPLATE.sub(lambda mm: mm.group(1), expr)  # allow {n} in expressions too
     env = {
         name: u.features["value"]

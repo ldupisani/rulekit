@@ -6,5 +6,4 @@ format: rulekit/lexicon@1
 # already admitted. Neither is quarantined (holdout-poison list checked). The
 # operations themselves live in answer.py's `arithmetic` consumer, keyed by a
 # structural opcode — no word-specific arithmetic fact in Python.
-entries:
-  root: {senses: [noun]}
+entries: {}

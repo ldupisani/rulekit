@@ -193,21 +193,21 @@ entries:
   labor: {senses: [verb]}
   labors: {senses: [verb], number: singular, verb: {lemma: labor}}
   uplift: {senses: [noun]}
-  honorarium: {senses: [noun]}
+  stipendium: {senses: [noun]}
 """)
     (extension / "categories.yaml").write_text("""\
 format: rulekit/categories@1
 members:
   scheduled_activity_verb: [labor, labors]
   rate_tier_noun: [uplift]
-  rate_basis_noun: [honorarium]
+  rate_basis_noun: [stipendium]
 """)
     (tmp_path / "project.yaml").write_text(
         "format: rulekit/project@1\nname: invented-rate-policy\nassumption_reading: word-problem\npacks:\n"
         f"  - {root / 'packs/core-english'}\n  - {root / 'packs/arithmetic'}\n"
         "  - ./extension\n"
     )
-    text = story().replace("works", "labors").replace("overtime", "uplift").replace("wage", "honorarium")
+    text = story().replace("works", "labors").replace("overtime", "uplift").replace("wage", "stipendium")
     result = solve(text, load_project(tmp_path).registry)
     assert result.answer.value == 780, result.answer
 

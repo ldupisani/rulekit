@@ -20,6 +20,4 @@ format: rulekit/lexicon@1
 # ever needs "tan of 45", it must be bought with a full cross-corpus gate + a
 # GSM8K TEST look, not admitted on the way past.
 entries:
-  sine: {senses: [noun]}
-  cosine: {senses: [noun]}
   sin: {senses: [noun]}

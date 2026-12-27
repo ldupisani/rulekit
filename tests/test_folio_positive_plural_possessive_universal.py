@@ -44,24 +44,24 @@ def _derived_atoms(text, reg):
 
 
 def test_all_have_emits_exact_plural_agreeing_universal(logic_reg):
-    facts = _facts("All blickets have amber crests.", logic_reg)
+    facts = _facts("All blickets have amber plumes.", logic_reg)
 
     assert [(fact.cls, fact.pred, fact.polarity) for fact in facts] == [
-        ("blicket", "have amber crests", True),
+        ("blicket", "have amber plumes", True),
     ]
 
 
 def test_named_member_instantiates_possessive_consequence(logic_reg):
-    assert ("rex", "have amber crests", True) in _derived_atoms(
-        "All blickets have amber crests. Rex is a blicket. "
+    assert ("rex", "have amber plumes", True) in _derived_atoms(
+        "All blickets have amber plumes. Rex is a blicket. "
         "Is it true that Rex is cheerful?",
         logic_reg,
     )
 
 
 def test_missing_membership_does_not_instantiate(logic_reg):
-    assert ("rex", "have amber crests", True) not in _derived_atoms(
-        "All blickets have amber crests. Rex is a dax. "
+    assert ("rex", "have amber plumes", True) not in _derived_atoms(
+        "All blickets have amber plumes. Rex is a dax. "
         "Is it true that Rex is cheerful?",
         logic_reg,
     )

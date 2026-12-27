@@ -365,6 +365,7 @@ def test_only_reviewed_descriptor_or_pp_rules_have_compatibility_premises() -> N
     }
     assert compatible_rules == {
         "arithmetic/measured-cohort-discount",
+        "arithmetic/counted-item-defect-partition",
         "arithmetic/observed-property-partition",
         "arithmetic/unit-price-with-measured-cohort-discount",
         "arithmetic/holder-prefix-combined-0-bare",

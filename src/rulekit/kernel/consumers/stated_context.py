@@ -162,7 +162,7 @@ def independent_event_view(ctx):
     if not actor or not actor.resolved or any(
             b.kind not in {"stated-temperature", "right-triangle-legs", "regular-polygon-side",
                            "periodic-scaled-rate", "multiplicative-holding-scale",
-                           "monetary-obligation", "existential-flat-surcharge"}
+                           "monetary-obligation", "existential-flat-surcharge", "overpayment"}
             or b.entity == actor.head or b.measure == measure or b.provenance.modal
             or (b.provenance.attribution and b.provenance.attribution.actor == actor)
             for b in rows):
@@ -205,6 +205,7 @@ def measured_event(ctx):
     family = next((unit for predicate, unit in (
         ("measurement_mass_verb", "mass_unit"),
         ("power_consumption_verb", "power_unit"),
+        ("data_storage_state_verb", "data_storage_unit"),
         ("endurance_state_verb", "duration_measure"),
         ("motion", "duration_measure"),
     ) if ctx.reg.word_in_category(q.get("verb", ""), predicate)

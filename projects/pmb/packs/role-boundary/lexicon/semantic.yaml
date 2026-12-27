@@ -8,9 +8,6 @@ entries:
   neris: {senses: [noun]}
   sita: {senses: [noun]}
   tom: {senses: [noun]}
-  accelerated: {senses: [verb], verb: {lemma: accelerate}}
-  apologized: {senses: [verb], verb: {lemma: apologize}}
-  applauded: {senses: [verb], verb: {lemma: applaud}}
   bowed: {senses: [verb], verb: {lemma: bow}}
   blushed: {senses: [verb], verb: {lemma: blush}}
   burped: {senses: [verb], verb: {lemma: burp}}
@@ -41,7 +38,6 @@ entries:
   luminous: {senses: [adjective]}
   jesus: {senses: [noun]}
   pua: {senses: [noun]}
-  holy: {senses: [noun]}
   glimmered: {senses: [verb], verb: {lemma: glimmer}}
   chuckled: {senses: [verb], verb: {lemma: chuckle}}
   lies: {senses: [verb], verb: {lemma: lie}}
@@ -58,7 +54,6 @@ entries:
   thomas: {senses: [noun]}
   stinks: {senses: [verb], verb: {lemma: stink}}
   lurks: {senses: [verb], verb: {lemma: lurk}}
-  waned: {senses: [verb], verb: {lemma: wane}}
   grimaced: {senses: [verb], verb: {lemma: grimace}}
   bravely: {senses: [adverb]}
   zephyred: {senses: [verb], verb: {lemma: zephyr}}

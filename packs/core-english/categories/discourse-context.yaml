@@ -65,8 +65,8 @@ members:
   contracted_copula_clitic:
   - "'s"
   additive_discourse_adverb: [also]
-  conditional_subordinator: [assuming, if, provided, providing, supposing, unless, whenever, wherever]
-  conditional_preposition: [barring]
+  conditional_subordinator: [assuming, given, granted, if, provided, providing, supposing, unless, whenever, wherever]
+  conditional_preposition: [barring, failing, given, pending, saving]
   conditional_adjective: [absent]
   conditional_consequent_marker: [then]
   contrastive_conjunction: [but]

@@ -11,39 +11,28 @@ format: rulekit/lexicon@1
 # as the literal {lit: true}, which needs no sense at all — this entry exists
 # so the word is KNOWN (diagnostics) and known-safely.
 entries:
-  committee: {senses: [noun]}
-  majority: {senses: [noun]}
-  typical: {senses: [adjective]}
-  habitually: {senses: [adverb]}
   known: {senses: [verb], verb: {lemma: know, finite: false, past_participle: true}}
   # Stage 9f: the appointive passive ("was APPOINTED as X"). Admitted for
   # the appointive_verb category (categories/logic.yaml) — pack-scoped, so
   # no benchmark corpus ever sees the word.
-  appointed: {senses: [verb], verb: {lemma: appoint}}
   # Phase B reader 41: productive passive morphology for the pack-scoped
   # "Everything displayed ..." construction. The mined bare `display`
   # remains noun-only; only this overt participle gains a verb lemma.
   displayed: {senses: [verb], verb: {lemma: display}}
   # Phase B reader 44 buyer: plural morphology is the structural evidence
   # that the restricted subject is a generic class rather than a name.
-  lipstick: {senses: [noun], plural: lipsticks}
-  satin: {senses: [adjective]}
-  velvet: {senses: [adjective]}
   # Phase B reader 48 buyer morphology: plural class plus bare intransitive
   # event. Pack-scoped so it cannot alter any standard benchmark registry.
   sophist: {senses: [noun], plural: sophists}
   # Stage 6 ground-verbal activation: overt regular-past forms preserve the
   # tense-normalized predicate keys without admitting the bare lemmas here.
   supported: {senses: [verb], verb: {lemma: support}}
-  swallow: {senses: [verb]}
   # Phase B reader 53: CamelCase does not receive capitalization-name
   # fallback, so the measured named subject is declared pack-locally.
   tiktok: {senses: [name]}
   # Phase B reader 59: measured overt 3sg event morphology for the
   # PP-restricted singular `No` universal. Bare/plural `struggle` remains a
   # separate surface and cannot satisfy the reader's category gate.
-  struggles: {senses: [verb], verb: {lemma: struggle}}
-  logo: {senses: [noun], plural: logos}
   # Phase B lexical activation: the existing copular universal reader can
   # already preserve an attributive league modifier. All-caps tokens do not
   # receive the ordinary adjective fallback, so declare this modifier only in
@@ -52,19 +41,15 @@ entries:
   # Phase B lexical activation: explicit plural morphology lets the existing
   # copular universal fold the sport-role class symmetrically across premise
   # and query keys.
-  defender: {senses: [noun], plural: defenders}
   # Phase B lexical activation: explicit sport-role morphology serves both
   # positive `All` and negative `No` copular universals without changing
   # either construction.
-  umpire: {senses: [noun], plural: umpires}
   # Phase B lexical activation: explicit title-role morphology makes the
   # existing Grand-Slam copular universals and ground disjunctions fully
   # readable without changing their fact shapes.
-  champion: {senses: [noun], plural: champions}
   # Phase B lexical activation: a venue noun carried inside exact PP-qualified
   # class keys. The existing universal and conditional readers already retain
   # the preposition and object; this entry only removes the unknown-unit veto.
-  mixer: {senses: [noun]}
   # Phase B lexical activation: an adjectival consequence in an existing
   # long PP/appositive-qualified universal. Its eight-row buyer is isolated.
   refillable: {senses: [adjective]}
@@ -77,7 +62,6 @@ entries:
   centerback: {senses: [noun], plural: centerbacks}
   # Phase B lexical activation: negative adjectival consequence for the
   # existing restricted-someone conditional.
-  scared: {senses: [adjective]}
   # Phase B lexical activation: explicit object morphology for the existing
   # ground-verbal `make car bodies` fact.
   # (`body` promoted to packs/core-english/lexicon/core.yaml.)
@@ -86,8 +70,6 @@ entries:
   airforce: {senses: [noun], plural: airforces}
   # Phase B lexical activation: venue object for the existing modal-passive
   # existential `Some turtles can be spotted near the campus`.
-  campus: {senses: [noun]}
   # Phase B lexical activation: explicit person-role morphology for the
   # existing mixer conditional. The plural also occurs in a separately
   # blocked Oscar-nominee universal.
-  celebrity: {senses: [noun], plural: celebrities}

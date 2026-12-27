@@ -222,9 +222,9 @@ rule → ask rule**.
 
 ### Step 1: Declare your words in a lexicon
 
-First, teach RuleKit our new noun (*medallion*) and verbs (*stash*,
-*stow*) along with their inflected forms. (Words like *the*, *away*, *baker*,
-*lantern*, *how*, *many*, *do*, *does*, and *did* are already in `packs/core-english`.)
+First, teach RuleKit our new noun (*medallion*) and verb (*stash*) along with
+its inflected forms. (Words like *the*, *away*, *baker*, *lantern*, *stow*,
+*how*, *many*, *do*, *does*, and *did* are already in `packs/core-english`.)
 
 ```yaml
 format: rulekit/lexicon@1
@@ -236,10 +236,6 @@ entries:
   stash: {senses: [verb], number: plural}
   stashes: {senses: [verb], number: singular, verb: {lemma: stash}}
   stashed: {senses: [verb], verb: {lemma: stash, past_participle: true}}
-
-  stow: {senses: [verb], number: plural}
-  stows: {senses: [verb], number: singular, verb: {lemma: stow}}
-  stowed: {senses: [verb], verb: {lemma: stow, past_participle: true}}
 ```
 
 Notice how each grammatical detail maps directly onto English morphology:

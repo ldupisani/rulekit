@@ -539,7 +539,10 @@ def _candidates(reading: Reading, holder: Unit, ob: Obligation, reg: Registry) -
         # visited the park.") so the PP object never competes for verb.subject.
         def _is_fronted_pp_object(cand: Unit) -> bool:
             if cand.sense() != "name":
-                return False
+                if cand.sense() not in ("noun", "pronoun"):
+                    return False
+                if reg.word_in_category(cand.features.get("lemma", ""), "timeperiod"):
+                    return False
             if not any(
                 u.surface == "," and cand.span[1] <= u.span[0] and u.span[1] <= holder.span[0]
                 for u in reading.units
@@ -2322,30 +2325,49 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
         )
 
     # Disambiguate participial/verbal conditional subordinators
-    # ("Assuming/Supposing/Providing (that) P, Q" vs "Tom is providing 5 apples").
+    # ("Assuming/Supposing/Providing/Given/Granted (that) P, Q" vs
+    # "Tom is providing 5 apples" / "The book was given to Tom").
     cond_resolved: list[tuple[Unit, str]] = []
     for index, u in enumerate(reading.units):
         u_senses = u.senses()
+        fold = u.features.get("fold", "")
         if (
             len(u_senses) > 1
             and "conjunction" in u_senses
             and "verb" in u_senses
-            and reg.word_in_category(u.features.get("fold", ""), "conditional_subordinator")
+            and reg.word_in_category(fold, "conditional_subordinator")
         ):
             prev_u = reading.units[index - 1] if index > 0 else None
+            next_u = reading.units[index + 1] if index + 1 < len(reading.units) else None
             cursor = index - 1
             while cursor >= 0 and reading.units[cursor].sense() in ("adverb", "negator"):
                 cursor -= 1
+            u_entry = reg.lexicon.get(fold)
+            u_is_pp = bool(u_entry and u_entry.verb and u_entry.verb.past_participle)
             if cursor >= 0 and (
                 reading.units[cursor].sense() in ("auxiliary", "modal")
                 or (
                     reading.units[cursor].sense() == "verb"
-                    and reg.word_in_category(reading.units[cursor].features.get("fold", ""), "copula")
+                    and (
+                        reg.word_in_category(reading.units[cursor].features.get("fold", ""), "copula")
+                        or (
+                            u_is_pp
+                            and reg.word_in_category(reading.units[cursor].features.get("fold", ""), "plain_have_state")
+                        )
+                    )
                 )
             ):
                 cond_resolved.append((u, "verb"))
             elif index == 0 or (prev_u is not None and prev_u.surface in (",", ";")):
-                cond_resolved.append((u, "conjunction"))
+                if (
+                    "preposition" in u_senses
+                    and reg.word_in_category(fold, "conditional_preposition")
+                    and not (next_u is not None and next_u.sense() == "complementizer")
+                    and not _subordinator_governs_finite_clause(reading, index, reg, pre_map)
+                ):
+                    cond_resolved.append((u, "preposition"))
+                else:
+                    cond_resolved.append((u, "conjunction"))
             elif prev_u is not None and prev_u.sense() in ("name", "pronoun", "noun"):
                 cond_resolved.append((u, "verb"))
     for u, chosen in cond_resolved:
@@ -2357,14 +2379,15 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
         )
 
     # Disambiguate participial prepositions/conjunctions ("considering",
-    # "respecting") from progressive verbs ("is considering/respecting").
+    # "respecting", "failing", "saving") from progressive/gerund verbs
+    # ("is considering/respecting/saving", "by saving").
     prep_verb_resolved: list[tuple[Unit, str]] = []
     for index, u in enumerate(reading.units):
         u_senses = u.senses()
         fold = u.features.get("fold", "")
         if (
             len(u_senses) > 1
-            and set(u_senses) <= {"preposition", "conjunction", "verb"}
+            and set(u_senses) <= {"preposition", "conjunction", "verb", "noun"}
             and "preposition" in u_senses
             and "verb" in u_senses
             and fold.endswith("ing")
@@ -2374,11 +2397,31 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
             while cursor >= 0 and reading.units[cursor].sense() in ("adverb", "negator"):
                 cursor -= 1
             next_u = reading.units[index + 1] if index + 1 < len(reading.units) else None
-            if cursor >= 0 and (
+            is_cond_or_excl = (
+                reg.word_in_category(fold, "conditional_preposition")
+                or reg.word_in_category(fold, "exclusion_scope_preposition")
+            )
+            if (
+                "noun" in u_senses
+                and cursor >= 0
+                and (
+                    reading.units[cursor].sense() in ("article", "adjective", "value")
+                    or reg.word_in_category(reading.units[cursor].features.get("fold", ""), "possessive_determiner")
+                )
+            ):
+                prep_verb_resolved.append((u, "noun"))
+            elif cursor >= 0 and (
                 reading.units[cursor].sense() in ("auxiliary", "modal")
                 or (
+                    is_cond_or_excl
+                    and reading.units[cursor].sense() in ("preposition", "possessive")
+                )
+                or (
                     reading.units[cursor].sense() == "verb"
-                    and reg.word_in_category(reading.units[cursor].features.get("fold", ""), "copula")
+                    and (
+                        reg.word_in_category(reading.units[cursor].features.get("fold", ""), "copula")
+                        or is_cond_or_excl
+                    )
                 )
             ):
                 prep_verb_resolved.append((u, "verb"))
@@ -2855,6 +2898,23 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
             ):
                 _emit(["noun"], u)
                 continue
+            # 1e2. Mid-clause determined NP with an unknown prenominal modifier
+            #      and a bare-verb/singular-noun head before a boundary
+            #      ("visits the coastal archive.", "in a wooden crate.").
+            if (
+                set(senses) == {"noun", "verb"}
+                and u_vnum == "plural"
+                and index >= 3
+                and prev_u is not None
+                and not prev_u.senses()
+                and reading.units[index - 2].sense() == "article"
+                and (
+                    next_u is None
+                    or next_u.sense() in ("punct", "preposition", "conjunction")
+                )
+            ):
+                _emit(["noun"], u)
+                continue
             # 1f. Fraction subject + bare plural verb ("30% play tennis.",
             #     "10% play both.", "A quarter play tennis.").
             if (
@@ -2904,6 +2964,39 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
             ):
                 _emit(["verb"], u)
                 continue
+            # 3b. Nominal subject + agreeing attitude or object-control verb
+            #     before a clausal `that`-complement or `<NP> to <verb>`
+            #     ("The officials counter that...", "The clerks delegate Tom to buy...").
+            if (
+                prev_u is not None
+                and prev_u.sense() in ("name", "pronoun", "noun")
+                and not reg.word_in_category(prev_u.features.get("fold", ""), "possessive_determiner")
+                and is_finite_verb_form(u_fold, u_vlemma, reg)
+                and (
+                    u_vnum is None
+                    or prev_u.features.get("number") is None
+                    or prev_u.features.get("number") == u_vnum
+                )
+                and next_u is not None
+            ):
+                if (
+                    next_u.sense() == "complementizer"
+                    and reg.word_in_category(u_vlemma, "clausal_attitude_verb")
+                ):
+                    _emit(["verb"], u)
+                    continue
+                if (
+                    reg.word_in_category(u_vlemma, "object_control_nonactual_verb")
+                    and next_u.sense() in ("name", "pronoun", "noun", "article")
+                    and any(
+                        reg.word_in_category(reading.units[k].features.get("fold", ""), "infinitival_marker")
+                        and k + 1 < len(reading.units)
+                        and "verb" in reading.units[k + 1].senses()
+                        for k in range(index + 2, min(len(reading.units), index + 5))
+                    )
+                ):
+                    _emit(["verb"], u)
+                    continue
             # 4. Coordinated finite verb ("She walks and runs.", "and rides his bike",
             #    "watching his daughters play and practice").
             if (

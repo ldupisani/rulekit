@@ -90,7 +90,7 @@ rules:
       items and the referential source loses them.
     match:
       sentence:
-        - {slot: recipient, type: entity, common_noun_cat: animate, referential: true}
+        - {slot: recipient, type: entity, common_noun_cat: comparison_event_participant, referential: true}
         - {slot: verb, cat: transfer_in_from_source, finite_form: true}
         - {slot: item, type: counted}
         - {slot: source_prep, cat: from_source_preposition}
@@ -198,6 +198,118 @@ rules:
         verb: '{verb}'
         temporal_perspective: '{verb.surface}'
         attribution: {predicate: verb, actor: who, recipient: payer}
+
+  - id: arithmetic/monetary-levy-on-payer
+    generation_profiles:
+      - slots: {who: monetary_levy_authority, amount: canonical_currency_unit, payer: person}
+    generation_quantities:
+      - {slot: amount, min: 10, max: 50}
+    phase: read
+    description: >-
+      "The city levied 15 dollars on Tom." / "The government levied 20 dollars
+      on Mary." — prepositional monetary levy assessed against a payer.
+      Settlement is a separate event.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: monetary_levy_authority, referential: true}
+        - {slot: verb, cat: monetary_levy_verb, finite_form: true}
+        - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1}
+        - {lit: on}
+        - {slot: payer, type: entity, common_noun_cat: person, referential: true}
+        - {lit: '.', consume_skipped: true}
+    where:
+      - {distinct: [who, payer]}
+      - {number_compatible: [who, verb]}
+      - verb_roles_compatible:
+          verb: verb
+          roles: {actor: [who], theme: [amount]}
+          frame_categories: [monetary_levy_verb]
+          allow_proper_name: [who]
+    consumes: [amount]
+    emits:
+      - fact: batch_evidence
+        kind: monetary-obligation
+        entity: '{payer}'
+        measure: '{amount}'
+        value: amount
+        position: '{verb.span_start}'
+        verb: '{verb}'
+        temporal_perspective: '{verb.surface}'
+        attribution: {predicate: verb, actor: who, recipient: payer}
+
+  - id: arithmetic/transfer-prepositional-on
+    generation_profiles:
+      - slots: {item: writing_implement, recipient: group_participant}
+    generation_quantities:
+      - {slot: item, min: 2, max: 6}
+    phase: read
+    description: >-
+      "Tom bestowed 4 coins on Mary." / "Mary conferred 3 medals on Tom." —
+      outbound transfer taking an 'on' recipient PP where giver loses and
+      recipient gains.
+    match:
+      sentence:
+        - {slot: giver, type: name}
+        - {slot: verb, cat: bestow_transfer_verb, finite_form: true}
+        - {slot: item, type: counted}
+        - {lit: on}
+        - {slot: recipient, type: entity, common_noun_cat: allocation_recipient, referential: true}
+        - {lit: '.', consume_skipped: true}
+    where:
+      - {distinct: [giver, recipient]}
+      - {number_compatible: [giver, verb]}
+      - verb_roles_compatible:
+          verb: verb
+          roles: {actor: [giver], theme: [item]}
+          allow_proper_name: [giver]
+    consumes: [item]
+    emits:
+      - fact: quantity
+        entity: '{giver}'
+        measure: '{item}'
+        value: item
+        verb: '{verb}'
+        attribution: &bestow_event {predicate: verb, actor: giver, subject: item, recipient: recipient, event_kind: recipient-transfer}
+      - fact: quantity
+        entity: '{recipient}'
+        measure: '{item}'
+        value: item
+        verb: receive
+        attribution: *bestow_event
+
+  - id: arithmetic/deprive-entity-of-items
+    generation_profiles:
+      - slots: {who: person, victim: person, item: writing_implement}
+    generation_quantities:
+      - {slot: item, min: 2, max: 6}
+    phase: read
+    description: >-
+      "Mary deprived Tom of 3 books." — deprivation event where the named
+      victim loses the stated counted items.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
+        - {slot: verb, cat: deprivation_verb, finite_form: true}
+        - {slot: victim, type: entity, common_noun_cat: animate, referential: true}
+        - {lit: of}
+        - {slot: item, type: counted}
+        - {lit: '.', consume_skipped: true}
+    where:
+      - {distinct: [who, victim]}
+      - {number_compatible: [who, verb]}
+      - verb_roles_compatible:
+          verb: verb
+          roles: {actor: [who], theme: [item]}
+          frame_categories: [deprivation_verb]
+          allow_proper_name: [who]
+    consumes: [item]
+    emits:
+      - fact: quantity
+        entity: '{victim}'
+        measure: '{item}'
+        value: item
+        verb: lose
+        attribution: {predicate: verb, actor: who, subject: item, recipient: victim}
 
 asks:
   - id: ask/transfer-count-to-recipient

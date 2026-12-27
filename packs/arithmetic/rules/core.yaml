@@ -7089,6 +7089,41 @@ rules:
         content_count: span
         position: "{verb.span_start}"
 
+  - id: arithmetic/biweekly-adverb-accumulation-over-weeks
+    phase: read
+    generation_profiles:
+      - slots: {who: person, verb: resource_accumulation_verb, amount: canonical_currency_unit}
+    generation_quantities:
+      - {slot: amount, values: [20, 50, 100]}
+      - {slot: span, values: [4, 6, 8]}
+    description: >
+      "Tom saves 10 dollars fortnightly for 6 weeks." — records a biweekly or
+      fortnightly accumulation rate over a span of weeks for exact-interval scaling.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: resource_accumulation_verb, finite_form: true}
+        - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1}
+        - {slot: freq, cat: biweekly_period_adverb}
+        - {lit: for}
+        - {slot: span, cat: calendar_week_unit, counted: true, bare: true, value_min: 2}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+    consumes: [amount, span]
+    emits:
+      - fact: batch_evidence
+        kind: periodic-scaled-rate
+        temporal_perspective: "{verb.surface}"
+        attribute: "{span}"
+        entity: "{who}"
+        measure: "{amount}"
+        value: amount
+        verb: "{verb}"
+        marker: "{freq}"
+        content_count: span
+        position: "{verb.span_start}"
+
   - id: arithmetic/quarterly-adverb-rate-over-years
     phase: read
     independent_clause: true
@@ -7098,20 +7133,57 @@ rules:
       - {slot: amount, values: [50, 100, 200]}
       - {slot: span, values: [1, 2, 3]}
     description: >
-      "Tom earns 100 dollars quarterly for 1 year." — records a quarterly
-      periodic rate over a span of years for four-per-year scaling.
+      "Tom earns 100 dollars quarterly for 1 year." / "Tom earns 100 dollars
+      biannually for 2 years." — records a subannual periodic rate over a span
+      of years for per-year multiplier scaling.
     match:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
         - {slot: verb, cat: quantity_event_verb, finite_form: true}
         - {slot: amount, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
-        - {slot: freq, cat: quarterly_period_adverb}
+        - {slot: freq, cat: subannual_period_adverb}
         - {lit: for}
         - {slot: span, cat: calendar_year_unit, counted: true, bare: true, value_min: 1}
         - {lit: ".", consume_skipped: true}
     where:
       - number_compatible: [who, verb]
       - slot_not_category: {slot: amount, cat: many_incompatible_noun}
+    consumes: [amount, span]
+    emits:
+      - fact: batch_evidence
+        kind: periodic-scaled-rate
+        temporal_perspective: "{verb.surface}"
+        attribute: "{span}"
+        entity: "{who}"
+        measure: "{amount}"
+        value: amount
+        verb: "{verb}"
+        marker: "{freq}"
+        content_count: span
+        position: "{verb.span_start}"
+
+  - id: arithmetic/subannual-adverb-accumulation-over-years
+    phase: read
+    generation_profiles:
+      - slots: {who: person, verb: resource_accumulation_verb, amount: canonical_currency_unit}
+    generation_quantities:
+      - {slot: amount, values: [10, 50, 100]}
+      - {slot: span, values: [2, 3, 4]}
+    description: >
+      "Tom saves 10 dollars biannually for 3 years." / "Tom saves 10 dollars
+      semiannually for 2 years." — records a subannual accumulation rate over
+      a span of years for per-year multiplier scaling.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: resource_accumulation_verb, finite_form: true}
+        - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1}
+        - {slot: freq, cat: subannual_period_adverb}
+        - {lit: for}
+        - {slot: span, cat: calendar_year_unit, counted: true, bare: true, value_min: 1}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
     consumes: [amount, span]
     emits:
       - fact: batch_evidence
@@ -7431,6 +7503,216 @@ rules:
         value: amount
         temporal_perspective: "{act.surface}"
         verb: "{act}"
+
+  - id: arithmetic/finite-event-duration
+    phase: read
+    generation_profiles:
+      - slots: {who: duration_holder, act: event_duration_verb, amount: time_unit}
+    generation_quantities:
+      - {slot: amount, values: [2, 3, 5]}
+    description: >
+      "The race lasted 3 seconds." / "The concert lasted 2 hours." — records
+      a named event's elapsed duration for recall and unit conversion.
+    match:
+      sentence:
+        - {slot: who, cat: duration_holder, uncounted: true, number: singular, referential: true, at_start: true}
+        - {slot: act, cat: event_duration_verb, finite_form: true}
+        - {slot: amount, cat: duration_measure, counted: true, bare: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, act]
+    consumes: [act, amount]
+    bindings:
+      act: {subject: who, dobj: amount}
+    emits:
+      - fact: quantity
+        entity: "{who}"
+        measure: "{amount}"
+        value: amount
+        temporal_perspective: "{act.surface}"
+        verb: "{act}"
+
+  - id: arithmetic/stated-data-storage-capacity
+    phase: read
+    generation_profiles:
+      - slots: {who: data_storage_device, verb: data_storage_state_verb, amount: data_storage_unit}
+    generation_quantities:
+      - {slot: amount, values: [2, 4, 8]}
+    description: >
+      "The drive holds 2 gigabytes." / "The disk stores 4 megabytes." — records
+      a storage device's stated data capacity for binary-1024 unit conversion.
+    match:
+      sentence:
+        - {slot: who, cat: data_storage_device, uncounted: true, number: singular, referential: true, at_start: true}
+        - {slot: verb, cat: data_storage_state_verb, finite_form: true}
+        - {slot: amount, cat: data_storage_unit, counted: true, bare: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+    consumes: [amount]
+    bindings:
+      verb: {subject: who, dobj: amount}
+    emits:
+      - fact: quantity
+        entity: "{who}"
+        measure: "{amount}"
+        value: amount
+        temporal_perspective: "{verb.surface}"
+        verb: "{verb}"
+
+  - id: arithmetic/collective-partitive-acquisition-singular
+    phase: read
+    generation_profiles:
+      - slots: {who: person, verb: acquire, collective: collective_count_noun, item: fruit}
+      - slots: {who: person, verb: acquire, collective: collective_count_noun, item: publication_product}
+    description: >
+      "Tom bought a trio of apples." / "Tom bought a quartet of books." — expands
+      a singular fixed-cardinality collective count noun via its lexical
+      member_count attribute.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: acquire, finite_form: true, generation_forms: [bought, found, received]}
+        - {lit: [a, an], consume_skipped: true, generation_literal: a}
+        - {slot: collective, cat: collective_count_noun, uncounted: true, number: singular, bare: true, generation_forms: [trio, quartet, quintet]}
+        - {lit: of}
+        - {slot: item, cat: ownable_quantity_object, uncounted: true, number: plural, bare: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+    bindings:
+      verb: {subject: who, dobj: collective}
+    emits:
+      - fact: quantity
+        entity: "{who}"
+        measure: "{item}"
+        value: "attr(collective, member_count)"
+        temporal_perspective: "{verb.surface}"
+        verb: "{verb}"
+
+  - id: arithmetic/collective-partitive-acquisition-counted
+    phase: read
+    generation_profiles:
+      - slots: {who: person, verb: acquire, collective: collective_count_noun, item: fruit}
+      - slots: {who: person, verb: acquire, collective: collective_count_noun, item: individual_seating}
+    generation_quantities:
+      - {slot: collective, values: [2, 3, 4]}
+    description: >
+      "Tom bought 2 trios of apples." / "Tom bought 3 quartets of chairs." —
+      multiplies a counted fixed-cardinality collective noun by its lexical
+      member_count attribute.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: acquire, finite_form: true, generation_forms: [bought, found, received]}
+        - {slot: collective, cat: collective_count_noun, counted: true, bare: true, value_min: 2}
+        - {lit: of}
+        - {slot: item, cat: ownable_quantity_object, uncounted: true, number: plural, bare: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+    consumes: [collective]
+    bindings:
+      verb: {subject: who, dobj: collective}
+    emits:
+      - fact: quantity
+        entity: "{who}"
+        measure: "{item}"
+        value: "collective * attr(collective, member_count)"
+        temporal_perspective: "{verb.surface}"
+        verb: "{verb}"
+
+  - id: arithmetic/collective-partitive-holding-singular
+    phase: read
+    generation_profiles:
+      - slots: {who: person, verb: plain_have_state, collective: collective_count_noun, item: musical_instrument}
+      - slots: {who: enclosed_place_location, verb: plain_have_state, collective: collective_count_noun, item: person}
+    description: >
+      "Tom has a quintet of violins." / "The hall has an octet of singers." —
+      expands a singular fixed-cardinality collective holding via its lexical
+      member_count attribute.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, at_start: true}
+        - {slot: verb, cat: plain_have_state, finite_form: true, generation_forms: [has, had]}
+        - {lit: [a, an], consume_skipped: true, generation_literal: a}
+        - {slot: collective, cat: collective_count_noun, uncounted: true, number: singular, bare: true, generation_forms: [trio, quartet, quintet]}
+        - {lit: of}
+        - {slot: item, cat: collective_member_noun, uncounted: true, number: plural, bare: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+    bindings:
+      verb: {subject: who, dobj: collective}
+    emits:
+      - fact: quantity
+        entity: "{who}"
+        measure: "{item}"
+        value: "attr(collective, member_count)"
+        temporal_perspective: "{verb.surface}"
+        verb: "{verb}"
+
+  - id: arithmetic/collective-partitive-holding-counted
+    phase: read
+    generation_profiles:
+      - slots: {who: person, verb: plain_have_state, collective: collective_count_noun, item: musical_instrument}
+      - slots: {who: enclosed_place_location, verb: plain_have_state, collective: collective_count_noun, item: person}
+    generation_quantities:
+      - {slot: collective, values: [2, 3, 4]}
+    description: >
+      "Tom has 2 quintets of violins." / "The hall has 2 octets of singers." —
+      multiplies a counted fixed-cardinality collective holding by its lexical
+      member_count attribute.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, at_start: true}
+        - {slot: verb, cat: plain_have_state, finite_form: true, generation_forms: [has, had]}
+        - {slot: collective, cat: collective_count_noun, counted: true, bare: true, value_min: 2}
+        - {lit: of}
+        - {slot: item, cat: collective_member_noun, uncounted: true, number: plural, bare: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+    consumes: [collective]
+    bindings:
+      verb: {subject: who, dobj: collective}
+    emits:
+      - fact: quantity
+        entity: "{who}"
+        measure: "{item}"
+        value: "collective * attr(collective, member_count)"
+        temporal_perspective: "{verb.surface}"
+        verb: "{verb}"
+
+  - id: arithmetic/counted-item-defect-partition
+    phase: read
+    generation_profiles:
+      - slots: {items: fruit, attr: batch_produce_spoilage}
+      - slots: {items: transferable_quantity_object, attr: item_defect_attribute}
+    generation_quantities:
+      - {slot: items, values: [2, 3, 4]}
+    description: >
+      "3 plates are defective." / "3 apples are rotten." — records a direct
+      counted defect or spoilage subset for complement subtraction when
+      compatible with the named noun.
+    match:
+      sentence:
+        - {slot: items, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1, at_start: true}
+        - {slot: verb, cat: copula, finite_form: true, generation_forms: [are, were]}
+        - {slot: attr, cat: item_defect_or_spoilage_attribute}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [items, verb]
+      - attribute_compatible: {attribute: attr, noun: items}
+    consumes: [items]
+    bindings:
+      verb: {subject: items}
+    emits:
+      - fact: partition_quantity
+        collection: "{items}"
+        attribute: "{attr}"
+        value: items
+        verb: "{verb}"
 
   - id: arithmetic/stated-power-consumption
     phase: read
@@ -8810,7 +9092,7 @@ rules:
         - {slot: who, type: entity, common_noun_cat: production_quantity_participant, referential: true, bare_reference_category: bare_entity_reference}
         - {slot: verb, cat: unit_recipient_output_verb, finite_form: true}
         - {lit: [a, an], consume_skipped: true}
-        - {slot: product, cat: unit_recipient_output_product, qualified: true, attributive_counted: true, qualifier_cat: output_quantity_measure}
+        - {slot: product, cat: unit_recipient_output_product, number: singular, qualified: true, attributive_counted: true, qualifier_cat: output_quantity_measure}
         - {slot: recipient_prep, cat: locative_goal_preposition}
         - {slot: recipients, cat: animate, counted: true, number: plural}
         - {slot: frequency, type: multiplier}
@@ -12668,6 +12950,65 @@ asks:
     where:
       - number_compatible: [aux, who]
       - bound_requires_category: {bound: who, slot: who, cat: enduring_structure_noun}
+    satisfies:
+      verb: [subject]
+    resolves:
+      consumer: single-entity
+      entity: "{who}"
+      measure: "{unit}"
+      verb: "{verb}"
+      evidence_temporal_perspective: "{aux.surface}"
+
+  - id: ask/how-many-data-units-does-device-hold
+    generation:
+      scenario:
+        domains: {dev: [drive, disk, server], n: [2, 4, 8]}
+        question: {unit: megabytes, aux: does, who: 'the @dev', verb: hold}
+        steps:
+          - rule: arithmetic/stated-data-storage-capacity
+            slots: {who: 'the @dev', verb: holds, amount: '@n gigabytes'}
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: unit, cat: data_storage_unit, number: plural, uncounted: true, bare: true}
+        - {slot: aux, cat: do_support_auxiliary, number: singular}
+        - {slot: who, type: common_noun, number: singular, generation_referential: true}
+        - {slot: verb, cat: data_storage_state_verb, bare_form: true}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [aux, who]
+      - bound_requires_category: {bound: who, slot: who, cat: data_storage_device}
+    satisfies:
+      verb: [subject, dobj]
+    resolves:
+      consumer: single-entity
+      entity: "{who}"
+      measure: "{unit}"
+      verb: "{verb}"
+      evidence_temporal_perspective: "{aux.surface}"
+
+  - id: ask/how-many-duration-units-did-event-last
+    generation:
+      slot_categories: {unit: time_unit}
+      scenario:
+        domains: {ev: [race, concert, journey], n: [2, 3, 5]}
+        question: {unit: milliseconds, aux: did, who: 'the @ev', verb: last}
+        steps:
+          - rule: arithmetic/finite-event-duration
+            slots: {who: 'the @ev', act: lasted, amount: '@n seconds'}
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: unit, cat: duration_measure, number: plural, uncounted: true, bare: true}
+        - {slot: aux, cat: do_support_auxiliary, number: singular}
+        - {slot: who, type: common_noun, number: singular, generation_referential: true}
+        - {slot: verb, cat: event_duration_verb, bare_form: true}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [aux, who]
+      - bound_requires_category: {bound: who, slot: who, cat: duration_holder}
     satisfies:
       verb: [subject]
     resolves:

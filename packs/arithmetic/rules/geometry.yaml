@@ -121,6 +121,67 @@ rules:
     measure: '{side}'
     value: side
     position: '{side.span_start}'
+- id: arithmetic/stated-regular-polygon-singular-side
+  phase: read
+  generation_quantities:
+  - {slot: side, values: [3, 4, 5, 6]}
+  description: >
+    "A regular heptagon has a side of 4 meters." — records the equal side
+    length of a regular polygon stated with singular "a side of <length>".
+  match:
+    sentence:
+    - {lit: [a, the], at_start: true, consume_skipped: true}
+    - {slot: shape, cat: regular_polygon_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: regular_polygon_modifier}
+    - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [has, had]}
+    - {lit: a, consume_skipped: true}
+    - {slot: side_noun, cat: polygon_side_noun, uncounted: true, number: singular, bare: true}
+    - {lit: of}
+    - {slot: side, cat: length_unit, counted: true, bare: true, value_min: 1}
+    - {lit: '.', consume_skipped: true}
+  where:
+  - number_compatible: [shape, verb]
+  consumes: [side]
+  bindings:
+    verb: {subject: shape, dobj: side_noun}
+  emits:
+  - fact: batch_evidence
+    kind: regular-polygon-side
+    temporal_perspective: "{verb.surface}"
+    entity: '{shape}'
+    measure: '{side}'
+    value: side
+    position: '{side.span_start}'
+- id: arithmetic/stated-equilateral-triangle-side
+  phase: read
+  generation_quantities:
+  - {slot: side, values: [3, 4, 6, 8]}
+  description: >
+    "An equilateral triangle has a side of 6 meters." — records the equal side
+    length of an explicitly equilateral triangle; unqualified triangles never
+    match this rule.
+  match:
+    sentence:
+    - {lit: [an, the], at_start: true, consume_skipped: true, generation_literal: an}
+    - {slot: shape, cat: triangle_shape_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: equilateral_polygon_modifier}
+    - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [has, had]}
+    - {lit: a, consume_skipped: true}
+    - {slot: side_noun, cat: polygon_side_noun, uncounted: true, number: singular, bare: true}
+    - {lit: of}
+    - {slot: side, cat: length_unit, counted: true, bare: true, value_min: 1}
+    - {lit: '.', consume_skipped: true}
+  where:
+  - number_compatible: [shape, verb]
+  consumes: [side]
+  bindings:
+    verb: {subject: shape, dobj: side_noun}
+  emits:
+  - fact: batch_evidence
+    kind: regular-polygon-side
+    temporal_perspective: "{verb.surface}"
+    entity: '{shape}'
+    measure: '{side}'
+    value: side
+    position: '{side.span_start}'
 asks:
 - id: ask/geometry-hypotenuse
   local_evidence:
@@ -263,6 +324,30 @@ asks:
     - {lit: of}
     - {lit: the, consume_skipped: true}
     - {slot: shape, cat: regular_polygon_noun, uncounted: true, number: singular, bare: true}
+    - {lit: '?', consume_skipped: true}
+  satisfies: {be: [subject]}
+  resolves:
+    consumer: geometry
+    shape: '{shape}'
+    quantity: perimeter
+    from_premises: 'true'
+- id: ask/what-is-triangle-perimeter
+  generation:
+    scenario:
+      domains: {side: [3, 5, 6, 8]}
+      question: {be: is, perim: perimeter, shape: triangle}
+      steps:
+        - rule: arithmetic/stated-equilateral-triangle-side
+          slots: {shape: equilateral triangle, verb: has, side_noun: side, side: '@side meters'}
+  match:
+    question:
+    - {lit: what, at_start: true}
+    - {slot: be, cat: singular_copula}
+    - {lit: the, consume_skipped: true}
+    - {slot: perim, cat: polygon_perimeter_noun, uncounted: true, number: singular, bare: true}
+    - {lit: of}
+    - {lit: the, consume_skipped: true}
+    - {slot: shape, cat: triangle_shape_noun, uncounted: true, number: singular, bare: true}
     - {lit: '?', consume_skipped: true}
   satisfies: {be: [subject]}
   resolves:

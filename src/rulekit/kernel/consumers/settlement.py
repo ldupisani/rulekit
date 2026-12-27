@@ -147,3 +147,44 @@ def balance_after_charge(ctx, charges):
     )
     balance = evaluate(f"{opening.value} - {charge.value}", {}, ctx.log, source="charge-settlement")
     return Answer("number", balance, "opening balance less one settlement", assumptions=(convention,))
+
+
+def payment_after_overpayment(ctx, overpayments):
+    from ..model import Price
+    from ..monetary import canonical_currency
+    from ..pricing import consume_unit_quotes, resolve_unit_quotes
+
+    query = ctx.query
+    actor = ctx.query_reference()
+    verb = query.get("verb", "")
+    aux = ctx.match.slots.get("aux") if ctx.match else None
+    prices = [p for p in ctx.store.by_kind(Price) if not p.basis and not p.per]
+    price = resolve_unit_quotes(prices, ctx.reg, ctx.log) if len(prices) == 1 and len(ctx.store.by_kind(Price)) == 1 else None
+    overpayment = overpayments[0] if len(overpayments) == 1 else None
+    if (
+        overpayment is None
+        or not ctx.reg.word_in_category(verb, "payment_verb")
+        or overpayment.entity_ref != actor
+        or overpayment.value <= 0
+        or overpayment.provenance.assumption
+        or overpayment.provenance.modal
+        or not aux
+        or not finite_source_agrees(ctx, overpayment, aux.surface)
+        or price is None
+        or price.value <= 0
+        or (price.measure or canonical_currency(ctx.reg)) != overpayment.measure
+        or price.provenance.assumption
+        or price.provenance.modal
+        or ctx.log.narrative_position(overpayment) <= ctx.log.narrative_position(price)
+        or any(q.entity_ref == actor for q in ctx.store.by_kind(Quantity))
+    ):
+        return Answer("decline", None, "the overpayment cannot be combined with a unique quoted price")
+    consume_unit_quotes(prices, ctx.log)
+    ctx.log.consumed_batch_keys.add(overpayment.key())
+    total = evaluate(f"{price.value} + {overpayment.value}", {}, ctx.log, source="overpayment-total")
+    convention = AnswerAssumption(
+        "overpayment-on-quoted-item",
+        f"The overpayment applies to the quoted {price.item}.",
+        (price.provenance.sentence, overpayment.provenance.sentence),
+    )
+    return Answer("number", total, "quoted price plus stated overpayment", assumptions=(convention,))

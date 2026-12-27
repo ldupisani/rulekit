@@ -249,24 +249,28 @@ def _governed_by_nonactual_infinitive(
     return False
 
 
-def _has_transfer_source_complement(
+def _transfer_source_complement(
     reading: Reading, verb: Unit, dobj: Unit | None, reg: Registry
-) -> bool:
-    """'Mary took 3 apples FROM Tom' — an unconsumed inbound transfer with a
-    referential source PP must not fold one-sidedly for the recipient while
-    silently leaving the source undebited. Priced commercial purchases
-    ('Mira buys 3 toys from Tova at $10 each') belong to the expenditure/price
-    fold rather than bilateral unpriced inventory transfer."""
+) -> tuple[Unit, Unit] | None:
+    """Return `(from_prep, source_obj)` when an unconsumed inbound transfer or
+    source-claim/withholding verb takes a referential `from`-source PP.
+    Priced commercial purchases ('Mira buys 3 toys from Tova at $10 each')
+    belong to the expenditure/price fold rather than bilateral unpriced
+    inventory transfer."""
     if dobj is None or not (
         reg.word_in_category(_lemma(verb), "transfer_in_from_source")
         or reg.word_in_category(verb.features.get("fold", ""), "transfer_in_from_source")
+        or reg.word_in_category(_lemma(verb), "source_claim_or_withhold_verb")
+        or reg.word_in_category(verb.features.get("fold", ""), "source_claim_or_withhold_verb")
+        or reg.word_in_category(_lemma(verb), "content_loss_verb")
+        or reg.word_in_category(verb.features.get("fold", ""), "content_loss_verb")
     ):
-        return False
+        return None
     if reg.word_in_category(_lemma(verb), "purchase") and (
         _price_each_value(reading, dobj, reg, stop_at_list_boundary=True) is not None
         or _flat_purchase_price(reading, dobj, reg) is not None
     ):
-        return False
+        return None
     for unit in reading.units:
         if unit.sense() != "preposition":
             continue
@@ -279,10 +283,26 @@ def _has_transfer_source_complement(
         if anchor not in (verb, dobj) or obj is None:
             continue
         if obj.sense() in {"name", "pronoun"} or (
-            obj.sense() == "noun" and reg.word_in_category(_lemma(obj), "animate")
+            obj.sense() == "noun"
+            and (
+                reg.word_in_category(_lemma(obj), "animate")
+                or (
+                    reg.word_in_category(_lemma(obj), "quantity_container")
+                    and (
+                        reg.word_in_category(_lemma(verb), "content_loss_verb")
+                        or reg.word_in_category(verb.features.get("fold", ""), "content_loss_verb")
+                    )
+                )
+            )
         ):
-            return True
-    return False
+            return unit, obj
+    return None
+
+
+def _has_transfer_source_complement(
+    reading: Reading, verb: Unit, dobj: Unit | None, reg: Registry
+) -> bool:
+    return _transfer_source_complement(reading, verb, dobj, reg) is not None
 
 
 _SCALAR_THRESHOLD_MEASURE_CATS = (
@@ -841,34 +861,65 @@ def _is_unconsumed_conditional_clause(reading: Reading, reg: Registry) -> bool:
                     break
                 if tail.surface in (".", "?", "!", ";"):
                     break
-                if tail.sense() in {"name", "pronoun", "noun"} or "noun" in tail.senses():
+                if (
+                    tail.sense() in {"name", "pronoun", "noun", "complementizer"}
+                    or "noun" in tail.senses()
+                    or (
+                        (entry := reg.lexicon.get(tail.features.get("fold", ""))) is not None
+                        and "noun" in entry.senses
+                    )
+                ):
                     saw_np = True
             continue
         if not _is_conditional_subordinator_unit(units, idx, reg):
             continue
         saw_subject = False
-        for tail in units[idx + 1 :]:
-            if tail.surface in (".", "?", "!", ";", ","):
+        saw_nominal = False
+        for j in range(idx + 1, len(units)):
+            tail = units[j]
+            if tail.surface == ",":
+                if idx == 0 and saw_nominal and j + 1 < len(units):
+                    return True
+                break
+            if tail.surface in (".", "?", "!", ";"):
                 break
             sense = tail.sense()
-            if sense in {"name", "pronoun", "noun"}:
+            if sense in {"name", "pronoun", "noun", "complementizer"}:
                 saw_subject = True
-            elif sense == "verb" and saw_subject:
-                return True
+                saw_nominal = True
+            else:
+                if sense == "verb" and saw_subject:
+                    return True
+                if (
+                    "noun" in tail.senses()
+                    or (
+                        (entry := reg.lexicon.get(tail.features.get("fold", ""))) is not None
+                        and "noun" in entry.senses
+                    )
+                ):
+                    saw_nominal = True
     return False
 
 
 def _has_exclusion_adjunct(reading: Reading, reg: Registry) -> bool:
-    """An unconsumed exclusion marker ('Tom has 10 books, excluding/barring
-    3 novels') makes an unqualified holding total ambiguous between inclusive
-    and exclusive totals; decline rather than silently ignore the exclusion."""
-    return any(
-        reg.word_in_category(_lemma(u), "exclusion_scope_marker")
-        or reg.word_in_category(u.features.get("fold", ""), "exclusion_scope_marker")
-        or reg.word_in_category(_lemma(u), "exclusion_scope_preposition")
-        or reg.word_in_category(u.features.get("fold", ""), "exclusion_scope_preposition")
-        for u in reading.units
-    )
+    """An unconsumed exclusion marker ('Tom has 10 books, excluding/barring/
+    excepting/saving 3 novels') makes an unqualified holding total ambiguous
+    between inclusive and exclusive totals; decline rather than silently ignore
+    the exclusion."""
+    for u in reading.units:
+        fold = u.features.get("fold", "")
+        lemma = _lemma(u)
+        if u.sense() == "verb" and (
+            reg.word_in_category(lemma, "exclusion_scope_marker")
+            or reg.word_in_category(fold, "exclusion_scope_marker")
+        ):
+            return True
+        if u.sense() == "preposition" and (
+            reg.word_in_category(lemma, "exclusion_scope_preposition")
+            or reg.word_in_category(fold, "exclusion_scope_preposition")
+        ):
+            return True
+    return False
 
 
 def _has_non_episodic_adverb(reading: Reading, verb: Unit, reg: Registry) -> bool:
@@ -2365,7 +2416,10 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
             if not (any(reg.word_in_category(verb_lemma, category) for category in (
                     "possession_state", "purchase", "acquire", "sell", "divide", "spend_action_verb",
                     "shopping_activity", "spatial_motion_verb", "participation_light_verb"))
-                    or (dobj is not None and reg.word_in_category(_lemma(dobj), "generic_purchase_collection_noun"))
+                    or (dobj is not None and (
+                        reg.word_in_category(_lemma(dobj), "generic_purchase_collection_noun")
+                        or reg.word_in_category(_lemma(dobj), "vague_partitive_quantity_noun")
+                    ))
                     or reg.word_in_category(verb.features.get("fold", ""), "copula")):
                 continue
             if reg.word_in_category(verb.features.get("fold", ""), "copula"):
@@ -2850,7 +2904,29 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
             # ("took 3 apples from Tom"), and non-exact quantity premodifiers
             # ("ran over 5 miles", "has about 10 apples") must not fold into
             # flat exact Quantities.
-            pass
+            if (
+                not negated_clause
+                and not _is_unconsumed_conditional_clause(reading, reg)
+                and (src_pair := _transfer_source_complement(reading, verb, dobj, reg)) is not None
+            ):
+                src_prep, src_obj = src_pair
+                src_entity = _lemma(src_obj)
+                if src_obj.sense() == "pronoun":
+                    ref = _bound(src_obj, "refers")
+                    if ref is not None:
+                        src_entity = _lemma(ref)
+                facts.append(
+                    VerbalRelation(
+                        provenance=prov,
+                        entity=src_entity,
+                        verb=verb_lemma,
+                        prep=_lemma(src_prep),
+                        obj=_lemma(dobj),
+                        role="source-holding-contested",
+                        polarity=True,
+                        event=event_id(reading.sentence_index, verb.uid),
+                    )
+                )
         elif dobj_is_count and not has_unrecoverable_bare_conjunct:
             # condensed counted noun ("3 apples") — a negated clause ("Tom
             # does NOT have 5 apples") declines this contribution entirely
@@ -3254,6 +3330,25 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                     dobj_unquantified=dobj_unquantified,
                 )
             )
+            if (
+                not is_state
+                and dobj.sense() == "noun"
+                and "value" not in dobj.features
+                and reg.word_in_category(_lemma(dobj), "vague_partitive_quantity_noun")
+                and (part_content := _partitive_content_unit(reading, dobj, reg)) is not None
+                and "value" not in part_content.features
+            ):
+                facts.append(
+                    Predication(
+                        provenance=prov,
+                        subject=_lemma(subject),
+                        subject_ref=reference_from_unit(subject),
+                        verb=verb_lemma,
+                        dobj=_lemma(part_content),
+                        polarity=polarity,
+                        dobj_unquantified=True,
+                    )
+                )
         else:
             facts.append(
                 Predication(

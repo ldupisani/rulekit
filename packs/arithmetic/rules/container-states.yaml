@@ -1,5 +1,35 @@
 format: rulekit/rules@1
 rules:
+- id: arithmetic/measured-content-removal-bare
+  generation_profiles:
+    - {slots: {actor: living_agent, action: content_extraction_verb, volume: liquid_volume_liter, container: volumetric_container}}
+  generation_quantities:
+    - {slot: volume, min: 1, max: 6}
+  phase: read
+  description: >-
+    "Tom siphoned 3 liters from the tank." — measured liquid extraction from
+    a named volumetric container whose substance is established by its opening
+    measurement.
+  match:
+    sentence:
+    - {slot: actor, type: entity, common_noun_cat: living_agent, referential: true, at_start: true}
+    - {slot: action, cat: content_extraction_verb, finite_form: true}
+    - {slot: volume, cat: volume_measure, counted: true, bare: true}
+    - {lit: from}
+    - {slot: container, cat: volumetric_container, uncounted: true, number: singular, referential: true}
+    - {lit: '.', consume_skipped: true}
+  where:
+    - number_compatible: [actor, action]
+  emits:
+    - fact: measured_content_change
+      attribution: {predicate: action, actor: actor}
+      container: '{container}'
+      content: ''
+      operation: remove_quantity
+      measure: '{volume}'
+      value: volume
+  consumes: [action, volume]
+  satisfies: {action: [subject]}
 - id: arithmetic/container-filling-context
   generation_profiles:
     - {slots: {who: group_participant, container: portable_liquid_container}}

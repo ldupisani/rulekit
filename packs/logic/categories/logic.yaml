@@ -105,6 +105,7 @@ categories:
     # measured buyer's; each addition needs its own measurement.
   appointive_verb:
     parent: verb
+    surface_only: true
     # Stage 9g: the enumeration keyword — "There are N TYPES of X: A, B,
     # …" licenses reading each listed item as a subtype of X. Gating the
     # counted slot on this category is what keeps the rule off possessive
@@ -142,6 +143,7 @@ categories:
     # a measured buyer; morphology alone is not guessed by the kernel.
   logic_singular_event_verb:
     parent: verb
+    surface_only: true
 members:
   collective_identity: [band, committee, group, majority]
   individual_property: [friendly, happy, smart, famous, married, tall, short, old]

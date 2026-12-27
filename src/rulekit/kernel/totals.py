@@ -840,6 +840,31 @@ def _entity_total(
             or reg.word_in_category(verb_name, "multiplicative_state_mutation_verb")
         )
 
+    def _is_holder_metric_noun(target: str | None) -> bool:
+        if not target:
+            return False
+        raw_head = target.split()[-1]
+        head = reg.plural_to_singular.get(raw_head, raw_head)
+        return (
+            (
+                (
+                    reg.word_in_category(head, "uncounted_metric_currency_noun")
+                    or reg.word_in_category(raw_head, "uncounted_metric_currency_noun")
+                )
+                and reg.word_in_category(base_measure, "currency_unit")
+            )
+            or (
+                reg.word_in_category(head, "uncounted_collection_holder_noun")
+                and reg.word_in_category(base_measure, "ownable_quantity_object")
+            )
+        )
+
+    sole_measure_holder = {
+        q.entity
+        for q in store.by_kind(Quantity)
+        if str(q.measure).split("[", 1)[0] == base_measure
+    } == {entity}
+
     if any(
         p.polarity
         and p.provenance.sentence not in counted_sentences
@@ -851,6 +876,12 @@ def _entity_total(
                 and p.subject_ref.owner is not None
                 and p.subject_ref.owner.head == entity
                 and _matches_mutated_target(p.subject, p.verb)
+            )
+            or (
+                p.dobj is None
+                and (p.subject_ref is None or p.subject_ref.owner is None)
+                and sole_measure_holder
+                and _is_holder_metric_noun(p.subject)
             )
             or (
                 p.subject == entity
@@ -865,12 +896,38 @@ def _entity_total(
 
     if any(
         vr.polarity
-        and vr.entity == entity
         and vr.provenance.sentence not in counted_sentences
-        and _is_uncounted_mutation_verb(vr.verb)
-        and _matches_mutated_target(vr.obj, vr.verb)
+        and (
+            (
+                vr.entity == entity
+                and (
+                    _is_uncounted_mutation_verb(vr.verb)
+                    or vr.role == "source-holding-contested"
+                )
+                and _matches_mutated_target(vr.obj, vr.verb)
+            )
+            or (
+                _is_uncounted_mutation_verb(vr.verb)
+                and (
+                    (vr.obj is not None and vr.obj.startswith(f"{entity} ") and _matches_mutated_target(vr.obj, vr.verb))
+                    or (sole_measure_holder and _is_holder_metric_noun(vr.obj))
+                )
+            )
+        )
         for vr in store.by_kind(VerbalRelation)
     ):
+        return None
+    if any(
+        q.entity != entity
+        and not q.is_state
+        and str(q.measure).split("[", 1)[0] == base_measure
+        and reg.word_in_category(q.entity, "event_cause_noun")
+        and reg.word_in_category(q.verb, "lose")
+        for q in store.by_kind(Quantity)
+    ):
+        # An external hazard/event cause (e.g. storm/wind/accident) destroyed
+        # items of this measure; returning the entity's opening count unchanged
+        # would be stale.
         return None
     if any(q.provenance.outside_event_frames for q in events):
         # Dropping an unsupported event would silently return a stale anchor.

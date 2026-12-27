@@ -116,7 +116,7 @@ def consume(ctx):
         or not measured and set(axes) != AXIS_CATEGORIES.keys()
         or opening.attribute and opening.attribute != content
         or any(
-            c.container != container.head or c.content != content
+            c.container != container.head or (c.content and c.content != content)
             for c in changes
         )
         or any(c.provenance.sentence <= opening.provenance.sentence for c in changes)

@@ -1,5 +1,33 @@
 format: rulekit/rules@1
 rules:
+  - id: arithmetic/stated-overpayment
+    phase: read
+    generation_profiles:
+      - slots: {who: person, verb: overpayment_verb, amount: canonical_currency_unit}
+    generation_quantities:
+      - {slot: amount, min: 2, max: 20}
+    description: >
+      "Tom overpaid 5 dollars." — records a stated overpayment above a unique
+      quoted item price so payment asks add the excess to the quote.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: overpayment_verb, finite_form: true}
+        - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+    consumes: [amount]
+    emits:
+      - fact: batch_evidence
+        kind: overpayment
+        verb: "{verb}"
+        temporal_perspective: "{verb.surface}"
+        entity: "{who}"
+        measure: "{amount}"
+        value: amount
+        position: "{amount.span_start}"
+
   - id: arithmetic/stated-flat-pay-adjustment
     phase: read
     independent_clause: true
@@ -87,6 +115,35 @@ rules:
         value: surcharge
         marker: "{surcharge}"
         position: "{surcharge.span_start}"
+
+  - id: arithmetic/existential-flat-tip
+    phase: read
+    generation_profiles:
+      - slots: {amount: canonical_currency_unit, tip: flat_tip_noun}
+    description: >
+      "There is an 8 dollar gratuity." / "There was a 5 dollar tip." — records
+      an existential fixed-amount gratuity or tip applicable to a unique priced
+      item at the same temporal perspective.
+    match:
+      sentence:
+        - {lit: there, at_start: true}
+        - {slot: be, cat: singular_copula, finite_form: true}
+        - {lit: [a, an], consume_skipped: true, generation_literal: a}
+        - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1, generation_forms: [5 dollar, 10 dollar]}
+        - {slot: tip, cat: flat_tip_noun, uncounted: true, bare: true, number: singular}
+        - {lit: ".", consume_skipped: true}
+    consumes: [amount, tip]
+    satisfies:
+      be: [subject]
+    emits:
+      - fact: batch_evidence
+        kind: existential-flat-surcharge
+        temporal_perspective: "{be.surface}"
+        entity: ""
+        measure: "{amount}"
+        value: amount
+        marker: "{tip}"
+        position: "{amount.span_start}"
 
   - id: arithmetic/stated-flat-fee-surcharge
     phase: read

@@ -139,9 +139,9 @@ def test_selectional_frames_guide_validates_and_round_trips(tmp_path):
         ("The artisan engraved 3 opals. How many opals did the artisan engrave?", "workshop/general-record", 3),
         ("Sienna engraved 3 lanterns. How many lanterns did Sienna engrave?", "workshop/general-record", 3),
         ("The artisan faceted 3 opals. How many opals did the artisan facet?", "workshop/general-record", 3),
-        # Part 4: dual-sense verb 'allot' — normal time frame vs opt-in budget frame
-        ("The artisan allotted 3 stints. How many stints did the artisan allot?", "workshop/general-record", 3),
-        ("Budget: The artisan allotted 3 stipends. How many stipends did the artisan allot?", "workshop/budget-allotment", 3),
+        # Part 4: dual-sense verb 'earmark' — normal time frame vs opt-in budget frame
+        ("The artisan earmarked 3 stints. How many stints did the artisan earmark?", "workshop/general-record", 3),
+        ("Budget: The artisan earmarked 3 stipends. How many stipends did the artisan earmark?", "workshop/budget-allotment", 3),
         # Part 5: unframed verb 'catalog' passes when require_declared_frame is false
         ("The artisan cataloged 3 lanterns. How many lanterns did the artisan catalog?", "workshop/general-record", 3),
         ("The workbench cataloged 3 stints. How many stints did the workbench catalog?", "workshop/general-record", 3),
@@ -159,8 +159,8 @@ def test_selectional_frames_guide_validates_and_round_trips(tmp_path):
         "The artisan engraved 3 stints.",
         "The artisan faceted 3 lanterns.",
         # Part 4: explicit_frame_only frame asleep in general rule; budget rule filters out time frame
-        "The artisan allotted 3 stipends.",
-        "Budget: The artisan allotted 3 stints.",
+        "The artisan earmarked 3 stipends.",
+        "Budget: The artisan earmarked 3 stints.",
         # Part 5: unframed verb 'catalog' blocked by require_declared_frame: true
         "Verified: The artisan cataloged 3 lanterns.",
         "Verified: The workbench cataloged 3 stints.",

@@ -261,6 +261,11 @@ def single_entity(ctx: ConsumerContext):
         from .settlement import balance_after_charge
         return balance_after_charge(ctx, obligations)
 
+    overpayments = [row for row in ctx.store.by_kind(BatchEvidence) if row.kind == "overpayment"]
+    if overpayments and ctx.reg.word_in_category(ctx.query.get("verb", ""), "payment_verb"):
+        from .settlement import payment_after_overpayment
+        return payment_after_overpayment(ctx, overpayments)
+
     from .settlement import recipient_payment
 
     payment = recipient_payment(ctx)
@@ -1107,7 +1112,8 @@ def single_entity(ctx: ConsumerContext):
                         **ctx.query,
                         "item": singular,
                         "entity": entity,
-                        "complement_category": "batch_produce_spoilage",
+                        "quality": measure_qualifier,
+                        "complement_category": "item_defect_or_spoilage_attribute",
                         "negated": "true",
                     }))
                     if comp_ans.committed:
@@ -1263,6 +1269,7 @@ def single_entity(ctx: ConsumerContext):
             "mass_measure",
             "volume_measure",
             "power_measure",
+            "data_storage_unit",
             "area_unit",
             "currency_measure",
             "currency_unit",
@@ -1543,6 +1550,7 @@ def single_entity(ctx: ConsumerContext):
             "mass_measure",
             "volume_measure",
             "power_measure",
+            "data_storage_unit",
             "area_unit",
             "currency_measure",
             "currency_unit",

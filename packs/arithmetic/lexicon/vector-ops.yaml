@@ -9,6 +9,4 @@ format: rulekit/lexicon@1
 #     physics LaTeX), which must hold at 0 commits — that gate is the arbiter.
 #   - 'dot' — 2 GSM8K train items, both covered by the dev gate.
 # None quarantined.
-entries:
-  magnitude: {senses: [noun]}
-  dot: {senses: [noun]}
+entries: {}

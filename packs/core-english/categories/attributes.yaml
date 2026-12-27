@@ -10,6 +10,9 @@ attrs:
   couple: {member_count: 2}
   duo: {member_count: 2}
   trio: {member_count: 3}
+  quartet: {member_count: 4}
+  quintet: {member_count: 5}
+  octet: {member_count: 8}
   # Keep the lexical category path for a clause linker independent of
   # its temporal use in "that morning".
   that: {anaphoric_day_determiner: 1}

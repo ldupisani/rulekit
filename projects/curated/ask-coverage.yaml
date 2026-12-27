@@ -847,6 +847,75 @@ targets:
         verification: recall
         variations:
           - {question: "How many years does the temple stand?", expect: null}
+    arithmetic/finite-event-duration:
+      - ask: ask/how-many-duration-units-did-event-last
+        premise: "The race lasted 3 seconds."
+        question: "How many milliseconds did the race last?"
+        expect: 3000
+        variations:
+          - {premise: "The concert lasted 2 hours.", question: "How many minutes did the concert last?", expect: 120}
+          - {question: "How many milliseconds did the journey last?", expect: null}
+      - ask: ask/how-many-duration-units-did-event-last
+        premise: "The race lasted 3 seconds."
+        question: "How many seconds did the race last?"
+        expect: 3
+        variations:
+          - {question: "How many seconds does the race last?", expect: null}
+    arithmetic/stated-data-storage-capacity:
+      - ask: ask/how-many-data-units-does-device-hold
+        premise: "The drive holds 2 gigabytes."
+        question: "How many megabytes does the drive hold?"
+        expect: 2048
+        variations:
+          - {premise: "The disk holds 4 kilobytes.", question: "How many bytes does the disk hold?", expect: 4096}
+          - {question: "How many megabytes does the server hold?", expect: null}
+      - ask: ask/how-many-data-units-does-device-hold
+        premise: "The drive holds 2 gigabytes."
+        question: "How many gigabytes does the drive hold?"
+        expect: 2
+        variations:
+          - {question: "How many gigabytes did the drive hold?", expect: null}
+    arithmetic/collective-partitive-acquisition-singular:
+      - ask: ask/how-many-entity
+        premise: "Mira bought a trio of apples."
+        question: "How many apples did Mira buy?"
+        expect: 3
+        verification: projection
+        variations:
+          - {premise: "Mira bought a quartet of books.", question: "How many books did Mira buy?", expect: 4}
+          - {question: "How many apples did Nora buy?", expect: null}
+    arithmetic/collective-partitive-acquisition-counted:
+      - ask: ask/how-many-entity
+        premise: "Mira bought 2 trios of apples."
+        question: "How many apples did Mira buy?"
+        expect: 6
+        verification: projection
+        variations:
+          - {premise: "Mira bought 3 quartets of chairs.", question: "How many chairs did Mira buy?", expect: 12}
+          - {question: "How many apples did Nora buy?", expect: null}
+    arithmetic/collective-partitive-holding-singular:
+      - ask: ask/how-many-entity
+        premise: "Mira has a quintet of violins."
+        question: "How many violins does Mira have?"
+        expect: 5
+        verification: projection
+        variations:
+          - {question: "How many violins does Nora have?", expect: null}
+      - ask: ask/how-many-in-place
+        premise: "The hall has an octet of singers."
+        question: "How many singers are in the hall?"
+        expect: 8
+        verification: projection
+        variations:
+          - {question: "How many singers are in the room?", expect: null}
+    arithmetic/collective-partitive-holding-counted:
+      - ask: ask/how-many-entity
+        premise: "Mira has 2 quintets of violins."
+        question: "How many violins does Mira have?"
+        expect: 10
+        verification: projection
+        variations:
+          - {question: "How many violins does Nora have?", expect: null}
     arithmetic/stated-power-consumption:
       - ask: ask/how-many-power-units-does-entity-use
         premise: "The motor uses 3 kilowatts of power."
@@ -4234,6 +4303,26 @@ targets:
         verification: recall
         variations:
           - {question: "How many dollars did Mira earn biweekly?", expect: null}
+    arithmetic/biweekly-adverb-accumulation-over-weeks:
+      - ask: ask/how-many-entity
+        premise: "Mira saves 10 dollars fortnightly for 6 weeks."
+        question: "How many dollars does Mira save?"
+        expect: 30
+        verification: projection
+        assumptions: [recurring-interval]
+        variations:
+          - {premise: "Mira saves 20 dollars biweekly for 4 weeks.", expect: 40}
+          - {premise: "Mira saves 10 dollars fortnightly for 5 weeks.", expect: null}
+          - {question: "How many dollars does Tova save?", expect: null}
+    arithmetic/subannual-adverb-accumulation-over-years:
+      - ask: ask/how-many-entity
+        premise: "Mira saves 10 dollars biannually for 3 years."
+        question: "How many dollars does Mira save?"
+        expect: 60
+        verification: projection
+        variations:
+          - {premise: "Mira saves 10 dollars semiannually for 2 years.", expect: 40}
+          - {question: "How many dollars does Tova save?", expect: null}
     arithmetic/quarterly-adverb-rate-over-years:
       - ask: ask/how-many-entity
         premise: "Mira earns 100 dollars quarterly for 1 year."
@@ -4300,6 +4389,26 @@ targets:
           - {premise: "A regular octagon has sides of 3 feet.", question: "What is the perimeter of the octagon?", expect: 24}
           - {question: "What is the perimeter of the pentagon?", expect: null}
           - {premise: "A regular hexagon has sides of 4 inches. A regular pentagon has sides of 5 inches.", question: "What is the perimeter of the pentagon?", expect: 25}
+    arithmetic/stated-regular-polygon-singular-side:
+      - ask: ask/what-is-polygon-perimeter
+        premise: "A regular heptagon has a side of 4 meters."
+        question: "What is the perimeter of the heptagon?"
+        expect: 28
+        verification: projection
+        variations:
+          - {premise: "A regular nonagon has a side of 4 meters.", question: "What is the perimeter of the nonagon?", expect: 36}
+          - {premise: "A regular decagon has a side of 4 meters.", question: "What is the perimeter of the decagon?", expect: 40}
+          - {premise: "A regular heptagon had a side of 4 meters.", expect: null}
+          - {question: "What is the perimeter of the decagon?", expect: null}
+    arithmetic/stated-equilateral-triangle-side:
+      - ask: ask/what-is-triangle-perimeter
+        premise: "An equilateral triangle has a side of 6 meters."
+        question: "What is the perimeter of the triangle?"
+        expect: 18
+        verification: projection
+        variations:
+          - {premise: "A triangle has a side of 6 meters.", expect: null}
+          - {premise: "An equilateral triangle had a side of 6 meters.", expect: null}
     arithmetic/periodic-income-resource-receipt:
       - ask: ask/how-many-entity
         premise: "Mira receives a 200 dollar stipend each month for 3 months."
@@ -6558,6 +6667,70 @@ targets:
           - {question: "How many dollars does Tova have left?", expect: null}
           - {premise: "The judge penalized Mira 40 dollars.", expect: null}
           - {question: "How many dollars did Mira pay?", expect: null}
+    arithmetic/monetary-levy-on-payer:
+      - ask: ask/how-many-entity
+        premise: "Mira had 100 dollars. The city levied 15 dollars on Mira."
+        question: "How many dollars does Mira have?"
+        expect: 85
+        verification: projection
+        assumptions: [charge-settlement]
+        variations:
+          - {premise: "Mira had 100 dollars. The government levied 25 dollars on Mira.", expect: 75}
+          - {question: "How many dollars does Tova have?", expect: null}
+          - {premise: "The city levied 15 dollars on Mira.", expect: null}
+          - {question: "How many dollars did Mira pay?", expect: null}
+    arithmetic/transfer-prepositional-on:
+      - ask: ask/how-many-entity
+        premise: "Mira had 10 coins. Mira bestowed 4 coins on Nora."
+        question: "How many coins does Nora have?"
+        expect: 4
+        verification: projection
+        assumptions: [zero-opening-balance]
+        variations:
+          - {premise: "Mira had 12 coins. Mira conferred 5 coins on Nora.", expect: 5}
+          - {question: "How many coins does Tova have?", expect: null}
+          - {premise: "Mira had 10 coins.", expect: null}
+    arithmetic/deprive-entity-of-items:
+      - ask: ask/how-many-entity
+        premise: "Mira had 10 books. Nora deprived Mira of 3 books."
+        question: "How many books does Mira have?"
+        expect: 7
+        verification: projection
+        variations:
+          - {premise: "Mira had 12 pens. Nora deprived Mira of 5 pens.", question: "How many pens does Mira have?", expect: 7}
+          - {question: "How many books does Tova have?", expect: null}
+          - {premise: "Nora deprived Mira of 3 books.", expect: null}
+    arithmetic/measured-content-removal-bare:
+      - ask: ask/stated-content-measure
+        premise: "The tank held 10 liters of water. Mira siphoned 3 liters from the tank."
+        question: "How many liters of water does the tank hold?"
+        expect: 7
+        verification: projection
+        variations:
+          - {premise: "The tank held 12 liters of water. Mira siphoned 5 liters from the tank.", expect: 7}
+          - {premise: "Mira siphoned 3 liters from the tank.", expect: null}
+    arithmetic/stated-overpayment:
+      - ask: ask/how-much-bare-entity
+        premise: "A shirt costs 50 dollars. Mira overpaid 5 dollars."
+        question: "How much did Mira pay?"
+        expect: 55
+        verification: projection
+        assumptions: [overpayment-on-quoted-item]
+        variations:
+          - {premise: "A lamp costs 40 dollars. Mira overpaid 8 dollars.", expect: 48}
+          - {question: "How much did Tova pay?", expect: null}
+          - {premise: "Mira overpaid 5 dollars.", expect: null}
+    arithmetic/counted-item-defect-partition:
+      - ask: ask/how-many-good-items
+        premise: "Mira has 10 plates. 3 plates are defective."
+        question: "How many good plates does Mira have?"
+        expect: 7
+        verification: projection
+        assumptions: [binary-produce-quality]
+        variations:
+          - {premise: "3 plates are defective.", expect: null}
+          - {question: "How many good plates does Nora have?", expect: null}
+          - {premise: "Mira has 10 plates. 3 plates were defective.", expect: null}
     arithmetic/possessed-measure-fold-increase:
       - ask: ask/how-many-entity
         premise: "Mira had 5 apples. Her apples increased twofold."
@@ -6578,6 +6751,17 @@ targets:
         variations:
           - {premise: "A ticket costs 50 dollars. A jacket costs 40 dollars. There is a 5 dollar surcharge.", expect: null}
           - {premise: "There is a 5 dollar surcharge.", expect: null}
+    arithmetic/existential-flat-tip:
+      - ask: ask/how-much-item-cost
+        premise: "A meal costs 50 dollars. There is an 8 dollar gratuity."
+        question: "How much does the meal cost?"
+        expect: 58
+        verification: projection
+        assumptions: [surcharge-on-quoted-item]
+        variations:
+          - {premise: "Mira bought a meal for 50 dollars. There was an 8 dollar gratuity.", question: "How much did the meal cost?", expect: 58}
+          - {premise: "Mira bought a meal for 50 dollars. There is an 8 dollar gratuity.", question: "How much did the meal cost?", expect: null}
+          - {premise: "There is an 8 dollar gratuity.", expect: null}
     arithmetic/accounted-remainder-contribution:
       - ask: ask/source-contribution-remainder
         premise: "Nora needs to earn 120 dollars. Nora receives money from donations and grants. Nora receives money from sales and fees. Nora earned a quarter of the money from donations. Nora earned twice that amount from sales. Fees accounted for half of the remaining money."

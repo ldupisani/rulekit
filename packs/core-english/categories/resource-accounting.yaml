@@ -218,6 +218,7 @@ members:
   flat_surcharge_noun:
   - charge
   - fine
+  - markup
   - surcharge
   verbal_item_discount_verb:
   - discount

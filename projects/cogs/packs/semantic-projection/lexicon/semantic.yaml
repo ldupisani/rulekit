@@ -7,14 +7,12 @@ entries:
   # Missing infinitival forms for the first subject-control xcomp class.
   dust: {senses: [verb]}
   giggle: {senses: [verb]}
-  smirk: {senses: [verb]}
   sneeze: {senses: [verb]}
   adored: {senses: [verb], verb: {lemma: adore}}
   crumpled: {senses: [verb], verb: {lemma: crumple}}
   decomposed: {senses: [verb], verb: {lemma: decompose}}
   disintegrated: {senses: [verb], verb: {lemma: disintegrate}}
   dusted: {senses: [verb], verb: {lemma: dust}}
-  enlarged: {senses: [verb], verb: {lemma: enlarge}}
   nursed: {senses: [verb], verb: {lemma: nurse}}
   pierced: {senses: [verb], verb: {lemma: pierce}}
   poked: {senses: [verb], verb: {lemma: poke}}
@@ -33,11 +31,9 @@ entries:
   napped: {senses: [verb], verb: {lemma: nap}}
   scoffed: {senses: [verb], verb: {lemma: scoff}}
   screamed: {senses: [verb], verb: {lemma: scream}}
-  smirked: {senses: [verb], verb: {lemma: smirk}}
   sneezed: {senses: [verb], verb: {lemma: sneeze}}
   snoozed: {senses: [verb], verb: {lemma: snooze}}
   snored: {senses: [verb], verb: {lemma: snore}}
-  stuttered: {senses: [verb], verb: {lemma: stutter}}
   reddened: {senses: [verb], verb: {lemma: redden}}
   duke: {senses: [noun]}
   hammer: {senses: [noun]}

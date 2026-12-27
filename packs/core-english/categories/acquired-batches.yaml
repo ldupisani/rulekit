@@ -19,12 +19,21 @@ categories:
       'as <quality>' complement (e.g. 'classified 3/4 of them as irrelevant').
   batch_quality:
     parent: adjective
-  batch_produce_spoilage:
+  item_defect_or_spoilage_attribute:
     parent: batch_quality
+    notes: Negative soundness or spoilage descriptors (rotten, defective) whose complement answers "how many good <items>?" asks.
+  batch_produce_spoilage:
+    parent: item_defect_or_spoilage_attribute
     notes: Spoilage is a reason to discard a portion of edible produce.
+  item_defect_attribute:
+    parent: item_defect_or_spoilage_attribute
+    notes: Functional or manufacturing defect descriptors (defective) licensing complement subtraction for sound items.
   good_item_quality_adjective:
     parent: adjective
-    notes: Positive soundness/freshness quality descriptors ("good", "fresh") requesting the unspoiled complement of a produce batch.
+    notes: Positive soundness/freshness quality descriptors ("good", "fresh") requesting the sound/unspoiled complement of a batch.
+  produce_freshness_adjective:
+    parent: good_item_quality_adjective
+    notes: Produce-specific freshness descriptor ("fresh") that complements edible produce spoilage only.
   batch_round_noun:
     parent: noun
   batch_round_ordinal:
@@ -84,7 +93,9 @@ members:
   batch_relevance_negative: [irrelevant, unhelpful, unrelated, useless]
   batch_relevance_positive: [helpful, relevant, useful, valuable]
   batch_produce_spoilage: [rotten]
-  good_item_quality_adjective: [fresh, good]
+  item_defect_attribute: [defective]
+  good_item_quality_adjective: [good]
+  produce_freshness_adjective: [fresh]
   batch_repetition_adverb: [again]
   batch_round_noun: [batch, round]
   batch_round_ordinal: [first, last, second, third]
@@ -107,4 +118,5 @@ members:
 attribute_compatibility:
   batch_quality: [reviewable_quantity_object]
   batch_produce_spoilage: [fruit, vegetable]
+  item_defect_attribute: [ownable_quantity_object]
   batch_round_ordinal: [batch_round_noun]

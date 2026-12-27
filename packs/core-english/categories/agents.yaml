@@ -154,7 +154,7 @@ members:
       inspector, investor, janitor, journalist, judge, landlord, mathematician, mayor, mechanic, member, merchant, 
       minister, musician, nephew, nerd, nominee, opponent, passenger, pharmacist, photographer, physician, physicist, 
       pilot, plumber, poet, porter, priest, principal, psychologist, publisher, refugee, resident, sailor, scholar, 
-      sculptor, senator, shareholder, sibling, spouse, surgeon, teammate, technician, tenant, therapist, tourist, trader,
+      sculptor, senator, shareholder, sibling, singer, spouse, surgeon, teammate, technician, tenant, therapist, tourist, trader,
     traveler, typist, vendor, visitor, waiter, warden]
   named_city:
   - chicago
@@ -204,6 +204,7 @@ members:
   - president
   organization:
   - administration
+  - bank
   - business
   - club
   - college
