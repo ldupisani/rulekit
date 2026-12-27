@@ -5567,6 +5567,10 @@ targets:
         question: "How much older in years is Nora than Tess?"
         expect: 7
         verification: projection
+        variations:
+          - {premise: "Three friends were comparing their ages based on their birth month. They found out that Nora is 4 months older than Iris while Iris is 3 months older than Tess.", question: "How much older in months is Nora than Tess?", expect: 7}
+          - {premise: "Three friends were comparing their heights based on their birth month. They found out that Nora is 4 months older than Iris while Iris is 3 months older than Tess.", question: "How much older in months is Nora than Tess?", expect: null}
+          - {premise: "They found out that Nora is 4 months older than Iris while Iris is 3 months older than Tess.", question: "How much older in months is Nora than Tess?", expect: null}
     arithmetic/sequenced-measured-age-comparison:
       - ask: ask/stated-age-offset
         premise: "Then, Nora was 5 years older than Mira."

@@ -682,11 +682,18 @@ class Registry:
     def _unit_category_forms(self, unit, category: str) -> tuple[str, ...]:
         """Only an overt surface can witness a form-locked category."""
         fold = unit.features.get("fold", unit.surface.casefold())
-        head = unit.features.get("perfect_head_fold")
+        head = (
+            unit.features.get("perfect_head_fold")
+            or unit.features.get("particle_head_fold")
+        )
         if category in self.surface_only_categories:
-            # Condensation preserves the written head of a perfect. It is
-            # surface evidence even when the complete fold includes an auxiliary.
-            if head and unit.features.get("perfect_auxiliary"):
+            # Condensation preserves the written head of a perfect or particle
+            # verb. It is surface evidence even when the complete fold includes
+            # an auxiliary or particle.
+            if head and (
+                unit.features.get("perfect_auxiliary")
+                or unit.features.get("particle_head_fold")
+            ):
                 return (fold, head)
             return (fold,)
         lemma = unit.features.get("lemma", fold)

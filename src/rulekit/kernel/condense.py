@@ -275,10 +275,14 @@ def _nominal_pass(reading: Reading, reg: Registry) -> bool:
             and reg.word_in_category(b.features.get("fold", ""), "verb_particle")
             and _has_event_polarity(a.features.get("lemma", a.features.get("fold", "")), reg)
         ):
+            extra = {"verb_particle": b.features["fold"]}
+            if not a.features.get("perfect_auxiliary"):
+                extra["particle_head_fold"] = a.features["fold"]
             _merge(
                 reading, i, a, "merge-particle-verb",
                 f"{a.surface!r} + particle {b.surface!r} = one event verb "
                 f"(polarity carried by {a.features.get('lemma', a.surface.lower())!r})",
+                extra=extra,
             )
             return True
     # owner + 's + owned -> one owner-attributed noun ("Tom's apples")

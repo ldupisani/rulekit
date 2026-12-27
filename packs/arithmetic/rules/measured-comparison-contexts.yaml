@@ -2,6 +2,11 @@ format: rulekit/rules@1
 rules:
 - id: arithmetic/population-comparison-context
   phase: read
+  generation_profiles:
+  - slots: {property: age_noun, basis: calendar_comparison_basis_noun}
+  - slots: {property: comparison_property_noun, basis: activity_context}
+  - slots: {property: comparison_property_noun, basis: activity_experience_noun}
+  - slots: {property: comparison_property_noun, basis: comparison_property_noun}
   match:
     sentence:
     - slot: group
@@ -51,15 +56,15 @@ rules:
   - group
   - be
   - act
-  satisfies:
+  satisfies: {}
+  bindings:
     be:
-    - subject
+      subject: group
     act:
-    - subject
-    owner:
-    - refers
-    owner2:
-    - refers
+      subject: group
+  references:
+    owner: group
+    owner2: group
   disambiguates:
   - group
   - be
@@ -119,6 +124,7 @@ rules:
       consume_skipped: true
   emits:
   - fact: relation
+    temporal_perspective: '{be1.surface}'
     subject: '{a}'
     standard: '{b}'
     measure: '{n1}'
@@ -126,6 +132,7 @@ rules:
     offset: n1 * sign(dir1)
     verb: '{be1}'
   - fact: relation
+    temporal_perspective: '{be2.surface}'
     subject: '{b2}'
     standard: '{c}'
     measure: '{n2}'
@@ -149,9 +156,9 @@ rules:
   satisfies:
     group:
     - refers
-    report:
-    - subject
   bindings:
+    report:
+      subject: group
     be1:
       subject: a
     be2:
@@ -160,6 +167,8 @@ rules:
   - number_compatible: [group, report]
   - number_compatible: [a, be1]
   - number_compatible: [b2, be2]
+  - distinct: [a, b]
+  - distinct: [b2, c]
   - same_lemma:
     - b
     - b2
@@ -203,6 +212,7 @@ rules:
   - distinct: [who, standard]
   emits:
   - fact: relation
+    temporal_perspective: '{be.surface}'
     subject: '{who}'
     standard: '{standard}'
     measure: '{amount}'
@@ -251,6 +261,9 @@ asks:
       referential: true
     - lit: '?'
       consume_skipped: true
+  where:
+  - number_compatible: [a, be]
+  - distinct: [a, b]
   resolves:
     consumer: scoped-comparison
     operation: age-difference

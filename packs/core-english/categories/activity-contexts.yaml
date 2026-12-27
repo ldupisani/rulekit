@@ -38,10 +38,14 @@ categories:
     parent: verb
   comparison_property_noun:
     parent: noun
+  calendar_comparison_basis_noun:
+    parent: noun
+    includes: [calendar_day_unit, calendar_month_unit, calendar_year_unit]
+    notes: Calendar date or birth-period units that can serve as a comparison basis (such as birthday, birth month, birth year, or birth day).
   comparison_basis_noun:
     parent: noun
-    includes: [comparison_property_noun, activity_context, activity_experience_noun]
-    notes: Measurable properties, contexts, or tenure bases licensed after 'based on' in population comparisons.
+    includes: [comparison_property_noun, activity_context, activity_experience_noun, calendar_comparison_basis_noun]
+    notes: Measurable properties, contexts, tenure bases, or calendar bases licensed after 'based on' in population comparisons.
   activity_setting:
     parent: noun
     includes:
@@ -130,6 +134,8 @@ members:
   - height
   - weight
   - length
+  calendar_comparison_basis_noun:
+  - birthday
   activity_setting:
   - recess
   bare_activity_setting:

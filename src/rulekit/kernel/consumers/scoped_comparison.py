@@ -103,8 +103,13 @@ def consume(ctx):
             or len(populations) > 1
             or len(reports) > 1
             or len(rows) != len(populations) + len(reports)
-            or reports
-            and not populations
+            or (
+                reports
+                and (
+                    not populations
+                    or populations[0].provenance.sentence >= reports[0].provenance.sentence
+                )
+            )
         ):
             return decline(
                 "an age difference needs one fully read graph of compatible comparisons"
@@ -136,6 +141,9 @@ def consume(ctx):
         nodes = {node for a, b, _, _ in links for node in (a, b)}
         if populations and (
             populations[0].value != len(nodes)
+            or not ctx.reg.word_in_category(populations[0].measure, "age_noun")
+            or not populations[0].entity_ref.resolved
+            or (populations[0].container_ref is not None and not populations[0].container_ref.resolved)
             or any(not node.resolved for node in nodes)
         ):
             return decline("the stated population must match the compared participants")

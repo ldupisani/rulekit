@@ -341,9 +341,12 @@ def is_finite_verb_form(fold: str, lemma: str, reg: Registry | None = None) -> b
     """
 
     entry = reg.lexicon.get(fold) if reg is not None else None
+    head = fold.split(" ", 1)[0]
+    if entry is None and reg is not None and " " in fold:
+        entry = reg.lexicon.get(head)
     if entry is not None and entry.verb is not None and entry.verb.finite is not None:
         return entry.verb.finite
-    return not (fold.endswith("ing") and fold != lemma)
+    return not (head.endswith("ing") and head != lemma)
 
 
 def matches_simple_tense(token: MatchToken, surface: str, reg: Registry) -> bool:
@@ -353,10 +356,18 @@ def matches_simple_tense(token: MatchToken, surface: str, reg: Registry) -> bool
 
 def is_singular_finite_form(fold: str, lemma: str, reg: Registry) -> bool:
     """A bare plural present cannot predicate an event of a single name."""
+    head = fold.split(" ", 1)[0]
     return is_finite_verb_form(fold, lemma, reg) and (
         not is_bare_verb_form(fold, lemma)
         or reg.word_in_category(fold, "invariant_past_verb")
         or reg.word_in_category(fold, "past_tense_clause_verb")
+        or (
+            " " in fold
+            and (
+                reg.word_in_category(head, "invariant_past_verb")
+                or reg.word_in_category(head, "past_tense_clause_verb")
+            )
+        )
     )
 
 
@@ -1745,6 +1756,13 @@ def _check_where(
                     )
                 )
                 entry = reg.lexicon.get(unit.surface.casefold())
+                if entry is None:
+                    agreement_form = (
+                        unit.features.get("perfect_auxiliary")
+                        or unit.features.get("particle_head_fold")
+                    )
+                    if agreement_form:
+                        entry = reg.lexicon.get(agreement_form)
                 if entry is not None and "verb" in entry.senses and (
                     unit.sense() == "verb" or is_verb_slot
                 ):

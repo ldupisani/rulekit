@@ -4717,6 +4717,12 @@
     "calculate",
     "compute"
   ],
+  "calendar_comparison_basis_noun": [
+    "birthday",
+    "day",
+    "month",
+    "year"
+  ],
   "calendar_day_unit": [
     "day"
   ],
@@ -8434,18 +8440,22 @@
   "comparison_basis_noun": [
     "age",
     "assignment",
+    "birthday",
     "contract",
+    "day",
     "experience",
     "height",
     "job",
     "length",
     "machine",
+    "month",
     "project",
     "shift",
     "station",
     "task",
     "time",
-    "weight"
+    "weight",
+    "year"
   ],
   "comparison_event_participant": [
     "accountant",
