@@ -564,6 +564,39 @@ not only that hand-written test sentences parse:
   reader, and catch unintended ambiguity, agreement conflicts, or category reach
   early.
 
+### Personal reference changes
+
+Identify the governing clause, participant roles and accessible antecedents
+before inspecting the answer. Keep form and predicate licences in the pack.
+Require independent evidence for identity and for any distinction between
+roles. Never infer a pronoun paradigm from the spelling of a name. Keep
+speaker, group, nonpersonal and question-local evidence in their own scope.
+
+Use [invented contrasts](../tests/test_participant_scope.py) that change
+one role at a time. Compare an object with a reflexive, a recipient with a
+possessor, a shared subject with a new clause, and one possible antecedent
+with two equally possible ones. Reverse the names. Check the actual reference
+links and unresolved obligations, the deictic journal, emitted facts and
+answers. Check that a local graph can survive uncertainty about a name.
+Run with and without tracing. Repeat with another round of discourse
+resolution to check that an earlier commitment cannot manufacture a new
+identity requirement for a possessor.
+
+For joint reference, distinguish required identity, required distinction
+and permission to share. Preserve all mandatory evidence regardless of
+discovery order. Compare the supported identities for each mention with
+[exhaustive small invented cases](../tests/test_participant_assignment.py).
+Check chains, branching trees, cycles, contradictory links and independent
+components. Vary candidate ordering and each resource limit independently.
+Require a complete witness for the component and proof against every rival
+before accepting a unique identity. A larger budget must preserve earlier
+proved bindings. Count compatibility checks and search branches so a
+regression can be reproduced independently of machine speed.
+
+For shared reader changes compare full DEV
+snapshots and the applicable semantic projections, then replay saved reviews
+against their original expectations.
+
 ### Lexical admission
 
 Check each surface against the compiled dictionary and plural map first.

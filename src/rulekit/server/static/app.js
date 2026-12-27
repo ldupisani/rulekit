@@ -1543,7 +1543,7 @@ function renderResolution(obs) {
   head.append(el("span", "res-metric mono", obs.metric));
   if (obs.attempts > 1) {
     head.append(el("span", "res-attempts",
-      `×${obs.attempts} — retried every round, never got any better`));
+      `×${obs.attempts} · same result on repeated checks`));
   }
   card.append(head);
 
@@ -1552,6 +1552,46 @@ function renderResolution(obs) {
   origo.append(el("span", "mono",
     `sentence ${obs.origo.sentence}` + (obs.origo.span ? ` · token ${obs.origo.span[0]}` : "")));
   card.append(origo);
+  for (const link of obs.constraints || []) {
+    const relation = {
+      same: "must refer to",
+      distinct: "must differ from",
+      permitted: "may share an identity with",
+    }[link.relationship];
+    const row = el("div", "res-origo");
+    const token = (word, uid) => crossLink(el("span", "mono", word), `${obs.origo.sentence}:${uid}`);
+    row.append(el("span", "lbl", link.role));
+    if (link.predicate != null) row.append(token(link.predicate, link.predicate_uid));
+    row.append(el("span", "dim", relation), token(link.peer, link.peer_uid));
+    if (link.sources?.includes("form") && link.predicate != null)
+      row.append(el("span", "dim", "also required by reference forms"));
+    card.append(row);
+  }
+  const proof = obs.assignment;
+  if (proof) {
+    const details = el("details", "participant-proof");
+    const status = {
+      unique: "One supported identity", ambiguous: "Multiple supported identities",
+      empty: "No eligible identity", contradiction: "No joint assignment",
+      incomplete: "Joint search incomplete",
+    }[proof.status];
+    details.append(el("summary", "", `${status} · ${proof.mentions.length} mention(s) · ${proof.branches} search step(s)`));
+    const show = (label, value) => {
+      const row = el("div", "res-origo");
+      row.append(el("span", "lbl", label), el("span", "mono", value));
+      details.append(row);
+    };
+    show("Original", obs.candidates.map(c => c.key).join(", ") || "none");
+    for (const [label, keys] of [["Eligible", proof.eligible], ["After identity links", proof.merged],
+      ["After propagation", proof.reduced], ["Proven possible", proof.witnessed],
+      ["Still untested", proof.unproven]]) {
+      if (keys.length || label !== "Still untested") show(label, keys.join(", ") || "none");
+    }
+    show("Component", `${proof.variables} identity variables · ${proof.edges} distinctions · ${proof.cyclic} in residual cores`);
+    show("Work", `${proof.checks} compatibility checks · ${proof.branches} branches · depth ${proof.depth}`);
+    if (proof.limit) show("Limit reached", `${proof.limit} (${proof.limit_value})`);
+    card.append(details);
+  }
 
   // The distance track. Candidates sit at their measured distance from the origo — so
   // under the constant metric, where every candidate is equidistant, they all collapse
@@ -1570,7 +1610,7 @@ function renderResolution(obs) {
     pill.append(el("span", "cand-key", c.key));
     if (c.eliminated_by) {
       pill.classList.add("out");
-      pill.append(el("span", "cand-meta", c.eliminated_by));
+      pill.append(el("span", "cand-meta", FILTER_GLOSS[c.eliminated_by] || c.eliminated_by));
     } else {
       pill.append(el("span", "cand-meta mono", `d=${c.distance ?? "—"}`));
       if (maxD > 0) pill.style.marginLeft = `${(c.distance / maxD) * 60}%`;
@@ -1589,8 +1629,7 @@ function renderResolution(obs) {
 
   if (flat) {
     card.append(el("div", "flat-note",
-      `${survivors.length} candidates, all at d=0 — the field is flat. Strict dominance ` +
-      `is unsatisfiable, so this can only decline. Switch on a real metric and they spread.`));
+      `${survivors.length} equally eligible candidates. The evidence does not select one.`));
   }
 
   const out = el("div", "res-out");
@@ -1609,7 +1648,17 @@ function renderResolution(obs) {
   return card;
 }
 
+const FILTER_GLOSS = {
+  "filter:reflexive-anchor": "reflexive does not match the subject’s role",
+  "filter:reference-form": "incompatible reference forms or number",
+  "filter:distinct-participants": "already occupies the other role",
+  "filter:no-compatible-assignment": "no compatible assignment of the linked participants",
+  "filter:outside-nearest-assumption": "outside the nearest assumption",
+  "filter:assignment-limit": "participant search incomplete",
+};
+
 const DECLINE_GLOSS = {
+  "assignment-limit": "the search stopped before this identity could be established",
   "tie": "two or more candidates, none strictly nearer — ambiguity declines",
   "no-candidates": "nothing in scope to bind to",
   "filtered-out": "every candidate removed by a precision filter",

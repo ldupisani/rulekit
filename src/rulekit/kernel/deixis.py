@@ -188,6 +188,40 @@ class CandidateRecord:
     eliminated_by: str | None = None
 
 
+@dataclass(frozen=True)
+class ParticipantConstraint:
+    """One grammatical relationship in the origo sentence."""
+
+    predicate: str | None
+    predicate_uid: int | None
+    role: str
+    peer: str
+    peer_uid: int
+    relationship: str
+    sources: tuple[str, ...] = ("grammar",)
+
+
+@dataclass(frozen=True)
+class AssignmentEvidence:
+    """Per-mention proof and shared component work, in the current reading."""
+
+    status: str
+    mentions: tuple[int, ...]
+    variables: int
+    edges: int
+    cyclic: int
+    eligible: tuple[str, ...]
+    merged: tuple[str, ...]
+    reduced: tuple[str, ...]
+    witnessed: tuple[str, ...]
+    unproven: tuple[str, ...]
+    checks: int
+    branches: int
+    depth: int
+    limit: str | None
+    limit_value: int | None
+
+
 @dataclass
 class Observation:
     """One resolve() call, whole: who asked, from where, over what, and what happened.
@@ -204,9 +238,11 @@ class Observation:
     outcome: str  # "bound" | "declined"
     winner: str | None
     arbitration: str | None  # "unique" | "dominant" | None
-    reason: str | None  # "no-candidates" | "dimension-mismatch" | "filtered-out" | "tie"
+    reason: str | None  # "no-candidates" | "dimension-mismatch" | "filtered-out" | "tie" | "assignment-limit"
     round: int = 0
     attempts: int = 1
+    constraints: tuple[ParticipantConstraint, ...] = ()
+    assignment: AssignmentEvidence | None = None
 
     def identity(self) -> tuple:
         """What makes two observations THE SAME observation.
@@ -224,6 +260,8 @@ class Observation:
             self.outcome,
             self.winner,
             self.reason,
+            self.constraints,
+            self.assignment,
         )
 
 
@@ -300,6 +338,8 @@ def resolve(
     dimension: str | None = None,
     journal: Journal | None = None,
     source: str = "?",
+    constraints: tuple[ParticipantConstraint, ...] = (),
+    assignment: AssignmentEvidence | None = None,
 ) -> Referent | None:
     """The single acceptance test. Returns the winning Referent, or None to decline.
 
@@ -362,7 +402,9 @@ def resolve(
         outcome = "bound"
     else:
         outcome = "declined"
-        if not pool:
+        if assignment is not None and assignment.status == "incomplete":
+            reason = "assignment-limit"
+        elif not pool:
             reason = "no-candidates"
         elif not survivors:
             # Every candidate was thrown out. WHICH filter did it matters enormously:
@@ -406,6 +448,8 @@ def resolve(
             winner=str(winner.key) if winner is not None else None,
             arbitration=arbitration,
             reason=reason,
+            constraints=constraints,
+            assignment=assignment,
             round=journal.round,
         )
     )

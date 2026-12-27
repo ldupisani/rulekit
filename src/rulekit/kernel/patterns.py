@@ -21,7 +21,7 @@ from .elapsed_time import elapsed_time
 from .temporal_scope import MAX_TEMPORAL_UNITS, temporal_phrase
 from .reference_identity import reference_from_unit
 from .model import AllocationGroup, IndexedPathEvidence, MeasuredComponent, RegionEvidence
-from .reference_bindings import construction_references, project_references
+from .reference_bindings import construction_references, personal_form, project_references
 from collections.abc import Iterable, Iterator, Mapping
 from typing import TYPE_CHECKING, Any
 
@@ -3491,6 +3491,12 @@ def _build_fact(
         if isinstance(pred_tpl, str):
             spans = [span for mm in _TEMPLATE.finditer(pred_tpl)
                      if isinstance(span := slots.get(mm.group(1)), tuple)]
+            # A span may still contain an unresolved argument before the
+            # document rematch. Its spelling is not a ground participant key.
+            if any(u.sense() == "pronoun" and any(o.need == "refers" for o in u.unmet())
+                   and personal_form(u, reg)
+                   for span in spans for u in span):
+                return None
             kwargs["indef_obj"] = any(span_swallowed_indefinite(span, reading, reg) for span in spans)
             if cls is Atom and kwargs["indef_obj"]:
                 kwargs["definite_tails"] = tuple(

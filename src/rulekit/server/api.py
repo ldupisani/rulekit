@@ -8,6 +8,7 @@ registry stays live (a broken registry never serves traces).
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from datetime import date
 
 import secrets
@@ -797,6 +798,8 @@ def _observation_json(obs) -> dict[str, Any]:
             "locus": obs.origo.locus,
         },
         "filters": list(obs.filters),
+        "constraints": [asdict(link) for link in obs.constraints],
+        "assignment": asdict(obs.assignment) if obs.assignment is not None else None,
         "candidates": [
             {
                 "key": c.key,

@@ -639,8 +639,13 @@ GOLDEN += [
         "curated", _OFFER_BASE + _OFFER_ASK,
         "packaged-unit-price", "decline", None, "two comparable offers need explicit counts in the re",
     ),
+    # Conflicting references now block the event before consumer dispatch.
+    # See test_incompatible_actor_never_creates_a_named_event.
     ("curated", "Bira is wondering how much pizza he can eat in one day. "
      "She ate it all. How many slices did Bira eat?",
+     "single-entity", "decline", None, "no 'eat' events known for 'bira'/'slice'"),
+    # The owner is identifiable, but the stated holding concerns a different item.
+    ("curated", "Mira has 2 hats. How many apples are hers?",
      "single-entity", "decline", None, "the activity references do not identify one particip"),
     ("curated", "Nora spent $15 on food. How much will Nora spend on food?",
      "budget-item-cost", "decline", None, "a spending heading requires purpose-scoped accounting"[:52]),

@@ -211,3 +211,12 @@ def test_optional_and_required_pronouns_share_one_recipient(reg, predicate, matc
     if matched:
         recipient = next(u for u in result.premises[0].units if u.surface == "her")
         assert reference_from_unit(recipient).head == "nora"
+
+
+def test_distinct_slot_names_cannot_hide_a_shared_identity_from_form_agreement(reg):
+    slots = {"agent": unit(0, "Aven", "name"), "other": unit(1, "Aven", "name"),
+             "who": unit(2, "he", "pronoun", obligations=[Obligation("pronoun", "refers")]),
+             "recipient": unit(3, "her", "pronoun", obligations=[Obligation("pronoun", "refers")])}
+    links = {"who": "agent", "recipient": "other"}
+    assert project_references(links, slots, reg) is None
+    assert project_references(links, {**slots, "other": unit(1, "Bira", "name")}, reg)

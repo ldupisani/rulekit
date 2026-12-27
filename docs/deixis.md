@@ -287,8 +287,64 @@ noun retains the resolved owner; competing actors remain ambiguous.
 Reference-form agreement checks the pronouns and possessors already linked to
 one actor without assigning gender from a name.
 
+### Personal participants in one clause
+
+“Mira giggled. He smiled at her.” supplies a name and two local participants.
+The name alone cannot establish which participant it denotes. An ordinary
+personal object and a gesture target or addressee licensed by the pack must
+differ from the governing subject. A reflexive must share that subject's
+identity and agree with it. A possessive determiner can refer to the subject
+in “She packed her books”. The books occupy the object role. Other prepositions
+and independent clauses do not inherit a distinctness constraint.
+
+Direct speech keeps the speaker, speaker group and addressee separate.
+“We helped ourselves” has the right anchor. “We helped myself” does not.
+A group pronoun bound to a roster can pass that roster to a plural
+reflexive. A named subject can use the neutral form when the pack licences
+include singular reference.
+
+The [participant resolver](../src/rulekit/kernel/participant_scope.py) collects
+the accessible candidates for each mention before recording any of the links.
+Explicitly linked forms constrain a candidate within the visible discourse.
+Only a question-local assumption can license a nearer personal antecedent.
+An ordinary possessive can draw on the same antecedents as a pending
+subject. Permission to share an identity leaves both mentions free to
+resolve independently. In “Mira introduced herself. Omar is a doctor. He
+packed her books”, the subject resolves to Omar and the owner to Mira.
+Adding a second person who introduced herself leaves the owner open, even
+after the subject resolves. An explicit compatible local subject retains
+its grammatical scope. Only positively marked, incompatible reference
+forms supply a further distinction. This evidence has no governing verb.
+
+The [assignment solver](../src/rulekit/kernel/participant_assignment.py)
+intersects candidates for mentions that must agree. It then checks each
+required distinction using structured identities. A missing owner or
+qualifier cannot prove two people different. Each connected component
+needs at least one complete assignment. On a tree, pruning candidates
+without a compatible neighbour until stable gives exact support. Fixed
+identities separate independent branches. When cycles remain, the solver
+searches for a complete assignment and tests outstanding alternatives.
+
+A mention binds when one identity is possible and every rival has been
+ruled out. Two witnessed alternatives establish a tie. Hitting a work
+limit with only one witness and an untested rival leaves the mention
+open. A proved identity can survive uncertainty elsewhere in a feasible
+component. Independent facts and typed local event roles can remain
+available. An unresolved argument cannot supply an entity name to a
+ground proposition.
+
+In the Designer's deictic field, expand the assignment details to compare
+the original candidates with those eligible, merged, pruned and supported.
+Inspect the peer and the source of each constraint. A contradiction means
+no assignment satisfies the requirements. A search limit identifies the
+resource exhausted and any alternatives still unproven. Each component
+has its own limits on compatibility checks, branches and search depth,
+defined in `AssignmentLimits`.
+
 Tests: [identity](../tests/test_reference_identity.py),
-[reference bindings](../tests/test_reference_bindings.py), and
+[reference bindings](../tests/test_reference_bindings.py),
+[participant scope](../tests/test_participant_scope.py),
+[joint assignments](../tests/test_participant_assignment.py), and
 [personal coreference](../tests/test_animate_coreference.py).
 
 ## Item-class references

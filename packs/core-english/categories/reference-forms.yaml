@@ -1,5 +1,12 @@
 format: rulekit/categories@1
 categories:
+  directed_attention_verb:
+    parent: verb
+    notes: An animate target of attention, expression or gesture is a participant when the preposition marks that role.
+  attention_target_preposition: {parent: preposition}
+  addressee_verb:
+    parent: verb
+    notes: A personal object of the recipient preposition identifies the addressee.
   nonpersonal_subject_pronoun: {parent: pronoun}
   additive_indefinite_determiner:
     parent: article
@@ -50,6 +57,10 @@ categories:
     parent: pronoun
   plural_reflexive_reference:
     parent: pronoun
+  speaker_reflexive: {parent: pronoun}
+  speaker_group_reflexive: {parent: pronoun}
+  addressee_reflexive: {parent: pronoun}
+  nonpersonal_reflexive: {parent: pronoun}
   measured_object_reference_target:
     parent: noun
     includes:
@@ -60,6 +71,9 @@ categories:
     includes:
     - organization
 members:
+  directed_attention_verb: [laugh, look, smile, wave]
+  attention_target_preposition: [at]
+  addressee_verb: [speak, talk]
   additive_indefinite_determiner: [another]
   addressee_pronoun: [you]
   nonpersonal_subject_pronoun: [it]
@@ -123,6 +137,10 @@ members:
   - its
   plural_reflexive_reference:
   - themselves
+  speaker_reflexive: [myself]
+  speaker_group_reflexive: [ourselves]
+  addressee_reflexive: [yourself, yourselves]
+  nonpersonal_reflexive: [itself]
 attribute_compatibility:
   initial_sequence_ordinal: [progress_measure]
   holder_ordinal: [counted_work_section, ordinal_quantity_holder, path_checkpoint, local_yield_site, 

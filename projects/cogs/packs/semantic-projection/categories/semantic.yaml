@@ -86,10 +86,10 @@ categories:
   semantic_pmb_person_object_pronoun:
     parent: pronoun
   semantic_pmb_recipient_at_verb:
-    parent: verb
+    parent: directed_attention_verb
     surface_only: true
   semantic_pmb_recipient_to_verb:
-    parent: verb
+    parent: addressee_verb
     surface_only: true
   # Empty paired licences for PMB's exact possessive-role attachment buyer.
   # Each noun/adjective pair has its own rule; the PMB pack supplies members.

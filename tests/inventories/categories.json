@@ -1505,6 +1505,14 @@
   "addressee_pronoun": [
     "you"
   ],
+  "addressee_reflexive": [
+    "yourself",
+    "yourselves"
+  ],
+  "addressee_verb": [
+    "speak",
+    "talk"
+  ],
   "adjacent_interval_descriptor": [
     "next"
   ],
@@ -3065,6 +3073,9 @@
     "visited",
     "visiting",
     "visits"
+  ],
+  "attention_target_preposition": [
+    "at"
   ],
   "attribute_class_diversity_adjective": [
     "different"
@@ -12263,6 +12274,12 @@
     "contract",
     "job",
     "shift"
+  ],
+  "directed_attention_verb": [
+    "laugh",
+    "look",
+    "smile",
+    "wave"
   ],
   "directed_distribution_verb": [
     "allocate",
@@ -23842,6 +23859,9 @@
     "work",
     "worked",
     "works"
+  ],
+  "nonpersonal_reflexive": [
+    "itself"
   ],
   "nonpersonal_resource_actor": [
     "administration",
@@ -40797,6 +40817,12 @@
     "workplace",
     "workshop",
     "zoo"
+  ],
+  "speaker_group_reflexive": [
+    "ourselves"
+  ],
+  "speaker_reflexive": [
+    "myself"
   ],
   "specification_adoption_predicate": [
     "are",

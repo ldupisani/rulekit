@@ -1372,7 +1372,10 @@ button.generation-source:hover { border-color: var(--accent); background: var(--
 .res-src { font-size: 0.75rem; font-family: var(--serif); }
 .res-metric { font-size: 0.63rem; color: var(--dim); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; background: var(--panel2); }
 .res-attempts { font-size: 0.64rem; color: var(--amber); }
-.res-origo { display: flex; gap: 8px; font-size: 0.7rem; margin-bottom: 6px; }
+.res-origo { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.7rem; margin-bottom: 6px; }
+.participant-proof { font-size: .72rem; margin: 6px 0; overflow-wrap: anywhere; }
+.participant-proof summary { cursor: pointer; }
+.participant-proof[open] summary { margin-bottom: 8px; }
 .res-origo .lbl { color: var(--dim); text-transform: uppercase; font-size: 0.62rem; letter-spacing: .08em; }
 .track { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px dashed var(--border); }
 .track-origin { color: var(--accent); font-size: 0.7rem; }

@@ -53,6 +53,8 @@ from .model import (
 from .patterns import RuleMatchResult, is_referential_entity, run_rules
 from .saturate import saturate
 from .reference_identity import ReferenceIdentity, reference_from_unit
+from .participant_scope import Pending, reflexive_link, resolve_participants, visible_person_readings
+from .reference_bindings import compatible_mentions, personal_form
 
 MAX_ROUNDS = 6
 
@@ -965,8 +967,14 @@ def _prior_nonpersonal_actor_candidates(readings, reading, unit, reg):
     return candidates if len(candidates) == 1 else {}
 
 
+def _emphatic_owner(reading, determiner, reg):
+    index = reading.units.index(determiner) + 1
+    return (index < len(reading.units) and reading.units[index].sense() == "adjective"
+            and reg.unit_in_category(reading.units[index], "possessive_emphatic_adjective"))
+
+
 def _local_possessive_subject_candidates(
-    reading: Reading, determiner: Unit, reg: Registry
+    reading: Reading, determiner: Unit, reg: Registry, *, readings=(), discourse=None,
 ) -> dict[ReferenceIdentity, tuple[int, Unit]]:
     """The unique preceding subject available to a possessive determiner.
 
@@ -981,15 +989,7 @@ def _local_possessive_subject_candidates(
     determiner_lemma = determiner.features.get(
         "lemma", determiner.features.get("fold", "")
     )
-    idx = reading.units.index(determiner)
-    emphatic_own = (
-        idx + 1 < len(reading.units)
-        and reading.units[idx + 1].sense() == "adjective"
-        and reg.word_in_category(
-            reading.units[idx + 1].features.get("lemma", reading.units[idx + 1].features.get("fold", "")),
-            "possessive_emphatic_adjective",
-        )
-    )
+    emphatic_own = _emphatic_owner(reading, determiner, reg)
     if not reg.word_in_category(
         determiner_lemma, "clause_subject_possessive_determiner"
     ) or not (
@@ -1000,6 +1000,8 @@ def _local_possessive_subject_candidates(
         )
     ):
         return {}
+    ordinary_owner = (bool(discourse) and not emphatic_own
+                      and reg.unit_in_category(determiner, "third_person_animate_possessive_determiner"))
     candidates: dict[ReferenceIdentity, tuple[int, Unit]] = {}
     for predicate in reading.units:
         if predicate.sense() != "verb":
@@ -1045,6 +1047,14 @@ def _local_possessive_subject_candidates(
                     and reg.word_in_category(determiner_lemma, "third_person_animate_possessive_determiner")
                     and not reg.word_in_category(lemma, "animate")):
                 continue
+            # A pending subject supplies a pool for joint resolution. Keep
+            # that local evidence ahead of a previous owner of the same noun.
+            # Once a name is established, an incompatible form leaves the
+            # determiner free to draw on its own visible antecedents.
+            if ordinary_owner and target.sense() == "name" and not compatible_mentions(
+                    target, [determiner.surface], reg, visible_person_readings(readings, reading),
+                    personal=True):
+                continue
             candidates[reference_from_unit(target)] = (reading.sentence_index, target)
     return candidates if len(candidates) == 1 else {}
 
@@ -1081,11 +1091,13 @@ def _prior_possessive_owner_candidates(
                 break
         if prior_owned is not None:
             break
-    if (
-        prior_owned is None
-        or prior_reading is None
-        or not prior_owned.features.get("owner_resolved")
-    ):
+    if prior_owned is None or prior_reading is None:
+        return {}
+    if not prior_owned.features.get("owner_resolved"):
+        # An explicit owner awaiting the next fixpoint round cannot be
+        # silently replaced by a discourse name on a repeated noun.
+        if "owner_ref_uid" in prior_owned.features and not local_owners:
+            return None
         return {}
     owner = reference_from_unit(prior_owned).owner
     if owner is None or not owner.resolved:
@@ -1458,6 +1470,34 @@ def _relative_sale_candidates(readings, reading, unit, reg, document):
     return {identity: (index - 1, mentions[0])} if identity.resolved else {}
 
 
+def _commit_reference(reading, unit, target, *, reflexive=False) -> bool:
+    """Apply one validated link and any dependent ownership through the trace."""
+    updated = [Obligation(ob.role, ob.need, target=target, optional=ob.optional)
+               if ob.need == "refers" and not ob.met else ob for ob in unit.obligations()]
+    if reflexive:
+        reading.record("bind-reflexive", unit, {"obligations": updated},
+                       f"{unit.surface!r} -> governing clause subject")
+        return False
+    identity = reference_from_unit(target)
+    lemma = identity.head if identity.resolved else target.features.get(
+        "lemma", target.features.get("fold", ""))
+    reading.record("bind-discourse", unit, {"obligations": updated},
+                   f"{unit.surface!r} -> {lemma!r} (strictly resolved antecedent in document)")
+    owner_bound = False
+    for owned in reading.units:
+        if owned.features.get("owner_ref_uid") != unit.uid:
+            continue
+        if (owned.features.get("owner") == lemma and owned.features.get("owner_resolved")
+                and owned.features.get("owner_reference") == identity.to_dict()):
+            continue
+        reading.record("bind-possessive-owner", owned,
+                       {"owner": lemma, "owner_resolved": True,
+                        "owner_reference": identity.to_dict()},
+                       f"owner of {owned.surface!r} resolves through {unit.surface!r} to {lemma!r}")
+        owner_bound = True
+    return owner_bound
+
+
 def _bind_discourse(
     readings: list[Reading],
     journal: deixis.Journal | None = None,
@@ -1482,6 +1522,8 @@ def _bind_discourse(
     changed: set[int] = set()
     for reading in readings:
         owner_bound = False
+        pending = {}
+        reflexives = []
         for unit in reading.units:
             pair = (unit.sense() == "noun" and document is not None and reg is not None
                     and reg.word_in_category(unit.features.get("lemma", ""), "discourse_pair_noun"))
@@ -1505,53 +1547,18 @@ def _bind_discourse(
             # "yourself", "itself", "themselves") bind strictly to the unique
             # bound subject of their governing clause, never cross-sentence.
             if reg is not None and reg.word_in_category(lemma, "reflexive_pronoun"):
-                u_idx = reading.units.index(unit)
-                governing_subj = None
-                for k in range(u_idx - 1, -1, -1):
-                    cand = reading.units[k]
-                    if cand.surface in (".", ";", "?", "!") or cand.sense() == "complementizer":
-                        break
-                    if cand.sense() == "verb":
-                        subj = next(
-                            (
-                                ob.target
-                                for ob in cand.obligations()
-                                if ob.need == "subject" and ob.met and isinstance(ob.target, Unit)
-                            ),
-                            None,
-                        )
-                        if subj is not None:
-                            governing_subj = subj
-                            break
-                if governing_subj is not None:
-                    ref_target = governing_subj
-                    if governing_subj.sense() == "pronoun":
-                        ref_target = next(
-                            (
-                                ob.target
-                                for ob in governing_subj.obligations()
-                                if ob.need == "refers" and ob.met and ob.target is not None
-                            ),
-                            None,
-                        )
-                    if ref_target is not None:
-                        obligations = unit.obligations()
-                        updated = list(obligations)
-                        refl_changed = False
-                        for ri, ob in enumerate(obligations):
-                            if ob.need == "refers" and not ob.met:
-                                updated[ri] = Obligation(
-                                    ob.role, ob.need, target=ref_target, optional=ob.optional
-                                )
-                                refl_changed = True
-                        if refl_changed:
-                            reading.record(
-                                "bind-reflexive",
-                                unit,
-                                {"obligations": updated},
-                                f"{unit.surface!r} -> governing clause subject",
-                            )
-                            changed.add(reading.sentence_index)
+                link = reflexive_link(reading, unit)
+                if link and any(o.need == "refers" and not o.met for o in unit.obligations()):
+                    # A roster is a plural anchor. A structural sentinel alone
+                    # supplies neither a participant nor its number.
+                    anchored = next((o.target for o in link.subject.obligations()
+                                     if o.need == "refers" and o.met), None)
+                    if (isinstance(anchored, tuple)
+                            and reg.unit_in_category(unit, "plural_reflexive_reference")):
+                        _commit_reference(reading, unit, anchored, reflexive=True)
+                        changed.add(reading.sentence_index)
+                    else:
+                        reflexives.append(link)
                 continue
             # An owned subject may only just have become referential.
             # Give construction-local links to that subject a turn before
@@ -1739,9 +1746,8 @@ def _bind_discourse(
             for i, ob in enumerate(obligations):
                 if ob.need != "refers" or ob.met:
                     continue
-                # Ordinary person discourse has no gender/person compatibility
-                # model, so recency alone would make unsafe guesses ("Tom ... Mary
-                # ... He ..."). Its field therefore stays flat. A candidate
+                # Form compatibility can rule out a previously linked identity.
+                # Recency alone cannot choose among names. A candidate
                 # re-mentioned by the current question's LOCAL ASSUMPTION supplies
                 # the missing scope boundary: only then does sentence recency become
                 # meaningful, and the shared strict-dominance rule still declines a
@@ -1753,6 +1759,7 @@ def _bind_discourse(
                 continuation_candidates = _indexed_continuation_candidates(readings, reading, unit, reg)
                 measured_object_candidates = _measured_object_candidates(readings, reading, reg, unit)
                 sale_candidates = _relative_sale_candidates(readings, reading, unit, reg, document)
+                measured_actor = False
                 dimension = deixis.PERSON
                 if plural_causal_candidates:
                     candidates = plural_causal_candidates
@@ -1776,17 +1783,20 @@ def _bind_discourse(
                     candidates = location_candidates
                     dimension = deixis.PLACE
                 else:
+                    prior_discourse = _discourse_candidates(readings, reading.sentence_index, reg)
                     local_subjects = _local_possessive_subject_candidates(
-                        reading, unit, reg
+                        reading, unit, reg, readings=readings, discourse=prior_discourse,
                     )
+                    # A nested possessor needs the complete identity of its
+                    # nominal subject. Retry after the pending owner commits.
+                    if any(not key.resolved and target.sense() == "noun"
+                           for key, (_, target) in local_subjects.items()):
+                        continue
                     prior_owner = _prior_possessive_owner_candidates(
                         readings, reading, unit, reg, local_subjects
                     )
                     if prior_owner is None:
                         continue
-                    prior_discourse = _discourse_candidates(
-                        readings, reading.sentence_index, reg
-                    )
                     # Same-sentence clause fallback: runs only when no prior-sentence
                     # name candidate exists, preserving every existing multi-sentence
                     # binding while resolving single-sentence coordinated clauses
@@ -1814,6 +1824,7 @@ def _bind_discourse(
                     )
                     if not candidates:
                         candidates = _measured_actor_candidates(readings, reading, reg, unit)
+                        measured_actor = bool(candidates)
                     # Do not preempt a construction-local link or choose
                     # among current participants. Possessive determiners
                     # retain their established explicit-owner path.
@@ -1879,6 +1890,11 @@ def _bind_discourse(
                     )
                     else deixis.constant
                 )
+                if (dimension == deixis.PERSON and reg is not None
+                        and personal_form(unit, reg) and (referents or not
+                             reg.unit_in_category(unit, "standalone_possessive_pronoun"))):
+                    pending[unit] = Pending(referents, metric, measured_actor)
+                    continue
                 winner = deixis.resolve(
                     referents,
                     deixis.Origo(sentence=reading.sentence_index, span=unit.span),
@@ -1888,35 +1904,7 @@ def _bind_discourse(
                     source="bind-discourse",
                 )
                 if winner is not None:
-                    target = winner.payload
-                    identity = reference_from_unit(target)
-                    lemma = identity.head if identity.resolved else target.features.get(
-                        "lemma", target.features.get("fold", ""))
-                    new = list(obligations)
-                    new[i] = Obligation(ob.role, ob.need, target=target, optional=ob.optional)
-                    reading.record(
-                        "bind-discourse", unit,
-                        {"obligations": new},
-                        f"{unit.surface!r} -> {lemma!r} "
-                        "(strictly resolved antecedent in document)",
-                    )
-                    for owned in reading.units:
-                        if owned.features.get("owner_ref_uid") != unit.uid:
-                            continue
-                        if (owned.features.get("owner") == lemma
-                                and owned.features.get("owner_resolved")
-                                and owned.features.get("owner_reference")
-                                == reference_from_unit(target).to_dict()):
-                            continue
-                        reading.record(
-                            "bind-possessive-owner",
-                            owned,
-                            {"owner": lemma, "owner_resolved": True,
-                             "owner_reference": reference_from_unit(target).to_dict()},
-                            f"owner of {owned.surface!r} resolves through "
-                            f"{unit.surface!r} to {lemma!r}",
-                        )
-                        owner_bound = True
+                    owner_bound |= _commit_reference(reading, unit, winner.payload)
                     changed.add(reading.sentence_index)
                 elif (
                     not ob.optional
@@ -1934,6 +1922,12 @@ def _bind_discourse(
                         f"{unit.surface!r} is an unanchored standalone possessive in a declarative clause",
                     )
                     changed.add(reading.sentence_index)
+        if pending or reflexives:
+            winners = resolve_participants(readings, reading, pending, reflexives, reg, journal)
+            for unit, target in winners.items():
+                _commit_reference(reading, unit, target,
+                                  reflexive=any(link.dependent is unit for link in reflexives))
+                changed.add(reading.sentence_index)
     return changed
 
 

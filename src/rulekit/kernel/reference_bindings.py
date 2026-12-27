@@ -1,4 +1,4 @@
-"""Opt-in, construction-local reference links with pack-owned form agreement.
+"""Construction and discourse reference links with pack-owned form agreement.
 
 Agreement does not discover an antecedent. A complete grammar declares that
 link; this module validates it without guessing personal properties of names.
@@ -67,13 +67,22 @@ def anaphoric_forms_agree(
     return True
 
 
+def personal_form(unit: Unit, reg: Registry) -> bool:
+    return any(reg.unit_in_category(unit, cat) for cat in (
+        "animate_pronoun", "singular_animate_object_pronoun",
+        "third_person_animate_possessive_determiner", "standalone_possessive_pronoun",
+        "reflexive_pronoun",
+    ))
+
+
 def referenced_forms_agree(
     readings, identity, reg: Registry, number: str = 'singular', *,
-    additional=(), antecedent: Unit | None = None,
+    additional=(), antecedent: Unit | None = None, personal=False,
 ) -> bool:
     """Check the explicit forms already linked to one identity, without guessing a name's gender."""
     forms = [unit.surface for reading in readings for unit in reading.units
-             if unit.sense() == 'pronoun' and reference_from_unit(unit) == identity
+             if unit.sense() == 'pronoun' and (not personal or personal_form(unit, reg))
+             and reference_from_unit(unit) == identity
              and getattr(reg.lexicon.get(unit.surface.casefold()), 'anaphoric_form', None)]
     forms.extend(additional)
     target = _referent(antecedent) if antecedent is not None else None
@@ -100,6 +109,27 @@ def referent_number(unit: Unit) -> str | None:
     if target is None:
         return None
     return "singular" if target.sense() == "name" else target.features.get("number")
+
+
+def compatible_mentions(target: Unit, surfaces, reg: Registry, readings=(), *,
+                        personal=False, measured_actor=False) -> bool:
+    """Check a proposed link against its antecedent and already established forms.
+
+    The caller supplies only visible readings. A proper name contributes number,
+    never a pronoun paradigm. An unresolved pronoun cannot license another link.
+    """
+    identity = reference_from_unit(target)
+    number = referent_number(target)
+    if not identity.resolved or number is None:
+        return False
+    # An already resolved pronoun carries the form licensed at its own
+    # mention, which can include a role established only in that clause.
+    contextual = target.sense() == "pronoun" or (
+        measured_actor and not reg.unit_in_category(target, "animate"))
+    return referenced_forms_agree(
+        readings, identity, reg, number, additional=surfaces, personal=personal,
+        antecedent=None if contextual else target,
+    )
 
 
 def possessor_unit(head: Unit, reading) -> Unit | None:
@@ -139,6 +169,7 @@ def project_references(
         groups[target].append(source)
     projected = dict(slots)
     bound = {}
+    mentions = defaultdict(list)
     for target_name, sources in groups.items():
         target = slots.get(target_name.removesuffix(".owner"))
         if target_name.endswith(".owner") and isinstance(target, Unit):
@@ -150,8 +181,9 @@ def project_references(
         target_ref = reference_from_unit(target)
         if not target_ref.resolved:
             return None
-        number = referent_number(target)
-        pronouns = [target.surface] if target.sense() == "pronoun" else []
+        pronouns = mentions[target_ref]
+        if target.sense() == "pronoun":
+            pronouns.append(target.surface)
         for source in sources:
             unit = slots.get(source)
             if not isinstance(unit, Unit):
@@ -176,19 +208,8 @@ def project_references(
                        if ob.need == "refers" else ob for ob in obligations]
             projected[source] = Unit(unit.uid, unit.words, {**unit.features, "obligations": updated})
             bound[unit.uid] = target_ref
-        if pronouns:
-            target_paradigms = (
-                None
-                if target.sense() in {"name", "pronoun"}
-                else _noun_allowed_paradigms(
-                    target.features.get("lemma") or target.surface.casefold(),
-                    reg,
-                )
-            )
-            if not anaphoric_forms_agree(
-                pronouns, number, reg, allowed_paradigms=target_paradigms
-            ):
-                return None
+        if pronouns and not compatible_mentions(target, pronouns, reg):
+            return None
     # Project the same identity onto nouns governed by a bound possessive.
     for name, unit in slots.items():
         if not isinstance(unit, Unit):
