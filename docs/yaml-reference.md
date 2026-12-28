@@ -1231,6 +1231,25 @@ accepts one boundary and at most three coordinated parts. An intact ask
 that owns all the words takes precedence. Existing numeric recovery and
 retained introductions keep their own admission checks.
 
+A property ask may declare `question_subject: shape` when its nominal
+`shape` slot introduces the object being measured. An opt-in premise can
+then take that noun as the referent of an attached singular subject. The
+premise keeps its own slot name and category. For example, the first token
+of a side measurement can be written as follows.
+
+```yaml
+- {slot: shape, at_start: true, referential: true, resolved_subject: true,
+   cat: equilateral_quadrilateral_noun, number: singular, uncounted: true, bare: true}
+```
+
+The same premise reads “A square has a side of 7 inches”, “if it has a
+side of 7 inches” and “that has a side of 7 inches”. The ask must supply
+a compatible singular noun for a dependent subject. A noun written in
+the measurement has its own identity. An attached clause must pass the
+ordinary reader and survive final ask selection. The frame records the
+written expression, its original span, the supplying reader and any
+borrowed host slot. See the section on evidence governed by one question in `docs/deixis.md`.
+
 Use `local_evidence` on an ask for dependent clauses. A participle, a
 controlled infinitive or a phrase such as “without losing resin” can require
 the grammar of the governing question. Declare the fields that the clause
@@ -1273,6 +1292,22 @@ that order. Each attached rule must opt into question scope. The generator
 checks every step in the full document, then removes each independently.
 Only the story steps enter the reusable premise list. See
 `arithmetic/rules/capacity-plans.yaml` for a complete two-condition plan.
+
+Use `attachment: relative` instead of a trailing condition to realize a
+relative subject supplied by the step. A single premise step can also
+vary the placement of the same proposition by seed. For example, the
+following step uses the question's `shape` slot and one shared side value.
+
+```yaml
+- rule: arithmetic/stated-inherently-equilateral-polygon-side
+  subject_forms: {standalone: 'the @shape', leading: 'the @shape', trailing: it, relative: that}
+  slots: {shape: 'the @shape', verb: has, side_noun: side, side: '@n inches'}
+```
+
+The keys select where the step appears. Each value replaces only its
+initial subject slot. The predicate and measured quantities come from
+the same declared production in every position. A review of one variant
+certifies only the occurrence it actually exercised.
 
 ### Evidence for standalone questions
 

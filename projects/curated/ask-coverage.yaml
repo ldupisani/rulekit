@@ -5,6 +5,34 @@ format: rulekit/ask-coverage@1
 # Shared examples are replayed separately for each premise, including aliases.
 targets:
   direct:
+    physics/stated-motion-interval:
+      - ask: ask/physics-quantity
+        premise: "A car travels 56 meters in 7 seconds."
+        question: "What is the speed of the car?"
+        expect: 8
+        evidence: proof
+        verification: projection
+        variations:
+          - {question: "What is the speed of the train?", expect: null}
+          - {premise: "A car travels 56 meters in 8 seconds.", expect: 7}
+      - ask: ask/how-many-distance-common-noun
+        premise: "A car travels 56 meters in 7 seconds."
+        question: "How many meters does the car travel?"
+        expect: 56
+        evidence: proof
+        verification: recall
+        variations:
+          - {question: "How many meters does the train travel?", expect: null}
+          - {premise: "A car travels 35 meters in 7 seconds.", expect: 35}
+      - ask: ask/stated-motion-duration
+        premise: "A car travels 56 meters in 7 seconds."
+        question: "How many seconds does the car travel?"
+        expect: 7
+        evidence: proof
+        verification: recall
+        variations:
+          - {question: "How many seconds does the train travel?", expect: null}
+          - {premise: "A car travels 56 meters in 8 seconds.", expect: 8}
     arithmetic/group-collection-result:
       - ask: ask/joint-event-count
         premise: "Mira and Leo collected shells together and took home 20 shells total."
@@ -846,6 +874,24 @@ targets:
         variations:
           - {premise: "Mira had 10 lawns to mow. Mira mowed 3 lawns.", question: "How many lawns does Mira own?", expect: null}
     arithmetic/stated-inherently-equilateral-polygon-side:
+      - ask: ask/what-is-polygon-side-length
+        premise: "A square has a side of 7 meters."
+        question: "What is the side length of the square?"
+        expect: 7
+        evidence: proof
+        verification: recall
+        variations:
+          - {question: "What is the side length of the rhombus?", expect: null}
+          - {premise: "A square has a side of 4 meters.", expect: 4}
+      - ask: ask/what-is-shape-area
+        premise: "A square has a side of 7 meters."
+        question: "What is the area of the square?"
+        expect: 49
+        evidence: proof
+        verification: projection
+        variations:
+          - {premise: "A rhombus has a side of 7 meters.", expect: null}
+          - {premise: "A square has a side of 4 meters.", expect: 16}
       - ask: ask/what-is-equilateral-quadrilateral-perimeter
         premise: "A rhombus has a side of 5 meters."
         question: "What is the perimeter of the rhombus?"
@@ -1438,6 +1484,15 @@ targets:
         variations:
           - {question: "How many points does Nora have?", expect: null}
     arithmetic/stated-rectangle-dimensions:
+      - ask: ask/what-is-derived-plane-length
+        premise: "The rectangle is 5 feet by 12 feet."
+        question: "What is the diagonal of the rectangle?"
+        expect: 13
+        evidence: proof
+        verification: projection
+        variations:
+          - {premise: "The rectangle is 3 feet by 4 feet.", expect: 5}
+          - {premise: "The rectangle is 3 inches by 4 feet.", expect: null}
       - ask: ask/what-is-shape-area
         premise: "The rectangle is 4 meters by 6 meters."
         question: "What is the area of the rectangle?"

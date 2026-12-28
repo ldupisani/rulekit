@@ -415,6 +415,26 @@ one patient from a derived count. A different species, an unknown holder
 or fewer than two members cannot support this step. The stocking convention
 remains a separate assumption available for confirmation.
 
+A property question can introduce its own referent. In “What is the
+perimeter of a square if it has a side of 7 inches?” the square supplies
+the subject of “has”. The condition supplies the measurement. A relative
+clause headed by “that” specifies the measured instance, while “if” makes
+a hypothetical assertion. Both remain local to the question. The solver
+records the link and checks it against the final selected ask.
+
+A single leading condition can refer forward to a declared subject within
+one question if there is no earlier discourse. An asserted sentence
+cannot look forward into a later question. In a story, the predicate of
+“It has a side of 7 inches” must match a declared premise and a unique
+compatible earlier noun must be available. Keep repeated introductions
+distinct. The noun must preserve any required modifier. A bare triangle
+does not establish equality of its sides.
+
+Each motion interval has its own predicate occurrence, including when
+separate trips happen to have the same speed. Recall and projection
+check the participant and tense. An unrelated vehicle cannot provide
+the requested speed. See the [measurement scope controls](../tests/test_measurement_scope.py).
+
 Question premises retain their own provenance. A consumer tests ownership
 through `ctx.owns_local`. A local schedule restricts an activity to its site
 and calendar window. A progress goal concerns the intended day. Neither

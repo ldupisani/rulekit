@@ -175,6 +175,51 @@ def bind_controls(question, selected, reg, journal, document):
     return True
 
 
+def bind_attached_subject(reading, selected, reg, journal=None, *, host=None):
+    """Only a declared nominal argument can control an attached subject.
+
+    Called on disposable readings during routing and independently on the
+    actual units before admission. The final frame checks the link again.
+    """
+    from . import deixis
+    from .model import Obligation, Unit
+    from .reference_identity import reference_from_unit
+
+    if not selected or not selected[0].question_subject or len(reading.units) < 2:
+        return
+    ask, _, match = selected
+    target = match.slots.get(ask.question_subject)
+    if not isinstance(target, Unit) or target.sense() != "noun":
+        return
+    unit, head = reading.units[:2]
+    relative = unit.sense() == "complementizer" and unit.surface.casefold() == "that"
+    if not relative and not (unit.sense() == "pronoun"
+                             and reg.unit_in_category(unit, "nonpersonal_subject_pronoun")):
+        return
+    if head.sense() != "verb" or not any(o.need == "subject" and o.target in (None, unit)
+                                         for o in head.obligations()):
+        return
+    identity = reference_from_unit(target)
+    if (not identity.resolved or target.features.get("number") != "singular"
+            or any(o.need == "refers" and o.met and o.target is not target for o in unit.obligations())):
+        return
+    sentence = host.sentence_index if host else reading.sentence_index
+    ref = deixis.Referent(deixis.DISCOURSE, identity.binding_key(), target, sentence, target.span)
+    winner = deixis.resolve([ref], deixis.Origo(reading.sentence_index, unit.span),
+                            journal=journal, source=ask.id)
+    if winner is None:
+        return
+    updates = {"obligations": [Obligation("pronoun", "refers", winner.payload)]}
+    if relative:
+        updates.update(senses=["pronoun"], number="singular", relative_subject=True)
+    reading.record("question-reference", unit, updates,
+                   f"subject refers to the governing {ask.question_subject}", rule_id=ask.id)
+    if any(o.need == "subject" and not o.met for o in head.obligations()):
+        links = [Obligation(o.role, o.need, unit, o.optional) if o.need == "subject" else o
+                 for o in head.obligations()]
+        reading.record("bind", head, {"obligations": links}, "attached subject", rule_id=ask.id)
+
+
 def bind_frame(source, question, selected, document):
     """Bind after the final ask selection. Structural matches have no authority."""
     local = [p for p in document.readings if p.assumption]
@@ -209,9 +254,9 @@ def bind_frame(source, question, selected, document):
         owners.extend(f.provenance for f in facts)
         rule = hits[0].match.rule if hits else None
         required = [h for h in hits if h.match.rule.question_consumers]
-        if required or suffix:
+        if required or reading.attachment_reader:
             if (len(required) != 1 or query.get("consumer") not in required[0].match.rule.question_consumers
-                    or suffix and required[0].match.rule.id != reading.attachment_reader
+                    or reading.attachment_reader and required[0].match.rule.id != reading.attachment_reader
                     or not any(f.provenance.source == required[0].match.rule.id for f in facts)):
                 failure = "the scoped condition needs a unique compatible premise and governing ask"
             else:
@@ -220,9 +265,20 @@ def bind_frame(source, question, selected, document):
         kinds = dict.fromkeys(getattr(f, "kind", "") or type(f).__name__ for f in facts)
         hit = next((h for h in hits if h.match.rule == rule), None)
         bindings = tuple(_bindings(hit.match.slots, hit.match.slots)) if hit else ()
+        borrowed = ()
+        subject = reading.units[0] if reading.attachment_reader and reading.units else None
+        relative = subject and subject.features.get("relative_subject")
+        if subject and ask and ask.question_subject and subject.sense() == "pronoun":
+            target = match.slots.get(ask.question_subject)
+            if target is None or not any(o.need == "refers" and o.target is target
+                                         for o in subject.obligations()):
+                failure = "the attached subject does not identify the governing referent"
+            borrowed = tuple(_bindings(match.slots, [ask.question_subject]))
         clauses.append(Clause(start, end, sentence, reader, "+".join(kinds),
-                              rule.question_role if rule else "condition", "hypothetical",
-                              prefix[-1] if prefix else "", bindings=bindings,
+                              rule.question_role if rule else "condition",
+                              "specified" if relative else "hypothetical",
+                              subject.written if relative else (prefix[-1] if prefix else ""),
+                              bindings=bindings, borrowed=borrowed,
                               units=tuple(hit.match.consumed) if hit else ()))
     owned = set()
     for spec in specs:

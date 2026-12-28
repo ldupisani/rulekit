@@ -734,7 +734,7 @@ class Rate(Fact):
     per: str  # the unit noun's lemma ("hour", "day")
     value: float
     verb: str = "make"
-    occurrence: int | None = None
+    occurrence: int | str | None = None  # sentence or the explicit predicate event ID
     numerator: float | None = None
     denominator: float | None = None
 

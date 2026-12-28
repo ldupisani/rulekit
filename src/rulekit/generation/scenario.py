@@ -163,10 +163,15 @@ def _sentence(words, terminal):
     return text[:1].upper() + text[1:] + terminal
 
 
-def _premises(plan, rules, values):
+def _premises(plan, rules, values, rng):
     rows = []
     for step in plan.steps:
         slots = {k: _fill(v, values) for k, v in step.slots.items()}
+        if step.subject_forms:
+            position = rng.choice(sorted(step.subject_forms))
+            subject = rules[step.rule].match["sentence"][0].slot
+            slots[subject] = _fill(step.subject_forms[position], values)
+            step = step.model_copy(update={"attachment": None if position == "standalone" else position})
         if step.rule:
             words = list(_tokens(rules[step.rule].match["sentence"], slots, continuation=step.continuation, include=step.include))
         else:
@@ -405,7 +410,7 @@ def construct_scenario(project, ask, locks, rng, max_attempts, budget, reference
                 raise GenerationError("locked question conflicts with reviewed evidence")
             stage = "realization"
             if not reviewed:
-                rows = _premises(plan, rules, values)
+                rows = _premises(plan, rules, values, rng)
             else:
                 bare = _try_solve_text(project, [], question, reference_year=reference_year)
                 if not bare or bare[1].answer.committed:

@@ -78,3 +78,18 @@ Tests for supported goal constructions are in
 [generic goal predicates](../tests/test_generic_goal_predicates.py).
 Broader logical implication and negation belong to the opt-in
 [logic model](logic-arithmetic.md), not unconditional quantity learning.
+
+## Reusable measurement premises
+
+A complete proposition has one premise grammar across standalone, leading
+conditional and attached uses. A reference in the subject position requires
+a compatible antecedent. The governing question may introduce that subject
+for a trailing clause. Its property request supplies no measured value.
+A dependent expression can borrow a subject from its host. An input phrase
+without an independent predicate stays in the local question frame.
+
+Check equivalent readings against the same explicit standalone subject.
+Verify the supplying rule and original span, change or remove the subject,
+measurement and restriction separately, and disable the supplier. A
+hypothetical occurrence can support its own ask only. Standalone review
+requires a separate asserted example and replay.

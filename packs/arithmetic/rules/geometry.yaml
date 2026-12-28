@@ -4,14 +4,16 @@ format: rulekit/rules@1
 rules:
 - id: arithmetic/stated-rectangle-dimensions
   phase: read
+  question_assumption: true
+  question_role: state
+  question_consumers: [geometry]
   independent_clause: true
   description: >
     "The rectangle is 4 meters by 6 meters." — states the two orthogonal
     dimensions of a rectangular shape in a shared length unit.
   match:
     sentence:
-    - {lit: the, at_start: true, consume_skipped: true}
-    - {slot: shape, cat: rectangular_area_holder, uncounted: true, number: singular, bare: true}
+    - {slot: shape, at_start: true, resolved_subject: true, referential: true, cat: rectangular_area_holder, uncounted: true, number: singular, bare: true}
     - {slot: be, cat: singular_copula, finite_form: true}
     - {slot: w, cat: length_unit, counted: true, bare: true, value_min: 1}
     - {lit: by}
@@ -29,6 +31,9 @@ rules:
     position: '{w.span_start}'
 - id: arithmetic/stated-circle-measure
   phase: read
+  question_assumption: true
+  question_role: state
+  question_consumers: [geometry]
   independent_clause: true
   generation_profiles:
   - slots: {shape: circle_shape_noun, dim: circle_radial_measure, amount: length_unit}
@@ -39,8 +44,7 @@ rules:
     radius of a circular shape in a length unit.
   match:
     sentence:
-    - {lit: [a, the], at_start: true, consume_skipped: true}
-    - {slot: shape, cat: circle_shape_noun, uncounted: true, number: singular, bare: true}
+    - {slot: shape, at_start: true, resolved_subject: true, referential: true, cat: circle_shape_noun, uncounted: true, number: singular, bare: true}
     - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [has, had]}
     - {lit: a, consume_skipped: true}
     - {slot: dim, cat: circle_radial_measure, uncounted: true, number: singular, bare: true}
@@ -60,6 +64,9 @@ rules:
     position: '{amount.span_start}'
 - id: arithmetic/stated-right-triangle-legs
   phase: read
+  question_assumption: true
+  question_role: state
+  question_consumers: [geometry]
   independent_clause: true
   generation_quantities:
   - {slot: a, values: [3, 6, 8]}
@@ -70,8 +77,7 @@ rules:
     premise-based hypotenuse asks.
   match:
     sentence:
-    - {lit: [a, the], at_start: true, consume_skipped: true}
-    - {slot: shape, cat: triangle_shape_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: right_angle_modifier}
+    - {slot: shape, at_start: true, resolved_subject: true, referential: true, cat: triangle_shape_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: right_angle_modifier}
     - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [has, had]}
     - {slot: legs, cat: triangle_leg_noun, uncounted: true, number: plural, bare: true}
     - {lit: of}
@@ -95,6 +101,9 @@ rules:
     position: '{a.span_start}'
 - id: arithmetic/stated-regular-polygon-side
   phase: read
+  question_assumption: true
+  question_role: state
+  question_consumers: [geometry]
   independent_clause: true
   generation_quantities:
   - {slot: side, values: [3, 4, 5, 6]}
@@ -103,8 +112,7 @@ rules:
     of a regular polygon for perimeter asks.
   match:
     sentence:
-    - {lit: [a, the], at_start: true, consume_skipped: true}
-    - {slot: shape, cat: regular_polygon_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: regular_polygon_modifier}
+    - {slot: shape, at_start: true, resolved_subject: true, referential: true, cat: regular_polygon_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: regular_polygon_modifier}
     - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [has, had]}
     - {slot: sides, cat: polygon_side_noun, uncounted: true, number: plural, bare: true}
     - {lit: of}
@@ -123,6 +131,9 @@ rules:
     position: '{side.span_start}'
 - id: arithmetic/stated-regular-polygon-singular-side
   phase: read
+  question_assumption: true
+  question_role: state
+  question_consumers: [geometry]
   generation_quantities:
   - {slot: side, values: [3, 4, 5, 6]}
   description: >
@@ -130,8 +141,7 @@ rules:
     length of a regular polygon stated with singular "a side of <length>".
   match:
     sentence:
-    - {lit: [a, the], at_start: true, consume_skipped: true}
-    - {slot: shape, cat: regular_polygon_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: regular_polygon_modifier}
+    - {slot: shape, at_start: true, resolved_subject: true, referential: true, cat: regular_polygon_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: regular_polygon_modifier}
     - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [has, had]}
     - {lit: a, consume_skipped: true}
     - {slot: side_noun, cat: polygon_side_noun, uncounted: true, number: singular, bare: true}
@@ -153,6 +163,9 @@ rules:
     position: '{side.span_start}'
 - id: arithmetic/stated-equilateral-triangle-side
   phase: read
+  question_assumption: true
+  question_role: state
+  question_consumers: [geometry]
   generation_quantities:
   - {slot: side, values: [3, 4, 6, 8]}
   description: >
@@ -161,8 +174,7 @@ rules:
     match this rule.
   match:
     sentence:
-    - {lit: [an, the], at_start: true, consume_skipped: true, generation_literal: an}
-    - {slot: shape, cat: triangle_shape_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: equilateral_polygon_modifier}
+    - {slot: shape, at_start: true, resolved_subject: true, referential: true, cat: triangle_shape_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: equilateral_polygon_modifier}
     - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [has, had]}
     - {lit: a, consume_skipped: true}
     - {slot: side_noun, cat: polygon_side_noun, uncounted: true, number: singular, bare: true}
@@ -184,6 +196,9 @@ rules:
     position: '{side.span_start}'
 - id: arithmetic/stated-inherently-equilateral-polygon-side
   phase: read
+  question_assumption: true
+  question_role: state
+  question_consumers: [geometry]
   generation_quantities:
   - {slot: side, values: [3, 4, 5, 6]}
   description: >
@@ -192,8 +207,7 @@ rules:
     without requiring the modifier "regular".
   match:
     sentence:
-    - {lit: [a, the], at_start: true, consume_skipped: true, generation_literal: a}
-    - {slot: shape, cat: equilateral_quadrilateral_noun, uncounted: true, number: singular, bare: true}
+    - {slot: shape, at_start: true, resolved_subject: true, referential: true, cat: equilateral_quadrilateral_noun, uncounted: true, number: singular, bare: true}
     - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [has, had]}
     - {lit: a, consume_skipped: true}
     - {slot: side_noun, cat: polygon_side_noun, uncounted: true, number: singular, bare: true}
@@ -215,14 +229,16 @@ rules:
     position: '{side.span_start}'
 - id: arithmetic/stated-inherently-equilateral-polygon-side-length
   phase: read
+  question_assumption: true
+  question_role: state
+  question_consumers: [geometry]
   description: >
     "A rhombus has side length 5 meters." / "A square has side length 4
     inches." — records the equal side length of an inherently equilateral
     quadrilateral using compound "side length <N> <unit>".
   match:
     sentence:
-    - {lit: [a, the], at_start: true, consume_skipped: true, generation_literal: a}
-    - {slot: shape, cat: equilateral_quadrilateral_noun, uncounted: true, number: singular, bare: true}
+    - {slot: shape, at_start: true, resolved_subject: true, referential: true, cat: equilateral_quadrilateral_noun, uncounted: true, number: singular, bare: true}
     - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [has, had]}
     - {slot: side, cat: length_unit, counted: true, qualified: true, qualifier_cat: polygon_side_noun, value_min: 1, generation_forms: [side length 5 meters, side length 6 meters]}
     - {lit: '.', consume_skipped: true}
@@ -269,13 +285,15 @@ asks:
     dim2: leg2
     val2: '{b.value}'
 - id: ask/what-is-shape-area
+  question_subject: shape
   generation:
     scenario:
       domains: {shape: [rectangle, garden], w: [3, 4, 5], h: [6, 7, 8]}
       question: {be: is, shape: '@shape'}
       steps:
         - rule: arithmetic/stated-rectangle-dimensions
-          slots: {shape: '@shape', be: is, w: '@w meters', h: '@h meters'}
+          subject_forms: {standalone: 'the @shape', leading: 'the @shape', trailing: it, relative: that}
+          slots: {shape: 'the @shape', be: is, w: '@w meters', h: '@h meters'}
   match:
     question:
     - {lit: what}
@@ -283,8 +301,8 @@ asks:
     - {lit: the, consume_skipped: true}
     - {lit: area}
     - {lit: of}
-    - {lit: the, consume_skipped: true}
-    - {slot: shape, cat: rectangular_area_holder, uncounted: true, number: singular, bare: true}
+    - {lit: [the, a, an], consume_skipped: true, generation_literal: the}
+    - {slot: shape, cat: measured_area_holder, uncounted: true, number: singular, bare: true}
     - {lit: '?', consume_skipped: true}
   satisfies: {be: [subject]}
   resolves:
@@ -293,13 +311,15 @@ asks:
     quantity: area
     from_premises: 'true'
 - id: ask/what-is-shape-perimeter
+  question_subject: shape
   generation:
     scenario:
       domains: {shape: [rectangle, garden], w: [3, 4, 5], h: [6, 7, 8]}
       question: {be: is, shape: '@shape'}
       steps:
         - rule: arithmetic/stated-rectangle-dimensions
-          slots: {shape: '@shape', be: is, w: '@w meters', h: '@h meters'}
+          subject_forms: {standalone: 'the @shape', leading: 'the @shape', trailing: it, relative: that}
+          slots: {shape: 'the @shape', be: is, w: '@w meters', h: '@h meters'}
   match:
     question:
     - {lit: what}
@@ -307,7 +327,7 @@ asks:
     - {lit: the, consume_skipped: true}
     - {lit: perimeter}
     - {lit: of}
-    - {lit: the, consume_skipped: true}
+    - {lit: [the, a, an], consume_skipped: true, generation_literal: the}
     - {slot: shape, cat: rectangular_area_holder, uncounted: true, number: singular, bare: true}
     - {lit: '?', consume_skipped: true}
   satisfies: {be: [subject]}
@@ -317,6 +337,7 @@ asks:
     quantity: perimeter
     from_premises: 'true'
 - id: ask/what-is-circle-measure
+  question_subject: shape
   generation:
     scenario:
       domains: {n: [6, 8, 10, 12]}
@@ -325,7 +346,8 @@ asks:
       question: {be: is, dim: '@asked', shape: circle}
       steps:
         - rule: arithmetic/stated-circle-measure
-          slots: {shape: circle, verb: has, dim: '@stated', amount: '@n inches'}
+          subject_forms: {standalone: 'the circle', leading: 'the circle', trailing: it, relative: that}
+          slots: {shape: the circle, verb: has, dim: '@stated', amount: '@n inches'}
   match:
     question:
     - {lit: what}
@@ -333,7 +355,7 @@ asks:
     - {lit: the, consume_skipped: true}
     - {slot: dim, cat: circle_radial_measure, uncounted: true, number: singular, bare: true}
     - {lit: of}
-    - {lit: the, consume_skipped: true}
+    - {lit: [the, a, an], consume_skipped: true, generation_literal: the}
     - {slot: shape, cat: circle_shape_noun, uncounted: true, number: singular, bare: true}
     - {lit: '?', consume_skipped: true}
   satisfies: {be: [subject]}
@@ -343,6 +365,7 @@ asks:
     quantity: '{dim}'
     from_premises: 'true'
 - id: ask/what-is-hypotenuse
+  question_subject: shape
   generation:
     scenario:
       variants:
@@ -350,13 +373,16 @@ asks:
       question: {be: is, hyp: hypotenuse}
       steps:
         - rule: arithmetic/stated-right-triangle-legs
-          slots: {shape: right triangle, verb: has, legs: legs, a: '@a inches', b: '@b inches'}
+          slots: {shape: the right triangle, verb: has, legs: legs, a: '@a inches', b: '@b inches'}
   match:
     question:
     - {lit: what, at_start: true}
     - {slot: be, cat: singular_copula}
     - {lit: the, consume_skipped: true}
     - {slot: hyp, cat: hypotenuse_noun, uncounted: true, number: singular, bare: true}
+    - opt:
+      - {lit: of}
+      - {slot: shape, cat: triangle_shape_noun, referential: true, number: singular, qualified: true, qualifier_cat: right_angle_modifier}
     - {lit: '?', consume_skipped: true}
   satisfies: {be: [subject]}
   resolves:
@@ -365,13 +391,14 @@ asks:
     quantity: hypotenuse
     from_premises: 'true'
 - id: ask/what-is-polygon-perimeter
+  question_subject: shape
   generation:
     scenario:
       domains: {shape: [pentagon, hexagon, octagon], side: [3, 4, 5]}
       question: {be: is, perim: perimeter, shape: '@shape'}
       steps:
         - rule: arithmetic/stated-regular-polygon-side
-          slots: {shape: 'regular @shape', verb: has, sides: sides, side: '@side inches'}
+          slots: {shape: 'the regular @shape', verb: has, sides: sides, side: '@side inches'}
   match:
     question:
     - {lit: what, at_start: true}
@@ -379,8 +406,8 @@ asks:
     - {lit: the, consume_skipped: true}
     - {slot: perim, cat: polygon_perimeter_noun, uncounted: true, number: singular, bare: true}
     - {lit: of}
-    - {lit: the, consume_skipped: true}
-    - {slot: shape, cat: regular_polygon_noun, uncounted: true, number: singular, bare: true}
+    - {lit: [the, a, an], consume_skipped: true, generation_literal: the}
+    - {slot: shape, cat: regular_polygon_noun, uncounted: true, number: singular}
     - {lit: '?', consume_skipped: true}
   satisfies: {be: [subject]}
   resolves:
@@ -389,13 +416,14 @@ asks:
     quantity: perimeter
     from_premises: 'true'
 - id: ask/what-is-triangle-perimeter
+  question_subject: shape
   generation:
     scenario:
       domains: {side: [3, 5, 6, 8]}
       question: {be: is, perim: perimeter, shape: triangle}
       steps:
         - rule: arithmetic/stated-equilateral-triangle-side
-          slots: {shape: equilateral triangle, verb: has, side_noun: side, side: '@side meters'}
+          slots: {shape: the equilateral triangle, verb: has, side_noun: side, side: '@side meters'}
   match:
     question:
     - {lit: what, at_start: true}
@@ -403,8 +431,8 @@ asks:
     - {lit: the, consume_skipped: true}
     - {slot: perim, cat: polygon_perimeter_noun, uncounted: true, number: singular, bare: true}
     - {lit: of}
-    - {lit: the, consume_skipped: true}
-    - {slot: shape, cat: triangle_shape_noun, uncounted: true, number: singular, bare: true}
+    - {lit: [the, a, an], consume_skipped: true, generation_literal: the}
+    - {slot: shape, cat: triangle_shape_noun, uncounted: true, number: singular}
     - {lit: '?', consume_skipped: true}
   satisfies: {be: [subject]}
   resolves:
@@ -413,13 +441,15 @@ asks:
     quantity: perimeter
     from_premises: 'true'
 - id: ask/what-is-equilateral-quadrilateral-perimeter
+  question_subject: shape
   generation:
     scenario:
       domains: {shape: [rhombus, square], side: [3, 5, 6]}
       question: {be: is, perim: perimeter, shape: '@shape'}
       steps:
         - rule: arithmetic/stated-inherently-equilateral-polygon-side
-          slots: {shape: '@shape', verb: has, side_noun: side, side: '@side meters'}
+          subject_forms: {standalone: 'the @shape', leading: 'the @shape', trailing: it, relative: that}
+          slots: {shape: 'the @shape', verb: has, side_noun: side, side: '@side meters'}
   match:
     question:
     - {lit: what, at_start: true}
@@ -427,7 +457,7 @@ asks:
     - {lit: the, consume_skipped: true}
     - {slot: perim, cat: polygon_perimeter_noun, uncounted: true, number: singular, bare: true}
     - {lit: of}
-    - {lit: the, consume_skipped: true}
+    - {lit: [the, a, an], consume_skipped: true, generation_literal: the}
     - {slot: shape, cat: equilateral_quadrilateral_noun, uncounted: true, number: singular, bare: true}
     - {lit: '?', consume_skipped: true}
   satisfies: {be: [subject]}
@@ -443,7 +473,7 @@ asks:
       question: {be: is, poss: its, perim: perimeter}
       steps:
         - rule: arithmetic/stated-inherently-equilateral-polygon-side
-          slots: {shape: '@shape', verb: has, side_noun: side, side: '@side meters'}
+          slots: {shape: 'the @shape', verb: has, side_noun: side, side: '@side meters'}
   match:
     question:
     - {lit: what, at_start: true}
@@ -458,3 +488,87 @@ asks:
     quantity: perimeter
     anaphoric: 'true'
     from_premises: 'true'
+
+- id: ask/what-is-derived-plane-length
+  question_subject: shape
+  generation:
+    property_bindings: {subject: shape, property: quantity, parameters: []}
+    scenario:
+      domains: {n: [4, 5, 7]}
+      question: {be: is, quantity: circumference, shape: circle}
+      steps:
+        - rule: arithmetic/stated-circle-measure
+          subject_forms: {standalone: 'the circle', leading: 'the circle', trailing: it, relative: that}
+          slots: {shape: the circle, verb: has, dim: radius, amount: '@n meters'}
+  match:
+    question:
+    - {lit: what, at_start: true}
+    - {slot: be, cat: singular_copula}
+    - {lit: the, consume_skipped: true}
+    - {slot: quantity, cat: derived_plane_length, bare: true, number: singular, uncounted: true}
+    - {lit: of}
+    - {lit: [the, a, an], consume_skipped: true, generation_literal: the}
+    - {slot: shape, cat: measured_area_holder, bare: true, number: singular, uncounted: true}
+    - {lit: '?', consume_skipped: true}
+  satisfies: {be: [subject]}
+  resolves: {consumer: geometry, shape: '{shape}', quantity: '{quantity}', from_premises: 'true'}
+
+- id: ask/what-is-polygon-side-length
+  question_subject: shape
+  generation:
+    scenario:
+      domains: {shape: [rhombus, square], n: [3, 5, 7]}
+      question: {be: is, dimension: side length, shape: '@shape'}
+      steps:
+        - rule: arithmetic/stated-inherently-equilateral-polygon-side
+          subject_forms: {standalone: 'the @shape', leading: 'the @shape', trailing: it, relative: that}
+          slots: {shape: 'the @shape', verb: has, side_noun: side, side: '@n inches'}
+  match:
+    question:
+    - {lit: what, at_start: true}
+    - {slot: be, cat: singular_copula}
+    - {lit: the, consume_skipped: true}
+    - {slot: dimension, cat: side_length_head, generation_forms: [side length], qualified: true, qualifier_cat: polygon_side_noun, uncounted: true}
+    - {lit: of}
+    - {lit: [the, a, an], consume_skipped: true, generation_literal: the}
+    - {slot: shape, cat: equal_side_shape, uncounted: true, number: singular}
+    - {lit: '?', consume_skipped: true}
+  satisfies: {be: [subject]}
+  resolves: {consumer: geometry, shape: '{shape}', quantity: '{dimension.qualifier}', from_premises: 'true'}
+
+- id: ask/geometry-named-length
+  local_evidence:
+    - kind: dimensions
+      role: input
+      status: specified
+      connector: with
+      anchors: [dim1, val1]
+      fields: [dim1, val1]
+      borrow: [shape]
+  generation:
+    requires_committed_answer: true
+    scenario:
+      self_contained: true
+      surface: true
+      domains: {n: [3, 5, 8]}
+      variants:
+        - [{shape: circle, input: radius, property: area}, {shape: square, input: side, property: diagonal},
+           {shape: rhombus, input: side, property: perimeter}]
+      question: {be: is, quantity: '@property', shape: '@shape', dim1: '@input', val1: '@n meters'}
+  match:
+    question:
+    - {lit: what, at_start: true}
+    - {slot: be, cat: singular_copula}
+    - {lit: the, consume_skipped: true}
+    - {slot: quantity, cat: geometry_quantity, number: singular, uncounted: true, bare: true}
+    - {lit: of}
+    - {lit: [a, the], consume_skipped: true, generation_literal: a}
+    - {slot: shape, cat: single_length_shape, uncounted: true, number: singular, bare: true}
+    - {lit: with}
+    - {lit: a, consume_skipped: true}
+    - {slot: dim1, cat: geometry_dimension, uncounted: true, number: singular, bare: true}
+    - {lit: of}
+    - {slot: val1, cat: length_unit, counted: true, bare: true, value_min: 1}
+    - {lit: '?', consume_skipped: true}
+  satisfies: {be: [subject], val1: [quantifies]}
+  resolves: {consumer: geometry, shape: '{shape}', quantity: '{quantity}', dim1: '{dim1}', val1: '{val1.value}'}

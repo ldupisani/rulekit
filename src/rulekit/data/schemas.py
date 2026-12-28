@@ -651,6 +651,7 @@ class MatchToken(StrictModel):
     article_on_qualifier: bool = Field(default=False, description="Permit an article before a modifier preceding the count (e.g., 'an additional 6 cents').")
     generation_bare_reference: bool = Field(default=False, description="Generation-only: omit an extra determiner on a referential slot when a preceding rule literal already supplies one.")
     determined_plural: bool = Field(default=False, description="Require an identified plural group, rather than a bare class, in a referential slot.")
+    resolved_subject: bool = Field(default=False, description="Allow a singular subject reference whose nominal antecedent satisfies this slot.")
     bare_reference_category: str | None = Field(default=None, description="Opt-in exception to referential: nouns in this category may occur bare without a determiner (e.g., 'by day', 'at night').")
     determinerless_category: str | None = Field(default=None, description="Nouns in this category must appear without an article or possessive determiner at this slot (e.g., 'in April').")
     bare: bool = Field(default=False, description="Require a bare noun head with no compound modifier, possessive owner, or instance label.")
@@ -2200,7 +2201,9 @@ class ScenarioStep(StrictModel):
     fold: list[str] = Field(default_factory=list, max_length=32)
     facts: list[str] = Field(default_factory=list, max_length=8)
     continuation: bool = False
-    attachment: Literal["leading", "trailing"] | None = None
+    attachment: Literal["leading", "trailing", "relative"] | None = None
+    subject_forms: dict[Literal["standalone", "leading", "trailing", "relative"], str] = Field(
+        default_factory=dict, description="Alternative positions and subject surfaces for one complete measurement step.")
     requires: list[str] = Field(default_factory=list, max_length=8, description="Required emitted kinds from this occurrence.")
     review_fields: dict[str, tuple[str, str]] = Field(
         default_factory=dict, description="Join reviewed steps by role and (emitted kind, field).")
@@ -2259,7 +2262,12 @@ class ScenarioPlan(StrictModel):
         if sum(map(bool, (self.steps, self.operands, self.self_contained))) != 1:
             raise ValueError("choose generated premises or question-local operands or a self-contained ask")
         positions = [step.attachment for step in self.steps if step.attachment]
-        if (positions != sorted(set(positions)) or any(
+        if any(s.subject_forms for s in self.steps) and (
+            len(self.steps) != 1 or not self.steps[0].rule or self.steps[0].review_fields
+            or positions or self.steps[0].continuation
+        ):
+            raise ValueError("subject forms require one independent named premise")
+        if (positions != sorted(set(positions)) or {"relative", "trailing"} <= set(positions) or any(
                 not step.rule or step.continuation for step in self.steps if step.attachment)
                 or any(not step.attachment for step in self.steps[len(self.steps) - len(positions):])):
             raise ValueError("attach at most one leading and one trailing complete rule after story steps")
@@ -2268,7 +2276,7 @@ class ScenarioPlan(StrictModel):
         # Only a single document can license a scenario. Never splice
         # arbitrary prose or completed questions into a token production.
         surfaces = [*self.question.values(),
-                    *(v for step in self.steps for v in step.slots.values()),
+                    *(v for step in self.steps for v in (*step.slots.values(), *step.subject_forms.values())),
                     *(str(v) for domain in self.domains.values() for v in domain),
                     *(v for group in self.variants for option in group for v in option.values())]
         if any(not s.strip() or len(s.split()) > 6 or any(c in s for c in "?!\n") or s.endswith(".")
@@ -2389,6 +2397,7 @@ class AskRule(StrictModel):
     generation: AskGenerationDef = Field(default_factory=AskGenerationDef, description="Declarative constraints guiding ask scenario generation and evidence pairing.")
     alternate_forms: dict[str, AskForm] = Field(default_factory=dict, description="Named alternate question surfaces sharing this ask's resolves/interpretations contract.")
     local_evidence: list[QuestionEvidenceDef] = Field(default_factory=list, max_length=6)
+    question_subject: str | None = Field(default=None, description="Nominal slot introducing the subject of an attached premise.")
     _question_form: str = PrivateAttr(default="default")
 
     @property
@@ -2401,7 +2410,7 @@ class AskRule(StrictModel):
             form = AskRule(
                 id=self.id, match={"question": spec.question}, where=spec.where,
                 satisfies=spec.satisfies, disambiguates=spec.disambiguates,
-                local_evidence=self.local_evidence, resolves=self.resolves, clarification=self.clarification,
+                local_evidence=self.local_evidence, question_subject=self.question_subject, resolves=self.resolves, clarification=self.clarification,
                 interpretations=self.interpretations, generation=spec.generation or self.generation,
             )
             form._question_form = name
@@ -2419,6 +2428,10 @@ class AskRule(StrictModel):
         """
         owned = set()
         slots = declared_match_tokens(self.match)
+        if self.question_subject is not None:
+            subject = slots.get(self.question_subject)
+            if subject is None or not subject.cat or subject.span:
+                raise ValueError("question_subject requires one category-gated nominal slot")
         for clause in self.local_evidence:
             names = [*clause.anchors, *clause.borrow, *clause.links, *clause.population_links,
                      *(v for v in (clause.when_bound, clause.connector_slot) if v)]

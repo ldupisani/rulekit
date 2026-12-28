@@ -410,6 +410,18 @@ def _nominal_form(unit: Unit, token: MatchToken, reg: Registry) -> bool:
 
 
 def _slot_ok(unit: Unit, token: MatchToken, reg: Registry) -> bool:
+    # Keep the written argument in the match. Test all nominal restrictions,
+    # including the modifier, against the actual linked head.
+    if token.resolved_subject and unit.sense() == "pronoun":
+        if not (unit.features.get("relative_subject")
+                or reg.unit_in_category(unit, "nonpersonal_subject_pronoun")):
+            return False
+        targets = [o.target for o in unit.obligations() if o.need == "refers"]
+        if len(targets) != 1 or not isinstance(targets[0], Unit) or targets[0].sense() != "noun":
+            return False
+        if not reference_from_unit(unit).resolved:
+            return False
+        unit = targets[0]
     if (
         token.common_noun_cat is not None
         and unit.sense() == "noun"
@@ -1268,6 +1280,14 @@ def _try_match_at(
             # loop above — an anchor that tripped on a leading article would be a
             # different rule than the one the author wrote.
             return None
+        if token.resolved_subject:
+            # A nominal's article belongs to the same source occurrence.
+            # A reference owns only its written subject. Never skip a second
+            # determiner, conjunction or other prefix when replacing a noun.
+            if i:
+                if i != 1 or units[0].sense() != "article" or units[i].sense() != "noun":
+                    return None
+                consumed.append(units[0].uid)
         if token.article_on_qualifier:
             first = units[i].words[0].surface.casefold()
             has_article = i > 0 and units[i - 1].sense() == "article"

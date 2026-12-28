@@ -369,3 +369,57 @@ def container_capacity(ctx):
                                 SemanticNode("quantity", (("value", total.value), ("unit", row.measure))),
                                 (stock, row), "Multiply the population by its per-container capacity"),
                   )))
+
+
+def owns_measurement(ctx, row, *, requested=None):
+    """A named property can use one matching occurrence in the requested world."""
+    source = row.provenance
+    local = [s for s in ctx.premises if s.assumption]
+    if local and (len(local) != 1 or local[0].sentence_index != source.sentence
+                  or not ctx.owns_local(source)):
+        return False
+    if source.assumption and not local:
+        return False
+    if requested is None and ctx.ask and ctx.ask.question_subject:
+        requested = ctx.match.slots.get(ctx.ask.question_subject)
+    if requested is None:
+        return True
+    # A new indefinite in the question cannot pick an arbitrary earlier
+    # instance of its class. An attached measurement can introduce it.
+    index = ctx.question.units.index(requested)
+    if index and ctx.reg.unit_in_category(ctx.question.units[index - 1], "indefinite_article"):
+        if not local or not local[0].attachment_reader:
+            return False
+        # Two independent indefinites introduce two possible individuals.
+        if ctx.reg.unit_in_category(local[0].units[0], "indefinite_article"):
+            return False
+    if not 0 <= source.sentence < len(ctx.premises):
+        return False
+    sentence = ctx.premises[source.sentence]
+    heads = [o.target for unit in sentence.units if unit.sense() == "verb"
+             for o in unit.obligations() if o.need == "subject" and hasattr(o.target, "features")]
+    return len(heads) == 1 and constrains(reference_from_unit(requested), reference_from_unit(heads[0]))
+
+
+def unique_motion_interval(ctx, entity):
+    """Keep every competing travel rate. Require one declared interval reader."""
+    from ..model import Rate
+
+    rows = [row for row in ctx.store.by_kind(Rate) if row.entity == entity
+            and ctx.reg.word_in_category(row.verb, "distance_travel_predicate")]
+    if len(rows) != 1:
+        return None
+    row, = rows
+    if (row.occurrence is None or row.numerator is None or row.denominator is None
+            or row.provenance.modal or not any(rule.id == row.provenance.source
+                                               and "physics" in rule.question_consumers
+                                               for rule in ctx.reg.subject_premises)):
+        return None
+    return row
+
+
+def property_result(subject, quantity, value, reason, *, source=None, detail=""):
+    """Keep the precise measurement occurrence on the derived answer."""
+    node = SemanticNode("derived-property", (("subject", subject), ("property", quantity)))
+    step = ProofStep("derived-property", node, (source,) if source else (), detail=detail or reason)
+    return Answer("number", value, reason, AnswerProof(node, (step,)))

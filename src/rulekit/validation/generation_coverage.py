@@ -86,7 +86,8 @@ def inspect_scenarios(project: Project, seeds=SEEDS):
                        assumptions=[a.id for a in result.answer.assumptions])
             if (not retained or result.deficiencies() or not result.answer.committed
                     or not example.minimal or result.value != example.answer["value"]
-                    or bool(example.premises) != bool(plan.steps)):
+                    or len(example.premises) + len(result.assumptions)
+                    != sum(not step.continuation for step in plan.steps)):
                 yield dict(row, status="replay failed")
                 continue
             alternate = solve(example.text, reduced, tracing=False, retain_ask=True,

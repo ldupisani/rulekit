@@ -179,12 +179,19 @@ def test_answerable_examples_have_independent_support(project, name):
         assert not re.search(r"\b(?:a|the) (?:a|the)\b", example.text, re.I)
         rows = [p["sentence"] for p in example.premises]
         numbers = [int(n) for n in re.findall(r"\b\d+\b", example.text)]
+        result = solve(example.text, project.registry, retain_ask=True)
+        # Attached premises occur inside example.question. The ordinary
+        # reader exposes the core ask after evidence removal.
+        without_evidence = example.question
+        if not rows:
+            assert result.assumptions and result.question_frame.clauses
+            without_evidence = result.question.text
+            assert without_evidence != example.question
         check = AskVerification(
             kind="synthetic", source="independent check of generated premises",
             expected=SCENARIOS[name](numbers, example.text, rows),
-            declines=[example.question, _contrast(name, rows, example.question, numbers)],
+            declines=[without_evidence, _contrast(name, rows, example.question, numbers)],
         )
-        result = solve(example.text, project.registry, retain_ask=True)
         assert not result.answer.assumptions
         assert result.matched_ask(project.registry)[0].id == target
         assert verify_ask(project.registry, result, example.to_json(), check) is None

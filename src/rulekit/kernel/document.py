@@ -676,6 +676,40 @@ def _animate_candidates(
     return out
 
 
+def _stated_subject_candidates(readings, reading, reg, pronoun):
+    """Match the whole predicate before seeking a nominal in asserted discourse.
+
+    Keep separate mentions separate, even for repeated introductions of the
+    same class. The ordinary discourse resolver decides ties. Admission still
+    requires a complete re-read with all agreement and binding checks.
+    """
+    from .patterns import _slot_ok, _try_match_at
+
+    if (reading.assumption or reading.question_host or not reading.sentence_index
+            or reading.units[0] is not pronoun
+            or not reg.unit_in_category(pronoun, "nonpersonal_subject_pronoun")):
+        return None
+    slots = [tokens[0] for rule in reg.subject_premises if (tokens := rule.match["sentence"])
+             and _try_match_at(reading.units, 1, tokens[1:], reg, {}, []) == len(reading.units)]
+    if not slots:
+        return None
+    candidates = {}
+    for prior in readings:
+        if prior.assumption or prior.sentence_index >= reading.sentence_index:
+            continue
+        for verb in prior.units:
+            if verb.sense() != "verb":
+                continue
+            for link in verb.obligations():
+                noun = link.target
+                if (link.need in ("subject", "dobj") and isinstance(noun, Unit)
+                        and noun.sense() == "noun" and is_referential_entity(prior, noun, reg)
+                        and any(_slot_ok(noun, token, reg) for token in slots)
+                        and reference_from_unit(noun).resolved):
+                    candidates[prior.sentence_index, noun.uid] = (prior.sentence_index, noun)
+    return candidates
+
+
 def _measured_object_candidates(readings, reading, reg, pronoun):
     """Continue one explicitly measured object in a measurement or valuation frame.
 
@@ -684,6 +718,9 @@ def _measured_object_candidates(readings, reading, reg, pronoun):
     """
     if not reg.word_in_category(pronoun.features.get('lemma', ''), 'measured_object_reference_form'):
         return None
+    stated = _stated_subject_candidates(readings, reading, reg, pronoun)
+    if stated is not None:
+        return stated
     valuation = any(reg.word_in_category(u.features.get('lemma', ''), 'valuation_descriptor')
                     for u in reading.units)
     if not (valuation or any(reg.word_in_category(u.features.get('lemma', ''), 'mass_dimension_noun')

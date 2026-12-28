@@ -1703,10 +1703,18 @@ function renderField(t) {
     panel.append(el("div", "axis-name", "QUESTION EVIDENCE"));
     panel.append(el("p", "", frame.original), el("p", "mono", frame.ask + " · " + frame.core));
     for (const c of frame.clauses) {
+      const links = Object.values(c.bindings || {})
+        .filter(b => b.references?.length)
+        .map(b => b.surface + " → " + b.references.join(", "));
+      const borrowed = Object.entries(c.borrowed || {})
+        .map(([slot, b]) => slot + " from question · " + b.surface);
       const detail = el("details", "academic-note");
       detail.append(el("summary", "", [c.status, c.role, c.kind, c.text].filter(Boolean).join(" · ")),
         el("p", "mono", c.reader + " · s" + c.sentence + " · " + c.span.join("–")),
         el("pre", "mono", JSON.stringify({fields: c.fields, bindings: c.bindings, borrowed: c.borrowed}, null, 2)));
+      if (links.length || borrowed.length) {
+        panel.append(el("p", "mono", [...links, ...borrowed].join(" · ")));
+      }
       panel.append(detail);
     }
     if (frame.failure) panel.append(el("p", "error", frame.failure));

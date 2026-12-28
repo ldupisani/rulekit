@@ -3,16 +3,48 @@ format: rulekit/rules@1
 # bound positionally here: the physics consumer reads every stated value by
 # its declared unit dimension and fails closed on missing, duplicate, unread,
 # or ambiguous dimensions.
-rules: []
+rules:
+  - id: physics/stated-motion-interval
+    phase: read
+    question_assumption: true
+    question_role: event
+    question_consumers: [physics]
+    match:
+      sentence:
+        - {slot: body, cat: moving_body, at_start: true, resolved_subject: true, referential: true, uncounted: true, number: singular, bare: true}
+        - {slot: motion, cat: distance_travel_predicate, finite_form: true}
+        - {slot: distance, cat: length_unit, counted: true, bare: true, value_positive: true, generation_forms: [36 meters, 48 meters, 72 meters]}
+        - {lit: in}
+        - {slot: duration, cat: time_unit, counted: true, bare: true, value_positive: true, generation_forms: [3 seconds, 4 seconds, 6 seconds]}
+        - {lit: '.', consume_skipped: true}
+    where:
+      - number_compatible: [body, motion]
+    bindings: {motion: {subject: body, dobj: distance}}
+    consumes: [distance, duration]
+    emits:
+      - fact: rate
+        entity: '{body}'
+        verb: '{motion}'
+        occurrence: '{motion.event_id}'
+        temporal_perspective: '{motion.surface}'
+        measure: '{distance}'
+        per: '{duration}'
+        numerator: distance
+        denominator: duration
+        value: distance / duration
 asks:
   - id: ask/physics-quantity
+    question_subject: body
     generation:
       scenario:
         surface: true
         terminal: '?'
         domains: &motion_inputs {distance: [36, 48, 60, 72], duration: [3, 4, 6]}
-        question: {be: is, q: the speed}
-        operands: &motion_parameters [of, an, object, that, travels, '@distance', meters, in, '@duration', seconds]
+        question: {be: is, q: the speed, body: an object}
+        steps:
+          - rule: physics/stated-motion-interval
+            attachment: relative
+            slots: {body: that, motion: travels, distance: '@distance meters', duration: '@duration seconds'}
     local_evidence:
       - kind: formula-operands
         role: input
@@ -23,6 +55,10 @@ asks:
         - {lit: what}
         - {slot: be, cat: present_copula, number: singular}
         - &quantity {slot: q, cat: physics_quantity}
+        - &of_body
+          opt:
+            - {lit: of}
+            - {slot: body, cat: moving_body, referential: true, uncounted: true, bare: true, number: singular}
     satisfies: {be: [subject]}
     alternate_forms:
       imperative:
@@ -30,11 +66,42 @@ asks:
           scenario:
             surface: true
             domains: *motion_inputs
-            question: {command: calculate, q: the speed}
-            operands: *motion_parameters
+            terminal: .
+            question: {command: calculate, q: the speed, body: an object}
+            steps:
+              - rule: physics/stated-motion-interval
+                attachment: relative
+                slots: {body: that, motion: travels, distance: '@distance meters', duration: '@duration seconds'}
         question:
           - {slot: command, cat: compute_verb, bare_form: true, at_start: true}
           - *quantity
+          - *of_body
     resolves:
       consumer: physics
       quantity: "{q.qualified}"
+
+  - id: ask/stated-motion-duration
+    generation:
+      scenario:
+        domains: {body: [car, train], distance: [36, 48, 60], duration: [3, 4, 6]}
+        question: {item: seconds, aux: does, who: 'the @body', verb: travel}
+        steps:
+          - rule: physics/stated-motion-interval
+            slots: {body: 'the @body', motion: travels, distance: '@distance meters', duration: '@duration seconds'}
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: item, cat: duration_measure, uncounted: true, bare: true, number: plural, generation_forms: [seconds, minutes]}
+        - {slot: aux, type: future_modal, generation_forms: [does, did]}
+        - {slot: who, cat: moving_body, referential: true, uncounted: true, number: singular, bare: true}
+        - {slot: verb, cat: distance_travel_predicate, bare_form: true, generation_forms: [travel]}
+        - {lit: '?', consume_skipped: true}
+    where:
+      - number_compatible: [who, aux]
+    resolves:
+      consumer: single-entity
+      evidence_temporal_perspective: '{aux.surface}'
+      entity: '{who}'
+      measure: '{item}'
+      verb: '{verb}'

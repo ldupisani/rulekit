@@ -28,6 +28,7 @@ asks:
       quantity: "{q} change"
 
   - id: ask/physics-quantity-imperative
+    question_subject: body
     local_evidence:
       - kind: formula-operands
         role: input
@@ -36,8 +37,12 @@ asks:
     generation:
       scenario:
         domains: {distance: [30, 45, 60, 75], duration: [3, 5, 6]}
-        question: {command: calculate, q: the speed}
-        operands: [of, an, object, that, travels, '@distance', meters, in, '@duration', seconds]
+        terminal: .
+        question: {command: calculate, q: the speed, body: an object}
+        steps:
+          - rule: physics/stated-motion-interval
+            attachment: relative
+            slots: {body: that, motion: travels, distance: '@distance meters', duration: '@duration seconds'}
     match:
       question:
         # Simple commands belong to physics-quantity's imperative.
@@ -48,6 +53,9 @@ asks:
         - {lit: value}
         - {lit: of}
         - {slot: q, cat: physics_quantity}
+        - opt:
+            - {lit: of}
+            - {slot: body, cat: moving_body, referential: true, uncounted: true, bare: true, number: singular}
     resolves:
       consumer: physics
       quantity: "{q.qualified}"
@@ -75,13 +83,17 @@ asks:
       quantity: "{particle} {eponym} {q}"
 
   - id: ask/physics-qualified-quantity-past
+    question_subject: body
     generation:
       scenario:
         surface: true
         terminal: '?'
         domains: {distance: [36, 60, 90, 120], duration: [3, 5, 6]}
-        question: {be: was, q: the speed}
-        operands: [of, an, object, that, traveled, '@distance', meters, in, '@duration', seconds]
+        question: {be: was, q: the speed, body: an object}
+        steps:
+          - rule: physics/stated-motion-interval
+            attachment: relative
+            slots: {body: that, motion: traveled, distance: '@distance meters', duration: '@duration seconds'}
     local_evidence:
       - kind: formula-operands
         role: input
@@ -92,6 +104,9 @@ asks:
         - {lit: what}
         - {lit: was, slot: be, capture_role: verb}
         - {slot: q, cat: physics_quantity}
+        - opt:
+            - {lit: of}
+            - {slot: body, cat: moving_body, referential: true, uncounted: true, bare: true, number: singular}
     satisfies: {be: [subject]}
     resolves:
       consumer: physics

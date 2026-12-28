@@ -4,7 +4,8 @@ from __future__ import annotations
 from math import isclose, isfinite
 
 from . import ConsumerContext, consumer
-from ..answer import Answer, AnswerProof, ProofStep, SemanticNode
+from .stated import owns_measurement, property_result, stated
+from ..answer import Answer
 from ..properties import Measurement, evaluate_property
 from ..evaluate import EvaluationError
 from ...data.properties import PropertyError
@@ -29,116 +30,92 @@ def _rectangle_sides(ctx: ConsumerContext, row) -> tuple[float, float] | None:
     return None
 
 
+def _polygon(ctx, shape, quantity, side, unit, *, source=None):
+    from ..evaluate import evaluate
+
+    count = ctx.reg.attribute_value(shape, "side_count")
+    if quantity != "perimeter" or count is None or side <= 0:
+        return Answer("decline", None, f"no geometry formula for {quantity!r} of a {shape!r}")
+    value = evaluate("side * count", {"side": side, "count": count}, ctx.log,
+                     source="geometry-regular-polygon-perimeter")
+    reason = f"geometry: perimeter of {shape} = {value:g} {unit}".rstrip()
+    return property_result(shape, quantity, value, reason, source=source)
+
+
+def _from_measurement(ctx, shape, quantity):
+    from ..evaluate import evaluate
+    from .stated import scoped_measurements
+
+    anaphoric = ctx.query.get("anaphoric") == "true"
+    if quantity == "hypotenuse":
+        kind = "right-triangle-legs"
+    elif anaphoric or ctx.reg.word_in_category(shape, "equal_side_shape"):
+        kind = "regular-polygon-side"
+    elif ctx.reg.word_in_category(shape, "circle_shape_noun"):
+        kind = "circle-measure"
+    else:
+        kind = "rectangle-area"
+    rows = scoped_measurements(ctx, kind, entity=None if anaphoric else shape)
+    if len(rows) != 1:
+        if kind == "right-triangle-legs":
+            return Answer("decline", None, "no unique stated right triangle legs")
+        if anaphoric:
+            return Answer("decline", None, "no unique stated side length for anaphoric polygon")
+        if kind == "regular-polygon-side":
+            return Answer("decline", None, f"no unique stated side length for {shape!r}")
+        return Answer("decline", None, f"no unique stated dimensions for {shape!r}")
+    row, = rows
+    if not owns_measurement(ctx, row):
+        return Answer("decline", None, "the measurement does not belong to this subject and condition")
+    ctx.log.consumed_batch_keys.add(row.key())
+    if kind == "right-triangle-legs":
+        if row.per_member <= 0 or row.content_count <= 0:
+            return Answer("decline", None, "right triangle legs must be positive")
+        val = evaluate("(a**2 + b**2) ** 0.5", {"a": row.per_member, "b": row.content_count},
+                       ctx.log, source="geometry-right-triangle-hypotenuse")
+        rounded = round(val, 2)
+        relation = "=" if rounded == val else "≈"
+        reason = f"geometry: hypotenuse {relation} {rounded:g} {row.measure}"
+        return property_result(row.entity, quantity, rounded, reason, source=row)
+    if kind == "regular-polygon-side":
+        if quantity == "side":
+            return stated(ctx, row, row.value, "side-length", unit=row.measure)
+        if quantity == "perimeter":
+            return _polygon(ctx, row.entity, quantity, row.value, row.measure, source=row)
+        inputs = {"side": Measurement(row.value, row.measure)}
+    elif kind == "circle-measure":
+        if ctx.reg.word_in_category(quantity, "circle_radial_measure"):
+            expr = "x" if row.marker == quantity else (
+                "x / 2" if ctx.reg.word_in_category(row.marker, "circle_diameter_noun") else "x * 2")
+            value = evaluate(expr, {"x": row.value}, ctx.log, source="geometry-circle-measure")
+            reason = f"geometry: {quantity} of {shape} = {value:g} {row.measure}"
+            return property_result(shape, quantity, round(value, 2), reason, source=row)
+        radius = row.value
+        if ctx.reg.word_in_category(row.marker, "circle_diameter_noun"):
+            radius = evaluate("x / 2", {"x": radius}, ctx.log, source="geometry-circle-measure")
+        inputs = {"radius": Measurement(radius, row.measure)}
+    else:
+        sides = _rectangle_sides(ctx, row)
+        if not sides:
+            return Answer("decline", None, f"no unique stated dimensions for {shape!r}")
+        if quantity in ("area", "perimeter"):
+            expr = "a * b" if quantity == "area" else "2 * (a + b)"
+            value = evaluate(expr, dict(zip(("a", "b"), sides)), ctx.log,
+                             source=f"geometry-rectangle-{quantity}")
+            reason = f"geometry: {quantity} of {shape} = {value:g}"
+            return property_result(shape, quantity, round(value, 2), reason, source=row)
+        inputs = {key: Measurement(value, row.measure) for key, value in zip(("length", "width"), sides)}
+    # A stated length fixes the display basis too. For example an area
+    # derived from sides in inches is expressed in square inches.
+    return _property_answer(ctx, shape, quantity, inputs, row.measure, source=row)
+
+
 @consumer("geometry")
 def geometry(ctx: ConsumerContext):
     shape, quantity = ctx.query.get("shape"), ctx.query.get("quantity")
     if ctx.query.get("from_premises") == "true":
-        from ..model import BatchEvidence
-        from ..evaluate import evaluate
-        from .stated import scoped_measurements
-
-        if quantity == "hypotenuse":
-            rows = scoped_measurements(ctx, "right-triangle-legs")
-            if len(rows) == 1:
-                row = rows[0]
-                if row.per_member <= 0 or row.content_count <= 0:
-                    return Answer("decline", None, "right triangle legs must be positive")
-                ctx.log.consumed_batch_keys.add(row.key())
-                val = evaluate(
-                    f"({row.per_member}**2 + {row.content_count}**2) ** 0.5",
-                    {},
-                    ctx.log,
-                    source="geometry-right-triangle-hypotenuse",
-                )
-                rounded = round(val, 2)
-                relation = "=" if rounded == val else "≈"
-                return Answer("number", rounded, f"geometry: hypotenuse {relation} {rounded:g} {row.measure}")
-            return Answer("decline", None, "no unique stated right triangle legs")
-        if quantity == "perimeter" and ctx.query.get("anaphoric") == "true":
-            rows = scoped_measurements(ctx, "regular-polygon-side")
-            if len(rows) == 1 and rows[0].value > 0:
-                row = rows[0]
-                side_count = ctx.reg.attribute_value(row.entity, "side_count")
-                if side_count is not None:
-                    ctx.log.consumed_batch_keys.add(row.key())
-                    val = evaluate(
-                        f"{row.value} * {side_count}",
-                        {},
-                        ctx.log,
-                        source="geometry-regular-polygon-perimeter",
-                    )
-                    return Answer("number", val, f"geometry: perimeter of {row.entity} = {val:g} {row.measure}")
-            return Answer("decline", None, "no unique stated side length for anaphoric polygon")
-        if quantity == "perimeter" and shape and (
-            ctx.reg.word_in_category(shape, "regular_polygon_noun")
-            or ctx.reg.word_in_category(shape, "triangle_shape_noun")
-            or ctx.reg.word_in_category(shape, "equilateral_quadrilateral_noun")
-        ):
-            rows = scoped_measurements(ctx, "regular-polygon-side", entity=shape)
-            side_count = ctx.reg.attribute_value(shape, "side_count")
-            if len(rows) == 1 and side_count is not None and rows[0].value > 0:
-                row = rows[0]
-                ctx.log.consumed_batch_keys.add(row.key())
-                val = evaluate(
-                    f"{row.value} * {side_count}",
-                    {},
-                    ctx.log,
-                    source="geometry-regular-polygon-perimeter",
-                )
-                return Answer("number", val, f"geometry: perimeter of {shape} = {val:g} {row.measure}")
-            return Answer("decline", None, f"no unique stated side length for {shape!r}")
-        if quantity in ("area", "perimeter"):
-            rows = [
-                r for r in ctx.store.by_kind(BatchEvidence)
-                if r.kind == "rectangle-area" and r.entity == shape
-            ]
-            if len(rows) == 1:
-                row = rows[0]
-                if quantity == "area":
-                    ctx.log.consumed_batch_keys.add(row.key())
-                    val = evaluate(f"{row.value}", {}, ctx.log, source="geometry-rectangle-area")
-                else:
-                    sides = _rectangle_sides(ctx, row)
-                    if sides is None:
-                        return Answer("decline", None, f"no unique stated dimensions for {shape!r}")
-                    ctx.log.consumed_batch_keys.add(row.key())
-                    val = evaluate(
-                        f"2 * ({sides[0]} + {sides[1]})",
-                        {},
-                        ctx.log,
-                        source="geometry-rectangle-perimeter",
-                    )
-                return Answer("number", round(val, 2), f"geometry: {quantity} of {shape} = {val:g}")
-            return Answer("decline", None, f"no unique stated dimensions for {shape!r}")
-        if quantity and ctx.reg.word_in_category(quantity, "circle_radial_measure"):
-            rows = [
-                r for r in ctx.store.by_kind(BatchEvidence)
-                if r.kind == "circle-measure" and r.entity == shape
-            ]
-            if len(rows) == 1:
-                row = rows[0]
-                if row.marker == quantity:
-                    expr = f"{row.value}"
-                elif (
-                    ctx.reg.word_in_category(row.marker, "circle_diameter_noun")
-                    and ctx.reg.word_in_category(quantity, "circle_radius_noun")
-                ):
-                    expr = f"{row.value} / 2"
-                elif (
-                    ctx.reg.word_in_category(row.marker, "circle_radius_noun")
-                    and ctx.reg.word_in_category(quantity, "circle_diameter_noun")
-                ):
-                    expr = f"{row.value} * 2"
-                else:
-                    return Answer("decline", None, f"no unique stated dimensions for {shape!r}")
-                ctx.log.consumed_batch_keys.add(row.key())
-                val = evaluate(expr, {}, ctx.log, source="geometry-circle-measure")
-                return Answer("number", round(val, 2), f"geometry: {quantity} of {shape} = {val:g}")
-            return Answer("decline", None, f"no unique stated dimensions for {shape!r}")
+        return _from_measurement(ctx, shape, quantity)
     definition = ctx.reg.derived_attribute(shape or "", quantity or "")
-    legacy = ctx.reg.geometry_formulas.get((shape, quantity))
-    if definition is None and legacy is None:
-        return Answer("decline", None, f"no geometry formula for {quantity!r} of a {shape!r}")
     values = {}
     units_present = []
     for index in range(1, 4):
@@ -168,11 +145,24 @@ def geometry(ctx: ConsumerContext):
         if (not units_present or not all(units_present) or definition is None
                 or len(definition.result_dimension) != 1 or definition.result_dimension[0][1] != power):
             return Answer("decline", None, "requested geometry units must match the measured result dimension")
+    if (definition is None and quantity == "perimeter"
+            and ctx.reg.word_in_category(shape, "equilateral_quadrilateral_noun")
+            and set(values) == {"side"} and not output_unit):
+        side = values["side"]
+        return _polygon(ctx, shape, quantity, side.value, side.unit or "")
+    return _property_answer(ctx, shape, quantity, values, output_unit)
+
+
+def _property_answer(ctx, shape, quantity, values, output_unit, *, source=None):
+    definition = ctx.reg.derived_attribute(shape or "", quantity or "")
+    legacy = ctx.reg.geometry_formulas.get((shape, quantity))
+    if definition is None and legacy is None:
+        return Answer("decline", None, f"no geometry formula for {quantity!r} of a {shape!r}")
     try:
         if definition is None:
             # Existing external packs retain the legacy geometry table. It is
             # deliberately unitless: typed inheritance is opt-in, never guessed.
-            if any(units_present) or output_unit:
+            if any(m.unit for m in values.values()) or output_unit:
                 raise PropertyError("a legacy formula has no declared unit contract")
             from ..evaluate import evaluate
             value = evaluate(legacy, {**ctx.reg.formula_constants,
@@ -185,7 +175,6 @@ def geometry(ctx: ConsumerContext):
     except (PropertyError, ArithmeticError, ValueError, EvaluationError) as exc:
         return Answer("decline", None,
                       f"{quantity!r} of a {shape!r} needs dimensions its given ones do not supply: {exc}")
-    node = SemanticNode("derived-property", (("subject", shape), ("property", quantity)))
     description = "; ".join(f'{origin.pack}:{origin.kind}:{origin.owner}' for origin in sources)
-    return Answer("number", round(value, 2), f'geometry: {quantity} of {shape} = {value:g}',
-                  AnswerProof(node, (ProofStep("derived-property", node, detail=description),)))
+    reason = f"geometry: {quantity} of {shape} = {value:g}"
+    return property_result(shape, quantity, round(value, 2), reason, source=source, detail=description)

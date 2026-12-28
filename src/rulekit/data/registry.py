@@ -272,6 +272,12 @@ class Registry:
         return start_limits(self.rules, self.ask_forms)
 
     @cached_property
+    def subject_premises(self):
+        """Premises admitting a linked nominal in the initial subject slot."""
+        return tuple(rule for rule in self.rules if (tokens := rule.match.get("sentence"))
+                     and tokens[0].resolved_subject)
+
+    @cached_property
     def _premise_index(self) -> PremiseIndex:
         return PremiseIndex.compile(self.rules)
 
@@ -2489,6 +2495,12 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
             for sub in tokens:
                 for tok in _walk_match_tokens(sub):
                     validate_generation_domains(tok, rule.id)
+                    if tok.resolved_subject and not (
+                        tok.at_start and tok.referential and tok.number == "singular"
+                        and tok.cat in valid_gates and _category_chain(tok.cat)[-1] == "noun"
+                        and tok.slot and not tok.span and rule.phase == "read"
+                    ):
+                        raise CompileError(f"{rule.id}: resolved_subject needs an anchored singular referential noun")
                     if tok.slot is not None:
                         slots.setdefault(tok.slot, tok)
                     cat = getattr(tok, "cat", None)
@@ -3274,6 +3286,10 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
             for token in _walk_match_tokens(ask.match["question"])
             if token.slot is not None
         }
+        if ask.question_subject:
+            cat = ask_slots[ask.question_subject].cat
+            if cat not in valid_gates or _category_chain(cat)[-1] != "noun":
+                raise CompileError(f"{ask.id}: question_subject needs a noun category")
         if scenario := ask.generation.scenario:
             if scenario.question.keys() - ask_slots.keys():
                 raise CompileError(f"{ask.id}: unknown scenario question slot")
@@ -3297,9 +3313,15 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                     premise = premises_by_id.get(step.rule)
                     if not premise or "sentence" not in premise.match:
                         raise CompileError(f"{ask.id}: unknown scenario premise {step.rule!r}")
-                    if step.attachment and (
+                    if step.subject_forms or step.attachment == "relative":
+                        first = premise.match["sentence"][0]
+                        if (not first.resolved_subject or first.slot not in step.slots
+                                or ask.question_subject not in scenario.question):
+                            raise CompileError(f"{ask.id}: missing declared premise or question subject")
+                        expressions.extend(step.subject_forms.values())
+                    if (step.attachment or step.subject_forms) and (
                         premise.question_assumption is not True
-                        or (step.attachment == "trailing" or premise.question_consumers)
+                        or (step.attachment in ("trailing", "relative") or step.subject_forms or premise.question_consumers)
                         and ask.resolves.get("consumer") not in premise.question_consumers
                     ):
                         raise CompileError(f"{ask.id}: incompatible local premise {step.rule!r}")

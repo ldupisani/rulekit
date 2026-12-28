@@ -115,7 +115,7 @@ def test_linked_question_inputs(project, kind):
                                          scenario_mode="answerable", seed=seed, reference_year=2026,
                                          max_attempts=1, max_search_attempts=max(1, len(plan.steps)))
             assert case.minimal and case.search_attempts == max(1, len(plan.steps))
-            assert len(case.premises) == len(plan.steps)
+            assert len(case.premises) == sum(not step.attachment for step in plan.steps)
             expected = _calculation(kind, case.text)
             values.add(expected)
             assert case.answer["value"] == pytest.approx(expected), case.text
@@ -125,11 +125,19 @@ def test_linked_question_inputs(project, kind):
             selected, query, _ = result.matched_ask(project.registry)
             assert (selected.id, selected.question_form, query) == (ask.id, ask.question_form, case.query)
             assert [a.id for a in result.answer.assumptions] == _assumptions(kind, case.text)
-            assert [c.kind for c in result.question_frame.clauses] == [kind]
+            attached = [s.rule for s in plan.steps if s.attachment]
+            if attached:
+                clause, = result.question_frame.clauses
+                assert [clause.reader] == attached and clause.kind == "Rate"
+                assert result.assumptions and all(result.question_frame.owns(f.provenance) for f in result.facts())
+                assert not solve(case.text, project.registry.without_rule(clause.reader)).answer.committed
+            else:
+                assert [c.kind for c in result.question_frame.clauses] == [kind]
             if case.premises:
                 controls = [case.question]
             else:
-                assert not result.premises and not result.facts()
+                if not attached:
+                    assert not result.premises and not result.facts()
                 control = re.sub(r"\b(?:meters?|seconds|eV)\b", "grams", case.text, count=1)
                 assert control != case.text
                 controls = [control]

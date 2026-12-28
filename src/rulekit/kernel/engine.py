@@ -911,10 +911,13 @@ def _is_declared_question_assumption(
     return len(licensed) == 1 and (not retained or licensed[0].question_assumption == "retained")
 
 
-def _licensed_clauses(sentence, reg, probe_references=True):
+def _licensed_clauses(sentence, reg, probe_references=True, *, host=None):
     from .patterns import SKIPPABLE_SENSES, run_rules
 
     reading = analyze(sentence, reg, tracing=False)
+    if host:
+        from .question_evidence import bind_attached_subject
+        bind_attached_subject(reading, host, reg)
     if probe_references:
         _probe_unresolved_references(reading)
     meaningful = {
@@ -958,28 +961,40 @@ def _question_suffix(question, reg):
     """
     from .patterns import match_ask
 
-    if not question.endswith("?") or " if " not in question.lower():
+    if not question.endswith(("?", ".")):
         return None
+    relative = " if " not in question.lower()
+    if relative:
+        # Like conditional "if", this is grammatical skeleton. A relative
+        # subject must also be the complementizer in the actual reading.
+        if " that " not in question.lower():
+            return None
+        boundaries = list(re.finditer(r"(?i)(?<=\s)that(?=\s)", question))
+    else:
+        boundaries = list(re.finditer(r"(?i)\s+if\s+", question))
     reading = analyze(question, reg, tracing=False)
     whole = match_ask(reading, reg)
-    if whole and any(c.dimensions for c in whole[0].local_evidence):
-        quantity = whole[1].get("quantity", "").strip()
-        if (quantity in reg.quantity_formulas
-                and reg.quantity_formula_scopes.get(quantity, "question") == "question"):
-            return ()
     if _structural_ask(question, reg, reading=reading, matched=whole):
         return ()
-    boundaries = list(re.finditer(r"(?i)\s+if\s+", question))
+    # A prefix-only formula reader may accept free parameters. A complete
+    # subject-bearing grammar can instead require a typed measurement clause.
+    protected = False
+    if whole and any(c.dimensions for c in whole[0].local_evidence):
+        quantity = whole[1].get("quantity", "").strip()
+        protected = (quantity in reg.quantity_formulas
+                     and reg.quantity_formula_scopes.get(quantity, "question") == "question")
+    fallback = () if protected or relative else None
     if len(boundaries) != 1:
-        # No new multi-way attachment. Preserve the existing last-boundary
-        # recovery for numeric tails. It still must clear the ordinary guards.
-        return None
+        return fallback
     boundary, = boundaries
-    core = question[:boundary.start()].rstrip(", ") + "?"
-    host = _structural_ask(core, reg)
-    if not host:
-        return None
-    body = question[boundary.end():-1].strip()
+    core = question[:boundary.start()].rstrip(", ") + question[-1]
+    host_reading = analyze(core, reg, tracing=False)
+    selected = match_ask(host_reading, reg)
+    host = _structural_ask(core, reg, reading=host_reading, matched=selected)
+    if not host or (relative or protected or question.endswith(".")) and not host.question_subject:
+        return fallback
+    # Keep a relative subject inside the source span of its predicate.
+    body = question[boundary.start() if relative else boundary.end():-1].strip()
     if not body or not body[-1].isalnum():
         return ()
     consumer = host.resolves.get("consumer")
@@ -987,7 +1002,7 @@ def _question_suffix(question, reg):
 
     def license(text):
         if text not in cache:
-            cache[text] = _licensed_clauses(text, reg)
+            cache[text] = _licensed_clauses(text, reg, host=selected if host.question_subject else None)
         return cache[text]
 
     whole = body + "."
@@ -1002,7 +1017,7 @@ def _question_suffix(question, reg):
     if len(candidates) == 1:
         return candidates[0]
     # Never use the permissive numerical fallback to evade a declared scope.
-    if candidates or any(r.question_consumers for group in cache.values() for r in group):
+    if relative or host.question_subject or candidates or any(r.question_consumers for group in cache.values() for r in group):
         return ()
     return None
 
@@ -1165,6 +1180,26 @@ def solve(
         reading.question_host = question
         reading.attachment_reader = reader
     journal = deixis.Journal() if tracing else None
+    # Only one same-sentence preposed condition may look forward to
+    # the governing noun. Never look back from a question into a story
+    # sentence to fill a missing argument, or override prior discourse.
+    leading = (not attached and len(premises) == 1 and premises[0].assumption
+               and premises[0].units and premises[0].units[0].sense() == "pronoun"
+               and reg.unit_in_category(premises[0].units[0], "nonpersonal_subject_pronoun")
+               and _leading_assumption_marker(text, reg))
+    if (attached or leading) and question is not None:
+        from .patterns import match_ask
+        from .question_evidence import bind_attached_subject
+        selected = match_ask(question, reg)
+        if leading and selected and selected[0].question_subject and _structural_ask(
+                question.text, reg, reading=question, matched=selected):
+            rules = _licensed_clauses(premises[0].text, reg, probe_references=False, host=selected)
+            if (len(rules) == 1 and rules[0] in reg.subject_premises
+                    and selected[1].get("consumer") in rules[0].question_consumers):
+                premises[0].attachment_reader = rules[0].id
+        for reading in premises:
+            if reading.attachment_reader:
+                bind_attached_subject(reading, selected, reg, journal, host=question)
     allowed_origo_roles = origo_roles_in_text(question_text, reg)
     doc = run_document(premises, reg, journal=journal, premise_readings=premise_readings,
                        reference_date=reference_date, allowed_origo_roles=allowed_origo_roles)

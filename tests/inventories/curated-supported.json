@@ -1610,5 +1610,6 @@
   "logic/unresolved-copular",
   "logic/unresolved-verbal",
   "logic/verbal-relation-dobj",
+  "physics/stated-motion-interval",
   "reference/dated-population-allocation"
 ]

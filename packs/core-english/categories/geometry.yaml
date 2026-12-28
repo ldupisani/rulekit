@@ -1,5 +1,16 @@
 format: rulekit/categories@1
 categories:
+  measured_area_holder:
+    parent: noun
+    includes: [rectangular_area_holder, square_geometry, circular_geometry]
+  equal_side_shape:
+    parent: noun
+    includes: [equilateral_quadrilateral_noun, regular_polygon_noun, triangle_shape_noun]
+  single_length_shape:
+    parent: noun
+    includes: [equilateral_quadrilateral_noun, circular_geometry]
+  derived_plane_length: {parent: geometry_quantity}
+  side_length_head: {parent: geometry_dimension}
   area_quantity: {parent: geometry_quantity}
   rectangular_costing_shape: {parent: rectangle_geometry}
   rectangular_area_holder:
@@ -126,6 +137,8 @@ categories:
   height_dimension_adjective:
     parent: linear_axis_adjective
 members:
+  derived_plane_length: [circumference, diagonal]
+  side_length_head: [length]
   area_quantity: [area]
   rectangular_costing_shape: [rectangle]
   priced_geometry_quantity: [area, perimeter]

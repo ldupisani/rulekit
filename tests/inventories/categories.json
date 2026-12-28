@@ -14551,6 +14551,10 @@
     "deprives",
     "depriving"
   ],
+  "derived_plane_length": [
+    "circumference",
+    "diagonal"
+  ],
   "descent_particle": [
     "down"
   ],
@@ -15059,6 +15063,11 @@
   ],
   "distance_separation_adverb": [
     "away"
+  ],
+  "distance_travel_predicate": [
+    "travel",
+    "traveled",
+    "travels"
   ],
   "distinct_location_descriptor": [
     "different"
@@ -16535,6 +16544,21 @@
   ],
   "equal_partition_attribute": [
     "equal"
+  ],
+  "equal_side_shape": [
+    "decagon",
+    "dodecagon",
+    "hendecagon",
+    "heptagon",
+    "hexagon",
+    "icosagon",
+    "nonagon",
+    "octagon",
+    "pentagon",
+    "rhombus",
+    "square",
+    "triangle",
+    "undecagon"
   ],
   "equal_size_descriptor": [
     "equal sized",
@@ -25831,6 +25855,19 @@
     "losing",
     "lost"
   ],
+  "measured_area_holder": [
+    "circle",
+    "farm",
+    "field",
+    "floor",
+    "garden",
+    "house",
+    "plot",
+    "rectangle",
+    "room",
+    "square",
+    "yard"
+  ],
   "measured_change_intervention": [
     "exercise",
     "restriction"
@@ -28193,11 +28230,49 @@
     "traveling",
     "travels"
   ],
+  "motion_rate_property": [
+    "speed"
+  ],
   "movable_object": [
     "box",
     "chair",
     "piano",
     "table"
+  ],
+  "moving_body": [
+    "airplane",
+    "bicycle",
+    "bike",
+    "boat",
+    "bus",
+    "caboose",
+    "car",
+    "convertible",
+    "coupe",
+    "helicopter",
+    "jeep",
+    "jet",
+    "minibus",
+    "minivan",
+    "motorcycle",
+    "object",
+    "plane",
+    "rocket",
+    "scooter",
+    "sedan",
+    "skateboard",
+    "subway",
+    "suv",
+    "taxi",
+    "tractor",
+    "trailer",
+    "train",
+    "tricycle",
+    "truck",
+    "van",
+    "vehicle",
+    "wagon",
+    "wheelchair"
   ],
   "multiplier_marker": [
     "times"
@@ -47702,11 +47777,19 @@
     "shucking",
     "shucks"
   ],
+  "side_length_head": [
+    "length"
+  ],
   "simple_textual_attribute": [
     "first name",
     "last name",
     "nickname",
     "surname"
+  ],
+  "single_length_shape": [
+    "circle",
+    "rhombus",
+    "square"
   ],
   "singular_animate_object_pronoun": [
     "her",

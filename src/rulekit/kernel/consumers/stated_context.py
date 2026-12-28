@@ -202,6 +202,25 @@ def measured_event(ctx):
     q = ctx.query
     if not aux or q.get("second_measure") or q.get("measure_qualifier"):
         return None
+    if (slots.get("who") and ctx.reg.word_in_category(q.get("verb", ""), "distance_travel_predicate")
+            and not unscoped(ctx)):
+        from .stated import unique_motion_interval, owns_measurement
+
+        # A complete event states both extents. A bare per-unit rate cannot
+        # establish either one, nor can operands from two distinct events.
+        row = unique_motion_interval(ctx, q["entity"])
+        if (row and len(ctx.store.facts) == 1 and row.verb == q["verb"]
+                and q["measure"] in (row.measure, row.per) and finite_source_agrees(ctx, row, aux.surface)
+                and owns_measurement(ctx, row, requested=slots["who"])):
+            from ..evaluate import evaluate
+
+            # Validate the two original operands against their shared
+            # rate, preserving both in the arithmetic trace.
+            rate = evaluate("distance / duration", {"distance": row.numerator, "duration": row.denominator},
+                            ctx.log, source="measured-event")
+            if rate == row.value:
+                amount = row.numerator if q["measure"] == row.measure else row.denominator
+                return stated(ctx, row, amount, "measured-event", unit=q["measure"])
     family = next((unit for predicate, unit in (
         ("measurement_mass_verb", "mass_unit"),
         ("power_consumption_verb", "power_unit"),

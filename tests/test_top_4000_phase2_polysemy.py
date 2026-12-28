@@ -88,7 +88,6 @@ def test_phase2_repaired_verbs_answer_exact_action_queries(curated):
         ("clipped", "coupons"),
         ("exhibited", "paintings"),
     ]:
-        singular = item[:-1]
         base = verb[:-1] if verb in ("framed",) else (verb[:-3] if verb == "clipped" else verb[:-2])
         text = f"Tom {verb} 4 {item}. How many {item} did Tom {base}?"
         res = solve(text, curated.registry)

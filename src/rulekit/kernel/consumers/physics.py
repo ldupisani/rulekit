@@ -1,13 +1,9 @@
 """`physics` — A named physical quantity from its formula table.
 
-Moved out of `answer.py` UNCHANGED (the extraction increment). Every branch,
-message and computation is the original; the only edits are `query`/`reg`/
-`question`/`log` becoming `ctx.` lookups.
-
-This tier always reads the question and may read the original premise readings
-when the selected formula explicitly declares document scope. A document-scoped
-formula owns every accounted value in those readings and declines if any stated
-value cannot bind to an expression-referenced dimension.
+The selected formula can declare document scope. A document-scoped formula
+owns every accounted value in its readings and declines if any stated value
+cannot bind to an expression-referenced dimension. A question-scoped motion
+formula can also consume one complete interval owned by its subject.
 """
 
 from __future__ import annotations
@@ -17,6 +13,25 @@ import re
 from ..dimensions import bind_count_to_dimension
 from ..evaluate import evaluate
 from . import ConsumerContext, consumer
+
+
+def _motion_source(ctx):
+    """One complete typed interval owned by the named moving body."""
+    from ..reference_identity import reference_from_unit
+    from ..source_coverage import uncovered_units
+    from ..temporal import finite_source_agrees
+    from .stated import unique_motion_interval, owns_measurement
+
+    subject = ctx.match.slots.get(ctx.ask.question_subject)
+    if subject is None or uncovered_units(ctx.question, ctx.match.consumed):
+        return None
+    target = reference_from_unit(subject)
+    row = unique_motion_interval(ctx, target.head)
+    be = ctx.match.slots.get("be")
+    if (not row or not owns_measurement(ctx, row)
+            or be and not finite_source_agrees(ctx, row, be.surface)):
+        return None
+    return row
 
 
 @consumer("physics")
@@ -60,6 +75,19 @@ def physics(ctx: ConsumerContext):
     # qualifier 'kilogram').
     env: dict[str, float] = {}
     readings = (*ctx.premises, ctx.question) if scope == "document" else (ctx.question,)
+    source = None
+    motion = ctx.reg.word_in_category(quantity, "motion_rate_property")
+    if motion and scope == "question":
+        # Never recover a discarded condition by harvesting its numbers.
+        if any(ctx.reg.word_in_category(u.surface.casefold(), "conditional_subordinator")
+               for u in ctx.question.units):
+            return Answer("decline", None, "the motion condition needs an identified subject")
+        if ctx.premises and not any(u.features.get("value_kind") in _ACCOUNTED_VALUE_KINDS
+                                    for u in ctx.question.units):
+            source = _motion_source(ctx)
+            if source is None:
+                return Answer("decline", None, "no unique motion interval for the requested subject")
+            readings = (ctx.premises[source.provenance.sentence], ctx.question)
     for u in (
         unit
         for reading in readings
@@ -129,6 +157,17 @@ def physics(ctx: ConsumerContext):
     # value the formula ignored into `log.uses_value()`, which other guards
     # consult as evidence. Every accounted value either reaches here or has
     # already declined, so this honours _WHOLE_LIST_CONSUMERS' contract.
+    if motion and readings == (ctx.question,):
+        # A failed relative attachment cannot turn into a bag of numbers.
+        # Keep diagnostics for duplicate and unread operands above.
+        units = ctx.question.units
+        body = ctx.match.slots.get(ctx.ask.question_subject) if ctx.ask else None
+        if (any(ctx.reg.unit_in_category(v, "distance_travel_predicate")
+                and not ctx.reg.unit_in_category(u, "infinitival_marker")
+                for u, v in zip(units, units[1:]))
+                or any(u is not body and u.sense() == "noun" and ctx.reg.unit_in_category(u, "moving_body")
+                       for u in units)):
+            return Answer("decline", None, "the measured event has no licensed moving subject")
     if env:
         evaluate(" + ".join(f"{v:g}" for v in env.values()), {}, ctx.log, source="physics")
     try:
@@ -143,4 +182,8 @@ def physics(ctx: ConsumerContext):
             "decline", None,
             f"{quantity!r} needs parameters the question does not supply",
         )
-    return Answer("number", float(result), f"physics: {quantity} = {expr} = {result}")
+    reason = f"physics: {quantity} = {expr} = {result}"
+    if source is not None:
+        from .stated import property_result
+        return property_result(source.entity, quantity, float(result), reason, source=source)
+    return Answer("number", float(result), reason)

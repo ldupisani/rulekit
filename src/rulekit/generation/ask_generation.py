@@ -783,7 +783,10 @@ def _property_generation_plan(project, ask, rng, locked_bindings):
                   if project.registry.derived_attribute(subject.identity, property_key(quantity)) is not None]
     rng.shuffle(candidates)
     for subject, quantity in candidates:
-        roles = project.registry.property_inputs(subject.identity, property_key(quantity))
+        # A premise-backed property ask still requires a licensed pair.
+        # Its operands belong to the separate reader and have no ask slots.
+        roles = (() if not spec.parameters and ask.resolves.get("from_premises") == "true"
+                 else project.registry.property_inputs(subject.identity, property_key(quantity)))
         if len(roles) > len(spec.parameters):
             continue
         locks = {**locked_bindings, spec.subject: subject.surface, spec.property: quantity.surface}
@@ -1371,7 +1374,8 @@ def _compose_scenario_text(
             if position == "leading":
                 question = f"If {clause}, {question[0].lower()}{question[1:]}"
             else:
-                question = f"{question.rstrip('?')} if {clause}?"
+                connector = " " if position == "relative" else " if "
+                question = question.rstrip("?.") + connector + clause + question[-1]
     premise_texts = [
         str(premise.get("text") or premise["sentence"]).strip()
         for premise in premises if not premise.get("attachment")

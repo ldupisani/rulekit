@@ -246,6 +246,10 @@ def test_automatic_evidence_is_scoped_and_independently_answerable(curated, targ
         controls = [" ".join(filter(None, statements))]
         if example.premises:
             controls.append(example.question)
+        elif target == "ask/physics-quantity-imperative":
+            clause, = result.question_frame.clauses
+            assert clause.reader == "physics/stated-motion-interval"
+            assert result.assumptions and all(result.question_frame.owns(f.provenance) for f in result.facts())
         else:
             assert not result.premises and not result.facts()
         check = AskVerification(kind="synthetic", source="independent generated arithmetic",
