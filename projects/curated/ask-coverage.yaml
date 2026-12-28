@@ -4565,6 +4565,22 @@ targets:
         verification: recall
         variations:
           - {question: "How many dollars did Mira receive per month?", expect: null}
+    arithmetic/single-income-resource-receipt:
+      - ask: ask/how-many-entity
+        premise: "Mira had 100 dollars. Mira received a 20 dollar stipend."
+        question: "How many dollars does Mira have?"
+        expect: 120
+        verification: projection
+        variations:
+          - {question: "How many dollars does Nora have?", expect: null}
+    arithmetic/single-income-resource-payment:
+      - ask: ask/how-many-entity
+        premise: "Mira had 100 dollars. Mira paid a 20 dollar retainer."
+        question: "How many dollars does Mira have?"
+        expect: 80
+        verification: projection
+        variations:
+          - {question: "How many dollars does Nora have?", expect: null}
     logic/ground-copular-is:
       - ask: ask/exact-current-holding
         premise: "All teachers are readers. All readers have 4 books. Mira is a teacher. She buys 2 books."
@@ -6892,6 +6908,26 @@ targets:
         variations:
           - {premise: "A ticket costs 50 dollars. A jacket costs 40 dollars. There is a 5 dollar surcharge.", expect: null}
           - {premise: "There is a 5 dollar surcharge.", expect: null}
+    arithmetic/existential-flat-discount:
+      - ask: ask/how-much-item-cost
+        premise: "A jacket costs 50 dollars. There is a 10 dollar discount."
+        question: "How much does the jacket cost?"
+        expect: 40
+        verification: projection
+        assumptions: [discount-on-quoted-item]
+        variations:
+          - {premise: "A jacket costs 50 dollars. A shirt costs 30 dollars. There is a 10 dollar discount.", expect: null}
+          - {premise: "A jacket costs 50 dollars. There is a 60 dollar discount.", expect: null}
+    arithmetic/existential-flat-coupon-discount:
+      - ask: ask/how-much-item-cost
+        premise: "A jacket costs 50 dollars. There is a 10 dollar markdown."
+        question: "How much does the jacket cost?"
+        expect: 40
+        verification: projection
+        assumptions: [discount-on-quoted-item]
+        variations:
+          - {premise: "A jacket costs 50 dollars. There is a 10 dollar markdown. There is a 5 dollar surcharge.", expect: null}
+          - {premise: "There is a 10 dollar markdown.", expect: null}
     arithmetic/existential-flat-tip:
       - ask: ask/how-much-item-cost
         premise: "A meal costs 50 dollars. There is an 8 dollar gratuity."

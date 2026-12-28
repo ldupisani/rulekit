@@ -54,3 +54,26 @@ asks:
       op: choose
       x: "{x.value}"
       y: "{y.value}"
+
+  - id: ask/number-theory-modulo
+    # "What is 17 modulo 5?"
+    generation:
+      scenario:
+        self_contained: true
+        surface: true
+        domains: {x: [17, 23, 31], y: [5, 6, 7]}
+        question: {be: is, x: "@x", op: modulo, y: "@y"}
+    match:
+      question:
+        - {lit: what, at_start: true}
+        - {lit: is, slot: be, capture_role: verb}
+        - {slot: x, type: number}
+        - {slot: op, cat: op_modulo}
+        - {slot: y, type: number}
+        - {lit: "?", consume_skipped: true}
+    satisfies: {be: [subject], op: [object], x: [quantifies], y: [quantifies]}
+    resolves:
+      consumer: number-theory
+      op: "{op}"
+      x: "{x.value}"
+      y: "{y.value}"

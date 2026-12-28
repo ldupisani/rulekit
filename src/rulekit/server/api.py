@@ -8,13 +8,15 @@ registry stays live (a broken registry never serves traces).
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import asdict
 from datetime import date
 
 import secrets
 import traceback
 from pathlib import Path
-from typing import Any, Literal
+from threading import Lock
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
@@ -70,6 +72,7 @@ from ..generation.reviews import (
     grouped_replay_issues, review_attention_reasons, review_needs_attention, review_replay,
 )
 from ..generation.composition import composition_coverage, extract_premises
+from ..generation.catalog_cache import catalogue_progress
 from ..generation.review_coverage import review_evidence
 from ..generation.sample import review_occurrences
 from ..generation.explain import _bindings
@@ -100,6 +103,8 @@ from .editor_inspect import EditorInspector, InspectHint
 from .read_worker import ReadWorker
 from .review_refresh import ReviewRefresh
 from .yaml_syntax import yaml_problems
+
+ProgressId = Annotated[str | None, Query(min_length=1, max_length=64)]
 
 
 # module-level (not nested in build_router): `from __future__ import
@@ -1198,6 +1203,34 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
     review_reads = ReadWorker()
     review_refresh = ReviewRefresh()
     explore_reads = ReadWorker()
+    progress_lock = Lock()
+    active_catalogues = {}
+
+    @contextmanager
+    def track_catalogue(progress_id, stage):
+        if not progress_id:
+            yield
+            return
+
+        def publish(snapshot):
+            with progress_lock:
+                active_catalogues[progress_id] = snapshot
+
+        token = catalogue_progress.set(publish)
+        try:
+            publish(dict(stage=stage, completed=0, total=0))
+            yield
+        finally:
+            catalogue_progress.reset(token)
+            with progress_lock:
+                active_catalogues.pop(progress_id, None)
+
+    # Poll outside the serial catalogue worker, including while it holds a
+    # long-running cold read. Only that read owns its transient snapshot.
+    @router.get("/generation/exploration/progress")
+    async def generation_progress(progress_id: ProgressId):
+        with progress_lock:
+            return active_catalogues.get(progress_id, {})
 
     def read_route(path, worker):
         def register(endpoint):
@@ -1618,9 +1651,10 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
         ]
 
     @read_route("/generation/rules", catalog_reads)
-    def generation_rules():
+    def generation_rules(progress_id: ProgressId = None):
         try:
-            rules = list_rule_availability(state.project)
+            with track_catalogue(progress_id, "premises"):
+                rules = list_rule_availability(state.project)
         except GenerationError as exc:
             raise HTTPException(422, str(exc)) from exc
         premise_rules = [rule for rule in rules if rule.generation != "safety"]
@@ -1634,10 +1668,11 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
         }
 
     @read_route("/generation/asks", catalog_reads)
-    def generation_asks(include_evidence: bool = True):
+    def generation_asks(include_evidence: bool = True, progress_id: ProgressId = None):
         project = state.project
         try:
-            asks = list_ask_availability(project)
+            with track_catalogue(progress_id, "asks"):
+                asks = list_ask_availability(project)
             evidence = ask_review_evidence(project) if include_evidence else None
         except GenerationError as exc:
             raise HTTPException(422, str(exc)) from exc
@@ -1693,9 +1728,10 @@ def build_router(state: ServerState, *, background_reads: bool = False) -> APIRo
         return candidate.to_json()
 
     @read_route("/generation/exploration", catalog_reads)
-    def generation_exploration(view: Literal["full", "workbench"] = "full"):
+    def generation_exploration(view: Literal["full", "workbench"] = "full", progress_id: ProgressId = None):
         try:
-            status = exploration_status(state.project, include_placements=False)
+            with track_catalogue(progress_id, "history"):
+                status = exploration_status(state.project, include_placements=False)
         except GenerationError as exc:
             raise HTTPException(422, str(exc)) from exc
         if view == "workbench":

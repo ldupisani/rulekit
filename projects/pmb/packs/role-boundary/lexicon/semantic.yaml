@@ -1,6 +1,5 @@
 format: rulekit/lexicon@1
 entries:
-  buzzes: {senses: [verb], verb: {lemma: buzz}}
   alice: {senses: [noun]}
   javier: {senses: [noun]}
   lalita: {senses: [noun]}
@@ -8,41 +7,15 @@ entries:
   neris: {senses: [noun]}
   sita: {senses: [noun]}
   tom: {senses: [noun]}
-  bowed: {senses: [verb], verb: {lemma: bow}}
-  blushed: {senses: [verb], verb: {lemma: blush}}
-  burped: {senses: [verb], verb: {lemma: burp}}
-  cheated: {senses: [verb], verb: {lemma: cheat}}
-  cheered: {senses: [verb], verb: {lemma: cheer}}
-  clapped: {senses: [verb], verb: {lemma: clap}}
-  dozed: {senses: [verb], verb: {lemma: doze}}
-  goofed: {senses: [verb], verb: {lemma: goof}}
-  grinned: {senses: [verb], verb: {lemma: grin}}
-  grunted: {senses: [verb], verb: {lemma: grunt}}
-  intervened: {senses: [verb], verb: {lemma: intervene}}
-  kneeled: {senses: [verb], verb: {lemma: kneel}}
-  nodded: {senses: [verb], verb: {lemma: nod}}
-  shrieked: {senses: [verb], verb: {lemma: shriek}}
-  sighed: {senses: [verb], verb: {lemma: sigh}}
   snickered: {senses: [verb], verb: {lemma: snicker}}
-  yawned: {senses: [verb], verb: {lemma: yawn}}
   pressed: {senses: [verb], verb: {lemma: press}}
   zephyrkin: {senses: [noun]}
   jesus: {senses: [noun]}
   pua: {senses: [noun]}
-  glimmered: {senses: [verb], verb: {lemma: glimmer}}
-  chuckled: {senses: [verb], verb: {lemma: chuckle}}
-  lies: {senses: [verb], verb: {lemma: lie}}
-  quarreled: {senses: [verb], verb: {lemma: quarrel}}
   relaxed: {senses: [verb], verb: {lemma: relax}}
   smoked: {senses: [verb], verb: {lemma: smoke}}
-  claps: {senses: [verb], verb: {lemma: clap}}
-  lied: {senses: [verb], verb: {lemma: lie}}
-  overslept: {senses: [verb], verb: {lemma: oversleep}}
-  wept: {senses: [verb], verb: {lemma: weep}}
   smokes: {senses: [verb], verb: {lemma: smoke}}
   shit: {senses: [noun]}
   thomas: {senses: [noun]}
   stinks: {senses: [verb], verb: {lemma: stink}}
-  lurks: {senses: [verb], verb: {lemma: lurk}}
-  grimaced: {senses: [verb], verb: {lemma: grimace}}
   zephyred: {senses: [verb], verb: {lemma: zephyr}}

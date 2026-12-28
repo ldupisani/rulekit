@@ -97,6 +97,27 @@ asks:
       from: "{src}"
       to: "{dst}"
 
+  - id: ask/affine-convert-scale-unit
+    generation:
+      scenario:
+        self_contained: true
+        surface: true
+        domains: {val: [0, 20, 100]}
+        variants:
+          - [{src: celsius, dst: fahrenheit}, {src: celsius, dst: kelvin}]
+        question: {qty: "@val @src", dst: "@dst"}
+    match:
+      question:
+        - {lit: convert, at_start: true}
+        - {slot: qty, cat: temperature_scale_unit, counted: true}
+        - {lit: to}
+        - {slot: dst, cat: temperature_scale_unit, uncounted: true, bare: true}
+    resolves:
+      consumer: affine-convert
+      value: "{qty.value}"
+      from: "{qty}"
+      to: "{dst}"
+
   - id: ask/what-is-temperature-in-unit
     generation:
       scenario:

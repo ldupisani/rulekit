@@ -67,6 +67,8 @@ GOLDEN = [
     ("curated", "The jug held 10 liters of milk. Nora spilled 3 liters of milk. How many liters of "
      "milk does the jug hold?",
      "stated-measure", "decline", None, "container holding may have been altered by an unlink"),
+    ("curated", "The rope is 10 meters long. The rope shrank. How long is the rope?",
+     "stated-axis", "decline", None, "measured axis was altered by an uncounted change"),
     ("curated", "Mira has 10 apples. 3 of the apples were rotten. How many good apples does Mira have?",
      "partition-complement", "decline", None, "no unique compatible produce partition"),
     ("curated", "Mira had 5 apples. Her apples increased twofold. How many apples did Mira have?",
@@ -1108,6 +1110,10 @@ _COVERED_BY_UNIT_TEST = {
     # Defensive Top-5000 Phase 5 geometry & definite-item-cost guards probed in tests/test_top_5000_english_usages.py:
     ("geometry", "no unique stated side length for anaphor"),
     ("item-cost", "the quoted price was altered by an uncou"),
+    # Defensive Top-6000 Phase 5 existential flat discount guards probed in tests/test_top_6000_english_usages.py:
+    ("item-cost", "flat discount requires one unique priced"),
+    ("item-cost", "the discount and price need a compatible"),
+    ("item-cost", "the discount does not establish that pri"),
 }
 
 

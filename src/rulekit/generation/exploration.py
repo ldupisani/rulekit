@@ -24,6 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ..data.project import Project
 from .candidate import GenerationCandidate, GenerationObjective
+from .catalog_cache import catalogue_items, catalogue_progress, catalogue_stage
 from .constraints import _reference_form_allowed, _selectional_assignment_compatible
 from .reviews import SourceLocation, premise_review_target_counts, read_reviews
 from .sample import (
@@ -339,6 +340,7 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
             _PROBE_CACHE.move_to_end(cache_key)
             return cached
     persist = getattr(project.registry, "_disk_revision", None)
+    catalogue_stage("cache")
     rows = disk_cache.get("probes", cache_key) if persist else None
     if rows is not None:
         catalog = tuple(ProbePlacement(rule, slot, index, identity, tuple(forms))
@@ -346,6 +348,7 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
     else:
         catalog = _build_probe_catalog(project, fixtures)
         if persist:
+            catalogue_stage("saving")
             disk_cache.put("probes", cache_key, [list(vars(entry).values()) for entry in catalog])
     with _PROBE_CACHE_LOCK:
         _PROBE_CACHE[cache_key] = catalog
@@ -353,6 +356,22 @@ def _probe_catalog(project: Project) -> tuple[ProbePlacement, ...]:
         while len(_PROBE_CACHE) > _MAX_PROBE_CACHE_ENTRIES:
             _PROBE_CACHE.popitem(last=False)
     return catalog
+
+
+def _probe_candidates(domain, rule_id, slot, completed, total):
+    """Keep slow slot checks visible without publishing on every candidate."""
+    report = catalogue_progress.get()
+    if report is None:
+        return domain
+
+    def checked():
+        for index, filler in enumerate(domain):
+            if index % 32 == 0:
+                report(dict(stage="compatibility", completed=completed, total=total,
+                            rule=rule_id, slot=slot, checked=index, candidates=len(domain)))
+            yield filler
+
+    return checked()
 
 
 def _build_probe_catalog(project, fixtures):
@@ -374,9 +393,8 @@ def _build_probe_catalog(project, fixtures):
             identity: tuple(sorted(values, key=str.casefold))
             for identity, values in grouped.items()
         }
-    for rule in project.registry.rules:
-        if rule.id not in supported:
-            continue
+    rules = [rule for rule in project.registry.rules if rule.id in supported]
+    for completed, rule in enumerate(catalogue_items("compatibility", rules)):
         absent_categories = _absent_categories(rule)
         slot_category_exclusions = _slot_category_exclusions(rule)
         seq = _flat_sentence(rule) or []
@@ -764,7 +782,7 @@ def _build_probe_catalog(project, fixtures):
                         return False
             return True
 
-        bound_cat_reqs = tuple(
+        bound_cat_reqs_list = [
             (pred.bound_requires_category.slot, pred.bound_requires_category.cat)
             for pred in rule.where
             if pred.bound_requires_category is not None
@@ -773,7 +791,30 @@ def _build_probe_catalog(project, fixtures):
                 pred.bound_requires_category.bound == pred.bound_requires_category.slot
                 or pred.bound_requires_category.bound in required_slots
             )
-        )
+        ]
+        # A required slot's generation_where category still constrains an
+        # unpinned partner when a same_lemma_outside slot is pinned as a probe.
+        gen_required_cats = [
+            (pred.bound_requires_category.slot, pred.bound_requires_category.cat)
+            for pred in rule.generation_where
+            if pred.bound_requires_category is not None
+            and pred.bound_requires_category.bound_cat is None
+            and not pred.bound_requires_category.allow_proper_name
+            and pred.bound_requires_category.slot in required_slots
+        ]
+        for pred in rule.where:
+            if (
+                pred.same_category_membership is not None
+                and pred.same_category_membership.same_lemma_outside
+            ):
+                group = tuple(pred.same_category_membership.slots)
+                outer_cat = pred.same_category_membership.cat
+                for req_slot, req_cat in (*bound_cat_reqs_list, *gen_required_cats):
+                    if req_slot in group and req_cat != outer_cat:
+                        for other in group:
+                            if other != req_slot:
+                                bound_cat_reqs_list.append((other, req_cat))
+        bound_cat_reqs = tuple(dict.fromkeys(bound_cat_reqs_list))
         bound_cat_rejects = tuple(
             (pred.bound_rejects_category.slot, pred.bound_rejects_category.cat)
             for pred in rule.where
@@ -1042,8 +1083,9 @@ def _build_probe_catalog(project, fixtures):
                     grouped_domains[key] = domain, group_surfaces(domain)
                 grouped = grouped_domains[key][1]
             else:
+                candidates = _probe_candidates(domain, rule.id, token.slot, completed, len(rules))
                 grouped = group_surfaces(
-                    filler for filler in domain
+                    filler for filler in candidates
                     if (not absent_categories or _outside_categories(
                         filler, absent_categories, project.registry
                     ))
@@ -1066,6 +1108,7 @@ def _build_probe_catalog(project, fixtures):
                 ProbePlacement(rule.id, token.slot, token_index, identity, surfaces)
                 for identity, surfaces in grouped.items()
             )
+    catalogue_stage("sorting")
     return tuple(sorted(
         catalog_entries,
         key=lambda entry: (entry.rule_id, entry.slot, entry.token_index, entry.identity),
@@ -1444,11 +1487,13 @@ def exploration_status(
                 )
 
     placements_by_identity: dict[str, list[ProbePlacement]] = defaultdict(list)
-    for placement in _probe_catalog(project):
+    catalog = _probe_catalog(project)
+    catalogue_stage("grouping")
+    for placement in catalog:
         placements_by_identity[placement.identity].append(placement)
 
     fillers = []
-    for identity, placements in sorted(placements_by_identity.items()):
+    for identity, placements in catalogue_items("entries", sorted(placements_by_identity.items())):
         source = project.source_index.lexicon[identity]
         generated_count = filler_generated[identity]
         failed_count = filler_failed[identity]

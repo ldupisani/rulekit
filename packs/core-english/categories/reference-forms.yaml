@@ -73,7 +73,7 @@ categories:
 members:
   directed_attention_verb: [laugh, look, smile, wave, yell]
   attention_target_preposition: [at]
-  addressee_verb: [apologize, apologized, apologizes, apologizing, speak, talk]
+  addressee_verb: [apologize, apologized, apologizes, apologizing, nod, nodded, nodding, nods, speak, talk]
   additive_indefinite_determiner: [another]
   addressee_pronoun: [you]
   nonpersonal_subject_pronoun: [it]

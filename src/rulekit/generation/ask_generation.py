@@ -18,7 +18,7 @@ from dataclasses import dataclass, field as dataclass_field, replace
 from itertools import combinations, islice, product
 from typing import Any, Iterable
 
-from .catalog_cache import with_catalogue
+from .catalog_cache import catalogue_items, with_catalogue
 from .. import cache
 from ..execution import exhaustive
 from ..data.project import Project
@@ -649,7 +649,7 @@ def list_ask_availability(project: Project) -> list[AskAvailability]:
 def _build_ask_availability(project: Project) -> list[AskAvailability]:
 
     availability: list[AskAvailability] = []
-    for ask in project.registry.asks:
+    for ask in catalogue_items("asks", project.registry.asks):
         forms = [(form, _ask_blockers(project, form)) for form in ask.question_forms()]
         def modes(interpretation=None):
             return tuple(

@@ -36,8 +36,8 @@ asks:
             - {lit: plus}
             - {slot: tax, type: percent}
             - {lit: tax}
-    disambiguates: [amount_query, power]
-    satisfies: {d1: [quantifies]}
+    disambiguates: [amount_query, power, op]
+    satisfies: {d1: [quantifies], op: [subject]}
     resolves:
       consumer: measure-cost
       shape: rectangle
@@ -84,8 +84,8 @@ asks:
             - {lit: plus}
             - {slot: tax, type: percent}
             - {lit: tax}
-    disambiguates: [amount_query]
-    satisfies: {d1: [quantifies]}
+    disambiguates: [amount_query, op]
+    satisfies: {d1: [quantifies], op: [subject]}
     resolves:
       consumer: measure-cost
       shape: rectangle
@@ -125,8 +125,8 @@ asks:
         - {slot: power, cat: area_unit_modifier}
         - {slot: runit, cat: length_unit, uncounted: true, bare: true}
         - {lit: '?', consume_skipped: true}
-    disambiguates: [amount_query, power, shape]
-    satisfies: {d1: [quantifies]}
+    disambiguates: [amount_query, power, shape, activity]
+    satisfies: {d1: [quantifies], activity: [subject]}
     resolves:
       consumer: measure-cost
       op: area

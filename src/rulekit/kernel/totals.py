@@ -847,10 +847,47 @@ def _entity_total(
             )
         )
 
+    # Structural backstop: an unconsumed currency-qualified transaction for the
+    # same entity whose head noun did not normalize to the asked currency unit
+    # (e.g. an unhandled "20 dollar <instrument>") must never be silently
+    # ignored in favor of a stale opening balance.
+    if reg.word_in_category(base_measure, "currency_unit") and any(
+        q.entity == entity
+        and str(q.measure).split("[", 1)[0] != base_measure
+        and q.measure_qualifier == base_measure
+        for q in store.by_kind(Quantity)
+    ):
+        return None
+
     def _is_uncounted_mutation_verb(verb_name: str) -> bool:
         return (
             reg.word_in_category(verb_name, "uncounted_quantity_change_verb")
             or reg.word_in_category(verb_name, "multiplicative_state_mutation_verb")
+        )
+
+    def _is_loss_verb(v: str) -> bool:
+        return reg.word_in_category(v, "lose") or any(
+            lem == v and reg.word_in_category(surface, "lose")
+            for surface, lem in reg.verb_lemmas.items()
+        )
+
+    def _is_intransitive_holding_invalidation_verb(verb_name: str) -> bool:
+        return (
+            _is_uncounted_mutation_verb(verb_name)
+            or _is_loss_verb(verb_name)
+            or reg.word_in_category(verb_name, "non_loss_damage_verb")
+        )
+
+    def _is_defect_or_spoilage_predicate(pred: str) -> bool:
+        if not pred:
+            return False
+        return (
+            reg.word_in_category(pred, "item_defect_or_spoilage_attribute")
+            or _is_intransitive_holding_invalidation_verb(pred)
+            or any(
+                lem == pred and reg.word_in_category(surface, "item_defect_or_spoilage_attribute")
+                for surface, lem in reg.verb_lemmas.items()
+            )
         )
 
     def _is_holder_metric_noun(target: str | None) -> bool:
@@ -881,10 +918,10 @@ def _entity_total(
     if any(
         p.polarity
         and p.provenance.sentence not in counted_sentences
-        and _is_uncounted_mutation_verb(p.verb)
         and (
             (
                 p.dobj is None
+                and _is_intransitive_holding_invalidation_verb(p.verb)
                 and p.subject_ref is not None
                 and p.subject_ref.owner is not None
                 and p.subject_ref.owner.head == entity
@@ -892,6 +929,7 @@ def _entity_total(
             )
             or (
                 p.dobj is None
+                and _is_intransitive_holding_invalidation_verb(p.verb)
                 and (p.subject_ref is None or p.subject_ref.owner is None)
                 and sole_measure_holder
                 and (
@@ -900,8 +938,27 @@ def _entity_total(
                 )
             )
             or (
+                p.dobj is None
+                and p.attribute_class
+                and _is_defect_or_spoilage_predicate(p.attribute_class)
+                and (
+                    (
+                        p.subject_ref is not None
+                        and p.subject_ref.owner is not None
+                        and p.subject_ref.owner.head == entity
+                        and _matches_mutated_target(p.subject)
+                    )
+                    or (
+                        (p.subject_ref is None or p.subject_ref.owner is None)
+                        and sole_measure_holder
+                        and _matches_mutated_target(p.subject)
+                    )
+                )
+            )
+            or (
                 p.subject == entity
                 and p.dobj is not None
+                and _is_uncounted_mutation_verb(p.verb)
                 and _matches_mutated_target(p.dobj, p.verb)
             )
         )
@@ -924,7 +981,7 @@ def _entity_total(
         ex.polarity
         and ex.provenance.sentence not in counted_sentences
         and ex.cls == base_measure
-        and reg.word_in_category(ex.pred, "item_defect_or_spoilage_attribute")
+        and _is_defect_or_spoilage_predicate(ex.pred)
         for ex in store.by_kind(Existential)
     ):
         return None
@@ -979,11 +1036,6 @@ def _entity_total(
         for vr in store.by_kind(VerbalRelation)
     ):
         return None
-    def _is_loss_verb(v: str) -> bool:
-        return reg.word_in_category(v, "lose") or any(
-            lem == v and reg.word_in_category(surface, "lose")
-            for surface, lem in reg.verb_lemmas.items()
-        )
 
     entity_is_site = (
         reg.word_in_category(entity, "quantity_location")

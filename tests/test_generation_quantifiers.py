@@ -244,6 +244,7 @@ EXPECTED_FILLERS = {
     "much",
     "no",
     "nonuple",
+    "numberless",
     "octuple",
     "quadruple",
     "quintuple",
@@ -254,6 +255,7 @@ EXPECTED_FILLERS = {
     "triple",
     "umpteen",
     "uncounted",
+    "unnumbered",
     "untold",
 }
 EXPECTED_DISTRIBUTIVE_FILLERS = {"each", "every"}

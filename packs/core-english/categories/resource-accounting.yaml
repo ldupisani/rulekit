@@ -24,7 +24,8 @@ categories:
   monetary_decrease_noun:
     parent: monetary_amount_head
     polarity: -1
-    notes: Nominalized downward monetary adjustments ('cut', 'decrease', 'drop') that subtract from a base pay or amount.
+    notes: Nominalized downward monetary adjustments ('cut', 'decrease', 'drop') that subtract from a base pay or 
+      amount.
   monetary_adjustment_noun:
     parent: monetary_amount_head
     includes: [monetary_increase_noun, monetary_decrease_noun]
@@ -37,7 +38,8 @@ categories:
     notes: Fixed-amount transaction surcharges ('fine', 'charge', 'fee', 'copay', 'toll') added to a base price total.
   financial_sponsorship_verb:
     parent: verb
-    notes: Transitive funding verbs ('sponsor', 'bankroll') transferring a stated currency amount via 'with <amount>' to the object participant.
+    notes: Transitive funding verbs ('sponsor', 'bankroll') transferring a stated currency amount via 'with <amount>' to
+      the object participant.
   verbal_item_discount_verb:
     parent: uncounted_quantity_change_verb
     notes: Transitive verbal item-discounting predicates ('discount') reducing a stated item price by a fixed amount.
@@ -211,18 +213,27 @@ members:
   - bequest
   - bill
   - bounty
+  - brokerage
   - buyout
+  - deductible
   - donation
   - downpayment
   - gift
   - grant
   - outlay
+  - overpayment
+  - paycheck
   - payout
   - prize
   - ransom
+  - reimbursement
+  - remittance
+  - repayment
   - royalty
+  - severance
   - subsidy
   - tariff
+  - underpayment
   - windfall
   monetary_increase_noun:
   - boost
@@ -246,8 +257,10 @@ members:
   - charge
   - copay
   - fine
+  - levy
   - markup
   - surcharge
+  - surtax
   - toll
   financial_sponsorship_verb:
   - bankroll

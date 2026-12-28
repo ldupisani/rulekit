@@ -44,6 +44,11 @@ scales:
   quintillion: 1000000000000000000
   sextillion: 1000000000000000000000
   septillion: 1000000000000000000000000
+  octillion: 1000000000000000000000000000
+  nonillion: 1000000000000000000000000000000
+  decillion: 1000000000000000000000000000000000
+  undecillion: 1000000000000000000000000000000000000
+  googol: 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 multipliers:
   once: 1
   twice: 2
@@ -91,6 +96,8 @@ fractions:
   three-quarters: 3/4
   two-fifths: 2/5
   two-thirds: 2/3
+  moiety: 1/2
+  moieties: 1/2
 fraction_plurals:
   halves: half
   thirds: third
@@ -102,6 +109,7 @@ fraction_plurals:
   eighths: eighth
   ninths: ninth
   tenths: tenth
+  moieties: moiety
 operators:
   plus: +
   minus: '-'

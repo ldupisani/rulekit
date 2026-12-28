@@ -86,13 +86,49 @@ def item_cost(ctx: ConsumerContext):
                     b for b in ctx.store.by_kind(BatchEvidence)
                     if b.kind == "existential-flat-surcharge"
                 ]
+                discounts = [
+                    b for b in ctx.store.by_kind(BatchEvidence)
+                    if b.kind == "existential-flat-discount"
+                ]
                 other_batches = [
                     b for b in ctx.store.by_kind(BatchEvidence)
-                    if b.kind not in {"definite-item-cost", "existential-flat-surcharge"}
+                    if b.kind not in {"definite-item-cost", "existential-flat-surcharge", "existential-flat-discount"}
                 ]
-                if other_batches or len(surcharges) > 1:
+                if other_batches or len(surcharges) + len(discounts) > 1:
                     return Answer("decline", None, "flat surcharge requires one unique priced item in the same currency")
                 base = evaluate(str(cost_row.value), {}, ctx.log, source="item-cost")
+                if discounts:
+                    disc = discounts[0]
+                    if (
+                        disc.value <= 0
+                        or disc.value > cost_row.value
+                        or cost_row.measure != disc.measure
+                        or not finite_source_agrees(ctx, disc, aux.surface)
+                        or disc.provenance.assumption
+                    ):
+                        return Answer("decline", None, "the discount and price need a compatible time and scope")
+                    tail = uncovered_units(ctx.question, ctx.match.consumed)
+                    before = (
+                        len(tail) == 2
+                        and ctx.reg.unit_in_category(tail[0], "temporal_before_preposition")
+                        and _lemma(tail[1]) == disc.marker
+                    )
+                    if tail and not before:
+                        return Answer("decline", None, "the discount does not establish that price restriction")
+                    ctx.log.consumed_batch_keys.add(cost_row.key())
+                    ctx.log.consumed_batch_keys.add(disc.key())
+                    if before:
+                        return Answer("number", base, "the quoted price before the discount")
+                    total = evaluate(f"{base} - {disc.value}", {}, ctx.log, source="item-cost-with-discount")
+                    return Answer(
+                        "number", total,
+                        f"price {cost_row.value} minus {disc.value} discount on {item!r}",
+                        assumptions=(AnswerAssumption(
+                            "discount-on-quoted-item",
+                            f"The separate discount applies once to the quoted {item}.",
+                            (cost_row.provenance.sentence, disc.provenance.sentence),
+                        ),),
+                    )
                 if surcharges:
                     surcharge = surcharges[0]
                     if (
@@ -210,12 +246,74 @@ def item_cost(ctx: ConsumerContext):
             "number", net,
             f"price {price.value} minus {disc.value} verbal discount on {item!r}",
         )
-    # Optional existential flat surcharge ("A ticket costs 50 dollars. There is
-    # a 5 dollar surcharge. How much does the ticket cost?").
+    # Optional existential flat surcharge or discount ("A ticket costs 50
+    # dollars. There is a 5 dollar surcharge / 10 dollar markdown. How much
+    # does the ticket cost?").
     surcharges = [
         b for b in ctx.store.by_kind(BatchEvidence)
         if b.kind == "existential-flat-surcharge"
     ]
+    discounts = [
+        b for b in ctx.store.by_kind(BatchEvidence)
+        if b.kind == "existential-flat-discount"
+    ]
+    if surcharges and discounts:
+        return Answer(
+            "decline", None,
+            "flat surcharge requires one unique priced item in the same currency",
+        )
+    if discounts:
+        from ..monetary import canonical_currency
+
+        if (
+            len(discounts) != 1
+            or len(prices) != 1
+            or len(ctx.store.by_kind(Price)) != 1
+            or discounts[0].value <= 0
+            or discounts[0].value > price.value
+            or (price.measure or canonical_currency(ctx.reg)) != discounts[0].measure
+            or any(
+                q.measure == item
+                and not (q.value == 1 and q.provenance.sentence == price.provenance.sentence)
+                for q in ctx.store.by_kind(Quantity)
+            )
+        ):
+            return Answer(
+                "decline", None,
+                "flat discount requires one unique priced item in the same currency",
+            )
+        from ..answer import AnswerAssumption
+        from ..source_coverage import uncovered_units
+
+        disc = discounts[0]
+        aux = ctx.match.slots.get("aux") if ctx.match else None
+        heads = [u for r in ctx.premises if r.sentence_index == price.provenance.sentence
+                 for u in r.units if u.sense() == "verb" and _lemma(u) == price.verb]
+        if (not aux or not finite_source_agrees(ctx, disc, aux.surface)
+                or not finite_source_agrees(ctx, price, aux.surface)
+                or len(heads) != 1 or (factual_perspective(aux.surface, ctx.reg) == PRESENT
+                    and not is_singular_finite_form(heads[0].surface.casefold(), price.verb, ctx.reg))
+                or disc.provenance.assumption or price.provenance.assumption):
+            return Answer("decline", None, "the discount and price need a compatible time and scope")
+        tail = uncovered_units(ctx.question, ctx.match.consumed)
+        before = (len(tail) == 2 and ctx.reg.unit_in_category(tail[0], "temporal_before_preposition")
+                  and _lemma(tail[1]) == disc.marker)
+        if tail and not before:
+            return Answer("decline", None, "the discount does not establish that price restriction")
+        base = evaluate(str(price.value), {}, ctx.log, source="item-cost")
+        consume_unit_quotes(prices, ctx.log)
+        ctx.log.consumed_batch_keys.add(disc.key())
+        if before:
+            return Answer("number", base, "the quoted price before the discount")
+        total = evaluate(f"{base} - {disc.value}", {}, ctx.log, source="item-cost-with-discount")
+        return Answer(
+            "number", total,
+            f"price {price.value} minus {disc.value} discount on {item!r}",
+            assumptions=(AnswerAssumption(
+                "discount-on-quoted-item", f"The separate discount applies once to the quoted {item}.",
+                (price.provenance.sentence, disc.provenance.sentence),
+            ),),
+        )
     if surcharges:
         from ..monetary import canonical_currency
 

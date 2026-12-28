@@ -920,6 +920,16 @@ body.impact-busy #impact-btn { position: relative; animation: pulse 1.2s ease-in
   font: 0.74rem var(--mono);
 }
 #generation-coverage { grid-column: 1 / -1; font-size: 0.67rem; }
+#generation-probe-progress {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center;
+  gap: 6px 12px; font-size: 0.71rem; color: var(--accent);
+}
+#generation-probe-bar {
+  flex: 1 1 150px; min-width: 80px; height: 10px; accent-color: var(--accent);
+}
+#generation-probe-slot { flex-basis: 100%; min-height: 1.4em; overflow-wrap: anywhere; }
+#generation-probe-count:empty { display: none; }
+#generation-probe-progress:not(.hidden) + #generation-coverage { display: none; }
 .generation-structure-controls {
   grid-column: 1 / -1; border: 1px solid var(--border);
   border-radius: 7px; background: var(--bg); padding: 7px 10px;

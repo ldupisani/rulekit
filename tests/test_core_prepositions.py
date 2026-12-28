@@ -78,6 +78,7 @@ CORE_PREPOSITIONS = (
 ) | MULTIWORD_PREPOSITIONS | {
     "astride", "athwart", "betwixt", "considering", "de", "ere",
     "given", "mid", "saving", "thru", "till", "unto", "vis",
+    "apropos", "contra", "modulo", "nigh", "sans",
 }
 
 

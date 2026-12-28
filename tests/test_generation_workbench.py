@@ -2315,6 +2315,49 @@ def test_seeded_random_rule_selection_is_reproducible(tmp_path: Path) -> None:
     ).to_json()
 
 
+def test_probe_progress_reports_completed_work_without_changing_results(tmp_path, monkeypatch):
+    from rulekit.generation import exploration
+    from rulekit.generation.catalog_cache import catalogue_progress
+
+    _write_project(tmp_path)
+    project = load_project(tmp_path)
+    monkeypatch.setattr(exploration, "_PROBE_CACHE", exploration._PROBE_CACHE.copy())
+    exploration._PROBE_CACHE.clear()
+    monkeypatch.setattr(exploration.disk_cache, "get", lambda *_: None)
+    monkeypatch.setattr(exploration.disk_cache, "put", lambda *_: None)
+    ticks = []
+    token = catalogue_progress.set(ticks.append)
+    try:
+        cold = exploration_status(project, include_placements=False)
+    finally:
+        catalogue_progress.reset(token)
+    assert cold == exploration_status(project, include_placements=False)
+    for phase, count in (
+        ("compatibility", sum(r["supported"] for r in cold["rules"])),
+        ("entries", len(cold["fillers"])),
+    ):
+        assert count > 0
+        assert [(t["completed"], t["total"]) for t in ticks if t["stage"] == phase and "slot" not in t] == [
+            (i, count) for i in range(count + 1)
+        ]
+
+
+def test_probe_progress_within_a_large_slot_counts_inputs_without_filtering_them():
+    from rulekit.generation.catalog_cache import catalogue_progress
+    from rulekit.generation.exploration import _probe_candidates
+
+    ticks = []
+    token = catalogue_progress.set(ticks.append)
+    try:
+        values = list(range(100))
+        assert list(_probe_candidates(values, "sample/rule", "item", 4, 7)) == values
+    finally:
+        catalogue_progress.reset(token)
+    assert [t["checked"] for t in ticks] == [0, 32, 64, 96]
+    assert ticks[-1] == dict(stage="compatibility", completed=4, total=7, rule="sample/rule",
+                             slot="item", checked=96, candidates=100)
+
+
 def test_exploration_status_distinguishes_generation_from_human_review(
     tmp_path: Path,
 ) -> None:

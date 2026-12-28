@@ -20,7 +20,7 @@ from rulekit.generation.reviews import _raw_reviews, review_path
 from rulekit.server.read_worker import ReadWorker
 
 
-async def get(application, url):
+async def get(application, url, *, expected_status=200):
     path = urlsplit(url)
     messages = []
     received = False
@@ -42,8 +42,62 @@ async def get(application, url):
         "query_string": path.query.encode(), "root_path": "", "headers": [],
         "client": ("127.0.0.1", 1), "server": ("localhost", 80),
     }, receive, send)
-    assert messages[0]["status"] == 200
+    assert messages[0]["status"] == expected_status
     return json.loads(b"".join(m.get("body", b"") for m in messages))
+
+
+def test_probe_progress_is_live_and_scoped_to_the_running_read(monkeypatch, tmp_path):
+    pytest.importorskip("fastapi", reason="Designer API requires the server extra")
+    pytest.importorskip("markdown_it", reason="Designer help requires the server extra")
+    from rulekit.generation.catalog_cache import catalogue_items
+    from rulekit.server import api, app
+
+    monkeypatch.setattr(app, "ServerState", lambda _: SimpleNamespace(project=object()))
+    application = app.create_app(tmp_path)
+    started, release = Event(), Event()
+    requests = []
+
+    def read(project, *, include_placements):
+        requests.append(project)
+        for rule in catalogue_items("compatibility", ["one", "two", "three"]):
+            if rule == "two":
+                started.set()
+                assert release.wait(5)
+        if len(requests) == 2:
+            raise GenerationError("invalid catalogue")
+        return {"rules": [], "fillers": []}
+
+    monkeypatch.setattr(api, "exploration_status", read)
+
+    async def check():
+        progress = "/api/generation/exploration/progress?progress_id="
+        url = "/api/generation/exploration?view=workbench&progress_id=first"
+        job = asyncio.create_task(get(application, url))
+        try:
+            assert await asyncio.to_thread(started.wait, 3)
+            assert await asyncio.wait_for(get(application, progress + "first"), 2) == {
+                "stage": "compatibility", "completed": 1, "total": 3,
+            }
+            assert await get(application, progress + "other") == {}
+            assert not job.done() and len(requests) == 1
+        finally:
+            release.set()
+        assert await job == {"rules": [], "fillers": []}
+        assert await get(application, progress + "first") == {}
+        assert await get(application, url, expected_status=422) == {"detail": "invalid catalogue"}
+        assert await get(application, progress + "first") == {}
+
+    asyncio.run(check())
+
+
+def test_designer_probe_loading_controls():
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    if not shutil.which("node"):
+        pytest.skip("Designer control test requires Node")
+    subprocess.run(["node", Path(__file__).with_name("designer_probe_progress.cjs")], check=True)
 
 
 def test_recorded_inbox_and_ask_selector_skip_replay(monkeypatch, tmp_path):

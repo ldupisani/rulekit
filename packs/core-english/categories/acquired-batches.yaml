@@ -21,7 +21,8 @@ categories:
     parent: adjective
   item_defect_or_spoilage_attribute:
     parent: batch_quality
-    notes: Negative soundness or spoilage descriptors (rotten, defective) whose complement answers "how many good <items>?" asks.
+    notes: Negative soundness or spoilage descriptors (rotten, defective) whose complement answers "how many good 
+      <items>?" asks.
   batch_produce_spoilage:
     parent: item_defect_or_spoilage_attribute
     notes: Spoilage is a reason to discard a portion of edible produce.
@@ -33,10 +34,12 @@ categories:
     notes: Staleness descriptor for baked goods and breads used in defect/spoilage partition complements.
   item_defect_attribute:
     parent: item_defect_or_spoilage_attribute
-    notes: Functional or manufacturing defect descriptors (defective) licensing complement subtraction for sound items.
+    notes: Functional or manufacturing defect descriptors (defective) licensing complement subtraction for sound 
+      items.
   good_item_quality_adjective:
     parent: adjective
-    notes: Positive soundness/freshness quality descriptors ("good", "fresh") requesting the sound/unspoiled complement of a batch.
+    notes: Positive soundness/freshness quality descriptors ("good", "fresh") requesting the sound/unspoiled 
+      complement of a batch.
   produce_freshness_adjective:
     parent: good_item_quality_adjective
     notes: Produce-specific freshness descriptor ("fresh") that complements edible produce spoilage only.
@@ -87,28 +90,31 @@ members:
   alternative_pair_pronoun: [either]
   inspection_defect_descriptor: [scratched, bent]
   inspection_defect_noun: [defect]
-  batch_acquisition_verb: [collect, collected, collects, download, downloaded,
-      downloading, downloads, receive, received, receives]
+  batch_acquisition_verb: [collect, collected, collects, download, downloaded, downloading, downloads, receive, 
+      received, receives]
   batch_additional_marker: [more]
   batch_continuation_conjunction: [and, but]
-  batch_disposal_verb: [delete, deleted, deletes, deleting, discard, discarded,
-      discarding, discards, reject, rejected, rejecting, rejects]
+  batch_disposal_verb: [delete, deleted, deletes, deleting, discard, discarded, discarding, discards, reject, rejected,
+    rejecting, rejects]
   batch_left_verb: [left]
-  batch_classification_verb: [categorize, categorized, categorizes, classified, classifies, classify,
-      designate, designated, designates, identified, identifies, identify]
+  batch_classification_verb: [categorize, categorized, categorizes, classified, classifies, classify, designate, 
+      designated, designates, identified, identifies, identify]
   batch_relevance_negative: [irrelevant, unhelpful, unrelated, useless]
   batch_relevance_positive: [helpful, relevant, useful, valuable]
-  batch_produce_spoilage: [bruised, moldy, rotten, spoiled]
-  baked_food_item: [bagel, bread, brownie, cake, cookie, cracker, cupcake, donut, loaf, muffin, pastry, pie, pretzel, roll]
+  batch_produce_spoilage: [bruised, moldy, overripe, rotten, spoiled, wilted]
+  baked_food_item: [bagel, bread, brownie, cake, cookie, cracker, cupcake, donut, loaf, muffin, pastry, pie, pretzel, 
+      roll]
   food_spoilage_attribute: [stale]
-  item_defect_attribute: [chipped, cracked, defective, dented, expired, faulty, flawed, inoperable, tainted, unusable]
-  good_item_quality_adjective: [good, intact, unblemished, undamaged]
+  item_defect_attribute: [blemished, broken, busted, chipped, corroded, cracked, damaged, decayed, defective, deformed,
+    dented, dilapidated, discolored, expired, faded, faulty, flawed, frayed, inoperable, jammed, lopsided, mangled, 
+      mismatched, outdated, ragged, ripped, ruined, rusty, scratched, shattered, soiled, stained, tainted, torn, 
+      unusable, warped, worn, wrinkled]
+  good_item_quality_adjective: [good, intact, unblemished, unbroken, undamaged, unharmed, unscratched, unspoiled]
   produce_freshness_adjective: [fresh]
   batch_repetition_adverb: [again]
   batch_round_noun: [batch, round]
   batch_round_ordinal: [first, last, second, third]
-  reviewable_quantity_object: [book, document, file, image, letter, page, photo,
-      photograph]
+  reviewable_quantity_object: [book, document, file, image, letter, page, photo, photograph]
   information_acquisition_verb:
   - download
   - downloaded
@@ -125,7 +131,7 @@ members:
   - deleting
 attribute_compatibility:
   batch_quality: [reviewable_quantity_object]
-  batch_produce_spoilage: [edible_quantity_object, fruit, vegetable]
+  batch_produce_spoilage: [edible_quantity_object, fruit, vegetable, flower]
   food_spoilage_attribute: [baked_food_item]
   item_defect_attribute: [ownable_quantity_object]
   batch_round_ordinal: [batch_round_noun]

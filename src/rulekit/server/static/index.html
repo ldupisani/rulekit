@@ -238,7 +238,7 @@
             </select>
           </label>
           <div>
-            <div class="pane-title">Lexicon probe</div>
+            <label class="pane-title" for="generation-filler">Lexicon probe</label>
             <select id="generation-filler" disabled><option value="">Loading lexicon probes…</option></select>
           </div>
           <label>
@@ -246,6 +246,13 @@
             <input id="generation-seed" type="number" step="1">
           </label>
           <button type="button" id="generation-next" class="primary" disabled>Generate next</button>
+          <div id="generation-probe-progress" class="hidden">
+            <span id="generation-probe-stage" role="status"></span>
+            <progress id="generation-probe-bar" aria-labelledby="generation-probe-stage"></progress>
+            <span id="generation-probe-count" class="mono"></span>
+            <span id="generation-probe-elapsed" class="mono dim"></span>
+            <span id="generation-probe-slot" class="mono dim"></span>
+          </div>
           <div id="generation-coverage" class="dim"></div>
           <details id="generation-structure-controls" class="generation-structure-controls">
             <summary>Structural coverage &amp; filters</summary>

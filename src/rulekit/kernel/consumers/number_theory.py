@@ -23,11 +23,15 @@ def number_theory(ctx: ConsumerContext):
     # a binary op with no second operand, or a non-integer input, declines.
     op = ctx.query.get("op", "")
     try:
-        x = int(float(ctx.query.get("x")))
+        x_f = float(ctx.query.get("x"))
         y_raw = ctx.query.get("y")
-        y = int(float(y_raw)) if y_raw not in (None, "") else None
+        y_f = float(y_raw) if y_raw not in (None, "") else None
     except (TypeError, ValueError):
         return Answer("decline", None, f"{op!r} needs integer inputs")
+    if not x_f.is_integer() or (y_f is not None and not y_f.is_integer()):
+        return Answer("decline", None, f"{op!r} needs integer inputs")
+    x = int(x_f)
+    y = int(y_f) if y_f is not None else None
     if ctx.reg.word_in_category(op, "op_gcd"):
         result = math.gcd(x, y) if y is not None else None
     elif ctx.reg.word_in_category(op, "op_lcm"):
@@ -36,6 +40,8 @@ def number_theory(ctx: ConsumerContext):
         result = math.factorial(x) if x >= 0 else None
     elif ctx.reg.word_in_category(op, "op_choose"):
         result = math.comb(x, y) if (y is not None and 0 <= y <= x) else None
+    elif ctx.reg.word_in_category(op, "op_modulo"):
+        result = x % y if (y is not None and y > 0) else None
     else:
         return Answer("decline", None, f"unsupported operation {op!r}")
     if result is None:

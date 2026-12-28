@@ -190,6 +190,62 @@ rules:
         marker: "{surcharge}"
         position: "{surcharge.span_start}"
 
+  - id: arithmetic/existential-flat-discount
+    phase: read
+    generation_profiles:
+      - slots: {amount: canonical_currency_unit, discount: price_discount_noun}
+    description: >
+      "There is a 10 dollar discount." — records an existential fixed-amount
+      price reduction applicable to a unique priced item.
+    match:
+      sentence:
+        - {lit: there, at_start: true}
+        - {slot: be, cat: singular_copula, finite_form: true}
+        - {lit: [a, an], consume_skipped: true, generation_literal: a}
+        - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1, generation_forms: [5 dollar, 10 dollar]}
+        - {slot: discount, cat: price_discount_noun, uncounted: true, bare: true, number: singular}
+        - {lit: ".", consume_skipped: true}
+    consumes: [amount, discount]
+    satisfies:
+      be: [subject]
+    emits:
+      - fact: batch_evidence
+        kind: existential-flat-discount
+        temporal_perspective: "{be.surface}"
+        entity: ""
+        measure: "{amount}"
+        value: amount
+        marker: "{discount}"
+        position: "{amount.span_start}"
+
+  - id: arithmetic/existential-flat-coupon-discount
+    phase: read
+    generation_profiles:
+      - slots: {discount: flat_coupon_noun}
+    description: >
+      "There is a 10 dollar markdown." / "There is a 5 dollar rebate." —
+      records an existential fixed-amount markdown, rebate, coupon, or voucher
+      reduction applicable to a unique priced item.
+    match:
+      sentence:
+        - {lit: there, at_start: true}
+        - {slot: be, cat: singular_copula, finite_form: true}
+        - {lit: [a, an], consume_skipped: true, generation_literal: a}
+        - {slot: discount, cat: flat_coupon_noun, counted: true, qualified: true, qualifier_cat: currency_unit, number: singular, value_min: 1, generation_forms: [5 dollar markdown, 10 dollar rebate, 10 dollar voucher]}
+        - {lit: ".", consume_skipped: true}
+    consumes: [discount]
+    satisfies:
+      be: [subject]
+    emits:
+      - fact: batch_evidence
+        kind: existential-flat-discount
+        temporal_perspective: "{be.surface}"
+        entity: ""
+        measure: "{discount.qualifier}"
+        value: discount
+        marker: "{discount}"
+        position: "{discount.span_start}"
+
   - id: arithmetic/existential-flat-tip
     phase: read
     generation_profiles:

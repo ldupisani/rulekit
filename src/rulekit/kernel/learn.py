@@ -278,6 +278,8 @@ def _transfer_source_complement(
         or reg.word_in_category(verb.features.get("fold", ""), "source_claim_or_withhold_verb")
         or reg.word_in_category(_lemma(verb), "content_loss_verb")
         or reg.word_in_category(verb.features.get("fold", ""), "content_loss_verb")
+        or reg.word_in_category(_lemma(verb), "acquire")
+        or reg.word_in_category(verb.features.get("fold", ""), "acquire")
     ):
         return None
     if reg.word_in_category(_lemma(verb), "purchase") and (
@@ -3375,6 +3377,17 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                     )
                 )
         else:
+            pred_attr = ""
+            if reg.word_in_category(verb.features.get("fold", ""), "copula"):
+                k = verb_idx + 1
+                while k < len(reading.units) and reading.units[k].sense() in {"adverb", "negator"}:
+                    k += 1
+                if (
+                    k < len(reading.units)
+                    and not _crosses_clause_boundary(reading, verb, reading.units[k])
+                    and reading.units[k].sense() == "adjective"
+                ):
+                    pred_attr = _lemma(reading.units[k])
             facts.append(
                 Predication(
                     provenance=prov,
@@ -3382,6 +3395,7 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                     subject_ref=reference_from_unit(subject),
                     verb=verb_lemma,
                     polarity=polarity,
+                    attribute_class=pred_attr,
                 )
             )
     if any(isinstance(f, Quantity) and f.segment is not None for f in facts):

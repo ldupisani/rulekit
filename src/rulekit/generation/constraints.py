@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .catalog_cache import with_catalogue
+from .catalog_cache import catalogue_items, with_catalogue
 from .. import cache as disk_cache
 
 from collections.abc import Iterable, Sequence
@@ -1214,7 +1214,7 @@ def list_rule_availability(project: Project) -> list[RuleAvailability]:
                 blockers=blockers,
                 generation=rule.generation,
             )
-            for rule in project.registry.rules
+            for rule in catalogue_items("premises", project.registry.rules)
         )
         if persist:
             disk_cache.put("availability", key, [list(vars(item).values()) for item in availability])

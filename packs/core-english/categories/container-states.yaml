@@ -23,9 +23,10 @@ categories:
     parent: content_loss_verb
 members:
   content_loss_verb: [abate, abated, abates, abating, dilute, diluted, dilutes, diluting, drip, dripped, dripping, 
-      drips, ebb, ebbed, ebbing, ebbs, emit, emits, emitted, emitting, evaporate, evaporated, evaporates, leak, leaked,
-    leaks, lose, loses, lost, recede, receded, recedes, receding, siphon, siphoned, siphoning, siphons, spread, 
-      spreading, spreads, subside, subsided, subsides, subsiding]
+      drips, ebb, ebbed, ebbing, ebbs, emit, emits, emitted, emitting, evaporate, evaporated, evaporates, gush, gushed,
+    gushes, gushing, leach, leached, leaches, leaching, leak, leaked, leaks, lose, loses, lost, ooze, oozed, oozes, 
+      oozing, overflow, overflowed, overflowing, overflows, recede, receded, recedes, receding, seep, seeped, seeping, 
+      seeps, siphon, siphoned, siphoning, siphons, spread, spreading, spreads, subside, subsided, subsides, subsiding]
   content_addition_verb: [pour, poured, pours]
   content_loss_result_verb: [lost, spilled]
   portable_liquid_container: [bucket, jug, bottle]

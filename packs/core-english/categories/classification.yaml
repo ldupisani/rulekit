@@ -124,14 +124,40 @@ members:
   - uncommon
   - rare
   integrity_attribute:
+  - blemished
+  - broken
+  - busted
   - chipped
+  - corroded
   - cracked
+  - damaged
+  - decayed
   - defective
+  - deformed
   - dented
+  - dilapidated
+  - discolored
+  - faded
   - faulty
   - flawed
+  - frayed
   - inoperable
+  - jammed
+  - lopsided
+  - mangled
+  - ragged
+  - ripped
+  - ruined
+  - rusty
+  - scratched
+  - shattered
+  - soiled
+  - stained
+  - torn
   - unusable
+  - warped
+  - worn
+  - wrinkled
   stock_class_attribute: [uncut]
 attribute_compatibility:
   visibility_state: [observable_population_member]

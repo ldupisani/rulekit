@@ -162,7 +162,7 @@ def independent_event_view(ctx):
     if not actor or not actor.resolved or any(
             b.kind not in {"stated-temperature", "right-triangle-legs", "regular-polygon-side",
                            "periodic-scaled-rate", "multiplicative-holding-scale",
-                           "monetary-obligation", "existential-flat-surcharge", "definite-item-cost", "overpayment"}
+                           "monetary-obligation", "existential-flat-surcharge", "existential-flat-discount", "definite-item-cost", "overpayment"}
             or b.entity == actor.head or b.measure == measure or b.provenance.modal
             or (b.provenance.attribution and b.provenance.attribution.actor == actor)
             for b in rows):
@@ -236,6 +236,37 @@ def axis(ctx):
                        and r.measurement_axis == ctx.query["axis"]
                        and copula and finite_source_agrees(ctx, r, copula.surface)), "axis")
     if row:
+        counted_sentences = {
+            q.provenance.sentence for q in ctx.store.by_kind(Quantity)
+            if q.entity == row.entity
+        }
+
+        def _is_axis_mutation_verb(verb_name: str) -> bool:
+            return (
+                ctx.reg.word_in_category(verb_name, "uncounted_quantity_change_verb")
+                or ctx.reg.word_in_category(verb_name, "multiplicative_state_mutation_verb")
+            )
+
+        if any(
+            p.polarity
+            and p.provenance.sentence != row.provenance.sentence
+            and p.provenance.sentence not in counted_sentences
+            and _is_axis_mutation_verb(p.verb)
+            and (
+                p.subject == row.entity
+                or p.subject_ref == row.entity_ref
+                or p.dobj == row.entity
+            )
+            for p in ctx.store.by_kind(Predication)
+        ) or any(
+            vr.polarity
+            and vr.provenance.sentence != row.provenance.sentence
+            and vr.provenance.sentence not in counted_sentences
+            and _is_axis_mutation_verb(vr.verb)
+            and (vr.entity == row.entity or vr.obj == row.entity)
+            for vr in ctx.store.by_kind(VerbalRelation)
+        ):
+            return decline("measured axis was altered by an uncounted change")
         ctx.log.consumed_component_keys.update(r.key() for r in axes)
     return _extent(ctx, row, "length_measure", "axis")
 

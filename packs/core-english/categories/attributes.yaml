@@ -8,13 +8,22 @@ attrs:
   wider: {projection_axis: 3}
   one: {consonant_onset: 1}
   couple: {member_count: 2}
+  brace: {member_count: 2}
+  duet: {member_count: 2}
   duo: {member_count: 2}
   dyad: {member_count: 2}
   trio: {member_count: 3}
+  triplet: {member_count: 3}
   quartet: {member_count: 4}
+  quadruplet: {member_count: 4}
   tetrad: {member_count: 4}
   quintet: {member_count: 5}
+  quintuplet: {member_count: 5}
+  sextet: {member_count: 6}
+  sextuplet: {member_count: 6}
+  septet: {member_count: 7}
   octet: {member_count: 8}
+  nonet: {member_count: 9}
   ream: {member_count: 500}
   # Keep the lexical category path for a clause linker independent of
   # its temporal use in "that morning".

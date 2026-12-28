@@ -85,9 +85,7 @@ entries:
   facet: {senses: [verb]}
   facets: {senses: [verb], number: singular, verb: {lemma: facet}}
   faceted: {senses: [verb], verb: {lemma: facet}}
-  earmark: {senses: [verb]}
-  earmarks: {senses: [verb], number: singular, verb: {lemma: earmark}}
-  earmarked: {senses: [verb], verb: {lemma: earmark}}
+  # earmark / engrave / catalog / lantern / stipend are already supplied by core-english
 ```
 
 Now here are the categories and their **selectional frames**:

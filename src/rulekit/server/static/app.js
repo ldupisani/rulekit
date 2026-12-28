@@ -35,6 +35,7 @@ const state = {
   generationExploration: { rules: [], fillers: [], summary: {} },
   generationRevision: 0,
   generationLoad: null,
+  stopProbeProgress: null,
   generationReady: false,
   generationPremisesReady: false,
   generationAsksReady: false,
@@ -440,6 +441,7 @@ async function saveCurrentDoc({ rerunTrace = true } = {}) {
     lintBox.append(el("div", `lint-item ${f.level}`, `[${f.code}] ${f.message}`));
   }
   state.generationRevision++;
+  state.stopProbeProgress?.();
   state.generationLoad = null;
   state.generationReady = false;
   state.generationPremisesReady = false;
@@ -3225,19 +3227,25 @@ async function openReviewInReader(r) {
 function loadGenerationPane() {
   if (state.generationReady || state.generationLoad) return;
   const revision = state.generationRevision;
-  $("generation-coverage").textContent = "Checking premise rules and lexicon probes…";
+  const progressId = newProbeProgressId();
+  $("generation-coverage").textContent = "Checking premise rules…";
   $("generation-ask-coverage").textContent = "Checking ask rules…";
   state.generationLoad = Promise.allSettled([
-    loadGenerationRules(revision), loadGenerationAsks(revision),
-    loadGenerationExploration(revision),
+    loadGenerationRules(revision, progressId), loadGenerationAsks(revision, progressId),
+    loadGenerationExploration(revision, progressId),
   ]).then((results) => {
     if (revision !== state.generationRevision) return;
     state.generationLoad = null;
     state.generationReady = results.every((item) => item.status === "fulfilled");
     const [premises, asks, probes] = results;
     if (premises.status === "rejected" || probes.status === "rejected") {
-      $("generation-coverage").textContent =
-        `Could not load premise rules or probes. Reopen Generate to retry. ${(premises.reason || probes.reason).message}`;
+      const coverage = $("generation-coverage");
+      const failed = probes.status === "rejected" ? "lexicon probes" : "premise rules";
+      coverage.textContent = `Could not load ${failed}. ${(probes.reason || premises.reason).message} `;
+      const retry = el("button", "", "Retry");
+      retry.type = "button";
+      retry.onclick = loadGenerationPane;
+      coverage.append(retry);
     }
     if (asks.status === "rejected") {
       $("generation-ask-coverage").textContent =
@@ -3246,8 +3254,8 @@ function loadGenerationPane() {
   });
 }
 
-async function loadGenerationRules(revision) {
-  const payload = await api("GET", "/api/generation/rules");
+async function loadGenerationRules(revision, progressId) {
+  const payload = await api("GET", `/api/generation/rules?progress_id=${progressId}`);
   if (revision !== state.generationRevision) return;
   if (payload.detail) throw new Error(payload.detail);
   state.generationPremiseRules = payload.rules || [];
@@ -3255,10 +3263,11 @@ async function loadGenerationRules(revision) {
   state.generationPremisesReady = true;
   $("generation-rule").disabled = false;
   populateGenerationRuleSelect();
-  $("generation-coverage").textContent =
-    `${payload.supported}/${payload.total} premise rules currently realizable · ` +
-    `${payload.safety_total || 0} safety consumers available as negative boundaries` +
-    (state.generationExplorationReady ? "" : " · checking lexicon probes…");
+  if (!state.generationExplorationReady) {
+    $("generation-coverage").textContent =
+      `${payload.supported}/${payload.total} premise rules currently realizable · ` +
+      `${payload.safety_total || 0} safety consumers available as negative boundaries`;
+  }
 }
 
 function populateGenerationRuleSelect() {
@@ -3481,8 +3490,8 @@ async function saveAskGenerationReview() {
   setStatus("ask scenario review recorded in project generation history", "ok");
 }
 
-async function loadGenerationAsks(revision) {
-  const query = new URLSearchParams({ include_evidence: "false" });
+async function loadGenerationAsks(revision, progressId) {
+  const query = new URLSearchParams({ include_evidence: "false", progress_id: progressId });
   const payload = await api("GET", "/api/generation/asks" + `?${query}`);
   if (revision !== state.generationRevision) return;
   if (payload.detail) throw new Error(payload.detail);
@@ -3969,31 +3978,120 @@ function renderGenerationFilters(payload) {
   }
 }
 
-async function loadGenerationExploration(revision = state.generationRevision) {
-  const payload = await api("GET", "/api/generation/exploration?view=workbench");
-  if (revision !== state.generationRevision) return;
-  if (payload.detail) {
-    if (!state.generationExplorationReady) throw new Error(payload.detail);
-    setStatus(payload.detail, "err");
-    return;
+function newProbeProgressId() {
+  return crypto.getRandomValues(new Uint32Array(3)).join("-");
+}
+
+function watchProbeProgress(progressId) {
+  state.stopProbeProgress?.();
+  const box = $("generation-probe-progress");
+  const label = $("generation-probe-stage");
+  const bar = $("generation-probe-bar");
+  const count = $("generation-probe-count");
+  const elapsed = $("generation-probe-elapsed");
+  const detail = $("generation-probe-slot");
+  const select = $("generation-filler");
+  const refreshing = state.generationExplorationReady;
+  if (!refreshing && !select.value) select.replaceChildren(new Option("Loading lexicon probes…", ""));
+  const title = refreshing ? "Refreshing lexicon probes" : "Loading lexicon probes";
+  const stages = {
+    premises: "Checking premise rules", asks: "Checking ask rules",
+    history: "Reading generation history", cache: "Checking saved probes",
+    compatibility: "Matching entries to rules", sorting: "Sorting matches",
+    saving: "Saving matches", grouping: "Grouping entries", entries: "Preparing entries",
+  };
+  const started = performance.now();
+  let polling = false;
+  let canPoll = true;
+  function show({stage, completed, total, rule, slot, checked, candidates}) {
+    const text = stages[stage] ? `${title} · ${stages[stage]}` : `${title}…`;
+    if (label.textContent !== text) label.textContent = text;
+    detail.hidden = stage !== "compatibility";
+    detail.textContent = rule && slot && candidates
+      ? `${rule} · ${slot} · ${checked.toLocaleString()} / ${candidates.toLocaleString()} candidates checked`
+      : "";
+    if (total > 0) {
+      bar.max = total;
+      bar.value = completed;
+      count.textContent = `${completed.toLocaleString()} / ${total.toLocaleString()} ` +
+        `${stage === "entries" ? "entries" : "rules"} · ${Math.floor(100 * completed / total)}%`;
+    } else {
+      bar.removeAttribute("value");
+      count.textContent = "";
+    }
   }
+  async function tick() {
+    if (document.hidden || state.generateTab !== "premise" ||
+        !document.body.classList.contains("generate-mode")) return;
+    box.classList.remove("hidden");
+    elapsed.textContent = `${Math.floor((performance.now() - started) / 1000)}s elapsed`;
+    if (polling || !canPoll) return;
+    polling = true;
+    try {
+      const snapshot = await api("GET", `/api/generation/exploration/progress?progress_id=${progressId}`);
+      if (state.stopProbeProgress !== stop) return;
+      if (snapshot.detail) canPoll = false; // Older Designer servers still serve the catalogue.
+      else show(snapshot);
+    } catch {
+      // Progress is optional. Only the catalogue request can fail the load.
+    } finally {
+      polling = false;
+    }
+  }
+  const timer = setInterval(tick, 500);
+  function stop() {
+    clearInterval(timer);
+    state.stopProbeProgress = null;
+    select.removeAttribute("aria-busy");
+    box.classList.add("hidden");
+  }
+  state.stopProbeProgress = stop;
+  select.setAttribute("aria-busy", "true");
+  show({});
+  elapsed.textContent = "0s elapsed";
+  // Skip the flash on short updates after generating or reviewing a specimen.
+  if (!refreshing) box.classList.remove("hidden");
+  return stop;
+}
+
+async function loadGenerationExploration(revision = state.generationRevision, progressId = newProbeProgressId()) {
+  const stop = watchProbeProgress(progressId);
+  const current = () => revision === state.generationRevision && state.stopProbeProgress === stop;
+  try {
+    const payload = await api("GET", `/api/generation/exploration?view=workbench&progress_id=${progressId}`);
+    if (!current()) return;
+    if (payload.detail) throw new Error(payload.detail);
+    renderGenerationExploration(payload);
+  } catch (error) {
+    if (!current()) return;
+    if (!state.generationExplorationReady) {
+      const select = $("generation-filler");
+      if (!select.value) select.replaceChildren(new Option("Lexicon probes unavailable", ""));
+      throw error;
+    }
+    setStatus(error.message, "err");
+  } finally {
+    if (state.stopProbeProgress === stop) stop();
+  }
+}
+
+function renderGenerationExploration(payload) {
   for (const filler of payload.fillers) {
     filler.compatible_rules = filler.compatible_rule_indices.map((index) => payload.rules[index].id);
     delete filler.compatible_rule_indices;
   }
   state.generationExploration = payload;
-  state.generationExplorationReady = true;
   renderGenerationFilters(payload);
   const select = $("generation-filler");
   const priorSelection = select.value;
-  select.replaceChildren();
+  const options = document.createDocumentFragment();
   const automatic = el(
     "option",
     "",
     "Least-explored compatible lexicon entry",
   );
   automatic.value = "";
-  select.append(automatic);
+  options.append(automatic);
   const rank = {
     never_generated: 0,
     attempted_failed: 1,
@@ -4008,8 +4106,9 @@ async function loadGenerationExploration(revision = state.generationRevision) {
   for (const filler of fillers) {
     const option = el("option", "", explorationLabel(filler));
     option.value = filler.identity;
-    select.append(option);
+    options.append(option);
   }
+  select.replaceChildren(options);
   if (fillers.some((filler) => filler.identity === priorSelection)) {
     select.value = priorSelection;
   }
@@ -4030,6 +4129,7 @@ async function loadGenerationExploration(revision = state.generationRevision) {
     `reachable lexicon entries untouched · ` +
     `${fillerCounts.attempted_failed || 0} attempted, not realized · ` +
     `${payload.health?.structural_covered || 0}/${payload.health?.structural_total || 0} structural outcomes covered`;
+  state.generationExplorationReady = true;
   updateGenerationRuleState();
 }
 

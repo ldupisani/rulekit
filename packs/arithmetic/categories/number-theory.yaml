@@ -10,8 +10,10 @@ categories:
   op_lcm: {parent: number_op}
   op_factorial: {parent: number_op}
   op_choose: {parent: verb}
+  op_modulo: {parent: preposition}
 members:
   op_gcd: [gcd]
   op_lcm: [lcm]
   op_factorial: [factorial]
   op_choose: [choose]
+  op_modulo: [modulo]

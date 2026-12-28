@@ -1,7 +1,8 @@
-"""Temporary, non-persistent domains shared by nested availability checks."""
+"""Temporary domains and progress reporting for catalogue reads."""
 from __future__ import annotations
 
 from collections import OrderedDict
+from collections.abc import Callable
 from contextvars import ContextVar
 from functools import wraps
 
@@ -33,6 +34,27 @@ class CatalogueCache:
 
 
 _current: ContextVar[CatalogueCache | None] = ContextVar("generation_catalogue", default=None)
+catalogue_progress: ContextVar[Callable[[dict], None] | None] = ContextVar(
+    "catalogue_progress", default=None,
+)
+
+
+def catalogue_stage(stage: str) -> None:
+    if report := catalogue_progress.get():
+        report(dict(stage=stage, completed=0, total=0))
+
+
+def catalogue_items(stage, items):
+    """Count completed items in this phase, never estimate overall duration."""
+    report = catalogue_progress.get()
+    if report is None:
+        yield from items
+        return
+    total = len(items)
+    report(dict(stage=stage, completed=0, total=total))
+    for completed, item in enumerate(items, 1):
+        yield item
+        report(dict(stage=stage, completed=completed, total=total))
 
 
 def catalogue_for(registry):

@@ -955,7 +955,7 @@ def _date_pass(reading: Reading, reg: Registry) -> bool:
         if not digits.isdecimal() or len(digits) > 2:
             continue
         number = reg.month_numbers.get(mon.features.get("fold", ""))
-        if number is None or mon.sense() not in ("name", "noun"):
+        if number is None or (mon.sense() not in ("name", "noun") and not mon.surface[:1].isupper()):
             continue
         try:
             stamp = datetime.date(

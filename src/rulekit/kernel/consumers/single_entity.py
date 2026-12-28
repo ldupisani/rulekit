@@ -583,6 +583,97 @@ def single_entity(ctx: ConsumerContext):
             if result.committed:
                 ctx.log.consumed_batch_keys.update(r.key() for r in batches)
             return result
+        # Paid flat surcharges/fees/fines/taxes against an opening currency balance
+        # ("Tom had 100 dollars. Tom paid a 20 dollar fee. How many dollars does Tom have left?")
+        if (all(r.kind == "flat-surcharge" for r in batches)
+                and ctx.reg.word_in_category(ctx.query.get("verb", ""), "possession_state")
+                and (measure == "currency" or ctx.reg.word_in_category(measure, "currency"))):
+            from dataclasses import replace
+
+            singular_m = ctx.reg.plural_to_singular.get(measure, measure)
+            opening_rows = [
+                q for q in ctx.store.by_kind(Quantity)
+                if q.entity == entity and q.is_state
+                and (singular_m == "currency" or q.measure == singular_m)
+                and ctx.reg.word_in_category(q.measure, "currency")
+            ]
+            if (opening_rows
+                    and all(
+                        r.entity_ref == ctx.query_reference()
+                        and not r.provenance.modal
+                        and not r.provenance.assumption
+                        and r.measure == opening_rows[0].measure
+                        and ctx.reg.word_in_category(r.verb, "payment_verb")
+                        and r.provenance.sentence > opening_rows[0].provenance.sentence
+                        for r in batches
+                    )):
+                remaining = [
+                    f for f in ctx.store.facts
+                    if not (isinstance(f, BatchEvidence) and f.kind == "flat-surcharge")
+                ]
+                converted = [
+                    Quantity(
+                        provenance=r.provenance,
+                        entity=entity,
+                        measure=r.measure,
+                        value=r.value,
+                        verb=r.verb,
+                        occurrence=-(idx + 1),
+                        entity_ref=r.entity_ref,
+                    )
+                    for idx, r in enumerate(batches)
+                ]
+                result = single_entity(replace(ctx, store=FactStore(facts=[*remaining, *converted])))
+                if result.committed:
+                    ctx.log.consumed_batch_keys.update(r.key() for r in batches)
+                return result
+        # Received flat rebates/vouchers against an opening currency balance when
+        # no priced item is present ("Tom had 100 dollars. Tom received a 20 dollar rebate.")
+        if (all(r.kind == "flat-coupon" for r in batches)
+                and ctx.reg.word_in_category(ctx.query.get("verb", ""), "possession_state")
+                and (measure == "currency" or ctx.reg.word_in_category(measure, "currency"))):
+            from dataclasses import replace
+            from ..model import Price
+
+            singular_m = ctx.reg.plural_to_singular.get(measure, measure)
+            opening_rows = [
+                q for q in ctx.store.by_kind(Quantity)
+                if q.entity == entity and q.is_state
+                and (singular_m == "currency" or q.measure == singular_m)
+                and ctx.reg.word_in_category(q.measure, "currency")
+            ]
+            if (not ctx.store.by_kind(Price)
+                    and opening_rows
+                    and all(
+                        r.entity_ref == ctx.query_reference()
+                        and not r.container
+                        and not r.provenance.modal
+                        and not r.provenance.assumption
+                        and r.measure == opening_rows[0].measure
+                        and ctx.reg.word_in_category(r.verb, "pay_adjustment_receipt_verb")
+                        and r.provenance.sentence > opening_rows[0].provenance.sentence
+                        for r in batches
+                    )):
+                remaining = [
+                    f for f in ctx.store.facts
+                    if not (isinstance(f, BatchEvidence) and f.kind == "flat-coupon")
+                ]
+                converted = [
+                    Quantity(
+                        provenance=r.provenance,
+                        entity=entity,
+                        measure=r.measure,
+                        value=r.value,
+                        verb=r.verb,
+                        occurrence=-(idx + 1),
+                        entity_ref=r.entity_ref,
+                    )
+                    for idx, r in enumerate(batches)
+                ]
+                result = single_entity(replace(ctx, store=FactStore(facts=[*remaining, *converted])))
+                if result.committed:
+                    ctx.log.consumed_batch_keys.update(r.key() for r in batches)
+                return result
         # Task quota remainder ("Tom had 10 lawns to mow. Tom mowed 3 lawns. How many lawns does Tom have left?")
         if all(r.kind == "task-target" for r in batches):
             singular_m = ctx.reg.plural_to_singular.get(measure, measure)
@@ -1349,6 +1440,7 @@ def single_entity(ctx: ConsumerContext):
             "current_measure",
             "pressure_measure",
             "energy_measure",
+            "resistance_measure",
             "currency_measure",
             "currency_unit",
         )
@@ -1640,6 +1732,7 @@ def single_entity(ctx: ConsumerContext):
             "current_measure",
             "pressure_measure",
             "energy_measure",
+            "resistance_measure",
             "currency_measure",
             "currency_unit",
         )

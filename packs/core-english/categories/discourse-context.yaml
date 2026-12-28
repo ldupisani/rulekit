@@ -51,7 +51,8 @@ categories:
   listener_preposition: {parent: preposition}
 members:
   clause_negator: [not]
-  affirmative_report: [claim, claims, claimed, explain, explains, explained, report, reports, reported, say, says, said, tell, tells, told]
+  affirmative_report: [claim, claims, claimed, explain, explains, explained, report, reports, reported, say, says, said, 
+      tell, tells, told]
   direct_listener_report: [tell, tells, told]
   prepositional_listener_report: [explain, explains, explained, report, reports, reported, suggest, suggests, suggested]
   listener_preposition: [to]
@@ -65,7 +66,24 @@ members:
   contracted_copula_clitic:
   - "'s"
   additive_discourse_adverb: [also]
-  conditional_subordinator: [assuming, given, granted, if, inasmuch, provided, providing, supposing, unless, whenever, wherever]
+  conditional_subordinator:
+  - assuming
+  - forasmuch
+  - given
+  - granted
+  - howsoever
+  - if
+  - inasmuch
+  - insofar
+  - insomuch
+  - provided
+  - providing
+  - supposing
+  - unless
+  - whenever
+  - whensoever
+  - wheresoever
+  - wherever
   conditional_preposition: [barring, failing, given, pending, saving]
   conditional_adjective: [absent]
   conditional_consequent_marker: [then]

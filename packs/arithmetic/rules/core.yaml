@@ -7528,6 +7528,63 @@ rules:
         attribution: {predicate: verb, actor: who}
         verb: "{verb}"
 
+  - id: arithmetic/single-income-resource-receipt
+    phase: read
+    generation_profiles:
+      - slots: {who: person, verb: income_receipt_verb, stipend: income_resource_noun}
+    description: >
+      "Tom received a 20 dollar stipend." / "Tom received a 20 dollar
+      honorarium." — records a single currency-qualified income-resource
+      receipt crediting the participant in that currency unit.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: income_receipt_verb, finite_form: true, generation_forms: [received, receives]}
+        - {lit: [a, an], consume_skipped: true}
+        - {slot: stipend, cat: income_resource_noun, counted: true, qualified: true, qualifier_cat: currency_unit, number: singular, value_min: 1, generation_forms: [20 dollar stipend, 50 dollar honorarium]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - slot_not_category: {slot: stipend, cat: monetary_amount_head}
+    consumes: [stipend]
+    emits:
+      - fact: quantity
+        entity: "{who}"
+        measure: "{stipend.qualifier}"
+        value: stipend
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who}
+        verb: "{verb}"
+        occurrence: "{verb.span_start}"
+
+  - id: arithmetic/single-income-resource-payment
+    phase: read
+    generation_profiles:
+      - slots: {who: person, verb: payment_verb, stipend: income_resource_noun}
+    description: >
+      "Tom paid a 20 dollar retainer." — records a single currency-qualified
+      income-resource payment debiting the participant in that currency unit.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: payment_verb, finite_form: true, generation_forms: [paid, pays]}
+        - {lit: [a, an], consume_skipped: true}
+        - {slot: stipend, cat: income_resource_noun, counted: true, qualified: true, qualifier_cat: currency_unit, number: singular, value_min: 1, generation_forms: [20 dollar retainer, 50 dollar stipend]}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - slot_not_category: {slot: stipend, cat: monetary_amount_head}
+    consumes: [stipend]
+    emits:
+      - fact: quantity
+        entity: "{who}"
+        measure: "{stipend.qualifier}"
+        value: stipend
+        temporal_perspective: "{verb.surface}"
+        attribution: {predicate: verb, actor: who}
+        verb: "{verb}"
+        occurrence: "{verb.span_start}"
+
   - id: arithmetic/four-ordinal-period-event-counts
     phase: read
     independent_clause: true

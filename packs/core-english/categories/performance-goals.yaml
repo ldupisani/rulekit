@@ -24,7 +24,10 @@ categories:
   compensation_verb: {parent: verb}
   goal_attainment_verb: {parent: verb}
   omitted_performance_unit: {parent: pronoun}
-  uncompleted_performance_participle: {parent: verb}
+  uncompleted_performance_participle:
+    parent: verb
+    # Pre-nominal participial modifier ("the missed lessons") cannot inflect.
+    surface_only: true
   observed_condition_verb: {parent: verb}
   observed_condition_adjective: {parent: adjective}
   weekday_temporal_preposition: {parent: progress_temporal_preposition}

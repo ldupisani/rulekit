@@ -136,7 +136,7 @@ def test_complementizer_clause_never_double_folds(full_registry):
     # speech) — the invariant this guards is that Talon's own fact is
     # never duplicated and Yusuf's fact is never merged into it.
     r = solve(
-        "She mentioned that Talon has 9 folders and Yusuf has 11 folders. "
+        "She noticed that Talon has 9 folders and Yusuf has 11 folders. "
         "How many folders does Talon have?",
         full_registry,
     )

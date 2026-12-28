@@ -76,7 +76,7 @@ def test_partially_read_left_fragment_does_not_create_a_boundary(logic_reg):
 
 
 def test_unknown_left_fragment_does_not_create_a_boundary(logic_reg):
-    text = "Rex glimmers brightly Is it true that Rex is a dog?"
+    text = "Rex blorps brightly Is it true that Rex is a dog?"
 
     assert split_question(text, logic_reg) == ([], text)
 
