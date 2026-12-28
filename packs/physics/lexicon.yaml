@@ -1,5 +1,4 @@
 format: rulekit/lexicon@1
 entries:
   # Ordinary vocabulary required by the reusable base formulas.
-  done: {senses: [adjective]}
   meter_per_second: {senses: [noun], plural: [m/s]}

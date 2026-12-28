@@ -22,9 +22,10 @@ categories:
   content_extraction_verb:
     parent: content_loss_verb
 members:
-  content_loss_verb: [dilute, diluted, dilutes, diluting, emit, emits, emitted, emitting, evaporate, evaporated, 
-      evaporates, leak, leaked, leaks, lose, loses, lost, recede, receded, recedes, receding, siphon, siphoned, 
-      siphoning, siphons, subside, subsided, subsides, subsiding]
+  content_loss_verb: [abate, abated, abates, abating, dilute, diluted, dilutes, diluting, drip, dripped, dripping, 
+      drips, ebb, ebbed, ebbing, ebbs, emit, emits, emitted, emitting, evaporate, evaporated, evaporates, leak, leaked,
+    leaks, lose, loses, lost, recede, receded, recedes, receding, siphon, siphoned, siphoning, siphons, spread, 
+      spreading, spreads, subside, subsided, subsides, subsiding]
   content_addition_verb: [pour, poured, pours]
   content_loss_result_verb: [lost, spilled]
   portable_liquid_container: [bucket, jug, bottle]
@@ -33,11 +34,8 @@ members:
   - tank
   - box
   - pool
-  container_filling_verb:
-  - fill
-  - fills
-  - filled
-  - filling
+  container_filling_verb: [fill, filled, filling, fills, refill, refilled, refilling, refills, refuel, refueled, 
+      refueling, refuels]
   fractional_fill_adverb:
   - halfway
   container_disturbance_action:

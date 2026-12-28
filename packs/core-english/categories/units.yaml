@@ -2,7 +2,7 @@ format: rulekit/categories@1
 categories:
   measure_unit:
     parent: noun
-    includes: [length_unit, mass_unit, volume_unit, time_unit, power_unit, area_unit, data_storage_unit]
+    includes: [length_unit, mass_unit, volume_unit, time_unit, power_unit, area_unit, data_storage_unit, frequency_unit, voltage_unit, current_unit, pressure_unit, energy_unit]
     notes: Units available to pairwise conversion rules when an explicit conversion is declared.
   calendar_span_unit: {parent: duration_measure}
 members:

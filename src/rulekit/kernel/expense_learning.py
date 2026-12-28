@@ -173,7 +173,9 @@ def _transaction_tail(reading, verb, index, reg, *, priced=False, counted=None):
                 # Reuse the ordinary purchase reader's unit-price recognition,
                 # but require its quantifier to close THIS price complement.
                 price = _price_each_value(reading, counted, reg, stop_at_list_boundary=True)
-                if (j + 1 < len(units) and units[j + 1].sense() == "quantifier"
+                if (j + 1 < len(units)
+                        and (units[j + 1].sense() == "quantifier"
+                             or reg.unit_in_category(units[j + 1], "postnominal_distributive_adverb"))
                         and price == float(obj.features["value"])):
                     fields.update(unit_price=price, quantity=float(counted.features["value"]),
                                   quantity_position=counted.uid, measure=_lemma(obj), position=obj.uid)

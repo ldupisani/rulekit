@@ -36,4 +36,6 @@ def unit_convert(ctx: ConsumerContext):
     if factor is None:
         return Answer("decline", None, f"no known conversion from {src!r} to {dst!r}")
     result = value * factor
+    if abs(result - round(result)) <= 1e-9 * max(1.0, abs(result)):
+        result = float(round(result))
     return Answer("number", float(result), f"unit-convert: {value} {src} -> {dst} = {result}")

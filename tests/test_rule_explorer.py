@@ -403,7 +403,11 @@ def test_generated_asks_agree_and_choose_words_for_their_roles():
     result = generate_use(catalog, *target, 17, None)
     assert result["status"] == "confirmed", result
     assert result["text"].startswith(("How many apples does ", "How many apples did "))
-    assert "rotten apples" in result["text"]
+    assert any(
+        f"{adj} apples" in result["text"]
+        for adj in project.registry.lexicon
+        if project.registry.word_in_category(adj, "item_defect_or_spoilage_attribute")
+    )
     assert "deleting" not in result["text"]
 
     ask_id = "ask/combined-schedule-attendance-duration"

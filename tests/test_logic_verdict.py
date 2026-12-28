@@ -325,7 +325,7 @@ def test_relative_clause_drops_to_the_lead_nominal(logic_reg):
     from rulekit.kernel.model import Atom
 
     r = engine.solve("Rex is a dog who barks.", logic_reg, tracing=False)
-    assert {f.pred for f in r.store.by_kind(Atom)} == {"dog who barks", "dog"}
+    assert {f.pred for f in r.store.by_kind(Atom)} == {"dog who bark", "dog"}
 
 
 def test_relative_drop_composes_with_instantiation(logic_reg):
@@ -401,7 +401,7 @@ def test_negative_atom_gets_no_relative_drop(logic_reg):
 
     r = engine.solve("Rex is not a dog who barks.", logic_reg, tracing=False)
     assert [(f.pred, f.polarity) for f in r.store.by_kind(Atom)] == [
-        ("dog who barks", False)
+        ("dog who bark", False)
     ]
 
 

@@ -43,6 +43,91 @@ def item_cost(ctx: ConsumerContext):
                   and not p.provenance.assumption and finite_source_agrees(ctx, p, perspective)]
     price = resolve_unit_quotes(prices, ctx.reg, ctx.log, basis=basis)
     if price is None:
+        if not owner and not prices and not ctx.store.by_kind(Price):
+            definite_costs = [
+                b for b in ctx.store.by_kind(BatchEvidence)
+                if b.kind == "definite-item-cost"
+            ]
+            matching_costs = [b for b in definite_costs if b.entity == item]
+            if len(matching_costs) == 1 and len(definite_costs) == 1:
+                from ..answer import AnswerAssumption
+                from ..model import Predication, VerbalRelation
+                from ..source_coverage import uncovered_units
+
+                cost_row = matching_costs[0]
+                aux = ctx.match.slots.get("aux") if ctx.match else None
+                # Uncounted price/cost mutation guard ("The price rocketed/rockets.")
+                def _is_price_mutation(v: str, target: str | None) -> bool:
+                    if not target:
+                        return False
+                    head = ctx.reg.plural_to_singular.get(target.split()[-1], target.split()[-1])
+                    return (
+                        (ctx.reg.word_in_category(v, "uncounted_quantity_change_verb")
+                         or ctx.reg.word_in_category(v, "multiplicative_state_mutation_verb"))
+                        and (
+                            head == item
+                            or ctx.reg.word_in_category(head, "uncounted_metric_currency_noun")
+                        )
+                    )
+
+                if any(
+                    p.polarity and p.provenance.sentence != cost_row.provenance.sentence
+                    and _is_price_mutation(p.verb, p.subject if p.dobj is None else p.dobj)
+                    for p in ctx.store.by_kind(Predication)
+                ) or any(
+                    vr.polarity and vr.provenance.sentence != cost_row.provenance.sentence
+                    and _is_price_mutation(vr.verb, vr.obj)
+                    for vr in ctx.store.by_kind(VerbalRelation)
+                ):
+                    return Answer("decline", None, "the quoted price was altered by an uncounted change")
+                if not aux or not finite_source_agrees(ctx, cost_row, aux.surface) or cost_row.provenance.assumption:
+                    return Answer("decline", None, "the surcharge and price need a compatible time and scope")
+                surcharges = [
+                    b for b in ctx.store.by_kind(BatchEvidence)
+                    if b.kind == "existential-flat-surcharge"
+                ]
+                other_batches = [
+                    b for b in ctx.store.by_kind(BatchEvidence)
+                    if b.kind not in {"definite-item-cost", "existential-flat-surcharge"}
+                ]
+                if other_batches or len(surcharges) > 1:
+                    return Answer("decline", None, "flat surcharge requires one unique priced item in the same currency")
+                base = evaluate(str(cost_row.value), {}, ctx.log, source="item-cost")
+                if surcharges:
+                    surcharge = surcharges[0]
+                    if (
+                        surcharge.value <= 0
+                        or cost_row.measure != surcharge.measure
+                        or not finite_source_agrees(ctx, surcharge, aux.surface)
+                        or surcharge.provenance.assumption
+                    ):
+                        return Answer("decline", None, "the surcharge and price need a compatible time and scope")
+                    tail = uncovered_units(ctx.question, ctx.match.consumed)
+                    before = (
+                        len(tail) == 2
+                        and ctx.reg.unit_in_category(tail[0], "temporal_before_preposition")
+                        and _lemma(tail[1]) == surcharge.marker
+                    )
+                    if tail and not before:
+                        return Answer("decline", None, "the fee does not establish that price restriction")
+                    ctx.log.consumed_batch_keys.add(cost_row.key())
+                    ctx.log.consumed_batch_keys.add(surcharge.key())
+                    if before:
+                        return Answer("number", base, "the quoted price before the additional charge")
+                    total = evaluate(f"{base} + {surcharge.value}", {}, ctx.log, source="item-cost-with-surcharge")
+                    return Answer(
+                        "number", total,
+                        f"price {cost_row.value} plus {surcharge.value} surcharge on {item!r}",
+                        assumptions=(AnswerAssumption(
+                            "surcharge-on-quoted-item",
+                            f"The separate fee applies once to the quoted {item}.",
+                            (cost_row.provenance.sentence, surcharge.provenance.sentence),
+                        ),),
+                    )
+                if uncovered_units(ctx.question, ctx.match.consumed):
+                    return Answer("decline", None, "the fee does not establish that price restriction")
+                ctx.log.consumed_batch_keys.add(cost_row.key())
+                return Answer("number", base, f"definite quoted cost of {item!r}")
         return Answer(
             "decline", None,
             f"{len(prices)} price facts known for {item!r} — an "

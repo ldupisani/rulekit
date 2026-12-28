@@ -662,9 +662,11 @@ def _nominal_pass(reading: Reading, reg: Registry) -> bool:
                 and reg.word_in_category(a.features.get("lemma", ""), "payment_recipient")
                 and reg.word_in_category(b.features.get("lemma", ""), "currency_unit")
             )
-            # A counted monetary amount followed by an adjustment noun
-            # denotes its value, rather than a population of adjustments.
-            # Nominal currency descriptions of other objects still compose.
+            # A counted monetary amount followed by an adjustment or direct
+            # monetary transfer noun denotes its value, rather than a
+            # population of heads. Surcharge/adjustment heads stay merged for
+            # their dedicated rules; nominal currency descriptions of ordinary
+            # singular objects are marked as price modifiers below.
             and not (
                 i > 0
                 and units[i - 1].features.get("value_kind") == "count"
@@ -672,6 +674,7 @@ def _nominal_pass(reading: Reading, reg: Registry) -> bool:
                 and (
                     reg.word_in_category(b.features.get("lemma", ""), "transaction_adjustment_noun")
                     or reg.word_in_category(b.features.get("lemma", ""), "resource_budget_noun")
+                    or reg.word_in_category(b.features.get("lemma", ""), "monetary_transfer_head")
                 )
             )
             # A qualified relative period is a temporal adjunct, not the
@@ -719,6 +722,26 @@ def _nominal_pass(reading: Reading, reg: Registry) -> bool:
                        # rather than the false quantity "100 books".
                        "qualifier_joined_left_by_hyphen": bool(
                            a.features.get("joined_left_by_hyphen")
+                       ),
+                       # "a 20 dollar shirt": a singular indefinite currency
+                       # modifier before a singular non-monetary noun denotes
+                       # a unit price, never 20 items of that noun. Rule-handled
+                       # monetary/surcharge/coupon/income heads stay ordinary
+                       # counted units for their dedicated rules.
+                       "currency_price_modifier": bool(
+                           i >= 2
+                           and units[i - 2].sense() == "article"
+                           and units[i - 1].features.get("value_kind") == "count"
+                           and reg.word_in_category(a.features.get("lemma", ""), "currency_unit")
+                           and a.features.get("number") != "plural"
+                           and b.features.get("number") != "plural"
+                           and not (
+                               reg.word_in_category(b.features.get("lemma", ""), "monetary_amount_head")
+                               or reg.word_in_category(b.features.get("lemma", ""), "income_resource_noun")
+                               or reg.word_in_category(b.features.get("lemma", ""), "flat_coupon_noun")
+                               or reg.word_in_category(b.features.get("lemma", ""), "transaction_adjustment_noun")
+                               or reg.word_in_category(b.features.get("lemma", ""), "resource_budget_noun")
+                           )
                        ),
                    })
             return True
@@ -853,16 +876,21 @@ def _count_pass(reading: Reading, reg: Registry) -> bool:
         ):
             if (
                 b.features.get("qualifier") is not None
-                and b.features.get("qualifier_joined_left_by_hyphen")
-                # An internal hyphen in the noun phrase may belong to a later modifier.
-                and b.words[0].before == "-"
+                and (
+                    (
+                        b.features.get("qualifier_joined_left_by_hyphen")
+                        # An internal hyphen in the noun phrase may belong to a later modifier.
+                        and b.words[0].before == "-"
+                    )
+                    or b.features.get("currency_price_modifier")
+                )
             ):
                 _merge(
                     reading,
                     i,
                     b,
                     "merge-attributive-count",
-                    f"count {a.surface!r} measures hyphenated modifier "
+                    f"count {a.surface!r} measures modifier "
                     f"{b.features['qualifier']!r} on {b.surface!r}",
                     {
                         "value": a.features["value"],

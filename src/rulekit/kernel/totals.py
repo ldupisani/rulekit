@@ -70,6 +70,19 @@ def _sign(verb: str, reg: Registry, strict: bool = False, measure: str | None = 
         for cat in chain:
             if cat in reg.category_polarity:
                 return reg.category_polarity[cat]
+    inflected_polarities: set[int] = set()
+    for surface, lem in reg.verb_lemmas.items():
+        if lem != verb:
+            continue
+        for tag in reg.word_categories.get(surface, ()):
+            if reg.root_sense(tag) == "noun":
+                continue
+            for cat in reg.cat_ancestors(tag):
+                if cat in reg.category_polarity:
+                    inflected_polarities.add(reg.category_polarity[cat])
+                    break
+    if len(inflected_polarities) == 1:
+        return next(iter(inflected_polarities))
     if reg.word_in_category(verb, "holding_preserving_action") or any(
         lem == verb and reg.word_in_category(surface, "holding_preserving_action")
         for surface, lem in reg.verb_lemmas.items()
@@ -805,7 +818,7 @@ def _entity_total(
         | {
             b.provenance.sentence
             for b in store.by_kind(BatchEvidence)
-            if b.entity == entity or b.kind == "multiplicative-holding-scale"
+            if b.entity == entity or b.kind in {"multiplicative-holding-scale", "intransitive-item-loss"}
         }
     )
     def _matches_mutated_target(target: str | None, verb_name: str = "") -> bool:
@@ -881,7 +894,10 @@ def _entity_total(
                 p.dobj is None
                 and (p.subject_ref is None or p.subject_ref.owner is None)
                 and sole_measure_holder
-                and _is_holder_metric_noun(p.subject)
+                and (
+                    _is_holder_metric_noun(p.subject)
+                    or _matches_mutated_target(p.subject, p.verb)
+                )
             )
             or (
                 p.subject == entity
@@ -890,6 +906,52 @@ def _entity_total(
             )
         )
         for p in store.by_kind(Predication)
+    ):
+        return None
+    from .model import Atom, Existential
+
+    if sole_measure_holder and any(
+        p.polarity
+        and p.provenance.sentence not in counted_sentences
+        and p.dobj is None
+        and reg.word_in_category(p.verb, "uncounted_population_arrival_verb")
+        and _matches_mutated_target(p.subject, p.verb)
+        for p in store.by_kind(Predication)
+    ):
+        return None
+
+    if sole_measure_holder and any(
+        ex.polarity
+        and ex.provenance.sentence not in counted_sentences
+        and ex.cls == base_measure
+        and reg.word_in_category(ex.pred, "item_defect_or_spoilage_attribute")
+        for ex in store.by_kind(Existential)
+    ):
+        return None
+
+    def _is_vague_collective_event(pred: str) -> bool:
+        parts = pred.split()
+        if len(parts) < 4:
+            return False
+        verb_tok, coll_tok, prep_tok, item_tok = parts[0], parts[1], parts[2], parts[-1]
+        item_head = reg.plural_to_singular.get(item_tok, item_tok)
+        return (
+            item_head == base_measure
+            and reg.word_in_category(prep_tok, "partitive")
+            and reg.word_in_category(coll_tok, "vague_collective_noun")
+            and (
+                reg.word_in_category(verb_tok, "acquire")
+                or reg.word_in_category(verb_tok, "lose")
+                or _is_uncounted_mutation_verb(verb_tok)
+            )
+        )
+
+    if any(
+        atom.polarity
+        and atom.provenance.sentence not in counted_sentences
+        and (atom.entity == entity or sole_measure_holder)
+        and _is_vague_collective_event(atom.pred)
+        for atom in store.by_kind(Atom)
     ):
         return None
     from .model import VerbalRelation
@@ -917,16 +979,39 @@ def _entity_total(
         for vr in store.by_kind(VerbalRelation)
     ):
         return None
+    def _is_loss_verb(v: str) -> bool:
+        return reg.word_in_category(v, "lose") or any(
+            lem == v and reg.word_in_category(surface, "lose")
+            for surface, lem in reg.verb_lemmas.items()
+        )
+
+    entity_is_site = (
+        reg.word_in_category(entity, "quantity_location")
+        or reg.word_in_category(entity, "quantity_container")
+    )
     if any(
         q.entity != entity
         and not q.is_state
         and str(q.measure).split("[", 1)[0] == base_measure
-        and reg.word_in_category(q.entity, "event_cause_noun")
-        and reg.word_in_category(q.verb, "lose")
+        and _is_loss_verb(q.verb)
+        and (
+            reg.word_in_category(q.entity, "event_cause_noun")
+            or reg.word_in_category(q.entity, "cause_noun")
+            or (
+                entity_is_site
+                and not any(
+                    o.entity == q.entity
+                    and o.is_state
+                    and str(o.measure).split("[", 1)[0] == base_measure
+                    for o in store.by_kind(Quantity)
+                )
+            )
+        )
         for q in store.by_kind(Quantity)
     ):
-        # An external hazard/event cause (e.g. storm/wind/accident) destroyed
-        # items of this measure; returning the entity's opening count unchanged
+        # An external hazard/event cause (e.g. storm/wind/heat/accident) or an
+        # unlinked external actor on a place/container holding destroyed items
+        # of this measure; returning the entity's opening count unchanged
         # would be stale.
         return None
     if any(q.provenance.outside_event_frames for q in events):

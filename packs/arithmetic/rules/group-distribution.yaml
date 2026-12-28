@@ -40,6 +40,20 @@ rules:
   satisfies: *eachSubject
   emits: [*individual]
 
+- id: arithmetic/named-distributed-count-apiece
+  description: A trailing distributive adverb ("apiece") distributes a stated count across each coordinated member.
+  generation_profiles: *stock
+  match:
+    sentence:
+    - *names
+    - *verb
+    - *item
+    - {slot: apiece, cat: postnominal_distributive_adverb}
+    - *stop
+  consumes: [action, items]
+  satisfies: *plural
+  emits: [*individual]
+
 - id: arithmetic/named-equal-allocation
   description: The named recipients exhaust a stated equal division. Its value is the whole.
   generation_profiles: [{slots: {items: fruit}}]

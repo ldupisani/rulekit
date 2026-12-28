@@ -206,10 +206,14 @@ members:
   - administration
   - bank
   - business
+  - city
   - club
   - college
   - company
+  - court
+  - gang
   - government
+  - state
   - workshop
   persongroup:
   - couple

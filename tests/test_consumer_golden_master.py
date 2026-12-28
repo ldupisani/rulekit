@@ -64,6 +64,9 @@ GOLDEN = [
     ("curated", "A ticket costs 50 dollars. There was a 5 dollar surcharge. How much does the ticket "
      "cost?",
      "item-cost", "decline", None, "the surcharge and price need a compatible time and s"),
+    ("curated", "The jug held 10 liters of milk. Nora spilled 3 liters of milk. How many liters of "
+     "milk does the jug hold?",
+     "stated-measure", "decline", None, "container holding may have been altered by an unlink"),
     ("curated", "Mira has 10 apples. 3 of the apples were rotten. How many good apples does Mira have?",
      "partition-complement", "decline", None, "no unique compatible produce partition"),
     ("curated", "Mira had 5 apples. Her apples increased twofold. How many apples did Mira have?",
@@ -1093,6 +1096,18 @@ _COVERED_BY_UNIT_TEST = {
     ("geometry", "no unique stated side length for"),
     ("item-cost", "flat surcharge requires one unique price"),
     ("partition-complement", "partition holder"),
+    # Defensive Top-5000 Phase 3 intransitive-item-loss & task-target guards probed in tests/test_top_5000_phase3_polarity_transfers.py:
+    ("single-entity", "intransitive item loss requires one uniq"),
+    ("single-entity", "task target requires a unique matching r"),
+    ("single-entity", "task target requires matching completed "),
+    ("single-entity", "completed task count exceeds the stated "),
+    ("unique-entity", "intransitive item loss requires one uniq"),
+    ("unique-entity", "task target requires a unique matching r"),
+    ("unique-entity", "task target requires matching completed "),
+    ("unique-entity", "completed task count exceeds the stated "),
+    # Defensive Top-5000 Phase 5 geometry & definite-item-cost guards probed in tests/test_top_5000_english_usages.py:
+    ("geometry", "no unique stated side length for anaphor"),
+    ("item-cost", "the quoted price was altered by an uncou"),
 }
 
 

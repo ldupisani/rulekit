@@ -11,6 +11,12 @@ categories:
     parent: noun
     includes: [resource_budget_noun]
     notes: A nominal amount may modify this head, as in an explicitly priced allocation.
+  monetary_transfer_head:
+    parent: monetary_amount_head
+    notes: >
+      Single-event monetary receipt or payment heads ('windfall', 'prize',
+      'grant', 'downpayment', 'tariff') whose preceding currency amount
+      stays separate so receipt/payment verbs fold the stated currency value.
   monetary_increase_noun:
     parent: monetary_amount_head
     polarity: 1
@@ -28,7 +34,10 @@ categories:
     notes: Receipt predicates ('get', 'receive') introducing a nominalized monetary adjustment.
   flat_surcharge_noun:
     parent: monetary_amount_head
-    notes: Fixed-amount transaction surcharges ('fine', 'charge', 'fee') added to a base price total.
+    notes: Fixed-amount transaction surcharges ('fine', 'charge', 'fee', 'copay', 'toll') added to a base price total.
+  financial_sponsorship_verb:
+    parent: verb
+    notes: Transitive funding verbs ('sponsor', 'bankroll') transferring a stated currency amount via 'with <amount>' to the object participant.
   verbal_item_discount_verb:
     parent: uncounted_quantity_change_verb
     notes: Transitive verbal item-discounting predicates ('discount') reducing a stated item price by a fixed amount.
@@ -197,6 +206,24 @@ members:
   - coupon
   - refund
   - tip
+  monetary_transfer_head:
+  - alimony
+  - bequest
+  - bill
+  - bounty
+  - buyout
+  - donation
+  - downpayment
+  - gift
+  - grant
+  - outlay
+  - payout
+  - prize
+  - ransom
+  - royalty
+  - subsidy
+  - tariff
+  - windfall
   monetary_increase_noun:
   - boost
   - increase
@@ -217,9 +244,20 @@ members:
   - receiving
   flat_surcharge_noun:
   - charge
+  - copay
   - fine
   - markup
   - surcharge
+  - toll
+  financial_sponsorship_verb:
+  - bankroll
+  - bankrolled
+  - bankrolling
+  - bankrolls
+  - sponsor
+  - sponsored
+  - sponsoring
+  - sponsors
   verbal_item_discount_verb:
   - discount
   - discounted

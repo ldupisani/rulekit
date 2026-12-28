@@ -124,7 +124,14 @@ members:
   - uncommon
   - rare
   integrity_attribute:
+  - chipped
+  - cracked
   - defective
+  - dented
+  - faulty
+  - flawed
+  - inoperable
+  - unusable
   stock_class_attribute: [uncut]
 attribute_compatibility:
   visibility_state: [observable_population_member]

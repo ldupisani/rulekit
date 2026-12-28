@@ -5,50 +5,27 @@ entries:
   # Missing matrix forms for the first depth-1 ccomp construction.
 
   # Missing infinitival forms for the first subject-control xcomp class.
-  dust: {senses: [verb]}
   giggle: {senses: [verb]}
   sneeze: {senses: [verb]}
   adored: {senses: [verb], verb: {lemma: adore}}
   crumpled: {senses: [verb], verb: {lemma: crumple}}
   decomposed: {senses: [verb], verb: {lemma: decompose}}
-  disintegrated: {senses: [verb], verb: {lemma: disintegrate}}
-  dusted: {senses: [verb], verb: {lemma: dust}}
-  nursed: {senses: [verb], verb: {lemma: nurse}}
   pierced: {senses: [verb], verb: {lemma: pierce}}
   poked: {senses: [verb], verb: {lemma: poke}}
-  respected: {senses: [verb], verb: {lemma: respect}}
   rolled: {senses: [verb], verb: {lemma: roll}}
-  shortened: {senses: [verb], verb: {lemma: shorten}}
   slid: {senses: [verb], verb: {lemma: slide, past_participle: true}}
-  snapped: {senses: [verb], verb: {lemma: snap}}
   stabbed: {senses: [verb], verb: {lemma: stab}}
-  tossed: {senses: [verb], verb: {lemma: toss}}
   worshipped: {senses: [verb], verb: {lemma: worship}}
   frowned: {senses: [verb], verb: {lemma: frown}}
   gasped: {senses: [verb], verb: {lemma: gasp}}
   giggled: {senses: [verb], verb: {lemma: giggle}}
-  juggled: {senses: [verb], verb: {lemma: juggle}}
   napped: {senses: [verb], verb: {lemma: nap}}
-  scoffed: {senses: [verb], verb: {lemma: scoff}}
   screamed: {senses: [verb], verb: {lemma: scream}}
   sneezed: {senses: [verb], verb: {lemma: sneeze}}
   snoozed: {senses: [verb], verb: {lemma: snooze}}
   snored: {senses: [verb], verb: {lemma: snore}}
   reddened: {senses: [verb], verb: {lemma: redden}}
-  duke: {senses: [noun]}
-  hammer: {senses: [noun]}
-  liver: {senses: [noun]}
-  melon: {senses: [noun]}
-  needle: {senses: [noun]}
-  pillow: {senses: [noun]}
-  prince: {senses: [noun]}
-  princess: {senses: [noun]}
-  queen: {senses: [noun]}
-  soap: {senses: [noun]}
   sweetcorn: {senses: [noun]}
-  toothbrush: {senses: [noun]}
-  weapon: {senses: [noun]}
-
   # Synthetic-only noun used to pin semantic projection rules without copying
   # a COGS sentence into the unit suite.
   zephyrstone: {senses: [noun]}

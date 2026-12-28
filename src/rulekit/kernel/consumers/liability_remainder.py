@@ -50,9 +50,49 @@ def _dated_payment(ctx, payments, opening):
 def liability_remainder(ctx: ConsumerContext):
     entries = sorted(ctx.store.by_kind(AccountEntry),
                      key=lambda e: (e.provenance.sentence, int(e.position)))
+    entity = ctx.query.get("entity")
+    if not entries and not ctx.store.quarantined and not ctx.store.collisions and not ctx.query.get("role"):
+        from ..model import BatchEvidence, Quantity
+
+        costs = [b for b in ctx.store.by_kind(BatchEvidence) if b.kind == "definite-item-cost"]
+        other_batches = [b for b in ctx.store.by_kind(BatchEvidence) if b.kind != "definite-item-cost"]
+        payments = [
+            q for q in ctx.store.by_kind(Quantity)
+            if q.entity == entity
+            and not q.is_state
+            and ctx.reg.word_in_category(q.verb, "payment_verb")
+            and not q.provenance.modal
+            and not q.provenance.assumption
+        ]
+        if (len(costs) == 1 and not other_batches and len(payments) == 1
+                and len(ctx.store.by_kind(Quantity)) == 1):
+            cost_row = costs[0]
+            pay_q = payments[0]
+            pay_sent = next(
+                (r for r in ctx.premises if r.sentence_index == pay_q.provenance.sentence),
+                None,
+            )
+            has_initial_payment = pay_sent is not None and any(
+                ctx.reg.unit_in_category(u, "initial_payment_noun") for u in pay_sent.units
+            )
+            if (has_initial_payment
+                    and cost_row.value > 0
+                    and pay_q.value > 0
+                    and pay_q.measure == cost_row.measure
+                    and pay_q.provenance.sentence > cost_row.provenance.sentence
+                    and not cost_row.provenance.modal
+                    and not cost_row.provenance.assumption
+                    and not uncovered_units(ctx.question, ctx.match.consumed)):
+                if pay_q.value > cost_row.value:
+                    return decline("repayments cannot exceed the stated liability")
+                result = resource_residual(
+                    [cost_row.value], [pay_q.value],
+                    ctx.log, source="downpayment-balance",
+                )
+                ctx.log.consumed_batch_keys.add(cost_row.key())
+                return Answer("number", result, f"{result:g} {cost_row.measure} still owed")
     if not entries or ctx.store.quarantined or ctx.store.collisions:
         return decline("liability accounting needs unambiguous account evidence")
-    entity = ctx.query.get("entity")
     if any(any(value and value != entity for value in (e.entity, e.owner, e.reference_owner))
            for e in entries):
         return decline("liability entries must identify the same borrower")

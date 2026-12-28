@@ -180,7 +180,26 @@ def measured(ctx):
         return (
             ctx.reg.word_in_category(verb, "content_loss_verb")
             or ctx.reg.word_in_category(verb, "uncounted_quantity_change_verb")
+            or ctx.reg.word_in_category(verb, "container_filling_verb")
         )
+
+    if any(
+        q.provenance.sentence != row.provenance.sentence
+        and q.entity != identity.head
+        and not q.is_state
+        and (
+            q.measure_qualifier == material
+            or (q.content_ref is not None and q.content_ref.head == material)
+            or str(q.measure).split("[", 1)[0] == material
+        )
+        and (
+            ctx.reg.word_in_category(q.verb, "lose")
+            or ctx.reg.word_in_category(q.verb, "content_loss_verb")
+            or ctx.reg.word_in_category(q.verb, "content_addition_verb")
+        )
+        for q in ctx.store.by_kind(Quantity)
+    ):
+        return decline("container holding may have been altered by an unlinked substance removal")
 
     if any(
         p.polarity

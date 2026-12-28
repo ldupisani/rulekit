@@ -198,6 +198,7 @@ def test_modal_occurrence_and_core_ownership_maps_are_complete() -> None:
         "relocatable_population_member",
         "repeatable_event_measure",
         "saved_quantity_resource",
+        "seizable_quantity_object",
         "sized_resource_holder",
         "skill_performance_unit",
         "specification_resource",

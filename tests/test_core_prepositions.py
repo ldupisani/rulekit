@@ -75,7 +75,10 @@ DEFERRED_OVERLOADED_FORMS = {
 }
 CORE_PREPOSITIONS = (
     REQUESTED_SINGLE_FORMS - DEFERRED_OVERLOADED_FORMS
-) | MULTIWORD_PREPOSITIONS | {"astride", "considering", "de", "given", "saving", "thru", "till", "unto"}
+) | MULTIWORD_PREPOSITIONS | {
+    "astride", "athwart", "betwixt", "considering", "de", "ere",
+    "given", "mid", "saving", "thru", "till", "unto", "vis",
+}
 
 
 def test_general_preposition_inventory_is_owned_by_core_english() -> None:

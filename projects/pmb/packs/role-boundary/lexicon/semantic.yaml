@@ -17,7 +17,6 @@ entries:
   dozed: {senses: [verb], verb: {lemma: doze}}
   goofed: {senses: [verb], verb: {lemma: goof}}
   grinned: {senses: [verb], verb: {lemma: grin}}
-  grumbled: {senses: [verb], verb: {lemma: grumble}}
   grunted: {senses: [verb], verb: {lemma: grunt}}
   intervened: {senses: [verb], verb: {lemma: intervene}}
   kneeled: {senses: [verb], verb: {lemma: kneel}}
@@ -25,17 +24,9 @@ entries:
   shrieked: {senses: [verb], verb: {lemma: shriek}}
   sighed: {senses: [verb], verb: {lemma: sigh}}
   snickered: {senses: [verb], verb: {lemma: snicker}}
-  stammered: {senses: [verb], verb: {lemma: stammer}}
   yawned: {senses: [verb], verb: {lemma: yawn}}
-  cracked: {senses: [verb], verb: {lemma: crack}}
   pressed: {senses: [verb], verb: {lemma: press}}
-  reserved: {senses: [verb], verb: {lemma: reserve}}
-  beer: {senses: [noun]}
-  canoe: {senses: [noun]}
-  joke: {senses: [noun]}
-  somersault: {senses: [noun]}
   zephyrkin: {senses: [noun]}
-  luminous: {senses: [adjective]}
   jesus: {senses: [noun]}
   pua: {senses: [noun]}
   glimmered: {senses: [verb], verb: {lemma: glimmer}}
@@ -43,7 +34,6 @@ entries:
   lies: {senses: [verb], verb: {lemma: lie}}
   quarreled: {senses: [verb], verb: {lemma: quarrel}}
   relaxed: {senses: [verb], verb: {lemma: relax}}
-  phoned: {senses: [verb], verb: {lemma: phone}}
   smoked: {senses: [verb], verb: {lemma: smoke}}
   claps: {senses: [verb], verb: {lemma: clap}}
   lied: {senses: [verb], verb: {lemma: lie}}
@@ -55,6 +45,4 @@ entries:
   stinks: {senses: [verb], verb: {lemma: stink}}
   lurks: {senses: [verb], verb: {lemma: lurk}}
   grimaced: {senses: [verb], verb: {lemma: grimace}}
-  bravely: {senses: [adverb]}
   zephyred: {senses: [verb], verb: {lemma: zephyr}}
-  serenely: {senses: [adverb]}

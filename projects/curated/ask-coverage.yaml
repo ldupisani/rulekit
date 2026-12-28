@@ -817,6 +817,147 @@ targets:
         verification: recall
         variations:
           - {question: "What was the temperature in Celsius?", expect: null}
+    arithmetic/intransitive-counted-item-loss:
+      - ask: ask/how-many-entity
+        premise: "Mira had 10 coupons. 3 coupons expired."
+        question: "How many coupons does Mira have?"
+        expect: 7
+        variations:
+          - {premise: "Mira had 10 apples. 4 apples rotted.", question: "How many apples does Mira have?", expect: 6}
+          - {premise: "Mira had 10 coupons. Nora had 8 coupons. 3 coupons expired.", question: "How many coupons does Mira have?", expect: null}
+      - ask: ask/how-many-left-entityless
+        premise: "Mira had 10 coupons. 3 coupons expired."
+        question: "How many coupons are left?"
+        expect: 7
+        variations:
+          - {premise: "Mira had 10 coupons. Nora had 8 coupons. 3 coupons expired.", question: "How many coupons are left?", expect: null}
+    arithmetic/stated-task-target:
+      - ask: ask/how-many-left-entityless
+        premise: "Mira had 10 lawns to mow. Mira mowed 3 lawns."
+        question: "How many lawns are left?"
+        expect: 7
+        variations:
+          - {premise: "Mira had 8 pages to read. Mira read 3 pages.", question: "How many pages are left?", expect: 5}
+          - {premise: "Mira had 10 lawns to mow. Mira painted 3 lawns.", question: "How many lawns are left?", expect: null}
+      - ask: ask/how-many-entity
+        premise: "Mira had 10 lawns to mow. Mira mowed 3 lawns."
+        question: "How many lawns does Mira have left?"
+        expect: 7
+        variations:
+          - {premise: "Mira had 10 lawns to mow. Mira mowed 3 lawns.", question: "How many lawns does Mira own?", expect: null}
+    arithmetic/stated-inherently-equilateral-polygon-side:
+      - ask: ask/what-is-equilateral-quadrilateral-perimeter
+        premise: "A rhombus has a side of 5 meters."
+        question: "What is the perimeter of the rhombus?"
+        expect: 20
+        variations:
+          - {premise: "A square has a side of 5 meters.", question: "What is the perimeter of the square?", expect: 20}
+          - {question: "What is the perimeter of the square?", expect: null}
+      - ask: ask/what-is-its-polygon-perimeter
+        premise: "A rhombus has a side of 5 meters."
+        question: "What is its perimeter?"
+        expect: 20
+        variations:
+          - {premise: "A rhombus has a side of 5 meters. A square has a side of 4 meters.", question: "What is its perimeter?", expect: null}
+    arithmetic/stated-inherently-equilateral-polygon-side-length:
+      - ask: ask/what-is-its-polygon-perimeter
+        premise: "A rhombus has side length 5 meters."
+        question: "What is its perimeter?"
+        expect: 20
+        variations:
+          - {premise: "A square has side length 6 meters.", question: "What is its perimeter?", expect: 24}
+          - {premise: "A rhombus has side length 5 meters. A square has side length 6 meters.", question: "What is its perimeter?", expect: null}
+    arithmetic/definite-item-cost:
+      - ask: ask/how-much-item-cost
+        premise: "The visit costs 50 dollars. There is a 15 dollar copay."
+        question: "How much does the visit cost?"
+        expect: 65
+        verification: projection
+        assumptions: [surcharge-on-quoted-item]
+        variations:
+          - {premise: "The trip costs 50 dollars. There is a 5 dollar toll.", question: "How much does the trip cost?", expect: 55}
+          - {premise: "The shirt costs 50 dollars. The price rockets.", question: "How much does the shirt cost?", expect: null}
+      - ask: ask/how-much-still-owe
+        premise: "The bike costs 100 dollars. Mira paid a 20 dollar downpayment."
+        question: "How much does Mira still owe?"
+        expect: 80
+        variations:
+          - {premise: "The bike costs 100 dollars. Mira paid a 20 dollar downpayment.", question: "How much does Nora still owe?", expect: null}
+    arithmetic/financial-sponsorship-transfer:
+      - ask: ask/how-many-entity
+        premise: "Mira had 100 dollars. Nora sponsored Mira with 20 dollars."
+        question: "How many dollars does Mira have?"
+        expect: 120
+        variations:
+          - {premise: "Mira had 100 dollars. Nora bankrolled Mira with 50 dollars.", question: "How many dollars does Mira have?", expect: 150}
+          - {premise: "Mira had 100 dollars. Nora sponsored Mira with 20 dollars.", question: "How many apples does Mira have?", expect: null}
+    arithmetic/stated-operating-frequency:
+      - ask: ask/how-many-frequency-units-does-entity-run-at
+        premise: "The radio runs at 2 megahertz."
+        question: "How many kilohertz does the radio run at?"
+        expect: 2000
+        variations:
+          - {premise: "The clock runs at 2 gigahertz.", question: "How many megahertz does the clock run at?", expect: 2000}
+          - {question: "How many kilohertz does the clock run at?", expect: null}
+      - ask: ask/how-many-frequency-units-does-entity-run-at
+        premise: "The radio runs at 2 megahertz."
+        question: "How many megahertz does the radio run at?"
+        expect: 2
+        variations:
+          - {question: "How many megahertz did the radio run at?", expect: null}
+    arithmetic/multiyear-adverb-rate-over-years:
+      - ask: ask/how-many-entity
+        premise: "Mira earns 100 dollars biennially for 6 years."
+        question: "How many dollars does Mira earn?"
+        expect: 300
+        variations:
+          - {premise: "Mira earns 100 dollars biennially for 5 years.", question: "How many dollars does Mira earn?", expect: null}
+          - {question: "How many dollars does Nora earn?", expect: null}
+    arithmetic/multiyear-adverb-accumulation-over-years:
+      - ask: ask/how-many-entity
+        premise: "Mira saves 10 dollars biennially for 6 years."
+        question: "How many dollars does Mira save?"
+        expect: 30
+        variations:
+          - {premise: "Mira saves 10 dollars triennially for 9 years.", question: "How many dollars does Mira save?", expect: 30}
+          - {premise: "Mira saves 10 dollars decennially for 30 years.", question: "How many dollars does Mira save?", expect: 30}
+          - {premise: "Mira saves 10 dollars biennially for 5 years.", question: "How many dollars does Mira save?", expect: null}
+    arithmetic/semimonthly-adverb-rate-over-months:
+      - ask: ask/how-many-entity
+        premise: "Mira earns 50 dollars semimonthly for 3 months."
+        question: "How many dollars does Mira earn?"
+        expect: 300
+        variations:
+          - {question: "How many dollars does Nora earn?", expect: null}
+    arithmetic/semimonthly-adverb-accumulation-over-months:
+      - ask: ask/how-many-entity
+        premise: "Mira saves 10 dollars semimonthly for 3 months."
+        question: "How many dollars does Mira save?"
+        expect: 60
+        variations:
+          - {question: "How many dollars does Nora save?", expect: null}
+    arithmetic/semiweekly-adverb-rate-over-weeks:
+      - ask: ask/how-many-entity
+        premise: "Mira earns 50 dollars semiweekly for 4 weeks."
+        question: "How many dollars does Mira earn?"
+        expect: 400
+        variations:
+          - {question: "How many dollars does Nora earn?", expect: null}
+    arithmetic/semiweekly-adverb-accumulation-over-weeks:
+      - ask: ask/how-many-entity
+        premise: "Mira saves 10 dollars semiweekly for 4 weeks."
+        question: "How many dollars does Mira save?"
+        expect: 80
+        variations:
+          - {question: "How many dollars does Nora save?", expect: null}
+    arithmetic/named-distributed-count-apiece:
+      - ask: ask/how-many-combined
+        premise: "Mira and Nora bought 4 apples apiece."
+        question: "How many apples did they buy in total?"
+        expect: 8
+        variations:
+          - {premise: "Mira and Nora bought 6 books apiece.", question: "How many books did they buy in total?", expect: 12}
+          - {question: "How many oranges did they buy in total?", expect: null}
     arithmetic/finite-motion-duration:
       - ask: ask/how-many-entity
         premise: "Mira traveled for 2 fortnights."

@@ -162,7 +162,7 @@ def independent_event_view(ctx):
     if not actor or not actor.resolved or any(
             b.kind not in {"stated-temperature", "right-triangle-legs", "regular-polygon-side",
                            "periodic-scaled-rate", "multiplicative-holding-scale",
-                           "monetary-obligation", "existential-flat-surcharge", "overpayment"}
+                           "monetary-obligation", "existential-flat-surcharge", "definite-item-cost", "overpayment"}
             or b.entity == actor.head or b.measure == measure or b.provenance.modal
             or (b.provenance.attribution and b.provenance.attribution.actor == actor)
             for b in rows):

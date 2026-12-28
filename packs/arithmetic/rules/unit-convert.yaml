@@ -29,7 +29,40 @@ format: rulekit/rules@1
 # as 'compute'/'calculate'/'determine' already do. The shared dictionary
 # declares that sense for 'convert'; other verbs do not inherit it merely
 # because they can open an instruction.
-rules: []
+rules:
+  - id: arithmetic/stated-operating-frequency
+    phase: read
+    generation_profiles:
+      - slots: {who: operating_frequency_device, verb: operating_frequency_verb, amount: frequency_unit}
+    generation_quantities:
+      - {slot: amount, values: [2, 4, 5]}
+    description: >
+      "The radio runs at 2 megahertz." / "The clock operates at 3 gigahertz." —
+      records an object's stated physical operating frequency for unit-conversion asks.
+    match:
+      sentence:
+        - {lit: the, at_start: true, consume_skipped: true}
+        - {slot: who, type: common_noun, number: singular, uncounted: true, bare: true}
+        - {slot: verb, cat: operating_frequency_verb, finite_form: true}
+        - {lit: at, slot: at_prep, capture_role: preposition}
+        - {slot: amount, cat: frequency_unit, counted: true, bare: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - slot_not_category: {slot: who, cat: measure_unit}
+    consumes: [verb, at_prep, amount]
+    satisfies:
+      verb: [subject]
+      at_prep: [object]
+    emits:
+      - fact: quantity
+        temporal_perspective: "{verb.surface}"
+        entity: "{who}"
+        measure: "{amount}"
+        value: amount
+        verb: "{verb}"
+        occurrence: "{verb.span_start}"
+
 asks:
   - id: ask/unit-convert-how-many-in
     # "How many inches are in 3 feet?" — 'are'/'in' are skeleton literals here,
@@ -79,3 +112,93 @@ asks:
       value: "{qty.value}"
       from: "{qty}"
       to: "{to}"
+
+  - id: ask/how-many-units-is-entity
+    generation:
+      scenario:
+        domains: {obj: [file, packet], n: [2, 3, 4]}
+        question: {unit: bytes, be: is, who: 'the @obj'}
+        steps:
+          - fold: [The, '@obj', is, '@n', kilobytes]
+            facts: [Quantity]
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: unit, cat: measure_unit, number: plural, uncounted: true, bare: true}
+        - {slot: be, cat: singular_copula}
+        - {slot: who, type: common_noun, number: singular, uncounted: true, referential: true, bare: true}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [who, be]
+      - slot_not_category: {slot: who, cat: measure_unit}
+    satisfies:
+      be: [subject]
+    resolves:
+      consumer: single-entity
+      entity: "{who}"
+      measure: "{unit}"
+      verb: be
+      evidence_temporal_perspective: "{be.surface}"
+
+  - id: ask/how-many-measure-units-does-entity-verb
+    generation:
+      scenario:
+        domains: {dev: [wire, cable, line], n: [2, 3, 5]}
+        question: {unit: milliamps, aux: does, who: 'the @dev', verb: carry}
+        steps:
+          - fold: [The, '@dev', carries, '@n', amps]
+            facts: [Quantity]
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: unit, cat: measure_unit, number: plural, uncounted: true, bare: true}
+        - {slot: aux, cat: do_support_auxiliary, number: singular}
+        - {slot: who, type: common_noun, number: singular, uncounted: true, referential: true, bare: true}
+        - {slot: verb, cat: unit_measurement_verb, bare_form: true}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [aux, who]
+      - slot_not_category: {slot: who, cat: measure_unit}
+      - slot_not_category: {slot: unit, cat: mass_unit}
+      - bound_requires_category: {bound: unit, bound_cat: power_unit, slot: verb, cat: non_power_consumption_measurement_verb}
+    satisfies:
+      verb: [subject, dobj]
+    resolves:
+      consumer: single-entity
+      entity: "{who}"
+      measure: "{unit}"
+      verb: "{verb}"
+      evidence_temporal_perspective: "{aux.surface}"
+
+  - id: ask/how-many-frequency-units-does-entity-run-at
+    generation:
+      scenario:
+        domains: {dev: [radio, clock], n: [2, 3, 5]}
+        question: {unit: kilohertz, aux: does, who: 'the @dev', verb: run, at_prep: at}
+        steps:
+          - rule: arithmetic/stated-operating-frequency
+            slots: {who: '@dev', verb: runs, at_prep: at, amount: '@n megahertz'}
+    match:
+      question:
+        - {lit: how, at_start: true}
+        - {lit: many}
+        - {slot: unit, cat: frequency_unit, number: plural, uncounted: true, bare: true}
+        - {slot: aux, cat: do_support_auxiliary, number: singular}
+        - {slot: who, type: common_noun, number: singular, uncounted: true, referential: true, bare: true}
+        - {slot: verb, cat: operating_frequency_verb, bare_form: true}
+        - {lit: at, slot: at_prep, capture_role: preposition}
+        - {lit: "?", consume_skipped: true}
+    where:
+      - number_compatible: [aux, who]
+      - slot_not_category: {slot: who, cat: measure_unit}
+    satisfies:
+      verb: [subject]
+      at_prep: [object]
+    resolves:
+      consumer: single-entity
+      entity: "{who}"
+      measure: "{unit}"
+      verb: "{verb}"
+      evidence_temporal_perspective: "{aux.surface}"

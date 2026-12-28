@@ -11,14 +11,12 @@ format: rulekit/lexicon@1
 # as the literal {lit: true}, which needs no sense at all — this entry exists
 # so the word is KNOWN (diagnostics) and known-safely.
 entries:
-  known: {senses: [verb], verb: {lemma: know, finite: false, past_participle: true}}
   # Stage 9f: the appointive passive ("was APPOINTED as X"). Admitted for
   # the appointive_verb category (categories/logic.yaml) — pack-scoped, so
   # no benchmark corpus ever sees the word.
   # Phase B reader 41: productive passive morphology for the pack-scoped
   # "Everything displayed ..." construction. The mined bare `display`
   # remains noun-only; only this overt participle gains a verb lemma.
-  displayed: {senses: [verb], verb: {lemma: display}}
   # Phase B reader 44 buyer: plural morphology is the structural evidence
   # that the restricted subject is a generic class rather than a name.
   # Phase B reader 48 buyer morphology: plural class plus bare intransitive
@@ -26,7 +24,6 @@ entries:
   sophist: {senses: [noun], plural: sophists}
   # Stage 6 ground-verbal activation: overt regular-past forms preserve the
   # tense-normalized predicate keys without admitting the bare lemmas here.
-  supported: {senses: [verb], verb: {lemma: support}}
   # Phase B reader 53: CamelCase does not receive capitalization-name
   # fallback, so the measured named subject is declared pack-locally.
   tiktok: {senses: [name]}
@@ -52,7 +49,6 @@ entries:
   # the preposition and object; this entry only removes the unknown-unit veto.
   # Phase B lexical activation: an adjectival consequence in an existing
   # long PP/appositive-qualified universal. Its eight-row buyer is isolated.
-  refillable: {senses: [adjective]}
   # Phase B lexical activation: explicit sortal morphology shared by existing
   # copular universals and ground disjunction/equivalence readers.
   # (`human` promoted to packs/core-english/lexicon/core.yaml.)

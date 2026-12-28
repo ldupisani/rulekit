@@ -54,9 +54,25 @@ def geometry(ctx: ConsumerContext):
                 relation = "=" if rounded == val else "≈"
                 return Answer("number", rounded, f"geometry: hypotenuse {relation} {rounded:g} {row.measure}")
             return Answer("decline", None, "no unique stated right triangle legs")
+        if quantity == "perimeter" and ctx.query.get("anaphoric") == "true":
+            rows = scoped_measurements(ctx, "regular-polygon-side")
+            if len(rows) == 1 and rows[0].value > 0:
+                row = rows[0]
+                side_count = ctx.reg.attribute_value(row.entity, "side_count")
+                if side_count is not None:
+                    ctx.log.consumed_batch_keys.add(row.key())
+                    val = evaluate(
+                        f"{row.value} * {side_count}",
+                        {},
+                        ctx.log,
+                        source="geometry-regular-polygon-perimeter",
+                    )
+                    return Answer("number", val, f"geometry: perimeter of {row.entity} = {val:g} {row.measure}")
+            return Answer("decline", None, "no unique stated side length for anaphoric polygon")
         if quantity == "perimeter" and shape and (
             ctx.reg.word_in_category(shape, "regular_polygon_noun")
             or ctx.reg.word_in_category(shape, "triangle_shape_noun")
+            or ctx.reg.word_in_category(shape, "equilateral_quadrilateral_noun")
         ):
             rows = scoped_measurements(ctx, "regular-polygon-side", entity=shape)
             side_count = ctx.reg.attribute_value(shape, "side_count")

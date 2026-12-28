@@ -88,6 +88,80 @@ rules:
         marker: "{surcharge}"
         position: "{surcharge.span_start}"
 
+  - id: arithmetic/definite-item-cost
+    phase: read
+    generation_profiles:
+      - slots: {item: purchase_item, cost: price_verb, amount: canonical_currency_unit}
+    generation_quantities:
+      - {slot: amount, values: [25, 50, 100]}
+    description: >
+      "The bike costs 100 dollars." / "The visit costs 50 dollars." — records
+      the quoted cost of a specific definite singular item or service without
+      turning it into a generic per-unit price over plural purchases.
+    match:
+      sentence:
+        - {lit: the, at_start: true, consume_skipped: true}
+        - {slot: item, type: common_noun, number: singular, uncounted: true, bare: true}
+        - {slot: cost, cat: price_verb, finite_form: true, generation_forms: [costs, cost]}
+        - {slot: amount, cat: currency_unit, counted: true, bare: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [item, cost]
+      - slot_not_category: {slot: item, cat: many_incompatible_noun}
+    consumes: [cost, amount]
+    satisfies:
+      cost: [subject, dobj]
+    emits:
+      - fact: batch_evidence
+        kind: definite-item-cost
+        temporal_perspective: "{cost.surface}"
+        entity: "{item}"
+        measure: "{amount}"
+        value: amount
+        verb: "{cost}"
+        position: "{amount.span_start}"
+
+  - id: arithmetic/financial-sponsorship-transfer
+    phase: read
+    generation_profiles:
+      - slots: {sponsor: person, recipient: person, verb: financial_sponsorship_verb, amount: canonical_currency_unit}
+    generation_quantities:
+      - {slot: amount, values: [20, 50, 100]}
+    description: >
+      "Mary sponsored Tom with 20 dollars." / "Mary bankrolled Tom with 50
+      dollars." — records a direct financial sponsorship transfer crediting
+      the recipient and debiting the sponsor.
+    match:
+      sentence:
+        - {slot: sponsor, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
+        - {slot: verb, cat: financial_sponsorship_verb, finite_form: true}
+        - {slot: recipient, type: entity, common_noun_cat: intentional_agent, referential: true}
+        - {lit: with, slot: with_prep, capture_role: preposition}
+        - {slot: amount, cat: currency_unit, counted: true, bare: true, value_positive: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - distinct: [sponsor, recipient]
+      - number_compatible: [sponsor, verb]
+    consumes: [verb, with_prep, amount]
+    satisfies:
+      verb: [subject, dobj]
+      with_prep: [object]
+    emits:
+      - fact: quantity
+        temporal_perspective: "{verb.surface}"
+        entity: "{recipient}"
+        measure: "{amount}"
+        value: amount
+        verb: receive
+        occurrence: "{verb.span_start}"
+      - fact: quantity
+        temporal_perspective: "{verb.surface}"
+        entity: "{sponsor}"
+        measure: "{amount}"
+        value: amount
+        verb: give
+        occurrence: "{verb.span_start}"
+
   - id: arithmetic/existential-flat-surcharge
     phase: read
     independent_clause: true

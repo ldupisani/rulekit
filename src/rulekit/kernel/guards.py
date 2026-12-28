@@ -589,7 +589,9 @@ def _check_number(
             pending = []
             for unit in reading.units:
                 kind = unit.features.get("value_kind")
-                if kind not in _ACCOUNTED_VALUE_KINDS:
+                if kind not in _ACCOUNTED_VALUE_KINDS and not (
+                    kind == "attributive_count" and unit.features.get("currency_price_modifier")
+                ):
                     continue
                 value = float(unit.features["value"])
                 # A number inside an opaque phrase still needs an

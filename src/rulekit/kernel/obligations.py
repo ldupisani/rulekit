@@ -1563,7 +1563,7 @@ _NON_DIRECT_OBJECT_GOVERNORS = (
     "bare_infinitive_governor",
     "perception_causative_verb",
     "activity_continuation_action",
-    "aspectual_interruption_verb",
+    "nonactual_gerund_governor",
     "clausal_attitude_verb",
     "nonactual_infinitival_governor",
     "object_control_nonactual_verb",
@@ -1663,8 +1663,27 @@ def _finite_verb_licenses_nonbare_noun_object(
         reg.word_in_category(w, c)
         for w in (previous_fold, previous_lemma)
         for c in _NON_DIRECT_OBJECT_GOVERNORS
+        if c != "perception_causative_verb"
     ):
         return False
+    # A perception/causative verb ("made Tom build") takes an intervening
+    # subject NP before a bare infinitive, never an immediate bare verb;
+    # a singular noun/verb homograph directly after it before an unambiguous
+    # noun head ("made wax sculptures") is a compound-object modifier.
+    if any(
+        reg.word_in_category(w, "perception_causative_verb")
+        for w in (previous_fold, previous_lemma)
+    ):
+        return (
+            next_u is not None
+            and next_u.senses() == ["noun"]
+            and "adjective" not in unit.senses()
+            and unit.features.get("number") != "plural"
+            and not current_fold.endswith("ing")
+            and not is_past_participle_form(
+                current_fold, reg.verb_lemmas.get(current_fold, current_lemma), reg
+            )
+        )
     verb_lemma = reg.verb_lemmas.get(current_fold, current_lemma)
     if current_fold.endswith("ing") or is_past_participle_form(current_fold, verb_lemma, reg):
         return False
@@ -1714,6 +1733,17 @@ def _compatible_head_licenses_adjective(
         head = reading.units[index + 2]
     if "noun" not in head.senses():
         return False
+    # `<cardinal count> <[adj, verb]> <unambiguous noun>` ("6 flavored sodas",
+    # "3 cracked mugs", "4 known facts"): a cardinal count cannot directly
+    # govern a verb before a bare noun head; the participle is adjectival.
+    if (
+        index > 0
+        and set(unit.senses()) == {"adjective", "verb"}
+        and reading.units[index - 1].sense() == "value"
+        and reading.units[index - 1].features.get("value_kind") == "count"
+        and head.senses() == ["noun"]
+    ):
+        return True
     modifier = (
         unit.features.get("fold", "")
         if "verb" in unit.senses()
@@ -2702,6 +2732,19 @@ def disambiguate(reading: Reading, reg: Registry) -> Reading:
                 continue
         if "noun" in senses and "verb" in senses and _auxiliary_licenses_bare_verb(reading, u, reg, resolved):
             _emit(["verb"], u)
+            continue
+        if (
+            set(senses) == {"adjective", "verb"}
+            and index > 0
+            and _eff_sense(reading.units[index - 1], resolved) == "verb"
+            and reg.word_in_category(reading.units[index - 1].features.get("fold", ""), "copula")
+            and reg.word_in_category(u.features.get("fold", ""), "item_defect_or_spoilage_attribute")
+            and not (
+                index + 1 < len(reading.units)
+                and _eff_sense(reading.units[index + 1], resolved) == "preposition"
+            )
+        ):
+            _emit(["adjective"], u)
             continue
         if (
             "noun" in senses

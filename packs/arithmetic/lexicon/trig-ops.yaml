@@ -19,5 +19,4 @@ format: rulekit/lexicon@1
 # abbreviated-name half of the class is served by 'sin' alone. If a future item
 # ever needs "tan of 45", it must be bought with a full cross-corpus gate + a
 # GSM8K TEST look, not admitted on the way past.
-entries:
-  sin: {senses: [noun]}
+entries: {}

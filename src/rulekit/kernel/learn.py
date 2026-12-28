@@ -74,8 +74,9 @@ def _governs_nonactual_infinitive(
     units = reading.units
     verb = units[verb_idx]
     verb_lemma = _lemma(verb)
-    # Aspectual interruption ("stopped buying 5 apples", "quit buying 5 apples")
-    if reg.word_in_category(verb_lemma, "aspectual_interruption_verb"):
+    # Non-actual gerund governors & aspectual interruption ("stopped buying 5 apples",
+    # "urges buying 5 books", "skipped buying 5 books")
+    if reg.word_in_category(verb_lemma, "nonactual_gerund_governor"):
         j = verb_idx + 1
         while j < len(units) and units[j].sense() in {"adverb", "negator"}:
             j += 1
@@ -83,15 +84,14 @@ def _governs_nonactual_infinitive(
             units[j].features.get("fold", ""), _lemma(units[j]), reg
         ):
             return True
-    # Intransitive preventative ("Tom abstained/refrained from eating 3 cookies")
-    if reg.word_in_category(verb_lemma, "intransitive_preventative_from_verb"):
+    # Intransitive preventative & prepositional non-actual gerund
+    # ("Tom abstained/refrained from eating 3 cookies", "Tom balked at buying
+    # 5 books", "Tom reneged on paying 20 dollars")
+    if reg.word_in_category(verb_lemma, "prepositional_nonactual_gerund_verb"):
         j = verb_idx + 1
         while j < len(units) and units[j].sense() in {"adverb", "negator"}:
             j += 1
-        if (
-            j + 1 < len(units)
-            and reg.word_in_category(_lemma(units[j]), "from_source_preposition")
-        ):
+        if j + 1 < len(units) and units[j].sense() == "preposition":
             k = j + 1
             while k < len(units) and units[k].sense() in {"adverb", "negator"}:
                 k += 1
@@ -143,8 +143,17 @@ def _governs_nonactual_infinitive(
     if (
         reg.word_in_category(verb_lemma, "object_control_nonactual_verb")
         and j < len(units)
-        and units[j].sense() in {"article", "adjective", "noun", "name", "pronoun"}
+        and (
+            units[j].sense() in {"article", "adjective", "noun", "name", "pronoun"}
+            or (
+                units[j].sense() == "preposition"
+                and j + 1 < len(units)
+                and units[j + 1].sense() in {"article", "adjective", "noun", "name", "pronoun"}
+            )
+        )
     ):
+        if units[j].sense() == "preposition":
+            j += 1
         while j < len(units) and units[j].sense() in {"article", "adjective", "noun", "name", "pronoun"}:
             j += 1
         while j < len(units) and units[j].sense() in {"adverb", "negator"}:
@@ -178,7 +187,7 @@ def _governed_by_nonactual_infinitive(
         if (
             p >= 0
             and units[p].sense() == "verb"
-            and reg.word_in_category(_lemma(units[p]), "aspectual_interruption_verb")
+            and reg.word_in_category(_lemma(units[p]), "nonactual_gerund_governor")
         ):
             return True
         # Partial-completion progress ("Tom is halfway through reading 10 books")
@@ -188,15 +197,17 @@ def _governed_by_nonactual_infinitive(
             and reg.word_in_category(_lemma(units[p - 1]), "partial_progress_adverb")
         ):
             return True
-        # Intransitive preventative ("Tom abstained/refrained from eating 3 cookies")
-        if p >= 1 and reg.word_in_category(_lemma(units[p]), "from_source_preposition"):
+        # Intransitive preventative & prepositional non-actual gerund
+        # ("Tom abstained/refrained from eating 3 cookies", "Tom balked at
+        # buying 5 books", "Tom reneged on paying 20 dollars")
+        if p >= 1 and units[p].sense() == "preposition":
             q = p - 1
             while q >= 0 and units[q].sense() in {"adverb", "negator"}:
                 q -= 1
             if (
                 q >= 0
                 and units[q].sense() == "verb"
-                and reg.word_in_category(_lemma(units[q]), "intransitive_preventative_from_verb")
+                and reg.word_in_category(_lemma(units[q]), "prepositional_nonactual_gerund_verb")
             ):
                 return True
         # Transitive preventative ("Mary stopped/kept/prevented Tom from buying 5 apples")
@@ -226,10 +237,13 @@ def _governed_by_nonactual_infinitive(
         return False
     if _is_nonactual_infinitival_governor(units[k], reg):
         return True
-    # Object-control infinitive ("Mary permitted/requested/warned Tom to buy 5 books")
+    # Object-control infinitive ("Mary permitted/requested/warned Tom to buy
+    # 5 books", "Mary pleaded with Tom to give 5 dollars")
     if units[k].sense() in {"noun", "name", "pronoun"}:
         m = k - 1
         while m >= 0 and units[m].sense() in {"article", "adjective", "noun", "name", "pronoun"}:
+            m -= 1
+        if m >= 0 and units[m].sense() == "preposition":
             m -= 1
         while m >= 0 and units[m].sense() in {"adverb", "negator"}:
             m -= 1
@@ -1117,7 +1131,10 @@ def price_quote_evidence(reading: Reading, price: Price, reg: Registry):
             continue
         ids = {verb.uid, subject.uid, obj.uid}
         after = reading.units.index(obj) + 1
-        if after < len(reading.units) and reading.units[after].sense() == "quantifier":
+        if after < len(reading.units) and (
+            reading.units[after].sense() == "quantifier"
+            or reg.unit_in_category(reading.units[after], "postnominal_distributive_adverb")
+        ):
             ids.add(reading.units[after].uid)
         candidates.append((_lemma(obj), frozenset(ids)))
     return candidates[0] if len(candidates) == 1 else None
@@ -1190,7 +1207,7 @@ def _price_each_value(
             break
         if stop_at_list_boundary and unit.surface == ",":
             break
-        if unit.sense() == "quantifier":
+        if unit.sense() == "quantifier" or reg.unit_in_category(unit, "postnominal_distributive_adverb"):
             return float(price.features["value"]) if price is not None else None
         if (
             price is None
@@ -1246,7 +1263,10 @@ def _conjoined_purchase_items(
     seen_delimiter = False
 
     def _flush(seg: list[Unit]) -> None:
-        has_each = any(u.sense() == "quantifier" for u in seg)
+        has_each = any(
+            u.sense() == "quantifier" or reg.unit_in_category(u, "postnominal_distributive_adverb")
+            for u in seg
+        )
         item = next(
             (
                 u for u in seg
@@ -1532,7 +1552,9 @@ def _is_rate(
             unit.surface == "," or unit.sense() == "conjunction"
         ):
             break
-        if unit.sense() == "quantifier":
+        if unit.sense() == "quantifier" or (
+            reg is not None and reg.unit_in_category(unit, "postnominal_distributive_adverb")
+        ):
             return True
     return False
 
@@ -1606,8 +1628,11 @@ def _flat_purchase_price(reading: Reading, item: Unit, reg: Registry) -> float |
             k = len(units)
         while k < len(units) and units[k].sense() == "punct":
             k += 1
-        if k < len(units) and units[k].sense() == "quantifier":
-            continue  # "$10 each" anchored here — a per-unit price, not flat
+        if k < len(units) and (
+            units[k].sense() == "quantifier"
+            or reg.unit_in_category(units[k], "postnominal_distributive_adverb")
+        ):
+            continue  # "$10 each/apiece" anchored here — a per-unit price, not flat
         return float(obj.features["value"])
     return None
 
@@ -2562,7 +2587,7 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
                 and measure_anchor.features.get("value_kind") != "count"
             )
             if (
-                (_is_rate(reading, dobj) and _rate_unit(reading, dobj) is None)
+                (_is_rate(reading, dobj, reg=reg) and _rate_unit(reading, dobj) is None)
                 or _has_distributive_determiner(reading, subject)
                 or is_bare_measure_price
                 # mining candidate generic-unit-price-premises: an
@@ -2604,7 +2629,7 @@ def learn(reading: Reading, reg: Registry) -> list[Fact]:
         )
         if (
             is_copular_price
-            and _is_rate(reading, dobj)
+            and _is_rate(reading, dobj, reg=reg)
             and _rate_unit(reading, dobj) is None
         ):
             # "ITEM(s) are $PRICE each" — the copular twin of the price_verb

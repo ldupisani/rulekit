@@ -182,6 +182,63 @@ rules:
     measure: '{side}'
     value: side
     position: '{side.span_start}'
+- id: arithmetic/stated-inherently-equilateral-polygon-side
+  phase: read
+  generation_quantities:
+  - {slot: side, values: [3, 4, 5, 6]}
+  description: >
+    "A rhombus has a side of 5 meters." / "A square has a side of 5 meters." —
+    records the equal side length of an inherently equilateral quadrilateral
+    without requiring the modifier "regular".
+  match:
+    sentence:
+    - {lit: [a, the], at_start: true, consume_skipped: true, generation_literal: a}
+    - {slot: shape, cat: equilateral_quadrilateral_noun, uncounted: true, number: singular, bare: true}
+    - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [has, had]}
+    - {lit: a, consume_skipped: true}
+    - {slot: side_noun, cat: polygon_side_noun, uncounted: true, number: singular, bare: true}
+    - {lit: of}
+    - {slot: side, cat: length_unit, counted: true, bare: true, value_min: 1}
+    - {lit: '.', consume_skipped: true}
+  where:
+  - number_compatible: [shape, verb]
+  consumes: [side]
+  bindings:
+    verb: {subject: shape, dobj: side_noun}
+  emits:
+  - fact: batch_evidence
+    kind: regular-polygon-side
+    temporal_perspective: "{verb.surface}"
+    entity: '{shape}'
+    measure: '{side}'
+    value: side
+    position: '{side.span_start}'
+- id: arithmetic/stated-inherently-equilateral-polygon-side-length
+  phase: read
+  description: >
+    "A rhombus has side length 5 meters." / "A square has side length 4
+    inches." — records the equal side length of an inherently equilateral
+    quadrilateral using compound "side length <N> <unit>".
+  match:
+    sentence:
+    - {lit: [a, the], at_start: true, consume_skipped: true, generation_literal: a}
+    - {slot: shape, cat: equilateral_quadrilateral_noun, uncounted: true, number: singular, bare: true}
+    - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [has, had]}
+    - {slot: side, cat: length_unit, counted: true, qualified: true, qualifier_cat: polygon_side_noun, value_min: 1, generation_forms: [side length 5 meters, side length 6 meters]}
+    - {lit: '.', consume_skipped: true}
+  where:
+  - number_compatible: [shape, verb]
+  consumes: [side]
+  bindings:
+    verb: {subject: shape, dobj: side}
+  emits:
+  - fact: batch_evidence
+    kind: regular-polygon-side
+    temporal_perspective: "{verb.surface}"
+    entity: '{shape}'
+    measure: '{side}'
+    value: side
+    position: '{side.span_start}'
 asks:
 - id: ask/geometry-hypotenuse
   local_evidence:
@@ -354,4 +411,50 @@ asks:
     consumer: geometry
     shape: '{shape}'
     quantity: perimeter
+    from_premises: 'true'
+- id: ask/what-is-equilateral-quadrilateral-perimeter
+  generation:
+    scenario:
+      domains: {shape: [rhombus, square], side: [3, 5, 6]}
+      question: {be: is, perim: perimeter, shape: '@shape'}
+      steps:
+        - rule: arithmetic/stated-inherently-equilateral-polygon-side
+          slots: {shape: '@shape', verb: has, side_noun: side, side: '@side meters'}
+  match:
+    question:
+    - {lit: what, at_start: true}
+    - {slot: be, cat: singular_copula}
+    - {lit: the, consume_skipped: true}
+    - {slot: perim, cat: polygon_perimeter_noun, uncounted: true, number: singular, bare: true}
+    - {lit: of}
+    - {lit: the, consume_skipped: true}
+    - {slot: shape, cat: equilateral_quadrilateral_noun, uncounted: true, number: singular, bare: true}
+    - {lit: '?', consume_skipped: true}
+  satisfies: {be: [subject]}
+  resolves:
+    consumer: geometry
+    shape: '{shape}'
+    quantity: perimeter
+    from_premises: 'true'
+- id: ask/what-is-its-polygon-perimeter
+  generation:
+    scenario:
+      domains: {shape: [rhombus, square], side: [4, 5, 6]}
+      question: {be: is, poss: its, perim: perimeter}
+      steps:
+        - rule: arithmetic/stated-inherently-equilateral-polygon-side
+          slots: {shape: '@shape', verb: has, side_noun: side, side: '@side meters'}
+  match:
+    question:
+    - {lit: what, at_start: true}
+    - {slot: be, cat: singular_copula}
+    - {slot: poss, cat: impersonal_possessive_reference}
+    - {slot: perim, cat: polygon_perimeter_noun, uncounted: true, number: singular}
+    - {lit: '?', consume_skipped: true}
+  satisfies: {be: [subject], poss: [refers]}
+  resolves:
+    consumer: geometry
+    shape: polygon
+    quantity: perimeter
+    anaphoric: 'true'
     from_premises: 'true'

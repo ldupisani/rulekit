@@ -102,7 +102,7 @@ variants:
               - {slot: context_prep, cat: temporal_interval_preposition}
               - {slot: context_period, cat: duration_measure, uncounted: true, number: singular, referential: true, class_only: true, qualified: true, qualifier_cat: initial_sequence_ordinal, all_qualifiers: true}
               - {lit: ',', consume_skipped: true}
-              - {slot: context_actor, type: name}
+              - {slot: context_actor, type: entity, common_noun_cat: collection_agent, referential: true, bare: true}
               - {slot: context_collect, cat: batch_acquisition_verb, finite_form: true}
               - {slot: context_amount, cat: ownable_quantity_object, counted: true, bare: true}
               - {lit: '.', consume_skipped: true}

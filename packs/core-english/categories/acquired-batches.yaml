@@ -25,6 +25,12 @@ categories:
   batch_produce_spoilage:
     parent: item_defect_or_spoilage_attribute
     notes: Spoilage is a reason to discard a portion of edible produce.
+  baked_food_item:
+    parent: noun
+    notes: Baked goods and breads that can go stale without extending staleness to fresh produce.
+  food_spoilage_attribute:
+    parent: item_defect_or_spoilage_attribute
+    notes: Staleness descriptor for baked goods and breads used in defect/spoilage partition complements.
   item_defect_attribute:
     parent: item_defect_or_spoilage_attribute
     notes: Functional or manufacturing defect descriptors (defective) licensing complement subtraction for sound items.
@@ -92,9 +98,11 @@ members:
       designate, designated, designates, identified, identifies, identify]
   batch_relevance_negative: [irrelevant, unhelpful, unrelated, useless]
   batch_relevance_positive: [helpful, relevant, useful, valuable]
-  batch_produce_spoilage: [rotten]
-  item_defect_attribute: [defective]
-  good_item_quality_adjective: [good]
+  batch_produce_spoilage: [bruised, moldy, rotten, spoiled]
+  baked_food_item: [bagel, bread, brownie, cake, cookie, cracker, cupcake, donut, loaf, muffin, pastry, pie, pretzel, roll]
+  food_spoilage_attribute: [stale]
+  item_defect_attribute: [chipped, cracked, defective, dented, expired, faulty, flawed, inoperable, tainted, unusable]
+  good_item_quality_adjective: [good, intact, unblemished, undamaged]
   produce_freshness_adjective: [fresh]
   batch_repetition_adverb: [again]
   batch_round_noun: [batch, round]
@@ -117,6 +125,7 @@ members:
   - deleting
 attribute_compatibility:
   batch_quality: [reviewable_quantity_object]
-  batch_produce_spoilage: [fruit, vegetable]
+  batch_produce_spoilage: [edible_quantity_object, fruit, vegetable]
+  food_spoilage_attribute: [baked_food_item]
   item_defect_attribute: [ownable_quantity_object]
   batch_round_ordinal: [batch_round_noun]

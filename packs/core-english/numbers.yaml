@@ -1,6 +1,8 @@
 format: rulekit/numbers@1
 numbers:
   zero: 0
+  nought: 0
+  nil: 0
   one: 1
   two: 2
   three: 3
@@ -40,6 +42,8 @@ scales:
   trillion: 1000000000000
   quadrillion: 1000000000000000
   quintillion: 1000000000000000000
+  sextillion: 1000000000000000000000
+  septillion: 1000000000000000000000000
 multipliers:
   once: 1
   twice: 2
@@ -49,6 +53,10 @@ multipliers:
   quadruple: 4
   quintuple: 5
   sextuple: 6
+  septuple: 7
+  octuple: 8
+  nonuple: 9
+  decuple: 10
 fractions:
   half: 1/2
   halves: 1/2

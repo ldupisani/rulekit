@@ -22,6 +22,7 @@
   "arithmetic/joint-holder-elided-count": "explicit roster",
   "arithmetic/joint-holder-resource-count": "capture subject and activity",
   "arithmetic/named-distributed-count": "quantity distributive",
+  "arithmetic/named-distributed-count-apiece": "quantity distributive",
   "arithmetic/named-distributed-count-trailing": "quantity distributive",
   "arithmetic/named-equal-allocation": "quantity collective equal",
   "arithmetic/named-group-holding": "quantity ambiguous",

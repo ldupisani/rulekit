@@ -7198,6 +7198,220 @@ rules:
         content_count: span
         position: "{verb.span_start}"
 
+  - id: arithmetic/multiyear-adverb-rate-over-years
+    phase: read
+    generation_profiles:
+      - slots: {who: person, verb: wage_verb, amount: canonical_currency_unit, freq: biennial_period_adverb}
+    generation_quantities:
+      - {slot: amount, values: [20, 50, 100]}
+      - {slot: span, values: [4, 6, 8]}
+    description: >
+      "Tom earns 100 dollars biennially for 6 years." — records a multi-year
+      periodic rate over a span of years for exact-interval divisor scaling.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: quantity_event_verb, finite_form: true}
+        - {slot: amount, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
+        - {slot: freq, cat: multiyear_period_adverb}
+        - {lit: for}
+        - {slot: span, cat: calendar_year_unit, counted: true, bare: true, value_min: 2}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - slot_not_category: {slot: amount, cat: many_incompatible_noun}
+    consumes: [amount, span]
+    emits:
+      - fact: batch_evidence
+        kind: periodic-scaled-rate
+        temporal_perspective: "{verb.surface}"
+        attribute: "{span}"
+        entity: "{who}"
+        measure: "{amount}"
+        value: amount
+        verb: "{verb}"
+        marker: "{freq}"
+        content_count: span
+        position: "{verb.span_start}"
+
+  - id: arithmetic/multiyear-adverb-accumulation-over-years
+    phase: read
+    generation_profiles:
+      - slots: {who: person, verb: resource_accumulation_verb, amount: canonical_currency_unit, freq: biennial_period_adverb}
+    generation_quantities:
+      - {slot: amount, values: [10, 50, 100]}
+      - {slot: span, values: [4, 6, 8]}
+    description: >
+      "Tom saves 10 dollars biennially for 6 years." / "Tom saves 10 dollars
+      triennially for 9 years." — records a multi-year periodic accumulation
+      rate over a span of years for exact-interval divisor scaling.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: resource_accumulation_verb, finite_form: true}
+        - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1}
+        - {slot: freq, cat: multiyear_period_adverb}
+        - {lit: for}
+        - {slot: span, cat: calendar_year_unit, counted: true, bare: true, value_min: 2}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+    consumes: [amount, span]
+    emits:
+      - fact: batch_evidence
+        kind: periodic-scaled-rate
+        temporal_perspective: "{verb.surface}"
+        attribute: "{span}"
+        entity: "{who}"
+        measure: "{amount}"
+        value: amount
+        verb: "{verb}"
+        marker: "{freq}"
+        content_count: span
+        position: "{verb.span_start}"
+
+  - id: arithmetic/semimonthly-adverb-rate-over-months
+    phase: read
+    generation_profiles:
+      - slots: {who: person, verb: wage_verb, amount: canonical_currency_unit}
+    generation_quantities:
+      - {slot: amount, values: [20, 50, 100]}
+      - {slot: span, values: [2, 3, 4]}
+    description: >
+      "Tom earns 100 dollars semimonthly for 3 months." — records a
+      twice-per-month periodic rate over a span of months.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: quantity_event_verb, finite_form: true}
+        - {slot: amount, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
+        - {slot: freq, cat: semimonthly_period_adverb}
+        - {lit: for}
+        - {slot: span, cat: calendar_month_unit, counted: true, bare: true, value_min: 1}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - slot_not_category: {slot: amount, cat: many_incompatible_noun}
+    consumes: [amount, span]
+    emits:
+      - fact: batch_evidence
+        kind: periodic-scaled-rate
+        temporal_perspective: "{verb.surface}"
+        attribute: "{span}"
+        entity: "{who}"
+        measure: "{amount}"
+        value: amount
+        verb: "{verb}"
+        marker: "{freq}"
+        content_count: span
+        position: "{verb.span_start}"
+
+  - id: arithmetic/semimonthly-adverb-accumulation-over-months
+    phase: read
+    generation_profiles:
+      - slots: {who: person, verb: resource_accumulation_verb, amount: canonical_currency_unit}
+    generation_quantities:
+      - {slot: amount, values: [10, 50, 100]}
+      - {slot: span, values: [2, 3, 4]}
+    description: >
+      "Tom saves 10 dollars semimonthly for 3 months." — records a
+      twice-per-month periodic accumulation rate over a span of months.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: resource_accumulation_verb, finite_form: true}
+        - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1}
+        - {slot: freq, cat: semimonthly_period_adverb}
+        - {lit: for}
+        - {slot: span, cat: calendar_month_unit, counted: true, bare: true, value_min: 1}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+    consumes: [amount, span]
+    emits:
+      - fact: batch_evidence
+        kind: periodic-scaled-rate
+        temporal_perspective: "{verb.surface}"
+        attribute: "{span}"
+        entity: "{who}"
+        measure: "{amount}"
+        value: amount
+        verb: "{verb}"
+        marker: "{freq}"
+        content_count: span
+        position: "{verb.span_start}"
+
+  - id: arithmetic/semiweekly-adverb-rate-over-weeks
+    phase: read
+    generation_profiles:
+      - slots: {who: person, verb: wage_verb, amount: canonical_currency_unit}
+    generation_quantities:
+      - {slot: amount, values: [20, 50, 100]}
+      - {slot: span, values: [2, 3, 4]}
+    description: >
+      "Tom earns 100 dollars semiweekly for 4 weeks." — records a
+      twice-per-week periodic rate over a span of weeks.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: quantity_event_verb, finite_form: true}
+        - {slot: amount, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
+        - {slot: freq, cat: semiweekly_period_adverb}
+        - {lit: for}
+        - {slot: span, cat: calendar_week_unit, counted: true, bare: true, value_min: 1}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+      - slot_not_category: {slot: amount, cat: many_incompatible_noun}
+    consumes: [amount, span]
+    emits:
+      - fact: batch_evidence
+        kind: periodic-scaled-rate
+        temporal_perspective: "{verb.surface}"
+        attribute: "{span}"
+        entity: "{who}"
+        measure: "{amount}"
+        value: amount
+        verb: "{verb}"
+        marker: "{freq}"
+        content_count: span
+        position: "{verb.span_start}"
+
+  - id: arithmetic/semiweekly-adverb-accumulation-over-weeks
+    phase: read
+    generation_profiles:
+      - slots: {who: person, verb: resource_accumulation_verb, amount: canonical_currency_unit}
+    generation_quantities:
+      - {slot: amount, values: [10, 50, 100]}
+      - {slot: span, values: [2, 3, 4]}
+    description: >
+      "Tom saves 10 dollars semiweekly for 4 weeks." — records a
+      twice-per-week periodic accumulation rate over a span of weeks.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: verb, cat: resource_accumulation_verb, finite_form: true}
+        - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1}
+        - {slot: freq, cat: semiweekly_period_adverb}
+        - {lit: for}
+        - {slot: span, cat: calendar_week_unit, counted: true, bare: true, value_min: 1}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, verb]
+    consumes: [amount, span]
+    emits:
+      - fact: batch_evidence
+        kind: periodic-scaled-rate
+        temporal_perspective: "{verb.surface}"
+        attribute: "{span}"
+        entity: "{who}"
+        measure: "{amount}"
+        value: amount
+        verb: "{verb}"
+        marker: "{freq}"
+        content_count: span
+        position: "{verb.span_start}"
+
   - id: arithmetic/periodic-course-enrollment-rate
     phase: read
     independent_clause: true
@@ -7441,6 +7655,73 @@ rules:
         verb: "{verb}"
         marker: "{fold}"
         position: "{verb.span_start}"
+
+  - id: arithmetic/intransitive-counted-item-loss
+    phase: read
+    generation_profiles:
+      - slots: {item: fruit, verb: intransitive_loss_verb}
+    generation_quantities:
+      - {slot: item, values: [2, 3, 4]}
+    description: >
+      "3 coupons expired." / "2 apples rotted." — records a counted
+      intransitive item loss (expiration, spoilage, decay) applied to the sole
+      holder of that item.
+    match:
+      sentence:
+        - {slot: item, type: counted, bare: true, value_positive: true, at_start: true}
+        - {slot: verb, cat: intransitive_loss_verb, finite_form: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [item, verb]
+      - slot_not_category: {slot: item, cat: many_incompatible_noun}
+    consumes: [item, verb]
+    satisfies:
+      verb: [subject]
+    emits:
+      - fact: batch_evidence
+        kind: intransitive-item-loss
+        temporal_perspective: "{verb.surface}"
+        entity: ""
+        measure: "{item}"
+        value: item
+        verb: "{verb}"
+        position: "{verb.span_start}"
+
+  - id: arithmetic/stated-task-target
+    phase: read
+    generation_profiles:
+      - slots: {who: person, item: cuttable_ground, act: ground_cutting_service}
+    generation_quantities:
+      - {slot: item, values: [6, 8, 10]}
+    description: >
+      "Tom had 10 lawns to mow." / "Mary had 8 pages to read." — records a
+      counted task quota assigned to a participant for a specific action,
+      paired with completed counts of that same action to answer remainder asks.
+    match:
+      sentence:
+        - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
+        - {slot: have, cat: possession_state, finite_form: true, generation_forms: [had, has]}
+        - {slot: item, type: counted, bare: true, value_positive: true}
+        - {lit: to, slot: to_prep, capture_role: preposition}
+        - {slot: act, cat: task_quota_action_verb, bare_form: true}
+        - {lit: ".", consume_skipped: true}
+    where:
+      - number_compatible: [who, have]
+      - slot_not_category: {slot: item, cat: many_incompatible_noun}
+    consumes: [have, item, to_prep, act]
+    satisfies:
+      have: [subject, dobj]
+      to_prep: [object]
+      act: [subject, dobj]
+    emits:
+      - fact: batch_evidence
+        kind: task-target
+        temporal_perspective: "{have.surface}"
+        entity: "{who}"
+        measure: "{item}"
+        value: item
+        verb: "{act}"
+        position: "{item.span_start}"
 
   - id: arithmetic/finite-motion-duration
     phase: read

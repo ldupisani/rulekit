@@ -116,10 +116,17 @@ def _recall_scope_agrees(ctx):
             and (any(not q.activity_modifier for q in activity)
                  or any(reg.unit_in_category(u, "group_total_marker") for u in ctx.question.units))):
         return False
-    # A present remainder is a projection from an opening amount and
-    # completed changes. Its changes need not be present-tense assertions.
+    # A present remainder (or present possession ask over an exact unit+substance
+    # partitive) is a projection from an opening amount and completed changes.
+    # Its changes need not be present-tense assertions.
     if (material and factual_perspective(requested, reg) == PRESENT
-            and any(reg.unit_in_category(u, "remnant_adj") for u in ctx.question.units)
+            and (
+                any(reg.unit_in_category(u, "remnant_adj") for u in ctx.question.units)
+                or (
+                    query.get("exact_unit_substance") == "true"
+                    and reg.word_in_category(query.get("verb", ""), "possession_state")
+                )
+            )
             and any(not r.is_state for r in rows)):
         from ..model import RegionEvidence
 
@@ -536,6 +543,72 @@ def single_entity(ctx: ConsumerContext):
             scaled = evaluate(f"{opening.value} * {factor}", {}, ctx.log, source="multiplicative-holding-scale")
             ctx.log.consumed_batch_keys.add(row.key())
             return Answer("number", scaled, f"rescaled {entity!r}'s {singular_m!r} ({opening.value} * {factor})")
+        # Counted intransitive item loss ("Tom had 10 coupons. 3 coupons expired.")
+        if all(r.kind == "intransitive-item-loss" for r in batches):
+            from dataclasses import replace
+
+            singular_m = ctx.reg.plural_to_singular.get(measure, measure)
+            ask_v = ctx.query.get("verb", "have")
+            state_ask = ask_v in ("have", "be") or ctx.reg.word_in_category(ask_v, "state")
+            holders = {
+                q.entity for q in ctx.store.by_kind(Quantity)
+                if str(q.measure).split("[", 1)[0] == singular_m
+            }
+            opening_rows = [
+                q for q in ctx.store.by_kind(Quantity)
+                if q.entity == entity and q.measure == singular_m and q.is_state
+            ]
+            if (not state_ask or holders != {entity} or not opening_rows
+                    or any(r.measure != singular_m or r.provenance.modal
+                           or r.provenance.sentence <= opening_rows[0].provenance.sentence
+                           for r in batches)):
+                return Answer("decline", None, "intransitive item loss requires one unique holder with a prior opening")
+            remaining = [
+                f for f in ctx.store.facts
+                if not (isinstance(f, BatchEvidence) and f.kind == "intransitive-item-loss")
+            ]
+            converted = [
+                Quantity(
+                    provenance=r.provenance,
+                    entity=entity,
+                    measure=r.measure,
+                    value=r.value,
+                    verb=r.verb,
+                    occurrence=-(idx + 1),
+                    entity_ref=opening_rows[0].entity_ref,
+                )
+                for idx, r in enumerate(batches)
+            ]
+            result = single_entity(replace(ctx, store=FactStore(facts=[*remaining, *converted])))
+            if result.committed:
+                ctx.log.consumed_batch_keys.update(r.key() for r in batches)
+            return result
+        # Task quota remainder ("Tom had 10 lawns to mow. Tom mowed 3 lawns. How many lawns does Tom have left?")
+        if all(r.kind == "task-target" for r in batches):
+            singular_m = ctx.reg.plural_to_singular.get(measure, measure)
+            is_remnant = any(ctx.reg.unit_in_category(u, "remnant_adj") for u in ctx.question.units)
+            matching = [
+                r for r in batches
+                if r.entity == entity and r.measure == singular_m and not r.provenance.modal
+            ]
+            if not is_remnant or len(matching) != 1 or len(batches) != 1:
+                return Answer("decline", None, "task target requires a unique matching remainder query")
+            target = matching[0]
+            done_events = [
+                q for q in ctx.store.by_kind(Quantity)
+                if q.entity == entity and q.measure == singular_m
+            ]
+            if (not done_events
+                    or any(q.is_state or q.verb != target.verb or q.provenance.modal
+                           or q.provenance.sentence <= target.provenance.sentence
+                           for q in done_events)):
+                return Answer("decline", None, "task target requires matching completed action events")
+            done_sum = sum(q.value for q in done_events)
+            if done_sum > target.value:
+                return Answer("decline", None, "completed task count exceeds the stated target")
+            rem = evaluate(f"{target.value} - {done_sum}", {}, ctx.log, source="task-target-remainder")
+            ctx.log.consumed_batch_keys.add(target.key())
+            return Answer("number", rem, f"remaining {singular_m!r} for {entity!r} to {target.verb}")
         # Periodic adverb scaled rate ("Tom earns 100 dollars biweekly for 8
         # weeks." / "Tom earns 100 dollars quarterly for 1 year.")
         if all(r.kind == "periodic-scaled-rate" for r in batches):
@@ -1271,6 +1344,11 @@ def single_entity(ctx: ConsumerContext):
             "power_measure",
             "data_storage_unit",
             "area_unit",
+            "frequency_measure",
+            "voltage_measure",
+            "current_measure",
+            "pressure_measure",
+            "energy_measure",
             "currency_measure",
             "currency_unit",
         )
@@ -1301,6 +1379,11 @@ def single_entity(ctx: ConsumerContext):
                         from_sub_sense=sub_sense, strict_sub_sense=True,
                     )
                     if factor is not None:
+                        requested_tp = ctx.query.get("evidence_temporal_perspective")
+                        if requested_tp:
+                            from ..temporal import finite_source_agrees
+                            if not all(finite_source_agrees(ctx, q, requested_tp) for q in family_qs):
+                                return Answer("decline", None, "the count does not establish the requested time or modality")
                         src_total = _verb_total(scoped, entity, src_unit, ask_verb, ctx.log)
                         if src_total is not None:
                             converted = evaluate(f"{src_total} * {factor}", {}, ctx.log, source="unit-convert-event")
@@ -1552,6 +1635,11 @@ def single_entity(ctx: ConsumerContext):
             "power_measure",
             "data_storage_unit",
             "area_unit",
+            "frequency_measure",
+            "voltage_measure",
+            "current_measure",
+            "pressure_measure",
+            "energy_measure",
             "currency_measure",
             "currency_unit",
         )
@@ -1580,6 +1668,11 @@ def single_entity(ctx: ConsumerContext):
                         from_sub_sense=sub_sense, strict_sub_sense=True,
                     )
                     if factor is not None:
+                        requested_tp = ctx.query.get("evidence_temporal_perspective")
+                        if requested_tp:
+                            from ..temporal import finite_source_agrees
+                            if not all(finite_source_agrees(ctx, q, requested_tp) for q in fam_qs):
+                                return Answer("decline", None, "the count does not establish the requested time or modality")
                         src_total = _entity_total(scoped_conv, ctx.reg, entity, src_unit, ctx.log)
                         if src_total is not None:
                             converted = evaluate(f"{src_total} * {factor}", {}, ctx.log, source="unit-convert-state")

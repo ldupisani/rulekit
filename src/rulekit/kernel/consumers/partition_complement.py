@@ -153,7 +153,13 @@ def partition_complement(ctx: ConsumerContext):
             )
         )
         if (not ctx.reg.attribute_applies_to(attribute, item)
-                or (is_produce_only_ask and not ctx.reg.word_in_category(attribute, "batch_produce_spoilage"))
+                or (
+                    is_produce_only_ask
+                    and not (
+                        ctx.reg.word_in_category(attribute, "batch_produce_spoilage")
+                        or ctx.reg.word_in_category(attribute, "food_spoilage_attribute")
+                    )
+                )
                 or not source_ok
                 or not finite_source_agrees(ctx, part, aux.surface)
                 or any(p != part and p.collection == item for p in ctx.store.by_kind(PartitionQuantity))):
