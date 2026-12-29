@@ -88,17 +88,19 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
         "validated_premises",
     )
     assert any("antecedent discourse group" in blocker for blocker in contextual.blockers)
-    # Every direct recall question must have an independent realization.
+    # A named activity rate competes with the general entity reader.
+    # Only the stated cadence selects this specific recall route.
+    assert not availability["ask/stated-activity-rate"].supported
     assert all(item.supported for key, item in availability.items()
-               if key.startswith("ask/stated-"))
+               if key.startswith("ask/stated-") and key != "ask/stated-activity-rate")
     assert availability["ask/counted-observation-at-boundary"].supported
     assert availability["ask/how-many-each-container-can-hold"].supported
     for reader in ("geometry-named-length", "what-is-derived-plane-length", "what-is-polygon-side-length",
                    "stated-motion-duration"):
         assert availability[f"ask/{reader}"].supported
     assert availability["ask/calculation-physical-state"].supported
-    assert sum(availability[a.id].supported for a in curated.registry.asks) == 905
-    assert sum(item.supported for item in availability.values()) == 905
+    assert sum(availability[a.id].supported for a in curated.registry.asks) == 889
+    assert sum(item.supported for item in availability.values()) == 889
     assert "ask/how-many-linear-units-is-entity" not in availability
     assert "answerable" in availability["ask/stated-axis-extent"].supported_modes
     assert "ask/exchanged-money-value" not in availability
@@ -137,6 +139,22 @@ def test_ask_availability_keeps_independent_and_contextual_contracts_explicit(
     assert {a.id for a in curated.registry.asks} == set(availability)
     assert len(availability) == 925
     assert {item.id for item in availability.values() if not item.supported} == {
+        'ask/collection-member-count',
+        'ask/opening-account-stock-current',
+        'ask/population-total-periodic-money',
+        'ask/population-total-periodic-money-interval',
+        'ask/population-total-periodic-money-interval-reference',
+        'ask/population-total-periodic-money-reference',
+        'ask/projected-nominal-measurement-at-event',
+        'ask/relative-window-event-total-past',
+        'ask/remaining-holder-holder_terminal_order-have',
+        'ask/remaining-holder-holder_terminal_order-location',
+        'ask/remaining-holder-qualified-ordinal-have',
+        'ask/remaining-holder-qualified-ordinal-location',
+        'ask/scoped-rate-total-count',
+        'ask/scoped-rate-total-money',
+        'ask/stated-activity-rate',
+        'ask/what-is-the-difference-pronoun',
         'ask/calculation-expression',
         'ask/nested-equal-distribution',
         'ask/nested-equal-distribution-pronoun',

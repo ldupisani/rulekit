@@ -147,7 +147,7 @@ rules:
             - {slot: holder, type: name, at_start: true}
             - {slot: have, cat: plain_have_state, finite_form: true, generation_forms: [has, had]}
           generation_include: true
-        - {lit: [a, the], consume_skipped: true, generation_literal: a}
+        - {role: variable_article, consume_skipped: true, generation_literal: a}
         - {slot: amount, cat: currency_unit, counted: true, generation_currency_symbol: true}
         - {slot: account, cat: resource_budget_noun, uncounted: true}
     consumes: [amount]

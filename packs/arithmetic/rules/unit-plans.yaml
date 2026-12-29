@@ -525,7 +525,7 @@ rules:
       consume_skipped: true
     - lit: and
       consume_skipped: true
-    - lit: this
+    - role: proximal
       consume_skipped: true
     - slot: modal
       cat: future_modal
@@ -699,7 +699,7 @@ rules:
     - {slots: {who: group_participant}}
   match:
     sentence:
-    - lit: the
+    - role: definite_article
       consume_skipped: true
     - lit: only
       consume_skipped: true
@@ -923,7 +923,7 @@ rules:
     - slot: need2
       cat: direct_quantity_goal_predicate
       bare_form: true
-    - lit: another
+    - role: additional_item
       consume_skipped: true
     - slot: extra
       cat: measure_unit
@@ -940,7 +940,7 @@ rules:
     - slot: work2
       cat: component_work_action
       bare_form: true
-    - lit: the
+    - role: definite_article
       consume_skipped: true
     - slot: rest
       cat: partition_remnant
@@ -1242,7 +1242,7 @@ rules:
     - slot: work
       cat: component_work_action
       bare_form: true
-    - lit: the
+    - role: definite_article
       consume_skipped: true
     - slot: rest
       cat: partition_remnant

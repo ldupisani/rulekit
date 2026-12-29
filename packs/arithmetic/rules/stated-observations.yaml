@@ -12,7 +12,7 @@ asks:
     - &who {slot: who, type: name}
     - {slot: action, cat: quantity_account_activity, past_participle: true}
     - {lit: by, consume_skipped: true}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: end, cat: period_end_boundary_noun, bare: true, uncounted: true}
     - &of {lit: of, consume_skipped: true}
     - &period {slot: period, cat: reporting_period_unit, qualified: true, qualifier_cat: past_relative_period_attribute,
@@ -369,7 +369,7 @@ asks:
     - *of
     - *affected
     - *aux
-    - {lit: another, consume_skipped: true}
+    - {role: additional_item, consume_skipped: true}
     - {slot: agent, cat: treatment_agent, uncounted: true, number: singular, bare: true}
     - *removal
     - *stop

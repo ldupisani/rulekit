@@ -29,7 +29,7 @@ templates:
         - {slot: eligible_group, cat: cohort_member, uncounted: true, number: plural, bare: true, at_start: {parameter: prefix.at_start}}
         - {parameter: criterion.phrase}
         - {slot: offer, cat: receive, finite_form: true, generation_forms: [get, receive]}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: saving, cat: currency_unit, counted: true, value_positive: true, bare: true, generation_currency_symbol: true}
         - {slot: discount, cat: price_discount_noun, bare: true}
         - opt:

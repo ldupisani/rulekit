@@ -25,7 +25,7 @@ categories:
   retained_balance_verb: {parent: verb, surface_only: true}
   elapsed_auxiliary_clitic: {parent: possessive}
 members:
-  numeric_measure_modifier: [two-pound, eight-pound, twelve-pound]
+  numeric_measure_modifier: [two-pound, eight-pound, twelve-pound, two-day, four-hour, eight-hour]
   copular_infinitive: [be]
   current_snapshot_adverb: [currently]
   projection_window_preposition: [after, in]

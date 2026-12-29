@@ -10,7 +10,7 @@ rules:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_event_participant, at_start: true}
         - {slot: verb, cat: carrier_transitive_event_verb, finite_form: true}
-        - {lit: a, consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: series, cat: sequence_carrier, number: singular, uncounted: true, bare: true}
         - {slot: frequency, type: multiplier}
         - {lit: every}
@@ -55,7 +55,7 @@ rules:
         - {slot: verb, cat: sequence_event_verb, bare_form: true, generation_forms: [deliver]}
         - opt:
             - {slot: on, cat: carrier_event_object_preposition}
-        - {lit: a, consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: series, cat: sequence_carrier, number: singular, uncounted: true, bare: true, generation_forms: [box, bag, basket]}
         - generation_omit: true
           opt:

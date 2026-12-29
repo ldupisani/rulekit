@@ -241,10 +241,10 @@ templates:
         - {lit: off}
       outcome: [{slot: outcome, cat: anaphoric_person_subject}]
       result_phrase:
-        - {lit: a, consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: result, cat: textual_attribute, class_only: true, number: singular}
         - {slot: k, type: nonunit_multiplier, generation_forms: [twice, thrice]}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: extent, cat: text_extent_noun}
         - {lit: of}
       identity_guards: [{same_lemma: [attribute, result]}]
@@ -323,7 +323,7 @@ asks:
       question:
         - {lit: what, at_start: true}
         - {slot: be, cat: singular_copula}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: extent, cat: text_extent_noun}
         - {lit: of}
         - {slot: attribute, cat: textual_attribute, possessed: true, number: singular}

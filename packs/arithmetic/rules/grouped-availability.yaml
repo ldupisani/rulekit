@@ -86,7 +86,7 @@ rules:
       uncounted: true
       bare: true
     - opt:
-      - {lit: that}
+      - {role: clause_link}
       - {slot: uniform_be, cat: plural_copula}
       - opt: [{slot: all, cat: group_total_quantifier}]
       - {slot: uniform, cat: uniform_structure_descriptor}

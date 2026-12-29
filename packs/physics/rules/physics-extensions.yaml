@@ -18,7 +18,7 @@ asks:
     match:
       question:
         - {lit: calculate}
-        - opt: [{lit: the, consume_skipped: true}]
+        - opt: [{role: definite_article, consume_skipped: true}]
           generation_include: true
         - {lit: change}
         - {lit: in}
@@ -48,7 +48,7 @@ asks:
         # Simple commands belong to physics-quantity's imperative.
         # A nominal value complement introduces the target through "of".
         - {slot: command, cat: compute_verb, bare_form: true, at_start: true}
-        - opt: [{lit: the, consume_skipped: true}]
+        - opt: [{role: definite_article, consume_skipped: true}]
           generation_include: true
         - {lit: value}
         - {lit: of}

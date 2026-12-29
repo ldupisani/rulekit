@@ -161,6 +161,15 @@ steps. Only the ordinary reader can supply facts, bind the question and
 commit an answer. Keep question measurements and assumptions local. A
 contextual step requires a separate check before independent reuse.
 
+Replay the generated text through the document reader. A unique,
+fully covered question in isolation may identify its reader even when
+that consumer lacks evidence. It must still decline, and an applicable
+reader always takes precedence. Check that unrelated premises and
+unconsumed restrictions cannot trigger that fallback. If the target
+depends on a particular story or antecedent, generate that context
+explicitly and replay the bare question as a negative control. See
+[standalone and contextual ask checks](../tests/test_standalone_ask_productions.py).
+
 For each form, check recognition, reference resolution and answerability
 separately. A correct number cannot certify an incorrect group, possessor
 or time horizon. Inspect the actual antecedents and the scope of each
@@ -444,6 +453,19 @@ per-unit reading separately. License omission at the specific grammatical
 position only after testing nearby cases where it would lose information.
 Verify generation and reading independently. See the
 [calculation role contract](calculations.md#grammatical-roles-and-reference).
+
+Use the [shared role declarations](../packs/core-english/categories/grammatical-roles.yaml)
+for closed article and pronoun positions. Keep an open category slot when
+the rule needs an entity or other productive argument. Review the audit's
+`unclassified` positions, grouping shared YAML declarations by file and line
+while checking each expanded form separately. Inspect `optional_groups`,
+`independently_optional`, the complete alternatives and the captured slot's
+obligations. Test a competing determiner as well as omission. For a rate,
+check that changing the spoken onset preserves the denominator and that a
+missing period stays missing. Check the actual pronoun targets in the trace
+even when two readings would return the same number. The
+[ordinary role tests](../tests/test_ordinary_grammatical_roles.py) check the
+curated inventory, including unplanned notation alternatives.
 
 ### Reviewing lint findings
 

@@ -132,7 +132,7 @@ rules:
     # Check both surfaces before the task and question reduce to a lemma.
     - &personal_targets {slot: target, cat: routine_target, uncounted: true, single_word: true, number: plural}
     - {slot: repeats, type: multiplier}
-    - {lit: [a, an], consume_skipped: true}
+    - {role: indefinite_article, consume_skipped: true}
     - &period {slot: period, cat: reporting_period_unit, uncounted: true, bare: true, number: singular}
     - {lit: ., consume_skipped: true}
   where:

@@ -80,7 +80,7 @@ asks:
     - opt:
       - {slot: day, cat: event_date_anchor, uncounted: true, bare: true}
       - {lit: of}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - slot: event
       cat: scheduled_event
       uncounted: true
@@ -96,6 +96,20 @@ asks:
     - subject
 
 - id: ask/projected-nominal-measurement-at-event
+  generation:
+    context_required: true
+    context_strategy: evidence
+    scenario:
+      domains: {opening: [72, 78, 84], weeks: [3, 4, 5], rate: [1, 2], event: [race, contest]}
+      variants: [[{actor: the woman, owner: her}, {actor: the man, owner: his}]]
+      owner_links: {state: [0, who]}
+      question: {modal: will, who: '@owner', state: weight, be: be, time_link: on, day: the day, event: '@event'}
+      steps:
+        - rule: arithmetic/measured-state-before-event
+          include: [at]
+          slots: {who: '@actor', state: weighs, amount: '@opening kg', span: '@weeks weeks', horizon_link: from, event: 'a @event'}
+        - rule: arithmetic/measured-rate-until-event
+          slots: {who: '@actor', change: loses, amount: '@rate kg', period: week, day: day, event: '@event'}
   match:
     question:
     - {lit: what, at_start: true}
@@ -107,7 +121,7 @@ asks:
     - opt:
       - {slot: day, cat: event_date_anchor, uncounted: true, bare: true}
       - {lit: of}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: event, cat: scheduled_event, uncounted: true, bare: true}
     - {lit: '?', consume_skipped: true}
   resolves: {consumer: projected-measured-state, entity: '{who}', event: '{event}'}
@@ -146,11 +160,11 @@ templates:
         - {lit: per}
         - {slot: period, cat: duration_measure, uncounted: true, bare: true}
         - {lit: until}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - opt:
           - {slot: day, cat: event_date_anchor, uncounted: true, bare: true}
           - {lit: of}
-          - {lit: the, consume_skipped: true}
+          - {role: definite_article, consume_skipped: true}
         - {slot: event, cat: scheduled_event, uncounted: true, bare: true, generation_forms: [race, match, contest]}
         - {lit: '.', consume_skipped: true}
       emits:
@@ -178,7 +192,7 @@ variants:
     - {slot: be, cat: specification_adoption_predicate, finite_form: true, generation_forms: [goes]}
     - {slot: link, cat: specification_adoption_preposition, generation_forms: ["on"]}
     - {slot: plan, cat: specification_noun, uncounted: true, bare: true, generation_forms: [diet], generation_referential: true, generation_indefinite: true}
-    - {lit: that}
+    - {role: clause_link}
     - {slot: cause, cat: specification_infinitive_cause, finite_form: true, generation_forms: [allows]}
     - {slot: recipient, cat: singular_animate_object_pronoun}
     - {lit: to}
@@ -202,7 +216,7 @@ variants:
     - {slot: be, cat: specification_adoption_predicate, finite_form: true, generation_forms: [goes]}
     - {slot: link, cat: specification_adoption_preposition, generation_forms: ["on"]}
     - {slot: plan, cat: specification_noun, uncounted: true, bare: true, generation_forms: [diet], generation_referential: true, generation_indefinite: true}
-    - {lit: that}
+    - {role: clause_link}
     - {slot: cause, cat: specification_bare_cause, finite_form: true, generation_forms: [makes]}
     - {slot: recipient, cat: singular_animate_object_pronoun}
     form: {slot: change, cat: measured_amount_change_verb, bare_form: true, generation_forms: [lose, gain]}
@@ -225,7 +239,7 @@ variants:
     - {slot: be, cat: specification_adoption_predicate, finite_form: true, generation_forms: [goes]}
     - {slot: link, cat: specification_adoption_preposition, generation_forms: ["on"]}
     - {slot: plan, cat: specification_noun, uncounted: true, referential: true, generation_forms: [diet], generation_indefinite: true}
-    - {lit: that}
+    - {role: clause_link}
     - {slot: cause, cat: consequence_verb, finite_form: true, generation_forms: [results]}
     - {lit: in}
     - {slot: recipient, cat: singular_animate_object_pronoun}

@@ -43,10 +43,10 @@ asks:
       question:
         - {lit: what}
         - {lit: is, slot: be, capture_role: verb}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {lit: day}
         - {lit: of}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {lit: year}
         - {lit: for, slot: for_prep, capture_role: preposition}
         - {slot: d1, type: date}

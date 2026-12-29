@@ -58,7 +58,7 @@ asks:
         - {slot: index, cat: countable_aggregate_noun, number: singular, qualified: true, qualifier_cat: statistic, uncounted: true}
         - &of {lit: of}
         - {slot: item, type: plural, bare: true}
-        - {lit: that, consume_skipped: true}
+        - {role: clause_link, consume_skipped: true}
         - {slot: holders, span: true}
         - {lit: have, slot: state, capture_role: verb}
         - &endq {lit: '?', consume_skipped: true}
@@ -72,7 +72,7 @@ asks:
         - &total {slot: total, cat: prenominal_group_total_marker}
         - {slot: dimension, cat: linear_extent_property, bare: true, uncounted: true}
         - *of
-        - {lit: their, slot: group, capture_role: pronoun, consume_skipped: true}
+        - {role: plural_owner, slot: group, capture_role: pronoun, consume_skipped: true}
         - {slot: property, cat: opposite_side_measure, uncounted: true, number: plural}
         - *endq
     # The consumer requires a single evidenced plural lot of this class.

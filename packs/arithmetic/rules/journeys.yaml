@@ -68,7 +68,7 @@ templates:
           - {lit: from}
           - {slot: destination, cat: journey_destination, uncounted: true, bare: true, referential: true, bare_reference_category: bare_journey_destination, determinerless_category: determinerless_journey_destination, generation_forms: [school]}
           - {slot: count, type: multiplier, generation_forms: [once, twice]}
-          - {lit: a, consume_skipped: true}
+          - {role: unit_rate_article, consume_skipped: true}
           - {slot: period, cat: duration_measure, uncounted: true, bare: true}
           - {parameter: tail}
           - {lit: '.', consume_skipped: true}
@@ -166,7 +166,7 @@ variants:
         - {lit: from}
         - {slot: destination2, cat: journey_destination, uncounted: true, bare: true, referential: true, bare_reference_category: bare_journey_destination, determinerless_category: determinerless_journey_destination}
         - {slot: count2, type: multiplier}
-        - {lit: a, consume_skipped: true}
+        - {role: unit_rate_article, consume_skipped: true}
         - {slot: period2, cat: duration_measure, uncounted: true, bare: true}
       tail_emits:
         - {fact: journey_schedule, entity: '{who}', mode: '{vehicle2}', destination: '{destination2}', attribution: {predicate: action2, actor: who}, value: count2, period: '{period2}', legs: 2}
@@ -189,7 +189,7 @@ variants:
         - {lit: from}
         - {slot: destination2, cat: journey_destination, uncounted: true, bare: true, referential: true, bare_reference_category: bare_journey_destination, determinerless_category: determinerless_journey_destination}
         - {slot: count2, type: multiplier}
-        - {lit: a, consume_skipped: true}
+        - {role: unit_rate_article, consume_skipped: true}
         - {slot: period2, cat: duration_measure, uncounted: true, bare: true}
       tail_emits:
         - {fact: journey_schedule, entity: '{who}', mode: '{action2}', destination: '{destination2}', attribution: {predicate: action2, actor: who}, value: count2, period: '{period2}', legs: 2}
@@ -214,7 +214,7 @@ asks:
         - {lit: and}
         - {lit: from}
         - {slot: destination, cat: journey_destination, uncounted: true, bare: true}
-        - {lit: a, consume_skipped: true}
+        - {role: unit_rate_article, consume_skipped: true}
         - {slot: period, cat: duration_measure, uncounted: true, bare: true}
         - opt:
           - {slot: modes_prep, cat: journey_mode_list_preposition}
@@ -267,7 +267,7 @@ asks:
         - {lit: and}
         - {lit: from}
         - {slot: destination, cat: journey_destination, uncounted: true, bare: true}
-        - {lit: [each, a], consume_skipped: true}
+        - {role: per_member, consume_skipped: true}
         - {slot: period, cat: duration_measure, number: singular, uncounted: true, bare: true}
         - *end
     where: [{number_compatible: [who, aux]}]

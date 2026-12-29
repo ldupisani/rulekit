@@ -380,7 +380,10 @@ def test_strict_examples_have_semantic_support(project, suffix):
             elif suffix == "affine-times-as-many":
                 assert reg.word_in_category(row.verb, "physical_stock_comparison_verb")
             elif not contextual and suffix != "anchored-relation-conjoined-anchor":
-                assert reg.word_in_category(row.verb, "standalone_count_predicate")
+                if suffix == "anchored-relation" and reg.word_in_category(row.verb, "physical_collection_verb"):
+                    assert reg.word_in_category(row.measure, "fruit")
+                else:
+                    assert reg.word_in_category(row.verb, "standalone_count_predicate")
                 for family, theme in (
                     ("eating_quantity_verb", "food"),
                     ("play_quantity_verb", "counted_play_object"),

@@ -74,7 +74,7 @@ asks:
             - 'what ~civil_date is amount:integer period:civilPeriod direction:direction $originDate action=shift'
             - '+ what is ^definite ~civil_date amount:integer period:civilPeriod ~subsequent_time direction=1 action=shift'
             - 'is year:integer ^indefinite ~intercalary_year ~calendar_year_unit action=leap'
-            - '+ is it ^indefinite ~intercalary_year ~calendar_year_unit action=leap'
+            - '+ is ^marker.source_reference ^indefinite ~intercalary_year ~calendar_year_unit action=leap'
             - '+ how many ~calendar_days are in ^definite ~calendar_year_unit action=days'
             - '+ what is ^definite ~civil_date action=recall'
             - '+ what is ^definite ~calendar_day_unit of ^definite ~calendar_year_unit for ^definite ~civil_date action=ordinal'
@@ -88,12 +88,12 @@ asks:
           span: true
           syntax:
             - 'what ~abstract_time_noun is $offset $clockArg action=offset'
-            - 'what ~abstract_time_noun is it $offset $clockArg action=offset'
+            - 'what ~abstract_time_noun is ^marker.expletive_pronoun $offset $clockArg action=offset'
             - '+ what ~abstract_time_noun is ~cardinal.1 ~clock_hour_unit direction:direction ^definite ~initiation_noun ~abstract_time_noun amount=1 scale=60 action=offset'
             - '~conversion_instruction $clockArg to display:integer - ~clock_hour_unit ~clock_format action=format'
             - 'what is $clockArg in display:integer - ~clock_hour_unit ~clock_representation action=format'
             - 'how many ~minute_measures are between $clock and end:pair endMer:meridian action=minutes'
-            - 'how ~duration_extent_descriptor is it from $clock to end:pair endMer:meridian action=duration'
+            - 'how ~duration_extent_descriptor is ^marker.expletive_pronoun from $clock to end:pair endMer:meridian action=duration'
             - '+ how many ~minute_measures does ^definite ~timed_occurrence ~duration_predicate action=minutes'
             - '+ how ~duration_extent_descriptor does ^definite ~timed_occurrence ~duration_predicate action=duration'
             - '+ when does ^definite ~timed_occurrence ~termination_base action=end'

@@ -43,7 +43,7 @@ rules:
         - slot: overlap
           span: true
           syntax:
-            - 'there are intersection:integer ~carrier_members in both ~finite_carriers'
+            - '^marker.existential_subject are intersection:integer ~carrier_members in both ~finite_carriers'
             - '+ intersection:integer are in both'
     consumes: [overlap]
     emits: [{fact: declaration, kind: overlap}]
@@ -71,7 +71,7 @@ rules:
         - slot: probability
           span: true
           syntax:
-            - 'there is ^indefinite percent:num ~percent_marker ~event_likelihood of event:trial'
+            - '^marker.existential_subject is ^indefinite percent:num ~percent_marker ~event_likelihood of event:trial'
     consumes: [probability]
     emits: [{fact: declaration, kind: probability}]
   - id: calculation/coin
@@ -125,7 +125,7 @@ rules:
         - slot: alleles
           span: true
           syntax:
-            - 'there are ~cardinal.2 ~allelic_variants alleles=2'
+            - '^marker.existential_subject are ~cardinal.2 ~allelic_variants alleles=2'
     consumes: [alleles]
     emits: [{fact: declaration, kind: alleles}]
   - id: calculation/prevalence
@@ -143,7 +143,7 @@ rules:
         - slot: copies
           span: true
           syntax:
-            - 'there are total:integer ~allelic_variant ~allele_copies'
+            - '^marker.existential_subject are total:integer ~allelic_variant ~allele_copies'
     consumes: [copies]
     emits: [{fact: declaration, kind: copies}]
   - id: calculation/count
@@ -152,7 +152,7 @@ rules:
         - slot: count
           span: true
           syntax:
-            - 'of these , count:integer are ~allele_copies of ~allelic_variant label:symbol'
+            - 'of ^marker.proximal_plural , count:integer are ~allele_copies of ~allelic_variant label:symbol'
     consumes: [count]
     emits: [{fact: declaration, kind: count}]
   - id: calculation/parents
@@ -170,7 +170,7 @@ rules:
         - slot: inheritance
           span: true
           syntax:
-            - 'each ~allele_transmission either ~allelic_variant with ~equal_partition_attribute ~probability_measure , ~independent_sampling independent=true'
+            - 'each ~allele_transmission ^marker.alternative_pair ~allelic_variant with ~equal_partition_attribute ~probability_measure , ~independent_sampling independent=true'
     consumes: [inheritance]
     emits: [{fact: declaration, kind: inheritance}]
 
@@ -221,7 +221,7 @@ asks:
         - slot: probability
           span: true
           syntax:
-            - '+ what is ^definite ~event_likelihood it does not event:trial action=complement'
+            - '+ what is ^definite ~event_likelihood ^marker.expletive_pronoun does not event:trial action=complement'
             - '+ what is ^definite ~event_likelihood of event:trial action=event'
             - '$probability ~coin_toss_activity side:coinSide ~repetitions.2 in ^indefinite ~consecutive_run action=same'
             - '+ $probability ~cardinal.2 side:coinSide action=same'

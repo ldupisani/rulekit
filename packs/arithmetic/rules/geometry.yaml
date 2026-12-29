@@ -48,7 +48,7 @@ rules:
     sentence:
     - {slot: shape, at_start: true, resolved_subject: true, referential: true, cat: circle_shape_noun, uncounted: true, number: singular, bare: true}
     - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [has, had]}
-    - {lit: a, consume_skipped: true}
+    - {role: indefinite_article, consume_skipped: true}
     - {slot: dim, cat: circle_radial_measure, uncounted: true, number: singular, bare: true}
     - {lit: of}
     - {slot: amount, cat: length_unit, counted: true, bare: true, value_min: 1}
@@ -145,7 +145,7 @@ rules:
     sentence:
     - {slot: shape, at_start: true, resolved_subject: true, referential: true, cat: regular_polygon_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: regular_polygon_modifier}
     - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [has, had]}
-    - {lit: a, consume_skipped: true}
+    - {role: indefinite_article, consume_skipped: true}
     - {slot: side_noun, cat: polygon_side_noun, uncounted: true, number: singular, bare: true}
     - {lit: of}
     - {slot: side, cat: length_unit, counted: true, bare: true, value_min: 1}
@@ -178,7 +178,7 @@ rules:
     sentence:
     - {slot: shape, at_start: true, resolved_subject: true, referential: true, cat: triangle_shape_noun, uncounted: true, number: singular, qualified: true, qualifier_cat: equilateral_polygon_modifier}
     - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [has, had]}
-    - {lit: a, consume_skipped: true}
+    - {role: indefinite_article, consume_skipped: true}
     - {slot: side_noun, cat: polygon_side_noun, uncounted: true, number: singular, bare: true}
     - {lit: of}
     - {slot: side, cat: length_unit, counted: true, bare: true, value_min: 1}
@@ -211,7 +211,7 @@ rules:
     sentence:
     - {slot: shape, at_start: true, resolved_subject: true, referential: true, cat: equilateral_quadrilateral_noun, uncounted: true, number: singular, bare: true}
     - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [has, had]}
-    - {lit: a, consume_skipped: true}
+    - {role: indefinite_article, consume_skipped: true}
     - {slot: side_noun, cat: polygon_side_noun, uncounted: true, number: singular, bare: true}
     - {lit: of}
     - {slot: side, cat: length_unit, counted: true, bare: true, value_min: 1}
@@ -300,10 +300,10 @@ asks:
     question:
     - {lit: what}
     - {slot: be, cat: singular_copula}
-    - {lit: the, consume_skipped: true}
+    - {opt: [{role: operation_article, consume_skipped: true}], generation_include: true}
     - {lit: area}
     - {lit: of}
-    - {lit: [the, a, an], consume_skipped: true, generation_literal: the}
+    - {role: definite_or_indefinite, consume_skipped: true, generation_literal: the}
     - {slot: shape, cat: measured_area_holder, uncounted: true, number: singular, bare: true}
     - {lit: '?', consume_skipped: true}
   satisfies: {be: [subject]}
@@ -326,10 +326,10 @@ asks:
     question:
     - {lit: what}
     - {slot: be, cat: singular_copula}
-    - {lit: the, consume_skipped: true}
+    - {opt: [{role: operation_article, consume_skipped: true}], generation_include: true}
     - {lit: perimeter}
     - {lit: of}
-    - {lit: [the, a, an], consume_skipped: true, generation_literal: the}
+    - {role: definite_or_indefinite, consume_skipped: true, generation_literal: the}
     - {slot: shape, cat: rectangular_area_holder, uncounted: true, number: singular, bare: true}
     - {lit: '?', consume_skipped: true}
   satisfies: {be: [subject]}
@@ -354,10 +354,10 @@ asks:
     question:
     - {lit: what}
     - {slot: be, cat: singular_copula}
-    - {lit: the, consume_skipped: true}
+    - {opt: [{role: operation_article, consume_skipped: true}], generation_include: true}
     - {slot: dim, cat: circle_radial_measure, uncounted: true, number: singular, bare: true}
     - {lit: of}
-    - {lit: [the, a, an], consume_skipped: true, generation_literal: the}
+    - {role: definite_or_indefinite, consume_skipped: true, generation_literal: the}
     - {slot: shape, cat: circle_shape_noun, uncounted: true, number: singular, bare: true}
     - {lit: '?', consume_skipped: true}
   satisfies: {be: [subject]}
@@ -380,7 +380,7 @@ asks:
     question:
     - {lit: what, at_start: true}
     - {slot: be, cat: singular_copula}
-    - {lit: the, consume_skipped: true}
+    - {opt: [{role: operation_article, consume_skipped: true}], generation_include: true}
     - {slot: hyp, cat: hypotenuse_noun, uncounted: true, number: singular, bare: true}
     - opt:
       - {lit: of}
@@ -405,10 +405,10 @@ asks:
     question:
     - {lit: what, at_start: true}
     - {slot: be, cat: singular_copula}
-    - {lit: the, consume_skipped: true}
+    - {opt: [{role: operation_article, consume_skipped: true}], generation_include: true}
     - {slot: perim, cat: polygon_perimeter_noun, uncounted: true, number: singular, bare: true}
     - {lit: of}
-    - {lit: [the, a, an], consume_skipped: true, generation_literal: the}
+    - {role: definite_or_indefinite, consume_skipped: true, generation_literal: the}
     - {slot: shape, cat: regular_polygon_noun, uncounted: true, number: singular}
     - {lit: '?', consume_skipped: true}
   satisfies: {be: [subject]}
@@ -430,10 +430,10 @@ asks:
     question:
     - {lit: what, at_start: true}
     - {slot: be, cat: singular_copula}
-    - {lit: the, consume_skipped: true}
+    - {opt: [{role: operation_article, consume_skipped: true}], generation_include: true}
     - {slot: perim, cat: polygon_perimeter_noun, uncounted: true, number: singular, bare: true}
     - {lit: of}
-    - {lit: [the, a, an], consume_skipped: true, generation_literal: the}
+    - {role: definite_or_indefinite, consume_skipped: true, generation_literal: the}
     - {slot: shape, cat: triangle_shape_noun, uncounted: true, number: singular}
     - {lit: '?', consume_skipped: true}
   satisfies: {be: [subject]}
@@ -456,10 +456,10 @@ asks:
     question:
     - {lit: what, at_start: true}
     - {slot: be, cat: singular_copula}
-    - {lit: the, consume_skipped: true}
+    - {opt: [{role: operation_article, consume_skipped: true}], generation_include: true}
     - {slot: perim, cat: polygon_perimeter_noun, uncounted: true, number: singular, bare: true}
     - {lit: of}
-    - {lit: [the, a, an], consume_skipped: true, generation_literal: the}
+    - {role: definite_or_indefinite, consume_skipped: true, generation_literal: the}
     - {slot: shape, cat: equilateral_quadrilateral_noun, uncounted: true, number: singular, bare: true}
     - {lit: '?', consume_skipped: true}
   satisfies: {be: [subject]}
@@ -506,10 +506,10 @@ asks:
     question:
     - {lit: what, at_start: true}
     - {slot: be, cat: singular_copula}
-    - {lit: the, consume_skipped: true}
+    - {opt: [{role: operation_article, consume_skipped: true}], generation_include: true}
     - {slot: quantity, cat: derived_plane_length, bare: true, number: singular, uncounted: true}
     - {lit: of}
-    - {lit: [the, a, an], consume_skipped: true, generation_literal: the}
+    - {role: definite_or_indefinite, consume_skipped: true, generation_literal: the}
     - {slot: shape, cat: measured_area_holder, bare: true, number: singular, uncounted: true}
     - {lit: '?', consume_skipped: true}
   satisfies: {be: [subject]}
@@ -529,10 +529,10 @@ asks:
     question:
     - {lit: what, at_start: true}
     - {slot: be, cat: singular_copula}
-    - {lit: the, consume_skipped: true}
+    - {opt: [{role: operation_article, consume_skipped: true}], generation_include: true}
     - {slot: dimension, cat: side_length_head, generation_forms: [side length], qualified: true, qualifier_cat: polygon_side_noun, uncounted: true}
     - {lit: of}
-    - {lit: [the, a, an], consume_skipped: true, generation_literal: the}
+    - {role: definite_or_indefinite, consume_skipped: true, generation_literal: the}
     - {slot: shape, cat: equal_side_shape, uncounted: true, number: singular}
     - {lit: '?', consume_skipped: true}
   satisfies: {be: [subject]}
@@ -561,13 +561,13 @@ asks:
     question:
     - {lit: what, at_start: true}
     - {slot: be, cat: singular_copula}
-    - {lit: the, consume_skipped: true}
+    - {opt: [{role: operation_article, consume_skipped: true}], generation_include: true}
     - {slot: quantity, cat: geometry_quantity, number: singular, uncounted: true, bare: true}
     - {lit: of}
-    - {lit: [a, the], consume_skipped: true, generation_literal: a}
+    - {role: variable_article, consume_skipped: true, generation_literal: a}
     - {slot: shape, cat: single_length_shape, uncounted: true, number: singular, bare: true}
     - {lit: with}
-    - {lit: a, consume_skipped: true}
+    - {role: indefinite_article, consume_skipped: true}
     - {slot: dim1, cat: geometry_dimension, uncounted: true, number: singular, bare: true}
     - {lit: of}
     - {slot: val1, cat: length_unit, counted: true, bare: true, value_min: 1}

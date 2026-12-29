@@ -5,7 +5,7 @@ rules:
   independent_clause: true
   match:
     sentence:
-    - {lit: there, at_start: true}
+    - {role: existential_subject, at_start: true}
     - {slot: be, cat: copula, finite_form: true}
     - {slot: members, cat: cohort_member, counted: true, class_only: true, bare: true}
     - {slot: prep, cat: group_total_scope_preposition}
@@ -35,7 +35,7 @@ templates:
         - {slot: have, cat: plain_have_state, finite_form: true}
         - {slot: members, cat: cohort_member, counted: true, class_only: true, bare: true}
         - {lit: and}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {parameter: counterpart}
         - {slot: other_have, cat: plain_have_state, finite_form: true}
         - {parameter: count}
@@ -64,7 +64,7 @@ templates:
       description: A contrasted roster may omit its collective or member noun. Its unique preceding pair supplies the omitted role.
       match:
         sentence:
-        - {lit: the, at_start: true, consume_skipped: true}
+        - {role: definite_article, at_start: true, consume_skipped: true}
         - {parameter: counterpart}
         - {slot: have, cat: plain_have_state, finite_form: true}
         - {parameter: count}

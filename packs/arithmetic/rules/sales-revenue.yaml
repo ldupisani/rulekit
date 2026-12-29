@@ -181,7 +181,7 @@ rules:
     - {slot: factor, type: multiplier, multiplier_cat: comparison_multiplier}
     - {lit: as}
     - {lit: much}
-    - {lit: this, consume_skipped: true}
+    - {role: proximal, consume_skipped: true}
     - {slot: period, cat: duration_measure, number: singular, uncounted: true, bare: true}
     - {lit: ., consume_skipped: true}
   where: [number_compatible: [who, sale]]
@@ -281,6 +281,10 @@ asks:
              qualifier: '{product.qualifier}', direction: '{direction}', purpose: '{purpose.optional}'}
   satisfies: {earn: [subject], sell: [subject]}
 - id: ask/current-sales-value
+  generation:
+    standalone:
+      domains: {owner: [my, your], period: [week, month, year]}
+      question: {cop: are, owner: '@owner', sales: sales, period: '@period'}
   match:
     question:
     - {lit: how, at_start: true}
@@ -289,7 +293,7 @@ asks:
     - {slot: owner, cat: possessive_determiner}
     - {slot: sales, cat: completed_sale, possessed: true, uncounted: true}
     - {lit: for}
-    - {lit: this, consume_skipped: true}
+    - {role: proximal, consume_skipped: true}
     - {slot: period, cat: duration_measure, uncounted: true, bare: true}
     - {lit: '?', consume_skipped: true}
   satisfies:

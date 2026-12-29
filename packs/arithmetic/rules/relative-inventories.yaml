@@ -70,7 +70,7 @@ rules:
     - {slot: recipient, cat: animate_object_pronoun}
     - {slot: factor, type: nonunit_multiplier}
     - {slot: amount, cat: allocation_amount_noun, uncounted: true, generation_referential: true}
-    - opt: [{lit: that}]
+    - opt: [{role: distal}]
     - {slot: owner, type: entity, common_noun_cat: quantity_holder, referential: true}
     - {slot: have, cat: possession_state, finite_form: true}
     # The complement is a finite clause with its own subject and verb.

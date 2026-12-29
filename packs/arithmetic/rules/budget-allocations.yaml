@@ -145,7 +145,7 @@ rules:
     - generation_include: true
       opt:
       - lit: and
-    - lit: the
+    - role: definite_article
       consume_skipped: true
     - slot: rest
       cat: remnant

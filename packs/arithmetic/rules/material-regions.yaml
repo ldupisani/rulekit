@@ -62,7 +62,7 @@ rules:
     sentence:
     - {slot: who, type: entity, common_noun_cat: resource_user, referential: true, bare: true}
     - {slot: cut, cat: region_cutting_verb, finite_form: true}
-    - {lit: [a, an], consume_skipped: true}
+    - {role: indefinite_article, consume_skipped: true}
     - {slot: first, cat: length_unit, counted: true, number: singular, bare: true, attributive_unit: true, value_positive: true}
     - {lit: by}
     - {slot: second, cat: rectangular_shape, counted: true, qualified: true, attributive_unit: true, value_positive: true, qualifier_cat: length_unit,
@@ -106,7 +106,7 @@ rules:
   match:
     sentence:
     - {lit: and}
-    - {lit: [a, an], consume_skipped: true}
+    - {role: indefinite_article, consume_skipped: true}
     - {slot: first, cat: length_unit, counted: true, number: singular, bare: true, attributive_unit: true, value_positive: true, generation_forms: ["2 foot", "3 foot"]}
     - {lit: by}
     - {slot: second, cat: rectangular_shape, counted: true, qualified: true, attributive_unit: true, value_positive: true, qualifier_cat: length_unit,
@@ -311,7 +311,7 @@ rules:
       - {slot: material, cat: material_resource, uncounted: true, bare: true}
     - opt:
       - {slot: purpose_prep, cat: purpose_preposition}
-      - {lit: another, consume_skipped: true}
+      - {role: additional_item, consume_skipped: true}
   emits:
   - {fact: region_evidence, stage: removal,
     attribution: {predicate: use, actor: who, subject: material}, material: '{material.optional}', entity: '{who.optional}', entity_number: '{who.number}', shape: '',
@@ -353,7 +353,7 @@ rules:
     - generation_omit: true
       opt:
       - {slot: purpose_prep, cat: purpose_preposition}
-      - {lit: another, consume_skipped: true}
+      - {role: additional_item, consume_skipped: true}
   emits:
   - {fact: region_evidence, stage: removal, material: '{material.optional}', entity: '', shape: '', dimension: '',
     value: first, unit: '{first}', position: '{first.uid}', quantity: length, source_scope: previous}
@@ -394,7 +394,7 @@ rules:
       - {slot: material, cat: material_resource, uncounted: true, bare: true}
     - opt:
       - {slot: purpose_prep, cat: purpose_preposition}
-      - {lit: another, consume_skipped: true}
+      - {role: additional_item, consume_skipped: true}
   emits:
   - {fact: region_evidence, stage: removal,
     attribution: {predicate: use, actor: who, subject: material}, material: '{material.optional}', entity: '{who.optional}', entity_number: '{who.number}', shape: '',
@@ -434,7 +434,7 @@ rules:
     - generation_omit: true
       opt:
       - {slot: purpose_prep, cat: purpose_preposition}
-      - {lit: another, consume_skipped: true}
+      - {role: additional_item, consume_skipped: true}
   emits:
   - {fact: region_evidence, stage: removal, material: '{material.optional}', entity: '', shape: '', dimension: '',
     value: first, unit: '{first}', position: '{first.uid}', quantity: mass}
@@ -483,7 +483,7 @@ rules:
     - generation_omit: true
       opt:
       - {slot: purpose_prep, cat: purpose_preposition}
-      - {lit: another, consume_skipped: true}
+      - {role: additional_item, consume_skipped: true}
   emits:
   - {fact: region_evidence, stage: removal,
     attribution: {predicate: use, actor: who, subject: material}, material: '{material.optional}', entity: '{who.optional}', entity_number: '{who.number}', shape: '',
@@ -523,7 +523,7 @@ rules:
     - generation_omit: true
       opt:
       - {slot: purpose_prep, cat: purpose_preposition}
-      - {lit: another, consume_skipped: true}
+      - {role: additional_item, consume_skipped: true}
   emits:
   - {fact: region_evidence, stage: removal, material: '{material.optional}', entity: '', shape: '', dimension: '',
     value: first, unit: '{first}', position: '{first.uid}', quantity: volume}
@@ -1688,6 +1688,10 @@ ask_variants:
     satisfies: {be: [subject]}
     disambiguates: [remnant]
 - id: ask/measured-remainder-how-long-relative
+  generation:
+    standalone:
+      domains: {material: [the wire, the fabric], unit: [meters, yards, feet, centimeters]}
+      question: {extent: long, be: is, material: '@material', remain: remains, unit: '@unit'}
   template: measured-remainder-question
   arguments:
     head:
@@ -1696,7 +1700,7 @@ ask_variants:
     - {slot: be, cat: singular_copula}
     - {slot: material, cat: material_resource, uncounted: true, number: singular, bare: true}
     tail:
-    - {lit: that}
+    - {role: clause_link}
     - {slot: remain, cat: resource_remnant_verb, finite_form: true}
     - opt:
       - {lit: in}
@@ -1733,6 +1737,10 @@ ask_variants:
     quantity: '{dimension}'
     satisfies: {be: [subject]}
 - id: ask/measured-remainder-is-dimension-relative
+  generation:
+    standalone:
+      domains: {material: [the wire, the rope]}
+      question: {be: is, dimension: the length, material: '@material', remain: remains}
   template: measured-remainder-question
   arguments:
     head:
@@ -1742,7 +1750,7 @@ ask_variants:
     - {lit: of}
     - {slot: material, cat: material_resource, uncounted: true, number: singular, bare: true}
     tail:
-    - {lit: that}
+    - {role: clause_link}
     - {slot: remain, cat: resource_remnant_verb, finite_form: true}
     agreement: [number_compatible: [material, remain]]
     quantity: '{dimension}'

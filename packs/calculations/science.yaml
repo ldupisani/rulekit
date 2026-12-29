@@ -51,7 +51,7 @@ term_categories:
   ageUnit: age_duration
 fragments:
   massSubject: ['^indefinite @generic_moving_body', '^definite @generic_moving_body', '$article owner:@vehicle']
-  motionSubject: ['it', '^definite @generic_moving_body generic=true', '^definite owner:@vehicle']
+  motionSubject: ['^marker.source_reference', '^definite @generic_moving_body generic=true', '^definite owner:@vehicle']
   massSI: ['mass:num kg:massSI']
   acceleration: ['acceleration:num accelUnit:accelSI']
   velocity: ['velocity:num velocityUnit:velocitySI']

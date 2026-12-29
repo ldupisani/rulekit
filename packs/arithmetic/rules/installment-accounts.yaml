@@ -19,9 +19,7 @@ rules:
       cat: ownable_quantity_object
       uncounted: true
       referential: true
-    - lit:
-      - which
-      - that
+    - role: relative_link
     - slot: cost
       cat: price_verb
       finite_form: true
@@ -80,9 +78,7 @@ rules:
       uncounted: true
       number: singular
       referential: true
-    - lit:
-      - which
-      - that
+    - role: relative_link
     - slot: cost
       cat: price_verb
       finite_form: true
@@ -244,7 +240,7 @@ templates:
       condition_prefix:
       - slot: provided
         cat: policy_condition_link
-      - lit: that
+      - role: clause_link
       condition_suffix:
       - slot: be
         generation_forms: [is]
@@ -306,7 +302,7 @@ templates:
           uncounted: true
           bare: true
         - parameter: condition_prefix
-        - opt: [{lit: [a, an], consume_skipped: true}]
+        - opt: [{role: indefinite_article, consume_skipped: true}]
           generation_include: true
         - slot: fraction
           generation_forms: [one-quarter, one-third]
@@ -384,7 +380,7 @@ templates:
           referential: true
           at_start: true
         - parameter: payment_action
-        - opt: [{lit: an, consume_skipped: true}]
+        - opt: [{role: indefinite_article, lit: an, consume_skipped: true}]
           generation_include: true
         - slot: amount
           cat: currency_unit
@@ -395,7 +391,7 @@ templates:
           all_qualifiers: true
         - slot: purpose
           cat: spend_target_prep
-        - lit: the
+        - role: definite_article
           consume_skipped: true
         - slot: deposit
           cat: initial_payment_noun
@@ -438,7 +434,8 @@ templates:
           referential: true
           at_start: true
         - parameter: light_action
-        - lit: an
+        - role: indefinite_article
+          lit: an
           consume_skipped: true
         - slot: amount
           cat: currency_unit

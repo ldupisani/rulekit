@@ -130,7 +130,7 @@ asks:
       question:
         - {lit: what, at_start: true}
         - {slot: be, cat: singular_copula}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: prop, cat: temperature_noun, uncounted: true, number: singular, bare: true}
         - {lit: in}
         - {slot: dst, cat: temperature_scale_unit, uncounted: true, bare: true}

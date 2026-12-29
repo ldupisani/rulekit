@@ -12,7 +12,8 @@ rules:
     - slot: act
       cat: measured_outcome_predicate
       finite_form: true
-    - lit: a
+    - role: indefinite_article
+      lit: a
       consume_skipped: true
     - lit: total
     - lit: of
@@ -172,7 +173,7 @@ rules:
     - slot: direction
       cat: mass_quantity_delta
     - lit: than
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: other, cat: holder_ordinal}
     - lit: .
       consume_skipped: true

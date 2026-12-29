@@ -48,7 +48,7 @@ templates:
         - {lit: in, at_start: true}
         - {slot: place, cat: quantity_interior_location, referential: true, bare:
             true}
-        - {lit: there}
+        - {role: existential_subject}
         - {slot: aux, cat: copula}
         - {slot: first, cat: {parameter: item_cat}, counted: true, qualified:
             true, qualifier_cat: {parameter: subtype_family}}
@@ -173,12 +173,12 @@ variants:
     - {slot: other, cat: ownable_quantity_object, qualified: true, uncounted:
         true, number: plural, qualifier_cat: intrinsic_attribute}
     - {lit: as}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: frame, cat: count_aggregate_noun, generation_forms: [number]}
     - {lit: of}
     - {slot: standard, cat: ownable_quantity_object, qualified: true, uncounted:
         true, number: plural, qualifier_cat: intrinsic_attribute}
-    - {lit: that}
+    - {role: clause_link}
     - {slot: ref, cat: animate_pronoun}
     - {slot: removed, cat: inventory_withdrawal_verb, finite_form: true, generation_forms: [removed]}
     relative_emits:
@@ -209,6 +209,10 @@ variants:
     subtype_family: ripeness_attribute
 asks:
 - id: ask/located-inventory-remainder-imperative
+  generation:
+    standalone:
+      domains: {item: [balls, books, marbles], place: [the box, the bag]}
+      question: {compute: Calculate, total: the total, frame: number, item: '@item', remaining: remain, place: '@place'}
   match:
     question:
     - opt: [{slot: consequent, cat: conditional_consequent_marker, at_start:
@@ -219,7 +223,7 @@ asks:
     - {lit: of}
     - {slot: item, cat: ownable_quantity_object, number: plural, uncounted: true,
       bare: true}
-    - {lit: that}
+    - {role: clause_link}
     - {slot: remaining, cat: resource_remnant_verb, finite_form: true}
     - {lit: in}
     - {slot: place, cat: quantity_interior_location, referential: true, bare:

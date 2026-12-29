@@ -97,7 +97,7 @@ templates:
         question:
           - {parameter: head}
           - {slot: aux, type: future_modal}
-          - {lit: it, slot: dummy, capture_role: pronoun}
+          - {role: expletive_pronoun, slot: dummy, capture_role: pronoun}
           - {lit: take}
           - opt:
               - {lit: for}
@@ -175,7 +175,7 @@ ask_variants:
         - opt:
             - opt:
                 - {lit: of}
-            - {lit: the, consume_skipped: true}
+            - {role: definite_article, consume_skipped: true}
         - {slot: item, type: plural, referential: true, generation_bare_reference: true}
 
   - id: ask/how-many-timeunit-take-span
@@ -229,7 +229,7 @@ ask_variants:
         - opt:
             - opt:
                 - {lit: of}
-            - {lit: the, consume_skipped: true}
+            - {role: definite_article, consume_skipped: true}
         - {slot: item, type: plural, referential: true, generation_bare_reference: true}
       guards:
         - slot_not_category: {slot: verb, cat: non_quantity_object_verb}

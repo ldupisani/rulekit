@@ -303,6 +303,20 @@ pronouns and possessors, then rematches changed readings. Plural subject groups
 come from explicit discourse evidence; they are not assembled from every
 holder with a matching quantity unit.
 
+In “How long will it take her to write 30 pages?”, resolving the writer
+can make the construction recognizable. The reader can defer a potential
+expletive during that pass. Only a matched construction can satisfy its
+structural obligation. Unclaimed pronouns go back to discourse resolution.
+In “If you are a teacher, then you are a worker”, both occurrences share a
+local logical variable. Neither identifies the addressee of a later ask.
+
+In “Mira owes $90. She paid $16 of it”, the person is Mira and the object
+is the stated liability. A repayment can also refer to the explicit draw
+on a credit limit. A limit by itself supports a settlement requirement
+but supplies no debt to subtract from. Check occurrence order, currency,
+borrower and competing openings before committing a link. A question
+cannot supply a missing premise antecedent.
+
 [Calculation roles](calculations.md#grammatical-roles-and-reference) preserve
 the speaker, speaker group and addressee as distinct anchors. A name or
 definite person description introduces a candidate for subsequent reference.

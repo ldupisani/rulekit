@@ -5,9 +5,9 @@ asks:
     match:
       question:
         - &be {lit: is, at_start: true, slot: be, capture_role: verb}
-        - &it {lit: it, slot: it, capture_role: pronoun}
+        - &it {role: expletive_pronoun, slot: it, capture_role: pronoun}
         - &true {lit: 'true'}
-        - &that {lit: that}
+        - &that {role: clause_link}
         - &subject {slot: who, type: name}
         - &has {lit: has}
         - &amount {slot: amount, type: counted, bare: true}

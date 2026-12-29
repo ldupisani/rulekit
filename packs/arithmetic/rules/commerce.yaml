@@ -63,10 +63,10 @@ rules:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true, at_start: true}
         - {slot: verb, cat: sell, finite_form: true, generation_forms: [sold]}
-        - {lit: it, slot: product, capture_role: pronoun}
+        - {role: product_reference, slot: product, capture_role: pronoun}
         - {lit: for}
         - {slot: factor, type: multiplier, generation_forms: [twice, thrice]}
-        - {lit: that}
+        - {role: distal}
         - {lit: much}
         - {lit: '.', consume_skipped: true}
     where:
@@ -108,11 +108,11 @@ rules:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true, at_start: true}
         - {slot: verb, cat: sell, finite_form: true}
         - {slot: item, cat: commercial_product, counted: true, bare: true}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: per, cat: duration_measure, uncounted: true}
         - {lit: for}
         - {slot: active, cat: duration_measure, counted: true}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: period, cat: duration_measure, uncounted: true}
         - {lit: '.', consume_skipped: true}
     where:

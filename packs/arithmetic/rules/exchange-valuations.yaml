@@ -176,7 +176,7 @@ rules:
       generation_forms: [discovered, found]
       cat: discovery_action
       finite_form: true
-    - lit: that
+    - role: clause_link
       consume_skipped: true
     - slot: fraction
       generation_explicit_unit_fraction: true
@@ -345,7 +345,7 @@ asks:
       cat: present_copula
       number: singular
       generation_forms: [is]
-    - lit: the
+    - role: definite_article
       consume_skipped: true
     - opt:
       - lit: total

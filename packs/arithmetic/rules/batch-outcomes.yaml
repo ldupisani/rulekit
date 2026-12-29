@@ -102,7 +102,7 @@ rules:
       - {slot: discard, cat: batch_disposal_verb, finite_form: true}
       - {lit: every}
       - {slot: item, cat: account_quantity_unit, number: singular, uncounted: true}
-      - {lit: that}
+      - {role: clause_link}
       - {slot: be, cat: singular_copula}
       - {slot: first, cat: inspection_defect_descriptor}
       - {lit: or}
@@ -238,6 +238,7 @@ asks:
 - id: ask/overlap-removal-total
   generation:
     scenario:
+      surface: true
       domains: {total: [50, 80, 100], left: [9, 10, 12], right: [6, 7, 8], overlap: [2, 3, 4]}
       variants:
         - [{one: scratched, two: bent}, {one: bent, two: scratched}]
@@ -255,7 +256,7 @@ asks:
     - {slot: be, cat: plural_copula}
     - {slot: discard, cat: batch_disposal_verb, generation_forms: [discarded, rejected], past_participle: true}
     - {lit: for}
-    - {lit: either, slot: pair, capture_role: pronoun}
+    - {role: alternative_pair, slot: pair, capture_role: pronoun}
     - {slot: defect, cat: inspection_defect_noun, uncounted: true}
     - {lit: '?', consume_skipped: true}
   resolves: {consumer: overlapping-batch-outcomes, mode: discarded, verb: '{discard}'}

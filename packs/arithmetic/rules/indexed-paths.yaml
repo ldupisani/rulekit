@@ -54,17 +54,18 @@ templates:
         sentence:
         - opt:
           - {lit: after, at_start: true}
-          - lit: a
+          - role: indefinite_article
+            lit: a
             consume_skipped: true
           - {lit: while}
         - {slot: who, cat: path_vehicle, bare: true, uncounted: true, referential: true}
         - {parameter: predicate.tokens}
         - {lit: through}
         - {slot: route, cat: path_route, bare: true, uncounted: true, referential: true, generation_forms: [road]}
-        - {lit: that}
+        - {role: clause_link}
         - {slot: require, cat: path_requirement_verb, finite_form: true, generation_forms: [requires]}
         - opt:
-          - {lit: a, consume_skipped: true}
+          - {role: indefinite_article, lit: a, consume_skipped: true}
           - {lit: total}
           - {lit: of}
         - {parameter: points}
@@ -98,7 +99,7 @@ templates:
         - {parameter: who}
         - {slot: travel, cat: path_travel_verb, finite_form: true}
         - opt:
-          - {lit: a, consume_skipped: true}
+          - {role: indefinite_article, lit: a, consume_skipped: true}
           - {lit: total}
           - {lit: of}
         - {slot: distance, cat: path_distance_measure, counted: true, bare: true}
@@ -390,7 +391,7 @@ templates:
         - {parameter: who}
         - {slot: travel, cat: path_travel_verb, finite_form: true}
         - opt:
-          - {lit: a, consume_skipped: true}
+          - {role: indefinite_article, lit: a, consume_skipped: true}
           - {slot: small, cat: path_small_descriptor}
         - {slot: further, cat: path_further_adverb}
         - {lit: ., consume_skipped: true}
@@ -511,7 +512,7 @@ templates:
         - {parameter: who}
         - {slot: travel, cat: path_travel_verb, finite_form: true}
         - opt:
-          - {lit: a, consume_skipped: true}
+          - {role: indefinite_article, lit: a, consume_skipped: true}
           - {slot: small, cat: path_small_descriptor}
         - {slot: further, cat: path_further_adverb}
         - {lit: and}

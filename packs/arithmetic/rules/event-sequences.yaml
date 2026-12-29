@@ -100,7 +100,7 @@ rules:
         cat: forecast_verb
         generation_forms: [predicted]
       - opt:
-        - lit: that
+        - role: clause_link
     - lit: each
     - lit: following
     - slot: event
@@ -154,6 +154,10 @@ rules:
     - subject
 asks:
 - id: ask/projected-event-total
+  generation:
+    standalone:
+      domains: {count: [2, 3, 4]}
+      question: {count: '@count', event: storms, objects: houses, passive: had been, effect: destroyed, initial: first storm}
   match:
     question:
     - lit: after
@@ -178,10 +182,10 @@ asks:
     - slot: effect
       cat: event_effect_verb
     - lit: including
-    - lit: those
+    - role: distal_plural
       consume_skipped: true
     - lit: from
-    - lit: the
+    - role: definite_article
       consume_skipped: true
     - slot: initial
       cat: repeating_event
@@ -257,7 +261,7 @@ templates:
             cat: forecast_verb
             finite_form: true
           - opt:
-            - lit: that
+            - role: clause_link
         - lit: each
         - lit: following
         - slot: event
@@ -273,14 +277,14 @@ templates:
           finite_form: true
         - slot: factor
           type: nonunit_multiplier
-        - lit: the
+        - role: definite_article
           consume_skipped: true
         - slot: aggregate
           cat: aggregate_noun
         - lit: of
         - parameter: result_objects
         - lit: as
-        - lit: the
+        - role: definite_article
           consume_skipped: true
         - lit: previous
         - slot: reference1
@@ -359,7 +363,7 @@ templates:
             cat: forecast_verb
             finite_form: true
           - opt:
-            - lit: that
+            - role: clause_link
         - lit: each
         - lit: following
         - slot: event
@@ -380,14 +384,14 @@ templates:
         - slot: factor
           generation_forms: [twice, thrice]
           type: nonunit_multiplier
-        - lit: the
+        - role: definite_article
           consume_skipped: true
         - slot: aggregate
           cat: aggregate_noun
         - lit: of
         - parameter: result_objects
         - lit: as
-        - lit: the
+        - role: definite_article
           consume_skipped: true
         - lit: previous
         - slot: reference1

@@ -144,9 +144,17 @@ complete example to see which component actually matched.
 
 Use `rulekit --project projects/curated lint --grammar-roles` to inspect
 ordinary match positions and expanded calculation patterns together. The
-report includes alternatives without generation plans. An ordinary literal
-with a possible pronoun sense is a review lead. Check the actual reading
-before changing its category.
+report includes alternatives without generation plans. For a closed
+nonparticipant marker, use `^marker.NAME` from the
+[shared role table](../packs/core-english/categories/grammatical-roles.yaml).
+For example, the hypothesis fragment uses `^marker.clause_link`, while a
+geometry condition uses `^marker.controlled_subject`. The compiler checks
+the licensed vocabulary in every fragment expansion and rejects bare
+pronouns. These markers never set `actor` or introduce an antecedent.
+Source, controller, owner and model checks still apply. Definite references
+with an explicit supplier continue to use `^reference` or `^backref`.
+The review identity uses expanded surfaces so marker renaming alone
+preserves it.
 
 The [language document](../packs/calculations/language.yaml) pairs subject
 and possessive forms for direct participants. In the following fragment the

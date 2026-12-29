@@ -66,7 +66,7 @@ asks:
       question:
         - {lit: what}
         - {slot: be, cat: singular_copula}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: ratio, cat: allocation_ratio_noun, uncounted: true}
         - {slot: of, cat: partitive}
         - {slot: left, cat: ownable_quantity_object, uncounted: true, possessed: true, number: plural}
@@ -92,6 +92,18 @@ asks:
     resolves: {consumer: stated-share, role: visibility, item: '{population}', attribute: '{attribute}'}
 
   - id: ask/stated-activity-rate
+    generation:
+      slot_categories: {action: timed_activity_verb, amount: rate_hour_unit, period: calendar_week_unit}
+      context_required: true
+      context_strategy: evidence
+      scenario:
+        names: [actor]
+        domains: {hours: [3, 4, 6, 8]}
+        variants: [[{activity: practices, action: practice}, {activity: studies, action: study}]]
+        question: {amount: hours, aux: does, actor: '@actor', action: '@action', period: week}
+        steps:
+          - rule: arithmetic/activity-active-cadence
+            slots: {who: '@actor', verb: '@activity', active: '@hours hours', period: week}
     match:
       question:
         - {lit: how}
@@ -100,13 +112,12 @@ asks:
         - {slot: aux, type: auxiliary}
         - {slot: actor, type: name}
         - {slot: action, type: verb, bare_form: true}
-        - {lit: [a, an, each, every, per], consume_skipped: true}
+        - {role: distributive_rate, consume_skipped: true}
         # Leave the output-specific projection eligible on equal span.
         # Any additional question material still fails the coverage check.
         - {slot: period, cat: duration_measure, number: singular, uncounted: true}
     where: [{number_compatible: [actor, aux]}]
     resolves: {consumer: stated-rate, entity: '{actor}', verb: '{action}', measure: '{amount}', per: '{period}'}
-    generation: {slot_categories: {action: timed_activity_verb, amount: rate_hour_unit, period: calendar_week_unit}}
 
   - id: ask/stated-activity-duration-per-period
     generation: {slot_categories: {amount: rate_hour_unit, period: calendar_week_unit, activity: musical_instrument}}
@@ -115,7 +126,7 @@ asks:
         - {lit: how}
         - {lit: many}
         - {slot: amount, cat: duration_measure, number: plural, uncounted: true}
-        - {lit: [a, an, each, every, per], consume_skipped: true}
+        - {role: distributive_rate, consume_skipped: true}
         - {slot: period, cat: duration_measure, number: singular, uncounted: true}
         - {slot: aux, type: auxiliary}
         - {slot: actor, type: name}

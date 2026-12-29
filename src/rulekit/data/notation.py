@@ -304,6 +304,7 @@ def compile_notation(
     plurals=None,
     numbers=None,
     multipliers=None,
+    grammatical_roles=None,
 ):
     if not documents:
         if any(
@@ -445,7 +446,14 @@ def compile_notation(
                 if item.startswith("^") and len(item) > 1:
                     role = item.removesuffix("?")
                     if role not in roles:
-                        roles[role] = compile_role(role, participants, members or {}, lexicon or {})
+                        if role.startswith("^marker."):
+                            marker = (grammatical_roles or {}).get(role.partition(".")[2])
+                            if (not marker or marker.kind in {"article", "binder"}
+                                    or any(skeleton.get(w) != "pronoun" for w in marker.words)):
+                                raise ValueError(f"unlicensed grammatical marker {role}")
+                            roles[role] = marker
+                        else:
+                            roles[role] = compile_role(role, participants, members or {}, lexicon or {})
                     if role != item:
                         if roles[role].kind not in omissions:
                             raise ValueError(f"unlicensed article omission {item}")
@@ -482,7 +490,7 @@ def compile_notation(
                     ):
                         raise ValueError(f"invalid notation assignment {item}")
                 elif any(
-                    skeleton.get(w) == "article"
+                    skeleton.get(w) in ("article", "pronoun")
                     or any((r, w) in participants for r in ("subject", "possessive"))
                     for w in item.split("|")
                 ):

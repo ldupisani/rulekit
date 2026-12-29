@@ -1,0 +1,62 @@
+format: rulekit/categories@1
+grammatical_roles:
+  expletive_pronoun: {kind: expletive, categories: [expletive_pronoun]}
+  liability_reference: {kind: anaphor, categories: [singular_inanimate_pronoun]}
+  product_reference: {kind: anaphor, categories: [third_person_object_pronoun]}
+  local_reference: {kind: anaphor, categories: [nonpersonal_subject_pronoun]}
+  roster_reference: {kind: anaphor, categories: [discourse_group_pronoun]}
+  plural_owner: {kind: anaphor, categories: [group_possessive_determiner]}
+  owner_inquiry: {kind: operator, forms: [whose]}
+
+  # Pronunciation varies independently of the force of the article.
+  indefinite_article: {kind: article, categories: [indefinite_article]}
+  variable_article: {kind: article, categories: [indefinite_article, definite_article]}
+  definite_or_indefinite: {kind: article, categories: [definite_article, indefinite_article]}
+  # Preserve each construction's rate alternatives and generation order.
+  unit_rate_article: {kind: rate, categories: [indefinite_article]}
+  unit_rate: {kind: rate, categories: [indefinite_article], forms: [per]}
+  distributive_rate: {kind: rate, categories: [indefinite_article, distributive_quantifier], forms: [per]}
+  period_rate: {kind: rate, categories: [indefinite_article], forms: [per, each, every]}
+  cadence: {kind: rate, forms: [per, each, every, a, an]}
+  repeated_rate: {kind: rate, forms: [each, every, per, a, an]}
+  interval_rate: {kind: rate, categories: [indefinite_article], forms: [per, every]}
+  distributed_unit: {kind: rate, categories: [distributive_quantifier, indefinite_article]}
+  per_member: {kind: rate, categories: [partitive_distributive_quantifier, indefinite_article]}
+
+  definite_article: {kind: article, categories: [definite_article]}
+  operation_article: {kind: article, categories: [definite_article]}
+
+  # These continuations always share a rule-local variable.
+  variable_group: {kind: binder, categories: [discourse_subject_group_pronoun]}
+  variable_object: {kind: binder, categories: [nonpersonal_subject_pronoun]}
+  generic_addressee: {kind: binder, categories: [second_person_pronoun]}
+  contracted_copula: {kind: contraction, forms: ["'s"]}
+  alternative_pair: {kind: operator, categories: [alternative_pair_pronoun]}
+  universal_person: {kind: operator, categories: [universal_person_reference]}
+  universal_item: {kind: operator, categories: [universal_item_reference]}
+  existential_person: {kind: operator, forms: [someone]}
+  unrestricted_item: {kind: operator, forms: [anything]}
+  zero_partitive: {kind: operator, categories: [zero_partitive_pronoun]}
+  negative_indefinite: {kind: operator, categories: [negative_indefinite_object]}
+  unrestricted_determiner: {kind: operator, forms: [any]}
+  additional_item: {kind: determiner, categories: [additive_indefinite_determiner]}
+  proximal: {kind: determiner, forms: [this]}
+  distal: {kind: determiner, forms: [that]}
+  proximal_plural: {kind: determiner, forms: [these]}
+  distal_plural: {kind: determiner, forms: [those]}
+  demonstrative: {kind: determiner, forms: [that, this]}
+  definite_or_proximal: {kind: determiner, forms: [the, this]}
+  plural_description: {kind: determiner, forms: [the, these, those]}
+  demonstrative_or_definite: {kind: determiner, forms: [that, this, the]}
+  specification_determiner: {kind: determiner, forms: [this, the, that]}
+  existential_subject: {kind: existential, forms: [there]}
+  clause_link: {kind: connector, forms: [that]}
+  relative_link: {kind: connector, forms: [which, that]}
+  restrictive_link: {kind: connector, forms: [that, which]}
+
+  # The declaration or host supplies the identity. These positions never
+  # introduce conversational participants.
+  controlled_subject: {kind: anaphor, categories: [nonpersonal_subject_pronoun]}
+  source_reference: {kind: anaphor, categories: [singular_inanimate_pronoun]}
+  plural_reference: {kind: anaphor, categories: [discourse_group_pronoun]}
+  source_possessive: {kind: anaphor, categories: [impersonal_possessive_reference]}

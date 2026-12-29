@@ -51,7 +51,7 @@ rules:
     phase: read
     match:
       sentence:
-        - &aStart {lit: [a, an], consume_skipped: true, at_start: true}
+        - &aStart {role: indefinite_article, consume_skipped: true, at_start: true}
         - &modifier {slot: cue, cat: characteristic_modifier}
         - &single {slot: cls, span: true, span_head_number: singular, span_requires_noun: true, span_blocks_counted: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, practice_frequency, characteristic_adverb, characteristic_modifier, repeated_weekday], generation_phrase: {parts: [{forms: [teacher, doctor, artist]}]}}
         - &singularV {slot: v, type: nonstate_verb, singular_finite: true, single_word: true, simple_tense: present, generation_forms: [visits, inspects]}
@@ -332,9 +332,9 @@ asks:
     match:
       question:
         - &wrapper {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - &expletive {lit: it, slot: expletive, capture_role: pronoun}
+        - &expletive {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - &truth {lit: 'true'}
-        - &that {lit: that}
+        - &that {role: clause_link}
         - &plural {slot: cls, span: true, span_head_number: plural, span_requires_noun: true, blocks_skipped: named_subject_article, span_blocks_counted: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, practice_frequency, characteristic_adverb, characteristic_modifier, repeated_weekday], generation_phrase: {parts: [{forms: [teachers, doctors, artists]}]}}
         - *marker
         - *v
@@ -414,7 +414,7 @@ asks:
         - *expletive
         - *truth
         - *that
-        - &a {lit: [a, an], consume_skipped: true}
+        - &a {role: indefinite_article, consume_skipped: true}
         - *modifier
         - *single
         - *singularV

@@ -361,15 +361,22 @@ rules:
   disambiguates: [continue_action, more, sections, work]
 asks:
 - id: ask/completed-extent-total
+  generation:
+    standalone:
+      names: [actor]
+      variants:
+        - [{extent: pages, action: read}, {extent: hours, action: watched}, {extent: minutes, action: watched}]
+      include: [altogether]
+      question: {command: Calculate, number: number, extent: '@extent', who: '@actor', action: '@action'}
   match:
     question:
     - {slot: command, cat: compute_verb, bare_form: true, at_start: true}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {lit: total, consume_skipped: true}
     - {slot: number, cat: count_aggregate_noun}
     - {lit: of, consume_skipped: true}
     - {slot: extent, cat: section_extent_unit, uncounted: true, number: plural}
-    - {lit: that, consume_skipped: true}
+    - {role: clause_link, consume_skipped: true}
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
     - {slot: action, cat: content_consumption_action, finite_form: true}
     - opt:
@@ -402,16 +409,22 @@ asks:
   resolves: {consumer: completed-section-extent, entity: '{who}', measure: '{extent}', activity: '{action}', work: '{work.optional}'}
   disambiguates: [extent, action]
 - id: ask/total-completed-content-extent
+  generation:
+    standalone:
+      names: [actor]
+      domains: {extent: [minutes, hours]}
+      include: [the, that]
+      question: {be: is, number: number, extent: '@extent', who: '@actor', action: watched}
   match:
     question:
     - {lit: what, consume_skipped: true, at_start: true}
     - {slot: be, cat: singular_copula, finite_form: true}
-    - opt: [{lit: the, consume_skipped: true}]
+    - opt: [{role: definite_article, consume_skipped: true}]
     - {lit: total, consume_skipped: true}
     - {slot: number, cat: count_aggregate_noun}
     - {lit: of, consume_skipped: true}
     - {slot: extent, cat: section_extent_unit, uncounted: true}
-    - opt: [{lit: that, consume_skipped: true}]
+    - opt: [{role: clause_link, consume_skipped: true}]
     - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true}
     - {slot: action, cat: content_consumption_action, finite_form: true}
     - {lit: '?', consume_skipped: true}

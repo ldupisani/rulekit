@@ -28,6 +28,7 @@ from .joint_totals import compatible_holding
 from .measures import _resolve_measure_against
 from . import deixis
 from .model import (
+    AccountEntry,
     AllocationRatio,
     Atom,
     VerbalRelation,
@@ -139,6 +140,11 @@ def _satisfy_pattern_obligations(
     from .models.logic import Existential, Generic, Quantified, UnresolvedClassClaim
     from .patterns import class_subject_slots, location_restriction
     rule = result.match.rule
+    if (liability := result.match.slots.get("liability")) and any(
+        isinstance(f, AccountEntry) for f in result.facts
+    ) and not liability.features.get("liability_reference"):
+        reading.record("account-reference", liability, {"liability_reference": True},
+                       "requires an account antecedent", rule_id=rule.id)
     for inquiry in (f for f in result.facts if isinstance(f, BoundedActivityInquiry)):
         if inquiry.actor_ref != inquiry.seeker_ref:
             # Both people are foregrounded. A personal pronoun cannot
@@ -1052,6 +1058,10 @@ def _local_possessive_subject_candidates(
                 or subject.span[0] >= determiner.span[0]
             ):
                 continue
+            if (subject.features.get("liability_reference") and
+                    reg.unit_in_category(determiner, "third_person_animate_possessive_determiner")):
+                # A debt can never be the animate owner of a deadline.
+                continue
             target = subject
             seen: set[int] = set()
             while target.sense() == "pronoun" and id(target) not in seen:
@@ -1472,6 +1482,59 @@ def _partitive_candidates(readings, reading, unit, reg, document):
     return {identity: (prior, mentions[0])} if identity.resolved else {}
 
 
+def _liability_candidates(reading, unit, document):
+    """A settlement points to a specific account. Payment requires actual debt."""
+    if not unit.features.get("liability_reference"):
+        return None
+    if document is None:
+        return {}
+    index = reading.sentence_index
+    uses = [
+        entry for hit in document.rule_results.get(index, ())
+        if hit.match.slots.get("liability") is unit
+        for entry in hit.facts if isinstance(entry, AccountEntry)
+    ]
+    if len(uses) != 1 or reading.assumption or document.store.collisions:
+        return {}
+    use, = uses
+    position = (index, int(use.position))
+    prior = [
+        entry for entry in document.store.by_kind(AccountEntry)
+        if (entry.provenance.sentence, int(entry.position)) < position
+    ]
+    openings = [e for e in prior if e.kind in {"limit", "liability"}]
+    if len(openings) != 1:
+        return {}
+    opening, = openings
+    owner = opening.entity
+    if (not owner or opening.value is None or use.provenance.assumption
+            or any(e.provenance.assumption or any(
+                name and name != owner for name in (e.entity, e.owner, e.reference_owner)
+            ) or e.measure and e.measure != opening.measure for e in (*prior, use))):
+        return {}
+    source = opening
+    draws = [e for e in prior if e.kind == "full-draw"]
+    if use.kind == "settlement":
+        if len(prior) != 1 or opening.provenance.sentence != index - 1:
+            return {}
+    elif opening.kind == "limit":
+        if (len(draws) != 1 or draws[0].entity != owner
+                or draws[0].provenance.sentence <= opening.provenance.sentence):
+            return {}
+        source, = draws
+    elif draws:
+        return {}
+    sentence = source.provenance.sentence
+    mentions = [
+        target for hit in document.rule_results.get(sentence, ())
+        if source in hit.facts
+        if (target := hit.match.slots.get("account") or hit.match.slots.get("amount"))
+    ]
+    if len(mentions) != 1:
+        return {}
+    return {source.key(): (sentence, mentions[0])}
+
+
 def _relative_sale_candidates(readings, reading, unit, reg, document):
     """The object of a relative sale quote continues an adjacent unit cost.
 
@@ -1541,6 +1604,7 @@ def _bind_discourse(
     reg: Registry | None = None,
     document: Document | None = None,
     structural_pronouns: tuple[Unit, ...] = (),
+    only_pronouns: tuple[Unit, ...] = (),
     plural_group_sentence: int | None = None,
     group_entities: frozenset[str] = frozenset(),
     relation_sentences: frozenset[int] = frozenset(),
@@ -1565,6 +1629,8 @@ def _bind_discourse(
             pair = (unit.sense() == "noun" and document is not None and reg is not None
                     and reg.word_in_category(unit.features.get("lemma", ""), "discourse_pair_noun"))
             if unit.features.get("local_binder") or (unit.sense() != "pronoun" and not pair):
+                continue
+            if only_pronouns and all(unit is not pronoun for pronoun in only_pronouns):
                 continue
             if any(unit is pronoun for pronoun in structural_pronouns):
                 continue
@@ -1795,6 +1861,7 @@ def _bind_discourse(
                 actor_candidates = _prior_nonpersonal_actor_candidates(readings, reading, unit, reg)
                 continuation_candidates = _indexed_continuation_candidates(readings, reading, unit, reg)
                 measured_object_candidates = _measured_object_candidates(readings, reading, reg, unit)
+                liability = _liability_candidates(reading, unit, document)
                 sale_candidates = _relative_sale_candidates(readings, reading, unit, reg, document)
                 measured_actor = False
                 dimension = deixis.PERSON
@@ -1803,6 +1870,9 @@ def _bind_discourse(
                     dimension = deixis.DISCOURSE
                 elif partitive is not None:
                     candidates = partitive
+                    dimension = deixis.DISCOURSE
+                elif liability is not None:
+                    candidates = liability
                     dimension = deixis.DISCOURSE
                 elif sale_candidates is not None:
                     candidates = sale_candidates
@@ -2219,13 +2289,31 @@ def run_document(
         doc.rounds = round_no
         if journal is not None:
             journal.round = round_no
+        # A payment may match only after the payer is bound. Give it
+        # one pass to identify the debt before ordinary fallback. Other
+        # object links must remain available to their own constructions.
+        deferred = tuple(
+            u for r in premises
+            if round_no == 1 and any(
+                v.sense() == "pronoun" and personal_form(v, reg) for v in r.units
+            ) and any(v.features.get("liability_reference")
+                      or reg.unit_in_category(v, "payment_verb") for v in r.units)
+            for u in r.units if u.sense() == "pronoun"
+            and reg.unit_in_category(u, "singular_inanimate_pronoun")
+        )
         changed = _bind_discourse(
             premises,
+            structural_pronouns=deferred,
             journal=journal,
             reg=reg,
             document=doc,
             allowed_origo_roles=allowed_origo_roles,
         )
+        if deferred and not changed:
+            changed = _bind_discourse(
+                premises, journal=journal, reg=reg, document=doc, only_pronouns=deferred,
+                allowed_origo_roles=allowed_origo_roles,
+            )
         changed |= _bind_measure_anaphor(premises, journal=journal)
         if not changed:
             break

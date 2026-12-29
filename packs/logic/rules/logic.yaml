@@ -49,10 +49,10 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: [a, an], at_start: true, consume_skipped: true}
+        - {role: indefinite_article, at_start: true, consume_skipped: true}
         - {slot: cls, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, conjunction, preposition, disjunctive_marker], generation_phrase: &genOccupation {parts: [{cat: noun, forms: [teacher, doctor, artist]}]}}
         - {lit: is}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, conjunction, preposition, disjunctive_marker], generation_phrase: &genEmployment {parts: [{cat: noun, forms: [worker, employee]}]}}
     emits:
       - {fact: quantified, cls: "{cls}", pred: "{pred}", polarity: true}
@@ -67,11 +67,11 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: [a, an], at_start: true, consume_skipped: true}
+        - {role: indefinite_article, at_start: true, consume_skipped: true}
         - {slot: cls, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, conjunction, preposition, disjunctive_marker], generation_phrase: *genOccupation}
         - {lit: is}
         - {lit: not}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, conjunction, preposition, disjunctive_marker], generation_phrase: *genEmployment}
     emits:
       - {fact: quantified, cls: "{cls}", pred: "{pred}", polarity: false}
@@ -163,7 +163,7 @@ rules:
       sentence:
         - {lit: no, at_start: true}
         - {slot: cls, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, complementizer, interrogative, wh_which], span_blocks_counted: true, generation_phrase: {parts: [{forms: [books]}]}}
-        - {lit: that}
+        - {role: clause_link}
         - {slot: subj, type: proper_name, generation_names: person}
         - {slot: v, type: nonstate_verb, single_word: true, generation_forms: [reads]}
         - {lit: have}
@@ -255,7 +255,7 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: [a, an], at_start: true, consume_skipped: true}
+        - {role: indefinite_article, at_start: true, consume_skipped: true}
         - {slot: cls, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], generation_phrase: *genOccupation}
         - {lit: will}
         - {lit: not, slot: negative, capture_role: negator}
@@ -422,7 +422,7 @@ rules:
         - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker, verb], generation_phrase: &genAoccupation {indefinite: true, parts: [{cat: noun, forms: [teacher, doctor, artist]}]}}
         - {slot: v, type: nonstate_verb, generation_forms: [visits]}
         - {slot: p, span: true, span_blocks: [negation, disjunctive_marker, verb], span_blocks_counted: true, generation_phrase: *genDestinations}
-        - {lit: they, slot: continuation, capture_role: pronoun}
+        - {role: variable_group, slot: continuation, capture_role: pronoun}
         - {lit: 'no'}
         - {lit: longer}
         - {slot: v2, type: nonstate_verb, generation_forms: [visit]}
@@ -488,10 +488,10 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: the, at_start: true, consume_skipped: true}
+        - {role: definite_article, at_start: true, consume_skipped: true}
         - {slot: subj, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, preposition, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true, generation_phrase: &publicBuilding {parts: [{forms: [city, town]}, {forms: [museum, library]}]}}
         - {lit: is}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true, generation_phrase: {parts: [{forms: [large, small, old], optional: true}, {forms: [building]}]}}
         - {lit: ".", consume_skipped: true}
     emits:
@@ -508,10 +508,10 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: the, at_start: true, consume_skipped: true}
+        - {role: definite_article, at_start: true, consume_skipped: true}
         - {slot: subj, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, preposition, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true, generation_phrase: {parts: [{names: landmark}]}}
         - {lit: is}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: cls, cat: noun, generation_forms: [building]}
         - {slot: v, type: nonstate_verb, single_word: true, past_participle: true, generation_forms: [built, designed]}
         - {slot: rest, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], generation_phrase: &nearby {parts: [{forms: [near, beside]}, {forms: [the]}, {forms: [park, river, garden]}]}}
@@ -547,7 +547,7 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: there, at_start: true}
+        - {role: existential_subject, at_start: true}
         - {lit: [are, is], cat: present_copula, slot: copula, generation_number: plural}
         - {slot: n, cat: enumeration_type_noun}
         - {lit: of}
@@ -617,7 +617,7 @@ rules:
         # and this rule is silently subsumed at admit_rule_results.
         - generation_include: true
           opt:
-            - {lit: [a, an, the], consume_skipped: true}
+            - {role: variable_article, consume_skipped: true}
         - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [negation, disjunctive_marker], generation_phrase: {parts: [{forms: [manager, captain, coach, president]}]}}
     emits:
       - {fact: atom, entity: "{subj}", pred: "{pred}", polarity: true, temporal_perspective: "{copula.surface}"}
@@ -691,7 +691,7 @@ rules:
         - {lit: is}
         - {slot: p, span: true, span_blocks: negation, generation_phrase: &genColor {parts: [{forms: [red, blue, green]}]}}
         - {lit: then}
-        - {lit: it, slot: continuation, capture_role: pronoun}
+        - {role: variable_object, slot: continuation, capture_role: pronoun}
         - {lit: is}
         - {slot: q, span: true, span_blocks: negation, generation_phrase: &genSize {parts: [{forms: [large, small]}]}}
     local_binders: {cls: [continuation]}
@@ -707,7 +707,7 @@ rules:
         - {lit: is}
         - {slot: p, span: true, span_blocks: negation, generation_phrase: *genColor}
         - {lit: then}
-        - {lit: it, slot: continuation, capture_role: pronoun}
+        - {role: variable_object, slot: continuation, capture_role: pronoun}
         - {lit: is}
         - {lit: not}
         - {slot: q, span: true, span_blocks: negation, generation_phrase: *genSize}
@@ -724,7 +724,7 @@ rules:
         - {lit: is}
         - {slot: p, span: true, span_blocks: negation, generation_phrase: *genAemployment}
         - {lit: then}
-        - {lit: they, slot: continuation, capture_role: pronoun}
+        - {role: variable_group, slot: continuation, capture_role: pronoun}
         - {lit: are}
         - {slot: q, span: true, span_blocks: negation, generation_phrase: &genAleadership {indefinite: true, parts: [{cat: noun, forms: [manager, captain]}]}}
     local_binders: {cls: [continuation]}
@@ -740,7 +740,7 @@ rules:
         - {lit: is}
         - {slot: p, span: true, span_blocks: negation, generation_phrase: *genAemployment}
         - {lit: then}
-        - {lit: they, slot: continuation, capture_role: pronoun}
+        - {role: variable_group, slot: continuation, capture_role: pronoun}
         - {lit: are}
         - {lit: not}
         - {slot: q, span: true, span_blocks: negation, generation_phrase: *genAleadership}
@@ -764,7 +764,7 @@ rules:
         - {slot: v, type: nonstate_verb, single_word: true, generation_forms: [eats]}
         - {slot: p, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: {parts: [{forms: [cheese, meat]}]}}
         - {lit: then}
-        - {lit: it, slot: continuation, capture_role: pronoun}
+        - {role: variable_object, slot: continuation, capture_role: pronoun}
         - {lit: is}
         - {slot: q, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], generation_phrase: *genSize}
     local_binders: {cls: [continuation]}
@@ -779,11 +779,11 @@ rules:
     match:
       sentence:
         - {lit: if, at_start: true}
-        - {lit: someone, slot: variable, capture_role: pronoun}
+        - {role: existential_person, slot: variable, capture_role: pronoun}
         - {lit: is}
         - {slot: p, span: true, span_blocks: negation, generation_phrase: *genAoccupation}
         - {lit: then}
-        - {lit: they, slot: continuation, capture_role: pronoun}
+        - {role: variable_group, slot: continuation, capture_role: pronoun}
         - {lit: are}
         - {slot: q, span: true, span_blocks: negation, generation_phrase: *genAemployment}
     local_binders: {variable: [continuation]}
@@ -795,11 +795,11 @@ rules:
     match:
       sentence:
         - {lit: if, at_start: true}
-        - {lit: someone, slot: variable, capture_role: pronoun}
+        - {role: existential_person, slot: variable, capture_role: pronoun}
         - {lit: is}
         - {slot: p, span: true, span_blocks: negation, generation_phrase: *genAoccupation}
         - {lit: then}
-        - {lit: they, slot: continuation, capture_role: pronoun}
+        - {role: variable_group, slot: continuation, capture_role: pronoun}
         - {lit: are}
         - {lit: not}
         - {slot: q, span: true, span_blocks: negation, generation_phrase: *genAemployment}
@@ -820,11 +820,11 @@ rules:
     match:
       sentence:
         - {lit: if, at_start: true}
-        - {lit: someone, slot: variable, capture_role: pronoun}
+        - {role: existential_person, slot: variable, capture_role: pronoun}
         - {lit: is}
         - {slot: p, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genAoccupation}
         - {lit: then}
-        - {lit: they, slot: continuation, capture_role: pronoun}
+        - {role: variable_group, slot: continuation, capture_role: pronoun}
         - {slot: v, cat: logic_bare_event_verb, bare_form: true, single_word: true}
         - {slot: q, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: &genLocation {parts: [{forms: [in]}, {names: place}]}}
         - {lit: ".", consume_skipped: true}
@@ -844,12 +844,12 @@ rules:
     match:
       sentence:
         - {lit: if, at_start: true}
-        - {lit: someone, slot: variable, capture_role: pronoun}
+        - {role: existential_person, slot: variable, capture_role: pronoun}
         - {slot: cls, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, complementizer, interrogative, wh_which], generation_phrase: *genLocation}
         - {lit: is}
         - {slot: p, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genAoccupation}
         - {lit: then}
-        - {lit: they, slot: continuation, capture_role: pronoun}
+        - {role: variable_group, slot: continuation, capture_role: pronoun}
         - {lit: are}
         - {slot: q, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genAemployment}
         - {lit: ".", consume_skipped: true}
@@ -862,12 +862,12 @@ rules:
     match:
       sentence:
         - {lit: if, at_start: true}
-        - {lit: someone, slot: variable, capture_role: pronoun}
+        - {role: existential_person, slot: variable, capture_role: pronoun}
         - {slot: cls, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, complementizer, interrogative, wh_which], generation_phrase: *genLocation}
         - {lit: is}
         - {slot: p, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genAoccupation}
         - {lit: then}
-        - {lit: they, slot: continuation, capture_role: pronoun}
+        - {role: variable_group, slot: continuation, capture_role: pronoun}
         - {lit: are}
         - {lit: not}
         - {slot: q, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genAemployment}
@@ -902,7 +902,7 @@ rules:
         - {lit: are}
         - {slot: p, span: true, span_blocks: negation, generation_phrase: *genOccupations}
         - {lit: then}
-        - {lit: they, slot: continuation, capture_role: pronoun}
+        - {role: variable_group, slot: continuation, capture_role: pronoun}
         - {lit: are}
         - {slot: q, span: true, span_blocks: negation, generation_phrase: *genEmployments}
     local_binders: {variable: [continuation]}
@@ -918,7 +918,7 @@ rules:
         - {lit: are}
         - {slot: p, span: true, span_blocks: negation, generation_phrase: *genOccupations}
         - {lit: then}
-        - {lit: they, slot: continuation, capture_role: pronoun}
+        - {role: variable_group, slot: continuation, capture_role: pronoun}
         - {lit: are}
         - {lit: not}
         - {slot: q, span: true, span_blocks: negation, generation_phrase: *genEmployments}
@@ -938,15 +938,15 @@ rules:
     match:
       sentence:
         - {lit: if, at_start: true}
-        - {lit: you, slot: variable, capture_role: pronoun}
+        - {role: generic_addressee, slot: variable, capture_role: pronoun}
         - {lit: are}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: p, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genOccupation}
         - {lit: ',', consume_skipped: true}
         - {lit: then}
-        - {lit: you, slot: continuation, capture_role: pronoun}
+        - {role: generic_addressee, slot: continuation, capture_role: pronoun}
         - {lit: are}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: q, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genEmployment}
     local_binders: {variable: [continuation]}
     emits:
@@ -964,7 +964,7 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: anything, at_start: true, slot: variable, capture_role: pronoun}
+        - {role: unrestricted_item, at_start: true, slot: variable, capture_role: pronoun}
         - {slot: p, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, complementizer, interrogative, wh_which], span_blocks_counted: true, generation_phrase: &genInside {parts: [{forms: [in]}, {forms: [the]}, {forms: [box, bag]}]}}
         - {lit: is}
         - {slot: q, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genColor}
@@ -982,7 +982,7 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: everything, at_start: true, slot: variable, capture_role: pronoun}
+        - {role: universal_item, at_start: true, slot: variable, capture_role: pronoun}
         - {slot: p, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, complementizer, interrogative, wh_which], span_blocks_counted: true, generation_phrase: *genInside}
         - {lit: is}
         - {slot: q, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genColor}
@@ -1014,7 +1014,7 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: nothing, at_start: true}
+        - {role: negative_indefinite, at_start: true}
         - {slot: cls, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, complementizer, interrogative, wh_which], span_blocks_counted: true, generation_phrase: *genInside}
         - {lit: has}
         - {slot: p, span: true, span_blocks: [negation, quantifier, value, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genLabel}
@@ -1040,7 +1040,7 @@ rules:
         - {lit: are}
         - {slot: p, span: true, span_blocks: negation, generation_phrase: *genOccupations}
         - {lit: then}
-        - {lit: they, slot: continuation, capture_role: pronoun}
+        - {role: variable_group, slot: continuation, capture_role: pronoun}
         - {slot: v, type: nonstate_verb, bare_form: true, single_word: true, generation_forms: [visit, inspect]}
         - {slot: q, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genDestinations}
     local_binders: {variable: [continuation]}
@@ -1063,7 +1063,7 @@ rules:
         - {slot: v, type: nonstate_verb, bare_form: true, single_word: true, generation_forms: [visit]}
         - {slot: p, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genDestinations}
         - {lit: then}
-        - {lit: they, slot: continuation, capture_role: pronoun}
+        - {role: variable_group, slot: continuation, capture_role: pronoun}
         - {slot: v2, type: nonstate_verb, bare_form: true, single_word: true, generation_forms: [visit, inspect]}
         - {slot: q, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genOutsides}
         - {lit: ".", consume_skipped: true}
@@ -1084,12 +1084,12 @@ rules:
     match:
       sentence:
         - {lit: if, at_start: true}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: cls, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], generation_phrase: *genOccupation}
         - {slot: v, type: nonstate_verb, single_word: true, generation_forms: [visits]}
         - {slot: p, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genDestinations}
         - {lit: then}
-        - {lit: they, slot: continuation, capture_role: pronoun}
+        - {role: variable_group, slot: continuation, capture_role: pronoun}
         - {slot: v2, type: nonstate_verb, bare_form: true, single_word: true, generation_forms: [visit, inspect]}
         - {slot: q, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genOutsides}
     local_binders: {cls: [continuation]}
@@ -1101,12 +1101,12 @@ rules:
     match:
       sentence:
         - {lit: if, at_start: true}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: cls, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], generation_phrase: *genOccupation}
         - {slot: v, type: nonstate_verb, single_word: true, generation_forms: [visits]}
         - {slot: p, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genDestinations}
         - {lit: ',', consume_skipped: true}
-        - {lit: they, slot: continuation, capture_role: pronoun}
+        - {role: variable_group, slot: continuation, capture_role: pronoun}
         - {slot: v2, type: nonstate_verb, bare_form: true, single_word: true, generation_forms: [visit, inspect]}
         - {slot: q, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genOutsides}
     local_binders: {cls: [continuation]}
@@ -1127,14 +1127,14 @@ rules:
     match:
       sentence:
         - {lit: if, at_start: true}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: cls, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, preposition, future_modal, capacity_modal, complementizer, interrogative, wh_which], span_blocks_counted: true, generation_phrase: *genOccupation}
         - {slot: prep, cat: preposition, generation_forms: [in]}
         - {slot: restriction, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, complementizer, interrogative, wh_which], span_blocks_counted: true, generation_phrase: *genPlaceName}
         - {lit: is}
         - {slot: p, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genAemployment}
         - {lit: then}
-        - {lit: they, slot: continuation, capture_role: pronoun}
+        - {role: variable_group, slot: continuation, capture_role: pronoun}
         - {lit: do}
         - {lit: not}
         - {slot: v, type: nonstate_verb, bare_form: true, single_word: true, generation_forms: [visit, inspect]}
@@ -1157,12 +1157,12 @@ rules:
     match:
       sentence:
         - {lit: if, at_start: true}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: cls, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, complementizer, interrogative, wh_which], span_blocks_counted: true, generation_phrase: &genQualifiedContainer {parts: [{forms: [red, blue]}, {forms: [box, bottle]}]}}
         - {lit: is}
         - {slot: p, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genSize}
         - {lit: ",", consume_skipped: true}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: cls2, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, complementizer, interrogative, wh_which], span_blocks_counted: true, generation_phrase: *genQualifiedContainer}
         - {lit: is}
         - {slot: q, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: {parts: [{forms: [heavy]}]}}
@@ -1185,12 +1185,12 @@ rules:
     match:
       sentence:
         - {lit: if, at_start: true}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: cls, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], generation_phrase: *genOccupation}
         - {slot: v, type: nonstate_verb, single_word: true, generation_forms: [visits]}
         - {slot: p, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genDestinations}
         - {lit: ',', consume_skipped: true}
-        - {lit: they, slot: continuation, capture_role: pronoun}
+        - {role: variable_group, slot: continuation, capture_role: pronoun}
         - {slot: v2, type: nonstate_verb, bare_form: true, single_word: true, generation_forms: [read]}
         - {lit: what}
         - {slot: embedded_subject, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, auxiliary, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: {parts: [{names: person}]}}
@@ -1312,7 +1312,7 @@ rules:
       sentence:
         - {slot: subj, type: proper_name, at_start: true, blocks_skipped: named_subject_article}
         - {lit: has}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: pred, cat: noun, span_blocks_counted: true, generation_forms: [bicycle, car, ticket]}
         - {lit: ".", consume_skipped: true}
     emits:
@@ -1328,7 +1328,7 @@ rules:
         - {lit: does}
         - {lit: not, slot: negative, capture_role: negator}
         - {lit: have, slot: possession, capture_role: verb}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: pred, cat: noun, uncounted: true, number: singular, generation_forms: [bicycle, car, ticket]}
         - {lit: ".", consume_skipped: true}
     bindings: {negative: {negates: possession}}
@@ -1353,7 +1353,7 @@ rules:
     match:
       sentence:
         - {slot: cls, type: proper_name, plural_class: true, allow_bare_plural: true, at_start: true, blocks_skipped: definite_article, generation_names: venue_class}
-        - {lit: that}
+        - {role: clause_link}
         - {lit: are, slot: copula, capture_role: verb}
         - {slot: p, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, conjunction, preposition, disjunctive_marker], generation_phrase: {parts: [{forms: [open, new]}]}}
         - {lit: have, slot: possession, capture_role: verb}
@@ -1407,7 +1407,7 @@ rules:
         - {lit: if, at_start: true}
         - {slot: subj, type: name, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: is}
-        - {lit: either, slot: operator, capture_role: pronoun}
+        - {role: alternative_pair, slot: operator, capture_role: pronoun}
         - {slot: l, span: true, span_blocks: [negation, conjunction, preposition, either_marker], generation_phrase: &genAcreative {indefinite: true, parts: [{cat: noun, forms: [artist, writer]}]}}
         - {lit: or}
         - {slot: r, span: true, span_blocks: [negation, conjunction, preposition], generation_phrase: &genAsport {indefinite: true, parts: [{cat: noun, forms: [athlete, coach]}]}}
@@ -1476,12 +1476,12 @@ rules:
         - {lit: has}
         - generation_include: true
           opt:
-            - {lit: [a, an], consume_skipped: true}
+            - {role: indefinite_article, consume_skipped: true}
         - {slot: p, span: true, span_blocks: [negation, quantifier, disjunctive_marker, either_marker, neither_marker, verb, future_modal, capacity_modal, complementizer], generation_phrase: &genPossession {parts: [{cat: noun, forms: [car, bicycle, ticket]}]}}
         - {lit: then}
         - {slot: subj2, type: proper_name, blocks_skipped: named_subject_article, generation_names: person}
         - {lit: is}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: q, span: true, span_blocks: [negation, quantifier, disjunctive_marker, either_marker, neither_marker, verb, future_modal, capacity_modal, complementizer], generation_phrase: *genOccupation}
         - {lit: ".", consume_skipped: true}
     where:
@@ -1495,7 +1495,7 @@ rules:
       sentence:
         - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: is}
-        - {lit: either, slot: operator, capture_role: pronoun}
+        - {role: alternative_pair, slot: operator, capture_role: pronoun}
         - {slot: l, span: true, span_blocks: [negation, conjunction, preposition, either_marker], generation_phrase: *firstClass}
         - {lit: or}
         - {slot: r, span: true, span_blocks: [negation, conjunction, preposition], generation_phrase: *secondClass}
@@ -1518,7 +1518,7 @@ rules:
       sentence:
         - {slot: subj, type: proper_name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: is}
-        - {lit: either, slot: operator, capture_role: pronoun}
+        - {role: alternative_pair, slot: operator, capture_role: pronoun}
         - generation_include: true
           opt:
             - {lit: both}
@@ -1538,7 +1538,7 @@ rules:
       sentence:
         - {slot: subj, type: proper_name, at_start: true, blocks_skipped: indefinite_article, generation_names: object}
         - {lit: is}
-        - {lit: either, slot: operator, capture_role: pronoun}
+        - {role: alternative_pair, slot: operator, capture_role: pronoun}
         - generation_include: true
           opt:
             - {lit: both}
@@ -1568,7 +1568,7 @@ rules:
       sentence:
         - {slot: subj, type: proper_name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: is}
-        - {lit: either, slot: operator, capture_role: pronoun}
+        - {role: alternative_pair, slot: operator, capture_role: pronoun}
         - {lit: both}
         - {slot: l, span: true, span_blocks: [negation, conjunction, disjunctive_marker, neither_marker], generation_phrase: *genAcreative}
         - {lit: and}
@@ -1606,7 +1606,7 @@ rules:
         - {lit: all, at_start: true}
         - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genEmployments}
         - {lit: are}
-        - {lit: either, slot: operator, capture_role: pronoun}
+        - {role: alternative_pair, slot: operator, capture_role: pronoun}
         - {slot: l, span: true, span_blocks: [negation, conjunction, preposition, either_marker], generation_phrase: *genCreatives}
         - {lit: or}
         - {slot: r, span: true, span_blocks: [negation, conjunction, preposition], generation_phrase: *genSports}
@@ -1634,7 +1634,7 @@ rules:
         - {lit: every, at_start: true}
         - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genEmployment}
         - {lit: is}
-        - {lit: either, slot: operator, capture_role: pronoun}
+        - {role: alternative_pair, slot: operator, capture_role: pronoun}
         - {slot: l, span: true, span_blocks: [negation, conjunction, preposition, either_marker], generation_phrase: *genAcreative}
         - {lit: or}
         - {slot: r, span: true, span_blocks: [negation, conjunction, preposition], generation_phrase: *genAsport}
@@ -1655,14 +1655,14 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: [a, an], at_start: true, consume_skipped: true}
+        - {role: indefinite_article, at_start: true, consume_skipped: true}
         - {slot: cls, span: true, span_blocks: [negation, conjunction, preposition, disjunctive_marker, verb], generation_phrase: *genEmployment}
         - {lit: is}
-        - {lit: either, slot: operator, capture_role: pronoun}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: alternative_pair, slot: operator, capture_role: pronoun}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: l, span: true, span_blocks: [negation, conjunction, preposition, either_marker, verb], generation_phrase: &genCreative {parts: [{cat: noun, forms: [artist, writer]}]}}
         - {lit: or}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: r, span: true, span_blocks: [negation, conjunction, preposition, disjunctive_marker, verb], generation_phrase: &genSport {parts: [{cat: noun, forms: [athlete, coach]}]}}
     satisfies: {operator: [refers]}
     emits:
@@ -1679,13 +1679,13 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: [a, an], at_start: true, consume_skipped: true}
+        - {role: indefinite_article, at_start: true, consume_skipped: true}
         - {slot: cls, span: true, span_blocks: [negation, conjunction, preposition, disjunctive_marker, verb], generation_phrase: *genEmployment}
         - {lit: is}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: l, span: true, span_blocks: [negation, conjunction, preposition, either_marker, verb], generation_phrase: *genCreative}
         - {lit: or}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: r, span: true, span_blocks: [negation, conjunction, preposition, disjunctive_marker, verb], generation_phrase: *genSport}
     emits:
       - {fact: quantified_disjunction, cls: "{cls}", left: "{l}", right: "{r}", exclusive: false}
@@ -1702,7 +1702,7 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: everyone, at_start: true, slot: variable, capture_role: pronoun}
+        - {role: universal_person, at_start: true, slot: variable, capture_role: pronoun}
         - {slot: cls, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], generation_phrase: *genLocation}
         - {lit: is}
         - {slot: l, span: true, span_blocks: [negation, conjunction, preposition, either_marker, verb], generation_phrase: *genAcreative}
@@ -1716,10 +1716,10 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: everyone, at_start: true, slot: variable, capture_role: pronoun}
+        - {role: universal_person, at_start: true, slot: variable, capture_role: pronoun}
         - {slot: cls, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], generation_phrase: *genLocation}
         - {lit: is}
-        - {lit: either, slot: operator, capture_role: pronoun}
+        - {role: alternative_pair, slot: operator, capture_role: pronoun}
         - {slot: l, span: true, span_blocks: [negation, conjunction, preposition, either_marker, verb], generation_phrase: *genAcreative}
         - {lit: or}
         - {slot: r, span: true, span_blocks: [negation, conjunction, preposition, disjunctive_marker, verb], generation_phrase: *genAsport}
@@ -1753,13 +1753,13 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: everyone, at_start: true, slot: variable, capture_role: pronoun}
+        - {role: universal_person, at_start: true, slot: variable, capture_role: pronoun}
         - {slot: cls, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, complementizer, interrogative, wh_which], span_blocks_counted: true, generation_phrase: *genLocation}
         - {lit: is}
         - {slot: l, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genAcreative}
         - {lit: ",", consume_skipped: true}
         - {lit: or}
-        - {lit: they, slot: continuation, capture_role: pronoun}
+        - {role: variable_group, slot: continuation, capture_role: pronoun}
         - {lit: are}
         - {slot: r, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genAsport}
         - {lit: ",", consume_skipped: true}
@@ -1782,15 +1782,15 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: everything, at_start: true, slot: variable, capture_role: pronoun}
+        - {role: universal_item, at_start: true, slot: variable, capture_role: pronoun}
         - {slot: v, type: nonstate_verb, single_word: true, past_participle: true, generation_forms: [built, designed]}
         - {slot: cls, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, complementizer, interrogative, wh_which], generation_phrase: &genProducer {parts: [{forms: [by]}, {names: person}]}}
         - {lit: is}
-        - {lit: either, slot: operator, capture_role: pronoun}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: alternative_pair, slot: operator, capture_role: pronoun}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: l, cat: noun, generation_forms: [school, museum]}
         - {lit: or}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: r, cat: noun, generation_forms: [library, shop]}
         - {lit: ".", consume_skipped: true}
     local_binders: {variable: []}
@@ -1818,7 +1818,7 @@ rules:
         - {slot: cls, type: bare_plural, at_start: true, blocks_skipped: definite_article, generation_forms: [teachers, doctors]}
         - {slot: rest, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, disjunctive_marker, either_marker], generation_phrase: *genLocation}
         - {lit: are}
-        - {lit: either, slot: operator, capture_role: pronoun}
+        - {role: alternative_pair, slot: operator, capture_role: pronoun}
         - {slot: l, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, conjunction, preposition, either_marker], generation_phrase: *genCreatives}
         - {lit: or}
         - {slot: r, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, conjunction, preposition], generation_phrase: *genSports}
@@ -1851,7 +1851,7 @@ rules:
       sentence:
         - {slot: cls, type: bare_plural, at_start: true, blocks_skipped: definite_article, generation_forms: [teachers, doctors]}
         - {lit: are}
-        - {lit: either, slot: operator, capture_role: pronoun}
+        - {role: alternative_pair, slot: operator, capture_role: pronoun}
         - {slot: l, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, conjunction, preposition, either_marker], generation_phrase: *genCreatives}
         - {lit: or}
         - {slot: r, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, conjunction, preposition], generation_phrase: *genSports}
@@ -1877,11 +1877,11 @@ rules:
         - opt: [{lit: ",", consume_skipped: true}]
           generation_include: true
         - {lit: have, slot: possession, capture_role: verb}
-        - {lit: either, slot: operator, capture_role: pronoun}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: alternative_pair, slot: operator, capture_role: pronoun}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: l, cat: noun, span_blocks_counted: true, generation_forms: [car]}
         - {lit: or}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: r, cat: noun, span_blocks_counted: true, generation_forms: [bicycle, ticket]}
         - {lit: ".", consume_skipped: true}
     satisfies: {operator: [refers]}
@@ -1901,7 +1901,7 @@ rules:
       sentence:
         - {slot: cls, type: bare_plural, at_start: true, blocks_skipped: definite_article, generation_forms: [teachers, doctors]}
         - {lit: will}
-        - {lit: either, slot: operator, capture_role: pronoun}
+        - {role: alternative_pair, slot: operator, capture_role: pronoun}
         - {slot: v1, type: nonstate_verb, bare_form: true, single_word: true, generation_forms: [visit]}
         - {slot: p1, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, repeated_weekday, negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genDestinations}
         - {lit: or}
@@ -1923,10 +1923,10 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: the, at_start: true, consume_skipped: true}
+        - {role: definite_article, at_start: true, consume_skipped: true}
         - {lit: only}
         - {slot: cls, type: bare_plural, generation_forms: [animals]}
-        - {lit: that}
+        - {role: clause_link}
         - {lit: can}
         - {lit: be}
         - {slot: v, type: nonstate_verb, single_word: true, past_participle: true, generation_forms: [spotted]}
@@ -1951,7 +1951,7 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: any, at_start: true, consume_skipped: true}
+        - {role: unrestricted_determiner, at_start: true, consume_skipped: true}
         - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genOccupation}
         - {lit: is}
         - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: *genAemployment}
@@ -1962,7 +1962,7 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: any, at_start: true, consume_skipped: true}
+        - {role: unrestricted_determiner, at_start: true, consume_skipped: true}
         - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: {parts: [{cat: noun, number: plural, forms: [teacher, doctor, artist]}, {forms: [in]}, {forms: [the]}, {forms: [building]}]}}
         - {lit: are}
         - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, disjunctive_marker], generation_phrase: *genEmployments}
@@ -1984,7 +1984,7 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: everyone, at_start: true, slot: variable, capture_role: pronoun}
+        - {role: universal_person, at_start: true, slot: variable, capture_role: pronoun}
         - {lit: who}
         - {lit: is}
         - {slot: p, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genAoccupation}
@@ -1998,7 +1998,7 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: everyone, at_start: true, slot: variable, capture_role: pronoun}
+        - {role: universal_person, at_start: true, slot: variable, capture_role: pronoun}
         - {lit: who}
         - {lit: is}
         - {slot: p, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genAoccupation}
@@ -2020,7 +2020,7 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: everyone, at_start: true, slot: variable, capture_role: pronoun}
+        - {role: universal_person, at_start: true, slot: variable, capture_role: pronoun}
         - {lit: who}
         - {slot: v, type: nonstate_verb, single_word: true, generation_forms: [visits]}
         - {slot: p, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genDestinations}
@@ -2041,7 +2041,7 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: everyone, at_start: true, slot: variable, capture_role: pronoun}
+        - {role: universal_person, at_start: true, slot: variable, capture_role: pronoun}
         - {slot: v, type: nonstate_verb, single_word: true, present_participle: true, generation_forms: [working]}
         - {slot: p, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true, generation_phrase: *genLocation}
         - {lit: has}
@@ -2061,9 +2061,9 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: there, at_start: true}
+        - {role: existential_subject, at_start: true}
         - {lit: is, slot: copula, capture_role: verb}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: cls, type: noun, uncounted: true, generation_forms: [school, library, museum]}
         - {slot: prep, type: preposition, generation_forms: [near, in]}
         - {slot: obj, type: name, generation_names: place}
@@ -2083,12 +2083,12 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: there, at_start: true}
+        - {role: existential_subject, at_start: true}
         - {lit: was, slot: copula, capture_role: verb}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: cls, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, preposition, verb], span_blocks_counted: true, generation_phrase: {parts: [{cat: noun, forms: [library, school, museum]}]}}
         - {slot: prep, type: preposition, generation_forms: [near]}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: obj, type: noun, uncounted: true, generation_forms: [park, garden]}
         - {lit: ".", consume_skipped: true}
     satisfies: {copula: [subject]}
@@ -2108,7 +2108,7 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: the, at_start: true, consume_skipped: true}
+        - {role: definite_article, at_start: true, consume_skipped: true}
         - {slot: patient, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, preposition, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true, generation_phrase: &genInstitution {parts: [{forms: [city, town]}, {forms: [library, museum]}]}}
         - {lit: is}
         - {slot: v, type: nonstate_verb, single_word: true, past_participle: true, generation_forms: [built, designed]}
@@ -2122,7 +2122,7 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: the, at_start: true, consume_skipped: true}
+        - {role: definite_article, at_start: true, consume_skipped: true}
         - {slot: patient, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, preposition, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true, generation_phrase: *genInstitution}
         - {lit: was}
         - {slot: v, type: nonstate_verb, single_word: true, past_participle: true, generation_forms: [built, designed]}
@@ -2144,14 +2144,14 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: none, at_start: true}
+        - {role: zero_partitive, at_start: true}
         - {lit: of}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: cls, type: bare_plural, generation_forms: [teachers, artists, doctors]}
         - {slot: prep, type: preposition, generation_forms: [in]}
         - {slot: restriction, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, preposition, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true, generation_phrase: *genPlaceName}
         - {slot: v, type: nonstate_verb, bare_form: true, single_word: true, generation_forms: [visit, inspect]}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: obj, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, preposition, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true, generation_phrase: *genInstitution}
         - {lit: ".", consume_skipped: true}
     emits:
@@ -2171,7 +2171,7 @@ rules:
       sentence:
         - {lit: one, slot: part, capture_role: value, at_start: true}
         - {lit: of}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: cls, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, preposition, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true, generation_phrase: {parts: [{forms: [workers, managers]}]}}
         - {lit: of}
         - {slot: owner, type: proper_name, generation_names: organization}
@@ -2217,7 +2217,7 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: the, at_start: true, consume_skipped: true}
+        - {role: definite_article, at_start: true, consume_skipped: true}
         - {slot: role, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, preposition, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true, generation_phrase: {parts: [{forms: [manager, president]}]}}
         - {lit: of}
         - {slot: owner, span: true, span_blocks: [negation, conjunction, disjunctive_marker, either_marker, future_modal, capacity_modal, interrogative, complementizer, wh_which], generation_phrase: {parts: [{names: organization}]}}
@@ -2231,7 +2231,7 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: the, at_start: true, consume_skipped: true}
+        - {role: definite_article, at_start: true, consume_skipped: true}
         - {slot: role, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, preposition, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true, generation_phrase: {parts: [{forms: [manager, president]}]}}
         - {lit: of}
         - {slot: owner, span: true, span_blocks: [negation, conjunction, disjunctive_marker, either_marker, future_modal, capacity_modal, interrogative, complementizer, wh_which], generation_phrase: {parts: [{names: organization}]}}
@@ -2384,7 +2384,7 @@ rules:
         - {lit: by}
         - {slot: agent, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], generation_phrase: &maker {parts: [{names: person}]}}
         - {lit: have}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: pred, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: &detail {parts: [{forms: [red, blue, green]}, {forms: [label]}]}}
         - {lit: ".", consume_skipped: true}
     emits:
@@ -2446,7 +2446,7 @@ rules:
     phase: read
     match:
       sentence:
-        - {lit: the, at_start: true, consume_skipped: true}
+        - {role: definite_article, at_start: true, consume_skipped: true}
         - {slot: role, cat: noun, single_word: true, generation_forms: [son, daughter]}
         - {lit: of}
         - {slot: owner, type: proper_name, generation_names: person}
@@ -2454,7 +2454,7 @@ rules:
         - {slot: member, type: proper_name, generation_names: person}
         - {lit: ',', consume_skipped: true}
         - {lit: is, slot: copula, capture_role: verb}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: cls, cat: noun, generation_forms: [teacher, doctor, manager]}
         - {lit: who}
         - {slot: v, type: nonstate_verb, singular_finite: true, single_word: true, generation_forms: [works]}
@@ -2480,7 +2480,7 @@ rules:
       sentence:
         - {slot: subj, type: name, at_start: true, blocks_skipped: named_subject_article, generation_names: venue}
         - {lit: is}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: cls, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: {parts: [{forms: [school, library]}]}}
         - {lit: ',', consume_skipped: true}
         - {lit: and}
@@ -2581,13 +2581,13 @@ rules:
       sentence:
         - {slot: subj, type: name, at_start: true, blocks_skipped: indefinite_article, generation_names: person}
         - {slot: be1, cat: singular_copula, finite_form: true, generation_forms: [is]}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: pos, cat: person, uncounted: true, number: singular, bare: true, generation_forms: [teacher, doctor, artist, worker, writer]}
         - {lit: and}
         - {slot: subj2, type: name, generation_names: person}
         - {slot: be2, cat: singular_copula, finite_form: true, generation_forms: [is]}
         - {lit: not}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: neg, cat: person, uncounted: true, number: singular, bare: true, generation_forms: [teacher, doctor, artist, worker, writer]}
         - {lit: ".", consume_skipped: true}
     where:
@@ -2722,9 +2722,9 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {slot: subj, type: name, blocks_skipped: indefinite_article, generation_names: person}
         - {slot: v, type: nonstate_verb, singular_finite: true, generation_forms: [visits, inspects]}
         - {slot: p, span: true, span_blocks_infinitive_after: former_habit_auxiliary, span_blocks: [characteristic_adverb, characteristic_modifier, negation, disjunctive_marker, practice_frequency, repeated_weekday, frequency_quantifier], span_blocks_counted: true, span_blocks_values: operators, generation_phrase: *genDestinations}
@@ -2755,9 +2755,9 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {slot: subj, type: name, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: does}
         - {lit: not}
@@ -2795,10 +2795,10 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: clause_link}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: cls, span: true, span_head_number: singular, span_blocks_counted: true, span_blocks: [characteristic_adverb, characteristic_modifier, negation, disjunctive_marker, practice_frequency, repeated_weekday, verb, conjunction, capacity_modal, future_modal], generation_phrase: *genProfession}
         - {slot: v, type: nonstate_verb, singular_finite: true, generation_forms: [visited, inspected]}
         - {slot: p, span: true, span_blocks: [characteristic_adverb, characteristic_modifier, verb, negation, disjunctive_marker, practice_frequency, repeated_weekday, quantifier], span_blocks_counted: true, generation_phrase: *genDestinations}
@@ -2829,10 +2829,10 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: clause_link}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: cls, span: true, span_blocks: [negation, quantifier, disjunctive_marker, verb, future_modal, capacity_modal], generation_phrase: *genOccupation}
         - {lit: was}
         - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, quantifier, disjunctive_marker, future_modal, capacity_modal], generation_phrase: {indefinite: true, parts: [{cat: noun, forms: [scientist, farmer, manager]}]}}
@@ -2856,16 +2856,16 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {lit: some}
         - {slot: cls, type: bare_plural, generation_forms: *artifacts}
         - {slot: v, cat: irregular_past_participle, single_word: true, past_participle: true}
         - {lit: by}
         - {slot: agent, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], generation_phrase: *maker}
         - {lit: have}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [characteristic_adverb, characteristic_modifier, practice_frequency, negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *detail}
     satisfies: *impersonalQuestion
     generation:
@@ -2884,9 +2884,9 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {lit: some}
         - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genOccupations}
         - {lit: are}
@@ -2911,9 +2911,9 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {lit: some}
         - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genOccupations}
         - {lit: are}
@@ -2941,9 +2941,9 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {lit: some}
         - {slot: cls, span: true, span_blocks_counted: true, blocks_skipped: named_subject_article, span_head_number: singular, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], generation_phrase: *genProfession}
         - {lit: has}
@@ -2969,9 +2969,9 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {lit: some}
         - &directExistentialSomeHaveCls {slot: cls, span: true, span_blocks_counted: true, blocks_skipped: named_subject_article, span_head_number: plural, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], generation_phrase: {parts: [{cat: noun, number: plural, forms: [teacher, scientist, artist, doctor, farmer, manager]}]}}
         - {lit: have}
@@ -2996,9 +2996,9 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {lit: every}
         - {slot: cls, span: true, span_head_number: singular, span_blocks_counted: true, blocks_skipped: named_subject_article, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, either_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], generation_phrase: *genProfession}
         - {lit: has}
@@ -3019,9 +3019,9 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {lit: all}
         - *possessionAllHaveCls
         - {lit: have}
@@ -3045,9 +3045,9 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {lit: 'no'}
         - *possessionNoHasCls
         - {lit: has}
@@ -3068,9 +3068,9 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {lit: 'no'}
         - *possessionNoHaveCls
         - {lit: have}
@@ -3095,13 +3095,13 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: clause_link}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: cls, span: true, span_head_number: singular, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], generation_phrase: *genProfession}
         - {lit: has}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: pred, span: true, span_blocks_progressive: true, span_head_number: singular, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], span_blocks_counted: true, generation_phrase: *genPossession}
     satisfies: *impersonalQuestion
     generation:
@@ -3151,9 +3151,9 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {lit: all}
         - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genOccupations}
         - {lit: are}
@@ -3178,9 +3178,9 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {lit: all}
         - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genMass}
         - {lit: is}
@@ -3201,9 +3201,9 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {lit: 'no'}
         - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genOccupations}
         - {lit: are}
@@ -3224,9 +3224,9 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {lit: 'no'}
         - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genOccupation}
         - {lit: is}
@@ -3255,9 +3255,9 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {lit: some}
         - &directExistentialSomeVerbalCls {slot: cls, span: true, span_head_number: plural, span_blocks: [characteristic_adverb, characteristic_modifier, negation, disjunctive_marker, practice_frequency, repeated_weekday, verb, conjunction, capacity_modal, future_modal], generation_phrase: *genOccupations}
         - &directExistentialSomeVerbalV {slot: v, type: nonstate_verb, simple_tense: present, bare_form: true, generation_forms: [visit, inspect]}
@@ -3283,9 +3283,9 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {lit: some}
         - {slot: cls, type: bare_plural, generation_forms: [teachers, doctors, artists]}
         - {slot: v, type: nonstate_verb, bare_form: true, single_word: true, generation_forms: [work]}
@@ -3305,9 +3305,9 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {lit: some}
         - {slot: cls, span: true, span_blocks: [negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, interrogative, complementizer, wh_which], span_blocks_counted: true, generation_phrase: *genProducts}
         - {lit: were}
@@ -3329,9 +3329,9 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {lit: some}
         - {slot: cls, type: bare_plural, generation_forms: [bags, bottles, boxes]}
         - {lit: can}
@@ -3366,14 +3366,14 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {slot: subj, type: name, blocks_skipped: indefinite_article, generation_names: object}
         - {lit: [is, was], cat: singular_copula, slot: copula}
         - {slot: v, type: nonstate_verb, single_word: true, past_participle: true, generation_forms: [built, designed]}
         - {lit: by}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: {parts: [*occupations]}}
     satisfies: *impersonalQuestion
     generation:
@@ -3397,15 +3397,15 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {slot: subj, type: name, blocks_skipped: indefinite_article, generation_names: associate}
         - {lit: does}
         - {lit: not}
         - {slot: v, type: nonstate_verb, generation_forms: [work]}
         - {slot: prep, type: preposition, generation_forms: [for]}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: cls, span: true, span_blocks: [negation, disjunctive_marker], generation_phrase: *genProfession}
     satisfies: *impersonalQuestion
     generation:
@@ -3428,12 +3428,12 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {slot: subj, type: proper_name, blocks_skipped: named_subject_article}
         - {lit: has}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: pred, cat: noun, span_blocks_counted: true, generation_forms: [bicycle, car, ticket]}
     satisfies: *impersonalQuestion
     generation:
@@ -3453,14 +3453,14 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {slot: subj, type: proper_name, blocks_skipped: named_subject_article}
         - {lit: does}
         - {lit: not}
         - {lit: have}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: pred, cat: noun, uncounted: true, number: singular, generation_forms: [bicycle, car, ticket]}
     satisfies: *impersonalQuestion
     generation:
@@ -3480,9 +3480,9 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {slot: subj, type: name, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: is}
         - {slot: l, span: true, span_blocks: [negation, conjunction, preposition, either_marker], generation_phrase: *firstClass}
@@ -3505,12 +3505,12 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {slot: subj, type: name, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: is}
-        - {lit: either, slot: operator, capture_role: pronoun}
+        - {role: alternative_pair, slot: operator, capture_role: pronoun}
         - {slot: l, span: true, span_blocks: [negation, conjunction, preposition, either_marker], generation_phrase: *firstClass}
         - {lit: or}
         - {slot: r, span: true, span_blocks: [negation, conjunction, preposition], generation_phrase: *secondClass}
@@ -3535,15 +3535,15 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - generation_include: true
           opt:
-            - {lit: the, consume_skipped: true}
+            - {role: definite_article, consume_skipped: true}
         - {slot: subj, type: name, blocks_skipped: indefinite_article, generation_names: landmark}
         - {lit: is}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: cls, cat: noun, generation_forms: [building]}
         - {slot: v, type: nonstate_verb, single_word: true, past_participle: true, generation_forms: [built, designed]}
         - {slot: rest, span: true, span_blocks: [negation, conjunction, disjunctive_marker, verb, future_modal, capacity_modal], generation_phrase: *nearby}
@@ -3564,9 +3564,9 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {slot: subj, type: name, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: [is, was], cat: singular_copula, slot: copula}
         - {slot: pred, span: true, span_blocks_progressive: true, span_blocks: [ambiguous_frequency, negation, disjunctive_marker, agent_marker], generation_phrase: *profession}
@@ -3617,9 +3617,9 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {lit: every}
         - &directUniversalEveryIsCls {slot: cls, span: true, span_head_number: singular, span_requires_noun: true, blocks_skipped: named_subject_article, span_blocks_counted: true, span_blocks: [indefinite_article, negation, quantifier, verb, conjunction, disjunctive_marker], generation_phrase: *genOccupation}
         - {lit: is}
@@ -3644,9 +3644,9 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: copula, capture_role: verb}
-        - {lit: [a, an], generation_literal: a, consume_skipped: true}
+        - {role: indefinite_article, generation_literal: a, consume_skipped: true}
         - {slot: cls, type: noun, uncounted: true, bare: true, generation_forms: [teacher, doctor]}
-        - {lit: [a, an], generation_literal: a, consume_skipped: true}
+        - {role: indefinite_article, generation_literal: a, consume_skipped: true}
         - {slot: pred, type: noun, uncounted: true, bare: true, generation_forms: [worker]}
         - {lit: '?', consume_skipped: true}
     where:
@@ -3671,9 +3671,9 @@ asks:
     match:
       question:
         - {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - {lit: it, slot: expletive, capture_role: pronoun}
+        - {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - {lit: 'true'}
-        - {lit: that}
+        - {role: clause_link}
         - {slot: subj, type: name, blocks_skipped: indefinite_article, generation_names: person}
         - {lit: [is, was], cat: singular_copula, slot: copula}
         - {lit: not}

@@ -54,13 +54,13 @@ rules:
         - {lit: of}
         - {slot: population, cat: allocation_recipient, uncounted: true, number: plural, generation_referential: true}
         - {slot: receive, cat: periodic_income_verb, finite_form: true}
-        - opt: [{lit: [a, an], consume_skipped: true}]
+        - opt: [{role: indefinite_article, consume_skipped: true}]
           generation_include: true
         - {slot: average, cat: mean_aggregate}
         - {lit: of}
         - {slot: amount, cat: currency_unit, counted: true, bare: true, generation_positive_count: true}
         - opt: [{opt: [{lit: in}]}, {slot: attribute, cat: periodic_rate_attribute, uncounted: true, bare: true}]
-        - {lit: [a, an, per, each, every], consume_skipped: true}
+        - {role: period_rate, consume_skipped: true}
         - {slot: period, cat: duration_measure, uncounted: true, bare: true, number: singular}
     consumes: [fraction, amount, receive, average]
     satisfies: {receive: [subject]}
@@ -101,12 +101,12 @@ templates:
           - {lit: of}
           - {slot: population, cat: allocation_recipient, counted: true, value_positive: true}
           - {slot: receive, cat: periodic_income_verb, finite_form: true}
-          - {lit: [a, an], consume_skipped: true}
+          - {role: indefinite_article, consume_skipped: true}
           - {slot: average, cat: mean_aggregate}
           - {lit: of}
           - {slot: amount, cat: currency_unit, counted: true, bare: true, generation_positive_count: true}
           - opt: [{opt: [{lit: in}]}, {slot: attribute, cat: periodic_rate_attribute, uncounted: true, bare: true}]
-          - {lit: [a, an, per, each, every], consume_skipped: true}
+          - {role: period_rate, consume_skipped: true}
           - {slot: period, cat: duration_measure, uncounted: true, bare: true, number: singular}
           - {parameter: remainder}
           - {lit: '.', consume_skipped: true}
@@ -154,7 +154,7 @@ templates:
           - {parameter: subject}
           - {slot: receive,
               generation_forms: {parameter: income_forms}, cat: periodic_income_verb, finite_form: true}
-          - opt: [{lit: [a, an], consume_skipped: true}]
+          - opt: [{role: indefinite_article, consume_skipped: true}]
             generation_include: true
           - {slot: average, cat: mean_aggregate}
           - {lit: of}
@@ -162,7 +162,7 @@ templates:
               generation_forms: {parameter: amounts}, cat: currency_unit, counted: true, bare: true, generation_positive_count: true}
           - opt: [{opt: [{lit: in}]}, {slot: attribute, cat: periodic_rate_attribute, uncounted: true, bare: true}]
             generation_omit: {parameter: omit_attribute}
-          - {lit: [a, an, per, each, every],
+          - {role: period_rate,
               generation_literal: {parameter: basis}, consume_skipped: true}
           - {slot: period,
               generation_forms: {parameter: durations}, cat: duration_measure, uncounted: true, bare: true, number: singular}
@@ -194,7 +194,7 @@ templates:
         sentence:
           - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, at_start: true}
           - {parameter: activity.tokens}
-          - {lit: the, consume_skipped: true}
+          - {role: definite_article, consume_skipped: true}
           - {slot: average, cat: mean_aggregate}
           - opt: [{slot: frequency, cat: daily_frequency_adverb}]
           - {slot: attribute, cat: periodic_rate_attribute, uncounted: true, bare: true}
@@ -229,11 +229,11 @@ templates:
             amount: [allocation_amount_noun]
             money: [mass_currency_noun]
       population_frame:
-        - opt: [{lit: the, consume_skipped: true}]
+        - opt: [{role: plural_description, consume_skipped: true}]
         - {slot: population, cat: allocation_recipient, counted: true}
       period_frame:
         - opt: [{lit: in, blocks_skipped: article}]
-        - {lit: [a, an], consume_skipped: true, blocks_skipped: article}
+        - {role: indefinite_article, consume_skipped: true, blocks_skipped: article}
         - {slot: period, cat: duration_measure, uncounted: true, bare: true}
     rule:
       match:
@@ -260,15 +260,15 @@ variants:
     arguments:
       remainder:
         - {slot: coordinator, cat: population_partition_coordinator}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: rest, cat: partition_remnant, uncounted: true, bare: true}
         - {slot: rest_receive, cat: periodic_income_verb, finite_form: true}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: rest_average, cat: mean_aggregate}
         - {lit: of}
         - {slot: rest_amount, cat: currency_unit, counted: true, bare: true, generation_positive_count: true}
         - opt: [{opt: [{lit: in}]}, {slot: rest_attribute, cat: periodic_rate_attribute, uncounted: true, bare: true}]
-        - {lit: [a, an, per, each, every], consume_skipped: true}
+        - {role: period_rate, consume_skipped: true}
         - {slot: rest_period, cat: duration_measure, uncounted: true, bare: true, number: singular}
       extra_consumed: [rest_receive, rest_average, rest_amount]
       roles: {receive: [subject], rest_receive: [subject]}
@@ -352,14 +352,33 @@ variants:
         constraints: [{number_compatible: [who, assess]}]
 ask_variants:
   - id: ask/population-total-periodic-amount
+    scenario: &countedAmount
+      surface: true
+      domains: {size: [12, 16, 24], first: [12, 14, 16], other: [6, 8, 10]}
+      include: [the, in]
+      question: &amountQuestion {be: was, total: the total, amount: amount, money: money, population: '@size workers', receive: received, period: day}
+      steps:
+        - rule: arithmetic/population-average-rates-counted-whole
+          slots: {fraction: half, population: '@size workers', receive: received, average: average, amount: '$@first',
+                  period: day, coordinator: while, rest: rest, rest_receive: received, rest_average: average,
+                  rest_amount: '$@other', rest_period: day}
     template: population-total-periodic
   - id: ask/population-total-periodic-amount-rate
+    scenario: {<<: *countedAmount, include: [the]}
     template: population-total-periodic
     arguments:
       period_frame: &population_periodic_rate_frame
         - {lit: [per, each, every], consume_skipped: true, blocks_skipped: article}
         - {slot: period, cat: duration_measure, uncounted: true, bare: true, blocks_skipped: article}
   - id: ask/population-total-periodic-money
+    generation: &countedMoney
+      context_required: true
+      context_strategy: evidence
+      scenario: &moneyPlan
+        <<: *countedAmount
+        surface: false
+        include: [the]
+        question: &moneyQuestion {much: much, money: money, aux: did, population: '@size workers', receive: receive, period: day}
     template: population-total-periodic
     arguments:
       question_frame: &population_periodic_money_question
@@ -378,27 +397,40 @@ ask_variants:
             money: [mass_currency_noun]
       period_frame: *population_periodic_rate_frame
   - id: ask/population-total-periodic-money-interval
+    generation: {<<: *countedMoney, scenario: {<<: *moneyPlan, include: [the, in]}}
     template: population-total-periodic
     arguments:
       question_frame: *population_periodic_money_question
   - id: ask/population-total-periodic-amount-reference
+    scenario: &referencedAmount
+      <<: *countedAmount
+      include: [in]
+      question: {<<: *amountQuestion, population: workers}
     template: population-total-periodic
     arguments:
       population_frame: &population_plural_reference
-        - {lit: [the, these, those], consume_skipped: true}
+        - {role: plural_description, consume_skipped: true}
         - {slot: population, cat: allocation_recipient, uncounted: true, number: plural, referential: true, generation_bare_reference: true}
   - id: ask/population-total-periodic-amount-rate-reference
+    scenario: {<<: *referencedAmount, include: []}
     template: population-total-periodic
     arguments:
       population_frame: *population_plural_reference
       period_frame: *population_periodic_rate_frame
   - id: ask/population-total-periodic-money-reference
+    generation:
+      <<: *countedMoney
+      scenario: &referencedMoney
+        <<: *moneyPlan
+        include: []
+        question: {<<: *moneyQuestion, population: workers}
     template: population-total-periodic
     arguments:
       question_frame: *population_periodic_money_question
       population_frame: *population_plural_reference
       period_frame: *population_periodic_rate_frame
   - id: ask/population-total-periodic-money-interval-reference
+    generation: {<<: *countedMoney, scenario: {<<: *referencedMoney, include: [in]}}
     template: population-total-periodic
     arguments:
       question_frame: *population_periodic_money_question

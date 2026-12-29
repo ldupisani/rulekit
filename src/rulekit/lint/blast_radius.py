@@ -62,7 +62,7 @@ def _rule_gates(rule: PatternRule | AskRule) -> list[str]:
     return gates
 
 
-def category_references(rule, categories):
+def category_references(rule, categories, roles=None):
     """Explicit admission, exclusion, reference and generation edges.
 
     Keep the narrower positive-gate iterator separate: a negative predicate
@@ -71,6 +71,8 @@ def category_references(rule, categories):
     def visit(value, field=None):
         if isinstance(value, dict):
             for key, child in value.items():
+                if key == "role" and roles and isinstance(child, str) and child in roles:
+                    yield from roles[child].categories
                 if key in {"description", "lit", "example", "slot", "id", "fields"}:
                     continue
                 yield from visit(child, key if field not in {"slots", "qualifiers"} else field)
@@ -108,7 +110,7 @@ def blast_radius(reg: Registry, category: str) -> BlastReport:
     # Any form can bring its rule into scope for these category changes.
     report.gating_rules = list(dict.fromkeys(
         rule.id for rule in (*reg.rules, *reg.ask_forms)
-        if hierarchy.intersection(category_references(rule, reg.category_parents))
+        if hierarchy.intersection(category_references(rule, reg.category_parents, reg.grammatical_roles))
     ))
     if reg.notation:
         report.gating_rules = sorted(set(report.gating_rules) | {

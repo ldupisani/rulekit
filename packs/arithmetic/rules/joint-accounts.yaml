@@ -197,7 +197,7 @@ rules:
       fraction_within_whole: true
     - slot: partitive
       cat: partitive
-    - lit: [that, this, the]
+    - role: demonstrative_or_definite
       consume_skipped: true
     - slot: head
       cat: aggregate_noun
@@ -249,7 +249,7 @@ rules:
       fraction_within_whole: true
     - slot: partitive
       cat: partitive
-    - lit: [that, this, the]
+    - role: demonstrative_or_definite
       consume_skipped: true
     - slot: head
       cat: aggregate_noun
@@ -289,7 +289,7 @@ rules:
       fraction_within_whole: true
     - slot: partitive
       cat: partitive
-    - lit: [that, this]
+    - role: demonstrative
       consume_skipped: true
     - slot: cop
       cat: singular_copula
@@ -338,7 +338,7 @@ rules:
       fraction_within_whole: true
     - slot: partitive
       cat: partitive
-    - lit: [that, this]
+    - role: demonstrative
       consume_skipped: true
     - {lit: ., consume_skipped: true}
   where: [{number_compatible: [who, earn]}]

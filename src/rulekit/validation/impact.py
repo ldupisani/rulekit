@@ -64,7 +64,7 @@ def _relations(project):
     reg = project.registry
     edges = defaultdict(set)
     for rule in (*reg.rules, *reg.ask_forms):
-        for cat in category_references(rule, reg.category_parents):
+        for cat in category_references(rule, reg.category_parents, reg.grammatical_roles):
             edges["category", cat].add(rule.id)
         for fact in getattr(rule, "emits", ()):
             edges["fact", fact.fact].add(rule.id)
@@ -72,6 +72,10 @@ def _relations(project):
             consumer = getattr(reading, "resolves", {}).get("consumer")
             if isinstance(consumer, str):
                 edges["consumer", consumer].add(rule.id)
+    if reg.notation:
+        for production in reg.notation.productions():
+            for _, cat in reg.notation.category_roles(production):
+                edges["category", cat].add(production.rule_id)
     return edges
 
 

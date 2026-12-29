@@ -41,7 +41,7 @@ rules:
       records an object's stated physical operating frequency for unit-conversion asks.
     match:
       sentence:
-        - {lit: the, at_start: true, consume_skipped: true}
+        - {role: definite_article, at_start: true, consume_skipped: true}
         - {slot: who, type: common_noun, number: singular, uncounted: true, bare: true}
         - {slot: verb, cat: operating_frequency_verb, finite_form: true}
         - {lit: at, slot: at_prep, capture_role: preposition}

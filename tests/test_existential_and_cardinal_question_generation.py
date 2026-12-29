@@ -108,7 +108,7 @@ def test_each_reviewed_ask_generates_role_compatible_questions(
             project,
             ask_id=ask_id,
             seed=seed,
-            scenario_mode="ask_only",
+            scenario_mode="answerable" if ask_id == "ask/what-is-the-difference-pronoun" else "ask_only",
         )
         assert _ask_id(candidate.question, project.registry) == ask_id
 

@@ -69,7 +69,7 @@ variants:
     ratio:
     - {lit: at}
     - {slot: factor, type: fraction, fraction_positive: true}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: extent, cat: event_frequency_noun, uncounted: true, bare: true}
     - {lit: of}
     standard: {slot: standard, cat: living_agent, uncounted: true, number: singular, qualified: true,
@@ -196,7 +196,7 @@ asks:
     question:
     - {lit: what, at_start: true}
     - {slot: be, cat: singular_copula}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - generation_include: true
       opt: [{slot: combined, cat: prenominal_group_total_marker}]
     - generation_omit: true
@@ -204,7 +204,7 @@ asks:
     - {slot: number, cat: nominal_count_comparison_head, generation_forms: [number], uncounted: true, bare: true}
     - {lit: of}
     - {slot: events, cat: recurring_event_count, generation_forms: [jumps], uncounted: true, bare: true, number: plural}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: group, generation_forms: [2 dogs, 2 girls, 2 boys], cat: contribution_recipient, counted: true, bare: true}
     - {slot: verb, cat: event_count_output_verb, generation_forms: [made], finite_form: true}
     - {lit: in}

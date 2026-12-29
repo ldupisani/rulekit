@@ -9,7 +9,7 @@ templates:
       - {lit: of}
       - {slot: members, cat: membership_group_role, uncounted: true, number: plural}
       - {slot: equivalence, cat: singular_copula}
-      - {lit: the, consume_skipped: true}
+      - {role: definite_article, consume_skipped: true}
       - {slot: same, cat: identity_quantity_attribute}
       - {lit: as}
       - {slot: standard, cat: container_capacity_noun, uncounted: true, qualified: true, qualifier_cat: occupancy_fitting, number: singular, generation_referential: true}
@@ -48,7 +48,7 @@ templates:
           - {lit: in}
           - {slot: prepare, cat: event_arrangement_purpose, uncounted: true, bare: true}
         - {lit: for}
-        - {lit: [a, an, the], consume_skipped: true}
+        - {role: variable_article, consume_skipped: true}
         - opt: [{slot: group_type, cat: governance_group}]
         - {slot: event, cat: attendance_event, uncounted: true}
         - opt:
@@ -89,7 +89,7 @@ templates:
       extra_generation_profiles: []
       extra_generation_quantities: []
       distribution:
-      - {lit: that}
+      - {role: clause_link}
       - {slot: each, cat: postpositive_distributive_quantifier}
       - {slot: have, cat: plain_have_state, finite_form: true, generation_forms: [have]}
       - {slot: shared, cat: person, counted: true, bare: true}
@@ -112,7 +112,7 @@ templates:
         - {slot: groups, cat: recipient_cohort, counted: true, class_only: true}
         - {parameter: distribution}
         - {lit: and}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: separate, cat: recipient_cohort, uncounted: true, number: singular}
         - {lit: with}
         - {slot: extra, cat: person, counted: true, bare: true}
@@ -150,7 +150,7 @@ templates:
         - opt: [{lit: ',', consume_skipped: true}]
           generation_include: true
         - {lit: and}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: single, cat: occupancy_fitting, uncounted: true, class_only: true, number: singular}
         - opt: [{lit: ',', consume_skipped: true}]
           generation_include: true

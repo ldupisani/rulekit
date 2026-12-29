@@ -44,7 +44,7 @@ Unknown fields are normally errors, not ignored configuration.
 | `rulekit/project@1` | `name, packs, suite, datasets, splits, projection` | Select runtime packs and evaluation data |
 | `rulekit/pack@1` | `name, version, requires, activation, description` | Pack manifest |
 | `rulekit/lexicon@1` | `entries` | Words, senses and morphology |
-| `rulekit/categories@1` | `categories, members` and relationship tables | Taxonomy and compatibility |
+| `rulekit/categories@1` | `categories, members, grammatical_roles` and relationship tables | Taxonomy and compatibility |
 | `rulekit/numbers@1` | Numeric surface maps | Number/fraction/operator knowledge |
 | `rulekit/obligations@1` | `roles` | Grammatical needs |
 | `rulekit/rules@1` | `rules, asks, templates, variants, ask_variants` | Reading and question constructions |
@@ -618,10 +618,31 @@ surface prepositions interchangeable.
 
 ## Match tokens
 
-Use one token form: `lit`, a named `slot`, or an `opt` sequence.
-`lit` is a grammatical literal or alternatives; a slot uses a built-in
-`type` or a category `cat`. Optional groups contain ordinary tokens.
-Tokens match analyzed/condensed units, not raw character spans.
+Choose a closed `role`, a grammatical `lit`, a named `slot` or an `opt`
+sequence. Slots use a built-in `type` or a category `cat`. Optional groups
+contain ordinary tokens. Tokens match analyzed and condensed units.
+
+A categories document can declare
+[grammatical roles](../packs/core-english/categories/grammatical-roles.yaml).
+Each declaration names its `kind` and draws its ordered vocabulary from
+`categories` and then `forms`. The compiler rejects empty, repeated,
+unknown or incompatible forms. A token can narrow a role with `lit` for
+a fixed expression. The compiler expands the role before indexing and
+keeps the role on the token for inspection.
+
+```yaml
+- {role: unit_rate_article, consume_skipped: true}
+- {slot: period, cat: duration_measure, uncounted: true}
+```
+
+Use `consume_skipped` to claim a normally skippable article. A single
+article inside `opt` licenses omission at that position. A larger group
+omits the whole construction. For example, “does it cost” is optional
+as a clause. Its expletive requires a named `capture_role: pronoun` and
+`satisfies` for `refers`. A binder needs a slot in `local_binders`.
+An anaphor still needs the rule's ordinary evidence for its antecedent.
+See [calculation markers](calculations.md#grammatical-roles-and-reference)
+for the corresponding typed span grammar.
 
 Common built-in types include `number, ordinal, fraction, multiplier, ratio, name, entity,
 noun, plural, counted, possessed, qualified, verb, auxiliary, pronoun`.
@@ -1311,6 +1332,34 @@ the same declared production in every position. A review of one variant
 certifies only the occurrence it actually exercised.
 
 ### Evidence for standalone questions
+
+Use `generation.standalone` when independent sampling of the question
+slots would break agreement or produce an ungrounded reference. For
+example, `ask/current-sales-value` can use a speaker or addressee with
+a plural subject and a singular period.
+
+```yaml
+generation:
+  standalone:
+    domains: {owner: [my, your], period: [week, month, year]}
+    question: {cop: are, owner: '@owner', sales: sales, period: '@period'}
+```
+
+The question still uses the ask's match tokens. `names` selects distinct
+fixture names, `domains` supplies independent choices and each group in
+`variants` supplies joint choices with the same keys. Reference these
+variables as `@name` in `question`. Use `include` for optional markers
+and `terminal` for punctuation. Explicit slot locks still go through the
+ordinary slot generator. The production supplies no evidence or answer.
+When a scenario already has suitable independent slots, set
+`generation.scenario.surface: true` to reuse them instead.
+
+If a pronoun needs a story antecedent or another reader wins in isolation,
+use `context_required: true` with `context_strategy: evidence` and a
+linked `scenario`. The ordinary reader must recover the intended form and
+bindings from the complete document. A template variant can override the
+inherited `generation` fields. Use either its `scenario` shorthand or its
+`generation` mapping.
 
 Use `generation.evidence_rules` when the question already identifies the
 participants or measures needed to build the premises. The question can

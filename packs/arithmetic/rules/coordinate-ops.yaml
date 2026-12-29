@@ -31,11 +31,11 @@ asks:
       question:
         - {lit: what}
         - {lit: is, slot: be, capture_role: verb}
-        - {lit: the, consume_skipped: true}
+        - {opt: [{role: operation_article, consume_skipped: true}], generation_include: true}
         - {lit: distance}
         - {lit: between, slot: link, capture_role: preposition}
         - opt:
-            - {lit: the, consume_skipped: true}
+            - {role: definite_article, consume_skipped: true}
             - {lit: points}
         - {slot: p1, type: point}
         - {lit: and}
@@ -54,7 +54,7 @@ asks:
       question:
         - {lit: what}
         - {lit: is, slot: be, capture_role: verb}
-        - {lit: the, consume_skipped: true}
+        - {opt: [{role: operation_article, consume_skipped: true}], generation_include: true}
         - {lit: distance}
         - {lit: from, slot: from_prep, capture_role: preposition}
         - {slot: p1, type: point}
@@ -73,11 +73,11 @@ asks:
       question:
         - {lit: what}
         - {lit: is, slot: be, capture_role: verb}
-        - {lit: the, consume_skipped: true}
+        - {opt: [{role: operation_article, consume_skipped: true}], generation_include: true}
         - {lit: slope}
         - {lit: between, slot: link, capture_role: preposition}
         - opt:
-            - {lit: the, consume_skipped: true}
+            - {role: definite_article, consume_skipped: true}
             - {lit: points}
         - {slot: p1, type: point}
         - {lit: and}

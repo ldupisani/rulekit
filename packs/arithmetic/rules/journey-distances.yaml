@@ -102,7 +102,7 @@ asks:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, bare: true}
         - {slot: spend, cat: spend_verb, bare_form: true}
         - {slot: activity, cat: journey_activity_verb, present_participle: true}
-        - {lit: a, consume_skipped: true}
+        - {role: unit_rate_article, consume_skipped: true}
         - {slot: period, cat: duration_measure, uncounted: true, bare: true}
         - {lit: '?', consume_skipped: true}
     where: [{number_compatible: [who, aux]}]

@@ -76,7 +76,7 @@ rules:
       - {slot: conveyance, cat: alternative_conveyance, uncounted: true, bare: true}
       - {slot: rest, cat: remnant, uncounted: true, bare: true}
       - {lit: of, consume_skipped: true}
-      - {lit: the, consume_skipped: true}
+      - {role: definite_article, consume_skipped: true}
       - {lit: time, consume_skipped: true}
     - {lit: ., consume_skipped: true}
   where:

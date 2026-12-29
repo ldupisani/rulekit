@@ -138,13 +138,13 @@ asks:
       question:
         - {lit: what, at_start: true}
         - {slot: be, cat: singular_copula}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {lit: total}
         - {slot: frame, cat: count_aggregate_noun}
         - {lit: of}
         - {slot: item, type: plural, class_only: true}
         - opt:
-            - {lit: that}
+            - {role: clause_link}
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference, bare: true}
         - {slot: verb, cat: quantity_ask_verb, finite_form: true}
         - {lit: '?', consume_skipped: true}

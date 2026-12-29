@@ -28,9 +28,9 @@ rules:
             - '$stateSubject is at $gasPressure'
             - '$stateSubject @singular_present_possession ^indefinite @pressure_property of $gasPressure'
             - '$stateSubject @singular_present_possession ^indefinite @temperature_noun of $gasTemperature'
-            - 'its @pressure_property is $gasPressure'
-            - 'its @temperature_noun is $gasTemperature'
-            - 'its @volume_quantity_attribute is $gasVolume'
+            - '^marker.source_possessive @pressure_property is $gasPressure'
+            - '^marker.source_possessive @temperature_noun is $gasTemperature'
+            - '^marker.source_possessive @volume_quantity_attribute is $gasVolume'
     consumes: [stateMeasurement]
     emits: [{fact: declaration, kind: stateMeasurement}]
   - id: calculation/state-model
@@ -63,7 +63,7 @@ asks:
             - '+ $stateRequest @pressure_property @force_application by $gasTarget from ^definite model:gasModel @gaseous_material action=pressure'
             - '+ $stateRequest @pressure_property @force_application by $gasTarget @model_method $gasLaw action=pressure'
             - '+ $stateRequest @pressure_property @force_application by $gasTarget $gasModelAssumption action=pressure'
-            - '+ what is its action:@physical_state_quantity $outputScale'
+            - '+ what is ^marker.source_possessive action:@physical_state_quantity $outputScale'
             - '+ what @volume_quantity_attribute does $gasTarget @volume_infinitive action=volume'
             - '+ how many output:unit.amount of target:species are @present_predicate action=amount'
             - '+ what @material_identity is @volume_constraint action=species'

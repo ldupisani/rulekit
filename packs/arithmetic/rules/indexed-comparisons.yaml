@@ -267,7 +267,7 @@ asks:
       consume_skipped: true
     - slot: be
       cat: copula
-    - lit: the
+    - role: definite_article
       consume_skipped: true
     - lit: average
       consume_skipped: true
@@ -315,7 +315,7 @@ asks:
     question:
     - {lit: what, at_start: true}
     - {slot: be, cat: singular_copula}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: average, cat: mean_aggregate}
     - {slot: number, cat: count_aggregate_noun, uncounted: true, bare: true}
     - {lit: of}
@@ -388,7 +388,7 @@ templates:
   indexed-fractional-performance:
     parameters:
       comparison:
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: number, cat: count_aggregate_noun, uncounted: true, bare: true}
         - {lit: of, consume_skipped: true}
       selections: [number]
@@ -454,7 +454,7 @@ variants:
   template: indexed-activity-range
   arguments:
     clause:
-    - {lit: there, at_start: true}
+    - {role: existential_subject, at_start: true}
     - {slot: verb, cat: copula}
     - *event_periods
     - {lit: in, consume_skipped: true}

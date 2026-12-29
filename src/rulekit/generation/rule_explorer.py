@@ -302,7 +302,8 @@ class ExploreIndex:
                             for component in p.components(reg.notation):
                                 forms = set()
                                 if component["kind"] == "grammar" and not component["categories"]:
-                                    forms.update(component["token"].split("|"))
+                                    marker = reg.notation.roles.get(component["token"])
+                                    forms.update(marker.words if marker else component["token"].split("|"))
                                 elif component["token"].endswith(":species"):
                                     forms.update(reg.chemical_formulas)
                                 elif not component["categories"]:
@@ -315,7 +316,10 @@ class ExploreIndex:
                                               position)
                             self.uses[cat].setdefault(rule.id, []).append(use)
                             self.rule_categories[rule.id].add(cat)
-                    for field, values in position.categories.items():
+                    dependencies = dict(position.categories)
+                    if position.token.role:
+                        dependencies["role"] = reg.grammatical_roles[position.token.role].categories
+                    for field, values in dependencies.items():
                         for cat in _as_values(values):
                             use = CategoryUse(cat, _position_label(position), field,
                                               self.position_source(rule, position), position)

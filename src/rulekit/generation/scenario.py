@@ -9,12 +9,12 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 import re
 
-from ..data.schemas import declared_match_tokens
+from ..data.schemas import ScenarioPlan, declared_match_tokens
 from ..kernel.model import Unit
 from ..kernel.patterns import _check_where
 from ..kernel.reference_bindings import anaphoric_forms_agree, compatible_mentions, possessor_unit, referent_number
 from ..kernel.reference_identity import ReferenceIdentity, reference_from_unit
-from .fillers import GenerationError, _load_fixtures
+from .fillers import GenerationError, _expected_indefinite_article, _Filler, _load_fixtures
 from .sample import _binding_key, _fact_json
 
 
@@ -132,9 +132,9 @@ def _fill(surface, values):
     return re.sub(r"@(\w+)", lambda m: values[m[1]], surface)
 
 
-def _tokens(sequence, slots, *, continuation=False, include=()):
+def _tokens(sequence, slots, reg, *, continuation=False, include=()):
     """Follow the registered order, alternatives and optional groups."""
-    for token in sequence:
+    for index, token in enumerate(sequence):
         if token.opt:
             # A continuation attaches to an existing head, without the
             # standalone context's extra introductory conjunction.
@@ -145,13 +145,21 @@ def _tokens(sequence, slots, *, continuation=False, include=()):
                 if selected:
                     yield next(lit for lit in token.opt[0].lit_options if lit in include)
                 else:
-                    yield from _tokens(token.opt, slots, include=include)
+                    yield from _tokens(token.opt, slots, reg, include=include)
         elif token.slot:
             if token.slot not in slots:
                 raise GenerationError(f"missing scenario binding for {token.slot}")
             yield slots[token.slot]
         elif token.lit_options:
-            yield token.lit_options[0]
+            literal = token.lit_options[0]
+            if (len(token.lit_options) > 1 and reg.word_in_category(literal, "indefinite_article")
+                    and index + 1 < len(sequence)):
+                following = slots.get(sequence[index + 1].slot)
+                if following:
+                    article = _expected_indefinite_article(_Filler(following, following.casefold()), reg)
+                    if article in token.lit_options:
+                        literal = article
+            yield literal
         else:
             raise GenerationError("unsupported scenario token")
 
@@ -163,7 +171,7 @@ def _sentence(words, terminal):
     return text[:1].upper() + text[1:] + terminal
 
 
-def _premises(plan, rules, values, rng):
+def _premises(plan, rules, values, rng, reg):
     rows = []
     for step in plan.steps:
         slots = {k: _fill(v, values) for k, v in step.slots.items()}
@@ -173,7 +181,7 @@ def _premises(plan, rules, values, rng):
             slots[subject] = _fill(step.subject_forms[position], values)
             step = step.model_copy(update={"attachment": None if position == "standalone" else position})
         if step.rule:
-            words = list(_tokens(rules[step.rule].match["sentence"], slots, continuation=step.continuation, include=step.include))
+            words = list(_tokens(rules[step.rule].match["sentence"], slots, reg, continuation=step.continuation, include=step.include))
         else:
             words = [_fill(t, values) for t in step.fold]
         if step.continuation:
@@ -193,7 +201,7 @@ def _premises(plan, rules, values, rng):
     return rows
 
 
-def _possessed_surface(match, reading, head, expected):
+def _possessed_surface(match, reading, head, expected, requested):
     """Check the whole phrase. Two differently owned nouns can share a lemma."""
     possession = reference_from_unit(head)
     owner = possessor_unit(head, reading)
@@ -204,6 +212,13 @@ def _possessed_surface(match, reading, head, expected):
     if head.features.get("owner_ref_uid") is not None:
         if owner.uid not in match.consumed or owner.span[1] + 1 != head.span[0]:
             raise GenerationError("the possessor was not consumed by this match")
+        # A separately captured determiner has its own slot check. A
+        # single possessed slot must still claim the entire phrase.
+        if any(match.slots.get(key) is owner and value.casefold() == owner.written.casefold()
+               for key, value in requested.items()):
+            if expected.casefold() != phrase.casefold():
+                raise GenerationError("scenario changed the possessed phrase")
+            return phrase
         phrase = f"{owner.written} {phrase}"
     if phrase.casefold() != expected.casefold():
         phrase = _with_article(reading, owner, phrase)
@@ -219,7 +234,7 @@ def _bound_surfaces(project, requested, match, reading):
     tokens = declared_match_tokens(match.rule.match)
     for key, expected in requested.items():
         if key in actual and tokens[key].possessed:
-            actual[key] = _possessed_surface(match, reading, match.slots[key], expected)
+            actual[key] = _possessed_surface(match, reading, match.slots[key], expected, requested)
             continue
         found = actual.get(key)
         if not found or (
@@ -287,12 +302,12 @@ def _check_owner_links(plan, match, question, sources):
             raise GenerationError(f"scenario changed the owner of {name}")
 
 
-def question_surface(ask, values):
-    plan = ask.generation.scenario
+def question_surface(ask, plan, values, reg):
+    operands = plan.operands if isinstance(plan, ScenarioPlan) else ()
     requested = {k: _fill(v, values) for k, v in plan.question.items()}
-    words = list(_tokens(ask.match["question"], requested, include=plan.include))
-    words.extend(_fill(t, values) for t in plan.operands)
-    terminal = plan.terminal or ("." if plan.operands or words[-1] == "." else "?")
+    words = list(_tokens(ask.match["question"], requested, reg, include=plan.include))
+    words.extend(_fill(t, values) for t in operands)
+    terminal = plan.terminal or ("." if operands or words[-1] == "." else "?")
     return _sentence(words, terminal), requested
 
 
@@ -405,12 +420,12 @@ def construct_scenario(project, ask, locks, rng, max_attempts, budget, reference
         stage = "question"
         try:
             values = _assign(plan, fixtures, rng, locks, joined=joined, reg=project.registry, rows=rows if reviewed else ())
-            question, requested = question_surface(ask, values)
+            question, requested = question_surface(ask, plan, values, project.registry)
             if reviewed and any(requested.get(k, "").casefold() != v.casefold() for k, v in locks.items()):
                 raise GenerationError("locked question conflicts with reviewed evidence")
             stage = "realization"
             if not reviewed:
-                rows = _premises(plan, rules, values, rng)
+                rows = _premises(plan, rules, values, rng, project.registry)
             else:
                 bare = _try_solve_text(project, [], question, reference_year=reference_year)
                 if not bare or bare[1].answer.committed:

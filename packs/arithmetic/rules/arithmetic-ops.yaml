@@ -144,7 +144,7 @@ asks:
       question:
         - {lit: what, at_start: true}
         - {lit: is, slot: be, capture_role: verb}
-        - {lit: the, consume_skipped: true}
+        - {opt: [{role: operation_article, consume_skipped: true}], generation_include: true}
         - {lit: quotient}
         - {lit: of}
         - {slot: x, type: number}
@@ -161,7 +161,7 @@ asks:
       question:
         - {lit: what, at_start: true}
         - {lit: is, slot: be, capture_role: verb}
-        - {lit: the, consume_skipped: true}
+        - {opt: [{role: operation_article, consume_skipped: true}], generation_include: true}
         - {lit: quotient}
         - {lit: of}
         - {slot: x, type: number}

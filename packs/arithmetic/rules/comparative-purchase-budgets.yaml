@@ -21,9 +21,7 @@ rules:
       referential: true
       bare_reference_category: mass_quantity_noun
       bare: true
-    - lit:
-      - which
-      - that
+    - role: relative_link
     - slot: cost
       generation_forms: [cost]
       cat: price_verb
@@ -72,9 +70,7 @@ rules:
     sentence:
     - lit: and
     - {slot: item, generation_forms: [dress], generation_indefinite: true, generation_referential: true, cat: purchase_item, uncounted: true, bare: true}
-    - lit:
-      - which
-      - that
+    - role: relative_link
     - slot: cost
       generation_forms: [costs]
       cat: price_verb
@@ -124,9 +120,7 @@ rules:
       uncounted: true
       bare: true
       number: plural
-    - lit:
-      - which
-      - that
+    - role: relative_link
     - slot: cost
       cat: price_verb
       finite_form: true
@@ -171,9 +165,7 @@ rules:
     - {slot: lot, generation_forms: [pair], generation_indefinite: true, generation_referential: true, cat: partitive_pair_measure, uncounted: true, number: singular}
     - {lit: of}
     - {slot: item, generation_number: plural, generation_forms: [shoes], cat: pairable_partitive_substance, uncounted: true, bare: true}
-    - lit:
-      - which
-      - that
+    - role: relative_link
     - slot: cost
       generation_forms: [costs]
       cat: price_verb
@@ -270,7 +262,7 @@ rules:
     - slot: buy
       bare_form: true
       cat: purchase
-    - opt: [{lit: a, consume_skipped: true}]
+    - opt: [{role: indefinite_article, consume_skipped: true}]
       generation_include: true
     - opt:
       - lit: new

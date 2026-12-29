@@ -80,7 +80,7 @@ rules:
     - opt: [{slot: then, cat: narration_sequence_adverb}]
     - {slot: fraction, type: fraction, fraction_within_whole: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}
     - {lit: of}
-    - {lit: these, consume_skipped: true}
+    - {role: proximal_plural, consume_skipped: true}
     - {slot: repeated, cat: relocatable_population_member, uncounted: true, number: plural, bare: true}
     - {slot: move, cat: population_entry_verb, generation_forms: [went], finite_form: true}
     - {lit: back}
@@ -105,7 +105,7 @@ rules:
     sentence:
     - {slot: source, cat: population_enclosure, uncounted: true, referential: true, at_start: true}
     - {slot: hold, cat: container_content_state_verb, finite_form: true}
-    - {lit: a, consume_skipped: true}
+    - {role: indefinite_article, consume_skipped: true}
     - {slot: combined, cat: prenominal_group_total_marker}
     - {slot: total, cat: prepositional_group_total_marker}
     - {lit: of}

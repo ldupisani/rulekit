@@ -249,7 +249,7 @@ templates:
         - {slot: group, cat: {parameter: group_category}, counted: true, bare: true, at_start: true, generation_positive_count: true}
         - {parameter: context}
         - {slot: order, cat: itemized_acquisition_verb, finite_form: true}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: list, cat: list_introduction_marker}
         - {lit: ':', consume_skipped: true}
       where:
@@ -713,7 +713,7 @@ variants:
   template: itemized-price-quote
 - arguments:
     quote:
-    - lit: that
+    - role: clause_link
     - cat: price_verb
       finite_form: true
       generation_forms: [cost]
@@ -734,7 +734,7 @@ variants:
       total: price
       unit: null
     quote:
-    - lit: that
+    - role: clause_link
     - cat: price_verb
       finite_form: true
       generation_forms: [cost]
@@ -746,7 +746,7 @@ variants:
   template: itemized-price-quote
 - arguments:
     quote:
-    - lit: that
+    - role: clause_link
     - cat: price_verb
       finite_form: true
       generation_forms: [cost]
@@ -778,7 +778,7 @@ variants:
       total: price
       unit: null
     quote:
-    - lit: that
+    - role: clause_link
     - cat: price_verb
       finite_form: true
       generation_forms: [cost]
@@ -815,7 +815,7 @@ variants:
       qualifier: '{count.qualifier}'
       tokens: [{slot: count, cat: purchase_item, counted: true}]
     quote: &relative_price_clause
-    - {lit: that}
+    - {role: clause_link}
     - {slot: cost, cat: price_verb, finite_form: true}
     quote_constraints: *relative_price_agreement
     satisfaction: {order: [subject], cost: [subject], each: [collection]}
@@ -862,7 +862,7 @@ variants:
       tokens:
       - {slot: count, cat: purchase_item, counted: true, generation_forms: [2 pencils, 4 pencils]}
     quote: &second_cost
-    - {lit: that}
+    - {role: clause_link}
     - {slot: cost, cat: price_verb, finite_form: true, generation_forms: [cost]}
     quote_constraints: *relative_price_agreement
     satisfaction: *relative_price_roles
@@ -935,7 +935,7 @@ variants:
     ending: []
     pricing: *line_price
     quote:
-    - {lit: that}
+    - {role: clause_link}
     - {slot: cost, cat: price_verb, finite_form: true, generation_forms: [costs]}
     quote_constraints: *relative_price_agreement
     satisfaction: {cost: [subject]}

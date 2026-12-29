@@ -59,6 +59,7 @@ def test_plural_assessors_keep_finite_agreement_without_an_unbound_pronoun(proje
     'How much money do these workers receive each day?',
     'How much money do those farm workers receive in a day?',
     'What is the total amount of money those 36 workers get per day?',
+    'What is the total amount of money these 36 workers get in a day?',
 ])
 def test_counted_partitives_and_population_references(project, fraction, expected, prefix, question):
     result = total(project, prefix + partition(fraction) + '. ' + question, expected)
@@ -161,14 +162,19 @@ def test_new_context_and_partition_rules_generate_complete_matches(project, rule
     assert not candidate.grammar_deficiencies
 
 
-@pytest.mark.parametrize('ask_id', ['ask/population-total-periodic-amount-reference',
-                                  'ask/population-total-periodic-amount-rate-reference',
-                                  'ask/population-total-periodic-money-reference',
-                                  'ask/population-total-periodic-money-interval-reference'])
-def test_reference_questions_generate_without_inventing_a_count(project, ask_id):
-    candidate = generate_ask_scenario(project, ask_id=ask_id, seed=429)
+@pytest.mark.parametrize('ask_id,mode', [
+    ('ask/population-total-periodic-amount-reference', 'ask_only'),
+    ('ask/population-total-periodic-amount-rate-reference', 'ask_only'),
+    ('ask/population-total-periodic-money-reference', 'answerable'),
+    ('ask/population-total-periodic-money-interval-reference', 'answerable'),
+])
+def test_reference_questions_generate_without_inventing_a_count(project, ask_id, mode):
+    candidate = generate_ask_scenario(project, ask_id=ask_id, seed=429, scenario_mode=mode)
     assert candidate.target_ask == ask_id
     assert not candidate.query.get('population')
+    result = solve(candidate.text, project.registry)
+    assert result.question_status()['reader'] == ask_id
+    assert result.answer.committed == (mode == 'answerable')
 
 
 def test_an_observation_count_also_supports_a_later_uncounted_reference(project):

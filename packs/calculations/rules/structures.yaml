@@ -99,7 +99,7 @@ asks:
             - '+ ~solution_instruction ^definite ~algebraic_equality for variable:symbol action=solve'
             - '~solution_instruction ^definite ~simultaneous_equations equations:span action=system'
             - '+ ~solution_instruction ^definite ~simultaneous_equations action=system'
-            - '+ what is variable:symbol in this ~simultaneous_equations action=system'
+            - '+ what is variable:symbol in ^marker.proximal ~simultaneous_equations action=system'
     resolves: {consumer: calculation, operation: algebra}
   - id: ask/calculation-calculus
     match:

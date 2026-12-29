@@ -35,7 +35,7 @@ rules:
     - &sourcePart
       opt:
       - {slot: source_in, cat: temporal_in_point_preposition}
-      - {lit: the, consume_skipped: true}
+      - {role: definite_article, consume_skipped: true}
       - {slot: source_part, cat: part_of_day, uncounted: true, bare: true, number: singular, generation_forms: [morning, afternoon]}
     - {lit: and}
     - &result {slot: outcome, cat: joint_result_action, finite_form: true, generation_forms: [took home]}
@@ -56,7 +56,7 @@ rules:
     - &outcomePart
       opt:
       - {slot: outcome_in, cat: temporal_in_point_preposition}
-      - {lit: the, consume_skipped: true}
+      - {role: definite_article, consume_skipped: true}
       - {slot: outcome_part, cat: part_of_day, uncounted: true, bare: true, number: singular, generation_forms: [morning, afternoon]}
     - &stop {lit: '.', consume_skipped: true}
   where: &sameGoods
@@ -162,7 +162,7 @@ rules:
     - *outcomePart
     - &comma {lit: ',', consume_skipped: true}
     - &leave {slot: leaving, cat: location_terminating_verb, present_participle: true, generation_forms: [leaving]}
-    - &the {lit: the, consume_skipped: true}
+    - &the {role: definite_article, consume_skipped: true}
     - {slot: theme, cat: tangible_inventory_item, counted: true, qualified: true, qualifier_cat: prenominal_remnant_adj, all_qualifiers: true}
     - *they
     - &pastSource {slot: action, cat: joint_collection_action, finite_form: true, generation_forms: [picked, collected]}
@@ -336,7 +336,12 @@ asks:
   where: &time [*sourceTime]
   satisfies: &questionRoles {verb: [subject, dobj], prep: [object], source_in: [object], p: [object]}
   resolves: &eventQuery {consumer: collection-event, holders: '{holders.name_list}', measure: '{item}', verb: '{verb}'}
-  generation: &askGeneration {slot_categories: {item: fruit}, prefer_omit_slots: [place, source_period, source_part, source_day]}
+  generation:
+    <<: &askGeneration {slot_categories: {item: fruit}, prefer_omit_slots: [place, source_period, source_part, source_day]}
+    standalone:
+      names: [first, second]
+      domains: {fruit: [apples, blackberries, oranges]}
+      question: {item: '@fruit', aux: did, holders: '@first and @second', verb: pick}
 
 - id: ask/discourse-joint-event-count
   match:
@@ -366,6 +371,20 @@ asks:
       bindings: {theme: measure, items: measure}
 
 - id: ask/collection-member-count
+  generation:
+    <<: *askGeneration
+    context_required: true
+    context_strategy: evidence
+    scenario:
+      names: [first, second]
+      domains: {fruit: [apples, oranges], kept: [12, 16, 20], left: [2, 4, 6], gap: [2, 4]}
+      question: {item: '@fruit', aux: did, who: '@second', verb: collect}
+      steps:
+        - rule: arithmetic/collection-with-remainder
+          slots: {people: '@first and @second', outcome: took home, items: '@kept @fruit', leaving: leaving,
+                  theme: 'remaining @left @fruit', local: they, action: collected, behind: behind}
+        - rule: arithmetic/anchored-relation
+          slots: {who: '@first', verb: collected, n: '@gap', dir: more, item: '@fruit', std: '@second'}
   match:
     question:
     - *how
@@ -382,15 +401,20 @@ asks:
   where: *time
   satisfies: {verb: [subject, dobj], prep: [object], source_in: [object]}
   resolves: {consumer: collection-event, entity: '{who}', measure: '{item}', verb: '{verb}'}
-  generation: *askGeneration
 
 - id: ask/where-joint-event
+  generation:
+    slot_categories: {item: fruit}
+    prefer_omit_slots: [source_period, source_part, source_day]
+    standalone:
+      names: [first, second]
+      domains: {fruit: [apples, blackberries, oranges]}
+      question: {aux: did, holders: '@first and @second', verb: pick, item: '@fruit'}
   match:
     question: [&where {lit: where, at_start: true}, *aux, *roster, *activity, *items, *sourceDay, *sourcePeriod, *sourcePart, *end]
   where: *time
   satisfies: &whereRoles {verb: [subject, dobj], source_in: [object]}
   resolves: {<<: *eventQuery, field: place}
-  generation: {slot_categories: {item: fruit}, prefer_omit_slots: [source_period, source_part, source_day]}
 
 - id: ask/when-joint-event
   match:

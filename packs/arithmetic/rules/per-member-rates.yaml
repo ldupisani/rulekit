@@ -14,7 +14,7 @@ rules:
         - {lit: by}
         - {slot: each, cat: distributive_quantifier}
         - {slot: actor, type: noun, number: singular, bare: true, uncounted: true}
-        - {lit: [per, each, every, a, an], consume_skipped: true}
+        - {role: cadence, consume_skipped: true}
         - {slot: period, cat: duration_measure, number: singular, bare: true, uncounted: true}
         - {lit: '.', consume_skipped: true}
     where:
@@ -33,7 +33,7 @@ rules:
       population at another level of a dependency chain.
     match:
       sentence:
-        - {lit: there, consume_skipped: true, at_start: true}
+        - {role: existential_subject, consume_skipped: true, at_start: true}
         - {slot: be, cat: copula}
         - {slot: members, cat: quantity_event_participant, counted: true, bare: true, value_min: 0}
         - {slot: prep, cat: contained_population_preposition}
@@ -74,7 +74,7 @@ templates:
       prefix: []
       opening: [{slot: each, cat: distributive_quantifier, at_start: true}]
       timing:
-        - {lit: [per, each, every, a, an], consume_skipped: true}
+        - {role: cadence, consume_skipped: true}
         - {slot: period, cat: duration_measure, number: singular, bare: true, uncounted: true}
       rate_period: '{period}'
       selection: []
@@ -131,7 +131,7 @@ templates:
       entity: ''
       subject_number: ''
       timing:
-        - {lit: [each, every, per, a, an], consume_skipped: true}
+        - {role: repeated_rate, consume_skipped: true}
         - {slot: period, cat: duration_measure, number: singular, uncounted: true, bare: true}
       period: '{period}'
       span_unit: '{span}'
@@ -191,7 +191,7 @@ variants:
       sentence:
         - {slot: prep, cat: contained_population_preposition, at_start: true}
         - {slot: place, cat: quantity_site_location, referential: true, bare: true}
-        - {lit: there, consume_skipped: true}
+        - {role: existential_subject, consume_skipped: true}
         - {slot: be, cat: copula}
         - {slot: members, cat: quantity_event_participant, counted: true, bare: true, value_min: 0}
         - {lit: '.', consume_skipped: true}
@@ -234,7 +234,7 @@ variants:
         - &actor2 {slot: actor2, type: noun, number: singular, bare: true, uncounted: true}
         - &verb2 {slot: verb2, cat: quantity_event_verb, finite_form: true}
         - &item2 {slot: item2, type: counted, bare: true, value_min: 0}
-        - &per2 {lit: [per, each, every, a, an], consume_skipped: true}
+        - &per2 {role: cadence, consume_skipped: true}
         - &period2 {slot: period2, cat: duration_measure, number: singular, bare: true, uncounted: true}
       extra_where:
         - &agreement2 {number_compatible: [actor2, verb2]}
@@ -266,7 +266,7 @@ variants:
         - {slot: actor3, type: noun, number: singular, bare: true, uncounted: true}
         - {slot: verb3, cat: quantity_event_verb, finite_form: true}
         - {slot: item3, type: counted, bare: true, value_min: 0}
-        - {lit: [per, each, every, a, an], consume_skipped: true}
+        - {role: cadence, consume_skipped: true}
         - {slot: period3, cat: duration_measure, number: singular, bare: true, uncounted: true}
       extra_where:
         - *agreement2
@@ -356,7 +356,7 @@ variants:
         - {slot: actor2, type: noun, number: singular, bare: true, uncounted: true}
         - {slot: verb2, cat: quantity_event_verb, finite_form: true}
         - {slot: item2, type: counted, bare: true, value_min: 0}
-        - {lit: [per, each, every, a, an], consume_skipped: true}
+        - {role: cadence, consume_skipped: true}
         - {slot: period, cat: duration_measure, number: singular, bare: true, uncounted: true}
       extra_where:
         - number_compatible: [actor2, verb2]
@@ -383,7 +383,7 @@ variants:
         - {slot: actor3, type: noun, number: singular, bare: true, uncounted: true}
         - {slot: verb3, cat: quantity_event_verb, finite_form: true}
         - {slot: item3, type: counted, bare: true, value_min: 0}
-        - {lit: [per, each, every, a, an], consume_skipped: true}
+        - {role: cadence, consume_skipped: true}
         - {slot: period, cat: duration_measure, number: singular, bare: true, uncounted: true}
       extra_where:
         - number_compatible: [actor2, verb2]
@@ -472,7 +472,7 @@ variants:
   - id: arithmetic/indefinite-member-period-rate
     template: per-member-period-rates
     arguments:
-      opening: [{lit: [a, an], consume_skipped: true, at_start: true}]
+      opening: [{role: indefinite_article, consume_skipped: true, at_start: true}]
 
   - id: arithmetic/postposed-member-period-rate
     template: per-member-period-rates
@@ -502,10 +502,14 @@ ask_variants:
     arguments:
       timing: &ask_one_span
         - {lit: in}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: span, cat: duration_measure, number: singular, uncounted: true, bare: true}
       span_value: '1'
   - id: ask/how-many-active-per-period
+    generation:
+      standalone:
+        domains: {fruit: [berries, grapes, apricots]}
+        question: {item: '@fruit', aux: does, who: a bird, verb: eat, period: day}
     template: per-member-ask
     arguments:
       generation: &active_generation
@@ -539,6 +543,10 @@ ask_variants:
       timing: [{slot: frequency, cat: daily_frequency_adverb}]
       period: day
   - id: ask/how-many-active-one-period-span
+    generation:
+      standalone:
+        domains: {fruit: [berries, grapes, apricots]}
+        question: {item: '@fruit', aux: does, who: a bird, verb: eat, span: day}
     template: per-member-ask
     arguments:
       generation: *active_generation
@@ -582,6 +590,6 @@ ask_variants:
         prefer_omit_slots: [total_prep, total_prep2, totality, totality2, loc_prep, place, loc_prep2, place2]
         slot_categories: {item: fruit}
       obligations: {copula: [subject]}
-      head: [{lit: what, at_start: true}, {lit: is, slot: copula, capture_role: verb}, {lit: the, consume_skipped: true}, {lit: total}, {lit: number}, {lit: of}]
+      head: [{lit: what, at_start: true}, {lit: is, slot: copula, capture_role: verb}, {role: definite_article, consume_skipped: true}, {lit: total}, {lit: number}, {lit: of}]
       voice: []
       voice_guards: []

@@ -8,13 +8,13 @@ rules:
   description: An exhaustive holder population and an equal-content initial group.
   match:
     sentence:
-    - {lit: there, at_start: true}
+    - {role: existential_subject, at_start: true}
     - {slot: cop, cat: plural_copula}
     - {slot: population, cat: ordinal_quantity_holder, counted: true, bare: true}
     - {lit: and}
     - {slot: each, cat: postpositive_distributive_quantifier}
     - {lit: of}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: holders, cat: ordinal_quantity_holder, counted: true, qualified: true, qualifier_cat: holder_prefix_order, all_qualifiers: true}
     - {slot: verb, cat: possession_state, finite_form: true}
     - {slot: contents, cat: ownable_quantity_object, counted: true, bare: true}
@@ -44,7 +44,7 @@ rules:
   description: An exhaustive holder population and an equal-content initial group.
   match:
     sentence:
-    - {lit: there, at_start: true}
+    - {role: existential_subject, at_start: true}
     - {slot: cop, cat: plural_copula}
     - {slot: population, cat: ordinal_quantity_holder, counted: true, bare: true}
     - {slot: place_prep, cat: spatial_location_preposition}
@@ -52,7 +52,7 @@ rules:
     - {lit: and}
     - {slot: each, cat: postpositive_distributive_quantifier}
     - {lit: of}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: holders, cat: ordinal_quantity_holder, counted: true, qualified: true, qualifier_cat: holder_prefix_order, all_qualifiers: true}
     - {slot: verb, cat: possession_state, finite_form: true}
     - {slot: contents, cat: ownable_quantity_object, counted: true, bare: true}
@@ -88,7 +88,7 @@ rules:
     sentence:
     - {slot: each, cat: partitive_distributive_quantifier, at_start: true}
     - {lit: of}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: holders, cat: ordinal_quantity_holder, counted: true, qualified: true, qualifier_cat: holder_prefix_order, all_qualifiers: true}
     - {slot: verb, cat: possession_state, finite_form: true}
     -  {slot: contents, cat: ownable_quantity_object, counted: true, generation_positive_count: true, bare: true}
@@ -112,11 +112,11 @@ rules:
   description: An exhaustive holder population and an equal-content initial group.
   match:
     sentence:
-    - {lit: there, at_start: true}
+    - {role: existential_subject, at_start: true}
     - {slot: cop, cat: plural_copula}
     - {slot: population, cat: ordinal_quantity_holder, counted: true, bare: true}
     - {lit: and}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: holders, cat: ordinal_quantity_holder, counted: true, qualified: true, qualifier_cat: holder_prefix_order, all_qualifiers: true}
     - {slot: each, cat: postpositive_distributive_quantifier}
     - {slot: verb, cat: possession_state, finite_form: true}
@@ -153,13 +153,13 @@ rules:
   description: An exhaustive holder population and an equal-content initial group.
   match:
     sentence:
-    - {lit: there, at_start: true}
+    - {role: existential_subject, at_start: true}
     - {slot: cop, cat: plural_copula, generation_forms: [were]}
     - {slot: population, cat: ordinal_quantity_holder, counted: true, bare: true}
     - {slot: place_prep, cat: spatial_location_preposition, generation_forms: [in]}
     - {slot: place, cat: spatial_reference_noun, bare: true, referential: true, bare_reference_category: bare_pp_object, generation_forms: [bus, train, airplane]}
     - {lit: and}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: holders, cat: ordinal_quantity_holder, counted: true, qualified: true, qualifier_cat: holder_prefix_order, all_qualifiers: true}
     - {slot: each, cat: postpositive_distributive_quantifier}
     - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [had]}
@@ -196,7 +196,7 @@ rules:
   description: A counted initial group of holders with equal contents.
   match:
     sentence:
-    - {lit: the, at_start: true, consume_skipped: true}
+    - {role: definite_article, at_start: true, consume_skipped: true}
     - {slot: holders, cat: ordinal_quantity_holder, counted: true, qualified: true, qualifier_cat: holder_prefix_order, all_qualifiers: true}
     - {slot: each, cat: postpositive_distributive_quantifier}
     - {slot: verb, cat: possession_state, finite_form: true, generation_forms: [had]}
@@ -218,11 +218,11 @@ rules:
   description: An exhaustive holder population and an equal-content initial group.
   match:
     sentence:
-    - {lit: there, at_start: true}
+    - {role: existential_subject, at_start: true}
     - {slot: cop, cat: plural_copula}
     - {slot: population, cat: ordinal_quantity_holder, counted: true, bare: true}
     - {lit: and}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: holders, cat: ordinal_quantity_holder, counted: true, value_min: 2, qualified: true, qualifier_cat: holder_prefix_order, all_qualifiers: true}
     - {slot: verb, cat: possession_state, finite_form: true}
     - {slot: contents, cat: ownable_quantity_object, counted: true, bare: true}
@@ -253,13 +253,13 @@ rules:
   description: An exhaustive holder population and an equal-content initial group.
   match:
     sentence:
-    - {lit: there, at_start: true}
+    - {role: existential_subject, at_start: true}
     - {slot: cop, cat: plural_copula}
     - {slot: population, cat: ordinal_quantity_holder, counted: true, bare: true}
     - {slot: place_prep, cat: spatial_location_preposition}
     - {slot: place, cat: spatial_reference_noun, bare: true, referential: true, bare_reference_category: bare_pp_object}
     - {lit: and}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: holders, cat: ordinal_quantity_holder, counted: true, value_min: 2, qualified: true, qualifier_cat: holder_prefix_order, all_qualifiers: true}
     - {slot: verb, cat: possession_state, finite_form: true}
     - {slot: contents, cat: ownable_quantity_object, counted: true, bare: true}
@@ -291,7 +291,7 @@ rules:
   description: A counted initial group of holders with equal contents.
   match:
     sentence:
-    - {lit: the, at_start: true, consume_skipped: true}
+    - {role: definite_article, at_start: true, consume_skipped: true}
     - {slot: holders, cat: ordinal_quantity_holder, counted: true, value_min: 2, qualified: true, qualifier_cat: holder_prefix_order, all_qualifiers: true}
     - {slot: verb, cat: possession_state, finite_form: true}
     - {slot: contents, cat: ownable_quantity_object, counted: true, bare: true}
@@ -313,7 +313,7 @@ rules:
   description: An explicitly counted holder population, scoped to its location.
   match:
     sentence:
-    - {lit: there, at_start: true}
+    - {role: existential_subject, at_start: true}
     - {slot: cop, cat: plural_copula}
     - {slot: population, cat: ordinal_quantity_holder, counted: true, bare: true}
     - {lit: ., consume_skipped: true}
@@ -327,9 +327,9 @@ rules:
   description: A bounded content total with its explicit location.
   match:
     sentence:
-    - {lit: there, at_start: true}
+    - {role: existential_subject, at_start: true}
     - {slot: cop, cat: plural_copula}
-    - {lit: a, consume_skipped: true}
+    - {role: indefinite_article, lit: a, consume_skipped: true}
     - {lit: total}
     - {lit: of}
     - {slot: contents, cat: ownable_quantity_object, counted: true, bare: true}
@@ -344,9 +344,9 @@ rules:
   description: A bounded content total with its explicit location.
   match:
     sentence:
-    - {lit: there, at_start: true}
+    - {role: existential_subject, at_start: true}
     - {slot: cop, cat: plural_copula}
-    - {lit: a, consume_skipped: true}
+    - {role: indefinite_article, lit: a, consume_skipped: true}
     - {lit: total}
     - {lit: of}
     - {slot: contents, cat: ownable_quantity_object, counted: true, bare: true}
@@ -365,7 +365,7 @@ rules:
   description: A bounded content total with its explicit location.
   match:
     sentence:
-    - {lit: there, at_start: true}
+    - {role: existential_subject, at_start: true}
     - {slot: cop, cat: plural_copula}
     - {slot: contents, cat: ownable_quantity_object, counted: true, bare: true}
     - {slot: place_prep, cat: spatial_location_preposition}
@@ -387,7 +387,7 @@ rules:
   description: An explicitly collective content subtotal for a counted initial group of holders.
   match:
     sentence:
-    - {lit: the, at_start: true, consume_skipped: true}
+    - {role: definite_article, at_start: true, consume_skipped: true}
     - {slot: holders, cat: ordinal_quantity_holder, counted: true, qualified: true, qualifier_cat: holder_prefix_order}
     - {slot: verb, cat: possession_state, finite_form: true}
     - {slot: contents, cat: ownable_quantity_object, counted: true, bare: true}
@@ -409,10 +409,10 @@ rules:
   description: An explicit total-of content subtotal for a counted initial group of holders.
   match:
     sentence:
-    - {lit: the, at_start: true, consume_skipped: true}
+    - {role: definite_article, at_start: true, consume_skipped: true}
     - {slot: holders, cat: ordinal_quantity_holder, counted: true, qualified: true, qualifier_cat: holder_prefix_order}
     - {slot: verb, cat: plain_have_state, finite_form: true}
-    - {lit: a, consume_skipped: true}
+    - {role: indefinite_article, lit: a, consume_skipped: true}
     - {lit: total}
     - {lit: of}
     - {slot: contents, cat: ownable_quantity_object, counted: true, bare: true}
@@ -424,13 +424,26 @@ rules:
     marker: '{holders.qualifier}', subtotal: contents}
 asks:
 - id: ask/remaining-holder-holder_terminal_order-have
+  generation: &remainingGeneration
+    context_required: true
+    context_strategy: evidence
+    scenario: &remainingPlan
+      domains: {item: [apples, oranges], per: [5, 6, 7], all: [24, 25, 26, 27]}
+      question: &haveQuestion {item: '@item', aux: does, holder: last box, verb: have}
+      steps:
+        - rule: arithmetic/holder-population-bare
+          slots: {cop: are, population: 4 boxes}
+        - rule: arithmetic/holder-prefix-2
+          slots: {holders: first three boxes, verb: have, contents: '@per @item', each: each}
+        - rule: arithmetic/holder-content-total-bare
+          slots: {cop: are, contents: '@all @item'}
   match:
     question:
     - {lit: how, at_start: true}
     - {lit: many}
     - {slot: item, cat: ownable_quantity_object, uncounted: true, bare: true, number: plural}
     - {slot: aux, type: auxiliary}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: holder, cat: ordinal_quantity_holder, uncounted: true, qualified: true, qualifier_cat: holder_terminal_order,
         class_only: true, number: singular}
     - {slot: verb, cat: possession_state, bare_form: true}
@@ -442,16 +455,10 @@ asks:
     order: '{holder.qualifier}'
 - id: ask/remaining-holder-holder_terminal_order-location
   generation:
+    <<: *remainingGeneration
     scenario:
-      domains: {item: [apples, oranges], per: [5, 6, 7], all: [24, 25, 26, 27]}
-      question: {item: '@item', cop: are, holder: last box}
-      steps:
-        - rule: arithmetic/holder-population-bare
-          slots: {cop: are, population: 4 boxes}
-        - rule: arithmetic/holder-prefix-2
-          slots: {holders: first three boxes, verb: have, contents: '@per @item', each: each}
-        - rule: arithmetic/holder-content-total-bare
-          slots: {cop: are, contents: '@all @item'}
+      <<: *remainingPlan
+      question: &locationQuestion {item: '@item', cop: are, holder: last box}
     slot_categories: {holder: dry_goods_package, item: transferable_quantity_object}
   match:
     question:
@@ -460,7 +467,7 @@ asks:
     - {slot: item, cat: ownable_quantity_object, uncounted: true, bare: true, number: plural}
     - {slot: cop, cat: plural_copula}
     - {lit: in}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: holder, cat: ordinal_quantity_holder, uncounted: true, qualified: true, qualifier_cat: holder_terminal_order,
         class_only: true, number: singular}
     - {lit: '?', consume_skipped: true}
@@ -470,13 +477,16 @@ asks:
     item: '{item}'
     order: '{holder.qualifier}'
 - id: ask/remaining-holder-qualified-ordinal-have
+  generation:
+    <<: *remainingGeneration
+    scenario: {<<: *remainingPlan, question: {<<: *haveQuestion, holder: fourth box}}
   match:
     question:
     - {lit: how, at_start: true}
     - {lit: many}
     - {slot: item, cat: ownable_quantity_object, uncounted: true, bare: true, number: plural}
     - {slot: aux, type: auxiliary}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: holder, cat: ordinal_quantity_holder, uncounted: true, qualified: true, qualifier_cat: holder_ordinal, class_only:
         true, number: singular}
     - {slot: verb, cat: possession_state, bare_form: true}
@@ -487,6 +497,9 @@ asks:
     item: '{item}'
     order: '{holder.qualifier}'
 - id: ask/remaining-holder-qualified-ordinal-location
+  generation:
+    <<: *remainingGeneration
+    scenario: {<<: *remainingPlan, question: {<<: *locationQuestion, holder: fourth box}}
   match:
     question:
     - {lit: how, at_start: true}
@@ -494,7 +507,7 @@ asks:
     - {slot: item, cat: ownable_quantity_object, uncounted: true, bare: true, number: plural}
     - {slot: cop, cat: plural_copula}
     - {lit: in}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: holder, cat: ordinal_quantity_holder, uncounted: true, qualified: true, qualifier_cat: holder_ordinal, class_only:
         true, number: singular}
     - {lit: '?', consume_skipped: true}

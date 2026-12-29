@@ -39,7 +39,7 @@ asks:
       question:
         - {lit: what, at_start: true}
         - {slot: be, cat: singular_copula}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: stat, cat: statistic, bare: true}
         - {lit: '?', consume_skipped: true}
     satisfies: {be: [subject]}
@@ -60,7 +60,7 @@ asks:
       question:
         - {lit: what}
         - {lit: is, slot: be, capture_role: verb}
-        - opt: [{lit: the, consume_skipped: true}]
+        - opt: [{role: definite_article, consume_skipped: true}]
           generation_include: true
         - {slot: stat, cat: statistic, bare: true}
         - {lit: of}
@@ -83,7 +83,7 @@ asks:
       question:
         - {lit: what}
         - {lit: is, slot: be, capture_role: verb}
-        - opt: [{lit: the, consume_skipped: true}]
+        - opt: [{role: definite_article, consume_skipped: true}]
           generation_include: true
         - {lit: average}
         - {lit: of}

@@ -27,6 +27,8 @@ from ..execution import exhaustive
 from ..numeric import ExactNumber
 from .match_index import PremiseIndex, scan_premises, start_limits
 from .notation import Notation, compile_notation
+from .grammatical_roles import collect_roles, resolve_roles
+from .notation_roles import Role
 from .packs import LoadedPack
 from .properties import DerivedAttribute, PropertyOrigin, PropertyError, compile_properties
 from .schemas import (
@@ -222,6 +224,7 @@ class Registry:
     fingerprint: str
     pack_names: tuple[str, ...] = field(default=())
     notation: Notation | None = None
+    grammatical_roles: Mapping[str, Role] = field(default_factory=lambda: MappingProxyType({}))
     category_disjoint: Mapping[str, tuple[str, ...]] = field(
         default_factory=lambda: MappingProxyType({})
     )
@@ -309,6 +312,13 @@ class Registry:
                     break
             else:
                 yield form
+
+    @cached_property
+    def expletive_forms(self) -> frozenset[str]:
+        return frozenset(
+            word for role in self.grammatical_roles.values()
+            if role.kind == "expletive" for word in role.words
+        )
 
     @cached_property
     def structural_question_pronouns(self) -> Mapping[tuple[str, str], tuple[str, ...]]:
@@ -2394,6 +2404,13 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
             for name, setting in doc.guards.items():
                 guard_config[name] = {"enabled": setting.enabled, **(setting.model_extra or {})}
 
+    try:
+        grammatical_roles = collect_roles(packs, category_members, lexicon)
+        rules = [resolve_roles(rule, grammatical_roles) for rule in rules]
+        asks = [resolve_roles(ask, grammatical_roles) for ask in asks]
+    except ValueError as exc:
+        raise CompileError(str(exc)) from exc
+
     # rules referencing unknown categories fail at compile; a sense name is a
     # valid degenerate category
     known_senses = {s for entry in lexicon.values() for s in entry.senses}
@@ -3294,9 +3311,26 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
             cat = ask_slots[ask.question_subject].cat
             if cat not in valid_gates or _category_chain(cat)[-1] != "noun":
                 raise CompileError(f"{ask.id}: question_subject needs a noun category")
-        if scenario := ask.generation.scenario:
-            if scenario.question.keys() - ask_slots.keys():
+        for surface in (ask.generation.standalone, ask.generation.scenario):
+            if not surface:
+                continue
+            if surface.question.keys() - ask_slots.keys():
                 raise CompileError(f"{ask.id}: unknown scenario question slot")
+            def optional_literals(tokens):
+                return {option for token in _walk_match_tokens(tokens)
+                        if token.opt and len(token.opt) == 1 for option in token.opt[0].lit_options}
+
+            if set(surface.include) - optional_literals(ask.match["question"]):
+                raise CompileError(f"{ask.id}: scenario must select an optional literal")
+            if surface is ask.generation.standalone:
+                required = {t.slot for t in ask.match["question"] if t.slot}
+                if required - surface.question.keys():
+                    raise CompileError(f"{ask.id}: missing required standalone question slots")
+                variables = {*surface.names, *surface.domains, *(k for group in surface.variants for k in group[0])}
+                used = {key for expr in surface.question.values() for key in re.findall(r"@([a-zA-Z_]\w*)", expr)}
+                if used != variables:
+                    raise CompileError(f"{ask.id}: unbound or unused standalone roles {sorted(used ^ variables)}")
+        if scenario := ask.generation.scenario:
             for name, (index, actor) in scenario.owner_links.items():
                 if (name not in scenario.question or not ask_slots[name].possessed
                         or not 0 <= index < len(scenario.steps)
@@ -3305,12 +3339,6 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
                         f"{ask.id}: scenario owner link needs a possessed question slot "
                         "and a bound participant on a premise step"
                     )
-            def optional_literals(tokens):
-                return {option for token in _walk_match_tokens(tokens)
-                        if token.opt and len(token.opt) == 1 for option in token.opt[0].lit_options}
-
-            if set(scenario.include) - optional_literals(ask.match["question"]):
-                raise CompileError(f"{ask.id}: scenario must select an optional literal")
             expressions = list(scenario.question.values()) + scenario.operands
             for step in scenario.steps:
                 if step.rule:
@@ -3689,6 +3717,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
     notation = compile_notation(
         [doc for pack in packs for doc in pack.notation], rules, asks,
         category_parents, category_members,
+        grammatical_roles=grammatical_roles,
         physics=[doc for pack in packs for doc in pack.formulas],
         chemistry=[doc for pack in packs for doc in pack.elements], affine=affine_scales,
         lexicon=lexicon, plurals=plural_to_singular, numbers=numbers, multipliers=multipliers,
@@ -3802,6 +3831,7 @@ def compile_registry(packs: list[LoadedPack]) -> Registry:
         fingerprint=fingerprint,
         pack_names=tuple(p.name for p in packs),
         notation=notation,
+        grammatical_roles=_freeze(grammatical_roles),
         surface_only_categories=frozenset(surface_only_categories),
         word_sub_senses=_freeze(word_sub_senses),
         word_sub_sense_defs=_freeze(word_sub_sense_defs),

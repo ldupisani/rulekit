@@ -21,7 +21,7 @@ rules:
       cat: employment_noun
       uncounted: true
       bare: true
-    - lit: that
+    - role: clause_link
       consume_skipped: true
     - generation_forms: ["offers"]
       slot: offer
@@ -82,10 +82,7 @@ rules:
       cat: currency_unit
       counted: true
       bare: true
-    - lit:
-      - a
-      - per
-      - every
+    - role: interval_rate
       consume_skipped: true
     - slot: period
       cat: duration_measure
@@ -179,9 +176,7 @@ rules:
       qualified: true
       qualifier_cat: supplemental_amount_attribute
       referential: true
-    - lit:
-      - a
-      - per
+    - role: unit_rate
       consume_skipped: true
     - slot: period
       cat: wage_rate_period_unit
@@ -201,7 +196,7 @@ rules:
       finite_form: true
     - lit: in
       consume_skipped: true
-    - lit: a
+    - role: indefinite_article
       consume_skipped: true
     - slot: hours
       cat: shift_duration_unit
@@ -285,9 +280,7 @@ rules:
       counted: true
       qualified: true
       qualifier_cat: supplemental_amount_attribute
-    - lit:
-      - a
-      - per
+    - role: unit_rate
       consume_skipped: true
     - slot: period
       number: singular

@@ -3,7 +3,7 @@ rules:
 - id: arithmetic/qualitative-location-flow-context
   match:
     sentence:
-    - lit: there
+    - role: existential_subject
       consume_skipped: true
     - generation_forms: ["is", "was"]
       slot: be
@@ -48,7 +48,7 @@ rules:
     - slot: interval
       cat: temporal_interval_preposition
       at_start: true
-    - lit: the
+    - role: definite_article
       consume_skipped: true
     - slot: week
       cat: calendar_week_unit
@@ -265,7 +265,7 @@ rules:
     sentence:
     - lit: on
       consume_skipped: true
-    - lit: the
+    - role: definite_article
       consume_skipped: true
     - slot: period
       cat: weekday_interval

@@ -13,7 +13,7 @@ rules:
         - {lit: for}
         - {lit: every}
         - {slot: basis, cat: population_count_basis, counted: true, bare: true}
-        - {lit: it, slot: local, capture_role: pronoun, consume_skipped: true}
+        - {role: local_reference, slot: local, capture_role: pronoun, consume_skipped: true}
         - {lit: had}
         - {lit: in}
         - {slot: year, type: number, standalone: true, integer: true, value_min: 1000, value_max: 9999, generation_forms: ["2015", "2020", "2024"]}

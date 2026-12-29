@@ -27,7 +27,7 @@ asks:
     - slot: modal
       generation_forms: [will, would]
       type: modal
-    - {lit: it, slot: dummy, capture_role: pronoun, consume_skipped: true}
+    - {role: expletive_pronoun, slot: dummy, capture_role: pronoun, consume_skipped: true}
     - slot: take
       generation_forms: [take]
       cat: elapsed_duration_verb
@@ -47,7 +47,7 @@ asks:
       generation_positive_count: true
       counted: true
       bare: true
-    - lit: that
+    - role: clause_link
       consume_skipped: true
     - slot: be
       generation_forms: [are]
@@ -117,7 +117,7 @@ asks:
     - slot: modal
       generation_forms: [will, would]
       type: modal
-    - {lit: it, slot: dummy, capture_role: pronoun, consume_skipped: true}
+    - {role: expletive_pronoun, slot: dummy, capture_role: pronoun, consume_skipped: true}
     - slot: take
       generation_forms: [take]
       cat: elapsed_duration_verb
@@ -207,7 +207,7 @@ asks:
     - slot: modal
       generation_forms: [will, would]
       type: modal
-    - {lit: it, slot: dummy, capture_role: pronoun, consume_skipped: true}
+    - {role: expletive_pronoun, slot: dummy, capture_role: pronoun, consume_skipped: true}
     - slot: take
       generation_forms: [take]
       cat: elapsed_duration_verb
@@ -227,7 +227,7 @@ asks:
       cat: output_quantity_product
       counted: true
       bare: true
-    - lit: that
+    - role: clause_link
       consume_skipped: true
     - slot: be
       generation_forms: [are]
@@ -303,7 +303,7 @@ asks:
     - slot: modal
       generation_forms: [will, would]
       type: modal
-    - {lit: it, slot: dummy, capture_role: pronoun, consume_skipped: true}
+    - {role: expletive_pronoun, slot: dummy, capture_role: pronoun, consume_skipped: true}
     - slot: take
       generation_forms: [take]
       cat: elapsed_duration_verb

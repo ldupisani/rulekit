@@ -67,7 +67,7 @@ rules:
     - {slot: who, cat: discourse_subject_group_pronoun, at_start: true}
     - {slot: add, cat: collection_addition_quantity_verb, finite_form: true}
     - {slot: all, cat: group_total_quantifier}
-    - {lit: these, consume_skipped: true}
+    - {role: proximal_plural, consume_skipped: true}
     - {slot: item, cat: inventory_item, uncounted: true, bare: true, number: plural}
     - {lit: to}
     - {slot: holding, cat: non_surface_quantity_location, uncounted: true, referential: true}
@@ -97,11 +97,11 @@ rules:
     - slot: factor
       generation_forms: [twice, thrice]
       type: multiplier
-    - lit: that
+    - role: clause_link
       consume_skipped: true
     - lit: many
       consume_skipped: true
-    - lit: the
+    - role: definite_article
       consume_skipped: true
     - slot: period
       cat: duration_measure
@@ -147,6 +147,11 @@ asks:
   resolves: {consumer: dependent-quantity-total, operation: collection-deposit, entity: '{holding}', measure: '{item}'}
   satisfies: {command: [subject, dobj]}
 - id: ask/relative-window-event-total
+  generation:
+    standalone:
+      names: [actor]
+      domains: {item: [books, toys], window: [last two months, last two years]}
+      question: {item: '@item', have: has, who: '@actor', act: sold, within: in, window: '@window'}
   match:
     question:
     - lit: how
@@ -169,7 +174,7 @@ asks:
       past_participle: true
     - slot: within
       cat: reporting_period_preposition
-    - lit: the
+    - role: definite_article
       consume_skipped: true
     - slot: window
       cat: duration_measure
@@ -241,6 +246,19 @@ asks:
   disambiguates:
   - total
 - id: ask/relative-window-event-total-past
+  generation:
+    context_required: true
+    context_strategy: evidence
+    scenario:
+      names: [actor]
+      domains: {amount: [6, 8, 12], item: [books, toys]}
+      variants: [[{period: month, periods: months}, {period: year, periods: years}]]
+      question: {item: '@item', aux: did, who: '@actor', act: sell, within: over, window: 'last two @periods'}
+      steps:
+        - rule: arithmetic/prior-basket-sales-1-end
+          slots: {who: '@actor', sale: sold, item0: '@amount @item', period: 'last @period'}
+        - rule: arithmetic/previous-period-relative-count
+          slots: {who: '@actor', act: sold, factor: twice, period: '@period', before: before}
   match:
     question:
     - lit: how
@@ -262,7 +280,7 @@ asks:
       bare_form: true
     - slot: within
       cat: reporting_period_preposition
-    - lit: the
+    - role: definite_article
       consume_skipped: true
     - slot: window
       cat: duration_measure

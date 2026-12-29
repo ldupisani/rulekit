@@ -14,7 +14,7 @@ rules:
     - {slot: packages, cat: retail_package_measure, counted: true, bare: true, number: plural}
     - {lit: of, consume_skipped: true}
     - {slot: goods, cat: mass_quantity_noun, uncounted: true, bare: true}
-    - {lit: that, consume_skipped: true}
+    - {role: clause_link, consume_skipped: true}
     - {slot: be, cat: copula, finite_form: true, generation_forms: [were]}
     - {slot: size, cat: resource_measure_unit, counted: true, bare: true}
     - {slot: each, cat: postpositive_distributive_quantifier}

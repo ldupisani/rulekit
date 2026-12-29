@@ -31,6 +31,8 @@ def _blocked(reasons):
 def _question_read(project, example):
     result = solve(example.text, project.registry, tracing=False, interpretation=example.interpretation,
                    reference_year=example.reference_year)
+    if result.question is None:
+        return result, False
     hit = match_ask(result.question, project.registry, store=result.store)
     if not hit or (hit[0].id, hit[0].question_form) != (example.target_ask, example.ask_form or "default"):
         return result, False
@@ -174,6 +176,9 @@ def inspect_target(project: Project, rule, item, seeds=SEEDS):
             if question:
                 example = generate_ask_scenario(project, ask_id=item.id, seed=seed)
                 result, selected = _question_read(project, example)
+                if result.question is None:
+                    return dict(row, status="missing question", seed=seed,
+                                reasons=[result.answer.reason], samples=row["samples"] + 1)
                 issues = result.question.deficiencies()
                 if selected and not issues and rule.interpretations:
                     choice = result.answer.clarification

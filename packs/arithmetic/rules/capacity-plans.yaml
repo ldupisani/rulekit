@@ -13,7 +13,7 @@ rules:
       finite_form: true
     - slot: factor
       type: nonunit_multiplier
-    - lit: the
+    - role: definite_article
       consume_skipped: true
     - slot: size
       cat: size_property_noun
@@ -55,7 +55,7 @@ rules:
     - {slot: amount, min: 2, max: 5}
   match:
     sentence:
-    - lit: there
+    - role: existential_subject
       consume_skipped: true
     - slot: be
       generation_forms: [are, were]
@@ -109,7 +109,7 @@ rules:
     - slot: follow
       cat: specification_follow_action
       finite_form: true
-    - lit: the
+    - role: definite_article
       consume_skipped: true
     - slot: rule
       cat: specification_noun
@@ -254,11 +254,11 @@ rules:
     sentence:
     - {slot: count, type: number, value_min: 1, value_max: 1, at_start: true, generation_forms: [one]}
     - {lit: of, consume_skipped: true}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: affected, cat: capacity_subject, qualified: true, uncounted: true, number: plural,
        generation_forms: [first tank fish, second tank fish, first tank guppies, second tank guppies]}
     - {slot: act, cat: member_elimination_action, finite_form: true, generation_forms: [eats, ate]}
-    - {lit: another, consume_skipped: true}
+    - {role: additional_item, consume_skipped: true}
     - {lit: '.', consume_skipped: true}
   emits:
   - fact: batch_evidence

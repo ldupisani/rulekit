@@ -60,7 +60,7 @@ from .sample import (
 )
 
 ASK_GENERATOR_VERSION = (
-    f"{GENERATOR_VERSION}+g15-typed-plans"
+    f"{GENERATOR_VERSION}+g16-standalone-surfaces"
 )
 _MAX_RANDOM_ANSWERABLE_ASKS = 8
 _MAX_RANDOM_VALIDATED_ASKS = 32
@@ -1038,6 +1038,8 @@ def _match_generated_ask(
     question: str,
     *,
     scenario_mode: AskScenarioMode,
+    reference_year: int | None = None,
+    interpretation: str | None = None,
 ):
     """Match a realized ask, provisionally seeding only group discovery.
 
@@ -1048,13 +1050,27 @@ def _match_generated_ask(
     the group from its generated document and the target ask wins normally.
     """
 
+    # A grammatical match alone cannot certify an independent question.
+    # Run segmentation, discourse resolution and evidence-aware selection
+    # before ranking candidates. Never try to repair the reader's bindings.
+    plan = ask.generation.scenario
+    if (ask.generation.standalone or plan and plan.surface) and scenario_mode in {"ask_only", "missing_evidence"}:
+        result = solve(question, project.registry, tracing=False, retain_ask=True,
+                       reference_year=reference_year, interpretation=interpretation)
+        if result.question is None or result.question.deficiencies() or result.question_status()["unresolved_references"]:
+            return None
+        hit = result.matched_ask(project.registry)
+        if hit and hit[0].id == ask.id and not _check_where(
+            ask, hit[2].slots, result.question, project.registry, predicates=ask.generation.where,
+        ):
+            return None
+        return hit
+
     reading = analyze(question, project.registry, tracing=True)
     matched = match_ask(reading, project.registry)
     # Local participants and possessives may only resolve during the
     # document pass. Never insert an antecedent to make a surface win.
-    if (any(predicate.owner_matches for predicate in ask.where)
-            or (ask.local_evidence and ask.generation.scenario and ask.generation.scenario.surface
-                and scenario_mode in {"ask_only", "missing_evidence"})):
+    if any(predicate.owner_matches for predicate in ask.where):
         result = solve(question, project.registry)
         if result.question is not None:
             matched = match_ask(result.question, project.registry, store=result.store)
@@ -1107,6 +1123,7 @@ def _generate_ask_surface(
     scenario_mode: AskScenarioMode,
     reviewed_surfaces: dict[str, int],
     interpretation: str | None = None,
+    reference_year: int | None = None,
 ) -> tuple[str, dict[str, str], dict[str, str], dict[str, Any], int]:
     blockers = _ask_mode_blockers(project, ask, scenario_mode, interpretation=interpretation)
     if blockers:
@@ -1122,9 +1139,11 @@ def _generate_ask_surface(
     for attempt in range(1, max_attempts + 1):
         try:
             plan = ask.generation.scenario
-            if plan and plan.surface and not locked_bindings and scenario_mode in {"ask_only", "missing_evidence"}:
+            surface = ask.generation.standalone or (plan if plan and plan.surface else None)
+            if surface and not locked_bindings and scenario_mode in {"ask_only", "missing_evidence"}:
                 from .scenario import _assign, question_surface
-                question, requested = question_surface(ask, _assign(plan, _load_fixtures(project.root), rng, {}))
+                values = _assign(surface, _load_fixtures(project.root), rng, {})
+                question, requested = question_surface(ask, surface, values, project.registry)
             else:
                 question, requested = _realize_ask(
                     project, ask, rng, locked_bindings,
@@ -1138,6 +1157,8 @@ def _generate_ask_surface(
             ask,
             question,
             scenario_mode=scenario_mode,
+            reference_year=reference_year,
+            interpretation=interpretation,
         )
         if matched is None:
             last_error = "no declared ask matched the realized surface"
@@ -2560,6 +2581,7 @@ def generate_ask_scenario(
                     scenario_mode=scenario_mode,
                     reviewed_surfaces=reviewed_surfaces,
                     interpretation=interpretation,
+                    reference_year=reference_year,
                 )
                 result = solve(
                     question,

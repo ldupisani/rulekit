@@ -8,7 +8,7 @@ rules:
     - {slot: n, min: 2, max: 9}
   match:
     sentence:
-    - lit: the
+    - role: definite_article
       consume_skipped: true
       at_start: true
     - slot: ratio
@@ -22,7 +22,7 @@ rules:
       number: plural
       bare: true
     - opt:
-      - lit: that
+      - role: clause_link
     - slot: first
       type: entity
       common_noun_cat: quantity_holder
@@ -33,7 +33,7 @@ rules:
       finite_form: true
     - slot: link
       cat: personal_ratio_preposition
-    - lit: that
+    - role: clause_link
     - lit: which
     - slot: second
       type: entity
@@ -122,7 +122,7 @@ rules:
       number: plural
       bare: true
     - lit: in
-    - lit: the
+    - role: definite_article
       consume_skipped: true
     - slot: ratio
       cat: allocation_ratio_noun
@@ -228,7 +228,7 @@ rules:
 - id: arithmetic/possessed-holder-ratio
   match:
     sentence:
-    - lit: the
+    - role: definite_article
       at_start: true
       consume_skipped: true
     - slot: ratio
@@ -299,7 +299,7 @@ rules:
     - {slot: n, min: 2, max: 9}
   match:
     sentence:
-    - lit: the
+    - role: definite_article
       consume_skipped: true
       at_start: true
     - slot: ratio
@@ -313,7 +313,7 @@ rules:
       number: plural
       bare: true
     - opt:
-      - lit: that
+      - role: clause_link
     - slot: first
       type: entity
       common_noun_cat: quantity_holder

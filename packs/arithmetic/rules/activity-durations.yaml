@@ -22,11 +22,7 @@ rules:
     - slot: duration
       cat: duration_measure
       counted: true
-    - lit:
-      - a
-      - per
-      - each
-      - every
+    - role: period_rate
       consume_skipped: true
     - slot: period
       number: singular
@@ -98,11 +94,7 @@ rules:
     - slot: active
       cat: duration_measure
       counted: true
-    - lit:
-      - a
-      - per
-      - each
-      - every
+    - role: period_rate
       consume_skipped: true
     - slot: period
       number: singular
@@ -161,7 +153,7 @@ asks:
       cat: timed_activity_verb
       present_participle: true
     - lit: in
-    - lit: a
+    - role: indefinite_article
       consume_skipped: true
     - slot: outer
       cat: duration_measure
@@ -243,7 +235,7 @@ asks:
       generation_forms: [studying, reading]
       cat: timed_activity_nominal
     - lit: in
-    - lit: a
+    - role: indefinite_article
       consume_skipped: true
     - slot: outer
       generation_forms: [week]
@@ -341,7 +333,7 @@ asks:
       cat: timed_activity_verb
       present_participle: true
     - lit: in
-    - lit: a
+    - role: indefinite_article
       consume_skipped: true
     - slot: span
       cat: duration_measure
@@ -384,7 +376,7 @@ asks:
       cat: timed_activity_verb
       present_participle: true
     - lit: in
-    - lit: a
+    - role: indefinite_article
       consume_skipped: true
     - slot: span
       cat: duration_measure
@@ -431,7 +423,7 @@ asks:
     - slot: verb
       cat: timed_activity_nominal
     - lit: in
-    - lit: a
+    - role: indefinite_article
       consume_skipped: true
     - slot: span
       cat: duration_measure
@@ -473,7 +465,7 @@ asks:
     - slot: verb
       cat: timed_activity_nominal
     - lit: in
-    - lit: a
+    - role: indefinite_article
       consume_skipped: true
     - slot: span
       cat: duration_measure
@@ -514,7 +506,7 @@ asks:
       cat: timed_activity_verb
       bare_form: true
     - lit: in
-    - lit: a
+    - role: indefinite_article
       consume_skipped: true
     - slot: span
       cat: duration_measure
@@ -555,7 +547,7 @@ asks:
       cat: timed_activity_verb
       bare_form: true
     - lit: in
-    - lit: a
+    - role: indefinite_article
       consume_skipped: true
     - slot: span
       cat: duration_measure

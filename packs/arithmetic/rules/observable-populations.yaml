@@ -145,7 +145,7 @@ asks:
   match:
     question:
     - {slot: be, cat: copula, finite_form: true, at_start: true}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: item, cat: observable_population_member, uncounted: true}
     - *state
     - *end_question
@@ -186,7 +186,7 @@ templates:
     rule:
       match:
         sentence:
-        - {lit: the, consume_skipped: true, at_start: true}
+        - {role: definite_article, consume_skipped: true, at_start: true}
         - {slot: item, cat: {parameter: subject}, uncounted: true}
         - {slot: be, cat: copula, finite_form: true}
         - {parameter: predicate.phrase}
@@ -329,7 +329,7 @@ variants:
     opening:
     - {slot: reporter, cat: anaphoric_person_subject, number: singular, at_start: true}
     - {slot: report, cat: factive_report_verb, finite_form: true}
-    - {lit: that, consume_skipped: true}
+    - {role: clause_link, consume_skipped: true}
     - opt: [{lit: only, consume_skipped: true}]
     - *embedded_share
     reporting_slots: [reporter, report]

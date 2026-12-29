@@ -59,7 +59,8 @@ rules:
     generation_where:
       - &actor {bound_requires_category: {bound: who, slot: who, cat: person, allow_proper_name: true}}
       - &other_actor {bound_requires_category: {bound: std, slot: std, cat: person, allow_proper_name: true}}
-      - &standalone_count {bound_requires_category: {bound: verb, slot: verb, cat: standalone_count_predicate}}
+      - bound_requires_category: {bound: verb, slot: verb, cat: anchored_count_predicate}
+      - bound_requires_category: {bound: verb, bound_cat: physical_collection_verb, slot: item, cat: fruit}
       - &held_item {bound_requires_category: {bound: verb, bound_cat: possession_state, slot: item, cat: holding_comparison_item}}
       - &food_item {bound_requires_category: {bound: verb, bound_cat: eating_quantity_verb, slot: item, cat: food}}
       - &standalone_product {bound_requires_category: {bound: verb, bound_cat: production_quantity_verb, slot: item, cat: standalone_product}}
@@ -71,6 +72,7 @@ rules:
       - unbound: [pp_prep, appos_det, scoped_time_seen, event_site, source_day, source_period]
     generation_where_examples:
       - "Nora sold 3 more books in the library than Mira."
+      - "Nora collected 3 more shells than Mira."
       - "Nora collected 3 more shells in Rome yesterday than Mira."
       - "Nora picked 3 more pears last week than Mira."
       - "The cat ate 2 more birds than the dog."
@@ -242,7 +244,7 @@ rules:
     generation_where:
       - *actor
       - *other_actor
-      - *standalone_count
+      - &standalone_count {bound_requires_category: {bound: verb, slot: verb, cat: standalone_count_predicate}}
       - *food_item
       - *standalone_product
       - *currency_unit
@@ -2039,7 +2041,7 @@ rules:
           generation_include: true
         - {lit: and}
         - {slot: k, type: nonunit_multiplier}
-        - {lit: [that, this], consume_skipped: true}
+        - {role: demonstrative, consume_skipped: true}
         - {lit: many}
         - opt:
             - {slot: contrast_prep, cat: temporal_preposition}
@@ -2420,7 +2422,7 @@ rules:
           opt:
             - {slot: verb_prep, cat: frame_head_preposition}
         - {slot: k, type: nonunit_multiplier, generation_forms: [twice, thrice]}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: frame, cat: count_aggregate_noun, generation_forms: [number]}
         - {lit: of}
         - {slot: item, type: plural}
@@ -2524,7 +2526,7 @@ rules:
           opt:
             - {slot: verb_prep, cat: frame_head_preposition}
         - {slot: k, type: nonunit_multiplier, generation_forms: [twice, thrice]}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: frame, cat: count_aggregate_noun, generation_forms: [number]}
         - {lit: of}
         - {slot: item, type: plural}
@@ -2629,7 +2631,7 @@ rules:
             - {slot: item_echo, type: noun}
         - {lit: than}
         - {slot: k, type: multiplier, generation_forms: [twice, thrice]}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: frame, cat: count_aggregate_noun, generation_forms: [number]}
         - {lit: of}
         - {slot: item, type: plural}
@@ -2718,7 +2720,7 @@ rules:
         - {slot: dir, cat: count_quantity_delta}
         - {lit: than}
         - {slot: k, type: nonunit_multiplier}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {lit: number}
         - {lit: of}
         - {slot: item, type: plural}
@@ -2787,7 +2789,7 @@ rules:
             - {slot: item_echo, type: noun}
         - {lit: than}
         - {slot: k, type: nonunit_multiplier, generation_forms: [twice, thrice]}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: frame, cat: countable_aggregate_noun, generation_forms: [number]}
         - {lit: of}
         - {slot: item, type: plural}
@@ -2890,7 +2892,7 @@ rules:
         - {slot: dir, cat: mass_quantity_delta}
         - {lit: than}
         - {slot: k, type: multiplier}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: item, cat: mass_currency_noun}
         - {slot: std, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
         - {slot: echo_verb, cat: currency_quantity_verb, finite_form: true}
@@ -2951,7 +2953,7 @@ rules:
           opt:
             - {slot: verb_prep, cat: locative_goal_preposition}
         - {slot: f, type: fraction, fraction_positive: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: frame, cat: count_aggregate_noun, generation_forms: [number]}
         - {lit: of}
         - {slot: item, type: plural}
@@ -3237,13 +3239,13 @@ rules:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true}
         - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: k, type: multiplier, multiplier_cat: comparison_multiplier}
-        - {lit: [that, this], consume_skipped: true}
+        - {role: demonstrative, consume_skipped: true}
         - {lit: much}
         - opt:
             - {lit: as}
             - {slot: direct_std_seen, type: entity}
         - opt:
-            - {lit: the, consume_skipped: true}
+            - {role: definite_article, consume_skipped: true}
             - {slot: scoped_period_seen, cat: duration_measure, uncounted: true}
             - {slot: period_marker_seen, cat: temporal_before_preposition}
     where:
@@ -3346,13 +3348,13 @@ rules:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true}
         - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: k, type: multiplier, multiplier_cat: comparison_multiplier}
-        - {lit: [that, this], consume_skipped: true}
+        - {role: demonstrative, consume_skipped: true}
         - {lit: many}
         - opt:
             - {lit: as}
             - {slot: direct_std_seen, type: entity}
         - opt:
-            - {lit: the, consume_skipped: true}
+            - {role: definite_article, consume_skipped: true}
             - {slot: scoped_period_seen, cat: duration_measure, uncounted: true}
             - {slot: period_marker_seen, cat: temporal_before_preposition}
     where:
@@ -3438,7 +3440,7 @@ rules:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare_reference_category: bare_entity_reference}
         - {slot: verb, cat: quantity_comparison_verb, finite_form: true}
         - {slot: k, type: multiplier}
-        - {lit: [that, this, the], consume_skipped: true}
+        - {role: demonstrative_or_definite, consume_skipped: true}
         - {slot: head, cat: quantity_anaphor}
     where:
       - number_compatible: [who, verb]
@@ -3478,7 +3480,7 @@ rules:
         - {slot: who, type: entity}
         - {slot: verb, cat: price_relation_verb}
         - {slot: k, type: multiplier}
-        - {lit: [that, this, the], consume_skipped: true}
+        - {role: demonstrative_or_definite, consume_skipped: true}
         - {slot: head, cat: price_anaphor}
     where:
       - number_compatible: [who, verb]
@@ -3574,7 +3576,7 @@ rules:
       treating their different rates as a conflict.
     match:
       sentence:
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: container, cat: sized_content_bearing_whole, qualified: true, qualifier_cat: size_attribute, number: singular}
         - {slot: verb, cat: container_content_state_verb, finite_form: true}
         - {slot: item, type: counted}
@@ -3611,7 +3613,7 @@ rules:
         - {slot: modal, cat: capacity_modal}
         - {slot: placement, cat: container_capacity_transitive_placement_verb, bare_form: true}
         - {slot: prep, cat: quantity_location_preposition}
-        - {lit: [a, the], consume_skipped: true}
+        - {role: variable_article, consume_skipped: true}
         - {slot: destination, cat: quantity_interior_location, number: singular}
         - {lit: ".", consume_skipped: true}
     where:
@@ -3656,7 +3658,7 @@ rules:
         - {slot: modal, cat: capacity_modal, generation_forms: [can, could]}
         - {slot: placement, cat: container_capacity_transitive_placement_verb, bare_form: true}
         - {slot: prep, cat: quantity_location_preposition}
-        - {lit: [a, the], consume_skipped: true}
+        - {role: variable_article, consume_skipped: true}
         - {slot: destination, cat: quantity_interior_location, number: singular, generation_forms: [bag, box, jar]}
         - {lit: ".", consume_skipped: true}
     where:
@@ -3704,7 +3706,7 @@ rules:
         - {slot: modal, cat: capacity_modal, generation_forms: [can, could]}
         - {slot: placement, cat: container_capacity_intransitive_placement_verb, bare_form: true}
         - {slot: prep, cat: quantity_location_preposition}
-        - {lit: [a, the], consume_skipped: true}
+        - {role: variable_article, consume_skipped: true}
         - {slot: destination, cat: quantity_interior_location, number: singular, generation_forms: [bag, box, jar]}
         - {lit: ".", consume_skipped: true}
     where:
@@ -3741,10 +3743,10 @@ rules:
         - {slot: seeker, type: entity, referential: true, bare_reference_category: bare_entity_reference, at_start: true}
         - {slot: aux, cat: singular_copula}
         - {slot: activity, cat: capacity_assessment_activity, present_participle: true}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: dimension, cat: container_capacity_noun, number: singular}
         - {lit: of}
-        - {lit: [a, the], consume_skipped: true}
+        - {role: variable_article, consume_skipped: true}
         - {slot: destination, cat: quantity_interior_location, number: singular}
         - {lit: ".", consume_skipped: true}
     where:
@@ -3785,7 +3787,7 @@ rules:
         - {slot: collection, cat: plural_object_pronoun, generation_forms: [them]}
         - {slot: totality, cat: group_total_quantifier}
         - {slot: prep, cat: quantity_location_preposition}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: destination, cat: quantity_interior_location, number: singular, generation_forms: [basket, box, bag]}
         - {lit: ".", consume_skipped: true}
     where:
@@ -3906,7 +3908,7 @@ rules:
         - {lit: of}
         - {slot: item, type: plural}
         - {slot: prep, cat: quantity_location_preposition}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: destination, cat: quantity_interior_location, number: singular}
         - {lit: ".", consume_skipped: true}
     where:
@@ -3960,13 +3962,13 @@ rules:
       sentence:
         - {slot: who, type: name, at_start: true}
         - {slot: verb, cat: container_totality_transfer_verb, finite_form: true}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: contents, cat: container_contents_noun, number: plural}
         - {lit: of}
         - {slot: totality, cat: plural_subject_quantifier}
         - {slot: packages, cat: sized_quantity_container, number: plural}
         - {slot: prep, cat: quantity_location_preposition}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: destination, cat: quantity_interior_location, number: singular}
         - {lit: ".", consume_skipped: true}
     where:
@@ -3991,7 +3993,7 @@ rules:
     match:
       sentence:
         - {slot: totality, cat: group_total_quantifier, at_start: true}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: item, cat: tangible_inventory_item, uncounted: true, bare: true, number: plural}
         - {slot: verb, cat: container_fit_verb, finite_form: true}
         - {lit: ".", consume_skipped: true}
@@ -4018,13 +4020,13 @@ rules:
       this rule records only the observed remainder and filled container.
     match:
       sentence:
-        - {lit: there, consume_skipped: true}
+        - {role: existential_subject, consume_skipped: true}
         - {slot: copula, cat: plural_copula, generation_forms: [were]}
         - {slot: continuation, cat: capacity_residual_adverb}
         - {slot: remainder, type: counted}
         - {slot: remnant, cat: remnant_adj}
         - {lit: after}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: container, cat: quantity_interior_location, number: singular, generation_forms: [bag, box, basket]}
         - {slot: aux, cat: singular_copula, generation_forms: [was]}
         - {slot: filled, cat: container_fill_participle, past_participle: true}
@@ -4060,7 +4062,7 @@ rules:
       whenever `item` carries no qualifier (the overwhelming existing case).
     match:
       sentence:
-        - {lit: there}
+        - {role: existential_subject}
         - {slot: verb, cat: copula}
         - {slot: item, type: counted}
         - {slot: prep, cat: preposition}
@@ -4115,7 +4117,7 @@ rules:
       "There are 12 chairs." (no such tail) is untouched.
     match:
       sentence:
-        - {lit: there}
+        - {role: existential_subject}
         - {slot: verb, cat: copula}
         - {slot: item, type: counted}
         - {slot: prep, cat: preposition}
@@ -4155,7 +4157,7 @@ rules:
       `ITEM of NOUN` sequences receive no such exception.
     match:
       sentence:
-        - {lit: there}
+        - {role: existential_subject}
         - {slot: verb, cat: copula}
         - {slot: item, type: counted}
         - opt:
@@ -4216,7 +4218,7 @@ rules:
       second independently enumerable population.
     match:
       sentence:
-        - {lit: there}
+        - {role: existential_subject}
         - {slot: verb, cat: copula}
         - {slot: item, type: counted}
         - {lit: and}
@@ -4263,7 +4265,7 @@ rules:
       conservative.
     match:
       sentence:
-        - {lit: there}
+        - {role: existential_subject}
         - {slot: verb, cat: copula}
         - {slot: item, type: counted}
         - &total_quantifier
@@ -4325,11 +4327,11 @@ rules:
     match:
       sentence:
         - opt:
-            - {lit: the, consume_skipped: true}
+            - {role: definite_article, consume_skipped: true}
             - {slot: group, cat: discourse_pair_noun, uncounted: true, number: singular}
             - {slot: verb, cat: possession_state, finite_form: true}
           generation_include: true
-        - &total_article {lit: a, consume_skipped: true}
+        - &total_article {role: indefinite_article, lit: a, consume_skipped: true}
         - &combined
           opt:
             - {lit: combined}
@@ -4538,7 +4540,7 @@ rules:
       positive_integral_quantities: true
     match:
       sentence:
-        - {lit: the, consume_skipped: true, at_start: true}
+        - {role: definite_article, consume_skipped: true, at_start: true}
         - {slot: total, cat: prenominal_group_total_marker}
         - {slot: number, cat: countable_aggregate_noun, uncounted: true, bare: true}
         - {lit: of}
@@ -4772,7 +4774,7 @@ rules:
       sentence:
         - {lit: in, at_start: true}
         - {lit: total}
-        - {lit: there}
+        - {role: existential_subject}
         - {slot: verb, cat: copula}
         - *total_item
         - *total_end
@@ -4803,7 +4805,7 @@ rules:
     match:
       sentence:
         - {slot: agg, cat: group_total_marker, at_start: true}
-        - {lit: there}
+        - {role: existential_subject}
         - {slot: verb, cat: copula}
         - *total_item
         - *total_end
@@ -4862,7 +4864,7 @@ rules:
       guard every sibling GroupTotal rule here already relies on.
     match:
       sentence:
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {lit: sum}
         - {lit: of}
         - opt:
@@ -4922,7 +4924,7 @@ rules:
       sentence:
         - {slot: who, cat: anaphoric_person_subject, number: plural}
         - {slot: verb, cat: plain_have_state, finite_form: true, generation_forms: [have]}
-        - {lit: a, consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: agg, cat: prenominal_group_total_marker}
         - {slot: noun, cat: age_noun}
         - {lit: of}
@@ -4956,7 +4958,7 @@ rules:
         - {slot: verb, cat: quantity_comparison_verb, finite_form: true, generation_forms: [ate]}
         - {slot: f, type: fraction, fraction_within_whole: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true}
         - {lit: of}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: item, type: noun, uncounted: true, generation_forms: [pizza, cake, pie]}
     where:
       # A remnant is a reference to a prior reduction, never a new pool.
@@ -4998,7 +5000,7 @@ rules:
     match:
       sentence:
         - {lit: in, at_start: true}
-        - {lit: a, consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: context, cat: sequential_partition_context}
         - {lit: with}
         - {slot: total, cat: sequential_partition_population, counted: true}
@@ -5012,7 +5014,7 @@ rules:
           generation_include: true
         - {slot: second_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}
         - {lit: of}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: remaining, cat: sequential_partition_remainder}
         - {slot: second_verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: second_prep, cat: sequential_partition_preposition}
@@ -5020,7 +5022,7 @@ rules:
         - opt: [{lit: ',', consume_skipped: true}]
           generation_include: true
         - {lit: and}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: rest, cat: partition_remnant, referential: true, generation_bare_reference: true}
         - {slot: rest_verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: rest_prep, cat: sequential_partition_preposition}
@@ -5096,13 +5098,13 @@ rules:
         - {slot: first_destination, cat: sequential_partition_destination, qualified: true, generation_qualifier_cat: academic_course_modifier, number: plural}
         - {slot: second_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}
         - {lit: of}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: remaining, cat: sequential_partition_remainder}
         - {slot: second_verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: second_prep, cat: sequential_partition_preposition}
         - {slot: second_destination, cat: sequential_partition_destination, qualified: true, generation_qualifier_cat: academic_course_modifier, number: plural}
         - {lit: and}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: rest, cat: partition_remnant, referential: true, generation_bare_reference: true}
         - {slot: rest_verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: rest_prep, cat: sequential_partition_preposition}
@@ -5233,7 +5235,7 @@ rules:
       sentence:
         - {slot: second_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true, at_start: true}
         - {lit: of}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: remaining, cat: sequential_partition_remainder}
         - {slot: second_verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: second_prep, cat: sequential_partition_preposition}
@@ -5298,7 +5300,7 @@ rules:
           generation_include: true
         - {slot: second_share, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}
         - {lit: of}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: remaining, cat: sequential_partition_remainder}
         - {slot: second_verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: second_prep, cat: sequential_partition_preposition}
@@ -5369,7 +5371,7 @@ rules:
       preceding sentence supplied exactly one compatible two-stage prefix.
     match:
       sentence:
-        - {lit: the, at_start: true, consume_skipped: true}
+        - {role: definite_article, at_start: true, consume_skipped: true}
         - {slot: rest, cat: partition_remnant, referential: true, generation_bare_reference: true}
         - {slot: rest_verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: rest_prep, cat: sequential_partition_preposition}
@@ -5495,7 +5497,7 @@ rules:
       sentence:
         - {slot: owner, type: entity, common_noun_cat: collection_agent, referential: true, bare_reference_category: bare_entity_reference}
         - {slot: verb, cat: possession_state, finite_form: true}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: place, cat: quantity_location, number: singular}
         - {lit: with}
         - {slot: item, cat: containable_quantity_object, uncounted: true, number: plural}
@@ -5593,7 +5595,7 @@ rules:
         - {slot: first_verb, cat: copula, finite_form: true}
         - {slot: first_attr, cat: color_attribute}
         - {lit: and}
-        - {lit: there}
+        - {role: existential_subject}
         - {slot: second_verb, cat: copula, finite_form: true}
         - {slot: f, type: fraction, fraction_positive: true}
         - {slot: dir, cat: count_quantity_delta}
@@ -5636,7 +5638,7 @@ rules:
       synthesizer then emits the usual PartitionQuantity.
     match:
       sentence:
-        - {lit: there, at_start: true}
+        - {role: existential_subject, at_start: true}
         - {slot: verb, cat: copula}
         - opt:
             - {slot: focus, cat: restrictive_focus_adverb}
@@ -5645,7 +5647,7 @@ rules:
         - {lit: many}
         - {slot: target, type: qualified, qualifier_cat: color_attribute, number: plural}
         - {lit: as}
-        - {lit: there}
+        - {role: existential_subject}
         - {slot: standard_verb, cat: copula}
         - {slot: first_attr, cat: color_attribute}
         - {lit: and}
@@ -5852,7 +5854,7 @@ rules:
       sentence:
         - {slot: n, type: number, standalone: true}
         - {lit: of}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: coll, type: plural}
         - {slot: verb, cat: copula}
         - {slot: attr, type: adjective}
@@ -5897,7 +5899,7 @@ rules:
       sentence:
         - {slot: n, type: number, standalone: true}
         - {lit: of}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: coll, type: plural, generation_forms: [animals]}
         - {slot: verb, cat: copula}
         - {slot: attr, type: plural, generation_forms: [cats, dogs, rabbits]}
@@ -5928,7 +5930,7 @@ rules:
       sentence:
         - {slot: n, type: number}
         - {lit: of}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: coll, cat: mass_measure, number: plural}
         - {slot: verb, cat: copula}
         - {slot: attr, type: plural}
@@ -5977,7 +5979,7 @@ rules:
         - {slot: r, cat: partition_remnant, referential: true}
         - opt:
             - {lit: of}
-            - {lit: the, consume_skipped: true}
+            - {role: definite_article, consume_skipped: true}
             - {slot: item, type: plural}
         - {slot: verb, cat: plural_copula}
         - {slot: attr, type: adjective}
@@ -6011,7 +6013,7 @@ rules:
         - {slot: r, cat: partition_remnant, referential: true}
         - opt:
             - {lit: of}
-            - {lit: the, consume_skipped: true}
+            - {role: definite_article, consume_skipped: true}
             - {slot: item, type: plural}
         - {slot: verb, cat: plural_copula}
         - {slot: attr, type: plural}
@@ -6053,7 +6055,7 @@ rules:
       to both shares, with an explicit separator between the two terms.
     match:
       sentence:
-        - {lit: [the, a], consume_skipped: true}
+        - {role: definite_or_indefinite, consume_skipped: true}
         - {lit: ratio}
         - {lit: of}
         - {slot: a, type: plural}
@@ -6199,7 +6201,7 @@ rules:
     generation_profiles: *capacity_profiles
     match:
       sentence:
-        - {lit: the, at_start: true, consume_skipped: true}
+        - {role: definite_article, at_start: true, consume_skipped: true}
         - {slot: holder, cat: bulk_goods_container, uncounted: true, bare: true, generation_forms: [box, bag, boxes, bags]}
         - *capacity_modal
         - *capacity_action
@@ -6225,7 +6227,7 @@ rules:
         - {slot: aux, cat: do_support_auxiliary}
         - {slot: neg, cat: clause_negator}
         - {slot: verb, cat: plain_have_state, bare_form: true}
-        - {lit: any, consume_skipped: true}
+        - {role: unrestricted_determiner, consume_skipped: true}
         - {slot: item, cat: ownable_quantity_object, uncounted: true, number: plural, bare: true}
         - {lit: ".", consume_skipped: true}
     where:
@@ -6257,7 +6259,7 @@ rules:
       sentence:
         - {slot: speaker, type: name, at_start: true}
         - {slot: report, cat: clausal_attitude_verb, finite_form: true}
-        - {lit: that}
+        - {role: clause_link}
         - {slot: holder, type: entity, common_noun_cat: animate, referential: true}
         - {slot: verb, cat: possession_state, finite_form: true}
         - {slot: item, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
@@ -6295,7 +6297,7 @@ rules:
         - {slot: report, cat: speech_report_verb, finite_form: true, generation_forms: [told, tells]}
         - {opt: [{slot: to, cat: listener_preposition}], generation_omit: true}
         - {slot: listener, type: name}
-        - {lit: that}
+        - {role: clause_link}
         - {slot: holder, type: entity, common_noun_cat: animate, referential: true}
         - {slot: verb, cat: possession_state, finite_form: true}
         - {slot: item, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
@@ -6335,7 +6337,7 @@ rules:
         - {slot: dur, cat: duration_measure, counted: true, bare: true, value_min: 1, generation_forms: [2 hours, 3 hours, 4 hours, 6 hours]}
         - {lit: to}
         - {slot: action, cat: verb, bare_form: true, generation_forms: [paint, clean]}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: target, cat: noun, uncounted: true, number: singular, bare: true, generation_forms: [fence, room]}
         - {lit: ".", consume_skipped: true}
     where:
@@ -6407,7 +6409,7 @@ rules:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
         - {slot: verb, cat: lose, finite_form: true}
         - {slot: all, cat: universal_plural_quantifier}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: item, cat: ownable_quantity_object, uncounted: true, number: plural, bare: true}
         - {lit: but}
         - {slot: n, type: number, standalone: true, value_min: 1, value_max: 10}
@@ -6490,7 +6492,7 @@ rules:
         - {slot: away, cat: inventory_withdrawal_particle}
         - {lit: and}
         - {slot: keep, cat: retention_verb, finite_form: true}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: rest, cat: remnant}
         - {lit: ".", consume_skipped: true}
     where:
@@ -6532,7 +6534,7 @@ rules:
         - {slot: verb1, cat: plural_copula, finite_form: true}
         - {slot: attr1, cat: color_attribute}
         - {lit: and}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: item, cat: colorable_noun, qualified: true, qualifier_cat: complementary_partition_attribute, number: plural}
         - {slot: verb2, cat: plural_copula, finite_form: true}
         - {slot: attr2, cat: color_attribute}
@@ -6675,7 +6677,7 @@ rules:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
         - {slot: verb, cat: accumulated_activity_verb, finite_form: true}
         - {slot: amount, cat: clock_hour_unit, counted: true, bare: true, value_min: 1, value_max: 12}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: per, cat: calendar_day_unit, uncounted: true, number: singular, bare: true}
         - {lit: for}
         - {slot: span, cat: calendar_day_unit, counted: true, bare: true, value_min: 2}
@@ -6707,7 +6709,7 @@ rules:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
         - {slot: verb, cat: wage_verb, finite_form: true}
         - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: per, cat: duration_measure, uncounted: true, number: singular, bare: true}
         - {lit: for}
         - {slot: span, cat: duration_measure, counted: true, bare: true, value_min: 2}
@@ -6743,7 +6745,7 @@ rules:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
         - {slot: verb, cat: portion_division_verb, finite_form: true, generation_forms: [cut, cuts, divided, divides]}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: whole, cat: linear_dimension_holder, counted: true, number: singular, qualified: true, qualifier_cat: length_unit, generation_qualifier_cat: workshop_length_unit, attributive_unit: true}
         - {lit: into}
         - {slot: pieces, cat: component_quantity_measure, counted: true, qualified: true, qualifier_cat: equal_partition_attribute, value_min: 2, generation_forms: [2 equal pieces, 3 equal pieces, 6 equal pieces]}
@@ -6783,7 +6785,7 @@ rules:
         - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1, value_max: 10}
         - {lit: and}
         - {slot: save, cat: savings_retention_verb, finite_form: true}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: rest, cat: remnant}
         - {lit: ".", consume_skipped: true}
     where:
@@ -6909,18 +6911,18 @@ rules:
         - {slot: verb, cat: quantity_event_verb, finite_form: true}
         - {slot: first, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
         - {slot: prep1, cat: temporal_on_point_preposition}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: p1, cat: calendar_day_unit, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal, generation_forms: [first day]}
         - {lit: ",", consume_skipped: true}
         - {slot: second, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
         - {slot: prep2, cat: temporal_on_point_preposition}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: p2, cat: calendar_day_unit, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal, generation_forms: [second day]}
         - {lit: ",", consume_skipped: true}
         - {lit: and}
         - {slot: third, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
         - {slot: prep3, cat: temporal_on_point_preposition}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: p3, cat: calendar_day_unit, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal, generation_forms: [third day]}
         - {lit: ".", consume_skipped: true}
     where:
@@ -7503,7 +7505,7 @@ rules:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
         - {slot: verb, cat: income_receipt_verb, finite_form: true}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: stipend, cat: income_resource_noun, counted: true, qualified: true, qualifier_cat: currency_unit, number: singular, value_min: 1, generation_forms: [100 dollar stipend, 200 dollar stipend]}
         - {slot: each, cat: distributive_quantifier}
         - {slot: per, cat: duration_measure, uncounted: true, number: singular, bare: true}
@@ -7540,7 +7542,7 @@ rules:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
         - {slot: verb, cat: income_receipt_verb, finite_form: true, generation_forms: [received, receives]}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: stipend, cat: income_resource_noun, counted: true, qualified: true, qualifier_cat: currency_unit, number: singular, value_min: 1, generation_forms: [20 dollar stipend, 50 dollar honorarium]}
         - {lit: ".", consume_skipped: true}
     where:
@@ -7568,7 +7570,7 @@ rules:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
         - {slot: verb, cat: payment_verb, finite_form: true, generation_forms: [paid, pays]}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: stipend, cat: income_resource_noun, counted: true, qualified: true, qualifier_cat: currency_unit, number: singular, value_min: 1, generation_forms: [20 dollar retainer, 50 dollar stipend]}
         - {lit: ".", consume_skipped: true}
     where:
@@ -7601,23 +7603,23 @@ rules:
         - {slot: verb, cat: quantity_event_verb, finite_form: true}
         - {slot: first, cat: ownable_quantity_object, counted: true, bare: true, value_min: 1}
         - {slot: prep1, cat: temporal_on_point_preposition}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: p1, cat: calendar_day_unit, uncounted: true, number: singular, qualified: true, qualifier_cat: holder_ordinal, generation_forms: [first day]}
         - {lit: ",", consume_skipped: true}
         - {slot: second, type: number, standalone: true, integer: true, value_min: 1}
         - {slot: prep2, cat: temporal_on_point_preposition}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {lit: second}
         - {lit: ",", consume_skipped: true}
         - {slot: third, type: number, standalone: true, integer: true, value_min: 1}
         - {slot: prep3, cat: temporal_on_point_preposition}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {lit: third}
         - {lit: ",", consume_skipped: true}
         - {lit: and}
         - {slot: fourth, type: number, standalone: true, integer: true, value_min: 1}
         - {slot: prep4, cat: temporal_on_point_preposition}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {lit: fourth}
         - {lit: ".", consume_skipped: true}
     where:
@@ -7911,7 +7913,7 @@ rules:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
         - {slot: verb, cat: acquire, finite_form: true, generation_forms: [bought, found, received]}
-        - {lit: [a, an], consume_skipped: true, generation_literal: a}
+        - {role: indefinite_article, consume_skipped: true, generation_literal: a}
         - {slot: collective, cat: collective_count_noun, uncounted: true, number: singular, bare: true, generation_forms: [trio, quartet, quintet]}
         - {lit: of}
         - {slot: item, cat: ownable_quantity_object, uncounted: true, number: plural, bare: true}
@@ -7973,7 +7975,7 @@ rules:
       sentence:
         - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, at_start: true}
         - {slot: verb, cat: plain_have_state, finite_form: true, generation_forms: [has, had]}
-        - {lit: [a, an], consume_skipped: true, generation_literal: a}
+        - {role: indefinite_article, consume_skipped: true, generation_literal: a}
         - {slot: collective, cat: collective_count_noun, uncounted: true, number: singular, bare: true, generation_forms: [trio, quartet, quintet]}
         - {lit: of}
         - {slot: item, cat: collective_member_noun, uncounted: true, number: plural, bare: true}
@@ -8090,7 +8092,7 @@ rules:
       application to a standalone priced item ask.
     match:
       sentence:
-        - {lit: the, at_start: true, consume_skipped: true}
+        - {role: definite_article, at_start: true, consume_skipped: true}
         - {slot: tax, cat: tax_noun, uncounted: true, number: singular, bare: true}
         - {slot: be, cat: singular_copula}
         - {slot: pct, type: percent}
@@ -8119,11 +8121,11 @@ rules:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
         - {slot: verb, cat: coupon_action, finite_form: true, generation_forms: [has, had, used]}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: coupon, cat: flat_coupon_noun, counted: true, qualified: true, qualifier_cat: currency_unit, number: singular, value_min: 1, generation_forms: [5 dollar coupon, 10 dollar coupon]}
         - opt:
             - {lit: "on", consume_skipped: true}
-            - {lit: the, consume_skipped: true}
+            - {role: definite_article, consume_skipped: true}
             - {slot: item, cat: priced_offering, uncounted: true, bare: true, number: singular}
         - {lit: ".", consume_skipped: true}
     where:
@@ -8153,7 +8155,7 @@ rules:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
         - {slot: verb, cat: leave_tip_verb, finite_form: true}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1, generation_forms: [4 dollar, 5 dollar]}
         - {slot: tip, cat: flat_tip_noun, uncounted: true, bare: true, number: singular}
         - {lit: ".", consume_skipped: true}
@@ -8186,7 +8188,7 @@ rules:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
         - {slot: buy, cat: purchase_transaction_verb, finite_form: true, generation_forms: [bought, purchased]}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: item, cat: ownable_quantity_object, count_noun: true, uncounted: true, number: singular, bare: true}
         - {lit: for}
         - {slot: buy_price, cat: currency_unit, counted: true, bare: true}
@@ -8263,7 +8265,7 @@ rules:
       sentence:
         - {slot: none, cat: zero_partitive_pronoun, at_start: true}
         - {lit: of}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: item, cat: colorable_noun, uncounted: true, number: plural, bare: true}
         - {slot: be, cat: plural_copula, finite_form: true}
         - {slot: attr, cat: color_attribute}
@@ -8937,7 +8939,7 @@ rules:
         - {slot: f, type: fraction, fraction_positive: true}
         - opt:
             - {lit: of}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: measure, cat: currency}
         - {slot: pron, cat: animate_pronoun}
         - {slot: need, cat: direct_quantity_goal_predicate, finite_form: true}
@@ -8983,7 +8985,7 @@ rules:
         - generation_omit: true
           opt:
             - {slot: purpose_prep, cat: purpose_preposition}
-            - {lit: that, consume_skipped: true}
+            - {role: distal, consume_skipped: true}
             - {slot: contribution_purpose, cat: purpose_noun}
         - {lit: and}
         - {slot: poss2, cat: possessive_determiner}
@@ -9036,7 +9038,7 @@ rules:
         - {slot: who, type: entity, common_noun_cat: earning_quantity_participant, referential: true, bare_reference_category: bare_entity_reference}
         - {slot: verb, cat: wage_verb, finite_form: true}
         - {slot: pay, cat: currency_unit, counted: true}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: span, cat: duration_measure, number: singular}
         - {lit: for}
         - {slot: activity, cat: compensated_activity}
@@ -9406,7 +9408,7 @@ rules:
       sentence:
         - {slot: who, type: entity, common_noun_cat: production_quantity_participant, referential: true, bare_reference_category: bare_entity_reference}
         - {slot: verb, cat: output_production_verb, finite_form: true}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: product, cat: output_quantity_product, qualified: true, attributive_counted: true, qualifier_cat: output_quantity_measure}
         - {slot: freq, cat: frequency_quantifier}
         - {slot: span, cat: duration_measure, number: singular}
@@ -9440,12 +9442,12 @@ rules:
       sentence:
         - {slot: who, type: entity, common_noun_cat: production_quantity_participant, referential: true, bare_reference_category: bare_entity_reference}
         - {slot: verb, cat: unit_recipient_output_verb, finite_form: true}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: product, cat: unit_recipient_output_product, number: singular, qualified: true, attributive_counted: true, qualifier_cat: output_quantity_measure}
         - {slot: recipient_prep, cat: locative_goal_preposition}
         - {slot: recipients, cat: animate, counted: true, number: plural}
         - {slot: frequency, type: multiplier}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: span, cat: duration_measure, number: singular}
     where:
       - number_compatible: [who, verb]
@@ -9481,7 +9483,7 @@ rules:
         - {slot: who, type: entity, common_noun_cat: quantity_event_participant, referential: true, bare_reference_category: bare_entity_reference}
         - {slot: aux, cat: copula}
         - {slot: verb, cat: content_progress_quantity_verb, present_participle: true}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: product, cat: content_progress_product, qualified: true, attributive_counted: true, qualifier_cat: content_progress_measure, number: singular}
     where:
       - number_compatible: [who, aux]
@@ -10173,7 +10175,7 @@ asks:
         - {lit: many}
         - {slot: item, type: plural}
         - {slot: aux, type: auxiliary}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: container, cat: quantity_interior_location, referential: true, number: singular}
         - {slot: verb, cat: container_content_state_verb, bare_form: true}
         - opt: &opening_marker
@@ -10208,7 +10210,7 @@ asks:
         - {slot: modal, cat: capacity_modal}
         - {slot: placement, cat: container_capacity_intransitive_placement_verb, bare_form: true}
         - {slot: prep, cat: quantity_location_preposition}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: container, cat: quantity_interior_location, referential: true, number: singular}
     where:
       - attribute_compatible: {attribute: prep, noun: container}
@@ -10234,7 +10236,7 @@ asks:
         - {slot: future, cat: future_modal}
         - {slot: placement, cat: container_capacity_intransitive_placement_verb, bare_form: true}
         - {slot: prep, cat: quantity_location_preposition}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: container, cat: quantity_interior_location, referential: true, number: singular}
     where:
       - attribute_compatible: {attribute: prep, noun: container}
@@ -10362,7 +10364,7 @@ asks:
         - {lit: many}
         - {slot: item, type: plural}
         - {slot: verb, cat: plural_copula}
-        - {lit: there}
+        - {role: existential_subject}
         - {slot: prep, cat: spatial_location_preposition}
         - {slot: place, cat: quantity_location, possessed: true, number: singular}
     where:
@@ -10660,6 +10662,10 @@ asks:
         aux: [plural_auxiliary]
 
   - id: ask/how-many-combined-cardinal-pronoun
+    generation:
+      standalone:
+        domains: {number: [two, three, four], item: [apples, books, marbles]}
+        question: {item: '@item', aux: do, n: '@number', verb: have, p: in, agg: total}
     # Handles a numbered holder group, such as "how many books do the three
     # of them have in total?" The cardinal states the expected group size;
     # it does not choose the holders. `holder_count` makes the consumer check
@@ -10672,11 +10678,11 @@ asks:
         - {lit: many}
         - {slot: item, type: plural}
         - {slot: aux, cat: plural_auxiliary}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: n, type: number, standalone: true}
         - opt:
             - {lit: of}
-            - {lit: them}
+            - {role: roster_reference}
         - {slot: verb, type: verb, bare_form: true}
         - opt:
             - {slot: p, cat: group_total_preposition}
@@ -10791,7 +10797,7 @@ asks:
         - {lit: than}
         - {slot: b, type: plural}
         - {slot: verb, cat: plural_copula}
-        - {lit: there}
+        - {role: existential_subject}
     where:
       - slot_not_category: {slot: a, cat: many_incompatible_noun}
       - slot_not_category: {slot: b, cat: many_incompatible_noun}
@@ -10991,7 +10997,7 @@ asks:
         - {slot: aux, type: future_modal}
         - {slot: who, type: name}
         - {slot: verb, cat: quantity_event_verb, bare_form: true}
-        - {lit: that, consume_skipped: true}
+        - {role: distal, consume_skipped: true}
         - {slot: period, cat: duration_measure, number: singular}
     where:
       - number_compatible: [who, aux]
@@ -11094,7 +11100,7 @@ asks:
       question:
         - {lit: what}
         - {slot: be, cat: present_copula, number: singular}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {lit: number}
         - {lit: of}
         - {slot: who, type: possessed, number: plural}
@@ -11240,7 +11246,7 @@ asks:
         - {lit: many}
         - {slot: item, cat: containable_quantity_object, number: plural, uncounted: true, bare: true}
         - {slot: modal, cat: stated_capacity_modal}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: container, cat: bulk_goods_container, uncounted: true, bare: true, generation_forms: [box, bag]}
         - {slot: verb, cat: container_capacity_verb, bare_form: true}
         - {lit: '?', consume_skipped: true}
@@ -11371,7 +11377,7 @@ asks:
         - {slot: who, type: name}
         - {lit: to}
         - {slot: action, cat: verb, bare_form: true, generation_forms: [paint, build, clean]}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: target, cat: noun, uncounted: true, number: singular, bare: true, generation_forms: [fence, house, room]}
         - {lit: '?', consume_skipped: true}
     where:
@@ -11497,7 +11503,7 @@ asks:
       question:
         - {lit: who, at_start: true}
         - {slot: verb, cat: present_possession_state, finite_form: true, generation_forms: [has]}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: sup, cat: superlative_quantity_marker, generation_forms: [most, fewest]}
         - {slot: item, type: plural, bare: true, generation_forms: [apples, books, marbles]}
         - {lit: "?", consume_skipped: true}
@@ -11527,7 +11533,7 @@ asks:
       question:
         - {lit: who, at_start: true}
         - {slot: be, cat: singular_copula, finite_form: true, generation_forms: [is]}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: sup, cat: superlative_dimension_adjective, generation_forms: [oldest, youngest, tallest]}
         - {lit: "?", consume_skipped: true}
     satisfies:
@@ -11554,7 +11560,7 @@ asks:
         - {lit: how, at_start: true}
         - {lit: much}
         - {slot: aux, cat: do_support_auxiliary}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: item, cat: ownable_quantity_object, uncounted: true, number: singular, bare: true, generation_forms: [coat, book]}
         - {slot: cost, cat: price_verb, bare_form: true}
         - {lit: in, slot: in_prep, capture_role: preposition}
@@ -11644,7 +11650,7 @@ asks:
     match:
       question:
         - {slot: calc, cat: calculation_imperative, at_start: true}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: total, cat: prenominal_group_total_marker}
         - {slot: agg, cat: countable_aggregate_noun, uncounted: true, number: singular, bare: true}
         - {lit: of}
@@ -11699,7 +11705,7 @@ asks:
             - {lit: of}
             - {slot: substance, type: noun, number: singular}
         - {slot: verb, type: verb, finite_form: true}
-        - {lit: there}
+        - {role: existential_subject}
         - opt:
             - {slot: in, cat: contained_population_preposition}
             - {slot: holder, cat: quantity_container, uncounted: true, referential: true, bare: true}
@@ -11740,7 +11746,7 @@ asks:
             - {lit: of}
             - {slot: substance, type: noun, number: singular}
         - {slot: verb, type: verb}
-        - {lit: there}
+        - {role: existential_subject}
         - opt:
             - {slot: p, cat: group_total_preposition}
         - {slot: agg, cat: group_total_marker}
@@ -12302,6 +12308,10 @@ asks:
       verb: "{verb}"
 
   - id: ask/how-much-combined-cardinal-pronoun
+    generation:
+      standalone:
+        domains: {number: [two, three, four]}
+        question: {item: money, aux: do, n: 'the @number', verb: have, p: in, agg: total}
     # how-much sibling of ask/how-many-combined-cardinal-pronoun — see
     # that ask's comment for the full class rationale (bare cardinal
     # holder set, literal "of them" tail, `holder_count` double duty).
@@ -12319,7 +12329,7 @@ asks:
         - {slot: n, type: number, standalone: true}
         - opt:
             - {lit: of}
-            - {lit: them}
+            - {role: roster_reference}
         - {slot: verb, type: verb, bare_form: true}
         - opt:
             - {slot: p, cat: group_total_preposition}
@@ -12390,14 +12400,14 @@ asks:
         # copula, exactly as ask/how-old-is does.
         - {lit: what}
         - {slot: be, generation_forms: [is], cat: singular_copula}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {lit: difference}
         - {slot: prep, cat: difference_preposition}
         - opt:
             # "the number of"/"the amount of" framing (same aggregate_noun
             # + 'of' pairing as arithmetic/times-the-number-of) — optional
             # because "the difference in ITEM ..." also occurs bare.
-            - {lit: the, consume_skipped: true}
+            - {role: definite_article, consume_skipped: true}
             - {slot: frame, cat: aggregate_noun}
             - {lit: of}
         - {slot: item, type: plural}
@@ -12416,6 +12426,19 @@ asks:
       verb: "{verb}"
 
   - id: ask/what-is-the-difference-pronoun
+    generation:
+      slot_categories: {verb: [plain_have_state], item: [transferable_quantity_object]}
+      context_required: true
+      context_strategy: evidence
+      scenario:
+        names: [first, second]
+        domains: {item: [apples, books, shells], small: [2, 3, 4], large: [6, 8, 10]}
+        question: {be: is, prep: in, frame: number, item: '@item', who: they, verb: have}
+        steps:
+          - rule: arithmetic/stated-count-holding
+            slots: {who: '@first', verb: has, amount: '@small @item'}
+          - rule: arithmetic/stated-count-holding
+            slots: {who: '@second', verb: has, amount: '@large @item'}
     match:
       question:
         # the pronoun mirror of ask/what-is-the-difference-named ("...ITEM
@@ -12425,11 +12448,11 @@ asks:
         # enumeration, but difference is inherently BINARY, never a Σ).
         - {lit: what}
         - {slot: be, generation_forms: [is], cat: singular_copula}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {lit: difference}
         - {slot: prep, cat: difference_preposition}
         - opt:
-            - {lit: the, consume_skipped: true}
+            - {role: definite_article, consume_skipped: true}
             - {slot: frame, cat: aggregate_noun}
             - {lit: of}
         - {slot: item, type: plural}
@@ -12444,17 +12467,6 @@ asks:
       consumer: difference
       measure: "{item}"
       verb: "{verb}"
-    generation:
-      evidence_rules:
-        - rule: arithmetic/stated-count-holding
-          bindings: {amount: measure}
-          surfaces: {verb: has}
-        - rule: arithmetic/stated-count-holding
-          bindings: {amount: measure}
-          surfaces: {verb: has}
-      slot_categories:
-        verb: [plain_have_state]
-        item: [transferable_quantity_object]
 
   - id: ask/how-many-unit-task-completion-comparative-than
     # Exact task-completion duration comparison: the requested duration unit,
@@ -12635,7 +12647,7 @@ asks:
         - generation_include: true
           opt:
             - {lit: in}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: span, cat: duration_measure, generation_forms: [day, week, year], number: singular}
     where:
       - number_compatible: [who, aux]
@@ -12716,7 +12728,7 @@ asks:
         - {lit: to}
         - {slot: verb, cat: content_progress_quantity_verb, bare_form: true}
         - {lit: half}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: goal_item, cat: content_progress_measure, number: plural, qualified: true, qualifier_cat: prenominal_remnant_adj}
     where:
       - number_compatible: [who, aux]
@@ -12776,7 +12788,7 @@ asks:
         - {slot: verb, cat: content_progress_quantity_verb, bare_form: true}
         - {slot: fraction, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_explicit_unit_fraction: true}
         - {lit: of}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: goal_item, cat: content_progress_measure, number: plural, qualified: true, qualifier_cat: prenominal_remnant_adj}
     where:
       - number_compatible: [who, aux]
@@ -12829,7 +12841,7 @@ asks:
         - {slot: verb, cat: content_progress_quantity_verb, bare_form: true}
         - {slot: fraction, type: fraction, fraction_within_whole: true, fraction_positive: true, generation_explicit_unit_fraction: true}
         - {lit: of}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: goal_item, cat: content_progress_measure, number: plural, qualified: true, qualifier_cat: prenominal_remnant_adj}
         - {slot: target_time, cat: future_day_marker}
         - {lit: how}
@@ -13496,7 +13508,7 @@ asks:
         - &of_the_collection
           opt:
             - {lit: of}
-            - {lit: the, consume_skipped: true}
+            - {role: definite_article, consume_skipped: true}
         - {slot: item, type: plural}
         - {slot: verb, cat: plural_copula}
         - {slot: attr, type: adjective}
@@ -13515,7 +13527,7 @@ asks:
         - {lit: what, at_start: true}
         - {lit: percentage}
         - {lit: of}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: collection, cat: sequential_partition_population, number: plural}
         - {slot: verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: prep, cat: sequential_partition_preposition}
@@ -13538,7 +13550,7 @@ asks:
         - {lit: many}
         - opt:
             - {lit: of}
-            - {lit: the, consume_skipped: true}
+            - {role: definite_article, consume_skipped: true}
         - {slot: collection, cat: sequential_partition_population, number: plural}
         - {slot: verb, cat: sequential_partition_verb, finite_form: true}
         - {slot: prep, cat: sequential_partition_preposition}
@@ -13602,7 +13614,7 @@ asks:
         - {lit: many}
         - {slot: item, type: qualified}
         - {slot: verb, cat: plural_copula}
-        - {lit: there}
+        - {role: existential_subject}
     where:
       - absent: {cat: spatial_goal_preposition}
     resolves:
@@ -13666,7 +13678,7 @@ asks:
         - {slot: need, cat: direct_quantity_goal_predicate, bare_form: true}
         - {lit: to}
         - {slot: buy, cat: purchase, bare_form: true}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: target, cat: ownable_quantity_object, generation_all_numbers: true}
     where:
       - number_compatible: [who, aux]
@@ -13848,7 +13860,7 @@ asks:
       question:
         - {lit: what}
         - {slot: be, cat: singular_copula}
-        - opt: [{lit: the, consume_skipped: true}]
+        - opt: [{role: definite_article, consume_skipped: true}]
           generation_include: true
         - {lit: cost}
         - {lit: of}
@@ -13860,6 +13872,10 @@ asks:
       qty_value: "{qty.value}"
 
   - id: ask/what-total-combined
+    generation:
+      standalone:
+        domains: {item: [apples, books, marbles, shells]}
+        question: {be: is, agg_noun: number, item: '@item'}
     # Copular total question: "what is the total number of books that they
     # have?" The frame noun and trailing pronoun clause are optional. Named
     # or counted subjects need other rules with explicit holder binding. If
@@ -13868,14 +13884,14 @@ asks:
       question:
         - {lit: what}
         - {slot: be, cat: singular_copula}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {lit: total}
         - {slot: agg_noun, cat: count_aggregate_noun}
         - {lit: of}
         - {slot: item, type: plural}
         - opt:
             - opt:
-                - {lit: that}
+                - {role: clause_link}
             - {slot: who, cat: discourse_subject_group_pronoun}
             - {slot: verb, cat: possession_state}
         - {lit: '?', consume_skipped: true}
@@ -13893,6 +13909,9 @@ asks:
     # own token rather than resolving it as a state verb. Matching it literally
     # here avoids widening the shared `state` category for every other rule.
     generation:
+      standalone:
+        domains: {item: [apples, books, marbles, shells]}
+        question: {contraction: "'s", item: '@item'}
       evidence_rules:
         - rule: arithmetic/stated-count-holding
           bindings: {amount: measure}
@@ -13904,15 +13923,15 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: "'s", slot: contraction, capture_role: possessive}
-        - {lit: the, consume_skipped: true}
+        - {role: contracted_copula, slot: contraction, capture_role: possessive}
+        - {role: definite_article, consume_skipped: true}
         - {lit: total}
         - {lit: number}
         - {lit: of}
         - {slot: item, type: plural}
         - opt:
             - opt:
-                - {lit: that}
+                - {role: clause_link}
             - {slot: who, generation_forms: [they], cat: discourse_subject_group_pronoun}
             - {slot: verb, generation_forms: [have], cat: possession_state}
         - {lit: '?', consume_skipped: true}
@@ -13932,6 +13951,9 @@ asks:
     # and per-unit rates decline because they do not provide the required set
     # of per-holder quantities.
     generation:
+      standalone:
+        domains: {item: [apples, books, marbles, shells]}
+        question: {be: is, agg_noun: number, item: '@item'}
       evidence_rules:
         - rule: arithmetic/stated-count-holding
           bindings: {amount: measure}
@@ -13944,14 +13966,14 @@ asks:
       question:
         - {lit: what}
         - {slot: be, generation_forms: [is], cat: singular_copula}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {lit: average}
         - {slot: agg_noun, cat: aggregate_noun}
         - {lit: of}
         - {slot: item, type: plural}
         - opt:
             - opt:
-                - {lit: that}
+                - {role: clause_link}
             - {slot: who, generation_forms: [they], cat: clause_subject_personal_pronoun}
             - {slot: verb, generation_forms: [have], cat: quantity_ask_verb, finite_form: true}
     where:
@@ -13974,6 +13996,9 @@ asks:
     # this needs a separate ask id rather than widening 'state' to admit
     # the literal "'s" token.
     generation:
+      standalone:
+        domains: {item: [apples, books, marbles, shells]}
+        question: {contraction: "'s", agg_noun: number, item: '@item'}
       evidence_rules:
         - rule: arithmetic/stated-count-holding
           bindings: {amount: measure}
@@ -13985,15 +14010,15 @@ asks:
     match:
       question:
         - {lit: what}
-        - {lit: "'s", slot: contraction, capture_role: possessive}
-        - {lit: the, consume_skipped: true}
+        - {role: contracted_copula, slot: contraction, capture_role: possessive}
+        - {role: definite_article, consume_skipped: true}
         - {lit: average}
         - {slot: agg_noun, cat: aggregate_noun}
         - {lit: of}
         - {slot: item, type: plural}
         - opt:
             - opt:
-                - {lit: that}
+                - {role: clause_link}
             - {slot: who, generation_forms: [they], cat: clause_subject_personal_pronoun}
             - {slot: verb, generation_forms: [have], cat: quantity_ask_verb, finite_form: true}
     where:
@@ -14020,7 +14045,7 @@ asks:
     match:
       question:
         - {slot: verb, cat: compute_verb}
-        - opt: [{lit: the, consume_skipped: true}]
+        - opt: [{role: definite_article, consume_skipped: true}]
           generation_include: true
         - opt:
             - {slot: who, type: pronoun}
@@ -14028,7 +14053,7 @@ asks:
         - {slot: item, generation_forms: [age], cat: dimension_noun}
         - opt:
             - {lit: of}
-            - {lit: the, consume_skipped: true}
+            - {role: definite_article, consume_skipped: true}
             - {slot: n, type: number}
         - opt:
             # Capture the article-less cardinal tail only to reject it below;
@@ -14066,7 +14091,7 @@ asks:
     match:
       question:
         - {slot: cue, cat: compute_verb}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: item, cat: dimension_noun}
         - {lit: of}
         - {slot: who, type: entity, common_noun_cat: quantity_event_participant, referential: true, bare_reference_category: bare_entity_reference}
@@ -14089,7 +14114,7 @@ asks:
     match:
       question:
         - {slot: verb, cat: compute_verb}
-        - opt: [{lit: the, consume_skipped: true}]
+        - opt: [{role: definite_article, consume_skipped: true}]
           generation_include: true
         - opt:
             - {slot: who, cat: possessive_determiner}
@@ -14097,7 +14122,7 @@ asks:
         - {slot: item, generation_forms: [age], cat: dimension_noun}
         - opt:
             - {lit: of}
-            - {lit: the, consume_skipped: true}
+            - {role: definite_article, consume_skipped: true}
             - {slot: n, type: number}
         - opt:
             - {lit: of}
@@ -14142,7 +14167,7 @@ asks:
         - {lit: how}
         - {lit: long}
         - {slot: verb, cat: singular_copula}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {lit: total}
         - {slot: item, generation_forms: [time, trip, journey], cat: duration_total_subject}
     satisfies: {verb: [subject]}

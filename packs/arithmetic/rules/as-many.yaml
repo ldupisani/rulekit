@@ -144,7 +144,7 @@ rules:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
         - {slot: verb, cat: possession_state, finite_form: true}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: same_num, cat: countable_aggregate_noun, qualified: true, qualifier_cat: identity_descriptor, number: singular}
         - {lit: of}
         - {slot: item, type: plural}
@@ -400,7 +400,7 @@ variants:
       standard: *holder_standard
       apposition: *animate_apposition
       comparative_head:
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: amount, cat: nominal_count_comparison_head, uncounted: true, bare: true}
         - {lit: of}
       extra_guards:

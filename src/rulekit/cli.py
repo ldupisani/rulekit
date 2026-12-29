@@ -390,7 +390,7 @@ def cmd_lint(args) -> int:
     if getattr(args, "grammar_roles", False):
         import json
         from .validation.grammatical_roles import audit_roles
-        print(json.dumps(list(audit_roles(project.registry)), ensure_ascii=False))
+        print(json.dumps(list(audit_roles(project.registry, project.source_index)), ensure_ascii=False))
         return 0
     if getattr(args, "notation", False):
         import json

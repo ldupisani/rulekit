@@ -9,7 +9,7 @@ asks:
       question:
         - {lit: what}
         - {lit: is, slot: be, capture_role: verb}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {lit: molar mass}
         - {lit: of, slot: formula_link, capture_role: preposition}
         - {slot: f, type: formula}
@@ -53,7 +53,7 @@ asks:
       question:
         - {lit: what}
         - {lit: is, slot: be, capture_role: verb}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {lit: weight}
         - {lit: of}
         - {slot: n, cat: amount_of_substance_unit, counted: true, number: plural}
@@ -71,7 +71,7 @@ templates:
   chemical-cost:
     parameters:
       priced_amount:
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: price, cat: price_anaphor, bare: true, uncounted: true, number: singular}
         - {lit: of}
         - {slot: n, cat: amount_of_substance_unit, counted: true, number: plural}

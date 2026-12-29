@@ -91,6 +91,13 @@ def liability_remainder(ctx: ConsumerContext):
                 )
                 ctx.log.consumed_batch_keys.add(cost_row.key())
                 return Answer("number", result, f"{result:g} {cost_row.measure} still owed")
+    if any(
+        u.features.get("liability_reference") and not any(
+            ob.need == "refers" and ob.met for ob in u.obligations()
+        )
+        for premise in ctx.premises for u in premise.units
+    ):
+        return decline("the reference needs an unambiguous preceding account or debt")
     if not entries or ctx.store.quarantined or ctx.store.collisions:
         return decline("liability accounting needs unambiguous account evidence")
     if any(any(value and value != entity for value in (e.entity, e.owner, e.reference_owner))

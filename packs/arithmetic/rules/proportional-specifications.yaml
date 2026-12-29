@@ -103,10 +103,7 @@ templates:
         - slot: use
           cat: specification_application_verb
           finite_form: true
-        - lit:
-          - this
-          - the
-          - that
+        - role: specification_determiner
           consume_skipped: true
         - slot: spec
           cat: specification_noun
@@ -202,7 +199,7 @@ templates:
             type: future_modal
         - slot: use
           cat: specification_application_verb
-        - {lit: [the, this], consume_skipped: true}
+        - {role: definite_or_proximal, consume_skipped: true}
         - slot: ratio
           cat: proportional_relation_noun
           number: singular
@@ -243,7 +240,7 @@ templates:
           counted: true
           bare: true
         - opt:
-          - lit: there
+          - role: existential_subject
         - lit: and
         - {slot: each, cat: partitive_distributive_quantifier}
         - lit: of

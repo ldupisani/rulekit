@@ -7,7 +7,7 @@ rules:
         - &names {slot: people, span: true, enumeration_cat: name, enumeration_min_members: 2, generation_name_pair: true, at_start: true}
         - opt: [&each {slot: each, cat: postpositive_distributive_quantifier}]
         - &act {slot: action, cat: cooperative_activity, finite_form: true, generation_forms: [lifted, carried]}
-        - &article {lit: [a, the], slot: article, cat: article, consume_skipped: true}
+        - &article {role: variable_article, slot: article, cat: article, consume_skipped: true}
         - &item {slot: object, cat: movable_object, uncounted: true, number: singular, bare: true}
         - opt: [&joint {slot: marker, cat: collective_marker}]
         - opt:
@@ -38,9 +38,9 @@ asks:
     match:
       question:
         - &wrapper {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - &expletive {lit: it, slot: expletive, capture_role: pronoun}
+        - &expletive {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - &truth {lit: 'true'}
-        - &that {lit: that}
+        - &that {role: clause_link}
         - &one {slot: s1, type: name, generation_names: person}
         - &and {lit: and}
         - &two {slot: s2, type: name, generation_names: person}

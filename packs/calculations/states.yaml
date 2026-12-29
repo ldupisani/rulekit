@@ -8,7 +8,7 @@ antecedents:
   stateMeasurement: gasState
   stateModel: gasState
 fragments:
-  hypothesis: ['', '@state_hypothesis that modality=hypothetical']
+  hypothesis: ['', '@state_hypothesis ^marker.clause_link modality=hypothetical']
   gasAmount: ['amount:scalar amountUnit:unit.amount']
   gasVolume: ['volume:scalar volumeUnit:unit.volume']
   gasTemperature: ['temperature:scalar temperatureUnit:unit.temperature']
@@ -22,7 +22,7 @@ fragments:
     - '@volume_occupation $gasVolume'
     - 'is @volume_constraint to $gasVolume'
     - '@singular_present_possession ^indefinite @volume_quantity_attribute of $gasVolume'
-  stateSubject: ['^definite @gaseous_material', '^definite @material_sample', 'it', '@material_sample owner:symbol']
+  stateSubject: ['^definite @gaseous_material', '^definite @material_sample', '^marker.source_reference', '@material_sample owner:symbol']
   stateRequest: ['what is ^definite', '@state_prediction ^definite']
   gasLaw: ['^definite model:gasModel @gaseous_material @scientific_law', 'model:relation']
   gasModelAssumption: ['@question_assumption_introducer ^indefinite model:gasModel @gaseous_material', '@question_assumption_introducer ^definite @gaseous_material is model:gasModel']

@@ -15,7 +15,7 @@ rules:
       opt:
       - slot: particle
         cat: discovery_particle
-    - lit: that
+    - role: clause_link
     - slot: share
       generation_forms: ['25%', '50%', '75%']
       type: fraction
@@ -121,7 +121,7 @@ rules:
     - opt:
       - slot: particle
         cat: discovery_particle
-    - lit: that
+    - role: clause_link
     - slot: share
       generation_forms: [one-third, half, two-thirds]
       type: fraction

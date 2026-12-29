@@ -304,9 +304,9 @@ asks:
     match:
       question:
         - &wrapper {lit: is, at_start: true, slot: wrapper, capture_role: verb}
-        - &expletive {lit: it, slot: expletive, capture_role: pronoun}
+        - &expletive {role: expletive_pronoun, slot: expletive, capture_role: pronoun}
         - &truth {lit: 'true'}
-        - &that {lit: that}
+        - &that {role: clause_link}
         - &named {slot: subj, type: proper_name, blocks_skipped: named_subject_article, generation_names: person}
         - *frequency
         - *finite
@@ -957,7 +957,7 @@ asks:
         - *expletive
         - *truth
         - *that
-        - &indefinite {lit: [a, an], consume_skipped: true}
+        - &indefinite {role: indefinite_article, consume_skipped: true}
         - &introducedClass {slot: cls, span: true, span_head_number: singular, span_blocks_counted: true, span_blocks: [characteristic_adverb, characteristic_modifier, negation, quantifier, conjunction, disjunctive_marker, verb, future_modal, capacity_modal, practice_frequency], generation_phrase: {parts: [{forms: [teacher, doctor, artist]}]}}
         - *present
         - *object

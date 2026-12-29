@@ -235,7 +235,7 @@ rules:
       opt:
       - lit: of
         consume_skipped: true
-    - lit: the
+    - role: definite_article
       consume_skipped: true
     - slot: item
       cat: inventory_item
@@ -525,7 +525,7 @@ ask_variants:
   arguments:
     boundary:
     - {lit: at}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: start, cat: period_start_boundary_noun, uncounted: true, bare: true}
     starter: '{who}'
     obligations: {have: [subject]}

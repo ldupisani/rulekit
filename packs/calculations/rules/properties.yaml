@@ -7,7 +7,7 @@ rules:
           span: true
           syntax:
             - '$shape ~singular_present_possession $axes'
-            - '+ it ~singular_present_possession $axes controller=owner link=conditional'
+            - '+ ^marker.controlled_subject ~singular_present_possession $axes controller=owner link=conditional'
             - '+ ~singular_present_possession $axes controller=owner link=relative'
     consumes: [dimensions]
     emits: [{fact: declaration, kind: dimensions}]
@@ -20,7 +20,7 @@ asks:
           span: true
           syntax:
             - '+ $geometryTarget'
-            - '+ what is ^definite target:property of it requires=dimensions'
+            - '+ what is ^definite target:property of ^marker.source_reference requires=dimensions'
             - '$geometryTarget with ^indefinite dim:axis of x:num unit:@length_unit and ^indefinite other:axis of y:num unit2:@length_unit'
             - 'what is ^definite target:axis of $shape with $axes'
             - '+ what is ^definite target:solidProperty of ^definite owner:solid'

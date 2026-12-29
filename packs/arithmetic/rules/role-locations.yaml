@@ -11,10 +11,7 @@ templates:
       predicate: ''
       indefinite: false
       role_article:
-      - lit:
-        - a
-        - an
-        - the
+      - role: variable_article
         consume_skipped: true
       role_category: situated_role
       constraints: []
@@ -52,12 +49,12 @@ variants:
 - id: arithmetic/personal-role-at-definite-location
   template: personal-role-at-location
   arguments:
-    determiner: [{lit: the, consume_skipped: true}]
+    determiner: [{role: definite_article, consume_skipped: true}]
     predicate: '{role.qualified} {prep} {place.qualified}'
 - id: arithmetic/personal-role-at-indefinite-location
   template: personal-role-at-location
   arguments:
-    determiner: [{lit: [a, an], consume_skipped: true}]
+    determiner: [{role: indefinite_article, consume_skipped: true}]
     # Preserve the indefinite article in the class key as well as its flag:
     # it must not inherit quantities restricted to a particular institution.
     predicate: '{role.qualified} {prep} a {place.qualified}'
@@ -65,7 +62,7 @@ variants:
 - id: arithmetic/personal-role-at-definite-location-in-area
   template: personal-role-at-location
   arguments:
-    determiner: [{lit: the, consume_skipped: true}]
+    determiner: [{role: definite_article, consume_skipped: true}]
     area: '{area}'
     samples: &region_samples [{slots: {area: settlement_or_region}}]
     location:
@@ -77,7 +74,7 @@ variants:
 - id: arithmetic/personal-role-at-indefinite-location-in-area
   template: personal-role-at-location
   arguments:
-    determiner: [{lit: [a, an], consume_skipped: true}]
+    determiner: [{role: indefinite_article, consume_skipped: true}]
     samples: *region_samples
     area: '{area}'
     location:
@@ -90,7 +87,7 @@ variants:
 - id: arithmetic/office-role-at-definite-location
   template: personal-role-at-location
   arguments:
-    determiner: [{lit: the, consume_skipped: true}]
+    determiner: [{role: definite_article, consume_skipped: true}]
     predicate: '{role.qualified} {prep} {place.qualified}'
     role_article: []
     role_category: office_role
@@ -98,7 +95,7 @@ variants:
 - id: arithmetic/office-role-at-indefinite-location
   template: personal-role-at-location
   arguments:
-    determiner: [{lit: [a, an], consume_skipped: true}]
+    determiner: [{role: indefinite_article, consume_skipped: true}]
     # Preserve the indefinite article in the class key as well as its flag:
     # it must not inherit quantities restricted to a particular institution.
     predicate: '{role.qualified} {prep} a {place.qualified}'
@@ -109,7 +106,7 @@ variants:
 - id: arithmetic/office-role-at-definite-location-in-area
   template: personal-role-at-location
   arguments:
-    determiner: [{lit: the, consume_skipped: true}]
+    determiner: [{role: definite_article, consume_skipped: true}]
     area: '{area}'
     location:
     - {lit: in}
@@ -123,7 +120,7 @@ variants:
 - id: arithmetic/office-role-at-indefinite-location-in-area
   template: personal-role-at-location
   arguments:
-    determiner: [{lit: [a, an], consume_skipped: true}]
+    determiner: [{role: indefinite_article, consume_skipped: true}]
     area: '{area}'
     location:
     - {lit: in}

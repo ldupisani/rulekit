@@ -13,12 +13,12 @@ asks:
       question:
         - {lit: what}
         - {lit: is, slot: be, capture_role: verb}
-        - opt: [{lit: the, consume_skipped: true}]
+        - opt: [{role: definite_article, consume_skipped: true}]
           generation_include: true
         - {lit: magnitude}
         - {lit: of}
         - opt:
-            - opt: [{lit: the, consume_skipped: true}]
+            - opt: [{role: definite_article, consume_skipped: true}]
               generation_include: true
             - {lit: vector}
         - {slot: left, span: true, numeric_sequence: components}
@@ -39,7 +39,7 @@ asks:
       question:
         - {lit: what}
         - {lit: is, slot: be, capture_role: verb}
-        - opt: [{lit: the, consume_skipped: true}]
+        - opt: [{role: definite_article, consume_skipped: true}]
           generation_include: true
         - {lit: dot product}
         - {lit: of}

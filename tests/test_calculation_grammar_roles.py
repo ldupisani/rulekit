@@ -307,6 +307,9 @@ def test_explore_confirms_only_the_agreeing_inflection(project):
         ("hour", "an"),
         ("university", "a"),
         ("8%", "an"),
+        ("8-hour", "an"),
+        ("11-hour", "an"),
+        ("4-hour", "a"),
         ("20%", "a"),
         ("perfect", "a"),
         ("ideal", "an"),
@@ -336,6 +339,9 @@ def test_compile_rejects_bypasses_of_closed_roles(reg):
     )
     for pattern, error in [
         ("the x:num", "expected grammatical role"),
+        ("it x:num", "expected grammatical role"),
+        ("^marker.unregistered x:num", "unlicensed grammatical marker"),
+        ("^marker.definite_article x:num", "unlicensed grammatical marker"),
         ("^subject.unknown x:num", "unknown participant"),
         ("^indefinite? x:num", "unlicensed article omission"),
         ("^definite? x:num", "unlicensed article omission"),
@@ -353,7 +359,7 @@ def test_compile_rejects_bypasses_of_closed_roles(reg):
         doc = NotationDoc(
             format="rulekit/notation@1",
             sources={"lookup": ["source"]},
-            skeleton={"article": ["the"]},
+            skeleton={"article": ["the"], "pronoun": ["it"]},
             article_omissions={"definite": ["y:num"]},
         )
         with pytest.raises(ValueError, match=error):
@@ -364,4 +370,5 @@ def test_compile_rejects_bypasses_of_closed_roles(reg):
                 reg.category_members,
                 reg.category_members,
                 lexicon=reg.lexicon,
+                grammatical_roles=reg.grammatical_roles,
             )

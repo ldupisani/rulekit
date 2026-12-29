@@ -25,7 +25,7 @@ rules:
       generation_forms: [gets, receives]
       cat: benefit_receipt_verb
       finite_form: true
-    - opt: [{lit: [a, an], consume_skipped: true}]
+    - opt: [{role: indefinite_article, consume_skipped: true}]
       generation_include: true
     - slot: fraction
       generation_explicit_unit_fraction: true
@@ -47,7 +47,7 @@ rules:
         generation_forms: [bought, purchased]
         cat: purchase
         past_participle: true
-    - lit: that
+    - role: clause_link
     - slot: exceed
       cat: price_threshold_verb
       finite_form: true
@@ -100,7 +100,7 @@ rules:
       generation_forms: [gets, receives]
       cat: benefit_receipt_verb
       finite_form: true
-    - opt: [{lit: [a, an], consume_skipped: true}]
+    - opt: [{role: indefinite_article, consume_skipped: true}]
       generation_include: true
     - slot: fraction
       generation_forms: ["10%", "20%", "25%", "50%"]
@@ -160,7 +160,7 @@ rules:
     a purchase threshold.
   match:
     sentence:
-    - {lit: there, at_start: true}
+    - {role: existential_subject, at_start: true}
     - {slot: copula, cat: singular_copula, generation_forms: [is]}
     - {slot: discount, cat: price_discount_noun, uncounted: true, bare: true, referential: true, generation_referential: true, generation_indefinite: true}
     - {lit: of}
@@ -205,9 +205,9 @@ rules:
     a purchase threshold.
   match:
     sentence:
-    - {lit: there, at_start: true}
+    - {role: existential_subject, at_start: true}
     - {slot: copula, cat: singular_copula, generation_forms: [is]}
-    - {lit: a, consume_skipped: true}
+    - {role: indefinite_article, consume_skipped: true}
     - {slot: fraction, type: fraction, fraction_within_whole: true, generation_proper_fraction: true, generation_explicit_unit_fraction: true}
     - {slot: discount, cat: price_discount_noun, uncounted: true, bare: true}
     - {lit: on}
@@ -252,7 +252,7 @@ rules:
     not just the excess.
   match:
     sentence:
-    - {lit: there, at_start: true}
+    - {role: existential_subject, at_start: true}
     - {slot: copula, cat: singular_copula, generation_forms: [is]}
     - {slot: discount, cat: price_discount_noun, uncounted: true, bare: true, generation_referential: true, generation_indefinite: true}
     - {lit: of}
@@ -295,9 +295,9 @@ rules:
     not just the excess.
   match:
     sentence:
-    - {lit: there, at_start: true}
+    - {role: existential_subject, at_start: true}
     - {slot: copula, cat: singular_copula, generation_forms: [is]}
-    - opt: [{lit: [a, an], consume_skipped: true}]
+    - opt: [{role: indefinite_article, consume_skipped: true}]
       generation_include: true
     - {slot: fraction, type: percent}
     - {slot: discount, cat: price_discount_noun, uncounted: true, bare: true}

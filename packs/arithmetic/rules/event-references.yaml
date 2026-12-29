@@ -71,7 +71,7 @@ asks:
     - {slot: group, cat: discourse_group_pronoun}
     - {slot: action, cat: location_initiating_past_verb, finite_form: true}
     - {slot: prep, cat: arrival_goal_preposition}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: place, cat: spatial_reference_noun, uncounted: true, bare: true}
     - {slot: when, cat: day_deictic_marker}
     - *end
@@ -175,7 +175,7 @@ asks:
     - {lit: which}
     - {slot: area, cat: city_area_noun, uncounted: true, bare: true, number: singular}
     - {slot: be, cat: singular_copula}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: site, cat: role_location, uncounted: true, bare: true, number: singular}
     - {lit: where}
     - *actor
@@ -191,7 +191,7 @@ asks:
     question:
     - *where
     - {slot: be, cat: plural_copula}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: units, cat: occupancy_fitting, uncounted: true, number: plural, bare: true}
     - {slot: action, cat: seating_arrangement_verb, past_participle: true}
     - *end

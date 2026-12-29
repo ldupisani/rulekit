@@ -1554,7 +1554,9 @@ def _expected_indefinite_article(
     # The spoken numeral controls an article before a percentage. Its
     # semantic value may be a ratio or absent from a lexical filler.
     numeric = following.value
-    if following.surface.endswith("%") and following.surface[:-1].isdecimal():
+    if onset.isdecimal() and len(onset) < 16:
+        numeric = int(onset)
+    elif following.surface.endswith("%") and following.surface[:-1].isdecimal():
         numeric = int(following.surface[:-1])
     if (initial is None or following.surface[:1].isdigit()) and isinstance(numeric, (int, float)):
         val = abs(int(numeric)) if float(numeric).is_integer() else None

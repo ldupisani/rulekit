@@ -71,7 +71,7 @@ rules:
       finite_form: true
     - lit: at
     - opt:
-      - lit: the
+      - role: definite_article
         consume_skipped: true
       - slot: rate
         cat: rate_frame_noun
@@ -171,7 +171,7 @@ rules:
       finite_form: true
     - lit: at
     - opt:
-      - lit: the
+      - role: definite_article
         consume_skipped: true
       - slot: rate
         cat: rate_frame_noun
@@ -322,7 +322,7 @@ rules:
     - {slot: join, cat: crew_joining_verb, finite_form: true}
     - {slot: group, cat: plural_object_pronoun}
     - {lit: at}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: rate, cat: rate_frame_noun, qualified: true, qualifier_cat: uniform_quantity_attribute, number: singular}
     - {lit: '.', consume_skipped: true}
   where: [{number_compatible: [others, join]}]

@@ -1211,6 +1211,14 @@ def _try_match_at(
             end = _try_match_at(units, i, token.opt, reg, sub_slots, sub_consumed,
                                 followed_by_tokens=followed_by_tokens or k + 1 < len(tokens),
                                 token_units=sub_units, parent_path=path)
+            if (len(token.opt) == 1 and token.opt[0].role
+                    and reg.grammatical_roles[token.opt[0].role].kind in {"article", "determiner"}):
+                # The absence of a determiner is a real alternative. A
+                # different or doubled determiner cannot take that branch
+                # via the next token's ordinary skippable prefix.
+                if (i < len(units) and units[i].sense() == "article"
+                        and (end != i + 1 or end < len(units) and units[end].sense() == "article")):
+                    return None
             if end is not None:
                 slots.update(sub_slots)
                 consumed[:] = sub_consumed
@@ -4087,8 +4095,10 @@ def match_ask(
     affected; any match that already won on length still wins.
 
     A supplied store filters consumers by their typed-evidence prerequisites.
-    Keep a complete question with an explicit local clause recognizable even
-    when the story is missing. Answer dispatch still requires applicability.
+    A complete question with an explicit local clause remains recognizable.
+    In isolation a unique complete shape can also explain what evidence is
+    missing, but it must never displace an applicable reader. Answer dispatch
+    still requires applicability.
     """
     from .consumers import consumer_applicable
 
@@ -4197,6 +4207,7 @@ def match_ask(
         return resolved_fields
 
     best: tuple[AskRule, dict[str, Any], Match] | None = None
+    unsupported = []
     folds = {u.features.get("fold") for u in reading.units}
     for ask in reg.candidate_asks(folds):  # rule order also breaks ties between forms
         if target_id is not None and ask.id != target_id:
@@ -4246,13 +4257,16 @@ def match_ask(
         if store is not None and not consumer_applicable(resolved, store, reg):
             from .source_coverage import uncovered_units
 
-            if (not any(not spec.when_bound or spec.when_bound in m.slots
-                        for spec in ask.local_evidence)
-                    or uncovered_units(reading, m.consumed)):
+            if uncovered_units(reading, m.consumed):
+                continue
+            if not any(not spec.when_bound or spec.when_bound in m.slots for spec in ask.local_evidence):
+                if (reading.sentence_index == 0 and not reading.assumption
+                        and not store.facts and store.clean and not store.quarantined):
+                    unsupported.append((ask, resolved, m))
                 continue
         if best is None or _ask_rank(m, ask, reg) > _ask_rank(best[2], best[0], reg):
             best = (ask, resolved, m)
-    return best
+    return unsupported[0] if best is None and len(unsupported) == 1 else best
 
 
 def _ask_rank(m: Match, ask: AskRule, reg: Registry) -> tuple[int, int]:

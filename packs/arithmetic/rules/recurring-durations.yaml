@@ -4,7 +4,7 @@ templates:
     parameters:
       frequency:
       - {slot: times, type: multiplier, multiplier_cat: frequency_multiplier}
-      - {lit: a, consume_skipped: true}
+      - {role: unit_rate_article, consume_skipped: true}
       frequency_slots: [times]
       frequency_senses: []
       obligations:

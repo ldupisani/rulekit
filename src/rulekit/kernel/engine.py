@@ -1318,19 +1318,27 @@ def solve(
     context.pending = None
     from .patterns import match_ask as _match_ask, resolution_templates
 
-    # A captured impersonal pronoun has no discourse candidates. Reserve
-    # only the units licensed by the matched construction. The regular
-    # post-binding match still owns obligation satisfaction and the query.
-    structural_pronouns = ()
+    # An ask may need its personal arguments resolved before its structural
+    # captures are recognizable. Hold potential expletives for one pass only.
+    # A completed construction, never the spelling, owns a reservation.
+    def reserved_units(selected):
+        if selected is None:
+            return ()
+        form, _, match = selected
+        names = reg.structural_question_pronouns.get((form.id, form.question_form), ())
+        return tuple(match.slots[name] for name in names if name in match.slots)
+
+    reserved = deferred = ()
     if reg.structural_question_pronouns and any(u.sense() == "pronoun" for u in question.units):
         preliminary = _match_ask(question, reg, store=doc.store)
-        if preliminary is not None:
-            form, _, match = preliminary
-            names = reg.structural_question_pronouns.get((form.id, form.question_form), ())
-            structural_pronouns = tuple(match.slots[name] for name in names if name in match.slots)
-    _bind_discourse(
-        [p for p in premises if p.question_host is None] + [question],
-        structural_pronouns=structural_pronouns,
+        reserved = reserved_units(preliminary)
+        if preliminary is None:
+            deferred = tuple(
+                u for u in question.units if u.sense() == "pronoun"
+                and u.features["fold"] in reg.expletive_forms
+            )
+    discourse = [p for p in premises if p.question_host is None] + [question]
+    options = dict(
         journal=journal,
         reg=reg,
         allowed_origo_roles=allowed_origo_roles,
@@ -1354,6 +1362,13 @@ def solve(
             for relation in doc.store.by_kind(Relation)
         ),
     )
+    changed = _bind_discourse(discourse, structural_pronouns=reserved + deferred, **options)
+    if deferred:
+        if question.sentence_index in changed:
+            reserved = reserved_units(_match_ask(question, reg, store=doc.store))
+        released = tuple(u for u in deferred if all(u is not r for r in reserved))
+        if released:
+            _bind_discourse(discourse, only_pronouns=released, **options)
     # only slots whose VALUE the consumer uses ({slot.value} templates)
     # count as read — matching "four-minute songs" as an item does NOT read
     # the four, and value accounting must still decline it

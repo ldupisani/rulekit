@@ -9,7 +9,7 @@ rules:
   description: A measured resource total and its explicitly counted containers remain separate operands.
   match:
     sentence:
-    - {lit: there, at_start: true}
+    - {role: existential_subject, at_start: true}
     - {slot: be, cat: copula, generation_forms: [were, are]}
     - {slot: amount, cat: resource_measure_unit, counted: true, bare: true}
     - {lit: of}
@@ -40,7 +40,7 @@ templates:
       subject:
       - {slot: count, type: number, standalone: true, integer: true, value_min: 1, at_start: true}
       - {lit: of}
-      - {lit: the, consume_skipped: true}
+      - {role: definite_article, consume_skipped: true}
       - {slot: holders, cat: quantity_container, uncounted: true, number: plural, bare: true}
       profiles: [{slots: {holders: portable_liquid_container, amount: volume_unit}, quantities: [{slot: count, min: 2, max: 4}, {slot: amount, min: 1, max: 2}]}]
       predicate:
@@ -93,7 +93,7 @@ templates:
       - {slot: be, cat: singular_copula}
       - {slot: each, cat: partitive_distributive_quantifier}
       - {lit: of}
-      - {lit: the, consume_skipped: true}
+      - {role: definite_article, consume_skipped: true}
       - {slot: holders, cat: quantity_container, uncounted: true, number: plural, qualified: true, qualifier_cat:
           resource_remnant_attribute, all_qualifiers: true}
       - {slot: hold, cat: container_content_state_verb, present_participle: true}
@@ -144,6 +144,15 @@ variants:
     satisfaction: {hold: [subject], count: [quantifies]}
 ask_variants:
 - id: ask/remaining-holder-measured-share
+  scenario: &measuredShare
+    surface: true
+    domains: {total: [14, 18, 22], container: [cans, bottles]}
+    question: {much: much, item: water, be: is, each: each, holders: 'remaining @container', hold: holding}
+    steps:
+      - rule: arithmetic/measured-holder-whole
+        slots: {be: are, amount: '@total liters', item: water, population: '8 @container'}
+      - rule: arithmetic/measured-holder-subset-progressive
+        slots: {count: '4', holders: '@container', be: are, hold: holding, amount: 2 liters, each: each}
   template: remaining-holder-question
 - id: ask/remaining-holder-measured-share-direct
   template: remaining-holder-question
@@ -171,6 +180,9 @@ ask_variants:
       mean_prep:
       - object
 - id: ask/remaining-holder-measured-share-units
+  scenario:
+    <<: *measuredShare
+    question: {unit: liters, item: water, be: is, each: each, holders: 'remaining @container', hold: holding}
   template: remaining-holder-question
   arguments:
     head:

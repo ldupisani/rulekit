@@ -37,7 +37,7 @@ rules:
   independent_clause: true
   match:
     sentence:
-    - {lit: there, consume_skipped: true, at_start: true}
+    - {role: existential_subject, consume_skipped: true, at_start: true}
     - {slot: be, cat: copula, finite_form: true}
     - {slot: groups, cat: supply_group, counted: true, bare: true}
     - {lit: of, consume_skipped: true}
@@ -80,11 +80,11 @@ rules:
     - {slot: person, cat: universal_person_reference, at_start: true}
     - {slot: act, cat: resource_usage_verb, finite_form: true}
     - {slot: amount, cat: consumable_supply, counted: true}
-    - {lit: a, consume_skipped: true}
+    - {role: unit_rate_article, consume_skipped: true}
     - {slot: period, cat: duration_measure, uncounted: true, bare: true}
     - {lit: before, consume_skipped: true}
     - {slot: get, cat: acquire, present_participle: true, generation_forms: [purchasing, buying, getting]}
-    - {lit: a, consume_skipped: true}
+    - {role: indefinite_article, lit: a, consume_skipped: true}
     - {slot: fresh, cat: new_purchase_condition}
     - {slot: one, type: number, value_min: 1, value_max: 1, word_form: true}
     - {lit: ., consume_skipped: true}
@@ -118,7 +118,7 @@ rules:
     - {slot: person, cat: universal_person_reference, at_start: true}
     - {slot: act, cat: resource_usage_verb, finite_form: true}
     - {slot: amount, cat: consumable_supply, counted: true}
-    - {lit: a, consume_skipped: true}
+    - {role: unit_rate_article, consume_skipped: true}
     - {slot: period, cat: duration_measure, uncounted: true, bare: true}
     - {lit: ., consume_skipped: true}
   satisfies: {person: [refers], act: [subject]}
@@ -194,7 +194,7 @@ rules:
     - {slot: each, cat: distributive_quantifier, at_start: true}
     - {slot: person, cat: person, uncounted: true, bare: true}
     - {slot: act, cat: resource_usage_verb, finite_form: true}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: amount, cat: consumable_supply, uncounted: true, number: singular, qualified: true,
        qualifier_cat: identity_descriptor, all_qualifiers: true}
     - {slot: frequency, cat: frequency_quantifier}

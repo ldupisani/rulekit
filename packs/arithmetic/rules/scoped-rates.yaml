@@ -8,7 +8,7 @@ templates:
       quote:
         amount:
         - {slot: amount, type: counted, bare: true, value_min: 0}
-        - {lit: [a, an, per, each, every], consume_skipped: true}
+        - {role: period_rate, consume_skipped: true}
         - {slot: period, cat: duration_measure, uncounted: true, bare: true, number: singular}
         kind: scoped-rate
         measure: '{amount}'
@@ -73,7 +73,7 @@ templates:
         - {slot: amount, cat: duration_measure, counted: true, value_min: 0}
         - generation_omit: true
           opt:
-          - {lit: [per, each, every, a, an], consume_skipped: true}
+          - {role: cadence, consume_skipped: true}
           - {slot: window, cat: duration_measure, uncounted: true, bare: true, number: singular}
         - {slot: prep, cat: activity_context_preposition, generation_forms: [at]}
         - generation_omit: true
@@ -82,12 +82,7 @@ templates:
             activity_context_descriptor, all_qualifiers: true, referential: true, generation_qualifier_cat: initial_sequence_ordinal, generation_number: singular}
         - generation_omit: true
           opt:
-          - lit:
-            - per
-            - each
-            - every
-            - a
-            - an
+          - role: cadence
             consume_skipped: true
           - slot: later_window
             number: singular
@@ -179,7 +174,7 @@ variants:
         consume_skipped: true
     - {lit: and}
     - {slot: factor, type: ratio, value_positive: true, generation_explicit_unit_fraction: true, multiplier_cat: comparison_multiplier, generation_forms: [twice, thrice]}
-    - lit: that
+    - role: distal
     - slot: much
       cat: mass_amount_quantifier
     - {slot: other_prep, cat: activity_context_preposition, generation_forms: [at]}
@@ -189,12 +184,7 @@ variants:
         activity_context_descriptor, all_qualifiers: true, referential: true, generation_qualifier_cat: subsequent_process_ordinal, generation_number: singular}
     - generation_omit: true
       opt:
-      - lit:
-        - per
-        - each
-        - every
-        - a
-        - an
+      - role: cadence
         consume_skipped: true
       - slot: other_window
         number: singular
@@ -234,12 +224,7 @@ variants:
         activity_context_descriptor, all_qualifiers: true, referential: true, generation_qualifier_cat: subsequent_process_ordinal, generation_number: singular}
     - generation_omit: true
       opt:
-      - lit:
-        - per
-        - each
-        - every
-        - a
-        - an
+      - role: cadence
         consume_skipped: true
       - slot: other_window
         number: singular
@@ -273,7 +258,7 @@ variants:
         consume_skipped: true
     - {lit: and}
     - {slot: factor, type: ratio, value_positive: true, generation_explicit_unit_fraction: true, multiplier_cat: comparison_multiplier, generation_forms: [twice, thrice]}
-    - lit: that
+    - role: distal
     - slot: reference_amount
       cat: allocation_amount_noun
       uncounted: true
@@ -285,12 +270,7 @@ variants:
         activity_context_descriptor, all_qualifiers: true, referential: true, generation_qualifier_cat: subsequent_process_ordinal, generation_number: singular}
     - generation_omit: true
       opt:
-      - lit:
-        - per
-        - each
-        - every
-        - a
-        - an
+      - role: cadence
         consume_skipped: true
       - slot: other_window
         number: singular
@@ -307,6 +287,22 @@ variants:
       attribute: '{later_window.optional}'}
 asks:
 - id: ask/scoped-rate-total-money
+  generation:
+    context_required: true
+    context_strategy: evidence
+    scenario:
+      names: [actor]
+      domains: {rate: [12, 16, 20], hours: [16, 20, 24]}
+      question: {much: much, aux: does, who: '@actor', verb: earn, period: week}
+      steps:
+        - rule: arithmetic/contextual-activity-rate
+          slots: {who: '@actor', verb: earns, amount: '$@rate', period: hour, prep: at, scope: the main job}
+        - rule: arithmetic/contextual-relative-activity-rate
+          slots: {who: '@actor', verb: earns, amount: 25%, direction: less, prep: at, scope: the second job,
+                  standard_prep: at, standard: the main job}
+        - rule: arithmetic/coordinated-relative-activity-extent-as-much
+          slots: {who: '@actor', work: works, amount: '@hours hours', window: week, prep: at, scope: the main job,
+                  factor: half, much: much, other_prep: at, other: the second job}
   match:
     question:
     - {lit: how, at_start: true}
@@ -315,7 +311,7 @@ asks:
     - {slot: aux, cat: auxiliary}
     - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare: true}
     - {slot: verb, cat: wage_verb, bare_form: true}
-    - {lit: [per, each, every, a, an], consume_skipped: true}
+    - {role: cadence, consume_skipped: true}
     - {slot: period, cat: duration_measure, uncounted: true, bare: true}
     - {lit: '?', consume_skipped: true}
   satisfies: {verb: [subject]}
@@ -323,6 +319,21 @@ asks:
   where: [number_compatible: [who, aux]]
   resolves: {consumer: scoped-rate-total, entity: '{who}', verb: '{verb}', measure: '', quantity: currency, period: '{period}'}
 - id: ask/scoped-rate-total-count
+  generation:
+    context_required: true
+    context_strategy: evidence
+    scenario:
+      domains: {rate: [5, 10, 15], hours: [4, 6, 8]}
+      question: {unit: toys, aux: does, who: the machine, verb: make, period: day}
+      steps:
+        - rule: arithmetic/scoped-activity-rate
+          slots: {who: the machine, verb: makes, amount: '@rate toys', period: hour, working: working, prep: at, scope: the first station}
+        - rule: arithmetic/scoped-relative-activity-rate
+          slots: {who: the machine, verb: makes, amount: 20%, direction: more, working: working, prep: at, scope: the second station,
+                  standard_prep: at, standard: the first station}
+        - rule: arithmetic/coordinated-relative-activity-extent
+          slots: {who: the machine, work: works, amount: '@hours hours', window: day, prep: at, scope: the first station,
+                  factor: half, much: much, other_prep: at, other: the second station}
   match:
     question:
     - {lit: how, at_start: true}
@@ -331,7 +342,7 @@ asks:
     - {slot: aux, cat: auxiliary}
     - {slot: who, type: entity, common_noun_cat: quantity_holder, referential: true, bare: true}
     - {slot: verb, cat: quantity_ask_verb, bare_form: true}
-    - {lit: [per, each, every, a, an], consume_skipped: true}
+    - {role: cadence, consume_skipped: true}
     - {slot: period, cat: duration_measure, uncounted: true, bare: true}
     - {lit: '?', consume_skipped: true}
   satisfies: {verb: [subject]}

@@ -210,7 +210,7 @@ variants:
       satisfaction: {use: [subject]}
       reference:
         - {lit: of}
-        - opt: [{lit: the, consume_skipped: true}]
+        - opt: [{role: definite_article, consume_skipped: true}]
         - {slot: source, cat: material_resource, uncounted: true, qualified: true,
             qualifier_cat: prenominal_remnant_adj, all_qualifiers: true, class_only: true}
       material: '{source}'
@@ -226,7 +226,7 @@ variants:
       bare_product: true
       reference:
         - {lit: of}
-        - {generation_include: true, opt: [{lit: the, consume_skipped: true}]}
+        - {generation_include: true, opt: [{role: definite_article, consume_skipped: true}]}
         - {slot: source, generation_forms: [remaining flour], cat: material_resource, uncounted: true, qualified: true,
             qualifier_cat: prenominal_remnant_adj, all_qualifiers: true, class_only: true}
       material: '{source}'
@@ -251,7 +251,7 @@ variants:
       satisfaction: {use: [subject]}
       reference: &named_fractional_stock_reference
         - {lit: of}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: source, cat: material_resource, uncounted: true, bare: true}
       material: '{source}'
   - id: arithmetic/fractional-resource-original-use
@@ -275,7 +275,7 @@ variants:
       basis: explicit-opening
       reference:
         - {lit: of}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: source, cat: material_resource, uncounted: true, qualified: true, qualifier_cat: original_stock_attribute, all_qualifiers: true}
       material: '{source}'
   - id: arithmetic/fractional-resource-named-use-continuation
@@ -289,7 +289,7 @@ variants:
       bare_product: true
       reference:
         - {lit: of}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: source, cat: material_resource, uncounted: true, bare: true, generation_forms: [flour]}
       material: '{source}'
   - id: arithmetic/fractional-resource-elided-use
@@ -349,7 +349,7 @@ variants:
       satisfaction: {use: [subject]}
       reference: &residual_fractional_stock_reference
         - {lit: of}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: residue, cat: remnant, uncounted: true, bare: true}
         - generation_include: true
           opt:
@@ -368,7 +368,7 @@ variants:
       bare_product: true
       reference:
         - {lit: of}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: residue, cat: remnant, uncounted: true, bare: true, generation_forms: [rest]}
         - generation_omit: true
           opt:

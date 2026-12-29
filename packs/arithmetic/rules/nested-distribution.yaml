@@ -112,7 +112,7 @@ rules:
       generation_omit: true
     - lit: with
     # A generic singular container gives a per-container rate in this clause.
-    - lit: [each, every, a, an]
+    - role: distributed_unit
       consume_skipped: true
     - slot: unit
       generation_forms: &inner_units [bag, basket]
@@ -203,7 +203,7 @@ variants:
     # An indefinite singular can continue the parallel rate construction.
     # In isolation it could describe just one of the remaining containers.
     lead: [{slot: coordinator, cat: population_partition_coordinator, generation_forms: [while]}]
-    rate: [{lit: [a, an], consume_skipped: true, generation_literal: a}]
+    rate: [{role: indefinite_article, consume_skipped: true, generation_literal: a}]
     guards: [{preceding_verb_category: {slot: coordinator, cat: content_holding_verb}}]
 templates:
   collected-items-in-containers:

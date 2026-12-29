@@ -103,7 +103,7 @@ templates:
         generation_forms: [noticed, discovered]
         cat: factive_observation_verb
         finite_form: true
-      - lit: that
+      - role: clause_link
       - slot: share
         generation_forms: *divisible_shares
         generation_proper_fraction: true
@@ -284,7 +284,7 @@ templates:
       - slot: realize
         cat: factive_observation_verb
         finite_form: true
-      - lit: that
+      - role: clause_link
       - slot: share
         generation_forms: *divisible_shares
         type: fraction
@@ -1027,7 +1027,7 @@ rules:
     - slot: realize
       cat: factive_observation_verb
       finite_form: true
-    - lit: that
+    - role: clause_link
     - slot: share
       type: fraction
       fraction_within_whole: true
@@ -1095,7 +1095,7 @@ rules:
     - slot: realize
       cat: factive_observation_verb
       finite_form: true
-    - lit: that
+    - role: clause_link
     - slot: share
       type: fraction
       fraction_within_whole: true
@@ -1554,7 +1554,7 @@ asks:
     - {lit: from}
     - {slot: batch, number: singular, generation_referential: true, cat: batch_round_noun, uncounted: true, qualified: true, qualifier_cat: batch_round_ordinal}
     - {lit: for, slot: reason_link, capture_role: preposition}
-    - {lit: that}
+    - {role: distal}
     - {lit: reason}
     - {lit: '?', consume_skipped: true}
   resolves: {consumer: batch-outcomes, scope: acquired, item: '{item}', mode: discarded, batch: '{batch.qualifier}', disposal_verb: '{verb}', stated_reason: 'true'}

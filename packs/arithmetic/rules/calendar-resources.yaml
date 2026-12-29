@@ -68,7 +68,8 @@ rules:
     - slot: act
       cat: recurring_quantity_verb
       finite_form: true
-    - lit: an
+    - role: indefinite_article
+      lit: an
       consume_skipped: true
     - slot: average
       cat: schedule_average_noun
@@ -152,7 +153,7 @@ rules:
       cat: higher
     - lit: than
       consume_skipped: true
-    - opt: [{lit: the, consume_skipped: true}]
+    - opt: [{role: definite_article, consume_skipped: true}]
       generation_include: true
     - slot: daily
       cat: daily_frequency_attribute
@@ -226,7 +227,7 @@ rules:
       number: plural
     - lit: than
       consume_skipped: true
-    - lit: the
+    - role: definite_article
       consume_skipped: true
     - slot: daily
       cat: daily_frequency_attribute
@@ -545,7 +546,7 @@ asks:
       cat: recurring_quantity_verb
     - lit: in
       consume_skipped: true
-    - lit: a
+    - role: indefinite_article
       consume_skipped: true
     - slot: week
       cat: duration_measure
@@ -645,7 +646,7 @@ asks:
       uncounted: true
     - lit: after
       consume_skipped: true
-    - lit: a
+    - role: indefinite_article
       consume_skipped: true
     - slot: period
       cat: calendar_year_unit
@@ -694,7 +695,7 @@ asks:
       cat: saving_action
     - lit: after
       consume_skipped: true
-    - lit: a
+    - role: indefinite_article
       consume_skipped: true
     - slot: period
       cat: calendar_year_unit

@@ -289,7 +289,7 @@ templates:
           bare: true
         - lit: by
           consume_skipped: true
-        - lit: the
+        - role: definite_article
           consume_skipped: true
         - slot: end
           cat: period_end_boundary_noun
@@ -363,7 +363,7 @@ templates:
           bare: true
         - lit: by
           consume_skipped: true
-        - lit: the
+        - role: definite_article
           consume_skipped: true
         - slot: end
           cat: period_end_boundary_noun
@@ -544,7 +544,7 @@ templates:
           past_participle: true
         - lit: at
           consume_skipped: true
-        - lit: the
+        - role: definite_article
           consume_skipped: true
         - slot: start
           cat: period_start_boundary_noun
@@ -712,7 +712,7 @@ rules:
     - slot: took
       generation_forms: [took]
       cat: activity_pause_action
-    - lit: a
+    - role: indefinite_article
       consume_skipped: true
     - slot: break
       cat: activity_pause_noun
@@ -1049,7 +1049,7 @@ variants:
       cat: same_day_transaction_marker
     prior_link: []
     prior_tokens:
-    - lit: this
+    - role: proximal
       consume_skipped: true
     - slot: prior_period
       cat: calendar_span_unit
@@ -1087,7 +1087,7 @@ variants:
   template: resumed-account-context
   arguments:
     period_tokens:
-    - lit: this
+    - role: proximal
       consume_skipped: true
     - slot: period
       cat: reporting_period_unit
@@ -1101,7 +1101,7 @@ variants:
   template: resumed-account-context
   arguments:
     period_tokens:
-    - lit: this
+    - role: proximal
       consume_skipped: true
     - slot: period
       cat: reporting_period_unit
@@ -1109,7 +1109,7 @@ variants:
       bare: true
       number: singular
     prior_tokens:
-    - lit: this
+    - role: proximal
       consume_skipped: true
     - slot: prior_period
       cat: reporting_period_unit
@@ -1122,7 +1122,7 @@ variants:
     extra_generation_profiles:
       - {slots: {who: group_participant, period: calendar_week_unit, prior_period: calendar_week_unit}, qualifiers: {prior_period: past_deictic_period_attribute}}
     period_tokens:
-    - lit: this
+    - role: proximal
       consume_skipped: true
     - slot: period
       cat: reporting_period_unit
@@ -1177,7 +1177,7 @@ variants:
       bare_reference_category: past_deictic_period_attribute
       determinerless_category: past_deictic_period_attribute
     prior_tokens:
-    - lit: this
+    - role: proximal
       consume_skipped: true
     - slot: prior_period
       cat: reporting_period_unit
@@ -1232,7 +1232,7 @@ variants:
   template: resumed-account-activity
   arguments:
     period_tokens:
-    - lit: this
+    - role: proximal
       consume_skipped: true
     - slot: period
       cat: reporting_period_unit
@@ -1269,7 +1269,7 @@ variants:
   template: resumed-account-work
   arguments:
     period_tokens:
-    - lit: this
+    - role: proximal
       consume_skipped: true
     - slot: period
       cat: reporting_period_unit
@@ -1304,7 +1304,7 @@ variants:
   template: closing-account-stock
   arguments:
     period_tokens:
-    - lit: this
+    - role: proximal
       consume_skipped: true
     - slot: period
       generation_forms: [week, month]
@@ -1337,7 +1337,7 @@ variants:
   template: closing-account-progress
   arguments:
     period_tokens:
-    - lit: this
+    - role: proximal
       consume_skipped: true
     - slot: period
       generation_forms: [week, month]
@@ -1390,7 +1390,7 @@ variants:
   template: dated-account-activity
   arguments:
     period_tokens:
-    - lit: this
+    - role: proximal
       consume_skipped: true
     - slot: period
       cat: reporting_period_unit
@@ -1430,10 +1430,28 @@ ask_variants:
     - slot: period
       cat: reporting_time_marker
 - id: ask/opening-account-stock-current
+  generation:
+    context_required: true
+    context_strategy: evidence
+    scenario:
+      names: [actor]
+      domains: {rate: [2, 3, 4], minutes: [8, 10, 12], removed: [3, 4], closing: [60, 70, 80]}
+      question: {unit: pages, aux: did, who: '@actor', start: start, with: with, period: week}
+      steps:
+        - rule: arithmetic/ability-account-rate
+          slots: {who: '@actor', can: can, activity: write, amount: '@rate pages', period: minute}
+        - rule: arithmetic/resumed-account-activity-current
+          slots: {who: '@actor', continued: continued, activity: writing, account: a book, period: week}
+        - rule: arithmetic/account-activity-duration
+          slots: {who: '@actor', activity: wrote, span: '@minutes minutes'}
+        - rule: arithmetic/account-quantity-removal
+          slots: {who: '@actor', adjustment: removed, amount: '@removed pages'}
+        - rule: arithmetic/closing-account-stock-current
+          slots: {account: the book, have: had, amount: '@closing pages', end: end, of: of, period: week}
   template: opening-account-stock
   arguments:
     period_tokens:
-    - lit: this
+    - role: proximal
       consume_skipped: true
     - slot: period
       cat: reporting_period_unit
@@ -1471,16 +1489,26 @@ ask_variants:
       bare_reference_category: deictic_relative_period_attribute
       determinerless_category: deictic_relative_period_attribute
 - id: ask/opening-account-progress-deictic
+  generation:
+    standalone:
+      names: [actor]
+      domains: {period: [today, yesterday]}
+      question: {unit: parts, aux: had, who: '@actor', activity: inspected, start: beginning, of: of, period: '@period'}
   template: opening-account-progress
   arguments:
     period_tokens:
     - slot: period
       cat: reporting_time_marker
 - id: ask/opening-account-progress-current
+  generation:
+    standalone:
+      names: [actor]
+      domains: {period: [week, month]}
+      question: {unit: parts, aux: had, who: '@actor', activity: inspected, start: beginning, of: of, period: '@period'}
   template: opening-account-progress
   arguments:
     period_tokens:
-    - lit: this
+    - role: proximal
       consume_skipped: true
     - slot: period
       cat: reporting_period_unit
@@ -1488,6 +1516,11 @@ ask_variants:
       bare: true
       number: singular
 - id: ask/opening-account-progress-relative
+  generation:
+    standalone:
+      names: [actor]
+      domains: {period: [last week, last month]}
+      question: {unit: parts, aux: had, who: '@actor', activity: inspected, start: beginning, of: of, period: '@period'}
   template: opening-account-progress
   arguments:
     period_tokens:

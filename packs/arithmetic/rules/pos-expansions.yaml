@@ -41,7 +41,7 @@ rules:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
         - {slot: verb, cat: pay_adjustment_receipt_verb, finite_form: true, generation_forms: [got, received]}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: adj, cat: monetary_adjustment_noun, counted: true, qualified: true, qualifier_cat: currency_unit, number: singular, value_min: 1, generation_forms: [50 dollar raise, 20 dollar cut]}
         - {lit: ".", consume_skipped: true}
     where:
@@ -71,7 +71,7 @@ rules:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
         - {slot: verb, cat: payment_verb, finite_form: true, generation_forms: [paid, pays]}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: surcharge, cat: flat_surcharge_noun, counted: true, qualified: true, qualifier_cat: currency_unit, number: singular, value_min: 1, generation_forms: [10 dollar fine, 15 dollar charge]}
         - {lit: ".", consume_skipped: true}
     where:
@@ -100,7 +100,7 @@ rules:
       turning it into a generic per-unit price over plural purchases.
     match:
       sentence:
-        - {lit: the, at_start: true, consume_skipped: true}
+        - {role: definite_article, at_start: true, consume_skipped: true}
         - {slot: item, type: common_noun, number: singular, uncounted: true, bare: true}
         - {slot: cost, cat: price_verb, finite_form: true, generation_forms: [costs, cost]}
         - {slot: amount, cat: currency_unit, counted: true, bare: true, value_positive: true}
@@ -172,9 +172,9 @@ rules:
       transaction surcharge applicable to a unique priced item.
     match:
       sentence:
-        - {lit: there, at_start: true}
+        - {role: existential_subject, at_start: true}
         - {slot: be, cat: singular_copula, finite_form: true}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: surcharge, cat: flat_surcharge_noun, counted: true, qualified: true, qualifier_cat: currency_unit, number: singular, value_min: 1, generation_forms: [5 dollar surcharge, 10 dollar charge]}
         - {lit: ".", consume_skipped: true}
     consumes: [surcharge]
@@ -199,9 +199,9 @@ rules:
       price reduction applicable to a unique priced item.
     match:
       sentence:
-        - {lit: there, at_start: true}
+        - {role: existential_subject, at_start: true}
         - {slot: be, cat: singular_copula, finite_form: true}
-        - {lit: [a, an], consume_skipped: true, generation_literal: a}
+        - {role: indefinite_article, consume_skipped: true, generation_literal: a}
         - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1, generation_forms: [5 dollar, 10 dollar]}
         - {slot: discount, cat: price_discount_noun, uncounted: true, bare: true, number: singular}
         - {lit: ".", consume_skipped: true}
@@ -228,9 +228,9 @@ rules:
       reduction applicable to a unique priced item.
     match:
       sentence:
-        - {lit: there, at_start: true}
+        - {role: existential_subject, at_start: true}
         - {slot: be, cat: singular_copula, finite_form: true}
-        - {lit: [a, an], consume_skipped: true, generation_literal: a}
+        - {role: indefinite_article, consume_skipped: true, generation_literal: a}
         - {slot: discount, cat: flat_coupon_noun, counted: true, qualified: true, qualifier_cat: currency_unit, number: singular, value_min: 1, generation_forms: [5 dollar markdown, 10 dollar rebate, 10 dollar voucher]}
         - {lit: ".", consume_skipped: true}
     consumes: [discount]
@@ -256,9 +256,9 @@ rules:
       item at the same temporal perspective.
     match:
       sentence:
-        - {lit: there, at_start: true}
+        - {role: existential_subject, at_start: true}
         - {slot: be, cat: singular_copula, finite_form: true}
-        - {lit: [a, an], consume_skipped: true, generation_literal: a}
+        - {role: indefinite_article, consume_skipped: true, generation_literal: a}
         - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1, generation_forms: [5 dollar, 10 dollar]}
         - {slot: tip, cat: flat_tip_noun, uncounted: true, bare: true, number: singular}
         - {lit: ".", consume_skipped: true}
@@ -287,7 +287,7 @@ rules:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
         - {slot: verb, cat: payment_verb, finite_form: true, generation_forms: [paid, pays]}
-        - {lit: [a, an], consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1, generation_forms: [5 dollar, 10 dollar]}
         - {slot: surcharge, cat: assessed_charge, uncounted: true, bare: true, number: singular, generation_forms: [fee, tax]}
         - {lit: ".", consume_skipped: true}
@@ -318,7 +318,7 @@ rules:
       sentence:
         - {slot: actor, type: entity, common_noun_cat: commercial_pricing_actor, referential: true, at_start: true}
         - {slot: verb, cat: verbal_item_discount_verb, finite_form: true, generation_forms: [discounted, discounts]}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: item, cat: priced_offering, uncounted: true, bare: true, number: singular}
         - {lit: by}
         - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1}
@@ -351,7 +351,7 @@ rules:
       sentence:
         - {slot: actor, type: entity, common_noun_cat: commercial_pricing_actor, referential: true, at_start: true}
         - {slot: verb, cat: verbal_item_pricing_verb, finite_form: true, generation_forms: [priced, prices]}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: item, cat: priced_offering, uncounted: true, bare: true, number: singular}
         - {lit: at}
         - {slot: amount, cat: currency_unit, counted: true, bare: true, value_min: 1}
@@ -378,7 +378,7 @@ rules:
       contract.
     match:
       sentence:
-        - {lit: the, at_start: true, consume_skipped: true}
+        - {role: definite_article, at_start: true, consume_skipped: true}
         - {slot: holder, cat: venue_capacity_holder, uncounted: true, bare: true, generation_forms: [hall, theater, bus]}
         - {slot: verb, cat: venue_capacity_verb, finite_form: true, generation_forms: [seats]}
         - {slot: item, cat: venue_capacity_occupant, counted: true, bare: true, value_min: 1, generation_forms: [20 people, 30 guests]}
@@ -443,7 +443,7 @@ rules:
       sentence:
         - {slot: who, type: entity, common_noun_cat: animate, referential: true, at_start: true}
         - {slot: verb, cat: container_clearing_verb, finite_form: true, generation_forms: [emptied, cleared]}
-        - {lit: [a, an, the], consume_skipped: true}
+        - {role: variable_article, consume_skipped: true}
         - {slot: container, cat: bulk_goods_container, uncounted: true, bare: true, number: singular}
         - {lit: ".", consume_skipped: true}
     where:
@@ -631,7 +631,7 @@ asks:
         - {lit: many}
         - {slot: item, cat: venue_capacity_occupant, number: plural, uncounted: true, bare: true}
         - {slot: modal, cat: stated_capacity_modal}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: container, cat: venue_capacity_holder, uncounted: true, bare: true, generation_forms: [hall, room, bus, tent]}
         - {slot: verb, cat: venue_capacity_verb, bare_form: true, generation_forms: [seat, house, sleep]}
         - {lit: "?", consume_skipped: true}

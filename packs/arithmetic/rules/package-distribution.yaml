@@ -220,7 +220,7 @@ rules:
       cat: partitive_distributive_quantifier
       at_start: true
     - lit: of
-    - lit: the
+    - role: definite_article
       consume_skipped: true
     - slot: whole
       generation_bare_reference: true

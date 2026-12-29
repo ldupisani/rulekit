@@ -123,7 +123,7 @@ rules:
     - {slot: unit, cat: bulk_goods_container, counted: true, bare: true}
     - {slot: act, cat: arrival_motion_verb, finite_form: true}
     - {lit: from, consume_skipped: true}
-    - opt: [{lit: the, consume_skipped: true}]
+    - opt: [{role: definite_article, consume_skipped: true}]
     - {slot: supplier, cat: delivery_supplier, uncounted: true, qualified: true, qualifier_cat: holder_ordinal, all_qualifiers:
         true}
     - {lit: ., consume_skipped: true}

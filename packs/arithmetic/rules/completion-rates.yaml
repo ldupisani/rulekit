@@ -12,7 +12,7 @@ rules:
       generation_forms: [during, in]
       cat: progress_temporal_preposition
       at_start: true
-    - lit: the
+    - role: definite_article
       consume_skipped: true
     - slot: span
       cat: duration_measure
@@ -74,7 +74,7 @@ rules:
     - slot: on
       cat: progress_temporal_preposition
       at_start: true
-    - lit: the
+    - role: definite_article
       consume_skipped: true
     - slot: span
       cat: duration_measure
@@ -94,7 +94,7 @@ rules:
       type: fraction
       fraction_positive: true
     - lit: of
-    - lit: a
+    - role: indefinite_article
       consume_skipped: true
     - slot: unit
       cat: goal_progress_measure
@@ -346,7 +346,7 @@ asks:
       at_start: true
     - slot: be
       cat: singular_copula
-    - lit: the
+    - role: definite_article
       consume_skipped: true
     - slot: mean
       cat: mean_aggregate
@@ -355,7 +355,7 @@ asks:
       cat: group_possessive_determiner
     - slot: mean2
       cat: mean_aggregate
-    - lit: that
+    - role: clause_link
     - slot: group
       cat: discourse_subject_group_pronoun
     - slot: have
@@ -523,7 +523,7 @@ templates:
       extra_generation_profiles: []
       extra_generation_quantities: []
       cadence:
-      - lit: a
+      - role: unit_rate_article
         consume_skipped: true
       cadence_satisfies:
         average:
@@ -553,7 +553,7 @@ templates:
           uncounted: true
           bare: true
         - lit: over
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - slot: span
           cat: duration_measure
           counted: true
@@ -608,7 +608,7 @@ variants:
   template: shared-completion-deadline
   arguments:
     duration_phrase:
-    - lit: a
+    - role: indefinite_article
       consume_skipped: true
     - slot: duration
       cat: duration_measure

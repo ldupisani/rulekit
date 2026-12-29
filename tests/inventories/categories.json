@@ -3015,6 +3015,9 @@
     "she",
     "they"
   ],
+  "anchored_count_predicate": [
+    "collect"
+  ],
   "angle_degrees": [
     "degree"
   ],
@@ -31048,8 +31051,11 @@
     "base"
   ],
   "numeric_measure_modifier": [
+    "eight-hour",
     "eight-pound",
+    "four-hour",
     "twelve-pound",
+    "two-day",
     "two-pound"
   ],
   "numeric_sequence": [

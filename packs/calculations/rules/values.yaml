@@ -90,7 +90,7 @@ rules:
         - slot: population
           span: true
           syntax:
-            - 'there are size:integer participant:occupants'
+            - '^marker.existential_subject are size:integer participant:occupants'
     consumes: [population]
     emits: [{fact: declaration, kind: population}]
   - id: calculation/selection
@@ -160,7 +160,7 @@ asks:
             - 'what is ^definite ~prime_property ~integer_factorization of x:integer action=factor'
             - 'how many ~integer_divisors does $valueArg ~possession_base action=divisors'
             - '+ what is ^definite action:integerOp of ^definite ~scalar_number'
-            - '+ what is their action:pairOp'
+            - '+ what is ^marker.plural_owner action:pairOp'
     resolves: {consumer: calculation, operation: integer}
   - id: ask/calculation-arrange
     match:
@@ -174,7 +174,7 @@ asks:
             - '+ in how many ~arrangement_count can ^definite ~counted_people be ~seating_result action=permutation participant=person requires=seating'
             - '+ how many ~order_independent ~subset_selections are ~admissible_outcome action=select'
             - '+ how many ~counted_objects ~remaining_members after ^indefinite ~subset_selection action=remaining'
-            - '+ how many participant:category are there action=size'
+            - '+ how many participant:category are ^marker.existential_subject action=size'
     resolves: {consumer: calculation, operation: arrange}
   - id: ask/calculation-radix
     match:
@@ -198,7 +198,7 @@ asks:
           syntax:
             - 'what is $fractionArg as ^indefinite ~decimal_representation action=decimal'
             - '~reduction_instruction $ratioArg action=reduce'
-            - '+ what is its ~fraction_denominator action=denominator'
+            - '+ what is ^marker.source_possessive ~fraction_denominator action=denominator'
             - '+ what ~fraction_word of ^definite ~prepositional_group_total_marker is ^definite ~initial_sequence_ordinal ~ratio_part action=part'
     resolves: {consumer: calculation, operation: rational}
   - id: ask/calculation-expression

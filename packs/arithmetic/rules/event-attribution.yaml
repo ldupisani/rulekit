@@ -234,7 +234,7 @@ asks:
           slots: {subj: '@actor', pred: '@color @item'}
   match:
     question:
-    - {lit: whose, at_start: true, slot: owner_wh, capture_role: pronoun}
+    - {role: owner_inquiry, at_start: true, slot: owner_wh, capture_role: pronoun}
     - {slot: item, type: noun, uncounted: true, number: singular, bare: true, generation_forms: [car, house]}
     - {slot: be, cat: singular_copula, finite_form: true, generation_forms: [is]}
     - {slot: attr, type: adjective, generation_forms: [red, blue, green]}

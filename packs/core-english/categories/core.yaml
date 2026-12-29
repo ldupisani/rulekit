@@ -2432,8 +2432,11 @@ categories:
     notes: >
       A person can hold, spend, receive or win an amount of money without
       supplying an exchange, a commodity or a second transaction.
-  standalone_count_predicate:
+  anchored_count_predicate:
     parent: verb
+    notes: Count comparisons with an explicit standard can also compare two collections.
+  standalone_count_predicate:
+    parent: anchored_count_predicate
     notes: >
       Standalone generation can supply the actor and counted theme of
       these predicates without guessing a destination, purpose or period.
@@ -4128,6 +4131,7 @@ members:
   - toy
   depiction_noun: [drawing, photo, photograph, picture]
   standalone_currency_predicate: [have, spend, receive, win]
+  anchored_count_predicate: [collect]
   standalone_count_predicate: [have, sell, earn, make, begin, find, play, eat]
   cultivation_quantity_verb: [plant, planted, planting, plants]
   currency: [buck#currency, dollar, euro, money, pound#currency]

@@ -6,7 +6,7 @@ templates:
       context: null
       assumption: true
       introduction:
-        - {lit: there, at_start: true}
+        - {role: existential_subject, at_start: true}
         - {slot: verb, cat: plural_copula, generation_forms: ["are"]}
       satisfaction: {verb: [subject]}
       opening: []
@@ -67,7 +67,7 @@ variants:
       introduction:
         - {slot: prep, cat: spatial_location_preposition, at_start: true, generation_forms: ["in"]}
         - &inventory_place {slot: place, cat: quantity_location, uncounted: true, referential: true, bare_reference_category: bare_pp_object, determinerless_category: named_calendar_period, generation_forms: [garden], generation_referential: true, generation_indefinite: true}
-        - {lit: there}
+        - {role: existential_subject}
         - {slot: verb, cat: plural_copula, generation_forms: ["are"]}
       guards: &location_guards
         - slot_not_category: {slot: prep, cat: spatial_goal_preposition}

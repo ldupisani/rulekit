@@ -172,7 +172,7 @@ variants:
             where:
               - number_compatible: [ctx_who, ctx_owe]
         required_fact_counts: {account_entry: 2}
-      reference: [{lit: it, at_start: true}]
+      reference: [{role: liability_reference, slot: liability, capture_role: pronoun, at_start: true}]
       attachment: adjacent
       poss_cat: third_person_animate_possessive_determiner
   - id: arithmetic/account-repayment
@@ -199,7 +199,7 @@ variants:
         - {slot: verb, cat: payment_verb, finite_form: true, generation_forms: [paid]}
       link:
         - {lit: of}
-        - {lit: it}
+        - {role: liability_reference, slot: liability, capture_role: pronoun}
   - id: arithmetic/account-coordinated-payment
     template: account-repayment
     arguments:
@@ -232,7 +232,7 @@ variants:
         - {slot: verb, generation_forms: [paid], cat: payment_verb, finite_form: true}
       link:
         - {lit: of}
-        - {lit: it}
+        - {role: liability_reference, slot: liability, capture_role: pronoun}
       kind: coordinated-repayment
       entity: ''
       number: ''
@@ -255,7 +255,7 @@ variants:
         - {lit: and}
       link:
         - {lit: of}
-        - {lit: it}
+        - {role: liability_reference, slot: liability, capture_role: pronoun}
       tense: null
       kind: continued-repayment
       entity: ''
@@ -401,7 +401,7 @@ rules:
         - opt:
             - opt:
                 - {slot: time_prep, cat: temporal_in_point_preposition}
-            - {lit: that}
+            - {role: distal}
             - {slot: period, cat: duration_measure, uncounted: true}
         - {slot: who, type: entity, common_noun_cat: animate, referential: true}
         - {slot: verb, cat: liability_use_verb, finite_form: true}

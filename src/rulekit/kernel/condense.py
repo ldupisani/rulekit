@@ -99,6 +99,10 @@ def condense_lexical_phrases(reading: Reading, reg: Registry) -> Reading:
             # as a numeric measure before a compatible holder.
             if (hyphenated and len(words) == 2 and words[0] in reg.numbers
                     and end < len(reading.units) and reg.word_in_category(phrase, "numeric_measure_modifier")
+                    # An explicit schedule subdivides a duration. Before an
+                    # event noun a lexical modifier stays part of its description.
+                    and (not reg.word_in_category(words[1], "duration_measure")
+                         or reg.word_in_category(reading.units[end].features["fold"], "duration_measure"))
                     and reg.measure_applies_to_holder(words[1], reading.units[end].features["fold"])):
                 continue
             merged = reading.new_unit(

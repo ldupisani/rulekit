@@ -86,7 +86,7 @@ asks:
         # class, so resolving them to `have` below is exact, not a flattening.
         - {slot: verb, cat: possession_state, bare_form: true}
         - {lit: in}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {lit: beginning}
     where:
       - number_compatible: [who, aux]

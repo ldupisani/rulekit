@@ -587,16 +587,18 @@ def test_rate_wording_preserves_population_and_partition_boundaries(registry, ch
     assert not solve(text, registry).answer.committed
 
 
-@pytest.mark.parametrize("ask_id", [
-    "ask/population-total-periodic-amount", "ask/population-total-periodic-amount-rate",
-    "ask/population-total-periodic-money", "ask/population-total-periodic-money-interval",
+@pytest.mark.parametrize("ask_id,mode", [
+    ("ask/population-total-periodic-amount", "ask_only"),
+    ("ask/population-total-periodic-amount-rate", "ask_only"),
+    ("ask/population-total-periodic-money", "answerable"),
+    ("ask/population-total-periodic-money-interval", "answerable"),
 ])
-def test_population_period_ask_variants_generate_and_round_trip(project, ask_id):
+def test_population_period_ask_variants_generate_and_round_trip(project, ask_id, mode):
     from rulekit.generation import generate_ask_scenario
-    candidate = generate_ask_scenario(project, ask_id=ask_id, seed=307)
-    result = solve(candidate.question, project.registry)
-    from rulekit.kernel.patterns import match_ask
-    matched = match_ask(result.question, project.registry)
+    candidate = generate_ask_scenario(project, ask_id=ask_id, seed=307, scenario_mode=mode)
+    result = solve(candidate.text, project.registry, retain_ask=True)
+    assert result.answer.committed == (mode == "answerable")
+    matched = result.matched_ask(project.registry)
     assert matched is not None
     assert matched[0].id == ask_id
     assert matched[1]['consumer'] == 'population-rate-total'

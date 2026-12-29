@@ -35,7 +35,7 @@ templates:
         - {slot: target, cat: material_resource, bare: true, uncounted: true}
         - {lit: as}
         - opt:
-          - {lit: the, consume_skipped: true}
+          - {role: definite_article, consume_skipped: true}
           - {lit: number}
           - {lit: of}
         - {slot: referenceunit, cat: component_measure, bare: true, uncounted: true, number: plural}
@@ -106,7 +106,7 @@ templates:
         - {slot: target, cat: material_resource, bare: true, uncounted: true}
         - {lit: as}
         - opt:
-          - {lit: the, consume_skipped: true}
+          - {role: definite_article, consume_skipped: true}
           - {lit: number}
           - {lit: of}
         - {slot: referenceunit, cat: component_measure, bare: true, uncounted: true, number: plural}
@@ -193,7 +193,7 @@ templates:
         - {slot: target, cat: material_resource, bare: true, uncounted: true}
         - {lit: as}
         - opt:
-          - {lit: the, consume_skipped: true}
+          - {role: definite_article, consume_skipped: true}
           - {lit: number}
           - {lit: of}
         - {slot: referenceunit, cat: component_measure, bare: true, uncounted: true, number: plural}
@@ -273,7 +273,7 @@ templates:
       match:
         question:
         - {parameter: question.opening}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - opt: [{lit: combined}]
         - {lit: total}
         - {lit: number}
@@ -283,7 +283,7 @@ templates:
         - {slot: item0, cat: material_resource, bare: true, uncounted: true}
         - {parameter: listing.tokens}
         - opt:
-          - {lit: that}
+          - {role: clause_link}
           - {slot: who, type: entity, common_noun_cat: intentional_agent, referential: true, bare: true}
           - {slot: need, cat: direct_quantity_goal_predicate, finite_form: true}
           - opt:

@@ -20,8 +20,8 @@ asks:
         - {slot: amount_query, cat: mass_amount_interrogative}
         - opt:
             - {lit: does}
-            - {lit: it}
-            - {lit: cost}
+            - {role: expletive_pronoun, slot: dummy, capture_role: pronoun}
+            - {slot: pricing, cat: price_verb, bare_form: true}
         - {lit: to}
         - {slot: op, cat: area_measure}
         - {slot: d1, type: number}
@@ -36,8 +36,8 @@ asks:
             - {lit: plus}
             - {slot: tax, type: percent}
             - {lit: tax}
-    disambiguates: [amount_query, power, op]
-    satisfies: {d1: [quantifies], op: [subject]}
+    disambiguates: [pricing, amount_query, power, op]
+    satisfies: {dummy: [refers], d1: [quantifies], op: [subject]}
     resolves:
       consumer: measure-cost
       shape: rectangle
@@ -69,8 +69,8 @@ asks:
         - {slot: amount_query, cat: mass_amount_interrogative}
         - opt:
             - {lit: does}
-            - {lit: it}
-            - {lit: cost}
+            - {role: expletive_pronoun, slot: dummy, capture_role: pronoun}
+            - {slot: pricing, cat: price_verb, bare_form: true}
         - {lit: to}
         - {slot: op, cat: perimeter_measure}
         - {slot: d1, type: number}
@@ -84,8 +84,8 @@ asks:
             - {lit: plus}
             - {slot: tax, type: percent}
             - {lit: tax}
-    disambiguates: [amount_query, op]
-    satisfies: {d1: [quantifies], op: [subject]}
+    disambiguates: [pricing, amount_query, op]
+    satisfies: {dummy: [refers], d1: [quantifies], op: [subject]}
     resolves:
       consumer: measure-cost
       shape: rectangle

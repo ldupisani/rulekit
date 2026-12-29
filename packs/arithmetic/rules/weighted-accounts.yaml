@@ -577,7 +577,7 @@ rules:
       generation_forms: [earned, received]
       cat: completed_income_receipt
       finite_form: true
-    - lit: [a, an]
+    - role: indefinite_article
       consume_skipped: true
     - slot: amount
       generation_currency_symbol: true
@@ -625,7 +625,8 @@ rules:
     - slot: receipt
       cat: completed_income_receipt
       finite_form: true
-    - lit: an
+    - role: indefinite_article
+      lit: an
       consume_skipped: true
     - slot: amount
       cat: currency_unit
@@ -692,7 +693,7 @@ rules:
       type: entity
       common_noun_cat: collection_agent
       referential: true
-    - opt: [{lit: [a, an], consume_skipped: true}]
+    - opt: [{role: indefinite_article, consume_skipped: true}]
       generation_include: true
     - slot: amount
       generation_currency_symbol: true
@@ -798,7 +799,7 @@ asks:
       bare: true
     - slot: aux
       cat: auxiliary
-    - lit: the
+    - role: definite_article
       consume_skipped: true
     - slot: hosts
       cat: noun
@@ -906,7 +907,7 @@ asks:
       bare: true
     - slot: aux
       cat: auxiliary
-    - lit: the
+    - role: definite_article
       consume_skipped: true
     - slot: act
       cat: component_account_activity
@@ -1143,7 +1144,7 @@ templates:
           finite_form: true
         - slot: recipient
           cat: singular_animate_object_pronoun
-        - opt: [{lit: [a, an], consume_skipped: true}]
+        - opt: [{role: indefinite_article, consume_skipped: true}]
           generation_include: true
         - slot: amount
           generation_currency_symbol: true
@@ -1245,7 +1246,7 @@ templates:
           type: entity
           common_noun_cat: intentional_agent
           referential: true
-        - lit: [a, an]
+        - role: indefinite_article
           consume_skipped: true
         - slot: amount
           cat: currency_unit

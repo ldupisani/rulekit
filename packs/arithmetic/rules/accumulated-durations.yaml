@@ -192,7 +192,7 @@ variants:
     agreement: [{number_compatible: [who, act]}, {number_compatible: [who, role]}]
     predicate: &occupation
     - {slot: act, cat: past_copula, finite_form: true}
-    - {lit: [a, an], consume_skipped: true}
+    - {role: indefinite_article, consume_skipped: true}
     - {slot: role, cat: situated_role, number: singular, uncounted: true, bare: true}
     who_cat: person
     distinct_guard: []

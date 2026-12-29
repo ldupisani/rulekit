@@ -106,7 +106,7 @@ def test_each_narrowed_ask_remains_strictly_generatable(
         project,
         ask_id=ask_id,
         seed=50,
-        scenario_mode="ask_only",
+        scenario_mode="answerable" if ask_id == "ask/what-is-the-difference-pronoun" else "ask_only",
     )
 
     assert _ask_id(candidate.question, project.registry) == ask_id

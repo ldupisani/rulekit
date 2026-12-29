@@ -11,7 +11,7 @@ templates:
         - opt: [{slot: have2, cat: possession_state, finite_form: true}]
       base: '{standard.optional}'
       second_head:
-      - {lit: the, consume_skipped: true}
+      - {role: definite_article, consume_skipped: true}
       - {slot: number, cat: count_aggregate_noun, uncounted: true, bare: true}
       - {lit: of, consume_skipped: true}
       ratio_guards: []
@@ -383,11 +383,15 @@ rules:
 
 asks:
 - id: ask/equal-pooled-stock-imperative
+  generation:
+    standalone:
+      domains: {item: [books, apples, marbles]}
+      question: {compute: Calculate, number: number, item: '@item', each: each, get: gets}
   match:
     question:
     - slot: compute
       cat: compute_verb
-    - lit: the
+    - role: definite_article
       consume_skipped: true
     - slot: number
       cat: count_aggregate_noun

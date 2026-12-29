@@ -6,7 +6,7 @@ rules:
         - slot: trade
           span: true
           syntax:
-            - '^subject.speaker ~purchase_past asset:instrument for $ cost:num and ~sale_past them for $ proceeds:num'
+            - '^subject.speaker ~purchase_past asset:instrument for $ cost:num and ~sale_past ^marker.plural_reference for $ proceeds:num'
     consumes: [trade]
     emits: [{fact: declaration, kind: trade}]
   - id: calculation/growth
@@ -99,7 +99,7 @@ rules:
         - slot: salvage
           span: true
           syntax:
-            - 'its ~residual_valuation ~value_noun is $ residual:num'
+            - '^marker.source_possessive ~residual_valuation ~value_noun is $ residual:num'
     consumes: [salvage]
     emits: [{fact: declaration, kind: salvage}]
   - id: calculation/lifespan
@@ -108,7 +108,7 @@ rules:
         - slot: lifespan
           span: true
           syntax:
-            - 'its ~service_life ~asset_lifetime is $durationYears'
+            - '^marker.source_possessive ~service_life ~asset_lifetime is $durationYears'
     consumes: [lifespan]
     emits: [{fact: declaration, kind: lifespan}]
   - id: calculation/fixed
@@ -147,7 +147,7 @@ rules:
             - '^indefinite bill:transaction is $price'
             - '^definite ~quoted_price is $price'
             - '^indefinite item:@tangible_purchase_item ~present_singular_price_verb $price native=price'
-            - 'there are count:integer item:@tangible_purchase_item at $price each'
+            - '^marker.existential_subject are count:integer item:@tangible_purchase_item at $price each'
     consumes: [bill]
     emits: [{fact: declaration, kind: bill}]
   - id: calculation/discount
@@ -193,7 +193,7 @@ rules:
         - slot: servicePlan
           span: true
           syntax:
-            - '~charge_instruction ^indefinite tip:num tipUnit:percentMark ~gratuity and ~allocation_predicate it among $party'
+            - '~charge_instruction ^indefinite tip:num tipUnit:percentMark ~gratuity and ~allocation_predicate ^marker.source_reference among $party'
     consumes: [servicePlan]
     emits: [{fact: declaration, kind: servicePlan}]
   - id: calculation/lot
@@ -301,7 +301,7 @@ asks:
             - '+ how much will ^subject.speaker ~contribution_predicate in ~prepositional_group_total_marker action=contributions'
             - 'what is ^definite ~monthly_period ~settlement_payment_noun on ^indefinite $ principal:num ~borrowed_principal at $annual over $durationYears action=repay'
             - '+ what is ^definite ~monthly_period ~settlement_payment_noun action=repay'
-            - '+ how many ~repayment_count are there action=payments requires=payments'
+            - '+ how many ~repayment_count are ^marker.existential_subject action=payments requires=payments'
             - '+ what is ^definite ~annual_period ~rectilinear - ~depreciation_path ~asset_depreciation action=depreciate'
             - '+ what is ^definite ~residual_valuation ~value_noun of ^definite asset:asset action=residual'
             - '+ how many ~product_units to ~recovery_infinitive ~cost_recovery_result action=break_even'
@@ -341,12 +341,12 @@ asks:
             - 'what is ^definite ~monetary_cost of distance:num unit:@length_measure at $distancePrice action=fare'
             - '+ what is ^definite ~prepositional_group_total_marker ~monetary_cost of ^definite ~settlement_event action=fare requires=fare'
             - '+ how many ~travel_length_units is ^definite ~settlement_event action=distance rateUnit=kilometer'
-            - 'how much does it ~price_predicate to ~surface_covering ^indefinite $flatSite at $perArea action=tile'
-            - '+ how much does it ~price_predicate to ~surface_covering ^reference.site owner:site action=tile requires=surfaceRate'
-            - '+ how much does it ~price_predicate to ~enclosure_action ^reference.site owner:site action=fence requires=perimeterRate'
+            - 'how much does ^marker.expletive_pronoun ~price_predicate to ~surface_covering ^indefinite $flatSite at $perArea action=tile'
+            - '+ how much does ^marker.expletive_pronoun ~price_predicate to ~surface_covering ^reference.site owner:site action=tile requires=surfaceRate'
+            - '+ how much does ^marker.expletive_pronoun ~price_predicate to ~enclosure_action ^reference.site owner:site action=fence requires=perimeterRate'
             - '+ what is ^definite ~area_quantity of ^reference.site owner:site action=area'
             - '+ what is ^definite ~polygon_perimeter_noun of ^reference.site owner:site action=perimeter'
             - 'how much to ~capacity_action ^indefinite ~cube_geometry with ^indefinite ~polygon_side_noun of x:num at $perCube action=fill'
             - 'how much to ~capacity_action ^indefinite ~cube_geometry with ^indefinite ~polygon_side_noun of x:num unit:@length_unit at $perCube action=fill'
-            - '+ how much does it ~price_predicate to ~capacity_action ^definite ~cube_geometry action=fill requires=cubeRate'
+            - '+ how much does ^marker.expletive_pronoun ~price_predicate to ~capacity_action ^definite ~cube_geometry action=fill requires=cubeRate'
     resolves: {consumer: calculation, operation: measured}

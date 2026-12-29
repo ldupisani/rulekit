@@ -203,7 +203,7 @@ templates:
         cat: mixture_loss_verb
         present_participle: true
       - opt:
-        - lit: any
+        - role: unrestricted_determiner
           consume_skipped: true
       - slot: retained
         cat: mixture_component
@@ -264,7 +264,7 @@ rules:
     - opt:
       - {lit: in}
       - {slot: container, cat: measurement_container, referential: true}
-    - {lit: [that, which]}
+    - {role: restrictive_link}
     - {slot: copula, cat: singular_copula, finite_form: true, generation_forms: [is]}
     - {slot: share, type: percent, generation_forms: ["2%", "5%", "10%"]}
     - {slot: component, cat: mixture_component, uncounted: true}
@@ -525,7 +525,7 @@ rules:
     - {lit: without}
     - {slot: loss, cat: mixture_loss_verb, present_participle: true}
     - opt:
-      - lit: any
+      - role: unrestricted_determiner
         consume_skipped: true
     - {slot: retained, cat: mixture_component, uncounted: true}
     - lit: .
@@ -609,7 +609,7 @@ rules:
     - {lit: without}
     - {slot: loss, cat: mixture_loss_verb, present_participle: true}
     - opt:
-      - lit: any
+      - role: unrestricted_determiner
         consume_skipped: true
     - {slot: retained, referential: true, bare_reference_category: mass_quantity_noun, blocks_skipped: article, cat: mixture_component, uncounted: true}
     - lit: .
@@ -665,7 +665,7 @@ rules:
       - slot: solvent
         cat: mixture_solvent
         uncounted: true
-    - {lit: [that, which]}
+    - {role: restrictive_link}
     - {slot: copula, cat: singular_copula}
     - {slot: share, type: percent, generation_forms: ["2%", "5%", "10%"]}
     - {slot: component, referential: true, bare_reference_category: mass_quantity_noun, blocks_skipped: article, cat: mixture_component, uncounted: true}
@@ -870,7 +870,7 @@ variants:
         cat: measurement_container
         referential: true
     - {slot: verb, cat: plain_have_state, finite_form: true}
-    - {lit: [a, an], consume_skipped: true}
+    - {role: indefinite_article, consume_skipped: true}
     - {slot: composition, cat: container_contents_noun, uncounted: true, qualified: true, qualifier_cat:
         mixture_component, generation_number: singular}
     - {lit: of}

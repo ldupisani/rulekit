@@ -11,7 +11,7 @@ rules:
         - {slot: aux, cat: singular_copula}
         - {slot: verb, cat: purchase, present_participle: true}
         - {slot: item, cat: ownable_quantity_object, referential: true, uncounted: true}
-        - {lit: that}
+        - {role: clause_link}
         - {slot: cost, cat: price_verb, finite_form: true}
         - {slot: amount, cat: currency_unit, counted: true}
         - {lit: '.', consume_skipped: true}
@@ -39,7 +39,7 @@ rules:
         - {slot: pair, cat: partitive_pair_measure, number: singular, referential: true, uncounted: true}
         - {lit: of}
         - {slot: item, cat: pairable_partitive_substance, number: plural, uncounted: true}
-        - {lit: that}
+        - {role: clause_link}
         - {slot: cost, cat: price_verb, finite_form: true}
         - {slot: amount, cat: currency_unit, counted: true}
         - {lit: '.', consume_skipped: true}
@@ -71,7 +71,7 @@ rules:
         - {lit: each}
         - {slot: cadence, cat: duration_measure, uncounted: true}
         - {lit: for}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: span, cat: duration_measure, counted: true, qualified: true, qualifier_cat: accumulation_period_descriptor, all_qualifiers: true}
         - {lit: '.', consume_skipped: true}
     where:
@@ -91,7 +91,7 @@ rules:
         - {slot: verb, cat: periodic_income_verb, finite_form: true}
         - {slot: amount, cat: currency_unit, counted: true}
         - {slot: source, cat: periodic_income_noun, uncounted: true}
-        - {lit: a, consume_skipped: true}
+        - {role: unit_rate_article, consume_skipped: true}
         - {slot: period, cat: duration_measure, uncounted: true}
         - {lit: '.', consume_skipped: true}
     where:
@@ -127,7 +127,7 @@ rules:
         - {slot: amount, cat: currency_unit, counted: true}
         - {lit: to}
         - {slot: verb, cat: service_activity_verb, bare_form: true}
-        - {lit: a, consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: item, cat: service_object, bare: true, number: singular, uncounted: true}
         - {lit: '.', consume_skipped: true}
     where:
@@ -179,14 +179,14 @@ rules:
         - {slot: amount, cat: currency_unit, counted: true}
         - {lit: to}
         - {slot: first, cat: service_activity_verb, bare_form: true}
-        - {lit: a, consume_skipped: true}
+        - {role: indefinite_article, consume_skipped: true}
         - {slot: item, cat: service_object, bare: true, number: singular, uncounted: true}
         - {lit: and}
         - {slot: other_amount, cat: currency_unit, counted: true}
         - {slot: infinitive, cat: infinitival_marker}
         - {slot: second, cat: service_activity_verb, bare_form: true}
         - opt:
-            - {lit: a, consume_skipped: true}
+            - {role: indefinite_article, consume_skipped: true}
             - {slot: other, cat: service_object, bare: true, number: singular, uncounted: true}
           generation_include: true
         - {lit: '.', consume_skipped: true}

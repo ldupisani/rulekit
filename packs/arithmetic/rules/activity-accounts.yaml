@@ -145,7 +145,7 @@ variants:
   template: package-unit-quote
   arguments:
     basis:
-    - {lit: [a, an], at_start: true, consume_skipped: true}
+    - {role: indefinite_article, at_start: true, consume_skipped: true}
     - {slot: package, cat: purchase_count_measure, uncounted: true, bare: true, number: singular}
 - id: arithmetic/counted-single-package-unit-quote
   template: package-unit-quote

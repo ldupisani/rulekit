@@ -82,7 +82,7 @@ templates:
         - {slot: change, cat: contribution_change_verb, finite_form: true, generation_forms: [received]}
         - {slot: fraction, type: fraction, fraction_within_whole: true, generation_explicit_unit_fraction: true, generation_proper_fraction: true}
         - {lit: of}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {slot: attribute, cat: quantity_attribute, uncounted: true, bare: true, number: singular, generation_forms: [money]}
         - {parameter: target_reference}
         - {lit: from}
@@ -152,7 +152,7 @@ templates:
         - {parameter: representation}
         - {slot: fraction, type: fraction, fraction_positive: true, fraction_within_whole: true, fraction_proper: true, generation_explicit_unit_fraction: true}
         - {lit: of}
-        - {lit: the, consume_skipped: true}
+        - {role: definite_article, consume_skipped: true}
         - {parameter: remainder}
         - parameter: reference
         - {lit: ., consume_skipped: true}
@@ -223,7 +223,7 @@ rules:
     - {slot: who, type: entity, common_noun_cat: contribution_recipient, referential: true, at_start: true}
     - {slot: change, cat: contribution_change_verb, finite_form: true, generation_forms: [received]}
     - {slot: factor, type: nonunit_multiplier, generation_forms: [twice, thrice]}
-    - {lit: that}
+    - {role: distal}
     - {slot: amount, cat: allocation_amount_noun, uncounted: true, bare: true}
     - {lit: from}
     - {slot: source, cat: contribution_source, uncounted: true, referential: true, bare_reference_category:
@@ -388,7 +388,7 @@ variants:
     - {slot: other, cat: clause_subject_personal_pronoun}
     - {slot: other_change, cat: contribution_change_verb, finite_form: true, generation_forms: [received]}
     - {slot: factor, type: multiplier, generation_forms: [twice, thrice]}
-    - {lit: that}
+    - {role: distal}
     - {slot: amount, cat: allocation_amount_noun, uncounted: true, bare: true}
     - {lit: from}
     - {slot: other_source, cat: contribution_source, uncounted: true, referential: true, bare_reference_category:
@@ -485,7 +485,7 @@ variants:
     period: '{period}'
     time:
     - {lit: at, at_start: true}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: boundary, cat: period_boundary_noun}
     - {lit: of}
     - {slot: period, cat: named_season}
@@ -496,7 +496,7 @@ variants:
     period: '{period}'
     time:
     - {lit: at, at_start: true}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: boundary, cat: period_boundary_noun}
     - {lit: of}
     - {slot: period, cat: named_season}
@@ -512,7 +512,7 @@ variants:
     period: '{period}'
     time:
     - {lit: at, at_start: true}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: boundary, cat: period_boundary_noun}
     - {lit: of}
     - {slot: period, cat: named_season}

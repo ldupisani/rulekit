@@ -94,7 +94,7 @@ rules:
     - {slot: be, cat: copula}
     - {slot: amount, cat: performance_unit, counted: true, bare: true}
     - opt:
-      - {lit: [per, each, every, a], consume_skipped: true}
+      - {role: cadence, consume_skipped: true}
       - {slot: period, cat: duration_measure, uncounted: true, bare: true}
     - {lit: ., consume_skipped: true}
   consumes: [be, amount]
@@ -204,7 +204,7 @@ templates:
       - {lit: and}
       - {slot: compensate, cat: compensation_verb, bare_form: true}
       - {lit: for}
-      - {lit: the, consume_skipped: true}
+      - {role: definite_article, consume_skipped: true}
       - {slot: ones, cat: omitted_performance_unit}
       - {slot: subject, cat: clause_subject_personal_pronoun}
       - {slot: past, cat: past_factual_auxiliary}
@@ -261,12 +261,12 @@ variants:
     - {lit: so}
     - {slot: decider, cat: clause_subject_personal_pronoun}
     - {slot: decide, cat: decision_action, finite_form: true}
-    - {lit: that}
+    - {role: clause_link}
     - {slot: planner, cat: clause_subject_personal_pronoun}
     - {lit: would, consume_skipped: true}
     - {slot: compensate, cat: compensation_verb, bare_form: true}
     - {lit: for}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: rest, cat: partition_remnant, uncounted: true, bare: true}
     - {lit: on}
     - {slot: next_day, cat: named_weekday}
@@ -514,7 +514,7 @@ asks:
     - {lit: how, at_start: true}
     - {lit: many}
     - {lit: of}
-    - {lit: the, consume_skipped: true}
+    - {role: definite_article, consume_skipped: true}
     - {slot: missed, cat: uncompleted_performance_participle}
     - {slot: amount, cat: performance_unit, uncounted: true, bare: true, number: plural}
     - {slot: be, cat: past_copula}

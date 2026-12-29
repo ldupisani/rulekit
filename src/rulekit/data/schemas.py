@@ -326,10 +326,20 @@ class ExpenditureClass(StrictModel, frozen=True):
         return self
 
 
+class GrammaticalRole(StrictModel):
+    """Closed function words shared by ordinary and calculation productions."""
+
+    kind: Literal["article", "determiner", "rate", "expletive", "existential", "binder",
+                  "anaphor", "operator", "connector", "contraction"]
+    categories: list[str] = Field(default_factory=list, description="Ordered closed categories contributing exact forms.")
+    forms: list[str] = Field(default_factory=list, description="Additional lexical grammatical forms.")
+
+
 class CategoriesDoc(StrictModel):
     """Pack categories document declaring taxonomy, members, and compatibility tables."""
 
     format: Literal["rulekit/categories@1"] = Field(description="Document format discriminator for pack category files.")
+    grammatical_roles: dict[str, GrammaticalRole] = Field(default_factory=dict, description="Closed grammatical positions and their licensed forms.")
     categories: dict[str, CategoryDef] = Field(default_factory=dict, description="Category declarations defining parent taxonomy, flags, includes, disjoint_with, and selectional_roles.")
     members: dict[str, list[str]] = Field(default_factory=dict, description="Category -> list of lexicon words (or word#sub_sense keys) belonging directly to that category.")
     attribute_compatibility: dict[str, list[str]] = Field(default_factory=dict, description="Descriptor category -> noun categories it may modify or govern (adjectives, comparatives, prepositions, nominal modifiers).")
@@ -602,6 +612,7 @@ class MatchToken(StrictModel):
     # collapse stops being a provable no-op.
     syntax: list[str] | None = Field(default=None, min_length=1, description="Complete alternatives for a bounded typed span. Shared fragments and operand types are resolved at pack compilation.")
     lit: str | list[str] | None = Field(default=None, description="Grammatical literal word (or alternation list) matched directly on folded surface text.")
+    role: str | None = Field(default=None, min_length=1, description="Closed grammatical role. An explicit lit may restrict its alternatives.")
     operator_spelling: str | None = Field(default=None, min_length=1, description="Full spelling paired with the abbreviated op in this ask's resolves.")
     slot: str | None = Field(default=None, description="Binding name for this matched unit, referenced in where predicates, consumes, emits, and resolves.")
     type: str | None = Field(default=None, description="Built-in structural slot type (e.g., entity, name, noun, plural, counted, number, fraction, verb, pronoun).")
@@ -735,6 +746,15 @@ class MatchToken(StrictModel):
 
     @model_validator(mode="after")
     def _one_form(self) -> "MatchToken":
+        if self.role:
+            extras = self.model_dump(exclude_defaults=True).keys() - {
+                "role", "lit", "consume_skipped", "at_start", "blocks_skipped", "slot",
+                "capture_role", "cat", "generation_literal",
+            }
+            if extras or (self.capture_role and not self.slot) or (self.slot and not (self.capture_role or self.cat)):
+                raise ValueError("a grammatical role needs a closed marker or a typed capture")
+            if self.lit is None:
+                return self  # revalidate the complete token after resolving the pack role
         if self.syntax is not None and (not self.span or not self.slot or
                 self.model_dump(exclude_defaults=True).keys() - {"slot", "span", "syntax"}):
             raise ValueError("syntax requires a plain named span")
@@ -770,7 +790,7 @@ class MatchToken(StrictModel):
             raise ValueError("numeric_sequence requires a plain named span")
         if self.capture_role is not None:
             extra = self.model_dump(exclude_defaults=True).keys() - {
-                "lit", "slot", "capture_role", "at_start", "consume_skipped",
+                "lit", "slot", "capture_role", "at_start", "consume_skipped", "role",
             }
             if not isinstance(self.lit, str) or not self.slot or not self.capture_role or extra:
                 raise ValueError("capture_role requires a named scalar literal")
@@ -799,7 +819,7 @@ class MatchToken(StrictModel):
         if self.lit is not None and self.cat is not None:
             # A closed grammatical choice, optionally captured. No other
             # slot constraint can be evaluated by the literal match path.
-            extra = self.model_dump(exclude_defaults=True).keys() - {"lit", "cat", "slot", "generation_number", "consume_skipped"}
+            extra = self.model_dump(exclude_defaults=True).keys() - {"lit", "cat", "slot", "generation_number", "consume_skipped", "role"}
             if not isinstance(self.lit, list) or extra or not self.cat:
                 raise ValueError("a category-backed literal requires only an alternation, cat and optional slot")
             return self
@@ -2232,25 +2252,52 @@ class ScenarioStep(StrictModel):
         return self
 
 
-class ScenarioPlan(StrictModel):
-    """Finite, correlated slot domains. Contains no query or answer data."""
+class QuestionSurface(StrictModel):
+    """Correlated slot choices for one grammatical question, without evidence."""
 
     terminal: Literal[".", "?"] | None = None
-    self_contained: bool = False
-    surface: bool = Field(default=False, description="Reuse the correlated question slots for independent specimens.")
-    # A cross-pack production is available only with the named premise pack.
-    requires_pack: str | None = Field(default=None, min_length=1)
     names: list[str] = Field(default_factory=list, max_length=8)
     domains: dict[str, list[str | int]] = Field(default_factory=dict)
     variants: list[list[dict[str, str]]] = Field(default_factory=list)
     question: dict[str, str]
+    include: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _surface(self) -> "QuestionSurface":
+        surfaces = [*self.question.values(),
+                    *(str(v) for domain in self.domains.values() for v in domain),
+                    *(v for group in self.variants for option in group for v in option.values())]
+        self._check_phrases(surfaces)
+        variables = [*self.names, *self.domains]
+        for choices in self.variants:
+            if not choices or not choices[0] or any(v.keys() != choices[0].keys() for v in choices):
+                raise ValueError("every variant must bind the same roles")
+            variables.extend(choices[0])
+        if (len(set(variables)) != len(variables) or any(not k.isidentifier() for k in variables)
+                or any(not values for values in self.domains.values())):
+            raise ValueError("scenario variables require unique names and nonempty domains")
+        return self
+
+    @staticmethod
+    def _check_phrases(surfaces):
+        if any(not s.strip() or len(s.split()) > 6 or any(c in s for c in "?!\n") or s.endswith(".")
+               for s in surfaces):
+            raise ValueError("scenario slots must be nonempty phrases")
+
+
+class ScenarioPlan(QuestionSurface):
+    """A question production linked to its required sources or operands."""
+
+    self_contained: bool = False
+    surface: bool = Field(default=False, description="Reuse the correlated question slots for independent specimens.")
+    # A cross-pack production is available only with the named premise pack.
+    requires_pack: str | None = Field(default=None, min_length=1)
     # Possessed question slot -> (zero-based premise step, participant slot).
     owner_links: dict[str, tuple[int, str]] = Field(default_factory=dict)
     review_bindings: dict[str, tuple[str, Literal["mention", "singular", "plural", "next_weekday"]]] = Field(
         default_factory=dict, description="Question variable to reviewed role and realization.")
     review_pronouns: dict[str, list[str]] = Field(
         default_factory=dict, description="Correlated pronominal forms for a reviewed mention.")
-    include: list[str] = Field(default_factory=list)
     steps: list[ScenarioStep] = Field(default_factory=list, max_length=6)
     operands: list[str] = Field(default_factory=list, max_length=32)
 
@@ -2280,25 +2327,13 @@ class ScenarioPlan(StrictModel):
             raise ValueError("a continuation needs a preceding production")
         # Only a single document can license a scenario. Never splice
         # arbitrary prose or completed questions into a token production.
-        surfaces = [*self.question.values(),
-                    *(v for step in self.steps for v in (*step.slots.values(), *step.subject_forms.values())),
-                    *(str(v) for domain in self.domains.values() for v in domain),
-                    *(v for group in self.variants for option in group for v in option.values())]
-        if any(not s.strip() or len(s.split()) > 6 or any(c in s for c in "?!\n") or s.endswith(".")
-               for s in surfaces):
-            raise ValueError("scenario slots must be nonempty phrases")
+        self._check_phrases(v for step in self.steps
+                            for v in (*step.slots.values(), *step.subject_forms.values()))
         for production in (self.operands, *(step.fold for step in self.steps)):
             if production and (not any("@" in token for token in production)
                                or any(len(token.split()) != 1 or token[-1] in ".?!" for token in production)):
                 raise ValueError("a token production must contain separate tokens and a variable")
-        variables = [*self.names, *self.domains]
-        for choices in self.variants:
-            if not choices or not choices[0] or any(v.keys() != choices[0].keys() for v in choices):
-                raise ValueError("every variant must bind the same roles")
-            variables.extend(choices[0])
-        if (len(set(variables)) != len(variables) or any(not k.isidentifier() for k in variables)
-                or any(not values for values in self.domains.values())):
-            raise ValueError("scenario variables require unique names and nonempty domains")
+        variables = {*self.names, *self.domains, *(key for group in self.variants for key in group[0])}
         roles = {key for step in self.steps for key in step.review_fields}
         if any(name not in variables or role not in roles
                for name, (role, _) in self.review_bindings.items()):
@@ -2314,6 +2349,7 @@ class AskGenerationDef(StrictModel):
     """Declarative constraints that apply only to ask realization."""
 
     scenario: ScenarioPlan | None = None
+    standalone: QuestionSurface | None = None
     recognition_only: bool = Field(default=False, description="The standalone surface can only decline. An evidence-bearing reading belongs to another rule.")
     context_required: bool = Field(default=False, description="Whether this ask requires generated premise context to be valid.")
     context_strategy: Literal["evidence", "conditional"] | None = Field(default=None, description="How context is combined: 'evidence' (preceding sentences) or 'conditional' ('If ..., <question>').")
@@ -2333,6 +2369,8 @@ class AskGenerationDef(StrictModel):
 
     @model_validator(mode="after")
     def _context_strategy_is_explicit(self) -> "AskGenerationDef":
+        if self.standalone and (self.context_required or self.scenario and self.scenario.surface):
+            raise ValueError("a standalone surface needs an independent question with one production")
         if self.scenario and (self.recognition_only or self.evidence_rules or self.evidence_plans
                               or self.context_strategy == "conditional"):
             raise ValueError("a constructive scenario must own its evidence plan")
@@ -2604,6 +2642,7 @@ class AskVariant(TemplateVariant):
     """A scenario belongs to this exact question form, independent of shared defaults."""
 
     scenario: ScenarioPlan | None = None
+    generation: AskGenerationDef | None = None
 
 
 class RuleVariant(TemplateVariant):
@@ -2651,6 +2690,11 @@ class RulesDoc(StrictModel):
                         raw, _ = expand_rule_template(self.templates[variant.template], variant)
                         if expansions is not None:
                             expansions[variant.id] = raw
+                    if isinstance(variant, AskVariant) and variant.generation:
+                        if variant.scenario:
+                            raise ValueError("declare the variant scenario once, under generation")
+                        raw = {**raw, "generation": {**raw.get("generation", {}),
+                                                    **variant.generation.model_dump(exclude_unset=True)}}
                     if isinstance(variant, AskVariant) and variant.scenario:
                         raw = {**raw, "generation": {**raw.get("generation", {}), "scenario": variant.scenario}}
                     expanded.append(model.model_validate(raw))

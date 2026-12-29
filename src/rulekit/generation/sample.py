@@ -844,7 +844,7 @@ def _realize(
                 # Keep the requested binding for agreement and exact host
                 # links. The matcher borrows this slot without consuming it.
                 continue
-            if token.generation_phrase and realized:
+            if realized:
                 previous, article = realized[-1]
                 if (previous.lit and not previous.slot
                         and reg.word_in_category(article.surface, "indefinite_article")):
